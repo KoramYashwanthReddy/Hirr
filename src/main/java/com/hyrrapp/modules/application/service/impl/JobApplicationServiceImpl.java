@@ -26,6 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class JobApplicationServiceImpl implements JobApplicationService {
 
     private static final int MAX_PAGE_SIZE = 5000;
+    public static final int REAPPLICATION_COOLDOWN_DAYS = 90;
+    public static final java.util.Set<ApplicationStatus> TERMINAL_STATUSES = java.util.Set.of(
+            ApplicationStatus.REJECTED,
+            ApplicationStatus.WITHDRAWN,
+            ApplicationStatus.HIRED
+    );
 
     private final JobApplicationRepository jobApplicationRepository;
     private final com.hyrrapp.modules.application.repository.ApplicationStatusHistoryRepository statusHistoryRepository;
@@ -41,6 +47,43 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.automation.service.TransactionalOutboxService> outboxServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<org.springframework.cache.CacheManager> cacheManagerProvider;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine;
+
+    public void setApplicationLifecycleEngine(com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine) {
+        this.applicationLifecycleEngine = applicationLifecycleEngine;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.jobs.eligibility.JobEligibilityEngine jobEligibilityEngine;
+
+    public void setJobEligibilityEngine(com.hyrrapp.modules.jobs.eligibility.JobEligibilityEngine jobEligibilityEngine) {
+        this.jobEligibilityEngine = jobEligibilityEngine;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService;
+
+    public void setFairHiringService(com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService) {
+        this.fairHiringService = fairHiringService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.BillingAccountRepository billingAccountRepository;
+
+    public void setEntitlementEvaluationService(com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService) {
+        this.entitlementEvaluationService = entitlementEvaluationService;
+    }
+
+    public void setBillingAccountRepository(com.hyrrapp.modules.billing.repository.BillingAccountRepository billingAccountRepository) {
+        this.billingAccountRepository = billingAccountRepository;
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, Object> candidateApplicationLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Map<ApplicationStatus, java.util.Set<ApplicationStatus>> ALLOWED_RECRUITER_TRANSITIONS = java.util.Map.of(
             ApplicationStatus.APPLIED, java.util.Set.of(
@@ -71,9 +114,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                     ApplicationStatus.HIRED,
                     ApplicationStatus.REJECTED
             ),
-            ApplicationStatus.HIRED, java.util.Set.of(
-                    ApplicationStatus.REJECTED
-            ),
+            ApplicationStatus.HIRED, java.util.Set.of(),
             ApplicationStatus.REJECTED, java.util.Set.of(),
             ApplicationStatus.WITHDRAWN, java.util.Set.of()
     );
@@ -82,6 +123,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationResponse createApplication(JobApplicationCreateRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
 
         Long resumeDocId = request.getResumeDocumentId();
         if (resumeDocId != null) {
@@ -93,21 +137,67 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                     .orElse(null);
         }
 
-        JobApplication jobApplication = JobApplication.builder()
-                .user(user)
-                .companyName(request.getCompanyName().trim())
-                .jobTitle(request.getJobTitle().trim())
-                .jobUrl(request.getJobUrl() != null && !request.getJobUrl().isBlank() ? request.getJobUrl().trim() : null)
-                .location(request.getLocation() != null && !request.getLocation().isBlank() ? request.getLocation().trim() : null)
-                .employmentType(request.getEmploymentType())
-                .salary(request.getSalary())
-                .appliedDate(request.getAppliedDate())
-                .status(ApplicationStatus.APPLIED)
-                .notes(request.getNotes() != null && !request.getNotes().isBlank() ? request.getNotes().trim() : null)
-                .resumeDocumentId(resumeDocId)
-                .build();
+        Object candidateLock = candidateApplicationLocks.computeIfAbsent(user.getId(), k -> new Object());
+        JobApplication savedApplication;
+        synchronized (candidateLock) {
+            // Enforce Candidate Subscription Quotas (Module 58)
+            if (entitlementEvaluationService != null) {
+                Long billingAccountId = null;
+                if (billingAccountRepository != null) {
+                    billingAccountId = billingAccountRepository
+                            .findByUserIdAndAccountType(user.getId(), com.hyrrapp.modules.billing.entity.BillingAccountType.INDIVIDUAL)
+                            .map(com.hyrrapp.modules.billing.entity.BillingAccountEntity::getId)
+                            .orElse(null);
+                }
 
-        JobApplication savedApplication = jobApplicationRepository.save(jobApplication);
+                // A. Cumulative application submission limit
+                long submissionLimit = entitlementEvaluationService.getNumericLimit(billingAccountId, "candidate.applications.submission");
+                long totalSubmitted = jobApplicationRepository.countByUserId(user.getId());
+                if (submissionLimit != -1L && totalSubmitted >= submissionLimit) {
+                    throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
+                            "candidate.applications.submission",
+                            (int) totalSubmitted,
+                            (int) submissionLimit,
+                            "You have reached your total application submission limit (" + submissionLimit + ") under your current plan. Upgrade to apply to more jobs."
+                    );
+                }
+
+                // B. Concurrently active application limit
+                long activeLimit = entitlementEvaluationService.getNumericLimit(billingAccountId, "candidate.applications.active_concurrency");
+                long activeCount = jobApplicationRepository.countByUserIdAndStatusIn(user.getId(), java.util.List.of(
+                        ApplicationStatus.APPLIED,
+                        ApplicationStatus.SCREENING,
+                        ApplicationStatus.SHORTLISTED,
+                        ApplicationStatus.INTERVIEW,
+                        ApplicationStatus.OFFER
+                ));
+                if (activeLimit != -1L && activeCount >= activeLimit) {
+                    throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
+                            "candidate.applications.active_concurrency",
+                            (int) activeCount,
+                            (int) activeLimit,
+                            "You have reached your active concurrent application limit (" + activeLimit + ") under your current plan. Withdraw an active application or upgrade your plan."
+                    );
+                }
+            }
+
+            JobApplication jobApplication = JobApplication.builder()
+                    .user(user)
+                    .companyName(request.getCompanyName().trim())
+                    .jobTitle(request.getJobTitle().trim())
+                    .jobUrl(request.getJobUrl() != null && !request.getJobUrl().isBlank() ? request.getJobUrl().trim() : null)
+                    .location(request.getLocation() != null && !request.getLocation().isBlank() ? request.getLocation().trim() : null)
+                    .employmentType(request.getEmploymentType())
+                    .salary(request.getSalary())
+                    .appliedDate(request.getAppliedDate())
+                    .status(ApplicationStatus.APPLIED)
+                    .notes(request.getNotes() != null && !request.getNotes().isBlank() ? request.getNotes().trim() : null)
+                    .resumeDocumentId(resumeDocId)
+                    .build();
+
+            savedApplication = jobApplicationRepository.save(jobApplication);
+            jobApplicationRepository.flush();
+        }
 
         com.hyrrapp.modules.application.entity.ApplicationStatusHistory initialHistory =
                 com.hyrrapp.modules.application.entity.ApplicationStatusHistory.builder()
@@ -159,6 +249,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional(readOnly = true)
     public PageResponse<JobApplicationResponse> getMyApplications(String userEmail, Pageable pageable) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
         Pageable resolvedPageable = resolvePageable(pageable);
 
         Page<JobApplication> applicationsPage = jobApplicationRepository.findByUserId(user.getId(), resolvedPageable);
@@ -169,6 +262,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional(readOnly = true)
     public JobApplicationResponse getMyApplicationById(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
 
         JobApplication jobApplication = jobApplicationRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
@@ -180,6 +276,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationResponse updateMyApplication(Long id, JobApplicationUpdateRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
 
         JobApplication jobApplication = jobApplicationRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
@@ -203,6 +302,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public void deleteMyApplication(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
 
         JobApplication jobApplication = jobApplicationRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
@@ -264,7 +366,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         return PageRequest.of(pageable.getPageNumber(), pageSize, sort);
     }
 
-    // ─── ADMIN APPLICATIONS AUDIT & DETAILS API IMPLEMENTATION ───
+    // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ ADMIN APPLICATIONS AUDIT & DETAILS API IMPLEMENTATION Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     @Override
     @Transactional(readOnly = true)
     public com.hyrrapp.modules.application.dto.ApplicationAuditSummaryResponse getAuditSummary() {
@@ -391,7 +493,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         );
 
         String appliedDateStr = app.getAppliedDate() != null ? app.getAppliedDate().toString() : (app.getCreatedAt() != null ? app.getCreatedAt().toLocalDate().toString() : "");
-        String salaryStr = app.getSalary() != null ? "₹" + app.getSalary().toPlainString() : "Not specified";
+        String salaryStr = app.getSalary() != null ? "Ã¢â€šÂ¹" + app.getSalary().toPlainString() : "Not specified";
 
         return com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse.builder()
                 .id(app.getId())
@@ -490,19 +592,19 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                 com.hyrrapp.modules.application.dto.ContactTemplateResponse.builder()
                         .id("interview-invite")
                         .name("Interview Schedule Invitation")
-                        .defaultSubject("Hyrr Careers — Interview Schedule Invitation for {{jobTitle}}")
+                        .defaultSubject("Hyrr Careers Ã¢â‚¬â€ Interview Schedule Invitation for {{jobTitle}}")
                         .defaultBodyTemplate("Dear {{candidateName}},\n\nThank you for applying for the {{jobTitle}} position at {{companyName}}. We were impressed by your profile and would like to invite you for the next round of technical interviews.\n\nPlease let us know your availability for a 45-minute technical discussion over video call.\n\nBest regards,\nRecruitment Team")
                         .build(),
                 com.hyrrapp.modules.application.dto.ContactTemplateResponse.builder()
                         .id("status-update")
                         .name("Application Status Update")
-                        .defaultSubject("Hyrr Careers — Update on your application for {{jobTitle}}")
+                        .defaultSubject("Hyrr Careers Ã¢â‚¬â€ Update on your application for {{jobTitle}}")
                         .defaultBodyTemplate("Dear {{candidateName}},\n\nWe are pleased to inform you that your application for {{jobTitle}} has advanced to the next stage of evaluation.\n\nOur hiring team will be in touch with further details shortly.\n\nBest regards,\nRecruitment Team")
                         .build(),
                 com.hyrrapp.modules.application.dto.ContactTemplateResponse.builder()
                         .id("rejection-notice")
                         .name("Rejection Notice")
-                        .defaultSubject("Hyrr Careers — Application Status for {{jobTitle}}")
+                        .defaultSubject("Hyrr Careers Ã¢â‚¬â€ Application Status for {{jobTitle}}")
                         .defaultBodyTemplate("Dear {{candidateName}},\n\nThank you for taking the time to apply and interview for the {{jobTitle}} role. Although your profile is impressive, we have decided to move forward with other candidates whose experience more closely matches our immediate requirements.\n\nWe wish you all the best in your career endeavors.\n\nBest regards,\nRecruitment Team")
                         .build(),
                 com.hyrrapp.modules.application.dto.ContactTemplateResponse.builder()
@@ -526,13 +628,29 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         log.info("Advancing application stage for ID: {} by user: {}", id, username);
         JobApplication app = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
+        ApplicationStatus nextStatus = null;
         if (app.getStatus() == ApplicationStatus.APPLIED) {
-            app.setStatus(ApplicationStatus.SCREENING);
+            nextStatus = ApplicationStatus.SCREENING;
         } else if (app.getStatus() == ApplicationStatus.SCREENING) {
-            app.setStatus(ApplicationStatus.INTERVIEW);
+            nextStatus = ApplicationStatus.INTERVIEW;
         } else if (app.getStatus() == ApplicationStatus.INTERVIEW) {
-            app.setStatus(ApplicationStatus.OFFER);
+            nextStatus = ApplicationStatus.OFFER;
+        } else {
+            throw new com.hyrrapp.common.exception.BadRequestException("Cannot advance stage from current status " + app.getStatus());
         }
+
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(id)
+                            .targetStatus(nextStatus)
+                            .reason("Stage advanced via administrative controls")
+                            .actorEmail(username)
+                            .build();
+            applicationLifecycleEngine.executeTransition(cmd);
+            return getFullDetails(id);
+        }
+        app.setStatus(nextStatus);
         jobApplicationRepository.save(app);
         return getFullDetails(id);
     }
@@ -541,9 +659,21 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse rejectApplication(Long id, String username) {
         log.info("Rejecting application ID: {} by user: {}", id, username);
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(id)
+                            .targetStatus(ApplicationStatus.REJECTED)
+                            .reason("Application rejected by administrative user")
+                            .actorEmail(username)
+                            .build();
+            applicationLifecycleEngine.executeTransition(cmd);
+            return getFullDetails(id);
+        }
         JobApplication app = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
         app.setStatus(ApplicationStatus.REJECTED);
+        app.setRejectedAt(java.time.LocalDateTime.now());
         jobApplicationRepository.save(app);
         return getFullDetails(id);
     }
@@ -567,9 +697,24 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse updateStatusAdmin(Long id, ApplicationStatus status, String username) {
         log.info("Updating application ID: {} to status: {} by user: {}", id, status, username);
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(id)
+                            .targetStatus(status)
+                            .reason("Status updated by system administrator")
+                            .actorEmail(username)
+                            .actorRole("ADMIN")
+                            .build();
+            applicationLifecycleEngine.executeTransition(cmd);
+            return getFullDetails(id);
+        }
         JobApplication app = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
         app.setStatus(status);
+        if (status == ApplicationStatus.REJECTED && app.getRejectedAt() == null) {
+            app.setRejectedAt(java.time.LocalDateTime.now());
+        }
         jobApplicationRepository.save(app);
         return getFullDetails(id);
     }
@@ -600,6 +745,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                                                String userEmail,
                                                String idempotencyKey) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
 
         String cleanIdempotencyKey = idempotencyKey != null ? idempotencyKey.trim() : null;
         if (cleanIdempotencyKey != null && cleanIdempotencyKey.isEmpty()) {
@@ -629,6 +777,18 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             JobApplicationResponse replay = replaySubmission(jobId, user.getId(), idempotencyKeyHash, requestHash);
             if (replay != null) {
                 return replay;
+            }
+        }
+
+        if (jobEligibilityEngine != null) {
+            com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse eligibility =
+                    jobEligibilityEngine.evaluateEligibility(job, user);
+            if (!eligibility.isEligible()) {
+                if (eligibility.isCooldownActive() || eligibility.isHasActiveApplication() ||
+                        (eligibility.getReasonCodes() != null && eligibility.getReasonCodes().contains("ALREADY_HIRED"))) {
+                    throw new com.hyrrapp.common.exception.DuplicateResourceException(eligibility.getReason());
+                }
+                throw new com.hyrrapp.common.exception.BadRequestException(eligibility.getReason());
             }
         }
 
@@ -672,100 +832,202 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             }
         }
 
-        // 2. Duplicate Application Prevention
+        // 2. Duplicate Application & 90-Day Reapplication Policy Enforcement (REC-001)
         boolean alreadyApplied = jobApplicationRepository.existsByJobIdAndUserIdAndStatusNotIn(
                 jobId, user.getId(), java.util.List.of(ApplicationStatus.WITHDRAWN, ApplicationStatus.REJECTED));
         if (alreadyApplied) {
-            throw new com.hyrrapp.common.exception.BadRequestException("You have already submitted an active application for this job (" + job.getTitle() + ")");
+            throw new com.hyrrapp.common.exception.DuplicateResourceException("You have already submitted an active application for this job (" + job.getTitle() + ")");
         }
 
-        // 3. Resume Validation & Binding
-        Long resumeDocId = request != null ? request.getResumeDocumentId() : null;
-        if (resumeDocId != null) {
-            userDocumentRepository.findByIdAndUserIdAndActiveTrue(resumeDocId, user.getId())
-                    .orElseThrow(() -> new com.hyrrapp.common.exception.BadRequestException("Selected resume document not found or inactive for user"));
-        } else {
-            resumeDocId = userDocumentRepository.findByUserIdAndPrimaryTrueAndActiveTrue(user.getId())
-                    .map(com.hyrrapp.modules.user.entity.UserDocument::getId)
-                    .orElse(null);
-            if (resumeDocId == null && Boolean.TRUE.equals(job.getRequireResume())) {
-                throw new com.hyrrapp.common.exception.BadRequestException("A resume is required to apply for this job. Please upload or select a primary resume.");
+        java.util.List<JobApplication> existingApps = jobApplicationRepository.findByJobIdAndUserIdOrderByCreatedAtDesc(jobId, user.getId());
+        if (existingApps != null) {
+            // Check for active application
+            for (JobApplication existing : existingApps) {
+                ApplicationStatus existingStatus = existing.getStatus() != null ? existing.getStatus() : ApplicationStatus.APPLIED;
+                if (!TERMINAL_STATUSES.contains(existingStatus)) {
+                    throw new com.hyrrapp.common.exception.DuplicateResourceException(
+                            "You have already submitted an active application for this job (" + job.getTitle() + "). Application ID: " + existing.getId() + ", Status: " + existingStatus);
+                }
             }
-        }
 
-        // 4. Dynamic Form Answer Validation
-        Long formVersionId = request != null ? request.getFormVersionId() : null;
-        String sanitizedAnswersJson = null;
-        com.hyrrapp.modules.jobs.form.service.DynamicJobFormService formService =
-                dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
-        if (formService != null) {
-            com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto publishedVersion = formService.getPublishedVersionForJob(jobId);
-            if (publishedVersion != null) {
-                formVersionId = publishedVersion.getId();
-                java.util.Map<String, Object> answers = (request != null && request.getFormAnswers() != null)
-                        ? new java.util.HashMap<>(request.getFormAnswers()) : new java.util.HashMap<>();
+            // Check for prior HIRED status
+            boolean alreadyHired = existingApps.stream().anyMatch(a -> a.getStatus() == ApplicationStatus.HIRED);
+            if (alreadyHired) {
+                throw new com.hyrrapp.common.exception.DuplicateResourceException(
+                        "You have already been hired for this position (" + job.getTitle() + ") and cannot reapply.");
+            }
 
-                // Auto-bind candidate profile details and resume attachment to standard schema fields
-                if (resumeDocId != null && (!answers.containsKey("resume_doc") || answers.get("resume_doc") == null || String.valueOf(answers.get("resume_doc")).isBlank())) {
-                    answers.put("resume_doc", "RESUME_ATTACHMENT_" + resumeDocId);
-                }
-                if (user.getEmail() != null && (!answers.containsKey("candidate_email") || answers.get("candidate_email") == null || String.valueOf(answers.get("candidate_email")).isBlank())) {
-                    answers.put("candidate_email", user.getEmail());
-                }
-                String fullName = user.getName() != null ? user.getName() : ((user.getFirstName() != null ? user.getFirstName() : "") + " " + (user.getLastName() != null ? user.getLastName() : "")).trim();
-                if (!fullName.isEmpty() && (!answers.containsKey("full_name") || answers.get("full_name") == null || String.valueOf(answers.get("full_name")).isBlank())) {
-                    answers.put("full_name", fullName);
-                }
-                if (user.getPhone() != null && (!answers.containsKey("candidate_phone") || answers.get("candidate_phone") == null || String.valueOf(answers.get("candidate_phone")).isBlank())) {
-                    answers.put("candidate_phone", user.getPhone());
-                }
-
-                com.hyrrapp.modules.jobs.form.dto.JobFormValidationResultDto valResult =
-                        formService.validateSubmission(jobId, publishedVersion.getId(), answers);
-                if (valResult != null && !valResult.isValid()) {
-                    throw new com.hyrrapp.common.exception.BadRequestException("Application form validation failed: " + valResult.getErrors());
-                }
-                if (valResult != null && valResult.getSanitizedAnswers() != null) {
-                    try {
-                        sanitizedAnswersJson = objectMapper.writeValueAsString(valResult.getSanitizedAnswers());
-                    } catch (Exception e) {
-                        sanitizedAnswersJson = "{}";
+            // Check 90-day cooldown policy for rejected applications (REC-001)
+            java.util.Optional<JobApplication> latestRejected = existingApps.stream()
+                    .filter(a -> a.getStatus() == ApplicationStatus.REJECTED)
+                    .findFirst();
+            if (latestRejected.isPresent()) {
+                JobApplication rej = latestRejected.get();
+                java.time.LocalDateTime rejectionTime = rej.getRejectedAt() != null
+                        ? rej.getRejectedAt()
+                        : (rej.getUpdatedAt() != null ? rej.getUpdatedAt() : rej.getCreatedAt());
+                if (rejectionTime != null) {
+                    java.time.LocalDate eligibleDate = rejectionTime.toLocalDate().plusDays(REAPPLICATION_COOLDOWN_DAYS);
+                    java.time.LocalDate today = java.time.LocalDate.now();
+                    if (today.isBefore(eligibleDate)) {
+                        long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(today, eligibleDate);
+                        throw new com.hyrrapp.common.exception.DuplicateResourceException(
+                                "Reapplication policy: You cannot reapply for this job until the 90-day cooldown period expires. You may reapply on "
+                                        + eligibleDate + " (" + remainingDays + " day" + (remainingDays == 1 ? "" : "s") + " remaining).");
                     }
                 }
             }
         }
 
-        // 5. Construct & Persist Application
-        String notes = (request != null && request.getNotes() != null && !request.getNotes().isBlank())
-                ? request.getNotes().trim()
-                : (request != null && request.getCoverLetter() != null ? request.getCoverLetter().trim() : null);
+        // 3. Resume Validation & Binding
+        Object candidateLock = candidateApplicationLocks.computeIfAbsent(user.getId(), k -> new Object());
+        JobApplication savedApplication;
+        synchronized (candidateLock) {
+            // Candidate Subscription Quota Enforcement (Module 58)
+            if (entitlementEvaluationService != null) {
+                Long billingAccountId = null;
+                if (billingAccountRepository != null) {
+                    billingAccountId = billingAccountRepository
+                            .findByUserIdAndAccountType(user.getId(), com.hyrrapp.modules.billing.entity.BillingAccountType.INDIVIDUAL)
+                            .map(com.hyrrapp.modules.billing.entity.BillingAccountEntity::getId)
+                            .orElse(null);
+                }
 
-        com.hyrrapp.modules.application.entity.EmploymentType empType = null;
-        if (job.getEmploymentType() != null && !job.getEmploymentType().isBlank()) {
+                // A. Cumulative application submission limit (candidate.applications.submission)
+                long submissionLimit = entitlementEvaluationService.getNumericLimit(billingAccountId, "candidate.applications.submission");
+                long totalSubmitted = jobApplicationRepository.countByUserId(user.getId());
+                if (submissionLimit != -1L && totalSubmitted >= submissionLimit) {
+                    throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
+                            "candidate.applications.submission",
+                            (int) totalSubmitted,
+                            (int) submissionLimit,
+                            "You have reached your total application submission limit (" + submissionLimit + ") under your current plan. Upgrade to apply to more jobs."
+                    );
+                }
+
+                // B. Concurrently active application limit (candidate.applications.active_concurrency)
+                long activeLimit = entitlementEvaluationService.getNumericLimit(billingAccountId, "candidate.applications.active_concurrency");
+                long activeCount = jobApplicationRepository.countByUserIdAndStatusIn(user.getId(), java.util.List.of(
+                        ApplicationStatus.APPLIED,
+                        ApplicationStatus.SCREENING,
+                        ApplicationStatus.SHORTLISTED,
+                        ApplicationStatus.INTERVIEW,
+                        ApplicationStatus.OFFER
+                ));
+                if (activeLimit != -1L && activeCount >= activeLimit) {
+                    throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
+                            "candidate.applications.active_concurrency",
+                            (int) activeCount,
+                            (int) activeLimit,
+                            "You have reached your active concurrent application limit (" + activeLimit + ") under your current plan. Withdraw an active application or upgrade your plan."
+                    );
+                }
+            }
+
+            Long resumeDocId = request != null ? request.getResumeDocumentId() : null;
+            if (resumeDocId != null) {
+                userDocumentRepository.findByIdAndUserIdAndActiveTrue(resumeDocId, user.getId())
+                        .orElseThrow(() -> new com.hyrrapp.common.exception.BadRequestException("Selected resume document not found or inactive for user"));
+            } else {
+                resumeDocId = userDocumentRepository.findByUserIdAndPrimaryTrueAndActiveTrue(user.getId())
+                        .map(com.hyrrapp.modules.user.entity.UserDocument::getId)
+                        .orElse(null);
+                if (resumeDocId == null && Boolean.TRUE.equals(job.getRequireResume())) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("A resume is required to apply for this job. Please upload or select a primary resume.");
+                }
+            }
+
+            // 4. Dynamic Form Answer Validation
+            Long formVersionId = request != null ? request.getFormVersionId() : null;
+            String sanitizedAnswersJson = null;
+            com.hyrrapp.modules.jobs.form.service.DynamicJobFormService formService =
+                    dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
+            if (formService != null) {
+                com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto publishedVersion = formService.getPublishedVersionForJob(jobId);
+                if (publishedVersion != null) {
+                    formVersionId = publishedVersion.getId();
+                    java.util.Map<String, Object> answers = (request != null && request.getFormAnswers() != null)
+                            ? new java.util.HashMap<>(request.getFormAnswers()) : new java.util.HashMap<>();
+
+                    // Auto-bind candidate profile details and resume attachment to standard schema fields
+                    if (resumeDocId != null && (!answers.containsKey("resume_doc") || answers.get("resume_doc") == null || String.valueOf(answers.get("resume_doc")).isBlank())) {
+                        answers.put("resume_doc", "RESUME_ATTACHMENT_" + resumeDocId);
+                    }
+                    if (user.getEmail() != null && (!answers.containsKey("candidate_email") || answers.get("candidate_email") == null || String.valueOf(answers.get("candidate_email")).isBlank())) {
+                        answers.put("candidate_email", user.getEmail());
+                    }
+                    String fullName = user.getName() != null ? user.getName() : ((user.getFirstName() != null ? user.getFirstName() : "") + " " + (user.getLastName() != null ? user.getLastName() : "")).trim();
+                    if (!fullName.isEmpty() && (!answers.containsKey("full_name") || answers.get("full_name") == null || String.valueOf(answers.get("full_name")).isBlank())) {
+                        answers.put("full_name", fullName);
+                    }
+                    if (user.getPhone() != null && (!answers.containsKey("candidate_phone") || answers.get("candidate_phone") == null || String.valueOf(answers.get("candidate_phone")).isBlank())) {
+                        answers.put("candidate_phone", user.getPhone());
+                    }
+
+                    com.hyrrapp.modules.jobs.form.dto.JobFormValidationResultDto valResult =
+                            formService.validateSubmission(jobId, publishedVersion.getId(), answers);
+                    if (valResult != null && !valResult.isValid()) {
+                        throw new com.hyrrapp.common.exception.BadRequestException("Application form validation failed: " + valResult.getErrors());
+                    }
+                    if (valResult != null && valResult.getSanitizedAnswers() != null) {
+                        try {
+                            sanitizedAnswersJson = objectMapper.writeValueAsString(valResult.getSanitizedAnswers());
+                        } catch (Exception e) {
+                            sanitizedAnswersJson = "{}";
+                        }
+                    }
+                }
+            }
+
+            // 5. Construct & Persist Application
+            String notes = (request != null && request.getNotes() != null && !request.getNotes().isBlank())
+                    ? request.getNotes().trim()
+                    : (request != null && request.getCoverLetter() != null ? request.getCoverLetter().trim() : null);
+
+            com.hyrrapp.modules.application.entity.EmploymentType empType = null;
+            if (job.getEmploymentType() != null && !job.getEmploymentType().isBlank()) {
+                try {
+                    empType = com.hyrrapp.modules.application.entity.EmploymentType.valueOf(
+                            job.getEmploymentType().trim().toUpperCase().replace("-", "_").replace(" ", "_"));
+                } catch (Exception ignored) {}
+            }
+
+            String candidateFullName = user.getName() != null && !user.getName().isBlank()
+                    ? user.getName().trim()
+                    : ((user.getFirstName() != null ? user.getFirstName() : "") + " " + (user.getLastName() != null ? user.getLastName() : "")).trim();
+            if (candidateFullName.isEmpty()) {
+                candidateFullName = "Candidate #" + user.getId();
+            }
+
+            JobApplication jobApplication = JobApplication.builder()
+                    .user(user)
+                    .jobId(job.getId())
+                    .companyId(job.getCompanyId())
+                    .companyName(job.getCompany())
+                    .jobTitle(job.getTitle())
+                    .location(job.getLocation())
+                    .employmentType(empType)
+                    .appliedDate(java.time.LocalDate.now())
+                    .status(ApplicationStatus.APPLIED)
+                    .notes(notes)
+                    .coverLetterContent(request != null && request.getCoverLetter() != null ? request.getCoverLetter().trim() : null)
+                    .resumeDocumentId(resumeDocId)
+                    .formVersionId(formVersionId)
+                    .formAnswersJson(sanitizedAnswersJson)
+                    .candidateNameSnapshot(candidateFullName)
+                    .candidateEmailSnapshot(user.getEmail())
+                    .candidatePhoneSnapshot(user.getPhone())
+                    .version(1L)
+                    .build();
+
             try {
-                empType = com.hyrrapp.modules.application.entity.EmploymentType.valueOf(
-                        job.getEmploymentType().trim().toUpperCase().replace("-", "_").replace(" ", "_"));
-            } catch (Exception ignored) {}
+                savedApplication = jobApplicationRepository.save(jobApplication);
+                jobApplicationRepository.flush();
+            } catch (org.springframework.dao.DataIntegrityViolationException dive) {
+                log.warn("Concurrent duplicate active application detected for user {} and job {}: {}", user.getId(), jobId, dive.getMessage());
+                throw new com.hyrrapp.common.exception.DuplicateResourceException("An active application for this job posting already exists.");
+            }
         }
-
-        JobApplication jobApplication = JobApplication.builder()
-                .user(user)
-                .jobId(job.getId())
-                .companyId(job.getCompanyId())
-                .companyName(job.getCompany())
-                .jobTitle(job.getTitle())
-                .location(job.getLocation())
-                .employmentType(empType)
-                .appliedDate(java.time.LocalDate.now())
-                .status(ApplicationStatus.APPLIED)
-                .notes(notes)
-                .resumeDocumentId(resumeDocId)
-                .formVersionId(formVersionId)
-                .formAnswersJson(sanitizedAnswersJson)
-                .version(1L)
-                .build();
-
-        JobApplication savedApplication = jobApplicationRepository.save(jobApplication);
 
         // 6. Record Status History
         com.hyrrapp.modules.application.entity.ApplicationStatusHistory history =
@@ -829,10 +1091,134 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         return JobApplicationResponse.fromEntity(savedApplication);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse checkEligibility(Long jobId, String userEmail) {
+        if (jobEligibilityEngine != null) {
+            return jobEligibilityEngine.evaluateEligibility(jobId, userEmail);
+        }
+        User user = findUserByEmail(userEmail);
+        com.hyrrapp.modules.superadmin.entity.JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
+
+        String jobStatus = job.getStatus() != null ? job.getStatus().trim().toUpperCase() : "ACTIVE";
+        if ("DELETED".equals(jobStatus)) {
+            throw new ResourceNotFoundException("JobPosting", "id", jobId);
+        }
+        if ("SUSPENDED".equals(jobStatus) || "CLOSED".equals(jobStatus)
+                || (job.getClosedAt() != null && !job.getClosedAt().isAfter(java.time.LocalDateTime.now()))
+                || (!"ACTIVE".equals(jobStatus) && !"PUBLISHED".equals(jobStatus))
+                || (job.getExpiresAt() != null && job.getExpiresAt().isBefore(java.time.LocalDateTime.now()))) {
+            return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                    .jobId(jobId)
+                    .eligible(false)
+                    .canReapply(false)
+                    .hasActiveApplication(false)
+                    .cooldownActive(false)
+                    .reason("Job listing is closed, inactive, or expired and not accepting applications.")
+                    .build();
+        }
+
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                    .jobId(jobId)
+                    .eligible(false)
+                    .canReapply(false)
+                    .hasActiveApplication(false)
+                    .cooldownActive(false)
+                    .reason("Candidate account is inactive, suspended, or locked.")
+                    .build();
+        }
+
+        java.util.List<JobApplication> existingApps = jobApplicationRepository.findByJobIdAndUserIdOrderByCreatedAtDesc(jobId, user.getId());
+
+        // Check active application
+        for (JobApplication existing : existingApps) {
+            ApplicationStatus existingStatus = existing.getStatus() != null ? existing.getStatus() : ApplicationStatus.APPLIED;
+            if (!TERMINAL_STATUSES.contains(existingStatus)) {
+                return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                        .jobId(jobId)
+                        .eligible(false)
+                        .hasActiveApplication(true)
+                        .canReapply(false)
+                        .existingApplicationId(existing.getId())
+                        .existingApplicationStatus(existingStatus)
+                        .reason("You currently have an active application for this job (" + job.getTitle() + ") in status " + existingStatus + ".")
+                        .build();
+            }
+        }
+
+        // Check hired
+        boolean previouslyHired = existingApps.stream().anyMatch(a -> a.getStatus() == ApplicationStatus.HIRED);
+        if (previouslyHired) {
+            return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                    .jobId(jobId)
+                    .eligible(false)
+                    .hasActiveApplication(false)
+                    .canReapply(false)
+                    .reason("You have already been hired for this position.")
+                    .build();
+        }
+
+        // Check 90-day cooldown
+        java.util.Optional<JobApplication> latestRejected = existingApps.stream()
+                .filter(a -> a.getStatus() == ApplicationStatus.REJECTED)
+                .findFirst();
+        if (latestRejected.isPresent()) {
+            JobApplication rej = latestRejected.get();
+            java.time.LocalDateTime rejectionTime = rej.getRejectedAt() != null
+                    ? rej.getRejectedAt()
+                    : (rej.getUpdatedAt() != null ? rej.getUpdatedAt() : rej.getCreatedAt());
+            if (rejectionTime != null) {
+                java.time.LocalDate eligibleDate = rejectionTime.toLocalDate().plusDays(REAPPLICATION_COOLDOWN_DAYS);
+                java.time.LocalDate today = java.time.LocalDate.now();
+                if (today.isBefore(eligibleDate)) {
+                    long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(today, eligibleDate);
+                    return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                            .jobId(jobId)
+                            .eligible(false)
+                            .canReapply(false)
+                            .cooldownActive(true)
+                            .cooldownRemainingDays(remainingDays)
+                            .cooldownExpiresAt(eligibleDate)
+                            .existingApplicationId(rej.getId())
+                            .existingApplicationStatus(ApplicationStatus.REJECTED)
+                            .reason("Reapplication policy: You cannot reapply until the 90-day cooldown period expires. You may reapply on "
+                                    + eligibleDate + " (" + remainingDays + " day" + (remainingDays == 1 ? "" : "s") + " remaining).")
+                            .build();
+                }
+            }
+        }
+
+        // Check resume
+        Long primaryResumeId = userDocumentRepository != null
+                ? userDocumentRepository.findByUserIdAndPrimaryTrueAndActiveTrue(user.getId())
+                        .map(com.hyrrapp.modules.user.entity.UserDocument::getId).orElse(null)
+                : null;
+        boolean candidateHasResume = primaryResumeId != null || (userDocumentRepository != null && !userDocumentRepository.findByUserIdAndActiveTrueOrderByCreatedAtDesc(user.getId()).isEmpty());
+        boolean requireResume = Boolean.TRUE.equals(job.getRequireResume());
+
+        return com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse.builder()
+                .jobId(jobId)
+                .eligible(true)
+                .canReapply(true)
+                .hasActiveApplication(false)
+                .cooldownActive(false)
+                .requireResume(requireResume)
+                .candidateHasResume(candidateHasResume)
+                .candidatePrimaryResumeId(primaryResumeId)
+                .reason("Eligible to apply")
+                .build();
+    }
+
     private JobApplicationResponse replaySubmission(Long jobId, Long userId, String keyHash, String requestHash) {
-        return submissionLedgerRepository.findByJobIdAndApplicantUserIdAndIdempotencyKeyHash(jobId, userId, keyHash)
+        java.util.Optional<com.hyrrapp.modules.application.entity.JobApplicationSubmissionLedger> ledgerOpt = submissionLedgerRepository.findByJobIdAndApplicantUserIdAndIdempotencyKeyHash(jobId, userId, keyHash);
+        if (ledgerOpt.isEmpty()) {
+            ledgerOpt = submissionLedgerRepository.findByApplicantUserIdAndIdempotencyKeyHash(userId, keyHash);
+        }
+        return ledgerOpt
                 .map(ledger -> {
-                    if (!requestHash.equals(ledger.getRequestHash())) {
+                    if (!jobId.equals(ledger.getJobId()) || !requestHash.equals(ledger.getRequestHash())) {
                         throw new com.hyrrapp.common.exception.IdempotencyConflictException(
                                 "This Idempotency-Key has already been used with a different application request.");
                     }
@@ -867,6 +1253,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationResponse withdrawApplication(Long id, com.hyrrapp.modules.application.dto.ApplicationWithdrawalRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
+        if (!user.isEnabled() || user.isDeleted() || !user.isActive()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Candidate account is inactive, suspended, or locked");
+        }
         JobApplication application = jobApplicationRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
 
@@ -940,7 +1329,11 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                         "Application does not belong to the requested company");
             }
         });
-        return PageResponse.of(page, JobApplicationResponse::fromEntity);
+        org.springframework.data.domain.Page<JobApplicationResponse> mappedPage = page.map(app -> {
+            JobApplicationResponse resp = JobApplicationResponse.fromEntity(app);
+            return fairHiringService != null ? fairHiringService.maskApplicationResponse(resp, app, userEmail) : resp;
+        });
+        return PageResponse.of(mappedPage);
     }
 
     @Override
@@ -951,12 +1344,26 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         applicationRecruiterAuthorization.authorizeApplication(application, userEmail, "VIEW_APPLICATIONS");
 
-        return JobApplicationResponse.fromEntity(application);
+        JobApplicationResponse response = JobApplicationResponse.fromEntity(application);
+        return fairHiringService != null ? fairHiringService.maskApplicationResponse(response, application, userEmail) : response;
     }
 
     @Override
     @Transactional
     public JobApplicationResponse updateStatusByRecruiter(Long id, com.hyrrapp.modules.application.dto.ApplicationStatusTransitionRequest request, String userEmail) {
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(id)
+                            .targetStatus(request.getStatus())
+                            .reason(request.getReason())
+                            .notes(request.getNotes())
+                            .expectedVersion(request.getExpectedVersion())
+                            .actorEmail(userEmail)
+                            .build();
+            return applicationLifecycleEngine.executeTransition(cmd);
+        }
+
         User recruiter = findUserByEmail(userEmail);
         JobApplication application = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
@@ -976,8 +1383,11 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         }
 
         application.setStatus(targetStatus);
-        if (targetStatus == ApplicationStatus.REJECTED && request.getReason() != null) {
-            application.setRejectionReason(request.getReason().trim());
+        if (targetStatus == ApplicationStatus.REJECTED) {
+            application.setRejectedAt(java.time.LocalDateTime.now());
+            if (request.getReason() != null) {
+                application.setRejectionReason(request.getReason().trim());
+            }
         }
         if (request.getNotes() != null && !request.getNotes().isBlank()) {
             application.setNotes(request.getNotes().trim());
@@ -1081,6 +1491,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         if (domainEventPublisher != null && app.getUser() != null) {
             try {
                 domainEventPublisher.publish(com.hyrrapp.modules.automation.event.DomainEvent.builder()
+                        .eventId(java.util.UUID.randomUUID().toString())
                         .eventType(com.hyrrapp.modules.automation.enums.EventType.APPLICATION_STATUS_CHANGED)
                         .aggregateType("JOB_APPLICATION")
                         .aggregateId(app.getId())

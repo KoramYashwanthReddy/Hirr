@@ -24,7 +24,10 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_job_postings_scheduled", columnList = "status, scheduled_publish_at"),
                 @Index(name = "idx_job_postings_approval_status", columnList = "approval_status"),
                 @Index(name = "idx_job_postings_assigned_recruiter", columnList = "assigned_recruiter_id"),
-                @Index(name = "idx_job_postings_assigned_hm", columnList = "assigned_hiring_manager_id")
+                @Index(name = "idx_job_postings_assigned_hm", columnList = "assigned_hiring_manager_id"),
+                @Index(name = "idx_job_postings_comp_id_status", columnList = "company_id, id, status"),
+                @Index(name = "idx_job_postings_user_id_status", columnList = "user_id, id, status"),
+                @Index(name = "idx_job_postings_tenant_recruiter", columnList = "company_id, assigned_recruiter_id, status")
         }
 )
 @Getter
@@ -159,6 +162,12 @@ public class JobPosting {
     @Column(name = "certifications_requirement", length = 500)
     private String certificationsRequirement;
 
+    @Column(name = "benefits", length = 2000)
+    private String benefits;
+
+    @Column(name = "custom_fields", columnDefinition = "TEXT")
+    private String customFields;
+
     @Column(name = "has_screening_questions")
     @Builder.Default
     private Boolean hasScreeningQuestions = false;
@@ -168,6 +177,14 @@ public class JobPosting {
 
     @Builder.Default
     private Integer savedCount = 0;
+
+    public Integer getStarCount() {
+        return this.savedCount != null ? this.savedCount : 0;
+    }
+
+    public Long getTotalStars() {
+        return this.savedCount != null ? this.savedCount.longValue() : 0L;
+    }
 
     @Column(name = "dynamic_form_id")
     private Long dynamicFormId;

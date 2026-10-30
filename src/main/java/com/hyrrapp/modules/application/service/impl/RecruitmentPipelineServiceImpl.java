@@ -33,6 +33,7 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -64,9 +65,22 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
 
     private static final ApplicationStatusConverter STATUS_CONVERTER = new ApplicationStatusConverter();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine;
+
+    public void setApplicationLifecycleEngine(com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine engine) {
+        this.applicationLifecycleEngine = engine;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId, String search, String userEmail) {
+        return getPipelineBoard(companyId, jobId, assignedRecruiterId, null, null, null, search, userEmail);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId, Long assignedHiringManagerId, String tag, Boolean overdueOnly, String search, String userEmail) {
         User user = resolveUser(userEmail);
         Long targetCompanyId = resolveCompanyId(user, companyId);
         if (jobId != null) {
@@ -105,10 +119,30 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             }
         });
 
-        // 3. Apply filters: assignedRecruiterId & search text
+        // 3. Apply filters: assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly & search text
         if (assignedRecruiterId != null) {
             applications = applications.stream()
                     .filter(a -> assignedRecruiterId.equals(a.getAssignedRecruiterId()))
+                    .toList();
+        }
+
+        if (assignedHiringManagerId != null) {
+            applications = applications.stream()
+                    .filter(a -> assignedHiringManagerId.equals(a.getAssignedHiringManagerId()))
+                    .toList();
+        }
+
+        if (tag != null && !tag.isBlank()) {
+            String lowerTag = tag.trim().toLowerCase();
+            applications = applications.stream()
+                    .filter(a -> a.getCandidateTags() != null && a.getCandidateTags().toLowerCase().contains(lowerTag))
+                    .toList();
+        }
+
+        if (Boolean.TRUE.equals(overdueOnly)) {
+            LocalDateTime now = LocalDateTime.now();
+            applications = applications.stream()
+                    .filter(a -> a.getNextActionDueAt() != null && a.getNextActionDueAt().isBefore(now))
                     .toList();
         }
 
@@ -128,12 +162,15 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
         // 4. Batch resolve interview statuses and evaluation statistics
         Map<Long, List<Interview>> interviewMap = new HashMap<>();
         Map<Long, List<CandidateEvaluation>> evalMap = new HashMap<>();
-        for (JobApplication app : applications) {
-            List<Interview> appInterviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(app.getId());
-            interviewMap.put(app.getId(), appInterviews);
+        if (!applications.isEmpty()) {
+            List<Long> appIds = applications.stream().map(JobApplication::getId).filter(Objects::nonNull).toList();
+            if (!appIds.isEmpty()) {
+                interviewMap = interviewRepository.findByApplicationIdInOrderByScheduledAtAsc(appIds).stream()
+                        .collect(Collectors.groupingBy(i -> i.getApplicationId() != null ? i.getApplicationId() : (i.getApplication() != null ? i.getApplication().getId() : 0L)));
 
-            List<CandidateEvaluation> appEvals = candidateEvaluationRepository.findByApplicationIdOrderByCreatedAtDesc(app.getId());
-            evalMap.put(app.getId(), appEvals);
+                evalMap = candidateEvaluationRepository.findByApplicationIdInOrderByCreatedAtDesc(appIds).stream()
+                        .collect(Collectors.groupingBy(e -> e.getApplication() != null ? e.getApplication().getId() : 0L));
+            }
         }
 
         // 5. Build candidate cards and stage columns
@@ -283,6 +320,19 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
         // Idempotency: If already in target status, return cleanly
         if (currentStatus == targetStatus) {
             return JobApplicationResponse.fromEntity(application);
+        }
+
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(appId)
+                            .targetStatus(targetStatus)
+                            .reason(request.getReason())
+                            .notes(request.getNotes())
+                            .expectedVersion(request.getExpectedVersion())
+                            .actorEmail(userEmail)
+                            .build();
+            return applicationLifecycleEngine.executeTransition(cmd);
         }
 
         // Validate State Machine Invariants
@@ -622,6 +672,16 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             }
         }
 
+        String assignedHiringManagerName = null;
+        if (app.getAssignedHiringManager() != null) {
+            assignedHiringManagerName = app.getAssignedHiringManager().getName();
+            if (assignedHiringManagerName == null || assignedHiringManagerName.isBlank()) {
+                assignedHiringManagerName = app.getAssignedHiringManager().getEmail();
+            }
+        } else if (app.getAssignedHiringManagerId() != null) {
+            assignedHiringManagerName = "Hiring Manager #" + app.getAssignedHiringManagerId();
+        }
+
         Double avgRating = null;
         int evalCount = evaluations != null ? evaluations.size() : 0;
         if (evaluations != null && !evaluations.isEmpty()) {
@@ -672,6 +732,12 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
                 .daysInStage(daysInStage)
                 .assignedRecruiterId(app.getAssignedRecruiterId())
                 .assignedRecruiterName(assignedRecruiterName)
+                .assignedHiringManagerId(app.getAssignedHiringManagerId())
+                .assignedHiringManagerName(assignedHiringManagerName)
+                .candidateTags(app.getCandidateTags())
+                .nextAction(app.getNextAction())
+                .nextActionDueAt(app.getNextActionDueAt())
+                .isNextActionOverdue(app.getNextActionDueAt() != null && app.getNextActionDueAt().isBefore(LocalDateTime.now()))
                 .evaluationCount(evalCount)
                 .averageRating(avgRating)
                 .interviewStatus(interviewStatus)
@@ -682,6 +748,9 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
     }
 
     private void validateStageTransition(ApplicationStatus from, ApplicationStatus to, String reason) {
+        if (from == ApplicationStatus.REJECTED) {
+            throw new BadRequestException("Application has already reached terminal status REJECTED and cannot be moved");
+        }
         if (from == ApplicationStatus.HIRED) {
             throw new BadRequestException("Application has already reached terminal status HIRED and cannot be moved");
         }

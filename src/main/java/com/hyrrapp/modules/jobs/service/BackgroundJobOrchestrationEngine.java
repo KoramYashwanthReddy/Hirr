@@ -14,8 +14,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -42,6 +44,7 @@ public class BackgroundJobOrchestrationEngine {
     private final BackgroundJobRepository jobRepository;
     private final BackgroundJobExecutionRepository executionRepository;
     private final JobHandlerRegistry handlerRegistry;
+    private final TransactionTemplate transactionTemplate;
     private final String workerId = "worker-" + UUID.randomUUID().toString().substring(0, 8);
 
     // Live Metrics
@@ -52,13 +55,21 @@ public class BackgroundJobOrchestrationEngine {
     @Getter private final AtomicLong jobsDeadLetterCount = new AtomicLong(0);
     @Getter private final AtomicLong staleClaimsRecoveredCount = new AtomicLong(0);
 
-    @Autowired
     public BackgroundJobOrchestrationEngine(BackgroundJobRepository jobRepository,
                                             BackgroundJobExecutionRepository executionRepository,
                                             JobHandlerRegistry handlerRegistry) {
+        this(jobRepository, executionRepository, handlerRegistry, null);
+    }
+
+    @Autowired
+    public BackgroundJobOrchestrationEngine(BackgroundJobRepository jobRepository,
+                                            BackgroundJobExecutionRepository executionRepository,
+                                            JobHandlerRegistry handlerRegistry,
+                                            @Autowired(required = false) PlatformTransactionManager transactionManager) {
         this.jobRepository = jobRepository;
         this.executionRepository = executionRepository;
         this.handlerRegistry = handlerRegistry;
+        this.transactionTemplate = transactionManager != null ? new TransactionTemplate(transactionManager) : null;
     }
 
     /**
@@ -71,7 +82,7 @@ public class BackgroundJobOrchestrationEngine {
 
     public int pollAndDispatchEligibleJobs(int batchSize) {
         List<ClaimedJob> claimedJobs = claimEligibleJobsBatch(batchSize);
-        if (claimedJobs.isEmpty()) {
+        if (claimedJobs == null || claimedJobs.isEmpty()) {
             return 0;
         }
 
@@ -86,8 +97,15 @@ public class BackgroundJobOrchestrationEngine {
     /**
      * Phase 1: Atomically claim a batch of eligible jobs in an isolated short transaction.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public List<ClaimedJob> claimEligibleJobsBatch(int batchSize) {
+    public synchronized List<ClaimedJob> claimEligibleJobsBatch(int batchSize) {
+        if (transactionTemplate != null) {
+            List<ClaimedJob> result = transactionTemplate.execute(status -> doClaimEligibleJobsBatch(batchSize));
+            return result != null ? result : Collections.emptyList();
+        }
+        return doClaimEligibleJobsBatch(batchSize);
+    }
+
+    protected List<ClaimedJob> doClaimEligibleJobsBatch(int batchSize) {
         LocalDateTime now = LocalDateTime.now();
         List<JobStatus> eligibleStatuses = List.of(JobStatus.PENDING, JobStatus.RETRY_WAIT, JobStatus.SCHEDULED);
 
@@ -180,8 +198,13 @@ public class BackgroundJobOrchestrationEngine {
         // Fencing check: verify token matches
         if (!Objects.equals(job.getExecutionVersion(), claimed.fencingToken()) ||
             !Objects.equals(job.getClaimToken(), claimed.claimToken())) {
-            log.error("Stale worker attempt detected for jobId={}: attempted token={}, current token={}",
-                    jobId, claimed.fencingToken(), job.getExecutionVersion());
+            if (job.getStatus() == JobStatus.SUCCEEDED) {
+                log.info("Job {} was already completed by another worker execution attempt (current version={}, claimed version={})",
+                        jobId, job.getExecutionVersion(), claimed.fencingToken());
+            } else {
+                log.warn("Stale worker attempt detected for jobId={}: attempted token={}, current token={}",
+                        jobId, claimed.fencingToken(), job.getExecutionVersion());
+            }
             return;
         }
 

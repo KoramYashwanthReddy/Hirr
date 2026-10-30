@@ -16,6 +16,7 @@ RUN mvn dependency:go-offline -B
 
 # 2. Compile and package application (skipping tests; tests executed in CI pipeline)
 COPY src ./src
+COPY frontend ./frontend
 RUN mvn clean package -DskipTests -B
 
 # ------------------------------------------------------------------------------

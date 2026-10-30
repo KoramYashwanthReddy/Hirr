@@ -111,6 +111,10 @@ public class JobResponse {
 
     private String certificationsRequirement;
 
+    private String benefits;
+
+    private String customFields;
+
     private Boolean hasScreeningQuestions;
 
     private List<JobFormFieldDto> screeningQuestions;
@@ -168,4 +172,13 @@ public class JobResponse {
     private LocalDateTime updatedAt;
 
     private String createdOnFormatted;
+
+    // Module 46 — Verified Employer & Job Authenticity Trust Network
+    private Boolean employerVerified;
+
+    private String employerVerificationStatus;
+
+    private String jobAuthenticityStatus;
+
+    private String trustBadgeLabel;
 }

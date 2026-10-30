@@ -17,6 +17,7 @@ import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.dto.*;
 import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
+import com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService;
 import com.hyrrapp.modules.interview.entity.InterviewEvaluation;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
@@ -46,6 +47,7 @@ import java.util.Map;
 public class HiringManagerController {
 
     private final JobRequisitionService jobRequisitionService;
+    private final RequisitionApprovalWorkflowService workflowService;
     private final JobPostingRepository jobPostingRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
@@ -344,6 +346,130 @@ public class HiringManagerController {
 
         List<RequisitionAuditDto> audits = jobRequisitionService.getRequisitionAudits(id, targetCompanyId, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Requisition audit timeline retrieved successfully", audits));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2.1 MULTI-STAGE REQUISITION APPROVALS & WORKFLOW (MODULE 61)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/requisitions/{id}/approval-stages")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<RequisitionApprovalStageDto>>> getRequisitionApprovalStages(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        List<RequisitionApprovalStageDto> stages = workflowService.getStagesForRequisition(id, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Approval stages retrieved successfully", stages));
+    }
+
+    @PostMapping("/requisitions/{id}/approval-stages/{stageOrder}/approve")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> approveRequisitionStage(
+            @PathVariable Long id,
+            @PathVariable Integer stageOrder,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        String notes = request != null ? request.getNotes() : null;
+        Long version = request != null ? request.getVersion() : null;
+
+        RequisitionResponse response = workflowService.approveStage(id, stageOrder, notes, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition stage " + stageOrder + " approved successfully", response));
+    }
+
+    @PostMapping("/requisitions/{id}/approval-stages/{stageOrder}/reject")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> rejectRequisitionStage(
+            @PathVariable Long id,
+            @PathVariable Integer stageOrder,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        String reason = (request != null && request.getNotes() != null) ? request.getNotes() : (request != null ? request.getReason() : null);
+        Long version = request != null ? request.getVersion() : null;
+
+        RequisitionResponse response = workflowService.rejectStage(id, stageOrder, reason, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition rejected at stage " + stageOrder, response));
+    }
+
+    @PostMapping("/requisitions/{id}/approval-stages/{stageOrder}/request-changes")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> requestChangesRequisitionStage(
+            @PathVariable Long id,
+            @PathVariable Integer stageOrder,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        String feedback = (request != null && request.getNotes() != null) ? request.getNotes() : (request != null ? request.getReason() : null);
+        Long version = request != null ? request.getVersion() : null;
+
+        RequisitionResponse response = workflowService.requestChangesStage(id, stageOrder, feedback, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Changes requested at stage " + stageOrder, response));
+    }
+
+    @GetMapping("/requisitions/{id}/headcount-summary")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionHeadcountSummaryDto>> getRequisitionHeadcountSummary(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        RequisitionHeadcountSummaryDto summary = workflowService.getHeadcountSummary(id, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Headcount summary retrieved successfully", summary));
+    }
+
+    @PostMapping("/requisitions/{id}/close")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> closeRequisition(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        String reason = (request != null && request.getReason() != null) ? request.getReason() : (request != null ? request.getNotes() : null);
+        Long version = request != null ? request.getVersion() : null;
+
+        RequisitionResponse response = workflowService.closeRequisition(id, reason, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition marked as closed", response));
+    }
+
+    @GetMapping("/requisitions/workflows/templates")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<CompanyRequisitionWorkflowTemplateDto>>> getWorkflowTemplates(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        List<CompanyRequisitionWorkflowTemplateDto> templates = workflowService.getWorkflowTemplates(targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Company workflow templates retrieved successfully", templates));
+    }
+
+    @PostMapping("/requisitions/workflows/templates")
+    @Transactional
+    public ResponseEntity<ApiResponse<CompanyRequisitionWorkflowTemplateDto>> createOrUpdateWorkflowTemplate(
+            @Valid @RequestBody CompanyRequisitionWorkflowTemplateDto dto,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        CompanyRequisitionWorkflowTemplateDto saved = workflowService.createOrUpdateWorkflowTemplate(dto, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Company workflow template saved successfully", saved));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

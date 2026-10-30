@@ -1,6 +1,6 @@
 package com.hyrrapp.common.exception;
 
-public class DuplicateResourceException extends AppException {
+public class DuplicateResourceException extends BadRequestException {
 
     public DuplicateResourceException(String message) {
         super(message);

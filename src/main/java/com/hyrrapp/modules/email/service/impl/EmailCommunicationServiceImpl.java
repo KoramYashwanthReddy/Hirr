@@ -52,7 +52,7 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public EmailResponse sendEmail(SendEmailRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("SendEmailRequest must not be null");

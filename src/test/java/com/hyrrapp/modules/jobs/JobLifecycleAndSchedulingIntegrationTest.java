@@ -232,6 +232,11 @@ class JobLifecycleAndSchedulingIntegrationTest {
             assertThat(JobPostingStatus.EXPIRED.canTransitionTo(JobPostingStatus.ACTIVE)).isTrue();
             assertThat(JobPostingStatus.EXPIRED.canTransitionTo(JobPostingStatus.CLOSED)).isTrue();
             assertThat(JobPostingStatus.EXPIRED.canTransitionTo(JobPostingStatus.ARCHIVED)).isTrue();
+
+            // ARCHIVED
+            assertThat(JobPostingStatus.ARCHIVED.canTransitionTo(JobPostingStatus.DRAFT)).isTrue();
+            assertThat(JobPostingStatus.ARCHIVED.canTransitionTo(JobPostingStatus.ACTIVE)).isFalse();
+            assertThat(JobPostingStatus.ARCHIVED.canTransitionTo(JobPostingStatus.PAUSED)).isFalse();
         }
 
         @Test
@@ -344,6 +349,26 @@ class JobLifecycleAndSchedulingIntegrationTest {
             assertThat(draft.getApprovalStatus()).isEqualTo("PENDING");
 
             verify(auditLogService, atLeastOnce()).logAction(any(), any(), any(), any(), eq("SUBMIT_FOR_APPROVAL"), anyString());
+        }
+
+        @Test
+        @DisplayName("Submitting draft for approval with notes persists approvalNotes")
+        void testSubmitForApprovalWithNotes() {
+            JobPosting draft = createMockJob(5L, 10L, "DRAFT");
+            when(jobPostingRepository.findById(5L)).thenReturn(Optional.of(draft));
+            when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            JobApprovalRequest req = JobApprovalRequest.builder()
+                    .notes("Needs priority review for urgent Q4 backfill")
+                    .build();
+
+            ResponseEntity<ApiResponse<JobResponse>> entity = jobManagementController.submitForApproval(5L, null, req, hiringManagerPrincipal);
+            JobResponse res = entity.getBody().getData();
+
+            assertThat(res.getStatus()).isEqualTo("PENDING_APPROVAL");
+            assertThat(draft.getStatus()).isEqualTo("PENDING_APPROVAL");
+            assertThat(draft.getApprovalStatus()).isEqualTo("PENDING");
+            assertThat(draft.getApprovalNotes()).isEqualTo("Needs priority review for urgent Q4 backfill");
         }
 
         @Test
@@ -562,6 +587,40 @@ class JobLifecycleAndSchedulingIntegrationTest {
             when(jobPostingRepository.findById(1L)).thenReturn(Optional.of(job));
 
             assertThatThrownBy(() -> jobManagementService.updateJobStatus(1L, "PAUSED", "Reason", null, "admin@acme.com", 101L, 1L))
+                    .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        }
+
+        @Test
+        @DisplayName("Archiving an active job releases active quota and transitions status to ARCHIVED")
+        void testArchiveJobViaController() {
+            JobPosting activeJob = createMockJob(6L, 10L, "ACTIVE");
+            activeJob.setIsFeatured(true);
+            when(jobPostingRepository.findById(6L)).thenReturn(Optional.of(activeJob));
+            when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            ResponseEntity<ApiResponse<JobResponse>> entity = jobManagementController.archiveJob(6L, null, companyAdminPrincipal);
+            JobResponse res = entity.getBody().getData();
+
+            assertThat(res.getStatus()).isEqualTo("ARCHIVED");
+            assertThat(activeJob.getStatus()).isEqualTo("ARCHIVED");
+            assertThat(activeJob.getIsFeatured()).isFalse();
+            assertThat(entity.getHeaders().getETag()).isNotNull();
+
+            verify(cacheInvalidationService).invalidateJobCache(eq(10L), eq(6L));
+            verify(auditLogService, atLeastOnce()).logAction(any(), any(), any(), any(), eq("ARCHIVE_JOB"), anyString());
+        }
+
+        @Test
+        @DisplayName("Archiving with optimistic locking rejects mismatching version")
+        void testArchiveJobOptimisticLockMismatch() {
+            JobPosting activeJob = createMockJob(7L, 10L, "ACTIVE");
+            activeJob.setVersion(5L);
+            when(jobPostingRepository.findById(7L)).thenReturn(Optional.of(activeJob));
+
+            JobStatusUpdateRequest req = new JobStatusUpdateRequest();
+            req.setVersion(2L);
+
+            assertThatThrownBy(() -> jobManagementController.archiveJob(7L, null, req, companyAdminPrincipal))
                     .isInstanceOf(ObjectOptimisticLockingFailureException.class);
         }
     }

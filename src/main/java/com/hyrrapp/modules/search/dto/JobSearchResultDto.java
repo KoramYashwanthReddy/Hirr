@@ -74,6 +74,9 @@ public class JobSearchResultDto implements java.io.Serializable {
     
     private Integer relevanceScore;
     private Boolean isSaved;
+    private Boolean isStarred;
+    private Integer starCount;
+    private Integer savedCount;
     private Boolean hasApplied;
     private Boolean easyApply;
     private Boolean earlyApplicant;

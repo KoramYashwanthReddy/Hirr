@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.jobs.service.impl;
 
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.config.redis.CacheInvalidationService;
 import com.hyrrapp.modules.jobs.dto.JobStarStatusResponse;
 import com.hyrrapp.modules.jobs.dto.JobStarredItemDto;
 import com.hyrrapp.modules.jobs.entity.JobStar;
@@ -12,6 +13,7 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -31,6 +33,9 @@ public class JobStarServiceImpl implements JobStarService {
     private final JobStarRepository jobStarRepository;
     private final JobPostingRepository jobPostingRepository;
     private final UserSavedJobRepository userSavedJobRepository;
+    private final ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider;
+
+    private final java.util.concurrent.ConcurrentHashMap<String, Object> starLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     @Transactional
@@ -42,24 +47,19 @@ public class JobStarServiceImpl implements JobStarService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
-        Optional<JobStar> existing = jobStarRepository.findByUserIdAndJobId(userId, jobId);
         JobStar star;
-        if (existing.isPresent()) {
-            star = existing.get();
-            log.debug("Job {} is already starred by user {}", jobId, userId);
-        } else {
-            try {
-                star = jobStarRepository.save(JobStar.builder()
-                        .userId(userId)
-                        .jobId(jobId)
-                        .createdAt(LocalDateTime.now())
-                        .build());
+        Object lock = starLocks.computeIfAbsent(userId + ":" + jobId, k -> new Object());
+        synchronized (lock) {
+            Optional<JobStar> existing = jobStarRepository.findByUserIdAndJobId(userId, jobId);
+            if (existing.isPresent()) {
+                star = existing.get();
+                log.debug("Job {} is already starred by user {}", jobId, userId);
+            } else {
+                LocalDateTime now = LocalDateTime.now();
+                star = jobStarRepository.save(JobStar.builder().userId(userId).jobId(jobId).createdAt(now).build());
                 jobPostingRepository.incrementSavedCount(jobId);
                 log.info("User {} starred job {}", userId, jobId);
-            } catch (DataIntegrityViolationException ex) {
-                log.debug("Concurrent duplicate star caught for user {} and job {}", userId, jobId);
-                star = jobStarRepository.findByUserIdAndJobId(userId, jobId)
-                        .orElse(JobStar.builder().userId(userId).jobId(jobId).createdAt(LocalDateTime.now()).build());
+                invalidateCaches(job.getCompanyId(), jobId, userId);
             }
         }
 
@@ -93,15 +93,16 @@ public class JobStarServiceImpl implements JobStarService {
             throw new IllegalArgumentException("User ID and Job ID must not be null");
         }
 
-        if (!jobPostingRepository.existsById(jobId)) {
-            throw new ResourceNotFoundException("JobPosting", "id", jobId);
-        }
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
-        boolean existed = jobStarRepository.existsByUserIdAndJobId(userId, jobId);
-        if (existed) {
-            jobStarRepository.deleteByUserIdAndJobId(userId, jobId);
+        int deleted = jobStarRepository.deleteByUserIdAndJobId(userId, jobId);
+        if (deleted > 0) {
             jobPostingRepository.decrementSavedCount(jobId);
             log.info("User {} unstarred job {}", userId, jobId);
+            invalidateCaches(job.getCompanyId(), jobId, userId);
+        } else {
+            log.debug("User {} had not starred job {}, count unchanged", userId, jobId);
         }
 
         try {
@@ -123,19 +124,49 @@ public class JobStarServiceImpl implements JobStarService {
     @Override
     @Transactional(readOnly = true)
     public JobStarStatusResponse getStarStatus(Long userId, Long jobId) {
-        if (userId == null || jobId == null) {
-            throw new IllegalArgumentException("User ID and Job ID must not be null");
+        if (jobId == null) {
+            throw new IllegalArgumentException("Job ID must not be null");
         }
 
-        Optional<JobStar> star = jobStarRepository.findByUserIdAndJobId(userId, jobId);
+        if (!jobPostingRepository.existsById(jobId)) {
+            throw new ResourceNotFoundException("JobPosting", "id", jobId);
+        }
+
+        boolean starred = false;
+        LocalDateTime starredAt = null;
+
+        if (userId != null) {
+            Optional<JobStar> star = jobStarRepository.findByUserIdAndJobId(userId, jobId);
+            if (star.isPresent()) {
+                starred = true;
+                starredAt = star.get().getCreatedAt();
+            }
+        }
+
         long totalStars = jobStarRepository.countByJobId(jobId);
 
         return JobStarStatusResponse.builder()
                 .jobId(jobId)
-                .starred(star.isPresent())
+                .starred(starred)
                 .totalStars(totalStars)
-                .starredAt(star.map(JobStar::getCreatedAt).orElse(null))
+                .starredAt(starredAt)
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public long reconcileStarCount(Long jobId) {
+        if (jobId == null) {
+            throw new IllegalArgumentException("Job ID must not be null");
+        }
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
+
+        jobPostingRepository.reconcileSavedCount(jobId);
+        long totalStars = jobStarRepository.countByJobId(jobId);
+        invalidateCaches(job.getCompanyId(), jobId, null);
+        log.info("Reconciled star count for job {} to {}", jobId, totalStars);
+        return totalStars;
     }
 
     @Override
@@ -170,6 +201,9 @@ public class JobStarServiceImpl implements JobStarService {
                                 .company("Unknown Company")
                                 .status("REMOVED")
                                 .isAvailable(false)
+                                .isStarred(true)
+                                .starCount(0)
+                                .totalStars(0L)
                                 .starredAt(star.getCreatedAt())
                                 .build();
                     }
@@ -179,6 +213,7 @@ public class JobStarServiceImpl implements JobStarService {
                     boolean isAvailable = isPublished && !isExpired;
 
                     String salaryStr = formatSalary(job);
+                    int starCount = job.getSavedCount() != null ? job.getSavedCount() : 0;
 
                     return JobStarredItemDto.builder()
                             .id(star.getId())
@@ -192,6 +227,9 @@ public class JobStarServiceImpl implements JobStarService {
                             .salary(salaryStr)
                             .status(isExpired ? "EXPIRED" : (job.getStatus() != null ? job.getStatus() : "ACTIVE"))
                             .isAvailable(isAvailable)
+                            .isStarred(true)
+                            .starCount(starCount)
+                            .totalStars((long) starCount)
                             .starredAt(star.getCreatedAt())
                             .jobCreatedAt(job.getCreatedAt())
                             .build();
@@ -199,6 +237,22 @@ public class JobStarServiceImpl implements JobStarService {
                 .toList();
 
         return new PageImpl<>(items, pageable, starPage.getTotalElements());
+    }
+
+    private void invalidateCaches(Long companyId, Long jobId, Long userId) {
+        if (cacheInvalidationServiceProvider != null) {
+            CacheInvalidationService service = cacheInvalidationServiceProvider.getIfAvailable();
+            if (service != null) {
+                try {
+                    service.invalidateJobCache(companyId, jobId);
+                    if (userId != null) {
+                        service.invalidateJobRecommendations(userId);
+                    }
+                } catch (Exception ex) {
+                    log.debug("Cache invalidation error: {}", ex.getMessage());
+                }
+            }
+        }
     }
 
     private String formatSalary(JobPosting job) {

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Preparation & Practice Tracker — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="interviews.css">
+</head>
+<body class="prep-body">
+
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
+
+    <div style="display: flex;">
+        <!-- Left Sidebar Navigation -->
+        <div id="user-sidebar"></div>
+
+        <!-- Main Workspace Container -->
+        <main class="prep-container" style="flex: 1;">
+            
+            <!-- Header & Actions -->
+            <div class="prep-header">
+                <div class="prep-breadcrumb">
+                    <span>MY CAREER</span>
+                    <span>/</span>
+                    <span style="color: var(--prep-text);">INTERVIEWS PREPARATION</span>
+                </div>
+                <div class="prep-header-row">
+                    <div>
+                        <h1 class="prep-title">Interview Preparation & Practice Tracker</h1>
+                        <p class="prep-subtitle">Prepare for upcoming rounds, organize personal checklists, log practice sessions, and explore curated guides.</p>
+                    </div>
+                    <div class="prep-actions-group">
+                        <button class="btn-prep btn-prep-outline" id="btnApplyTemplate">
+                            📋 Apply Template
+                        </button>
+                        <button class="btn-prep btn-prep-outline" id="btnLogPractice">
+                            ⏱ Log Practice
+                        </button>
+                        <button class="btn-prep btn-prep-primary" id="btnCreatePlan">
+                            + New Prep Plan
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entitlement Banner / Tier Status -->
+            <div id="entitlementBanner" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; padding:12px 18px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="prep-badge badge-normal" id="badgeTier">FREE PLAN</span>
+                    <span style="font-size:0.86rem; color:#475569;" id="txtEntitlement">Active Plans: <strong id="lblActivePlans">0</strong> / 10 &bull; Resource Bookmarking & Custom Templates: <strong id="lblAdvancedStatus">Standard</strong></span>
+                </div>
+                <div id="wrapUpgrade" style="display:none;">
+                    <a href="/app/user/settings/subscription.html" class="btn-prep btn-prep-outline btn-prep-sm" style="text-decoration:none;">Upgrade to Pro</a>
+                </div>
+            </div>
+
+            <!-- Key Metrics Banner -->
+            <div class="prep-metrics-grid">
+                <div class="prep-metric-card">
+                    <div class="prep-metric-top">
+                        <span class="prep-metric-title">Active Plans</span>
+                        <div class="prep-metric-icon icon-blue">🎯</div>
+                    </div>
+                    <div class="prep-metric-value" id="valActivePlans">0</div>
+                    <div class="prep-metric-detail"><span id="valCompletedPlans">0</span> completed</div>
+                </div>
+                <div class="prep-metric-card">
+                    <div class="prep-metric-top">
+                        <span class="prep-metric-title">Checklist Progress</span>
+                        <div class="prep-metric-icon icon-green">✅</div>
+                    </div>
+                    <div class="prep-metric-value" id="valChecklistPct">0%</div>
+                    <div class="prep-metric-detail"><span id="valChecklistCount">0 / 0</span> items finished</div>
+                </div>
+                <div class="prep-metric-card">
+                    <div class="prep-metric-top">
+                        <span class="prep-metric-title">Practice Time</span>
+                        <div class="prep-metric-icon icon-purple">⏱️</div>
+                    </div>
+                    <div class="prep-metric-value" id="valPracticeHours">0.0h</div>
+                    <div class="prep-metric-detail"><span id="valPracticeSessions">0</span> sessions recorded</div>
+                </div>
+                <div class="prep-metric-card">
+                    <div class="prep-metric-top">
+                        <span class="prep-metric-title">Upcoming Interviews</span>
+                        <div class="prep-metric-icon icon-amber">📅</div>
+                    </div>
+                    <div class="prep-metric-value" id="valUpcomingInterviews">0</div>
+                    <div class="prep-metric-detail" id="lblNextInterview">No upcoming rounds</div>
+                </div>
+            </div>
+
+            <!-- Workspace Tabs -->
+            <div class="prep-tabs-bar">
+                <button class="prep-tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+                <button class="prep-tab-btn" data-tab="plans">📋 Prep Plans & Checklists</button>
+                <button class="prep-tab-btn" data-tab="practice">⏱ Practice Sessions</button>
+                <button class="prep-tab-btn" data-tab="resources">📚 Resource Library</button>
+                <button class="prep-tab-btn" data-tab="notes">📝 Confidential Notes</button>
+            </div>
+
+            <!-- TAB 1: DASHBOARD -->
+            <div class="prep-tab-panel active" id="tab-dashboard">
+                <!-- Upcoming Interviews Requiring Prep -->
+                <div class="prep-section-card">
+                    <div class="prep-card-header">
+                        <h2 class="prep-card-title">Upcoming Interviews Requiring Preparation</h2>
+                        <a href="/app/user/calendar/calendar.html" class="btn-prep btn-prep-outline btn-prep-sm" style="text-decoration:none;">View Full Calendar</a>
+                    </div>
+                    <div id="dashInterviewsContainer">
+                        <div class="prep-empty-state">
+                            <div class="prep-empty-icon">📅</div>
+                            <div class="prep-empty-title">No Upcoming Interviews Scheduled</div>
+                            <p>When you advance to an interview round, it will appear here with associated preparation milestones.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Preparation Plans Summary -->
+                <div class="prep-section-card">
+                    <div class="prep-card-header">
+                        <h2 class="prep-card-title">In-Progress Preparation Plans</h2>
+                        <button class="btn-prep btn-prep-outline btn-prep-sm" id="btnDashViewAllPlans">View All Plans</button>
+                    </div>
+                    <div class="prep-plan-grid" id="dashPlansGrid">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+
+                <!-- Featured Preparation Guides -->
+                <div class="prep-section-card">
+                    <div class="prep-card-header">
+                        <h2 class="prep-card-title">Curated Preparation Resources</h2>
+                        <button class="btn-prep btn-prep-outline btn-prep-sm" id="btnDashBrowseLibrary">Browse All Resources</button>
+                    </div>
+                    <div class="prep-resource-grid" id="dashResourcesGrid">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: PREP PLANS & CHECKLISTS -->
+            <div class="prep-tab-panel" id="tab-plans">
+                <div class="prep-filters-row">
+                    <select class="prep-filter-select" id="filterPlanStatus">
+                        <option value="">All Statuses</option>
+                        <option value="IN_PROGRESS" selected>In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="NOT_STARTED">Not Started</option>
+                        <option value="ARCHIVED">Archived</option>
+                    </select>
+                    <button class="btn-prep btn-prep-primary btn-prep-sm" id="btnOpenNewPlanModal">+ Create Plan</button>
+                </div>
+
+                <div class="prep-plan-grid" id="plansContainer">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- TAB 3: PRACTICE SESSIONS -->
+            <div class="prep-tab-panel" id="tab-practice">
+                <div class="prep-section-card">
+                    <div class="prep-card-header">
+                        <div>
+                            <h2 class="prep-card-title">Practice Session Tracker</h2>
+                            <p style="font-size:0.85rem; color:#64748B; margin:4px 0 0 0;">Record self-paced coding drills, mock interviews, system design sketches, and behavioral rehearsals.</p>
+                        </div>
+                        <button class="btn-prep btn-prep-primary btn-prep-sm" id="btnOpenPracticeModal">+ Log Practice Session</button>
+                    </div>
+
+                    <!-- Category Breakdown -->
+                    <div id="practiceSummaryRow" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px; padding:14px; background:#F8FAFC; border-radius:8px;">
+                        <!-- Dynamically filled -->
+                    </div>
+
+                    <div style="overflow-x: auto;">
+                        <table class="prep-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Title & Topics</th>
+                                    <th>Duration</th>
+                                    <th>Confidence</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="practiceTableBody">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: RESOURCE LIBRARY -->
+            <div class="prep-tab-panel" id="tab-resources">
+                <div class="prep-filters-row">
+                    <input type="text" class="prep-search-input" id="searchResourceQuery" placeholder="Search guides, STAR method, system design, questions...">
+                    <select class="prep-filter-select" id="filterResourceCategory">
+                        <option value="">All Categories</option>
+                        <option value="TECHNICAL_PREPARATION">Technical Preparation</option>
+                        <option value="BEHAVIORAL_PREPARATION">Behavioral Preparation</option>
+                        <option value="COMPANY_RESEARCH">Company Research</option>
+                        <option value="QUESTIONS_FOR_INTERVIEWER">Questions For Interviewer</option>
+                        <option value="COMMUNICATION_AND_PRESENTATION">Communication & Presentation</option>
+                        <option value="INTERVIEW_ETIQUETTE">Interview Etiquette</option>
+                    </select>
+                    <select class="prep-filter-select" id="filterResourceType">
+                        <option value="">All Types</option>
+                        <option value="ARTICLE">Article</option>
+                        <option value="DOCUMENT_GUIDE">Document Guide</option>
+                        <option value="CHECKLIST_TEMPLATE">Checklist Template</option>
+                        <option value="EXTERNAL_LINK">External Link</option>
+                    </select>
+                </div>
+
+                <div class="prep-resource-grid" id="resourcesContainer">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- TAB 5: CONFIDENTIAL NOTES -->
+            <div class="prep-tab-panel" id="tab-notes">
+                <div class="prep-section-card">
+                    <div class="prep-card-header">
+                        <div>
+                            <h2 class="prep-card-title">Confidential Preparation Notes</h2>
+                            <p style="font-size:0.85rem; color:#64748B; margin:4px 0 0 0;">Private to you. Never visible to recruiters, employers, or interview scorecards.</p>
+                        </div>
+                        <button class="btn-prep btn-prep-primary btn-prep-sm" id="btnOpenNoteModal">+ New Note</button>
+                    </div>
+
+                    <div id="notesContainer">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Top-level Footer -->
+    <div id="user-footer"></div>
+
+    <!-- MODAL 1: Create / Edit Plan Modal -->
+    <div class="prep-modal-overlay" id="modalPlan">
+        <div class="prep-modal-box">
+            <div class="prep-modal-header">
+                <h3 class="prep-modal-title" id="modalPlanTitle">New Preparation Plan</h3>
+                <button type="button" class="prep-modal-close" id="btnClosePlanModal">&times;</button>
+            </div>
+            <form id="formPlan">
+                <input type="hidden" id="editPlanId">
+                <div class="prep-form-group">
+                    <label for="planTitleInput">Plan Title *</label>
+                    <input type="text" id="planTitleInput" class="prep-form-input" required placeholder="e.g. Distributed Systems & Coding Prep for Round 2">
+                </div>
+                <div class="prep-form-group">
+                    <label for="planDescriptionInput">Description / Goals</label>
+                    <textarea id="planDescriptionInput" class="prep-form-textarea" rows="3" placeholder="Key focus areas, specific concerns to clarify, etc."></textarea>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                    <div class="prep-form-group">
+                        <label for="planPrioritySelect">Personal Priority</label>
+                        <select id="planPrioritySelect" class="prep-form-select">
+                            <option value="LOW">Low</option>
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="HIGH">High</option>
+                            <option value="URGENT">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="prep-form-group">
+                        <label for="planTargetDateInput">Target Completion Date</label>
+                        <input type="datetime-local" id="planTargetDateInput" class="prep-form-input">
+                    </div>
+                </div>
+                <div class="prep-form-group">
+                    <label for="planApplicationSelect">Link to Application (Optional)</label>
+                    <select id="planApplicationSelect" class="prep-form-select">
+                        <option value="">None (General Preparation)</option>
+                    </select>
+                </div>
+                <div class="prep-form-group">
+                    <label for="planInterviewSelect">Link to Scheduled Interview (Optional)</label>
+                    <select id="planInterviewSelect" class="prep-form-select">
+                        <option value="">None</option>
+                    </select>
+                </div>
+                <div class="prep-modal-footer">
+                    <button type="button" class="btn-prep btn-prep-outline" id="btnCancelPlanModal">Cancel</button>
+                    <button type="submit" class="btn-prep btn-prep-primary" id="btnSavePlan">Save Plan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Plan Detail & Checklist Modal -->
+    <div class="prep-modal-overlay" id="modalPlanDetail">
+        <div class="prep-modal-box" style="max-width: 750px;">
+            <div class="prep-modal-header">
+                <div>
+                    <h3 class="prep-modal-title" id="detailPlanTitle">Plan Title</h3>
+                    <div style="font-size:0.82rem; color:#64748B;" id="detailPlanMeta">Role & Company &bull; Status</div>
+                </div>
+                <button type="button" class="prep-modal-close" id="btnClosePlanDetailModal">&times;</button>
+            </div>
+            <div>
+                <p id="detailPlanDesc" style="font-size:0.9rem; color:#334155; margin-bottom:16px;"></p>
+
+                <!-- Progress Header -->
+                <div class="prep-progress-wrap">
+                    <div class="prep-progress-label">
+                        <span>Checklist Progress</span>
+                        <span id="detailPlanProgressText">0 / 0 (0%)</span>
+                    </div>
+                    <div class="prep-progress-bar-bg">
+                        <div class="prep-progress-bar-fill" id="detailPlanProgressBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Add Checklist Item Inline Form -->
+                <form id="formAddChecklistItem" style="display:flex; gap:10px; margin-bottom:18px; align-items:center;">
+                    <input type="text" id="inputNewItemTitle" class="prep-form-input" style="flex:1;" placeholder="Add action item (e.g. Review Spring Cloud, test Zoom)..." required>
+                    <select id="selectNewItemCategory" class="prep-form-select" style="width:160px;">
+                        <option value="GENERAL">General</option>
+                        <option value="TECHNICAL">Technical</option>
+                        <option value="BEHAVIORAL">Behavioral</option>
+                        <option value="COMPANY_RESEARCH">Company</option>
+                        <option value="QUESTIONS_FOR_INTERVIEWER">Questions</option>
+                        <option value="LOGISTICS_EQUIPMENT">Logistics</option>
+                    </select>
+                    <button type="submit" class="btn-prep btn-prep-primary btn-prep-sm">+ Add</button>
+                </form>
+
+                <!-- Checklist Items Container -->
+                <div id="detailChecklistContainer" style="max-height: 380px; overflow-y: auto;">
+                    <!-- Dynamically populated -->
+                </div>
+
+                <div class="prep-modal-footer" style="justify-content:space-between;">
+                    <div>
+                        <button type="button" class="btn-prep btn-prep-outline btn-prep-sm" id="btnTogglePlanComplete">Mark Completed</button>
+                        <button type="button" class="btn-prep btn-prep-outline btn-prep-sm" id="btnDuplicatePlan">Duplicate</button>
+                    </div>
+                    <button type="button" class="btn-prep btn-prep-outline" id="btnClosePlanDetail">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Log Practice Session Modal -->
+    <div class="prep-modal-overlay" id="modalPractice">
+        <div class="prep-modal-box">
+            <div class="prep-modal-header">
+                <h3 class="prep-modal-title">Log Practice Session</h3>
+                <button type="button" class="prep-modal-close" id="btnClosePracticeModal">&times;</button>
+            </div>
+            <form id="formPractice">
+                <div class="prep-form-group">
+                    <label for="practiceTitleInput">Practice Title *</label>
+                    <input type="text" id="practiceTitleInput" class="prep-form-input" required placeholder="e.g. System Design: Rate Limiter & Caching drill">
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                    <div class="prep-form-group">
+                        <label for="practiceCategorySelect">Category *</label>
+                        <select id="practiceCategorySelect" class="prep-form-select" required>
+                            <option value="CODING_PRACTICE">Coding Practice</option>
+                            <option value="SYSTEM_DESIGN">System Design</option>
+                            <option value="BEHAVIORAL_STORIES">Behavioral / STAR Stories</option>
+                            <option value="MOCK_INTERVIEW">Mock Interview</option>
+                            <option value="PRESENTATION_REHEARSAL">Presentation Rehearsal</option>
+                            <option value="GENERAL_REVISION">General Revision</option>
+                        </select>
+                    </div>
+                    <div class="prep-form-group">
+                        <label for="practiceDurationInput">Duration (Minutes) *</label>
+                        <input type="number" id="practiceDurationInput" class="prep-form-input" min="1" max="480" value="45" required>
+                    </div>
+                </div>
+                <div class="prep-form-group">
+                    <label for="practiceTopicsInput">Topics / Problems Covered</label>
+                    <input type="text" id="practiceTopicsInput" class="prep-form-input" placeholder="e.g. Sliding window, Token bucket, Redis cluster failover">
+                </div>
+                <div class="prep-form-group">
+                    <label for="practiceReflectionInput">Personal Reflection (Private)</label>
+                    <textarea id="practiceReflectionInput" class="prep-form-textarea" rows="3" placeholder="What went well? Where did you hesitate? Action items for next practice."></textarea>
+                </div>
+                <div class="prep-form-group">
+                    <label for="practiceConfidenceSelect">Self-Reported Confidence (Personal Reflection)</label>
+                    <select id="practiceConfidenceSelect" class="prep-form-select">
+                        <option value="LOW">Low (Needs significant revision)</option>
+                        <option value="MEDIUM" selected>Medium (Solid grasp, some gaps)</option>
+                        <option value="HIGH">High (Confident & ready)</option>
+                    </select>
+                </div>
+                <div class="prep-modal-footer">
+                    <button type="button" class="btn-prep btn-prep-outline" id="btnCancelPracticeModal">Cancel</button>
+                    <button type="submit" class="btn-prep btn-prep-primary" id="btnSavePractice">Save Practice Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Confidential Note Modal -->
+    <div class="prep-modal-overlay" id="modalNote">
+        <div class="prep-modal-box">
+            <div class="prep-modal-header">
+                <h3 class="prep-modal-title" id="modalNoteTitle">Create Private Note</h3>
+                <button type="button" class="prep-modal-close" id="btnCloseNoteModal">&times;</button>
+            </div>
+            <form id="formNote">
+                <input type="hidden" id="editNoteId">
+                <div class="prep-form-group">
+                    <label for="noteTitleInput">Title *</label>
+                    <input type="text" id="noteTitleInput" class="prep-form-input" required placeholder="e.g. Questions to ask the Hiring Manager">
+                </div>
+                <div class="prep-form-group">
+                    <label for="noteContentInput">Content (Private) *</label>
+                    <textarea id="noteContentInput" class="prep-form-textarea" rows="6" required placeholder="Record observations, tech stack notes, salary target notes, etc."></textarea>
+                </div>
+                <div class="prep-modal-footer">
+                    <button type="button" class="btn-prep btn-prep-outline" id="btnCancelNoteModal">Cancel</button>
+                    <button type="submit" class="btn-prep btn-prep-primary" id="btnSaveNote">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: Apply Template Modal -->
+    <div class="prep-modal-overlay" id="modalTemplate">
+        <div class="prep-modal-box" style="max-width: 680px;">
+            <div class="prep-modal-header">
+                <h3 class="prep-modal-title">Apply Preparation Template</h3>
+                <button type="button" class="prep-modal-close" id="btnCloseTemplateModal">&times;</button>
+            </div>
+            <div>
+                <p style="font-size:0.88rem; color:#64748B; margin-bottom:16px;">Select an established preparation blueprint to instantly generate a tailored prep plan and actionable checklist.</p>
+                <div id="templatesListContainer" style="max-height:360px; overflow-y:auto; margin-bottom:20px;">
+                    <!-- Dynamically populated -->
+                </div>
+                <form id="formApplyTemplate" style="display:none; border-top:1px solid #E2E8F0; padding-top:16px;">
+                    <input type="hidden" id="selectedTemplateId">
+                    <div class="prep-form-group">
+                        <label for="customTemplatePlanTitle">Custom Plan Title</label>
+                        <input type="text" id="customTemplatePlanTitle" class="prep-form-input">
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                        <div class="prep-form-group">
+                            <label for="templateAppSelect">Link Application (Optional)</label>
+                            <select id="templateAppSelect" class="prep-form-select">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div class="prep-form-group">
+                            <label for="templateInterviewSelect">Link Interview (Optional)</label>
+                            <select id="templateInterviewSelect" class="prep-form-select">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="prep-modal-footer">
+                        <button type="button" class="btn-prep btn-prep-outline" id="btnBackToTemplates">Back</button>
+                        <button type="submit" class="btn-prep btn-prep-primary">Generate Plan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script type="module" src="/app/user/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/user/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/user/layout/footer/footer.js"></script>
+    <script type="module" src="interviews.js"></script>
+</body>
+</html>

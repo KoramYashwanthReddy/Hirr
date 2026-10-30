@@ -52,6 +52,18 @@ public class RoleActivationService {
         CompanyInvitation invitation = invitationRepository.findByToken(token)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent invitation token"));
 
+        // If already accepted, return existing completed profile if the authenticated user is the recipient
+        if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
+            if (currentUser.getEmail() != null && currentUser.getEmail().equalsIgnoreCase(invitation.getEmail())) {
+                Optional<RoleActivationProfile> existingProfile = activationRepository.findByInvitationId(invitation.getId());
+                if (existingProfile.isPresent()) {
+                    log.info("Invitation {} was already accepted by user {}. Returning existing activation profile.", invitation.getId(), currentUser.getEmail());
+                    return mapToResponse(existingProfile.get());
+                }
+            }
+            throw new BadRequestException("Invitation is no longer active (Status: ACCEPTED). Your workspace role has already been activated.");
+        }
+
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new BadRequestException("Invitation is no longer active (Status: " + invitation.getStatus() + ")");
         }

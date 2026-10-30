@@ -28,15 +28,24 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
 
     private final InternalServiceProperties properties;
     private final ReplayNonceGuard replayNonceGuard;
+    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.auth.security.JwtTokenProvider> tokenProviderSupplier;
 
     public InternalServiceSecurityFilter(InternalServiceProperties properties) {
-        this(properties, new ReplayNonceGuard());
+        this(properties, new ReplayNonceGuard(), null);
+    }
+
+    public InternalServiceSecurityFilter(InternalServiceProperties properties, ReplayNonceGuard replayNonceGuard) {
+        this(properties, replayNonceGuard, null);
     }
 
     @Autowired
-    public InternalServiceSecurityFilter(InternalServiceProperties properties, @Autowired(required = false) ReplayNonceGuard replayNonceGuard) {
+    public InternalServiceSecurityFilter(
+            InternalServiceProperties properties,
+            @Autowired(required = false) ReplayNonceGuard replayNonceGuard,
+            @Autowired(required = false) org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.auth.security.JwtTokenProvider> tokenProviderSupplier) {
         this.properties = properties;
         this.replayNonceGuard = replayNonceGuard != null ? replayNonceGuard : new ReplayNonceGuard();
+        this.tokenProviderSupplier = tokenProviderSupplier;
     }
 
     public ReplayNonceGuard getReplayNonceGuard() {
@@ -73,8 +82,31 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
 
         boolean authenticated = false;
 
-        // 1. Primary Authentication: Time-Bound Cryptographic HMAC Request Signature
-        if (StringUtils.hasText(signatureHeader) && StringUtils.hasText(timestampHeader)) {
+        // 1. Primary Authentication: Signed Service JWT Token (OAuth 2.0 / Module 32)
+        String authHeader = request.getHeader("Authorization");
+        if (StringUtils.hasText(authHeader) && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String token = authHeader.substring(7).trim();
+            com.hyrrapp.modules.auth.security.JwtTokenProvider provider = tokenProviderSupplier != null ? tokenProviderSupplier.getIfAvailable() : null;
+            if (provider != null) {
+                if (provider.isServiceToken(token)) {
+                    if (provider.validateServiceToken(token, properties.getLocalServiceName())) {
+                        callerService = provider.getUsernameFromToken(token);
+                        authenticated = true;
+                    } else {
+                        log.warn("Invalid or audience-mismatched service token on URI: {}", request.getRequestURI());
+                        sendForbiddenResponse(response, "Invalid or expired service token");
+                        return;
+                    }
+                } else if (provider.validateToken(token)) {
+                    log.warn("User token rejected on internal endpoint: {} from remote: {}", request.getRequestURI(), request.getRemoteAddr());
+                    sendForbiddenResponse(response, "User tokens cannot be used as internal service credentials");
+                    return;
+                }
+            }
+        }
+
+        // 2. Cryptographic HMAC Request Signature
+        if (!authenticated && StringUtils.hasText(signatureHeader) && StringUtils.hasText(timestampHeader)) {
             String fullPath = request.getRequestURI();
             if (StringUtils.hasText(request.getQueryString())) {
                 fullPath = fullPath + "?" + request.getQueryString();

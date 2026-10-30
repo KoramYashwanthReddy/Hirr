@@ -2,15 +2,16 @@ package com.hyrrapp.modules.application.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
-import com.hyrrapp.modules.application.dto.ApplicationStatusHistoryResponse;
-import com.hyrrapp.modules.application.dto.ApplicationStatusTransitionRequest;
-import com.hyrrapp.modules.application.dto.JobApplicationResponse;
+import com.hyrrapp.modules.application.dto.*;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
+import com.hyrrapp.modules.application.entity.ApplicationStatusConverter;
 import com.hyrrapp.modules.application.service.ApplicationPipelineService;
+import com.hyrrapp.modules.application.service.AtsService;
 import com.hyrrapp.modules.application.service.JobApplicationService;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,7 +24,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller exposing recruiter and hiring-team endpoints for Job Application Lifecycle management.
+ * Controller exposing recruiter and hiring-team endpoints for Job Application Lifecycle management,
+ * ATS search, filtering, operational metrics, recruiter assignment, and bulk operations.
  * Enforces company tenant isolation and recruitment capability authorization.
  */
 @RestController
@@ -34,9 +36,11 @@ public class RecruiterJobApplicationController {
 
     private final JobApplicationService jobApplicationService;
     private final ApplicationPipelineService applicationPipelineService;
+    private final ObjectProvider<AtsService> atsServiceProvider;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getApplications(
+            @ModelAttribute AtsApplicationSearchCriteria criteria,
             @RequestParam(required = false) Long companyId,
             @RequestParam(required = false) Long jobId,
             @RequestParam(required = false) ApplicationStatus status,
@@ -44,6 +48,27 @@ public class RecruiterJobApplicationController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService != null) {
+            if (criteria == null) {
+                criteria = new AtsApplicationSearchCriteria();
+            }
+            if (criteria.getCompanyId() == null) criteria.setCompanyId(companyId);
+            if (criteria.getJobId() == null) criteria.setJobId(jobId);
+            if (criteria.getStatus() == null) criteria.setStatus(status);
+            if (criteria.getPage() == null || criteria.getPage() == 0) criteria.setPage(page);
+            if (criteria.getSize() == null || criteria.getSize() == 20) criteria.setSize(size);
+            if (sort != null && !sort.isBlank()) {
+                String[] parts = sort.split(",");
+                criteria.setSortBy(parts[0].trim());
+                if (parts.length > 1) {
+                    criteria.setSortDirection(parts[1].trim());
+                }
+            }
+            PageResponse<JobApplicationResponse> response = atsService.searchApplications(criteria, userPrincipal.getUsername());
+            return ResponseEntity.ok(ApiResponse.success("Recruiter applications retrieved successfully", response));
+        }
 
         Sort sortObj = parseSort(sort);
         Pageable pageable = PageRequest.of(page, size, sortObj);
@@ -53,10 +78,28 @@ public class RecruiterJobApplicationController {
         return ResponseEntity.ok(ApiResponse.success("Recruiter applications retrieved successfully", response));
     }
 
+    @GetMapping("/metrics")
+    public ResponseEntity<ApiResponse<AtsPipelineMetricsResponse>> getPipelineMetrics(
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService == null) {
+            throw new IllegalStateException("ATS Service is unavailable");
+        }
+        AtsPipelineMetricsResponse metrics = atsService.getPipelineMetrics(companyId, jobId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("ATS pipeline metrics retrieved successfully", metrics));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> getApplicationById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService != null) {
+            JobApplicationResponse response = atsService.getApplicationDetails(id, userPrincipal.getUsername());
+            return ResponseEntity.ok(ApiResponse.success("Application details retrieved successfully", response));
+        }
         JobApplicationResponse response = jobApplicationService.getRecruiterApplicationById(id, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Application details retrieved successfully", response));
     }
@@ -96,8 +139,7 @@ public class RecruiterJobApplicationController {
             throw new com.hyrrapp.common.exception.BadRequestException("Stage or status value is required");
         }
 
-        com.hyrrapp.modules.application.entity.ApplicationStatusConverter converter =
-                new com.hyrrapp.modules.application.entity.ApplicationStatusConverter();
+        ApplicationStatusConverter converter = new ApplicationStatusConverter();
         ApplicationStatus status = converter.convertToEntityAttribute(rawStage);
 
         ApplicationStatusTransitionRequest request = ApplicationStatusTransitionRequest.builder()
@@ -116,6 +158,56 @@ public class RecruiterJobApplicationController {
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         List<ApplicationStatusHistoryResponse> history = applicationPipelineService.getStatusHistory(id, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Application status history retrieved successfully", history));
+    }
+
+    @PostMapping("/{id}/assign")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> assignRecruiter(
+            @PathVariable Long id,
+            @Valid @RequestBody RecruiterAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService == null) {
+            throw new IllegalStateException("ATS Service is unavailable");
+        }
+        JobApplicationResponse response = atsService.assignRecruiter(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Recruiter assigned successfully", response));
+    }
+
+    @PostMapping("/{id}/unassign")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> unassignRecruiter(
+            @PathVariable Long id,
+            @RequestParam(required = false) String notes,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService == null) {
+            throw new IllegalStateException("ATS Service is unavailable");
+        }
+        JobApplicationResponse response = atsService.unassignRecruiter(id, notes, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Recruiter unassigned successfully", response));
+    }
+
+    @PostMapping("/bulk/status")
+    public ResponseEntity<ApiResponse<AtsBulkOperationResponse>> bulkUpdateStatus(
+            @Valid @RequestBody AtsBulkStatusTransitionRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService == null) {
+            throw new IllegalStateException("ATS Service is unavailable");
+        }
+        AtsBulkOperationResponse response = atsService.executeBulkStatusTransition(request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Bulk status update completed", response));
+    }
+
+    @PostMapping("/bulk/assign")
+    public ResponseEntity<ApiResponse<AtsBulkOperationResponse>> bulkAssign(
+            @Valid @RequestBody AtsBulkAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        AtsService atsService = atsServiceProvider.getIfAvailable();
+        if (atsService == null) {
+            throw new IllegalStateException("ATS Service is unavailable");
+        }
+        AtsBulkOperationResponse response = atsService.executeBulkRecruiterAssignment(request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Bulk recruiter assignment completed", response));
     }
 
     private Sort parseSort(String sortParam) {

@@ -222,16 +222,27 @@ public class ControlledPlanPublishingServiceImpl implements ControlledPlanPublis
         Map<String, Object> pubLimits = parseLimits(published != null ? published.getFeatureLimitsJson() : null);
         Map<String, Object> draftLimits = parseLimits(draft.getFeatureLimitsJson());
 
+        List<String> warnings = new ArrayList<>();
+        boolean hasSensitiveDowngrades = !removedFeatures.isEmpty();
+        if (hasSensitiveDowngrades) {
+            warnings.add("Feature removal detected: " + removedFeatures + ". This will revoke capabilities for subscribers.");
+        }
+
         for (Map.Entry<String, Object> entry : draftLimits.entrySet()) {
             Object pubVal = pubLimits.get(entry.getKey());
             if (pubVal != null && !pubVal.equals(entry.getValue())) {
                 modifiedLimits.put(entry.getKey(), "Previous: " + pubVal + " -> Proposed: " + entry.getValue());
+                if (pubVal instanceof Number && entry.getValue() instanceof Number) {
+                    if (((Number) entry.getValue()).longValue() < ((Number) pubVal).longValue()) {
+                        hasSensitiveDowngrades = true;
+                        warnings.add("Quota reduction detected for [" + entry.getKey() + "]: " + pubVal + " -> " + entry.getValue());
+                    }
+                }
             } else if (pubVal == null) {
                 modifiedLimits.put(entry.getKey(), "New limit added: " + entry.getValue());
             }
         }
 
-        List<String> warnings = new ArrayList<>();
         String financialImpactSummary;
         if (!hasPublished) {
             financialImpactSummary = "Initial publication for plan [" + draft.getPlanCode() + "]. "
@@ -242,6 +253,7 @@ public class ControlledPlanPublishingServiceImpl implements ControlledPlanPublis
                     + "AUTHORITATIVE COMMERCIAL SAFETY: Existing active subscribers will NOT be automatically repriced "
                     + "and will retain their contractual rate. Only new purchases and explicit contract migrations will resolve the new rate.";
             if (draft.getPrice().compareTo(published.getPrice()) > 0) {
+                hasSensitiveDowngrades = true;
                 warnings.add("Price increase detected: +"
                         + draft.getPrice().subtract(published.getPrice()) + " " + draft.getCurrency() + ". Verify commercial approvals.");
             }
@@ -255,6 +267,14 @@ public class ControlledPlanPublishingServiceImpl implements ControlledPlanPublis
         if (currencyChanged) {
             warnings.add("Currency changed from " + published.getCurrency() + " to " + draft.getCurrency() + ".");
         }
+
+        long affectedSubscribersCount = subscriptionRepository.countActiveOrTrialingSubscriptionsByPlanId(plan.getId());
+        if (affectedSubscribersCount > 0 && hasSensitiveDowngrades) {
+            warnings.add("Impact Warning: " + affectedSubscribersCount + " active/trialing subscriber(s) are bound to this plan.");
+        }
+
+        BillingConfigurationDto config = getBillingConfiguration();
+        boolean approvalRequired = (config != null && config.isApprovalRequiredForPublication()) || hasSensitiveDowngrades;
 
         return PlanVersionDiffDto.builder()
                 .planId(plan.getId())
@@ -279,6 +299,9 @@ public class ControlledPlanPublishingServiceImpl implements ControlledPlanPublis
                 .addedFeatures(addedFeatures)
                 .removedFeatures(removedFeatures)
                 .modifiedLimits(modifiedLimits)
+                .affectedSubscribersCount(affectedSubscribersCount)
+                .approvalRequired(approvalRequired)
+                .hasSensitiveDowngrades(hasSensitiveDowngrades)
                 .financialImpactSummary(financialImpactSummary)
                 .warnings(warnings)
                 .build();

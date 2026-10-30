@@ -294,6 +294,68 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
                 .andExpect(jsonPath("$.data.content[?(@.jobId == " + expiredJob.getId() + ")].available").value(false));
     }
 
+    @Test
+    @DisplayName("GET /api/jobs/{id}/star-status returns accurate count for unauthenticated visitors")
+    void testPublicStarStatus_Unauthenticated() throws Exception {
+        // Alice stars activeJob1
+        mockMvc.perform(put("/api/jobs/{jobId}/star", activeJob1.getId())
+                        .with(user(UserPrincipal.create(userAlice, null))))
+                .andExpect(status().isOk());
+
+        // Anonymous user checks star status
+        mockMvc.perform(get("/api/jobs/{jobId}/star-status", activeJob1.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.starred").value(false))
+                .andExpect(jsonPath("$.data.totalStars").value(1));
+
+        // Missing job returns 404
+        mockMvc.perform(get("/api/jobs/{jobId}/star-status", 999999L))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Unstarring a job never starred does not decrement count or make it negative")
+    void testUnstarJob_WhenNotStarred_CountUnchanged() throws Exception {
+        // Alice has not starred activeJob2
+        mockMvc.perform(delete("/api/jobs/{jobId}/star", activeJob2.getId())
+                        .with(user(UserPrincipal.create(userAlice, null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.starred").value(false))
+                .andExpect(jsonPath("$.data.totalStars").value(0));
+
+        JobPosting job = jobPostingRepository.findById(activeJob2.getId()).orElseThrow();
+        assertThat(job.getSavedCount()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("Reconcile star count safely restores denormalized count to match active stars")
+    void testReconcileStarCount() throws Exception {
+        // Alice and Bob star activeJob1
+        mockMvc.perform(put("/api/jobs/{jobId}/star", activeJob1.getId())
+                        .with(user(UserPrincipal.create(userAlice, null))))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/jobs/{jobId}/star", activeJob1.getId())
+                        .with(user(UserPrincipal.create(userBob, null))))
+                .andExpect(status().isOk());
+
+        assertThat(jobStarRepository.countByJobId(activeJob1.getId())).isEqualTo(2);
+
+        // Artificially corrupt the denormalized counter
+        jobPostingRepository.decrementSavedCount(activeJob1.getId());
+        JobPosting corrupted = jobPostingRepository.findById(activeJob1.getId()).orElseThrow();
+        assertThat(corrupted.getSavedCount()).isEqualTo(1);
+
+        // Reconcile
+        mockMvc.perform(post("/api/jobs/{jobId}/reconcile-stars", activeJob1.getId())
+                        .with(user(UserPrincipal.create(userAlice, null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalStars").value(2));
+
+        JobPosting reconciled = jobPostingRepository.findById(activeJob1.getId()).orElseThrow();
+        assertThat(reconciled.getSavedCount()).isEqualTo(2);
+    }
+
     // =========================================================================
     // 2. JOB COLLECTIONS TESTS
     // =========================================================================

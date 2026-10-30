@@ -501,18 +501,27 @@ public class JobManagementController {
     public ResponseEntity<ApiResponse<JobResponse>> submitForApproval(
             @PathVariable Long id,
             @RequestHeader(value = org.springframework.http.HttpHeaders.IF_MATCH, required = false) String ifMatchHeader,
+            @RequestBody(required = false) JobApprovalRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         String actor = userPrincipal != null ? userPrincipal.getUsername() : "USER";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
-        Long version = parseETagVersion(ifMatchHeader);
+        Long version = (request != null && request.getVersion() != null) ? request.getVersion() : parseETagVersion(ifMatchHeader);
+        String notes = request != null ? (request.getNotes() != null ? request.getNotes() : request.getReason()) : null;
 
-        JobResponse response = jobManagementService.submitForApproval(id, actor, userId, null, version);
+        JobResponse response = jobManagementService.submitForApproval(id, notes, actor, userId, null, version);
         var builder = ResponseEntity.ok();
         if (response.getVersion() != null) {
             builder.eTag("\"" + response.getVersion() + "\"");
         }
         return builder.body(ApiResponse.success("Job requisition submitted for approval", response));
+    }
+
+    public ResponseEntity<ApiResponse<JobResponse>> submitForApproval(
+            Long id,
+            String ifMatchHeader,
+            UserPrincipal userPrincipal) {
+        return submitForApproval(id, ifMatchHeader, null, userPrincipal);
     }
 
     @PostMapping("/{id}/approve")
@@ -635,6 +644,33 @@ public class JobManagementController {
         return builder.body(ApiResponse.success("Job posting reopened successfully", response));
     }
 
+    @PostMapping("/{id}/archive")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<JobResponse>> archiveJob(
+            @PathVariable Long id,
+            @RequestHeader(value = org.springframework.http.HttpHeaders.IF_MATCH, required = false) String ifMatchHeader,
+            @RequestBody(required = false) JobStatusUpdateRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        String actor = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        Long userId = userPrincipal != null ? userPrincipal.getId() : null;
+        Long version = (request != null && request.getVersion() != null) ? request.getVersion() : parseETagVersion(ifMatchHeader);
+
+        JobResponse response = jobManagementService.archiveJob(id, actor, userId, null, version);
+        var builder = ResponseEntity.ok();
+        if (response.getVersion() != null) {
+            builder.eTag("\"" + response.getVersion() + "\"");
+        }
+        return builder.body(ApiResponse.success("Job posting archived successfully", response));
+    }
+
+    public ResponseEntity<ApiResponse<JobResponse>> archiveJob(
+            Long id,
+            String ifMatchHeader,
+            UserPrincipal userPrincipal) {
+        return archiveJob(id, ifMatchHeader, null, userPrincipal);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> deleteJob(
@@ -647,6 +683,24 @@ public class JobManagementController {
 
         jobManagementService.deleteJob(id, actor, userId, companyId);
         return ResponseEntity.ok(ApiResponse.success("Job posting processed successfully", null));
+    }
+
+    @PostMapping(path = {"/{id}/duplicate", "/{id}/clone"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<JobResponse>> duplicateJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        String actor = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        Long userId = userPrincipal != null ? userPrincipal.getId() : null;
+
+        JobResponse response = jobManagementService.duplicateJob(id, companyId, actor, userId);
+        var builder = ResponseEntity.status(HttpStatus.CREATED);
+        if (response.getVersion() != null) {
+            builder.eTag("\"" + response.getVersion() + "\"");
+        }
+        return builder.body(ApiResponse.success("Job requisition duplicated successfully into draft", response));
     }
 
     @GetMapping("/mine")

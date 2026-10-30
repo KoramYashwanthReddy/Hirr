@@ -54,6 +54,13 @@ public class CompanySeatServiceImpl implements CompanySeatService {
     private final BillingOwnershipGuard billingOwnershipGuard;
     private final UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository;
+
+    public void setPlanCapabilityRepository(com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository) {
+        this.planCapabilityRepository = planCapabilityRepository;
+    }
+
     // Concurrency control per organization for atomic allocation
     private final ConcurrentHashMap<Long, Object> companyLocks = new ConcurrentHashMap<>();
 
@@ -537,13 +544,49 @@ public class CompanySeatServiceImpl implements CompanySeatService {
                     SubscriptionPlanEntity p = planEntityOpt.get();
                     planName = p.getName();
                     planTier = p.getCode();
-                    String code = (p.getCode() != null) ? p.getCode().toLowerCase() : "";
-                    if (code.contains("enterprise")) {
-                        totalSeats = -1; // Unlimited
-                    } else if (code.contains("pro") || code.contains("business")) {
-                        totalSeats = 10;
-                    } else {
-                        totalSeats = 3;
+
+                    boolean dynamicResolved = false;
+                    if (planCapabilityRepository != null) {
+                        var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(p.getId(), "recruiter.seats.team_capacity");
+                        if (capOpt.isPresent()) {
+                            var cap = capOpt.get();
+                            if (Boolean.TRUE.equals(cap.getIsUnlimited())) {
+                                totalSeats = -1;
+                                dynamicResolved = true;
+                            } else if (cap.getNumericLimit() != null && cap.getNumericLimit() > 0) {
+                                totalSeats = cap.getNumericLimit().intValue();
+                                dynamicResolved = true;
+                            }
+                        }
+                    }
+
+                    if (!dynamicResolved && p.getFeatureLimitsJson() != null && !p.getFeatureLimitsJson().isBlank()) {
+                        try {
+                            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                            java.util.Map<String, Object> map = mapper.readValue(p.getFeatureLimitsJson(), new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {});
+                            Object val = map.get("recruiter.seats.team_capacity");
+                            if (val == null) val = map.get("seats");
+                            if (val != null) {
+                                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {
+                                    totalSeats = -1;
+                                    dynamicResolved = true;
+                                } else {
+                                    totalSeats = Integer.parseInt(String.valueOf(val));
+                                    dynamicResolved = true;
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                    }
+
+                    if (!dynamicResolved) {
+                        String code = (p.getCode() != null) ? p.getCode().toLowerCase() : "";
+                        if (code.contains("enterprise")) {
+                            totalSeats = -1; // Unlimited
+                        } else if (code.contains("pro") || code.contains("business")) {
+                            totalSeats = 10;
+                        } else {
+                            totalSeats = 3;
+                        }
                     }
                 } else {
                     totalSeats = 3;

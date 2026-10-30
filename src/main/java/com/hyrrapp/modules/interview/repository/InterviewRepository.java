@@ -17,6 +17,14 @@ import java.util.Optional;
 public interface InterviewRepository extends JpaRepository<Interview, Long>, JpaSpecificationExecutor<Interview> {
 
     List<Interview> findByApplicationIdOrderByScheduledAtAsc(Long applicationId);
+    List<Interview> findByApplicationIdInOrderByScheduledAtAsc(Collection<Long> applicationIds);
+
+    List<Interview> findByCompanyIdAndCreatedAtBetween(Long companyId, LocalDateTime start, LocalDateTime end);
+
+    // ─── MODULE 11 TENANT ISOLATION RECRUITMENT FOUNDATION ───
+    Optional<Interview> findByIdAndCompanyId(Long id, Long companyId);
+
+    List<Interview> findByCompanyIdAndApplicationId(Long companyId, Long applicationId);
 
     Optional<Interview> findByIdAndApplicationUserId(Long id, Long userId);
 

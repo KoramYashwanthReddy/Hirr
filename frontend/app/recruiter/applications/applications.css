@@ -1,0 +1,169 @@
+.rc-apps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+/* Operational Metrics Cards */
+.ats-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ats-metric-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ats-metric-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #64748B;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+}
+
+.ats-metric-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.ats-metric-subtext {
+    font-size: 0.72rem;
+    color: #94A3B8;
+    margin-top: 4px;
+}
+
+/* Bulk Action Bar */
+.ats-bulk-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: #1E293B;
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.ats-bulk-count {
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+
+.ats-bulk-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Status Badges */
+.ats-status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ats-status-applied { background: #EFF6FF; color: #1D4ED8; }
+.ats-status-screening { background: #FEF3C7; color: #B45309; }
+.ats-status-shortlisted { background: #EEF2FF; color: #4338CA; }
+.ats-status-interview { background: #F3E8FF; color: #7E22CE; }
+.ats-status-offer { background: #ECFDF5; color: #047857; }
+.ats-status-hired { background: #D1FAE5; color: #065F46; }
+.ats-status-rejected { background: #FEE2E2; color: #B91C1C; }
+.ats-status-withdrawn { background: #F1F5F9; color: #64748B; }
+
+/* Filter Bar Extensions */
+.ats-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+/* Pagination Bar */
+.ats-pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-top: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.ats-pagination-info {
+    font-size: 0.85rem;
+    color: #64748B;
+}
+
+.ats-pagination-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Modals */
+.ats-modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+}
+
+.ats-modal-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.ats-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ats-modal-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.ats-modal-close {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: #94A3B8;
+}
+
+.ats-modal-close:hover {
+    color: #0F172A;
+}

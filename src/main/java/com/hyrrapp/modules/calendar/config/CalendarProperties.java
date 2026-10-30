@@ -18,6 +18,7 @@ public class CalendarProperties {
 
     private GoogleProperties google = new GoogleProperties();
     private MicrosoftProperties microsoft = new MicrosoftProperties();
+    private WebhookProperties webhook = new WebhookProperties();
 
     @Getter
     @Setter
@@ -26,6 +27,7 @@ public class CalendarProperties {
         private String clientId = "";
         private String clientSecret = "";
         private String redirectUri = "http://localhost:8080/api/calendar/google/callback";
+        private String webhookToken = "";
     }
 
     @Getter
@@ -36,5 +38,15 @@ public class CalendarProperties {
         private String clientSecret = "";
         private String tenantId = "common";
         private String redirectUri = "http://localhost:8080/api/calendar/microsoft/callback";
+        private String clientState = "";
+    }
+
+    @Getter
+    @Setter
+    public static class WebhookProperties {
+        private boolean verificationEnabled = false;
+        private String secret = "";
+        private long maxPayloadSizeBytes = 1048576L;
+        private long replayToleranceSeconds = 300L;
     }
 }

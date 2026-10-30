@@ -11,6 +11,11 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.BillingAccountEntity;
+import com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService;
+import com.hyrrapp.modules.billing.exception.FeatureNotEntitledException;
+import com.hyrrapp.modules.billing.quota.QuotaExceededException;
+import com.hyrrapp.modules.billing.repository.BillingAccountRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -19,10 +24,14 @@ import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.dto.*;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisition;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisitionAudit;
+import com.hyrrapp.modules.hiringmanager.entity.RequisitionApprovalStage;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionPriority;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionAuditRepository;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionRepository;
+import com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository;
+import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
+import com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService;
 import com.hyrrapp.modules.interview.entity.InterviewStatus;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
 import com.hyrrapp.modules.jobs.dto.JobCreateRequest;
@@ -40,6 +49,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -47,7 +57,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmanager.service.JobRequisitionService {
+public class JobRequisitionServiceImpl implements JobRequisitionService {
 
     private final JobRequisitionRepository requisitionRepository;
     private final JobRequisitionAuditRepository requisitionAuditRepository;
@@ -60,6 +70,10 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
     private final InterviewRepository interviewRepository;
     private final JobManagementService jobManagementService;
     private final CacheInvalidationService cacheInvalidationService;
+    private final BillingAccountRepository billingAccountRepository;
+    private final EntitlementEvaluationService entitlementEvaluationService;
+    private final RequisitionApprovalWorkflowService approvalWorkflowService;
+    private final RequisitionApprovalStageRepository approvalStageRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -156,11 +170,17 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
         JobRequisition req = requisitionRepository.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job requisition not found with ID: " + id));
 
+        if (req.getJobPostingId() != null) {
+            int filled = (int) jobApplicationRepository.countByCompanyIdAndJobIdAndStatus(companyId, req.getJobPostingId(), ApplicationStatus.HIRED);
+            req.setHeadcountFilled(filled);
+        }
+
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
         boolean isPlatformAdmin = isPlatformAdmin(principal);
         Long currentUserId = principal != null ? principal.getId() : null;
 
-        return RequisitionDtoMapper.toResponse(req, currentUserId, userRole, isPlatformAdmin);
+        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(id);
+        return RequisitionDtoMapper.toResponse(req, stages, currentUserId, userRole, isPlatformAdmin);
     }
 
     @Override
@@ -169,12 +189,21 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
         enforceCompanyMembership(companyId, principal);
         companyAccessPolicyService.enforceRecruitmentAccess(companyId, principal.getUsername(), "CREATE_JOB");
 
+        // Module 61 Subscription Entitlement Enforcement
+        enforceFeatureAccess(companyId, "recruiter.requisitions.access", "Job Requisitions Management");
+        enforceRequisitionsConcurrencyQuota(companyId);
+        if (request.getAllocatedBudget() != null || request.getMinSalary() != null || request.getMaxSalary() != null) {
+            enforceFeatureAccess(companyId, "recruiter.requisitions.budget_tracking", "Requisition Budget & Salary Tracking");
+        }
+
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + companyId));
 
         User user = getUser(principal);
 
         String reqNumber = generateRequisitionNumber(companyId);
+        int openings = request.getOpeningsCount() != null ? request.getOpeningsCount() : 1;
+        int headcount = request.getHeadcountApproved() != null ? request.getHeadcountApproved() : openings;
 
         JobRequisition requisition = JobRequisition.builder()
                 .requisitionNumber(reqNumber)
@@ -189,7 +218,17 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
                 .employmentType(request.getEmploymentType() != null ? request.getEmploymentType() : "Full-time")
                 .workArrangement(request.getWorkArrangement() != null ? request.getWorkArrangement() : "Hybrid")
                 .location(request.getLocation())
-                .openingsCount(request.getOpeningsCount() != null ? request.getOpeningsCount() : 1)
+                .openingsCount(openings)
+                .headcountApproved(headcount)
+                .headcountFilled(0)
+                .allocatedBudget(request.getAllocatedBudget())
+                .currency(request.getCurrency() != null ? request.getCurrency() : "USD")
+                .minSalary(request.getMinSalary())
+                .maxSalary(request.getMaxSalary())
+                .minExperienceYears(request.getMinExperienceYears())
+                .maxExperienceYears(request.getMaxExperienceYears())
+                .educationRequirements(request.getEducationRequirements())
+                .team(request.getTeam())
                 .experienceLevel(request.getExperienceLevel())
                 .salaryRange(request.getSalaryRange())
                 .requiredSkills(request.getRequiredSkills())
@@ -204,11 +243,15 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
 
         JobRequisition saved = requisitionRepository.save(requisition);
 
+        // Initialize approval stages via workflow service
+        approvalWorkflowService.initializeStagesForRequisition(saved, request, companyId, principal);
+
         recordAudit(saved, "CREATED", null, RequisitionStatus.DRAFT.name(), principal, "Requisition draft created");
         invalidateCompanyRequisitionCaches(companyId, null);
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        return RequisitionDtoMapper.toResponse(saved, user.getId(), userRole, isPlatformAdmin(principal));
+        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        return RequisitionDtoMapper.toResponse(saved, stages, user.getId(), userRole, isPlatformAdmin(principal));
     }
 
     @Override
@@ -228,6 +271,10 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
             throw new BadRequestException("Requisition was modified concurrently. Please refresh and try again.");
         }
 
+        if (request.getAllocatedBudget() != null || request.getMinSalary() != null || request.getMaxSalary() != null) {
+            enforceFeatureAccess(companyId, "recruiter.requisitions.budget_tracking", "Requisition Budget & Salary Tracking");
+        }
+
         req.setTitle(request.getTitle());
         req.setDepartment(request.getDepartment());
         req.setJustification(request.getJustification());
@@ -235,6 +282,15 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
         if (request.getWorkArrangement() != null) req.setWorkArrangement(request.getWorkArrangement());
         if (request.getLocation() != null) req.setLocation(request.getLocation());
         if (request.getOpeningsCount() != null) req.setOpeningsCount(request.getOpeningsCount());
+        if (request.getHeadcountApproved() != null) req.setHeadcountApproved(request.getHeadcountApproved());
+        if (request.getAllocatedBudget() != null) req.setAllocatedBudget(request.getAllocatedBudget());
+        if (request.getCurrency() != null) req.setCurrency(request.getCurrency());
+        if (request.getMinSalary() != null) req.setMinSalary(request.getMinSalary());
+        if (request.getMaxSalary() != null) req.setMaxSalary(request.getMaxSalary());
+        if (request.getMinExperienceYears() != null) req.setMinExperienceYears(request.getMinExperienceYears());
+        if (request.getMaxExperienceYears() != null) req.setMaxExperienceYears(request.getMaxExperienceYears());
+        if (request.getEducationRequirements() != null) req.setEducationRequirements(request.getEducationRequirements());
+        if (request.getTeam() != null) req.setTeam(request.getTeam());
         if (request.getExperienceLevel() != null) req.setExperienceLevel(request.getExperienceLevel());
         if (request.getSalaryRange() != null) req.setSalaryRange(request.getSalaryRange());
         if (request.getRequiredSkills() != null) req.setRequiredSkills(request.getRequiredSkills());
@@ -250,7 +306,8 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
         invalidateCompanyRequisitionCaches(companyId, null);
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        return RequisitionDtoMapper.toResponse(saved, principal.getId(), userRole, isPlatformAdmin(principal));
+        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
     @Override
@@ -658,6 +715,32 @@ public class JobRequisitionServiceImpl implements com.hyrrapp.modules.hiringmana
             cacheInvalidationService.invalidateCompanyDashboard(companyId);
             if (jobId != null) {
                 cacheInvalidationService.invalidateJobCache(companyId, jobId);
+            }
+        }
+    }
+
+    private void enforceFeatureAccess(Long companyId, String featureCode, String featureName) {
+        Optional<BillingAccountEntity> accountOpt = billingAccountRepository.findByCompanyId(companyId);
+        if (accountOpt.isPresent()) {
+            Long billingAccountId = accountOpt.get().getId();
+            if (!entitlementEvaluationService.hasCapability(billingAccountId, featureCode)) {
+                throw new FeatureNotEntitledException(featureCode, billingAccountId,
+                        "Company subscription is not entitled to " + featureName + " [" + featureCode + "]");
+            }
+        }
+    }
+
+    private void enforceRequisitionsConcurrencyQuota(Long companyId) {
+        Optional<BillingAccountEntity> accountOpt = billingAccountRepository.findByCompanyId(companyId);
+        if (accountOpt.isPresent()) {
+            Long billingAccountId = accountOpt.get().getId();
+            long limit = entitlementEvaluationService.getNumericLimit(billingAccountId, "recruiter.requisitions.active_concurrency");
+            if (limit > 0) {
+                long currentActive = requisitionRepository.countActiveConcurrentRequisitions(companyId);
+                if (currentActive >= limit) {
+                    throw new QuotaExceededException("company.requisitions.active_concurrent",
+                            BigDecimal.valueOf(currentActive), BigDecimal.valueOf(limit), BigDecimal.ONE);
+                }
             }
         }
     }

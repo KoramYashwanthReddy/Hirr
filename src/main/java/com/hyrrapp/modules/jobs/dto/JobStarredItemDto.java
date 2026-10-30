@@ -23,6 +23,9 @@ public class JobStarredItemDto {
     private String salary;
     private String status;
     private boolean isAvailable;
+    private boolean isStarred;
+    private Integer starCount;
+    private Long totalStars;
     private LocalDateTime starredAt;
     private LocalDateTime jobCreatedAt;
 }

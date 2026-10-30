@@ -18,6 +18,7 @@ import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.entity.AuditSeverity;
 import com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService;
+import com.hyrrapp.modules.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -26,11 +27,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Optional;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class EmployerVerificationServiceImpl implements EmployerVerificationService {
 
     private final EmployerVerificationRequestRepository verificationRequestRepository;
@@ -38,6 +39,32 @@ public class EmployerVerificationServiceImpl implements EmployerVerificationServ
     private final Optional<IndividualPosterEligibilityService> individualPosterEligibilityService;
     private final Optional<NotificationService> notificationService;
     private final Optional<SuperAdminAuditLogService> auditLogService;
+    private final Optional<UserRepository> userRepository;
+
+    @Autowired
+    public EmployerVerificationServiceImpl(
+            EmployerVerificationRequestRepository verificationRequestRepository,
+            CompanyRepository companyRepository,
+            Optional<IndividualPosterEligibilityService> individualPosterEligibilityService,
+            Optional<NotificationService> notificationService,
+            Optional<SuperAdminAuditLogService> auditLogService,
+            Optional<UserRepository> userRepository) {
+        this.verificationRequestRepository = verificationRequestRepository;
+        this.companyRepository = companyRepository;
+        this.individualPosterEligibilityService = individualPosterEligibilityService;
+        this.notificationService = notificationService;
+        this.auditLogService = auditLogService;
+        this.userRepository = userRepository;
+    }
+
+    public EmployerVerificationServiceImpl(
+            EmployerVerificationRequestRepository verificationRequestRepository,
+            CompanyRepository companyRepository,
+            Optional<IndividualPosterEligibilityService> individualPosterEligibilityService,
+            Optional<NotificationService> notificationService,
+            Optional<SuperAdminAuditLogService> auditLogService) {
+        this(verificationRequestRepository, companyRepository, individualPosterEligibilityService, notificationService, auditLogService, Optional.empty());
+    }
 
     @Override
     @Transactional
@@ -169,6 +196,20 @@ public class EmployerVerificationServiceImpl implements EmployerVerificationServ
 
         EmployerVerificationRequest request = verificationRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("EmployerVerificationRequest not found with id: " + requestId));
+
+        // Separation of Duties: Submitter / Employer owner cannot approve their own verification request
+        if (reviewerEmail != null) {
+            if (request.getOfficialEmail() != null && reviewerEmail.trim().equalsIgnoreCase(request.getOfficialEmail().trim())) {
+                throw new BadRequestException("Separation of duties violation: Submitter cannot approve their own employer verification request");
+            }
+            if (userRepository.isPresent() && request.getUserId() != null) {
+                userRepository.get().findByEmail(reviewerEmail.trim()).ifPresent(revUser -> {
+                    if (revUser.getId() != null && revUser.getId().equals(request.getUserId())) {
+                        throw new BadRequestException("Separation of duties violation: Submitter cannot approve their own employer verification request");
+                    }
+                });
+            }
+        }
 
         request.setStatus(decision);
         request.setReviewedBy(reviewerEmail != null ? reviewerEmail : "moderator");

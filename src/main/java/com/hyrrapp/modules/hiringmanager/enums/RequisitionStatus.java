@@ -7,7 +7,8 @@ public enum RequisitionStatus {
     CHANGES_REQUESTED("Changes Requested"),
     APPROVED("Approved"),
     REJECTED("Rejected"),
-    CANCELLED("Cancelled");
+    CANCELLED("Cancelled"),
+    CLOSED("Closed");
 
     private final String displayName;
 

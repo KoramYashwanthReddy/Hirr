@@ -62,5 +62,8 @@ public interface JobRequisitionRepository extends JpaRepository<JobRequisition, 
     @Query("SELECT COUNT(r) FROM JobRequisition r WHERE r.companyId = :companyId AND r.hiringManagerId = :hiringManagerId AND UPPER(r.status) IN ('SUBMITTED', 'UNDER_REVIEW')")
     long countAwaitingApprovalForHiringManager(@Param("companyId") Long companyId, @Param("hiringManagerId") Long hiringManagerId);
 
+    @Query("SELECT COUNT(r) FROM JobRequisition r WHERE r.companyId = :companyId AND UPPER(r.status) NOT IN ('CANCELLED', 'REJECTED', 'CLOSED')")
+    long countActiveConcurrentRequisitions(@Param("companyId") Long companyId);
+
     List<JobRequisition> findByCompanyIdAndJobPostingIdNotNull(Long companyId);
 }

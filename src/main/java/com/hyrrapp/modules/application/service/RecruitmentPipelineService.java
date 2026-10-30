@@ -18,6 +18,13 @@ public interface RecruitmentPipelineService {
     PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId, String search, String userEmail);
 
     /**
+     * Retrieves the rich Kanban recruitment pipeline board supporting advanced multi-attribute filtering.
+     */
+    default PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId, Long assignedHiringManagerId, String tag, Boolean overdueOnly, String search, String userEmail) {
+        return getPipelineBoard(companyId, jobId, assignedRecruiterId, search, userEmail);
+    }
+
+    /**
      * Resolves the active recruitment stages configured for a company (or platform defaults).
      */
     List<RecruitmentStageDto> getStagesForCompany(Long companyId, String userEmail);

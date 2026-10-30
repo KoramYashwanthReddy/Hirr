@@ -27,17 +27,45 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import com.hyrrapp.modules.billing.entity.BillingAccountEntity;
+import com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService;
+import com.hyrrapp.modules.billing.exception.FeatureNotEntitledException;
+import com.hyrrapp.modules.billing.metering.UsageRecordRepository;
+import com.hyrrapp.modules.billing.metering.UsageRecordStatus;
+import com.hyrrapp.modules.billing.metering.dto.RecordUsageRequest;
+import com.hyrrapp.modules.billing.metering.UsageMeteringService;
+import com.hyrrapp.modules.billing.quota.QuotaExceededException;
+import com.hyrrapp.modules.billing.repository.BillingAccountRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
 
 @RestController
 @RequestMapping("/api/v1/analytics")
 @Slf4j
 public class CanonicalAnalyticsController {
 
+    public static final String FEATURE_STANDARD_ANALYTICS = "analytics.reporting.standard";
+    public static final String FEATURE_ADVANCED_FUNNEL = "analytics.recruitment.advanced_funnel";
+    public static final String FEATURE_TIME_METRICS = "analytics.recruitment.time_metrics";
+    public static final String FEATURE_TEAM_PERFORMANCE = "analytics.recruitment.team_performance";
+    public static final String FEATURE_JOB_OUTCOMES = "analytics.recruitment.job_outcomes";
+    public static final String FEATURE_EXPORT = "analytics.recruitment.export";
+    public static final String FEATURE_EXPORT_LIMIT = "analytics.recruitment.monthly_export_limit";
+    public static final String METRIC_REPORTS_EXPORTED = "company.analytics.reports_exported";
+
     private final RecruitmentAnalyticsService recruitmentAnalyticsService;
     private final AnalyticsExportService analyticsExportService;
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final JobPostingRepository jobPostingRepository;
+    private final ObjectProvider<BillingAccountRepository> billingAccountRepositoryProvider;
+    private final ObjectProvider<EntitlementEvaluationService> entitlementEvaluationServiceProvider;
+    private final ObjectProvider<UsageMeteringService> usageMeteringServiceProvider;
+    private final ObjectProvider<UsageRecordRepository> usageRecordRepositoryProvider;
 
     public CanonicalAnalyticsController(
             RecruitmentAnalyticsService recruitmentAnalyticsService,
@@ -47,18 +75,35 @@ public class CanonicalAnalyticsController {
         this(recruitmentAnalyticsService, analyticsExportService, userRepository, companyMemberRepository, null);
     }
 
+    public CanonicalAnalyticsController(
+            RecruitmentAnalyticsService recruitmentAnalyticsService,
+            AnalyticsExportService analyticsExportService,
+            UserRepository userRepository,
+            CompanyMemberRepository companyMemberRepository,
+            JobPostingRepository jobPostingRepository) {
+        this(recruitmentAnalyticsService, analyticsExportService, userRepository, companyMemberRepository, jobPostingRepository, null, null, null, null);
+    }
+
     @Autowired
     public CanonicalAnalyticsController(
             RecruitmentAnalyticsService recruitmentAnalyticsService,
             AnalyticsExportService analyticsExportService,
             UserRepository userRepository,
             CompanyMemberRepository companyMemberRepository,
-            @Autowired(required = false) JobPostingRepository jobPostingRepository) {
+            @Autowired(required = false) JobPostingRepository jobPostingRepository,
+            ObjectProvider<BillingAccountRepository> billingAccountRepositoryProvider,
+            ObjectProvider<EntitlementEvaluationService> entitlementEvaluationServiceProvider,
+            ObjectProvider<UsageMeteringService> usageMeteringServiceProvider,
+            ObjectProvider<UsageRecordRepository> usageRecordRepositoryProvider) {
         this.recruitmentAnalyticsService = recruitmentAnalyticsService;
         this.analyticsExportService = analyticsExportService;
         this.userRepository = userRepository;
         this.companyMemberRepository = companyMemberRepository;
         this.jobPostingRepository = jobPostingRepository;
+        this.billingAccountRepositoryProvider = billingAccountRepositoryProvider;
+        this.entitlementEvaluationServiceProvider = entitlementEvaluationServiceProvider;
+        this.usageMeteringServiceProvider = usageMeteringServiceProvider;
+        this.usageRecordRepositoryProvider = usageRecordRepositoryProvider;
     }
 
     private Long resolveUserId(Object principal) {
@@ -142,6 +187,9 @@ public class CanonicalAnalyticsController {
             @AuthenticationPrincipal Object principal
     ) {
         Long authorizedCompanyId = resolveAuthorizedCompanyId(companyId, principal);
+        if (authorizedCompanyId != null) {
+            enforceFeatureAccess(authorizedCompanyId, FEATURE_STANDARD_ANALYTICS, "Standard Recruitment Pipeline Analytics");
+        }
         RecruitmentOverviewMetricsDto response;
         if (authorizedCompanyId != null || isPlatformAdmin(principal)) {
             response = recruitmentAnalyticsService.getRecruitmentOverview(
@@ -172,6 +220,7 @@ public class CanonicalAnalyticsController {
         if (authorizedCompanyId == null) {
             throw new AccessDeniedException("A verified company or tenant context is required to view company dashboard");
         }
+        enforceFeatureAccess(authorizedCompanyId, FEATURE_STANDARD_ANALYTICS, "Standard Recruitment Pipeline Analytics");
 
         CompanyDashboardAnalyticsDto response = recruitmentAnalyticsService.getCompanyDashboard(
                 authorizedCompanyId, period, from, to
@@ -186,6 +235,9 @@ public class CanonicalAnalyticsController {
             @AuthenticationPrincipal Object principal
     ) {
         Long authorizedCompanyId = resolveAuthorizedCompanyId(companyId, principal);
+        if (authorizedCompanyId != null) {
+            enforceFeatureAccess(authorizedCompanyId, FEATURE_JOB_OUTCOMES, "Job Outcome Analytics");
+        }
         JobPerformanceMetricsDto response = recruitmentAnalyticsService.getJobPerformance(authorizedCompanyId, jobId);
         return ResponseEntity.ok(ApiResponse.success("Job performance metrics retrieved successfully", response));
     }
@@ -203,6 +255,7 @@ public class CanonicalAnalyticsController {
         if (authorizedCompanyId == null) {
             throw new AccessDeniedException("Company context required to view recruiter workload");
         }
+        enforceFeatureAccess(authorizedCompanyId, FEATURE_TEAM_PERFORMANCE, "Recruiter Workload Analytics");
 
         Long callerUserId = resolveUserId(principal);
         if (!isPlatformAdmin(principal) && !isCompanyAdminOrOwner(authorizedCompanyId, callerUserId)) {
@@ -295,6 +348,9 @@ public class CanonicalAnalyticsController {
         if (authorizedCompanyId == null) {
             throw new AccessDeniedException("Company context required to export report");
         }
+        enforceFeatureAccess(authorizedCompanyId, FEATURE_EXPORT, "Report Export Capabilities");
+        enforceExportQuota(authorizedCompanyId);
+
         Long actorId = resolveUserId(principal);
         String actorEmail = resolveUserEmail(principal);
 
@@ -326,6 +382,7 @@ public class CanonicalAnalyticsController {
             default -> throw new com.hyrrapp.common.exception.BadRequestException("Unsupported export report type: " + reportType);
         }
 
+        recordExportUsage(authorizedCompanyId, actorId, type);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.parseMediaType("text/csv"))
@@ -390,9 +447,12 @@ public class CanonicalAnalyticsController {
                 if (authorizedCompanyId == null) {
                     throw new AccessDeniedException("Company context required to export recruitment report");
                 }
+                enforceFeatureAccess(authorizedCompanyId, FEATURE_EXPORT, "Report Export Capabilities");
+                enforceExportQuota(authorizedCompanyId);
                 csvBytes = analyticsExportService.exportCompanyRecruitmentCsv(
                         authorizedCompanyId, req.getFrom(), req.getTo(), actorId, actorEmail
                 );
+                recordExportUsage(authorizedCompanyId, actorId, exportType);
                 filename = "recruitment-analytics-report.csv";
             }
             default -> throw new com.hyrrapp.common.exception.BadRequestException("Unsupported export type: " + exportType);
@@ -402,5 +462,85 @@ public class CanonicalAnalyticsController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.parseMediaType("text/csv"))
                 .body(csvBytes);
+    }
+
+    private void enforceFeatureAccess(Long companyId, String featureCode, String featureName) {
+        if (companyId == null || entitlementEvaluationServiceProvider == null || billingAccountRepositoryProvider == null) {
+            return;
+        }
+        BillingAccountRepository billingRepo = billingAccountRepositoryProvider.getIfAvailable();
+        EntitlementEvaluationService entitlementService = entitlementEvaluationServiceProvider.getIfAvailable();
+        if (billingRepo == null || entitlementService == null) {
+            return;
+        }
+        Optional<BillingAccountEntity> accountOpt = billingRepo.findByCompanyId(companyId);
+        if (accountOpt.isPresent()) {
+            Long billingAccountId = accountOpt.get().getId();
+            if (!entitlementService.hasCapability(billingAccountId, featureCode)) {
+                throw new FeatureNotEntitledException(featureCode, billingAccountId,
+                        "Company subscription is not entitled to " + featureName + " [" + featureCode + "]");
+            }
+        }
+    }
+
+    private void enforceExportQuota(Long companyId) {
+        if (companyId == null || entitlementEvaluationServiceProvider == null || billingAccountRepositoryProvider == null) {
+            return;
+        }
+        BillingAccountRepository billingRepo = billingAccountRepositoryProvider.getIfAvailable();
+        EntitlementEvaluationService entitlementService = entitlementEvaluationServiceProvider.getIfAvailable();
+        if (billingRepo == null || entitlementService == null) {
+            return;
+        }
+        Optional<BillingAccountEntity> accountOpt = billingRepo.findByCompanyId(companyId);
+        if (accountOpt.isPresent()) {
+            Long billingAccountId = accountOpt.get().getId();
+            long limit = entitlementService.getNumericLimit(billingAccountId, FEATURE_EXPORT_LIMIT);
+            if (limit > 0 && limit < 900000) {
+                BigDecimal currentUsage = BigDecimal.ZERO;
+                if (usageRecordRepositoryProvider != null && usageRecordRepositoryProvider.getIfAvailable() != null) {
+                    LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+                    LocalDateTime endOfMonth = LocalDate.now().plusMonths(1).withDayOfMonth(1).atStartOfDay();
+                    currentUsage = usageRecordRepositoryProvider.getIfAvailable()
+                            .sumQuantityForPeriod(billingAccountId, METRIC_REPORTS_EXPORTED, startOfMonth, endOfMonth, UsageRecordStatus.RECORDED);
+                }
+                if (currentUsage != null && currentUsage.compareTo(BigDecimal.valueOf(limit)) >= 0) {
+                    throw new QuotaExceededException(
+                            METRIC_REPORTS_EXPORTED,
+                            currentUsage,
+                            BigDecimal.valueOf(limit),
+                            BigDecimal.ONE
+                    );
+                }
+            }
+        }
+    }
+
+    private void recordExportUsage(Long companyId, Long actorId, String reportType) {
+        if (companyId == null || usageMeteringServiceProvider == null || billingAccountRepositoryProvider == null) {
+            return;
+        }
+        BillingAccountRepository billingRepo = billingAccountRepositoryProvider.getIfAvailable();
+        UsageMeteringService meteringService = usageMeteringServiceProvider.getIfAvailable();
+        if (billingRepo == null || meteringService == null) {
+            return;
+        }
+        Optional<BillingAccountEntity> accountOpt = billingRepo.findByCompanyId(companyId);
+        if (accountOpt.isPresent()) {
+            Long billingAccountId = accountOpt.get().getId();
+            try {
+                RecordUsageRequest request = RecordUsageRequest.builder()
+                        .billingAccountId(billingAccountId)
+                        .metricKey(METRIC_REPORTS_EXPORTED)
+                        .quantity(BigDecimal.ONE)
+                        .eventTimestamp(LocalDateTime.now())
+                        .idempotencyKey("canonical-export-" + companyId + "-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 8))
+                        .metadataJson("{\"companyId\":" + companyId + ",\"actorId\":" + actorId + ",\"reportType\":\"" + reportType + "\"}")
+                        .build();
+                meteringService.recordUsage(request);
+            } catch (Exception e) {
+                log.warn("Failed to record usage for canonical report export: {}", e.getMessage());
+            }
+        }
     }
 }

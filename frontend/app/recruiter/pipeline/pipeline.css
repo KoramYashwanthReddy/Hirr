@@ -1,0 +1,267 @@
+.rc-kanban-board {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+    min-height: calc(100vh - 220px);
+}
+
+.rc-kanban-col {
+    flex: 0 0 290px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.rc-col-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.rc-col-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+}
+
+.rc-col-count {
+    background: #E2E8F0;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.rc-kanban-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+}
+
+.rc-kanban-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.rc-kanban-card.selected {
+    border-color: #2563EB;
+    background: #F0F7FF;
+}
+
+/* Collaborative Badges */
+.badge-recruiter {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    color: #1E293B;
+    background: #F1F5F9;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.badge-hm {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    color: #4338CA;
+    background: #EEF2FF;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.badge-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #0369A1;
+    background: #E0F2FE;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.badge-overdue {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #DC2626;
+    background: #FEF2F2;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #FECACA;
+}
+
+.badge-next-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #D97706;
+    background: #FFFBEB;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Floating Bulk Actions Bar */
+.bulk-toolbar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 10px 20px;
+    border-radius: 30px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 1000;
+    animation: slideUp 0.2s ease-out;
+}
+
+@keyframes slideUp {
+    from { transform: translate(-50%, 40px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+.bulk-toolbar-btn {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.bulk-toolbar-btn:hover {
+    background: #334155;
+}
+
+.bulk-toolbar-btn.primary {
+    background: #2563EB;
+    border-color: #2563EB;
+}
+
+.bulk-toolbar-btn.primary:hover {
+    background: #1D4ED8;
+}
+
+/* List View Styles */
+.rc-pipeline-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #FFFFFF;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    overflow: hidden;
+}
+
+.rc-pipeline-table th {
+    background: #F8FAFC;
+    padding: 12px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #475569;
+    text-align: left;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.rc-pipeline-table td {
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    color: #1E293B;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+}
+
+.rc-pipeline-table tr:hover td {
+    background: #F8FAFC;
+}
+
+/* Tabs & Modal Styles */
+.collab-tab-nav {
+    display: flex;
+    border-bottom: 2px solid #E2E8F0;
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.collab-tab-btn {
+    background: none;
+    border: none;
+    padding: 8px 4px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+
+.collab-tab-btn.active {
+    color: #2563EB;
+    border-bottom-color: #2563EB;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 24px;
+    padding-bottom: 18px;
+    border-left: 2px solid #E2E8F0;
+}
+
+.timeline-item:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: -7px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #2563EB;
+    border: 2px solid #FFFFFF;
+}
+
+.comment-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+}
+
+.task-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}

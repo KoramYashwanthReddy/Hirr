@@ -44,6 +44,33 @@ public final class JobDtoMapper {
         java.math.BigDecimal salaryMax = showSalaryDetails ? entity.getSalaryMax() : null;
         String salaryRange = entity.getFormattedSalary(isViewerAuthorized);
 
+        boolean isEmpVerified = Boolean.TRUE.equals(entity.getIsCompanyVerified());
+        String employerVerifStatus = isEmpVerified ? "VERIFIED" : "UNVERIFIED";
+
+        String jobAuthStatus = "NOT_REVIEWED";
+        if ("APPROVED".equalsIgnoreCase(entity.getApprovalStatus())) {
+            jobAuthStatus = "VERIFIED";
+        } else if ("PENDING_APPROVAL".equalsIgnoreCase(entity.getApprovalStatus())) {
+            jobAuthStatus = "PENDING_REVIEW";
+        } else if ("REJECTED".equalsIgnoreCase(entity.getApprovalStatus())) {
+            jobAuthStatus = "REJECTED";
+        } else if ("PAUSED".equalsIgnoreCase(entity.getStatus())) {
+            jobAuthStatus = "RESTRICTED";
+        }
+
+        String trustLabel;
+        if (isEmpVerified && "VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Verified Employer & Authenticity Confirmed";
+        } else if (isEmpVerified) {
+            trustLabel = "Verified Employer";
+        } else if ("VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Authenticity Confirmed";
+        } else if ("PENDING_REVIEW".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Under Authenticity Review";
+        } else {
+            trustLabel = "Standard Listing";
+        }
+
         return JobResponse.builder()
                 .id(entity.getId())
                 .reqCode(formatReqCode(entity.getId()))
@@ -86,6 +113,8 @@ public final class JobDtoMapper {
                 .experienceRangeFormatted(entity.getFormattedExperienceRange())
                 .educationRequirement(entity.getEducationRequirement())
                 .certificationsRequirement(entity.getCertificationsRequirement())
+                .benefits(entity.getBenefits())
+                .customFields(entity.getCustomFields())
                 .hasScreeningQuestions(Boolean.TRUE.equals(entity.getHasScreeningQuestions()) || entity.getDynamicFormId() != null)
                 .requirements(skills)
                 .postedBy(entity.getPostedBy())
@@ -117,6 +146,10 @@ public final class JobDtoMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .createdOnFormatted(formattedDate)
+                .employerVerified(isEmpVerified)
+                .employerVerificationStatus(employerVerifStatus)
+                .jobAuthenticityStatus(jobAuthStatus)
+                .trustBadgeLabel(trustLabel)
                 .build();
     }
 
@@ -167,6 +200,8 @@ public final class JobDtoMapper {
                 .maxExperienceYears(req.getMaxExperienceYears())
                 .educationRequirement(req.getEducationRequirement())
                 .certificationsRequirement(req.getCertificationsRequirement())
+                .benefits(req.getBenefits())
+                .customFields(req.getCustomFields())
                 .hasScreeningQuestions(Boolean.TRUE.equals(req.getHasScreeningQuestions()) || (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()))
                 .postedBy(req.getPostedBy())
                 .contactEmail(req.getContactEmail())
@@ -237,6 +272,8 @@ public final class JobDtoMapper {
         if (req.getMaxExperienceYears() != null) entity.setMaxExperienceYears(req.getMaxExperienceYears());
         if (req.getEducationRequirement() != null) entity.setEducationRequirement(req.getEducationRequirement());
         if (req.getCertificationsRequirement() != null) entity.setCertificationsRequirement(req.getCertificationsRequirement());
+        if (req.getBenefits() != null) entity.setBenefits(req.getBenefits());
+        if (req.getCustomFields() != null) entity.setCustomFields(req.getCustomFields());
         if (req.getHasScreeningQuestions() != null) {
             entity.setHasScreeningQuestions(req.getHasScreeningQuestions());
         } else if (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()) {
@@ -425,6 +462,8 @@ public final class JobDtoMapper {
                 .maxExperienceYears(req.getMaxExperienceYears())
                 .educationRequirement(req.getEducationRequirement())
                 .certificationsRequirement(req.getCertificationsRequirement())
+                .benefits(req.getBenefits())
+                .customFields(req.getCustomFields())
                 .hasScreeningQuestions(req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty())
                 .postedBy(req.getPostedBy())
                 .contactEmail(req.getContactEmail())
@@ -480,6 +519,8 @@ public final class JobDtoMapper {
         if (req.getMaxExperienceYears() != null) entity.setMaxExperienceYears(req.getMaxExperienceYears());
         if (req.getEducationRequirement() != null) entity.setEducationRequirement(req.getEducationRequirement());
         if (req.getCertificationsRequirement() != null) entity.setCertificationsRequirement(req.getCertificationsRequirement());
+        if (req.getBenefits() != null) entity.setBenefits(req.getBenefits());
+        if (req.getCustomFields() != null) entity.setCustomFields(req.getCustomFields());
         if (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()) {
             entity.setHasScreeningQuestions(true);
         }

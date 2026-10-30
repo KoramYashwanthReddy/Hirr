@@ -31,6 +31,7 @@ public class JobApplicationResponse {
     private ApplicationStatus status;
     private String stage;
     private String notes;
+    private String coverLetterContent;
     private String applicantName;
     private String applicantEmail;
     private LocalDateTime createdAt;
@@ -58,33 +59,58 @@ public class JobApplicationResponse {
     private Long formVersionId;
     private java.util.Map<String, Object> formAnswers;
     private LocalDateTime withdrawnAt;
+    private LocalDateTime rejectedAt;
     private String rejectionReason;
     private Long version;
     private Long assignedRecruiterId;
     private String assignedRecruiterName;
     private LocalDateTime assignedAt;
+    private Long assignedHiringManagerId;
+    private String assignedHiringManagerName;
+    private LocalDateTime hiringManagerAssignedAt;
+    private String candidateTags;
+    private String nextAction;
+    private LocalDateTime nextActionDueAt;
+    private Boolean isNextActionOverdue;
     private Integer evaluationCount;
     private Double averageRating;
+    private String screeningStatus;
+    private BigDecimal screeningScore;
+    private Boolean isQualified;
+    private String screeningRecommendation;
+    private Boolean blindScreeningActive;
+    private Boolean candidateRevealed;
+    private java.util.List<String> maskedFields;
 
     public static JobApplicationResponse fromEntity(JobApplication application) {
         if (application == null) {
             return null;
         }
-        String name = "Candidate #" + application.getId();
-        String email = "candidate@example.com";
-        try {
-            com.hyrrapp.modules.auth.entity.User u = application.getUser();
-            if (u != null) {
-                if (u.getEmail() != null && !u.getEmail().isBlank()) {
-                    email = u.getEmail();
+        String name = application.getCandidateNameSnapshot();
+        String email = application.getCandidateEmailSnapshot();
+        if (name == null || name.isBlank() || email == null || email.isBlank()) {
+            try {
+                com.hyrrapp.modules.auth.entity.User u = application.getUser();
+                if (u != null) {
+                    if ((email == null || email.isBlank()) && u.getEmail() != null && !u.getEmail().isBlank()) {
+                        email = u.getEmail();
+                    }
+                    if (name == null || name.isBlank()) {
+                        if (u.getName() != null && !u.getName().isBlank()) {
+                            name = u.getName();
+                        } else if (u.getFirstName() != null) {
+                            name = (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim();
+                        }
+                    }
                 }
-                if (u.getName() != null && !u.getName().isBlank()) {
-                    name = u.getName();
-                } else if (u.getFirstName() != null) {
-                    name = (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim();
-                }
-            }
-        } catch (Exception e) {}
+            } catch (Exception e) {}
+        }
+        if (name == null || name.isBlank()) {
+            name = "Candidate #" + application.getId();
+        }
+        if (email == null || email.isBlank()) {
+            email = "candidate@example.com";
+        }
 
         ApplicationStatus appStatus = application.getStatus() != null ? application.getStatus() : ApplicationStatus.APPLIED;
         long id = application.getId() != null ? application.getId() : 1L;
@@ -131,6 +157,7 @@ public class JobApplicationResponse {
                 .status(appStatus)
                 .stage(formatStage(appStatus))
                 .notes(application.getNotes())
+                .coverLetterContent(application.getCoverLetterContent())
                 .createdAt(application.getCreatedAt())
                 .updatedAt(application.getUpdatedAt())
                 .avatarInitials(initials)
@@ -154,12 +181,32 @@ public class JobApplicationResponse {
                 .formVersionId(application.getFormVersionId())
                 .formAnswers(parseFormAnswers(application.getFormAnswersJson()))
                 .withdrawnAt(application.getWithdrawnAt())
+                .rejectedAt(application.getRejectedAt())
                 .rejectionReason(application.getRejectionReason())
                 .version(application.getVersion())
                 .assignedRecruiterId(application.getAssignedRecruiterId())
                 .assignedRecruiterName(resolveRecruiterName(application))
                 .assignedAt(application.getAssignedAt())
+                .assignedHiringManagerId(application.getAssignedHiringManagerId())
+                .assignedHiringManagerName(resolveHiringManagerName(application))
+                .hiringManagerAssignedAt(application.getHiringManagerAssignedAt())
+                .candidateTags(application.getCandidateTags())
+                .nextAction(application.getNextAction())
+                .nextActionDueAt(application.getNextActionDueAt())
+                .isNextActionOverdue(application.getNextActionDueAt() != null && application.getNextActionDueAt().isBefore(LocalDateTime.now()))
                 .build();
+    }
+
+    private static String resolveHiringManagerName(JobApplication application) {
+        if (application == null || application.getAssignedHiringManagerId() == null) return null;
+        try {
+            if (application.getAssignedHiringManager() != null) {
+                String hmName = application.getAssignedHiringManager().getName();
+                if (hmName != null && !hmName.isBlank()) return hmName;
+                return application.getAssignedHiringManager().getEmail();
+            }
+        } catch (Exception ignored) {}
+        return "Hiring Manager #" + application.getAssignedHiringManagerId();
     }
 
     private static String resolveRecruiterName(JobApplication application) {

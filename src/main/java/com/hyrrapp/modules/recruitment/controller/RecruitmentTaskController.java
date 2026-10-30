@@ -12,10 +12,7 @@ import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
-import com.hyrrapp.modules.recruitment.dto.AssignTaskRequest;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentSlaMetricsDto;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentTaskAssignmentDto;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentWorkflowSummaryDto;
+import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.enums.TaskAssignmentStatus;
 import com.hyrrapp.modules.recruitment.service.RecruitmentTaskService;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -97,6 +94,43 @@ public class RecruitmentTaskController {
         RecruitmentTaskAssignmentDto result = recruitmentTaskService.updateTaskStatus(
                 targetCompanyId, id, status, notes, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Task status updated successfully", result));
+    }
+
+    @PutMapping("/{id}/reassign")
+    public ResponseEntity<ApiResponse<RecruitmentTaskAssignmentDto>> reassignTask(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody ReassignTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        RecruitmentTaskAssignmentDto result = recruitmentTaskService.reassignTask(
+                targetCompanyId, id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Task reassigned successfully", result));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ApiResponse<RecruitmentTaskAssignmentDto>> cancelTask(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody CancelTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        RecruitmentTaskAssignmentDto result = recruitmentTaskService.cancelTask(
+                targetCompanyId, id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Task cancelled successfully", result));
+    }
+
+    @PostMapping("/overdue/scan")
+    public ResponseEntity<ApiResponse<Integer>> scanOverdueTasks(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        int updatedCount = recruitmentTaskService.scanAndMarkOverdueTasks(
+                targetCompanyId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Overdue tasks scanned and updated successfully", updatedCount));
     }
 
     @GetMapping("/my")

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Calibration & Consensus Workspace | HirrApp</title>
+    <link rel="stylesheet" href="/app/recruiter/calibration/calibration.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="calibration-body">
+    <div class="calibration-container">
+        <!-- Top Navigation / Application Selector -->
+        <header class="calibration-header">
+            <div class="header-left">
+                <a href="/app/recruiter/dashboard/dashboard.html" class="back-link">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <div class="title-row">
+                    <h1 class="page-title">Calibration & Consensus Workspace</h1>
+                    <span class="badge" id="consensusStatusBadge">PENDING</span>
+                    <span class="badge" id="readinessStatusBadge">CHECKING READINESS</span>
+                </div>
+                <div class="subtitle-row">
+                    <span id="candidateNameDisplay" class="candidate-name">Candidate: Loading...</span>
+                    <span class="sep">•</span>
+                    <span id="jobTitleDisplay" class="job-title">Job: Loading...</span>
+                    <span class="sep">•</span>
+                    <span id="applicationStageDisplay" class="stage-name">Stage: Evaluation</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="workspace-selector-group">
+                    <label for="applicationSelect">Select Application:</label>
+                    <div class="select-wrapper">
+                        <select id="applicationSelect" class="form-select">
+                            <option value="">Choose an active candidate...</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="btnRefreshWorkspace" class="btn btn-outline" title="Refresh Calibration Data">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Zero-AI Guardrail Notice -->
+        <div class="zero-ai-banner">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <span><strong>Zero-AI Fair Hiring Calibration:</strong> Disparity analysis, scoring comparisons, and consensus readiness are calculated strictly using deterministic variance formulas and canonical human reviewer evaluations. No automated rankings or AI decisions are used.</span>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="calibration-tabs" role="tablist">
+            <button class="tab-button active" data-tab="tab-matrix" role="tab" aria-selected="true">
+                <i class="fa-solid fa-table-columns"></i> Scorecard Comparison Matrix
+            </button>
+            <button class="tab-button" data-tab="tab-reviewers" role="tab" aria-selected="false">
+                <i class="fa-solid fa-users"></i> Reviewer Progress & Submissions
+            </button>
+            <button class="tab-button" data-tab="tab-discussions" role="tab" aria-selected="false">
+                <i class="fa-solid fa-comments"></i> Structured Discussion
+                <span class="counter-badge" id="openDiscussionsCount">0</span>
+            </button>
+            <button class="tab-button" data-tab="tab-actions" role="tab" aria-selected="false">
+                <i class="fa-solid fa-list-check"></i> Action Items
+                <span class="counter-badge" id="openActionsCount">0</span>
+            </button>
+            <button class="tab-button" data-tab="tab-consensus" role="tab" aria-selected="false">
+                <i class="fa-solid fa-gavel"></i> Consensus & Decision Readiness
+            </button>
+        </nav>
+
+        <!-- Main Tab Content Area -->
+        <main class="calibration-main">
+            <!-- TAB 1: Evaluation Comparison Matrix -->
+            <section id="tab-matrix" class="tab-content active" role="tabpanel">
+                <div class="panel-header">
+                    <div class="panel-info">
+                        <h2>Side-by-Side Scorecard Comparison</h2>
+                        <p>Compare structured interviewer evaluations across rounds and identify scoring disparities before final decision.</p>
+                    </div>
+                    <div class="panel-actions">
+                        <span id="disparitySummaryBadge" class="badge badge-info">Calculating variances...</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="matrix-table" id="matrixTable">
+                        <thead>
+                            <tr id="matrixTableHeader">
+                                <th class="col-criterion">Evaluation Criterion</th>
+                                <th class="col-verdict">Consensus Verdict</th>
+                                <!-- Reviewer columns inserted dynamically -->
+                            </tr>
+                        </thead>
+                        <tbody id="matrixTableBody">
+                            <tr>
+                                <td colspan="3" class="empty-state">Select an application to view evaluation comparisons.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: Reviewer Progress -->
+            <section id="tab-reviewers" class="tab-content" role="tabpanel">
+                <div class="panel-header">
+                    <div class="panel-info">
+                        <h2>Assigned Reviewers & Evaluation Status</h2>
+                        <p>Track panel interview submissions, scorecards, and request clarifications for missing or outlier ratings.</p>
+                    </div>
+                </div>
+                <div class="reviewers-grid" id="reviewersGrid">
+                    <!-- Reviewer cards rendered dynamically -->
+                    <div class="empty-state">Loading assigned reviewers...</div>
+                </div>
+            </section>
+
+            <!-- TAB 3: Structured Discussion Topics -->
+            <section id="tab-discussions" class="tab-content" role="tabpanel">
+                <div class="panel-header">
+                    <div class="panel-info">
+                        <h2>Calibration Discussion Threads</h2>
+                        <p>Document structured deliberations on score variances, red flags, and alignment questions.</p>
+                    </div>
+                    <div class="panel-actions">
+                        <button id="btnNewTopic" class="btn btn-primary">
+                            <i class="fa-solid fa-plus"></i> New Discussion Topic
+                        </button>
+                    </div>
+                </div>
+                <div class="discussion-list" id="discussionList">
+                    <!-- Topics rendered dynamically -->
+                    <div class="empty-state">No calibration topics created yet.</div>
+                </div>
+            </section>
+
+            <!-- TAB 4: Action Items & Clarifications -->
+            <section id="tab-actions" class="tab-content" role="tabpanel">
+                <div class="panel-header">
+                    <div class="panel-info">
+                        <h2>Calibration Action Items</h2>
+                        <p>Assign tasks, reference checks, or code reviews required before reaching a final hiring consensus.</p>
+                    </div>
+                    <div class="panel-actions">
+                        <button id="btnNewAction" class="btn btn-primary">
+                            <i class="fa-solid fa-plus"></i> Add Action Item
+                        </button>
+                    </div>
+                </div>
+                <div class="action-items-list" id="actionItemsList">
+                    <!-- Action items rendered dynamically -->
+                    <div class="empty-state">No action items assigned.</div>
+                </div>
+            </section>
+
+            <!-- TAB 5: Consensus & Decision Readiness -->
+            <section id="tab-consensus" class="tab-content" role="tabpanel">
+                <div class="consensus-layout">
+                    <!-- Readiness Checklist Card -->
+                    <div class="readiness-card">
+                        <h3><i class="fa-solid fa-shield-halved"></i> Decision Readiness Validation</h3>
+                        <p class="readiness-summary" id="readinessSummaryText">Evaluating calibration prerequisites...</p>
+                        
+                        <ul class="readiness-checklist" id="readinessChecklist">
+                            <li id="chkEvaluations" class="checklist-item">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                <span>All assigned interview evaluations submitted</span>
+                            </li>
+                            <li id="chkActionItems" class="checklist-item">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                <span>All calibration action items resolved</span>
+                            </li>
+                            <li id="chkDiscussions" class="checklist-item">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                <span>All discussion topics resolved</span>
+                            </li>
+                            <li id="chkConsensus" class="checklist-item">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                <span>Consensus outcome and rationale recorded</span>
+                            </li>
+                        </ul>
+
+                        <div class="readiness-actions" id="readinessActionsSection">
+                            <button id="btnSubmitOfficialDecision" class="btn btn-success btn-block" disabled>
+                                <i class="fa-solid fa-paper-plane"></i> Submit Official Hiring Decision
+                            </button>
+                            <small class="helper-text">Official decision is delegated to Module 24 (Hiring Decision Engine) upon readiness clearance.</small>
+                        </div>
+                    </div>
+
+                    <!-- Record Consensus Form Card -->
+                    <div class="consensus-form-card">
+                        <h3><i class="fa-solid fa-signature"></i> Record Calibration Consensus</h3>
+                        <form id="recordConsensusForm" class="calibration-form">
+                            <div class="form-group">
+                                <label for="consensusOutcomeSelect">Consensus Outcome *</label>
+                                <select id="consensusOutcomeSelect" class="form-control" required>
+                                    <option value="">Select consensus outcome...</option>
+                                    <option value="STRONG_HIRE">Strong Hire</option>
+                                    <option value="HIRE">Hire</option>
+                                    <option value="WEAK_HIRE">Weak Hire</option>
+                                    <option value="NO_HIRE">No Hire</option>
+                                    <option value="STRONG_NO_HIRE">Strong No Hire</option>
+                                    <option value="ADDITIONAL_INTERVIEW_NEEDED">Additional Interview Needed</option>
+                                    <option value="SPLIT_PANEL">Split Panel</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="consensusRationaleInput">Summary Rationale *</label>
+                                <textarea id="consensusRationaleInput" class="form-control" rows="3" placeholder="Provide justification based on structured interview evidence and scorecard data..." required></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="keyStrengthsInput">Key Strengths Identified</label>
+                                <textarea id="keyStrengthsInput" class="form-control" rows="2" placeholder="Demonstrated technical depth, strong architectural trade-offs, clear communication..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="primaryConcernsInput">Primary Concerns / Trade-offs</label>
+                                <textarea id="primaryConcernsInput" class="form-control" rows="2" placeholder="Gaps in specific frameworks, seniority calibration, time management..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="conditionsInput">Conditions / Leveling Notes</label>
+                                <input type="text" id="conditionsInput" class="form-control" placeholder="e.g. Recommended level: Senior L5, contingent on reference check">
+                            </div>
+
+                            <button type="submit" id="btnSaveConsensus" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Consensus Record
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Consensus History Timeline -->
+                <div class="consensus-history-section">
+                    <h3><i class="fa-solid fa-timeline"></i> Consensus Revision History</h3>
+                    <div class="history-timeline" id="consensusHistoryTimeline">
+                        <div class="empty-state">No consensus history recorded yet.</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: New Discussion Topic -->
+    <div class="modal" id="modalNewTopic" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create Discussion Topic</h3>
+                    <button class="close-btn" data-close-modal>&times;</button>
+                </div>
+                <form id="formNewTopic">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="topicType">Topic Category *</label>
+                            <select id="topicType" class="form-control" required>
+                                <option value="CRITERION_DISPARITY">Scorecard / Criterion Disparity</option>
+                                <option value="SCORECARD_CLARIFICATION">Scorecard Clarification</option>
+                                <option value="EXPERIENCE_DISCREPANCY">Experience / Skills Discrepancy</option>
+                                <option value="RED_FLAG_REVIEW">Red Flag Review</option>
+                                <option value="GENERAL_CONSENSUS">General Consensus Discussion</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="topicTitle">Title *</label>
+                            <input type="text" id="topicTitle" class="form-control" placeholder="e.g. Discrepancy on System Design Score" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="topicDescription">Description & Context</label>
+                            <textarea id="topicDescription" class="form-control" rows="3" placeholder="Explain the rationale or specific variance that requires panel discussion..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Topic</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Discussion Comment -->
+    <div class="modal" id="modalAddComment" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Add Comment to Discussion</h3>
+                    <button class="close-btn" data-close-modal>&times;</button>
+                </div>
+                <form id="formAddComment">
+                    <input type="hidden" id="commentTopicId">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="commentAgreement">Agreement Stance</label>
+                            <select id="commentAgreement" class="form-control">
+                                <option value="NEUTRAL">Neutral / Comment</option>
+                                <option value="AGREE">Agree with assessment</option>
+                                <option value="DISAGREE">Disagree / Offer alternative evidence</option>
+                                <option value="SEEKING_CLARIFICATION">Seeking further clarification</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="commentContent">Comment *</label>
+                            <textarea id="commentContent" class="form-control" rows="3" placeholder="Share your perspective or cite interview notes..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+                        <button type="submit" class="btn btn-primary">Post Comment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: New Action Item -->
+    <div class="modal" id="modalNewAction" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create Action Item</h3>
+                    <button class="close-btn" data-close-modal>&times;</button>
+                </div>
+                <form id="formNewAction">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="actionDescription">Action Item Description *</label>
+                            <textarea id="actionDescription" class="form-control" rows="2" placeholder="e.g. Conduct follow-up technical deep-dive on distributed caching..." required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="actionAssigneeId">Assignee User ID</label>
+                            <input type="number" id="actionAssigneeId" class="form-control" placeholder="Reviewer / Recruiter user ID">
+                        </div>
+                        <div class="form-group">
+                            <label for="actionDueDate">Due Date</label>
+                            <input type="date" id="actionDueDate" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Action Item</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Resolve Action Item -->
+    <div class="modal" id="modalResolveAction" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Resolve Action Item</h3>
+                    <button class="close-btn" data-close-modal>&times;</button>
+                </div>
+                <form id="formResolveAction">
+                    <input type="hidden" id="resolveActionId">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="actionResolutionNotes">Resolution Notes *</label>
+                            <textarea id="actionResolutionNotes" class="form-control" rows="3" placeholder="Summarize how this item was resolved and what was learned..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+                        <button type="submit" class="btn btn-success">Mark Resolved</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script imports -->
+    <script type="module" src="/app/recruiter/calibration/calibration.js"></script>
+</body>
+</html>

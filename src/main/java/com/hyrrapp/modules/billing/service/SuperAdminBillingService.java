@@ -76,6 +76,20 @@ public class SuperAdminBillingService {
         this.invoiceNumberGenerator = invoiceNumberGenerator;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository;
+
+    public void setPlanCapabilityRepository(com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository) {
+        this.planCapabilityRepository = planCapabilityRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository catalogRepository;
+
+    public void setCatalogRepository(com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository catalogRepository) {
+        this.catalogRepository = catalogRepository;
+    }
+
     private static final AtomicLong invoiceSeq = new AtomicLong(1000);
 
     // ==========================================
@@ -183,6 +197,7 @@ public class SuperAdminBillingService {
                 .build();
 
         SubscriptionPlanEntity saved = planRepository.save(plan);
+        com.hyrrapp.modules.billing.entity.PlanVersionEntity savedVersion = null;
 
         if (planVersionRepository != null) {
             try {
@@ -207,12 +222,134 @@ public class SuperAdminBillingService {
                         .createdBy(actorEmail)
                         .updatedBy(actorEmail)
                         .build();
-                com.hyrrapp.modules.billing.entity.PlanVersionEntity savedVersion = planVersionRepository.save(version1);
+                savedVersion = planVersionRepository.save(version1);
                 saved.setActiveVersionId(savedVersion.getId());
                 saved.setCurrentVersionNumber(1);
                 saved = planRepository.save(saved);
             } catch (Exception ex) {
                 log.warn("Failed to create baseline plan version: {}", ex.getMessage());
+            }
+        }
+
+        // Persist dynamic capabilities & feature limits into billing_plan_capabilities
+        List<?> rawCapabilities = (List<?>) payload.get("capabilities");
+        Long versionId = savedVersion != null ? savedVersion.getId() : null;
+
+        if (rawCapabilities != null && !rawCapabilities.isEmpty() && planCapabilityRepository != null) {
+            Map<String, Object> limitsMap = new LinkedHashMap<>();
+            if (rawLimits instanceof Map<?, ?> m) {
+                for (Map.Entry<?, ?> e : m.entrySet()) {
+                    if (e.getKey() != null && e.getValue() != null) {
+                        limitsMap.put(e.getKey().toString(), e.getValue());
+                    }
+                }
+            }
+
+            for (Object item : rawCapabilities) {
+                if (item instanceof Map<?, ?> capMap) {
+                    String featureCode = (String) capMap.get("featureCode");
+                    if (featureCode == null || featureCode.isBlank()) {
+                        featureCode = (String) capMap.get("featureKey");
+                    }
+                    if (featureCode == null || featureCode.isBlank()) continue;
+                    featureCode = featureCode.trim();
+
+                    Object nameObj = capMap.get("featureName");
+                    String featureName = nameObj != null ? nameObj.toString() : null;
+                    if (featureName == null || featureName.isBlank()) {
+                        Object dispObj = capMap.get("displayName");
+                        featureName = dispObj != null ? dispObj.toString() : null;
+                    }
+                    if (featureName == null || featureName.isBlank()) featureName = featureCode;
+
+                    Object rawTypeObj = capMap.get("valueType");
+                    String rawValType = rawTypeObj != null ? rawTypeObj.toString().toUpperCase() : "BOOLEAN";
+                    com.hyrrapp.modules.billing.entitlement.EntitlementValueType valType;
+                    if (rawValType.contains("NUMERIC")) {
+                        valType = com.hyrrapp.modules.billing.entitlement.EntitlementValueType.NUMERIC;
+                    } else if (rawValType.contains("UNLIMITED")) {
+                        valType = com.hyrrapp.modules.billing.entitlement.EntitlementValueType.UNLIMITED;
+                    } else {
+                        valType = com.hyrrapp.modules.billing.entitlement.EntitlementValueType.BOOLEAN;
+                    }
+
+                    Boolean booleanVal = capMap.containsKey("booleanValue") ? Boolean.valueOf(String.valueOf(capMap.get("booleanValue"))) : true;
+                    Boolean isIncluded = capMap.containsKey("isIncluded") ? Boolean.valueOf(String.valueOf(capMap.get("isIncluded"))) : true;
+                    Boolean isUnlimited = capMap.containsKey("isUnlimited") ? Boolean.valueOf(String.valueOf(capMap.get("isUnlimited"))) : false;
+
+                    Long numericLimit = null;
+                    if (capMap.containsKey("numericLimit") && capMap.get("numericLimit") != null) {
+                        try {
+                            numericLimit = Long.parseLong(capMap.get("numericLimit").toString().replaceAll("[^0-9]", ""));
+                        } catch (Exception ignored) {}
+                    }
+
+                    if (valType == com.hyrrapp.modules.billing.entitlement.EntitlementValueType.NUMERIC) {
+                        if (Boolean.TRUE.equals(isUnlimited)) {
+                            limitsMap.put(featureCode, -1);
+                        } else if (numericLimit != null) {
+                            limitsMap.put(featureCode, numericLimit);
+                        }
+                    }
+
+                    com.hyrrapp.modules.billing.capability.PlanCapabilityEntity capEntity = com.hyrrapp.modules.billing.capability.PlanCapabilityEntity.builder()
+                            .planId(saved.getId())
+                            .planVersionId(versionId)
+                            .featureCode(featureCode)
+                            .featureName(featureName)
+                            .valueType(valType)
+                            .booleanValue(booleanVal)
+                            .numericLimit(numericLimit)
+                            .isUnlimited(isUnlimited)
+                            .isIncluded(isIncluded)
+                            .status(com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE)
+                            .build();
+
+                    try {
+                        planCapabilityRepository.save(capEntity);
+                    } catch (Exception ex) {
+                        log.warn("Failed saving plan capability {}: {}", featureCode, ex.getMessage());
+                    }
+                }
+            }
+
+            if (!limitsMap.isEmpty()) {
+                String updatedLimits = toJsonString(limitsMap);
+                saved.setFeatureLimitsJson(updatedLimits);
+                if (savedVersion != null && planVersionRepository != null) {
+                    savedVersion.setFeatureLimitsJson(updatedLimits);
+                    planVersionRepository.save(savedVersion);
+                }
+                saved = planRepository.save(saved);
+            }
+        } else if (catalogRepository != null && planCapabilityRepository != null) {
+            // Seed active catalog features for audience by default
+            try {
+                com.hyrrapp.modules.billing.catalog.FeatureAudience fAudience = audience == PlanAudience.INDIVIDUAL_USER 
+                        ? com.hyrrapp.modules.billing.catalog.FeatureAudience.INDIVIDUAL_USER 
+                        : com.hyrrapp.modules.billing.catalog.FeatureAudience.COMPANY;
+                List<com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryEntity> catalogEntries = 
+                        catalogRepository.searchFeatures(null, fAudience, null, com.hyrrapp.modules.billing.catalog.FeatureStatus.ACTIVE, null);
+                for (var entry : catalogEntries) {
+                    com.hyrrapp.modules.billing.entitlement.EntitlementValueType entryValType = com.hyrrapp.modules.billing.entitlement.EntitlementValueType.BOOLEAN;
+                    if (entry.getEntitlementType() != null && entry.getEntitlementType().name().contains("NUMERIC")) {
+                        entryValType = com.hyrrapp.modules.billing.entitlement.EntitlementValueType.NUMERIC;
+                    }
+                    com.hyrrapp.modules.billing.capability.PlanCapabilityEntity capEntity = com.hyrrapp.modules.billing.capability.PlanCapabilityEntity.builder()
+                            .planId(saved.getId())
+                            .planVersionId(versionId)
+                            .featureCode(entry.getFeatureKey())
+                            .featureName(entry.getDisplayName())
+                            .valueType(entryValType)
+                            .booleanValue(true)
+                            .isIncluded(true)
+                            .isUnlimited(false)
+                            .status(com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE)
+                            .build();
+                    planCapabilityRepository.save(capEntity);
+                }
+            } catch (Exception ex) {
+                log.warn("Failed auto-seeding baseline capabilities: {}", ex.getMessage());
             }
         }
 

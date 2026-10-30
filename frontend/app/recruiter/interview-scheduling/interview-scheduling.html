@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Interview Scheduling — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="interview-scheduling.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <a href="/app/recruiter/interviews/interviews.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Interviews</a>
+
+                <div class="rc-wizard-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+                        <div>
+                            <h1 class="rc-page-title" style="margin-bottom:4px;">Advanced Interview Scheduling</h1>
+                            <p style="font-size:0.875rem; color:#64748B;">Multi-panel coordination, international timezones, real-time conflict matrix, and candidate notifications.</p>
+                        </div>
+                        <span id="badge-subscription-status" style="display:inline-block; padding:4px 10px; background:#EEF2FF; color:#4338CA; border-radius:12px; font-size:0.75rem; font-weight:700;">
+                            Enterprise Plan Gated
+                        </span>
+                    </div>
+
+                    <form id="form-schedule-interview">
+                        <div class="rc-section-title">1. Candidate & Requisition Context</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Candidate *</label>
+                                <select class="rc-select-input" id="sched-cand" style="width:100%;" required>
+                                    <option value="101" data-job="Java Backend Developer">Rahul Kumar (Java Backend Developer)</option>
+                                    <option value="102" data-job="System Architect">Priya Sharma (System Architect)</option>
+                                    <option value="103" data-job="Senior Frontend Engineer">Amit Patel (Senior Frontend Engineer)</option>
+                                </select>
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Job Posting *</label>
+                                <input type="text" class="rc-text-input" id="sched-job" style="width:100%;" value="Java Backend Developer" readonly>
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Interview Round *</label>
+                                <select class="rc-select-input" id="sched-round" style="width:100%;" required>
+                                    <option value="TECHNICAL">Technical Round 1 (System & Coding)</option>
+                                    <option value="SYSTEM_DESIGN">System Architecture & Scalability</option>
+                                    <option value="MANAGERIAL">Hiring Manager Evaluation</option>
+                                    <option value="HR">Culture & Value Alignment</option>
+                                    <option value="FINAL">Executive Leadership Final</option>
+                                </select>
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Duration *</label>
+                                <select class="rc-select-input" id="sched-duration" style="width:100%;">
+                                    <option value="30">30 minutes</option>
+                                    <option value="45">45 minutes</option>
+                                    <option value="60" selected>60 minutes (1 hour)</option>
+                                    <option value="90">90 minutes</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="rc-section-title">2. Panel Interviewers & Multi-Calendar Matrix</div>
+                        <p style="font-size:0.8125rem; color:#64748B; margin-bottom:8px;">Select one or more interviewers to form a collaborative evaluation panel:</p>
+                        <div class="rc-interviewer-chip-container" id="interviewer-chip-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+
+                        <div class="rc-section-title">3. Date, Time & Global Timezone Translation</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Scheduled Date *</label>
+                                <input type="date" class="rc-text-input" id="sched-date" style="width:100%;" required>
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Scheduled Time *</label>
+                                <input type="time" class="rc-text-input" id="sched-time" style="width:100%;" required value="10:00">
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Timezone *</label>
+                                <select class="rc-select-input" id="sched-tz" style="width:100%;">
+                                    <option value="UTC">UTC (Universal Time Coordinated)</option>
+                                    <option value="Asia/Kolkata" selected>Asia/Kolkata (IST +5:30)</option>
+                                    <option value="America/New_York">America/New_York (EST/EDT)</option>
+                                    <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                                    <option value="Europe/London">Europe/London (GMT/BST)</option>
+                                    <option value="Asia/Tokyo">Asia/Tokyo (JST +9:00)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:12px; margin-top:8px;">
+                            <button type="button" id="btn-check-conflicts" class="rc-btn-sm rc-btn-secondary" style="padding:6px 14px; font-weight:600;">
+                                🔍 Check Availability & Conflicts
+                            </button>
+                            <button type="button" id="btn-find-slots" class="rc-btn-sm rc-btn-secondary" style="padding:6px 14px; font-weight:600;">
+                                ⚡ Suggest Next Available Slots
+                            </button>
+                        </div>
+
+                        <div id="conflict-alert" class="rc-conflict-alert"></div>
+                        <div id="suggested-slots-container" style="display:none; margin-top:10px; font-size:0.85rem; color:#475569;"></div>
+
+                        <div class="rc-section-title">4. Location & Meeting Platform</div>
+                        <div style="display:grid; grid-template-columns:1fr 2fr; gap:16px;">
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Interview Mode</label>
+                                <select class="rc-select-input" id="sched-type" style="width:100%;">
+                                    <option value="VIDEO">Video Conference</option>
+                                    <option value="PHONE">Phone Call</option>
+                                    <option value="ONSITE">On-site / In Person</option>
+                                </select>
+                            </div>
+
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Meeting Platform & Link</label>
+                                <input type="text" class="rc-text-input" id="sched-link" placeholder="https://meet.google.com/xyz-123" style="width:100%;" value="https://meet.google.com/hyrr-app-interview">
+                            </div>
+                        </div>
+
+                        <div class="rc-section-title">5. Candidate Notification & Template Preview</div>
+                        <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:flex-end;">
+                            <div class="rc-form-group" style="margin-bottom:0;">
+                                <label class="rc-form-label">Communication Template</label>
+                                <select class="rc-select-input" id="sched-template" style="width:100%;">
+                                    <option value="INTERVIEW_INVITATION">Standard Interview Invitation (Default)</option>
+                                    <option value="INTERVIEW_SCHEDULE_CHANGE">Interview Reschedule Notice</option>
+                                </select>
+                            </div>
+                            <button type="button" id="btn-preview-template" class="rc-btn-sm rc-btn-secondary" style="height:38px; padding:0 16px;">
+                                ✉️ Preview Message
+                            </button>
+                        </div>
+                        <div id="template-preview-box" class="rc-template-preview-box"></div>
+
+                        <div class="rc-form-group" style="margin-top:16px;">
+                            <label class="rc-form-label">Internal Recruiter Notes (Withheld from Candidate for Privacy)</label>
+                            <textarea class="rc-text-input" id="sched-notes" style="width:100%; height:75px; padding:10px;" placeholder="Add internal panel instructions or scorecard rubrics focus..."></textarea>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:28px;">
+                            <a href="/app/recruiter/interviews/interviews.html" class="rc-btn-sm rc-btn-secondary">Cancel</a>
+                            <button type="submit" id="btn-submit-schedule" class="rc-btn-sm rc-btn-primary" style="padding:10px 28px; font-weight:700;">
+                                Confirm Schedule & Send Invitation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="interview-scheduling.js"></script>
+</body>
+</html>

@@ -9,7 +9,9 @@ resources:
   - 02-configmap.yaml
   - 03-secret-template.yaml
   - 04-backend-deployment.yaml
+  - 04-frontend-deployment.yaml
   - 05-backend-service.yaml
+  - 05-frontend-service.yaml
   - 06-backend-hpa.yaml
   - 07-backend-pdb.yaml
   - 08-network-policy.yaml

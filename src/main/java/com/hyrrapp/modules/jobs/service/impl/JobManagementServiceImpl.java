@@ -506,7 +506,7 @@ public class JobManagementServiceImpl implements JobManagementService {
             }
         }
 
-        validateStructuredContent(job, !"DRAFT".equalsIgnoreCase(job.getStatus()));
+        validateStructuredContent(job, false);
 
         // Validate or handle screening questions / dynamic form
         if (request.getScreeningQuestions() != null) {
@@ -689,6 +689,9 @@ public class JobManagementServiceImpl implements JobManagementService {
             }
             case "PENDING_APPROVAL" -> {
                 job.setApprovalStatus("PENDING");
+                if (reason != null && !reason.isBlank()) {
+                    job.setApprovalNotes(reason);
+                }
             }
             case "EXPIRED" -> {
                 job.setClosedAt(LocalDateTime.now());
@@ -811,8 +814,14 @@ public class JobManagementServiceImpl implements JobManagementService {
 
     @Override
     @Transactional
+    public JobResponse submitForApproval(Long id, String notes, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
+        return updateJobStatus(id, "PENDING_APPROVAL", notes, null, actorUsername, authenticatedUserId, version);
+    }
+
+    @Override
+    @Transactional
     public JobResponse submitForApproval(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
-        return updateJobStatus(id, "PENDING_APPROVAL", null, null, actorUsername, authenticatedUserId, version);
+        return submitForApproval(id, null, actorUsername, authenticatedUserId, tenantCompanyId, version);
     }
 
     @Override
@@ -865,7 +874,7 @@ public class JobManagementServiceImpl implements JobManagementService {
     @Override
     @Transactional
     public JobResponse resumeJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
-        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername);
+        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername, authenticatedUserId);
         if (job.getExpiresAt() != null && job.getExpiresAt().isBefore(LocalDateTime.now())) {
             throw new BadRequestException("Cannot resume an expired job; please reopen or renew instead");
         }
@@ -898,14 +907,43 @@ public class JobManagementServiceImpl implements JobManagementService {
 
     @Override
     @Transactional
+    public JobResponse archiveJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
+        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername, authenticatedUserId);
+        if (job.getCompanyId() != null && actorUsername != null && !isAdmin(actorUsername, authenticatedUserId)) {
+            if (companyAccessPolicyService != null) {
+                CompanyAccessPolicyDto policy = companyAccessPolicyService.evaluateCompanyAccess(job.getCompanyId(), actorUsername);
+                String role = policy != null ? policy.getMemberRole() : null;
+                if (role == null || (!role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN")
+                        && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN"))) {
+                    throw new UnauthorizedException("Only Company Owner or Company Admin can archive company job postings");
+                }
+            }
+        }
+        return updateJobStatus(id, "ARCHIVED", null, null, actorUsername, authenticatedUserId, version);
+    }
+
+    @Override
+    @Transactional
     public JobResponse archiveJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId) {
-        return updateJobStatus(id, "ARCHIVED", null, null, actorUsername, authenticatedUserId, null);
+        return archiveJob(id, actorUsername, authenticatedUserId, tenantCompanyId, null);
     }
 
     @Override
     @Transactional
     public void deleteJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId) {
-        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername);
+        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername, authenticatedUserId);
+
+        // Security & RBAC Guardrail: Only Company Owner or Company Admin can delete company jobs
+        if (job.getCompanyId() != null && actorUsername != null && !isAdmin(actorUsername, authenticatedUserId)) {
+            if (companyAccessPolicyService != null) {
+                CompanyAccessPolicyDto policy = companyAccessPolicyService.evaluateCompanyAccess(job.getCompanyId(), actorUsername);
+                String role = policy != null ? policy.getMemberRole() : null;
+                if (role == null || (!role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN")
+                        && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN"))) {
+                    throw new UnauthorizedException("Only Company Owner or Company Admin can delete company job postings");
+                }
+            }
+        }
 
         // If the job was active, release the active job slot
         if ("ACTIVE".equalsIgnoreCase(job.getStatus()) || "PUBLISHED".equalsIgnoreCase(job.getStatus())) {
@@ -1341,6 +1379,101 @@ public class JobManagementServiceImpl implements JobManagementService {
     }
 
     @Override
+    @Transactional
+    public JobResponse duplicateJob(Long id, Long tenantCompanyId, String actorUsername, Long authenticatedUserId) {
+        JobPosting original = getJobEntityById(id, tenantCompanyId, actorUsername, authenticatedUserId);
+
+        Long companyId = original.getCompanyId();
+        Long userId = original.getUserId();
+
+        if (companyId != null) {
+            if (companyAccessPolicyService != null && actorUsername != null) {
+                companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, "CREATE_DRAFT");
+            }
+        } else if (userId != null && individualPosterEligibilityService != null) {
+            Long effectiveUserId = authenticatedUserId != null ? authenticatedUserId : userId;
+            individualPosterEligibilityService.enforcePostingEligibility(effectiveUserId, "CREATE_DRAFT");
+        }
+
+        String rawTitle = original.getTitle() != null ? original.getTitle() : "Untitled Job";
+        String duplicateTitle = rawTitle.length() > 248 ? rawTitle.substring(0, 248) + " (Copy)" : rawTitle + " (Copy)";
+
+        JobPosting duplicate = JobPosting.builder()
+                .companyId(companyId)
+                .company(original.getCompany())
+                .companyDomain(original.getCompanyDomain())
+                .userId(companyId == null ? (authenticatedUserId != null ? authenticatedUserId : userId) : null)
+                .title(duplicateTitle)
+                .subtitle(original.getSubtitle())
+                .department(original.getDepartment())
+                .location(original.getLocation())
+                .locationId(original.getLocationId())
+                .categoryId(original.getCategoryId())
+                .employmentType(original.getEmploymentType())
+                .workMode(original.getWorkMode())
+                .experienceLevel(original.getExperienceLevel())
+                .openingsCount(original.getOpeningsCount() != null ? original.getOpeningsCount() : 1)
+                .salaryMin(original.getSalaryMin())
+                .salaryMax(original.getSalaryMax())
+                .currency(original.getCurrency() != null ? original.getCurrency() : "INR")
+                .salaryRange(original.getSalaryRange())
+                .isSalaryDisclosed(original.getIsSalaryDisclosed() != null ? original.getIsSalaryDisclosed() : true)
+                .isSalaryNegotiable(original.getIsSalaryNegotiable() != null ? original.getIsSalaryNegotiable() : false)
+                .payPeriod(original.getPayPeriod())
+                .compensationType(original.getCompensationType())
+                .minExperienceYears(original.getMinExperienceYears())
+                .maxExperienceYears(original.getMaxExperienceYears())
+                .educationRequirement(original.getEducationRequirement())
+                .certificationsRequirement(original.getCertificationsRequirement())
+                .description(original.getDescription())
+                .responsibilities(original.getResponsibilities())
+                .requiredQualifications(original.getRequiredQualifications())
+                .preferredQualifications(original.getPreferredQualifications())
+                .benefits(original.getBenefits())
+                .skills(original.getSkills())
+                .requiredSkills(original.getRequiredSkills())
+                .preferredSkills(original.getPreferredSkills())
+                .contactEmail(original.getContactEmail())
+                .notificationEmail(original.getNotificationEmail())
+                .applicationDeadline(original.getApplicationDeadline())
+                .requireResume(original.getRequireResume() != null ? original.getRequireResume() : true)
+                .autoReply(original.getAutoReply() != null ? original.getAutoReply() : true)
+                .hasScreeningQuestions(original.getHasScreeningQuestions() != null ? original.getHasScreeningQuestions() : false)
+                .dynamicFormId(original.getDynamicFormId())
+                .formVersion(original.getFormVersion())
+                .externalApplyUrl(original.getExternalApplyUrl())
+                .customFields(original.getCustomFields())
+                .status("DRAFT")
+                .approvalStatus("APPROVED")
+                .postedBy(actorUsername != null ? actorUsername : (original.getPostedBy() != null ? original.getPostedBy() : "Recruiter"))
+                .applicationsCount(0)
+                .viewsCount(0)
+                .savedCount(0)
+                .version(0L)
+                .assignedRecruiterId(original.getAssignedRecruiterId())
+                .assignedRecruiterName(original.getAssignedRecruiterName())
+                .assignedHiringManagerId(original.getAssignedHiringManagerId())
+                .assignedHiringManagerName(original.getAssignedHiringManagerName())
+                .build();
+
+        JobPosting saved = jobPostingRepository.save(duplicate);
+
+        recordJobOutboxEvent("job.duplicated", saved, companyId, actorUsername);
+        if (jobAuditService != null) {
+            jobAuditService.recordJobDraftSaved(saved, actorUsername, authenticatedUserId, true);
+        } else {
+            auditSafe(actorUsername, saved.getId(), "DUPLICATE_JOB", "Duplicated job from id=" + id + " to new draft id=" + saved.getId());
+        }
+        if (jobObservabilityMetrics != null) {
+            jobObservabilityMetrics.recordJobCreation(companyId != null, true, true);
+        }
+        invalidateJobCache(companyId, saved.getId());
+
+        log.info("Successfully duplicated job id={} into new draft id={} for companyId={}, userId={}", id, saved.getId(), companyId, duplicate.getUserId());
+        return JobDtoMapper.toResponse(saved);
+    }
+
+    @Override
     public JobFormConfigDto getJobFormConfig() {
         List<JobFormSectionConfigDto> sections = new ArrayList<>();
 
@@ -1542,6 +1675,16 @@ public class JobManagementServiceImpl implements JobManagementService {
                         .placeholder("e.g. ₹15 LPA - ₹25 LPA")
                         .helpText("Optional formatted text shown on job card")
                         .displayOrder(5)
+                        .build(),
+                JobFormFieldConfigDto.builder()
+                        .fieldKey("benefits")
+                        .label("Perks & Benefits")
+                        .fieldType("TEXTAREA")
+                        .required(false)
+                        .placeholder("e.g. Health Insurance, Remote Stipend, Learning Budget, 401k/PF matching...")
+                        .helpText("Maximum 2000 characters")
+                        .displayOrder(6)
+                        .validationRules(Map.of("maxLength", 2000))
                         .build()
         );
         sections.add(JobFormSectionConfigDto.builder()
@@ -1634,6 +1777,15 @@ public class JobManagementServiceImpl implements JobManagementService {
                         .fieldType("TEXTAREA")
                         .placeholder("Notes visible only to internal recruiters and hiring managers...")
                         .displayOrder(1)
+                        .build(),
+                JobFormFieldConfigDto.builder()
+                        .fieldKey("customFields")
+                        .label("Custom Metadata / Additional Attributes")
+                        .fieldType("TEXTAREA")
+                        .required(false)
+                        .placeholder("Optional JSON or key-value custom configuration...")
+                        .helpText("Custom metadata attributes or integration payloads")
+                        .displayOrder(2)
                         .build()
         );
         sections.add(JobFormSectionConfigDto.builder()
@@ -1877,6 +2029,9 @@ public class JobManagementServiceImpl implements JobManagementService {
         }
         if (job.getResponsibilities() != null && job.getResponsibilities().length() > 3000) {
             throw new BadRequestException("Job responsibilities cannot exceed 3000 characters");
+        }
+        if (job.getBenefits() != null && job.getBenefits().length() > 2000) {
+            throw new BadRequestException("Job benefits cannot exceed 2000 characters");
         }
 
         if (job.getRequiredSkills() != null) {

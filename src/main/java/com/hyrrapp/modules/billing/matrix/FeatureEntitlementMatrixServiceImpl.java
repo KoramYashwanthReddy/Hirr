@@ -42,6 +42,13 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
     private final SubscriptionRepository subscriptionRepository;
     private final EntitlementEvaluationService evaluationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository;
+
+    public void setFeatureCatalogEntryRepository(com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository) {
+        this.featureCatalogEntryRepository = featureCatalogEntryRepository;
+    }
+
     private static final Map<String, FeatureMatrixItemDto> CANONICAL_MATRIX = new ConcurrentHashMap<>();
 
     static {
@@ -288,6 +295,102 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
                 .frontendEntryPoint("user/view-profile/view-profile.html")
                 .build());
 
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_APPLICATION_PLANNER")
+                .featureName("Candidate Application Priority & Follow-Up Planner")
+                .description("Personal workspace to prioritize applications, manage personal follow-up tasks, track deadlines, and view upcoming interviews")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(true)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(true)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("CandidatePlannerController")
+                .frontendEntryPoint("user/planner/index.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_PLANNER_ADVANCED")
+                .featureName("Advanced Application Planner & Custom Reminders")
+                .description("Extended reminder scheduling, bulk application prioritization, and multi-deadline calendar exports")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(false)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("@RequireEntitlement('CANDIDATE_PLANNER_ADVANCED')")
+                .frontendEntryPoint("user/planner/index.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_INTERVIEW_PREP")
+                .featureName("Interview Preparation & Practice Tracker")
+                .description("Dedicated candidate workspace for interview-specific prep plans, interactive checklists, practice logs, and resource guides")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(true)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(true)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("CandidateInterviewPrepController")
+                .frontendEntryPoint("user/interviews/interviews.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_INTERVIEW_PREP_ADVANCED")
+                .featureName("Advanced Interview Preparation & Resource Bookmarking")
+                .description("Unlimited active prep plans, custom reusable templates, resource bookmarking, and multi-metric practice analytics")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(false)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("@RequireEntitlement('CANDIDATE_INTERVIEW_PREP_ADVANCED')")
+                .frontendEntryPoint("user/interviews/interviews.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_CAREER_ANALYTICS")
+                .featureName("Candidate Application Outcome & Career Progress Analytics")
+                .description("Personal candidate analytics dashboard for application history, stage progression funnel, response time tracking, and interview outcomes")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(true)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(true)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("CandidateCareerAnalyticsController")
+                .frontendEntryPoint("user/analytics/analytics.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("CANDIDATE_CAREER_ANALYTICS_ADVANCED")
+                .featureName("Advanced Career Analytics & Data Export")
+                .description("Deep historical comparisons across custom date ranges, stage velocity metrics, and full CSV export")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.INDIVIDUAL_USER)
+                .allowedRoles(Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                .freeIncluded(false)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("OWN_PROFILE")
+                .backendEnforcementPoint("@RequireEntitlement('CANDIDATE_CAREER_ANALYTICS_ADVANCED')")
+                .frontendEntryPoint("user/analytics/analytics.html")
+                .build());
+
         // =========================================================================
         // 2. COMPANY RECRUITMENT FEATURES (PlanAudience.COMPANY)
         // =========================================================================
@@ -434,6 +537,74 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
                 .resourceRequirement("ACTIVE_COMPANY_MEMBER")
                 .backendEnforcementPoint("@RequireEntitlement('RECRUITER_DISCOVERY_ADVANCED')")
                 .frontendEntryPoint("recruiter/analytics/analytics.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("TALENT_POOLS")
+                .featureName("Recruiter Talent Pools & Pipeline Organization")
+                .description("Company-scoped talent pool creation, candidate membership, recruitment tags, notes, and activity timeline")
+                .category(EntitlementCategory.CANDIDATE_SOURCING)
+                .audience(PlanAudience.COMPANY)
+                .allowedRoles(Set.of(Role.COMPANY_OWNER, Role.COMPANY_ADMIN, Role.RECRUITER, Role.HIRING_MANAGER, Role.ADMIN, Role.SUPER_ADMIN))
+                .allowedCompanyRoles(Set.of(CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN, CompanyRole.RECRUITER, CompanyRole.HIRING_MANAGER))
+                .freeIncluded(true)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("ACTIVE_COMPANY_MEMBER")
+                .backendEnforcementPoint("RecruiterTalentPoolController")
+                .frontendEntryPoint("recruiter/talent-pools/talent-pools.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("TALENT_POOLS_ADVANCED")
+                .featureName("Saved Candidate Cohorts & Rediscovery Automation")
+                .description("Save reusable dynamic search cohorts, cross-pool filtering, and candidate rediscovery queries")
+                .category(EntitlementCategory.CANDIDATE_SOURCING)
+                .audience(PlanAudience.COMPANY)
+                .allowedRoles(Set.of(Role.COMPANY_OWNER, Role.COMPANY_ADMIN, Role.RECRUITER, Role.HIRING_MANAGER, Role.ADMIN, Role.SUPER_ADMIN))
+                .allowedCompanyRoles(Set.of(CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN, CompanyRole.RECRUITER, CompanyRole.HIRING_MANAGER))
+                .freeIncluded(false)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("ACTIVE_COMPANY_MEMBER")
+                .backendEnforcementPoint("RecruiterTalentPoolController.cohorts")
+                .frontendEntryPoint("recruiter/talent-pools/talent-pools.html#cohorts")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("HIRING_CALIBRATION_WORKSPACE")
+                .featureName("Collaborative Hiring Calibration & Decision Consensus Workspace")
+                .description("Structured scorecard comparison, reviewer progress tracking, discussion threads, and decision calibration")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.COMPANY)
+                .allowedRoles(Set.of(Role.COMPANY_OWNER, Role.COMPANY_ADMIN, Role.RECRUITER, Role.HIRING_MANAGER, Role.INTERVIEWER, Role.ADMIN, Role.SUPER_ADMIN))
+                .allowedCompanyRoles(Set.of(CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN, CompanyRole.RECRUITER, CompanyRole.HIRING_MANAGER, CompanyRole.INTERVIEWER))
+                .freeIncluded(true)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("ACTIVE_COMPANY_MEMBER")
+                .backendEnforcementPoint("HiringCalibrationController")
+                .frontendEntryPoint("recruiter/calibration/calibration.html")
+                .build());
+
+        register(FeatureMatrixItemDto.builder()
+                .featureCode("HIRING_CALIBRATION_ADVANCED")
+                .featureName("Advanced Consensus Policies & Decision Calibration Analytics")
+                .description("Custom weighted consensus thresholds, cross-round criteria disparity analytics, and escalation workflows")
+                .category(EntitlementCategory.CORE_RECRUITMENT)
+                .audience(PlanAudience.COMPANY)
+                .allowedRoles(Set.of(Role.COMPANY_OWNER, Role.COMPANY_ADMIN, Role.RECRUITER, Role.HIRING_MANAGER, Role.ADMIN, Role.SUPER_ADMIN))
+                .allowedCompanyRoles(Set.of(CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN, CompanyRole.RECRUITER, CompanyRole.HIRING_MANAGER))
+                .freeIncluded(false)
+                .proIncluded(true)
+                .premiumOrEnterpriseIncluded(true)
+                .coreIndependent(false)
+                .resourceRequirement("ACTIVE_COMPANY_MEMBER")
+                .backendEnforcementPoint("HiringCalibrationController.consensus")
+                .frontendEntryPoint("recruiter/calibration/calibration.html#consensus")
                 .build());
 
         register(FeatureMatrixItemDto.builder()
@@ -661,15 +832,32 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
             Long resourceOwnerId,
             Long currentUsage
     ) {
-        String code = featureCode != null ? featureCode.trim().toUpperCase() : "";
-        FeatureMatrixItemDto spec = CANONICAL_MATRIX.get(code);
+        String rawCode = featureCode != null ? featureCode.trim() : "";
+        String upperCode = rawCode.toUpperCase();
+        FeatureMatrixItemDto spec = CANONICAL_MATRIX.get(upperCode);
+        if (spec == null) {
+            spec = CANONICAL_MATRIX.get(rawCode);
+        }
 
         FeatureAccessEvaluationDto.FeatureAccessEvaluationDtoBuilder builder = FeatureAccessEvaluationDto.builder()
-                .featureCode(code)
+                .featureCode(rawCode)
                 .userId(caller != null ? caller.getId() : null)
                 .identity(caller != null ? caller.getEmail() : null)
                 .globalRole(caller != null ? caller.getRole() : null)
                 .companyId(companyId);
+
+        // Mandatory Platform Security Features Protection (Invariant: NEVER restricted or disabled)
+        if ("platform.auth.basic".equalsIgnoreCase(rawCode) || "platform.auth.mfa".equalsIgnoreCase(rawCode)) {
+            return builder
+                    .identityAuthenticated(caller != null)
+                    .identityEnabled(caller != null && caller.isEnabled())
+                    .rolePermissionGranted(true)
+                    .resourceAuthorizationGranted(true)
+                    .subscriptionEntitlementGranted(true)
+                    .usageLimitCompliant(true)
+                    .overallAllowed(true)
+                    .build();
+        }
 
         // =========================================================================
         // TIER 1: IDENTITY AUTHENTICATION & STATUS
@@ -679,7 +867,7 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
                     .identityAuthenticated(false)
                     .identityEnabled(false)
                     .overallAllowed(false)
-                    .denialReason("Authentication is required to access feature: " + code)
+                    .denialReason("Authentication is required to access feature: " + rawCode)
                     .errorCode("UNAUTHORIZED")
                     .build();
         }
@@ -695,11 +883,58 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
         }
         builder.identityEnabled(true);
 
-        // Unknown feature definition guard
+        // Unknown feature definition guard: inspect dynamic catalog first
+        if (spec == null && featureCatalogEntryRepository != null) {
+            var catOpt = featureCatalogEntryRepository.findByFeatureKey(rawCode.toLowerCase())
+                    .or(() -> featureCatalogEntryRepository.findByFeatureKey(rawCode));
+            if (catOpt.isPresent()) {
+                var entry = catOpt.get();
+                if (entry.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DEPRECATED
+                        || entry.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DISABLED) {
+                    return builder
+                            .rolePermissionGranted(true)
+                            .resourceAuthorizationGranted(true)
+                            .subscriptionEntitlementGranted(false)
+                            .usageLimitCompliant(true)
+                            .overallAllowed(false)
+                            .denialReason("Feature '" + rawCode + "' is disabled or deprecated by the platform")
+                            .errorCode("FEATURE_DISABLED_BY_PLATFORM")
+                            .build();
+                }
+
+                PlanAudience aud = entry.getAudience() == com.hyrrapp.modules.billing.catalog.FeatureAudience.COMPANY
+                        ? PlanAudience.COMPANY : PlanAudience.INDIVIDUAL_USER;
+                boolean isMandatory = Boolean.TRUE.equals(entry.getIsMandatory())
+                        || entry.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.MANDATORY_PLATFORM
+                        || entry.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.SECURITY_CRITICAL;
+
+                spec = FeatureMatrixItemDto.builder()
+                        .featureCode(entry.getFeatureKey())
+                        .featureName(entry.getDisplayName())
+                        .description(entry.getDescription())
+                        .category(EntitlementCategory.CORE_RECRUITMENT)
+                        .audience(aud)
+                        .allowedRoles(aud == PlanAudience.COMPANY
+                                ? Set.of(Role.ADMIN, Role.SUPER_ADMIN, Role.USER)
+                                : Set.of(Role.USER, Role.ADMIN, Role.SUPER_ADMIN))
+                        .allowedCompanyRoles(aud == PlanAudience.COMPANY
+                                ? Set.of(CompanyRole.COMPANY_ADMIN, CompanyRole.RECRUITER, CompanyRole.HIRING_MANAGER, CompanyRole.INTERVIEWER)
+                                : Set.of())
+                        .freeIncluded(isMandatory)
+                        .proIncluded(true)
+                        .premiumOrEnterpriseIncluded(true)
+                        .coreIndependent(isMandatory)
+                        .resourceRequirement("NONE")
+                        .backendEnforcementPoint("DynamicCatalog")
+                        .frontendEntryPoint("DynamicCatalog")
+                        .build();
+            }
+        }
+
         if (spec == null) {
             return builder
                     .overallAllowed(false)
-                    .denialReason("Unknown or unsupported feature identifier: " + code)
+                    .denialReason("Unknown or unsupported feature identifier: " + rawCode)
                     .errorCode("FEATURE_NOT_FOUND")
                     .build();
         }
@@ -743,11 +978,11 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
 
         if (!rolePermitted) {
             log.warn("RBAC violation: User {} (Role: {}, CompanyRole: {}) is not authorized for feature {}",
-                    caller.getId(), caller.getRole(), activeMembership != null ? activeMembership.getRole() : "NONE", code);
+                    caller.getId(), caller.getRole(), activeMembership != null ? activeMembership.getRole() : "NONE", rawCode);
             return builder
                     .rolePermissionGranted(false)
                     .overallAllowed(false)
-                    .denialReason("Insufficient role permissions to access feature '" + code + "'")
+                    .denialReason("Insufficient role permissions to access feature '" + rawCode + "'")
                     .errorCode("ACCESS_DENIED")
                     .build();
         }
@@ -762,7 +997,7 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
                 return builder
                         .resourceAuthorizationGranted(false)
                         .overallAllowed(false)
-                        .denialReason("A valid company context is required for company feature: " + code)
+                        .denialReason("A valid company context is required for company feature: " + rawCode)
                         .errorCode("ACCESS_DENIED")
                         .build();
             }
@@ -821,31 +1056,44 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
         // Verify capability via evaluation service
         boolean entitled = false;
         if (billingAccountId != null) {
-            entitled = evaluationService.hasCapability(billingAccountId, code);
+            var decision = evaluationService.evaluateForTenant(billingAccountId, companyId, rawCode, currentUsage != null ? currentUsage : 0L, null);
+            if (!decision.isAllowed()) {
+                String errCode = decision.getReasonCode() != null ? decision.getReasonCode() : "SUBSCRIPTION_FEATURE_DISABLED";
+                log.info("Subscription entitlement denied: User {} lacks entitlement for feature {} (Account: {}, Reason: {})",
+                        caller.getId(), rawCode, billingAccountId, errCode);
+                return builder
+                        .subscriptionEntitlementGranted(false)
+                        .usageLimitCompliant(!("QUOTA_EXCEEDED".equalsIgnoreCase(errCode) || "USAGE_LIMIT_EXCEEDED".equalsIgnoreCase(errCode)))
+                        .overallAllowed(false)
+                        .denialReason(decision.getMessage() != null ? decision.getMessage() : "Access denied: Feature '" + rawCode + "' requires a paid subscription.")
+                        .errorCode(errCode)
+                        .upgradeUrl("/app/user/upgrade/upgrade.html")
+                        .build();
+            }
+            entitled = true;
         } else {
             // Free fallback check
             entitled = spec.isFreeIncluded();
-        }
-
-        if (!entitled) {
-            log.info("Subscription entitlement denied: User {} lacks entitlement for feature {} (Account: {})",
-                    caller.getId(), code, billingAccountId);
-            return builder
-                    .subscriptionEntitlementGranted(false)
-                    .overallAllowed(false)
-                    .denialReason("Access denied: Feature '" + code + "' requires a Pro or Premium subscription. Upgrade your plan to unlock.")
-                    .errorCode("SUBSCRIPTION_ENTITLEMENT_REQUIRED")
-                    .upgradeUrl("/app/user/upgrade/upgrade.html")
-                    .build();
+            if (!entitled) {
+                log.info("Subscription entitlement denied: User {} lacks entitlement for feature {} (No Billing Account)",
+                        caller.getId(), rawCode);
+                return builder
+                        .subscriptionEntitlementGranted(false)
+                        .overallAllowed(false)
+                        .denialReason("Access denied: Feature '" + rawCode + "' requires a Pro or Premium subscription. Upgrade your plan to unlock.")
+                        .errorCode("SUBSCRIPTION_FEATURE_DISABLED")
+                        .upgradeUrl("/app/user/upgrade/upgrade.html")
+                        .build();
+            }
         }
         builder.subscriptionEntitlementGranted(true);
 
         // Enforce numeric usage limits if supplied
         if (currentUsage != null && billingAccountId != null) {
-            long limit = evaluationService.getNumericLimit(billingAccountId, code);
+            long limit = evaluationService.getNumericLimit(billingAccountId, rawCode);
             if (limit != -1L && currentUsage >= limit) {
                 log.warn("Usage limit exceeded for account {} on feature {}: current={}, limit={}",
-                        billingAccountId, code, currentUsage, limit);
+                        billingAccountId, rawCode, currentUsage, limit);
                 return builder
                         .usageLimitCompliant(false)
                         .overallAllowed(false)

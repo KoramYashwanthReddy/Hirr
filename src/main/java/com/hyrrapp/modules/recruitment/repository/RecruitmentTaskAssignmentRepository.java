@@ -36,4 +36,6 @@ public interface RecruitmentTaskAssignmentRepository extends JpaRepository<Recru
     long countByCompanyId(Long companyId);
 
     List<RecruitmentTaskAssignment> findByStatusAndDueAtBefore(TaskAssignmentStatus status, LocalDateTime now);
+
+    List<RecruitmentTaskAssignment> findByCompanyIdAndStatusInAndDueAtBefore(Long companyId, List<TaskAssignmentStatus> statuses, LocalDateTime dueAt);
 }

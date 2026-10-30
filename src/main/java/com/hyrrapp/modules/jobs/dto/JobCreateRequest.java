@@ -122,6 +122,11 @@ public class JobCreateRequest {
     @Size(max = 500, message = "Certifications requirement cannot exceed 500 characters")
     private String certificationsRequirement;
 
+    @Size(max = 2000, message = "Benefits description cannot exceed 2000 characters")
+    private String benefits;
+
+    private String customFields;
+
     private String requirements;
 
     private List<JobFormFieldDto> screeningQuestions;

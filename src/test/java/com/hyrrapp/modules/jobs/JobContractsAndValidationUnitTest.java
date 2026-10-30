@@ -279,4 +279,57 @@ public class JobContractsAndValidationUnitTest {
         assertFalse(JobPostingStatus.ARCHIVED.canTransitionTo(JobPostingStatus.PUBLISHED), "ARCHIVED cannot transition directly to PUBLISHED");
         assertFalse(JobPostingStatus.ARCHIVED.canTransitionTo(JobPostingStatus.PAUSED), "ARCHIVED cannot transition to PAUSED");
     }
+
+    @Test
+    @DisplayName("WS2.10: JobDtoMapper preserves benefits and customFields in requests, entities, and responses")
+    void testBenefitsAndCustomFieldsMapping() {
+        String benefitsText = "Health Insurance, 401(k) matching, Gym membership, Home office stipend";
+        String customJson = "{\"securityClearance\": \"Secret\", \"customBudgetCode\": \"ENG-2026-Q1\"}";
+
+        JobCreateRequest createRequest = JobCreateRequest.builder()
+                .title("Principal Cloud Engineer")
+                .description("Lead multi-region cloud infrastructure and Kubernetes platforms.")
+                .department("Engineering")
+                .location("Remote")
+                .benefits(benefitsText)
+                .customFields(customJson)
+                .build();
+
+        JobPosting entity = JobDtoMapper.toEntity(createRequest, 15L, "CloudCorp", "cloudadmin");
+        assertNotNull(entity);
+        assertEquals(benefitsText, entity.getBenefits());
+        assertEquals(customJson, entity.getCustomFields());
+
+        JobResponse response = JobDtoMapper.toResponse(entity);
+        assertNotNull(response);
+        assertEquals(benefitsText, response.getBenefits());
+        assertEquals(customJson, response.getCustomFields());
+
+        // Test update mapping
+        JobUpdateRequest updateRequest = JobUpdateRequest.builder()
+                .benefits("Updated Benefits: Unlimited PTO")
+                .customFields("{\"updatedKey\": \"val\"}")
+                .build();
+        JobDtoMapper.updateEntity(entity, updateRequest);
+        assertEquals("Updated Benefits: Unlimited PTO", entity.getBenefits());
+        assertEquals("{\"updatedKey\": \"val\"}", entity.getCustomFields());
+    }
+
+    @Test
+    @DisplayName("WS2.11: JobCreateRequest rejects benefits exceeding 2000 characters")
+    void testBenefitsMaxLengthValidation() {
+        String oversizedBenefits = "A".repeat(2001);
+
+        JobCreateRequest oversizedRequest = JobCreateRequest.builder()
+                .title("Frontend Developer")
+                .description("Build Vue and React applications.")
+                .department("Product")
+                .location("Hyderabad")
+                .benefits(oversizedBenefits)
+                .build();
+
+        Set<ConstraintViolation<JobCreateRequest>> violations = validator.validate(oversizedRequest);
+        assertFalse(violations.isEmpty(), "Expected validation error for oversized benefits");
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("benefits")));
+    }
 }

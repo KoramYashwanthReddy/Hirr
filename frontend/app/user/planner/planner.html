@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Planner & Deadlines | HirrApp</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="./planner.css">
+</head>
+<body>
+    <div class="planner-container">
+        <!-- Page Header -->
+        <header class="planner-header">
+            <div class="planner-header-content">
+                <div class="planner-title-group">
+                    <div class="planner-badge-tag">Candidate-Controlled Space</div>
+                    <h1 class="planner-title">Candidate Application Priority & Follow-Up Planner</h1>
+                    <p class="planner-subtitle">
+                        Organize your applications, prioritize follow-up activities, track deadlines, prepare for upcoming interviews, and manage personal notes without changing official recruitment records.
+                    </p>
+                </div>
+                <div class="planner-actions">
+                    <button id="btnNewTask" class="btn btn-primary">
+                        <span class="icon">➕</span> New Follow-Up Task
+                    </button>
+                    <button id="btnRefreshPlanner" class="btn btn-secondary">
+                        <span class="icon">🔄</span> Refresh
+                    </button>
+                    <a href="/app/user/applications/applications.html" class="btn btn-secondary">
+                        <span class="icon">📄</span> My Applications
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Overview Cards -->
+        <section class="planner-stats-grid" id="statsGrid">
+            <div class="stat-card" id="cardTotalApps">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Total Applications</span>
+                    <span class="stat-card-icon">📂</span>
+                </div>
+                <div class="stat-card-value" id="valTotalApps">0</div>
+                <div class="stat-card-desc">Applications in your workspace</div>
+            </div>
+
+            <div class="stat-card alert-warning" id="cardFollowUps">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Require Follow-Up</span>
+                    <span class="stat-card-icon">⏳</span>
+                </div>
+                <div class="stat-card-value" id="valFollowUps">0</div>
+                <div class="stat-card-desc">Applications with pending follow-ups</div>
+            </div>
+
+            <div class="stat-card" id="cardInterviews">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Upcoming Interviews</span>
+                    <span class="stat-card-icon">📅</span>
+                </div>
+                <div class="stat-card-value" id="valInterviews">0</div>
+                <div class="stat-card-desc">Scheduled interview rounds</div>
+            </div>
+
+            <div class="stat-card" id="cardDeadlines">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Upcoming Deadlines</span>
+                    <span class="stat-card-icon">⏰</span>
+                </div>
+                <div class="stat-card-value" id="valDeadlines">0</div>
+                <div class="stat-card-desc">Pending tasks with due dates</div>
+            </div>
+
+            <div class="stat-card alert-urgent" id="cardOverdue">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Overdue Tasks</span>
+                    <span class="stat-card-icon">⚠️</span>
+                </div>
+                <div class="stat-card-value" id="valOverdue">0</div>
+                <div class="stat-card-desc">Tasks past their due date</div>
+            </div>
+
+            <div class="stat-card alert-success" id="cardCompleted">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Completed Tasks</span>
+                    <span class="stat-card-icon">✅</span>
+                </div>
+                <div class="stat-card-value" id="valCompleted">0</div>
+                <div class="stat-card-desc">Personal tasks accomplished</div>
+            </div>
+
+            <div class="stat-card" id="cardHighPriority">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">High Priority Apps</span>
+                    <span class="stat-card-icon">⭐</span>
+                </div>
+                <div class="stat-card-value" id="valHighPriority">0</div>
+                <div class="stat-card-desc">Flagged High or Urgent</div>
+            </div>
+
+            <div class="stat-card" id="cardReminders">
+                <div class="stat-card-header">
+                    <span class="stat-card-title">Active Reminders</span>
+                    <span class="stat-card-icon">🔔</span>
+                </div>
+                <div class="stat-card-value" id="valReminders">0</div>
+                <div class="stat-card-desc">Scheduled notifications</div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Two-Column Layout -->
+        <main class="planner-main-grid">
+            <!-- Left Column: Tasks & Deadlines -->
+            <div class="planner-column-left">
+                <section class="planner-card">
+                    <div class="planner-card-header">
+                        <h2>📝 Personal Tasks & Deadlines</h2>
+                        <button id="btnQuickAddFollowUp" class="btn btn-secondary btn-sm">
+                            <span class="icon">➕</span> Add Task
+                        </button>
+                    </div>
+                    <div class="planner-card-body">
+                        <!-- Filter Bar -->
+                        <div class="tasks-filter-bar">
+                            <div class="task-filter-tabs">
+                                <button class="filter-tab active" data-tab="all">All Tasks</button>
+                                <button class="filter-tab" data-tab="overdue">Overdue</button>
+                                <button class="filter-tab" data-tab="upcoming">Upcoming</button>
+                                <button class="filter-tab" data-tab="followup">Follow-Ups</button>
+                                <button class="filter-tab" data-tab="completed">Completed</button>
+                            </div>
+
+                            <div class="task-filter-controls">
+                                <select id="filterCategory" class="filter-select">
+                                    <option value="">All Categories</option>
+                                    <option value="FOLLOW_UP">Follow-Up</option>
+                                    <option value="PREPARATION">Interview Preparation</option>
+                                    <option value="DOCUMENT_SUBMISSION">Document Submission</option>
+                                    <option value="OFFER_REVIEW">Offer Review</option>
+                                    <option value="STATUS_CHECK">Status Check</option>
+                                    <option value="GENERAL">General</option>
+                                </select>
+
+                                <select id="filterPriority" class="filter-select">
+                                    <option value="">All Priorities</option>
+                                    <option value="URGENT">Urgent</option>
+                                    <option value="HIGH">High</option>
+                                    <option value="NORMAL">Normal</option>
+                                    <option value="LOW">Low</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Task List Container -->
+                        <div id="taskListContainer" class="task-list">
+                            <div class="state-box">
+                                <div class="state-box-icon">⏳</div>
+                                <div class="state-box-title">Loading Tasks...</div>
+                                <div class="state-box-desc">Fetching your personal recruitment activities and deadlines.</div>
+                            </div>
+                        </div>
+
+                        <!-- Pagination Container -->
+                        <div id="taskPaginationContainer" style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Recruitment Context & Priorities -->
+            <div class="planner-column-right">
+                <!-- Upcoming Interviews Card -->
+                <section class="planner-card" id="cardInterviewsSection">
+                    <div class="planner-card-header">
+                        <h2>📅 Upcoming Interviews</h2>
+                        <a href="/app/user/interviews/interviews.html" class="btn btn-secondary btn-sm">Full Schedule</a>
+                    </div>
+                    <div class="planner-card-body">
+                        <div id="upcomingInterviewsList" class="context-list">
+                            <div class="state-box" style="padding: 24px;">
+                                <div class="state-box-icon">🎯</div>
+                                <div class="state-box-title">No Upcoming Interviews</div>
+                                <div class="state-box-desc">Scheduled interviews from your applications will appear here with instant prep task linking.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- High Priority Applications Card -->
+                <section class="planner-card" id="cardPrioritiesSection">
+                    <div class="planner-card-header">
+                        <h2>⭐ Priority Applications</h2>
+                        <button id="btnManagePriorities" class="btn btn-secondary btn-sm">Manage All</button>
+                    </div>
+                    <div class="planner-card-body">
+                        <div id="highPriorityAppsList" class="context-list">
+                            <div class="state-box" style="padding: 24px;">
+                                <div class="state-box-icon">📌</div>
+                                <div class="state-box-title">No High-Priority Applications</div>
+                                <div class="state-box-desc">Assign personal priorities to your job applications to keep your target roles organized.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Entitlements Card -->
+                <section class="planner-card" id="cardEntitlementsSection">
+                    <div class="planner-card-header">
+                        <h2>💎 Planner Plan Entitlement</h2>
+                        <span class="badge badge-normal" id="entitlementTierBadge">FREE PLAN</span>
+                    </div>
+                    <div class="planner-card-body">
+                        <div style="font-size: 0.85rem; color: var(--planner-text-secondary); line-height: 1.5;" id="entitlementDetailsText">
+                            Your current subscription includes standard personal tasks, application priorities, and up to 10 active reminders.
+                        </div>
+                        <div id="upgradePromptWrap" style="margin-top: 14px; display: none;">
+                            <a href="/app/user/upgrade/upgrade.html" class="btn btn-primary btn-sm" style="width: 100%; justify-content: center;">
+                                🚀 Upgrade to Pro for Unlimited Reminders
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal 1: Create / Edit Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="taskModalTitle">Create Follow-Up Task</h3>
+                <button type="button" class="modal-close-btn" data-close="taskModal">&times;</button>
+            </div>
+            <form id="taskForm">
+                <div class="modal-body">
+                    <input type="hidden" id="taskEditId">
+
+                    <div class="form-group">
+                        <label for="taskTitle">Task Title <span class="required">*</span></label>
+                        <input type="text" id="taskTitle" class="form-control" placeholder="e.g., Send thank you email to hiring manager" required maxlength="200">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="taskCategory">Category</label>
+                            <select id="taskCategory" class="form-control">
+                                <option value="FOLLOW_UP">Follow-Up</option>
+                                <option value="PREPARATION">Interview Preparation</option>
+                                <option value="DOCUMENT_SUBMISSION">Document Submission</option>
+                                <option value="OFFER_REVIEW">Offer Review</option>
+                                <option value="STATUS_CHECK">Status Check</option>
+                                <option value="GENERAL">General</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority" class="form-control">
+                                <option value="LOW">Low</option>
+                                <option value="NORMAL" selected>Normal</option>
+                                <option value="HIGH">High</option>
+                                <option value="URGENT">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskApplication">Associated Application</label>
+                        <select id="taskApplication" class="form-control">
+                            <option value="">None (Personal Task)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskInterview">Associated Interview</label>
+                        <select id="taskInterview" class="form-control">
+                            <option value="">None</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="taskDueDate">Due Date & Time</label>
+                            <input type="datetime-local" id="taskDueDate" class="form-control">
+                        </div>
+
+                        <div class="form-group" id="reminderGroup">
+                            <label for="taskReminder">Schedule Reminder</label>
+                            <select id="taskReminder" class="form-control">
+                                <option value="">No Reminder</option>
+                                <option value="AT_DUE_TIME">At Due Time</option>
+                                <option value="FIFTEEN_MIN_BEFORE">15 Minutes Before</option>
+                                <option value="ONE_HOUR_BEFORE">1 Hour Before</option>
+                                <option value="ONE_DAY_BEFORE">1 Day Before</option>
+                                <option value="CUSTOM">Custom Date/Time (Pro)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="customReminderGroup" style="display: none;">
+                        <label for="taskCustomReminder">Custom Reminder Date & Time</label>
+                        <input type="datetime-local" id="taskCustomReminder" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskDescription">Private Notes / Description</label>
+                        <textarea id="taskDescription" class="form-control" rows="3" placeholder="Add confidential notes or checklist items visible only to you..." maxlength="2000"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="taskModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveTask">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Application Personal Priority Modal -->
+    <div class="modal-overlay" id="priorityModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Set Personal Application Priority</h3>
+                <button type="button" class="modal-close-btn" data-close="priorityModal">&times;</button>
+            </div>
+            <form id="priorityForm">
+                <div class="modal-body">
+                    <input type="hidden" id="priorityAppId">
+
+                    <div class="form-group">
+                        <label>Application Target</label>
+                        <div id="priorityAppLabel" style="font-weight: 700; padding: 8px 12px; background: var(--planner-bg); border-radius: 6px;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appPrioritySelect">Personal Priority <span class="required">*</span></label>
+                        <select id="appPrioritySelect" class="form-control" required>
+                            <option value="LOW">Low — Secondary choice / exploratory</option>
+                            <option value="NORMAL">Normal — Active application</option>
+                            <option value="HIGH">High — Strong interest / key opportunity</option>
+                            <option value="URGENT">Urgent — Top target / active offer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appPriorityNotes">Private Notes</label>
+                        <textarea id="appPriorityNotes" class="form-control" rows="3" placeholder="Confidential personal notes (e.g., target compensation, interviewer names, impressions)..." maxlength="2000"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="priorityModal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" id="btnResetPriority" style="color: var(--planner-danger);">Reset to Normal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSavePriority">Save Priority</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Add Reminder Modal -->
+    <div class="modal-overlay" id="reminderModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Add Task Reminder</h3>
+                <button type="button" class="modal-close-btn" data-close="reminderModal">&times;</button>
+            </div>
+            <form id="reminderForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reminderTaskId">
+                    <div class="form-group">
+                        <label>Task</label>
+                        <div id="reminderTaskTitle" style="font-weight: 600; padding: 8px 12px; background: var(--planner-bg); border-radius: 6px;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reminderTypeSelect">Reminder Timing <span class="required">*</span></label>
+                        <select id="reminderTypeSelect" class="form-control" required>
+                            <option value="AT_DUE_TIME">At Due Time</option>
+                            <option value="FIFTEEN_MIN_BEFORE">15 Minutes Before</option>
+                            <option value="ONE_HOUR_BEFORE">1 Hour Before</option>
+                            <option value="ONE_DAY_BEFORE">1 Day Before</option>
+                            <option value="CUSTOM">Custom Date & Time (Pro)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="reminderCustomGroup" style="display: none;">
+                        <label for="reminderCustomTime">Custom Date & Time</label>
+                        <input type="datetime-local" id="reminderCustomTime" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="reminderModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveReminder">Set Reminder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Manage All Priorities Modal -->
+    <div class="modal-overlay" id="allPrioritiesModal">
+        <div class="modal-dialog" style="max-width: 780px;">
+            <div class="modal-header">
+                <h3>Manage All Application Priorities</h3>
+                <button type="button" class="modal-close-btn" data-close="allPrioritiesModal">&times;</button>
+            </div>
+            <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+                <div id="allPrioritiesList" class="context-list">
+                    <div class="state-box">Loading applications...</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close="allPrioritiesModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="planner-toast-container" id="toastContainer"></div>
+
+    <script type="module" src="./planner.js"></script>
+</body>
+</html>
+

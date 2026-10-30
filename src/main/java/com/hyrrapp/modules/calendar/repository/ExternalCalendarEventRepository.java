@@ -41,6 +41,8 @@ public interface ExternalCalendarEventRepository extends JpaRepository<ExternalC
 
     Optional<ExternalCalendarEvent> findByExternalEventId(String externalEventId);
 
+    Optional<ExternalCalendarEvent> findFirstByExternalEventIdAndProvider(String externalEventId, com.hyrrapp.modules.calendar.entity.CalendarProvider provider);
+
     boolean existsByCalendarConnectionIdAndExternalEventId(Long connectionId, String externalEventId);
 
     void deleteByInterviewId(Long interviewId);

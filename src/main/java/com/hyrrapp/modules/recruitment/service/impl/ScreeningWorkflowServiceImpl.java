@@ -7,6 +7,8 @@ import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.ApplicationStatusHistory;
 import com.hyrrapp.modules.application.entity.JobApplication;
+import com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine;
+import com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
@@ -22,11 +24,13 @@ import com.hyrrapp.modules.recruitment.entity.JobScreeningCriteria;
 import com.hyrrapp.modules.recruitment.entity.JobScreeningCriterionItem;
 import com.hyrrapp.modules.recruitment.enums.CriterionRuleType;
 import com.hyrrapp.modules.recruitment.enums.ScreeningAssessmentStatus;
+import com.hyrrapp.modules.recruitment.enums.ScreeningCriterionCategory;
 import com.hyrrapp.modules.recruitment.enums.ScreeningRecommendation;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningAssessmentRepository;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningItemAssessmentRepository;
 import com.hyrrapp.modules.recruitment.repository.JobScreeningCriteriaRepository;
 import com.hyrrapp.modules.recruitment.repository.JobScreeningCriterionItemRepository;
+import com.hyrrapp.modules.recruitment.service.CandidateScreeningRulesEngine;
 import com.hyrrapp.modules.recruitment.service.ScreeningWorkflowService;
 import com.hyrrapp.modules.superadmin.entity.AuditCategory;
 import com.hyrrapp.modules.superadmin.entity.AuditSeverity;
@@ -62,6 +66,8 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
     private final CompanyAccessPolicyService companyAccessPolicyService;
     private final ObjectProvider<NotificationService> notificationServiceProvider;
     private final ObjectProvider<SuperAdminAuditLogRepository> auditLogRepositoryProvider;
+    private final ObjectProvider<CandidateScreeningRulesEngine> candidateScreeningRulesEngineProvider;
+    private final ObjectProvider<ApplicationLifecycleEngine> applicationLifecycleEngineProvider;
 
     private User getAuthenticatedUser(String username) {
         return userRepository.findByEmail(username)
@@ -105,10 +111,20 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         if (dto.getItems() != null && !dto.getItems().isEmpty()) {
             int order = 0;
             for (ScreeningCriterionItemDto itemDto : dto.getItems()) {
+                if (itemDto.getName() == null || itemDto.getName().isBlank()) {
+                    throw new BadRequestException("Screening criterion item name cannot be blank");
+                }
+                if (itemDto.getWeight() != null && itemDto.getWeight() < 0) {
+                    throw new BadRequestException("Screening criterion weight cannot be negative");
+                }
+                if (itemDto.getMinScore() != null && itemDto.getMaxScore() != null && itemDto.getMinScore() > itemDto.getMaxScore()) {
+                    throw new BadRequestException("Screening criterion minScore cannot exceed maxScore");
+                }
+
                 JobScreeningCriterionItem item = JobScreeningCriterionItem.builder()
                         .criteria(criteria)
-                        .name(itemDto.getName())
-                        .category(itemDto.getCategory())
+                        .name(itemDto.getName().trim())
+                        .category(itemDto.getCategory() != null ? itemDto.getCategory() : ScreeningCriterionCategory.QUESTION)
                         .description(itemDto.getDescription())
                         .evaluationInstructions(itemDto.getEvaluationInstructions())
                         .isRequired(Boolean.TRUE.equals(itemDto.getIsRequired()))
@@ -292,37 +308,67 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
             assessment.setStatus(ScreeningAssessmentStatus.COMPLETED);
             assessment.setSubmittedAt(LocalDateTime.now());
 
-            // Automated Pipeline Progression upon Completed Assessment
-            if (request.getRecommendation() == ScreeningRecommendation.SHORTLIST) {
-                if (application.getStatus() == ApplicationStatus.APPLIED || application.getStatus() == ApplicationStatus.SCREENING) {
-                    ApplicationStatus prev = application.getStatus();
-                    application.setStatus(ApplicationStatus.SHORTLISTED);
-                    ApplicationStatusHistory history = ApplicationStatusHistory.builder()
-                            .application(application)
-                            .previousStatus(prev)
-                            .newStatus(ApplicationStatus.SHORTLISTED)
-                            .changedAt(LocalDateTime.now())
-                            .changedBy(user)
-                            .reason("Screening assessment completed: Candidate Shortlisted with score " + calculatedTotalScore + "%")
-                            .build();
-                    application.getStatusHistory().add(history);
-                    jobApplicationRepository.save(application);
+            // Automated Pipeline Progression through Canonical Module 14 Lifecycle Engine
+            ApplicationLifecycleEngine lifecycleEngine = applicationLifecycleEngineProvider != null ? applicationLifecycleEngineProvider.getIfAvailable() : null;
+            if (lifecycleEngine != null) {
+                ApplicationStatus targetStatus = null;
+                String transitionReason = null;
+                if (request.getRecommendation() == ScreeningRecommendation.SHORTLIST) {
+                    targetStatus = ApplicationStatus.SHORTLISTED;
+                    transitionReason = "Screening assessment completed: Candidate Shortlisted with score " + calculatedTotalScore + "%";
+                } else if (request.getRecommendation() == ScreeningRecommendation.REJECT) {
+                    targetStatus = ApplicationStatus.REJECTED;
+                    transitionReason = "Failed screening assessment: " + (request.getSummaryNotes() != null ? request.getSummaryNotes() : "Criteria not met");
                 }
-            } else if (request.getRecommendation() == ScreeningRecommendation.REJECT) {
-                if (application.getStatus() == ApplicationStatus.APPLIED || application.getStatus() == ApplicationStatus.SCREENING) {
-                    ApplicationStatus prev = application.getStatus();
-                    application.setStatus(ApplicationStatus.REJECTED);
-                    application.setRejectionReason("Failed screening assessment: " + (request.getSummaryNotes() != null ? request.getSummaryNotes() : "Criteria not met"));
-                    ApplicationStatusHistory history = ApplicationStatusHistory.builder()
-                            .application(application)
-                            .previousStatus(prev)
-                            .newStatus(ApplicationStatus.REJECTED)
-                            .changedAt(LocalDateTime.now())
-                            .changedBy(user)
-                            .reason("Screening assessment completed: Candidate Rejected")
-                            .build();
-                    application.getStatusHistory().add(history);
-                    jobApplicationRepository.save(application);
+
+                if (targetStatus != null && (application.getStatus() == ApplicationStatus.APPLIED || application.getStatus() == ApplicationStatus.SCREENING)) {
+                    try {
+                        ApplicationTransitionCommand cmd = ApplicationTransitionCommand.builder()
+                                .applicationId(application.getId())
+                                .targetStatus(targetStatus)
+                                .actorEmail(user.getEmail())
+                                .actorRole(user.getRole() != null ? user.getRole().name() : "RECRUITER")
+                                .reason(transitionReason)
+                                .expectedVersion(application.getVersion())
+                                .build();
+                        lifecycleEngine.executeTransition(cmd);
+                    } catch (Exception ex) {
+                        log.warn("Lifecycle transition to {} for application ID {} failed: {}", targetStatus, application.getId(), ex.getMessage());
+                    }
+                }
+            } else {
+                // Fallback direct update if lifecycle engine bean is not available
+                if (request.getRecommendation() == ScreeningRecommendation.SHORTLIST) {
+                    if (application.getStatus() == ApplicationStatus.APPLIED || application.getStatus() == ApplicationStatus.SCREENING) {
+                        ApplicationStatus prev = application.getStatus();
+                        application.setStatus(ApplicationStatus.SHORTLISTED);
+                        ApplicationStatusHistory history = ApplicationStatusHistory.builder()
+                                .application(application)
+                                .previousStatus(prev)
+                                .newStatus(ApplicationStatus.SHORTLISTED)
+                                .changedAt(LocalDateTime.now())
+                                .changedBy(user)
+                                .reason("Screening assessment completed: Candidate Shortlisted with score " + calculatedTotalScore + "%")
+                                .build();
+                        application.getStatusHistory().add(history);
+                        jobApplicationRepository.save(application);
+                    }
+                } else if (request.getRecommendation() == ScreeningRecommendation.REJECT) {
+                    if (application.getStatus() == ApplicationStatus.APPLIED || application.getStatus() == ApplicationStatus.SCREENING) {
+                        ApplicationStatus prev = application.getStatus();
+                        application.setStatus(ApplicationStatus.REJECTED);
+                        application.setRejectionReason("Failed screening assessment: " + (request.getSummaryNotes() != null ? request.getSummaryNotes() : "Criteria not met"));
+                        ApplicationStatusHistory history = ApplicationStatusHistory.builder()
+                                .application(application)
+                                .previousStatus(prev)
+                                .newStatus(ApplicationStatus.REJECTED)
+                                .changedAt(LocalDateTime.now())
+                                .changedBy(user)
+                                .reason("Screening assessment completed: Candidate Rejected")
+                                .build();
+                        application.getStatusHistory().add(history);
+                        jobApplicationRepository.save(application);
+                    }
                 }
             }
         }
@@ -493,5 +539,29 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
                 .createdAt(assessment.getCreatedAt())
                 .updatedAt(assessment.getUpdatedAt())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CandidateScreeningEvaluationResultDto evaluateApplication(Long companyId, Long applicationId, String username) {
+        User user = getAuthenticatedUser(username);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, username, "VIEW_JOBS");
+
+        JobApplication application = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application", "id", applicationId));
+
+        if (!companyId.equals(application.getCompanyId())) {
+            throw new UnauthorizedException("Access denied: application does not belong to specified company");
+        }
+
+        CandidateScreeningRulesEngine rulesEngine = candidateScreeningRulesEngineProvider.getIfAvailable();
+        if (rulesEngine == null) {
+            throw new IllegalStateException("CandidateScreeningRulesEngine is not configured in application context");
+        }
+
+        CandidateScreeningEvaluationResultDto result = rulesEngine.evaluateApplication(applicationId);
+        recordAuditLog("EVALUATE_APPLICATION_SCREENING", companyId, "APPLICATION", applicationId, user,
+                "Evaluated qualification rules for application #" + applicationId + ": Outcome=" + result.getOverallResult() + ", Score=" + result.getTotalScore() + "%");
+        return result;
     }
 }

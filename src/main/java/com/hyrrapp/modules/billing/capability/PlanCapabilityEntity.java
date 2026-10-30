@@ -52,6 +52,13 @@ public class PlanCapabilityEntity {
     @Column(name = "numeric_limit")
     private Long numericLimit;
 
+    @Column(name = "is_unlimited", nullable = false)
+    @Builder.Default
+    private Boolean isUnlimited = false;
+
+    @Column(name = "config_json", columnDefinition = "TEXT")
+    private String configJson;
+
     @Column(name = "is_included", nullable = false)
     @Builder.Default
     private Boolean isIncluded = true;

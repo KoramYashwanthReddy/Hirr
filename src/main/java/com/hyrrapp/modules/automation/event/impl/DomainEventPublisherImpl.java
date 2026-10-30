@@ -49,8 +49,12 @@ public class DomainEventPublisherImpl implements DomainEventPublisher {
             log.error("Failed to serialize event payload for eventId: {}", event.getEventId(), ex);
         }
 
+        String eventId = (event.getEventId() != null && !event.getEventId().isBlank())
+                ? event.getEventId()
+                : java.util.UUID.randomUUID().toString();
+
         OutboxEvent outboxEvent = OutboxEvent.builder()
-                .eventId(event.getEventId())
+                .eventId(eventId)
                 .eventType(event.getEventType())
                 .aggregateType(event.getAggregateType() != null ? event.getAggregateType() : "UNKNOWN")
                 .aggregateId(event.getAggregateId() != null ? event.getAggregateId() : 0L)

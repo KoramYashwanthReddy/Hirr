@@ -49,7 +49,7 @@ jobs:
 
       - name: Execute Frontend Contract Tests (Node.js)
         run: |
-          node --test src/test/javascript/*.test.mjs
+          node --test frontend/tests/*.test.mjs
 
       - name: Package Spring Boot Executable JAR
         run: |
@@ -100,6 +100,15 @@ jobs:
             echo "Security violation: Container does not run as non-root user 10001:10001!"
             exit 1
           fi
+
+      - name: Build Frontend Production Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false
+          tags: hyrrapp-frontend:${{ github.sha }}
+          load: true
 
   # ============================================================================
   # Stage 3: Integration, Browser E2E, and Deployment Smoke Verification
@@ -200,7 +209,7 @@ jobs:
           BASE_URL: "http://localhost:8080"
           SCREENSHOT_DIR: "target/e2e-screenshots"
         run: |
-          node src/test/javascript/browser-e2e.mjs
+          node frontend/tests/browser-e2e.mjs
 
       - name: Gracefully Shut Down Spring Boot Server
         if: always()

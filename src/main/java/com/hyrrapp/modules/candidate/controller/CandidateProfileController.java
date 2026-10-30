@@ -30,6 +30,14 @@ public class CandidateProfileController {
         return ResponseEntity.ok(ApiResponse.success("Candidate profile retrieved successfully", result));
     }
 
+    @PostMapping("/me/profile/initialize")
+    public ResponseEntity<ApiResponse<CandidateProfileDto>> initializeMyProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CandidateProfileDto result = profileService.initializeMyProfile(userPrincipal);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Candidate profile initialized successfully", result));
+    }
+
     @PutMapping("/me/profile")
     public ResponseEntity<ApiResponse<CandidateProfileDto>> updateMyProfile(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
@@ -59,6 +67,38 @@ public class CandidateProfileController {
             @Valid @RequestBody CandidateProfileVisibilityRequest request) {
         CandidateProfileDto result = profileService.updateMyVisibility(userPrincipal, request);
         return ResponseEntity.ok(ApiResponse.success("Profile visibility updated successfully", result));
+    }
+
+    @GetMapping("/me/privacy")
+    public ResponseEntity<ApiResponse<CandidatePrivacySettingsDto>> getMyPrivacySettings(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CandidatePrivacySettingsDto result = profileService.getMyPrivacySettings(userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Candidate privacy settings retrieved successfully", result));
+    }
+
+    @PutMapping("/me/privacy")
+    public ResponseEntity<ApiResponse<CandidatePrivacySettingsDto>> updateMyPrivacySettings(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody CandidatePrivacySettingsDto dto) {
+        CandidatePrivacySettingsDto result = profileService.updateMyPrivacySettings(userPrincipal, dto);
+        return ResponseEntity.ok(ApiResponse.success("Candidate privacy settings updated successfully", result));
+    }
+
+    // --- Candidate Recruitment Records (Applications) ---
+
+    @GetMapping("/me/applications")
+    public ResponseEntity<ApiResponse<List<CandidateApplicationSummaryDto>>> getMyApplications(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        List<CandidateApplicationSummaryDto> list = profileService.getMyApplications(userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Candidate applications retrieved successfully", list));
+    }
+
+    @GetMapping("/me/applications/{applicationId}")
+    public ResponseEntity<ApiResponse<CandidateApplicationSummaryDto>> getMyApplicationById(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long applicationId) {
+        CandidateApplicationSummaryDto result = profileService.getMyApplicationById(userPrincipal, applicationId);
+        return ResponseEntity.ok(ApiResponse.success("Candidate application details retrieved successfully", result));
     }
 
     // --- Skills Endpoints ---

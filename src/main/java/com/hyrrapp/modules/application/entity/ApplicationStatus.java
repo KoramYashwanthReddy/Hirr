@@ -8,5 +8,13 @@ public enum ApplicationStatus {
     OFFER,
     HIRED,
     REJECTED,
-    WITHDRAWN
+    WITHDRAWN;
+
+    public boolean isTerminal() {
+        return this == HIRED || this == REJECTED || this == WITHDRAWN;
+    }
+
+    public boolean isActive() {
+        return !isTerminal();
+    }
 }

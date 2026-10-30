@@ -68,6 +68,44 @@ public class OutboxTopicResolver {
         map.put("invoice.payment.succeeded", "hyrrapp.billing.lifecycle.v1");
         map.put("subscription_activated", "hyrrapp.billing.lifecycle.v1");
 
+        // 7. Recruitment: Hiring Decisions (Module 24)
+        map.put("hiring.decision.recorded", "hyrrapp.recruitment.decisions.v1");
+        map.put("hiring_decision_recorded", "hyrrapp.recruitment.decisions.v1");
+        map.put("hiring.decision.approved", "hyrrapp.recruitment.decisions.v1");
+        map.put("hiring_decision_approved", "hyrrapp.recruitment.decisions.v1");
+
+        // 8. Recruitment: Job Offers & Negotiation (Modules 25 & 26)
+        map.put("job.offer.generated", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_generated", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.approved", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_approved", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.delivered", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_delivered", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.accepted", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_accepted", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.rejected", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_rejected", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.expired", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_expired", "hyrrapp.recruitment.offers.v1");
+        map.put("job.offer.revision.requested", "hyrrapp.recruitment.offers.v1");
+        map.put("job_offer_revision_requested", "hyrrapp.recruitment.offers.v1");
+
+        // 9. Recruitment: Pre-Hire Verification & Confirmation (Module 27)
+        map.put("pre.hire.verification.initiated", "hyrrapp.recruitment.prehire.v1");
+        map.put("pre_hire_verification_initiated", "hyrrapp.recruitment.prehire.v1");
+        map.put("pre.hire.evidence.submitted", "hyrrapp.recruitment.prehire.v1");
+        map.put("pre_hire_evidence_submitted", "hyrrapp.recruitment.prehire.v1");
+        map.put("pre.hire.verification.completed", "hyrrapp.recruitment.prehire.v1");
+        map.put("pre_hire_verification_completed", "hyrrapp.recruitment.prehire.v1");
+        map.put("final.hiring.confirmed", "hyrrapp.recruitment.prehire.v1");
+        map.put("final_hiring_confirmed", "hyrrapp.recruitment.prehire.v1");
+
+        // 10. Recruitment: Communication Management (Module 28)
+        map.put("recruitment.communication.sent", "hyrrapp.recruitment.communications.v1");
+        map.put("recruitment_communication_sent", "hyrrapp.recruitment.communications.v1");
+        map.put("recruitment.communication.delivered", "hyrrapp.recruitment.communications.v1");
+        map.put("recruitment_communication_delivered", "hyrrapp.recruitment.communications.v1");
+
         this.topicRegistry = Collections.unmodifiableMap(map);
     }
 

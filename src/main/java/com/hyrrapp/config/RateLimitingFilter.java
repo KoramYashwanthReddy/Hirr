@@ -137,7 +137,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if (path.contains("/workspace/usage/") && path.endsWith("/consume")) {
             rateType = "quota_consume";
             maxAllowed = properties.getWorkspaceQuotaConsumeRequestsPerMinute();
-        } else if (path.contains("/subscription/operations/reconciliation") || path.contains("/billing/reconciliation")) {
+        } else if (path.contains("/subscription/operations/reconciliation") || path.contains("/billing/reconciliation")
+                || path.contains("/recruiter/consistency") || path.contains("/admin/recruitment/consistency")) {
             rateType = "admin_reconciliation";
             maxAllowed = properties.getAdminReconciliationRequestsPerMinute();
         } else if (path.contains("/subscription/lifecycle") || path.contains("/customer/checkout")) {
@@ -153,6 +154,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String rateKey = (userIdentifier != null) ? "user:" + userIdentifier : clientIp;
 
         RateLimitService.RateLimitResult result = rateLimitService.checkLimit(rateType, rateKey, maxAllowed);
+        if (result == null) {
+            boolean allowed = rateLimitService.tryConsume(rateType, rateKey, maxAllowed);
+            result = new RateLimitService.RateLimitResult(allowed, maxAllowed, allowed ? Math.max(0, maxAllowed - 1) : 0, 60);
+        }
         response.setHeader("X-RateLimit-Limit", String.valueOf(result.limit()));
         response.setHeader("X-RateLimit-Remaining", String.valueOf(result.remaining()));
         response.setHeader("X-RateLimit-Reset", String.valueOf(result.resetSeconds()));

@@ -12,6 +12,15 @@ import com.hyrrapp.modules.candidate.service.CandidateProfileService;
 import com.hyrrapp.modules.user.dto.onboarding.ProfileCompletionResponse;
 import com.hyrrapp.modules.user.entity.*;
 import com.hyrrapp.modules.user.repository.*;
+import com.hyrrapp.modules.application.entity.ApplicationStatus;
+import com.hyrrapp.modules.application.entity.JobApplication;
+import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.interview.entity.Interview;
+import com.hyrrapp.modules.interview.entity.InterviewStatus;
+import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.recruitment.entity.JobOffer;
+import com.hyrrapp.modules.recruitment.enums.OfferStatus;
+import com.hyrrapp.modules.recruitment.repository.JobOfferRepository;
 import com.hyrrapp.modules.user.service.ProfileCompletionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,10 +58,73 @@ public class CandidateProfileServiceImpl implements CandidateProfileService {
     private final ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
     private final ObjectProvider<CacheManager> cacheManagerProvider;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JobApplicationRepository jobApplicationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private InterviewRepository interviewRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JobOfferRepository jobOfferRepository;
+
+    public void setJobApplicationRepository(JobApplicationRepository jobApplicationRepository) {
+        this.jobApplicationRepository = jobApplicationRepository;
+    }
+
+    public void setInterviewRepository(InterviewRepository interviewRepository) {
+        this.interviewRepository = interviewRepository;
+    }
+
+    public void setJobOfferRepository(JobOfferRepository jobOfferRepository) {
+        this.jobOfferRepository = jobOfferRepository;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public CandidateProfileDto getMyProfile(UserPrincipal principal) {
         User user = resolveUser(principal);
+        return buildCandidateProfileDto(user, true);
+    }
+
+    @Override
+    @Transactional
+    public CandidateProfileDto initializeMyProfile(UserPrincipal principal) {
+        User user = resolveUser(principal);
+        userProfileRepository.findByUserId(user.getId())
+                .orElseGet(() -> userProfileRepository.save(UserProfile.builder()
+                        .user(user)
+                        .firstName(user.getFirstName() != null ? user.getFirstName() : "")
+                        .lastName(user.getLastName() != null ? user.getLastName() : "")
+                        .country("India")
+                        .state("Karnataka")
+                        .city("Bangalore")
+                        .currentStatus(UserStatus.WORKING_PROFESSIONAL)
+                        .headline("Software Professional")
+                        .build()));
+
+        privacyRepository.findByUserId(user.getId())
+                .orElseGet(() -> privacyRepository.save(UserProfilePrivacy.builder()
+                        .user(user)
+                        .visibilityMode(ProfileVisibilityMode.PUBLIC)
+                        .showEmail(false)
+                        .showPhone(false)
+                        .recruiterSignal(true)
+                        .build()));
+
+        experienceProfileRepository.findByUserId(user.getId())
+                .orElseGet(() -> experienceProfileRepository.save(UserExperienceProfile.builder()
+                        .user(user)
+                        .experienceLevel(ExperienceLevel.THREE_TO_FIVE_YEARS)
+                        .yearsOfExperience(BigDecimal.ZERO)
+                        .build()));
+
+        jobPreferenceRepository.findByUserId(user.getId())
+                .orElseGet(() -> jobPreferenceRepository.save(UserJobPreference.builder()
+                        .user(user)
+                        .jobCategory("Software Engineering")
+                        .build()));
+
+        evictProfileCaches(user.getId());
         return buildCandidateProfileDto(user, true);
     }
 
@@ -65,12 +137,28 @@ public class CandidateProfileServiceImpl implements CandidateProfileService {
         User targetUser = userRepository.findById(candidateId)
                 .orElseThrow(() -> new ResourceNotFoundException("Candidate not found with ID: " + candidateId));
 
+        if (!targetUser.isActive() || targetUser.isDeleted()) {
+            throw new ResourceNotFoundException("Candidate not found with ID: " + candidateId);
+        }
+
         boolean isSelf = principal != null && targetUser.getId().equals(principal.getId());
         if (!isSelf) {
             enforceProfileVisibility(targetUser, principal);
         }
 
         return buildCandidateProfileDto(targetUser, isSelf);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CandidateProfileDto getProfileByUserId(Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("User ID is required");
+        }
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate user not found with ID: " + userId));
+
+        return buildCandidateProfileDto(targetUser, true);
     }
 
     @Override
@@ -204,6 +292,187 @@ public class CandidateProfileServiceImpl implements CandidateProfileService {
     public ProfileCompletionResponse getMyCompleteness(UserPrincipal principal) {
         User user = resolveUser(principal);
         return profileCompletionService.calculateProfileCompletion(user.getId());
+    }
+
+    // ==========================================
+    // PRIVACY SETTINGS
+    // ==========================================
+    @Override
+    @Transactional(readOnly = true)
+    public CandidatePrivacySettingsDto getMyPrivacySettings(UserPrincipal principal) {
+        User user = resolveUser(principal);
+        UserProfilePrivacy privacy = privacyRepository.findByUserId(user.getId())
+                .orElseGet(() -> UserProfilePrivacy.builder().user(user).build());
+
+        return CandidatePrivacySettingsDto.builder()
+                .candidateId(user.getId())
+                .visibilityMode(privacy.getVisibilityMode() != null ? privacy.getVisibilityMode().name() : "PUBLIC")
+                .showEmail(privacy.isShowEmail())
+                .showPhone(privacy.isShowPhone())
+                .showResumes(privacy.isShowResumes())
+                .allowRecruiterDiscovery(privacy.isRecruiterSignal())
+                .shareUpdates(privacy.isShareUpdates())
+                .updatedAt(privacy.getUpdatedAt() != null ? privacy.getUpdatedAt() : LocalDateTime.now())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CandidatePrivacySettingsDto updateMyPrivacySettings(UserPrincipal principal, CandidatePrivacySettingsDto dto) {
+        User user = resolveUser(principal);
+        UserProfilePrivacy privacy = privacyRepository.findByUserId(user.getId())
+                .orElseGet(() -> UserProfilePrivacy.builder().user(user).build());
+
+        if (dto.getVisibilityMode() != null && !dto.getVisibilityMode().isBlank()) {
+            String raw = dto.getVisibilityMode().trim().toUpperCase();
+            if (raw.contains("PRIVATE")) {
+                privacy.setVisibilityMode(ProfileVisibilityMode.PRIVATE);
+            } else if (raw.contains("AUTH") || raw.contains("RECRUIT")) {
+                privacy.setVisibilityMode(ProfileVisibilityMode.AUTHENTICATED);
+            } else {
+                privacy.setVisibilityMode(ProfileVisibilityMode.PUBLIC);
+            }
+        }
+        if (dto.getShowEmail() != null) {
+            privacy.setShowEmail(dto.getShowEmail());
+        }
+        if (dto.getShowPhone() != null) {
+            privacy.setShowPhone(dto.getShowPhone());
+        }
+        if (dto.getShowResumes() != null) {
+            privacy.setShowResumes(dto.getShowResumes());
+        }
+        if (dto.getAllowRecruiterDiscovery() != null) {
+            privacy.setRecruiterSignal(dto.getAllowRecruiterDiscovery());
+        }
+        if (dto.getShareUpdates() != null) {
+            privacy.setShareUpdates(dto.getShareUpdates());
+        }
+
+        UserProfilePrivacy saved = privacyRepository.save(privacy);
+        evictProfileCaches(user.getId());
+        return CandidatePrivacySettingsDto.builder()
+                .candidateId(user.getId())
+                .visibilityMode(saved.getVisibilityMode() != null ? saved.getVisibilityMode().name() : "PUBLIC")
+                .showEmail(saved.isShowEmail())
+                .showPhone(saved.isShowPhone())
+                .showResumes(saved.isShowResumes())
+                .allowRecruiterDiscovery(saved.isRecruiterSignal())
+                .shareUpdates(saved.isShareUpdates())
+                .updatedAt(saved.getUpdatedAt() != null ? saved.getUpdatedAt() : LocalDateTime.now())
+                .build();
+    }
+
+    // ==========================================
+    // RECRUITMENT RECORD RELATIONSHIPS (REC-008)
+    // ==========================================
+    @Override
+    @Transactional(readOnly = true)
+    public List<CandidateApplicationSummaryDto> getMyApplications(UserPrincipal principal) {
+        User user = resolveUser(principal);
+        if (jobApplicationRepository == null) {
+            return Collections.emptyList();
+        }
+        List<JobApplication> apps = jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        return apps.stream()
+                .map(this::mapToCandidateApplicationSummary)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CandidateApplicationSummaryDto getMyApplicationById(UserPrincipal principal, Long applicationId) {
+        User user = resolveUser(principal);
+        if (applicationId == null) {
+            throw new BadRequestException("Application ID is required");
+        }
+        if (jobApplicationRepository == null) {
+            throw new ResourceNotFoundException("Application not found with ID: " + applicationId);
+        }
+        JobApplication app = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + applicationId));
+
+        // Ownership enforcement: candidate can only view their own applications
+        if (!app.getUserId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to view this application");
+        }
+
+        return mapToCandidateApplicationSummary(app);
+    }
+
+    private CandidateApplicationSummaryDto mapToCandidateApplicationSummary(JobApplication app) {
+        String milestone = deriveMilestoneStage(app.getStatus());
+
+        // Check for upcoming interview
+        boolean hasUpcoming = false;
+        LocalDateTime upcomingDt = null;
+        String interviewType = null;
+        if (interviewRepository != null) {
+            List<Interview> interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(app.getId());
+            LocalDateTime now = LocalDateTime.now();
+            Optional<Interview> nextInterview = interviews.stream()
+                    .filter(i -> i.getScheduledAt() != null && i.getScheduledAt().isAfter(now))
+                    .filter(i -> i.getStatus() != InterviewStatus.CANCELLED)
+                    .findFirst();
+            if (nextInterview.isPresent()) {
+                hasUpcoming = true;
+                upcomingDt = nextInterview.get().getScheduledAt();
+                interviewType = nextInterview.get().getInterviewType() != null ? nextInterview.get().getInterviewType().name() : null;
+            }
+        }
+
+        // Check for offer
+        boolean offerExtended = false;
+        String offerStatus = null;
+        if (jobOfferRepository != null) {
+            Optional<JobOffer> offerOpt = jobOfferRepository.findByApplicationId(app.getId());
+            if (offerOpt.isPresent()) {
+                JobOffer offer = offerOpt.get();
+                // Candidates only see offers that are extended, accepted, rejected, or expired (not internal drafts)
+                if (offer.getStatus() == OfferStatus.EXTENDED || offer.getStatus() == OfferStatus.ACCEPTED ||
+                        offer.getStatus() == OfferStatus.REJECTED || offer.getStatus() == OfferStatus.EXPIRED) {
+                    offerExtended = true;
+                    offerStatus = offer.getStatus().name();
+                }
+            }
+        }
+
+        return CandidateApplicationSummaryDto.builder()
+                .applicationId(app.getId())
+                .jobId(app.getJobId())
+                .jobTitle(app.getJobTitle())
+                .companyId(app.getCompanyId())
+                .companyName(app.getCompanyName())
+                .location(app.getLocation())
+                .employmentType(app.getEmploymentType() != null ? app.getEmploymentType().name() : null)
+                .appliedDate(app.getAppliedDate())
+                .status(app.getStatus())
+                .milestoneStage(milestone)
+                .hasUpcomingInterview(hasUpcoming)
+                .upcomingInterviewScheduledAt(upcomingDt)
+                .upcomingInterviewType(interviewType)
+                .offerExtended(offerExtended)
+                .offerStatus(offerStatus)
+                .isWithdrawn(app.getWithdrawnAt() != null || app.getStatus() == ApplicationStatus.WITHDRAWN)
+                .withdrawnAt(app.getWithdrawnAt())
+                .createdAt(app.getCreatedAt())
+                .updatedAt(app.getUpdatedAt())
+                .build();
+    }
+
+    private String deriveMilestoneStage(ApplicationStatus status) {
+        if (status == null) return "Application Submitted";
+        return switch (status) {
+            case APPLIED -> "Application Submitted";
+            case SCREENING -> "In Screening Review";
+            case SHORTLISTED -> "Shortlisted";
+            case INTERVIEW -> "Interview Stage";
+            case OFFER -> "Offer Extended";
+            case HIRED -> "Hired";
+            case WITHDRAWN -> "Application Withdrawn";
+            case REJECTED -> "Application Concluded";
+            default -> "Under Review";
+        };
     }
 
     // ==========================================
@@ -623,8 +892,12 @@ public class CandidateProfileServiceImpl implements CandidateProfileService {
         if (principal == null || principal.getUsername() == null) {
             throw new com.hyrrapp.common.exception.UnauthorizedException("Authentication required");
         }
-        return userRepository.findByEmail(principal.getUsername())
+        User user = userRepository.findByEmail(principal.getUsername())
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated candidate not found"));
+        if (!user.isActive() || user.isDeleted()) {
+            throw new com.hyrrapp.common.exception.UnauthorizedException("Candidate account is suspended or inactive");
+        }
+        return user;
     }
 
     private void enforceProfileVisibility(User targetUser, UserPrincipal viewer) {

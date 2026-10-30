@@ -50,6 +50,10 @@ public class PlanVersionDiffDto {
     @Builder.Default
     private Map<String, String> modifiedLimits = new HashMap<>();
 
+    private long affectedSubscribersCount;
+    private boolean approvalRequired;
+    private boolean hasSensitiveDowngrades;
+
     private String financialImpactSummary;
 
     @Builder.Default

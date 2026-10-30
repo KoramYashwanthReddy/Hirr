@@ -53,6 +53,13 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     @Autowired(required = false)
     private com.hyrrapp.modules.interview.repository.InterviewRepository interviewRepository;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService;
+
+    public void setFairHiringService(com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService) {
+        this.fairHiringService = fairHiringService;
+    }
+
     private record SharedResumeRecord(Long resumeId, Long userId, Instant expiresAt) {}
     private final Map<String, SharedResumeRecord> activeShares = new ConcurrentHashMap<>();
 
@@ -369,6 +376,10 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
 
         if (!isSuperAdmin && !isRecruiter && !isAssignedToInterview) {
             throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
+        }
+
+        if (fairHiringService != null && !fairHiringService.isResumeDownloadAllowed(application, recruiterPrincipal.getUsername(), recruiterPrincipal.getAuthorities())) {
+            throw new AccessDeniedException("Resume download is restricted during blind screening to prevent candidate identity exposure. Candidate details must be revealed before downloading raw resumes.");
         }
 
         UserDocument doc = userDocumentRepository.findById(resumeId)

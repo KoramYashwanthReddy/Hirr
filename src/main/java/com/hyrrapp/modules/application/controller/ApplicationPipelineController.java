@@ -79,8 +79,12 @@ public class ApplicationPipelineController {
     public ResponseEntity<ApiResponse<List<ApplicationStatusHistoryResponse>>> getStatusHistory(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        List<ApplicationStatusHistoryResponse> history = pipelineService.getStatusHistory(id, userPrincipal.getUsername());
-        return ResponseEntity.ok(ApiResponse.success("Application status history retrieved successfully", history));
+        try {
+            List<ApplicationStatusHistoryResponse> history = pipelineService.getStatusHistory(id, userPrincipal.getUsername());
+            return ResponseEntity.ok(ApiResponse.success("Application status history retrieved successfully", history));
+        } catch (org.springframework.security.access.AccessDeniedException ex) {
+            throw new com.hyrrapp.common.exception.ResourceNotFoundException("JobApplication", "id", id);
+        }
     }
 
     @GetMapping("/pipeline")

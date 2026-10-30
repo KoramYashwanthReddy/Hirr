@@ -47,6 +47,9 @@ public class InterviewStatusHistory {
     @Column(name = "changed_at", nullable = false)
     private LocalDateTime changedAt;
 
+    @Column(name = "reason", length = 1000)
+    private String reason;
+
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY)

@@ -5,7 +5,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -36,6 +38,25 @@ public class RequisitionCreateRequest {
     @Builder.Default
     private Integer openingsCount = 1;
 
+    private Integer headcountApproved;
+
+    private BigDecimal allocatedBudget;
+
+    @Builder.Default
+    private String currency = "USD";
+
+    private BigDecimal minSalary;
+
+    private BigDecimal maxSalary;
+
+    private Integer minExperienceYears;
+
+    private Integer maxExperienceYears;
+
+    private String educationRequirements;
+
+    private String team;
+
     private String experienceLevel;
 
     private String salaryRange;
@@ -55,4 +76,8 @@ public class RequisitionCreateRequest {
     private Long assignedRecruiterId;
 
     private String assignedRecruiterName;
+
+    private Long workflowTemplateId;
+
+    private List<RequisitionApprovalStageDto> customStages;
 }

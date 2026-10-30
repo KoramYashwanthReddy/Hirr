@@ -2,6 +2,7 @@ package com.hyrrapp.modules.search.service.impl;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.jobs.repository.JobStarRepository;
 import com.hyrrapp.modules.recommendation.entity.UserSavedJob;
 import com.hyrrapp.modules.recommendation.repository.UserSavedJobRepository;
 import com.hyrrapp.modules.search.criteria.JobSearchCriteria;
@@ -44,6 +45,9 @@ public class JobSearchServiceImpl implements JobSearchService {
 
     @Autowired(required = false)
     private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired(required = false)
+    private JobStarRepository jobStarRepository;
 
     // Resilient in-memory cache fallback for high-concurrency filter counts
     private final Map<String, CacheEntry<JobSearchFilterSummaryDto>> inMemoryFilterCache = new ConcurrentHashMap<>();
@@ -136,6 +140,10 @@ public class JobSearchServiceImpl implements JobSearchService {
         Set<Long> savedJobIds = new HashSet<>();
         if (currentUserId != null) {
             try {
+                if (jobStarRepository != null) {
+                    List<Long> starIds = jobStarRepository.findJobIdsByUserId(currentUserId);
+                    if (starIds != null) savedJobIds.addAll(starIds);
+                }
                 List<Long> ids = userSavedJobRepository.findJobIdsByUserId(currentUserId);
                 if (ids != null) savedJobIds.addAll(ids);
             } catch (Exception e) {
@@ -565,6 +573,9 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .companyClass(companyClass)
                 .relevanceScore(score)
                 .isSaved(isSaved)
+                .isStarred(isSaved)
+                .starCount(j.getSavedCount() != null ? j.getSavedCount() : 0)
+                .savedCount(j.getSavedCount() != null ? j.getSavedCount() : 0)
                 .hasApplied(hasApplied)
                 .easyApply(true)
                 .earlyApplicant(j.getApplicationsCount() != null && j.getApplicationsCount() < 10)

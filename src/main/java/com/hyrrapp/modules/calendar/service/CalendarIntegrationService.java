@@ -39,7 +39,11 @@ public interface CalendarIntegrationService {
 
     void updateInterviewEvent(Interview interview);
 
+    void updateInterviewEvent(Long interviewId);
+
     void cancelInterviewEvent(Interview interview);
+
+    void cancelInterviewEvent(Long interviewId);
 
     void updateCalendarEvent(CalendarEvent event);
 

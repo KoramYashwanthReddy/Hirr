@@ -1,0 +1,428 @@
+/* ==========================================================================
+   Salary Transparency & Offer Comparison Workspace
+   HirrApp Enterprise Recruitment Platform - Module 47
+   Design System Compliant, Responsive, Theme Aligned
+   ========================================================================== */
+
+.scw-container {
+    max-width: 1320px;
+    margin: 24px auto 60px;
+    padding: 0 24px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1E293B;
+}
+
+/* Header & Intro */
+.scw-header {
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    padding: 24px 32px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.scw-header-text h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 6px 0;
+}
+
+.scw-header-text p {
+    font-size: 14px;
+    color: #64748B;
+    margin: 0;
+}
+
+.scw-header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.scw-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.scw-btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.scw-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+.scw-btn-outline {
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+    color: #334155;
+}
+
+.scw-btn-outline:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+/* Warnings & Notice Banners */
+.scw-notice-banner {
+    background: #EFF6FF;
+    border-left: 4px solid #3B82F6;
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1E40AF;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.scw-warning-banner {
+    background: #FFFBEB;
+    border-left: 4px solid #F59E0B;
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #92400E;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Comparison Selector Panel */
+.scw-selector-panel {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.scw-selector-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.scw-selector-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 40px;
+    align-items: center;
+}
+
+.scw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.scw-chip.job {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: #1E40AF;
+}
+
+.scw-chip.offer {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #065F46;
+}
+
+.scw-chip-remove {
+    background: none;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+}
+
+.scw-chip-remove:hover {
+    color: #EF4444;
+}
+
+/* Side-by-Side Matrix Table */
+.scw-matrix-wrapper {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+}
+
+.scw-matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    min-width: 800px;
+}
+
+.scw-matrix-table th,
+.scw-matrix-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: top;
+}
+
+.scw-matrix-table th {
+    background: #F8FAFC;
+    font-weight: 700;
+    color: #475569;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 200px;
+}
+
+.scw-col-header {
+    background: #F8FAFC;
+    border-bottom: 2px solid #CBD5E1;
+}
+
+.scw-item-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.scw-item-tag {
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+}
+
+.scw-item-tag.job {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+.scw-item-tag.offer {
+    background: #D1FAE5;
+    color: #047857;
+}
+
+.scw-item-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.scw-item-company {
+    font-size: 13px;
+    color: #64748B;
+    margin: 0;
+}
+
+.scw-salary-highlight {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.scw-subtext {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.scw-component-item {
+    padding: 8px 0;
+    border-bottom: 1px dashed #E2E8F0;
+}
+
+.scw-component-item:last-child {
+    border-bottom: none;
+}
+
+.scw-component-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+}
+
+.scw-component-amount {
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.scw-component-desc {
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* Assumptions Drawer */
+.scw-assumptions-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #475569;
+}
+
+.scw-assumptions-box ul {
+    margin: 8px 0 0 18px;
+    padding: 0;
+}
+
+.scw-assumptions-box li {
+    margin-bottom: 4px;
+}
+
+/* Disclaimer Footer */
+.scw-disclaimer {
+    font-size: 12px;
+    color: #94A3B8;
+    line-height: 1.5;
+    margin-top: 24px;
+    text-align: center;
+    border-top: 1px solid #E2E8F0;
+    padding-top: 16px;
+}
+
+/* Modal for Saved Comparisons */
+.scw-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 20px;
+}
+
+.scw-modal-overlay.active {
+    display: flex;
+}
+
+.scw-modal-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 600px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.scw-modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.scw-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.scw-modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #94A3B8;
+    cursor: pointer;
+}
+
+.scw-modal-body {
+    padding: 24px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.scw-form-group {
+    margin-bottom: 16px;
+}
+
+.scw-form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.scw-form-control {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.scw-form-control:focus {
+    border-color: #2563EB;
+}
+
+.scw-modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    background: #F8FAFC;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .scw-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .scw-header-actions {
+        width: 100%;
+    }
+    .scw-btn {
+        flex: 1;
+        justify-content: center;
+    }
+}
+

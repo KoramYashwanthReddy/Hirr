@@ -1,7 +1,11 @@
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
-  max-http-request-header-size: ${SERVER_MAX_HTTP_REQUEST_HEADER_SIZE:64KB}
+  max-http-request-header-size: ${SERVER_MAX_HTTP_REQUEST_HEADER_SIZE:128KB}
+  tomcat:
+    max-http-response-header-size: ${SERVER_TOMCAT_MAX_HTTP_RESPONSE_HEADER_SIZE:128KB}
+    max-http-form-post-size: ${SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE:20MB}
+    max-swallow-size: ${SERVER_TOMCAT_MAX_SWALLOW_SIZE:20MB}
 
 spring:
   application:
@@ -293,3 +297,4 @@ hirr:
 logging:
   level:
     org.springframework.data.repository.config.RepositoryConfigurationExtensionSupport: WARN
+    org.springframework.data.web.config.SpringDataJackson3Configuration$PageModule$WarningLoggingModifier: OFF

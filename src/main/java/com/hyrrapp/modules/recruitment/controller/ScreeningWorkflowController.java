@@ -12,6 +12,7 @@ import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import com.hyrrapp.modules.recruitment.dto.CandidateScreeningEvaluationResultDto;
 import com.hyrrapp.modules.recruitment.dto.ScreeningAssessmentDto;
 import com.hyrrapp.modules.recruitment.dto.ScreeningAssessmentSubmitRequest;
 import com.hyrrapp.modules.recruitment.dto.ScreeningCriteriaDto;
@@ -132,6 +133,18 @@ public class ScreeningWorkflowController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
         ScreeningAssessmentDto result = screeningWorkflowService.getAssessmentByApplication(targetCompanyId, applicationId);
         return ResponseEntity.ok(ApiResponse.success("Screening assessment retrieved successfully", result));
+    }
+
+    @PostMapping({"/applications/{applicationId}/evaluate", "/evaluate/{applicationId}"})
+    public ResponseEntity<ApiResponse<CandidateScreeningEvaluationResultDto>> evaluateApplication(
+            @PathVariable Long applicationId,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        CandidateScreeningEvaluationResultDto result = screeningWorkflowService.evaluateApplication(
+                targetCompanyId, applicationId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Application qualification evaluated successfully", result));
     }
 
     @GetMapping({"", "/queue"})

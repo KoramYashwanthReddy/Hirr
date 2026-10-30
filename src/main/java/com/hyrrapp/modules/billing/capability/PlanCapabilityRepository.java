@@ -17,5 +17,11 @@ public interface PlanCapabilityRepository extends JpaRepository<PlanCapabilityEn
 
     List<PlanCapabilityEntity> findByPlanIdAndPlanVersionIdIsNull(Long planId);
 
+    Optional<PlanCapabilityEntity> findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(Long planId, String featureCode);
+
+    List<PlanCapabilityEntity> findByPlanId(Long planId);
+
+    void deleteByPlanIdAndPlanVersionIdIsNullAndFeatureCode(Long planId, String featureCode);
+
     List<PlanCapabilityEntity> findByFeatureCode(String featureCode);
 }

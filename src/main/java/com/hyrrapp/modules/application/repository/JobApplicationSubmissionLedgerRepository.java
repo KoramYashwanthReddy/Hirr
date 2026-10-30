@@ -11,4 +11,7 @@ public interface JobApplicationSubmissionLedgerRepository extends JpaRepository<
 
     Optional<JobApplicationSubmissionLedger> findByJobIdAndApplicantUserIdAndIdempotencyKeyHash(
             Long jobId, Long applicantUserId, String idempotencyKeyHash);
+
+    Optional<JobApplicationSubmissionLedger> findByApplicantUserIdAndIdempotencyKeyHash(
+            Long applicantUserId, String idempotencyKeyHash);
 }

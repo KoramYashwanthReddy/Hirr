@@ -28,4 +28,9 @@ public class ApplicationStatusTransitionRequest {
      * Optional internal notes or feedback.
      */
     private String notes;
+
+    /**
+     * Optional expected version for optimistic concurrency control.
+     */
+    private Long expectedVersion;
 }

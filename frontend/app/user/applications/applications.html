@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Applications — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="applications.css?v=2.1">
+</head>
+<body>
+
+    <div class="usr-app-layout">
+        <!-- Main Content -->
+        <div class="usr-main-wrapper">
+            <!-- Topbar -->
+            <div id="user-topbar"></div>
+
+            <main class="usr-content">
+                <div class="usr-page-header">
+                    <div>
+                        <h1 class="usr-page-title">My Applications</h1>
+                        <p class="usr-page-subtitle">Track the status and stage of all jobs you have applied to.</p>
+                    </div>
+                    <a href="/app/user/jobs/jobs.html" class="usr-btn usr-btn-primary">+ Apply for New Jobs</a>
+                </div>
+
+                <!-- Filter Row -->
+                <div class="usr-filter-row">
+                    <div class="usr-search-box">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="app-search" placeholder="Search by job title or company...">
+                    </div>
+                </div>
+
+                <!-- Applications Table Card -->
+                <div class="usr-card">
+                    <div class="usr-table-container">
+                        <table class="usr-table">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Company</th>
+                                    <th>Applied On</th>
+                                    <th>Stage</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applications-table-body">
+                                <tr><td colspan="6" style="text-align:center; padding:24px; color:#64748B;">Loading applications...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="applications.js?v=2.1"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.recruitment.service;
 
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.modules.recruitment.dto.CandidateScreeningEvaluationResultDto;
 import com.hyrrapp.modules.recruitment.dto.ScreeningAssessmentDto;
 import com.hyrrapp.modules.recruitment.dto.ScreeningAssessmentSubmitRequest;
 import com.hyrrapp.modules.recruitment.dto.ScreeningCriteriaDto;
@@ -22,4 +23,6 @@ public interface ScreeningWorkflowService {
     ScreeningAssessmentDto getAssessmentByApplication(Long companyId, Long applicationId);
 
     PageResponse<ScreeningAssessmentDto> getScreeningQueue(Long companyId, ScreeningAssessmentStatus status, Long reviewerId, Pageable pageable);
+
+    CandidateScreeningEvaluationResultDto evaluateApplication(Long companyId, Long applicationId, String username);
 }

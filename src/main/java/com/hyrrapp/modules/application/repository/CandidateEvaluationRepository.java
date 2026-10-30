@@ -10,6 +10,7 @@ import java.util.List;
 public interface CandidateEvaluationRepository extends JpaRepository<CandidateEvaluation, Long> {
 
     List<CandidateEvaluation> findByApplicationIdOrderByCreatedAtDesc(Long applicationId);
+    List<CandidateEvaluation> findByApplicationIdInOrderByCreatedAtDesc(java.util.Collection<Long> applicationIds);
 
     List<CandidateEvaluation> findByReviewerIdOrderByCreatedAtDesc(Long reviewerId);
 

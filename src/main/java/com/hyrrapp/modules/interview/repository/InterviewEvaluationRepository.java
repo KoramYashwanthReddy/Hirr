@@ -13,6 +13,8 @@ public interface InterviewEvaluationRepository extends JpaRepository<InterviewEv
 
     List<InterviewEvaluation> findByInterviewId(Long interviewId);
 
+    List<InterviewEvaluation> findByInterviewIdAndStatus(Long interviewId, com.hyrrapp.modules.evaluation.entity.EvaluationStatus status);
+
     List<InterviewEvaluation> findByInterviewerId(Long interviewerId);
 
     Optional<InterviewEvaluation> findByInterviewIdAndInterviewerId(Long interviewId, Long interviewerId);
@@ -23,4 +25,8 @@ public interface InterviewEvaluationRepository extends JpaRepository<InterviewEv
     Double findAverageOverallScore();
 
     List<InterviewEvaluation> findByInterviewIdIn(java.util.Collection<Long> interviewIds);
+
+    List<InterviewEvaluation> findByCompanyId(Long companyId);
+
+    long countByCompanyId(Long companyId);
 }

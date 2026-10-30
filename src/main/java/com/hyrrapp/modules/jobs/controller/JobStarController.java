@@ -15,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -46,15 +48,20 @@ public class JobStarController {
             @PathVariable Long jobId) {
 
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
-        if (userId == null) {
-            return ResponseEntity.ok(ApiResponse.success(
-                    "Star status retrieved",
-                    JobStarStatusResponse.builder().jobId(jobId).starred(false).totalStars(0).build()
-            ));
-        }
-
         JobStarStatusResponse response = jobStarService.getStarStatus(userId, jobId);
         return ResponseEntity.ok(ApiResponse.success("Star status retrieved", response));
+    }
+
+    @PostMapping("/api/jobs/{jobId}/reconcile-stars")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reconcileStars(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+
+        long total = jobStarService.reconcileStarCount(jobId);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Star count reconciled successfully",
+                Map.of("jobId", jobId, "totalStars", total)
+        ));
     }
 
     @GetMapping("/api/users/me/starred-jobs")

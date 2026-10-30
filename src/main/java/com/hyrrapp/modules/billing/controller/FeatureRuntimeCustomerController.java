@@ -4,6 +4,9 @@ import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.modules.billing.capability.UnifiedFeatureAccessService;
 import com.hyrrapp.modules.billing.capability.dto.CompositeFeatureDecisionDto;
 import com.hyrrapp.modules.billing.capability.dto.CompositeFeatureEvaluationRequest;
+import com.hyrrapp.modules.billing.dto.EntitlementResolutionSummaryDto;
+import com.hyrrapp.modules.billing.entity.PlanAudience;
+import com.hyrrapp.modules.billing.security.EntitlementSecurityEvaluator;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,17 @@ import org.springframework.web.bind.annotation.*;
 public class FeatureRuntimeCustomerController {
 
     private final UnifiedFeatureAccessService unifiedFeatureAccessService;
+    private final EntitlementSecurityEvaluator entitlementSecurityEvaluator;
+
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<EntitlementResolutionSummaryDto>> getEntitlementSummary(
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) PlanAudience audience,
+            Authentication auth
+    ) {
+        EntitlementResolutionSummaryDto summary = entitlementSecurityEvaluator.resolveEntitlementsForCurrentPrincipal(companyId, audience);
+        return ResponseEntity.ok(ApiResponse.success("Entitlement runtime summary resolved", summary));
+    }
 
     @GetMapping("/evaluate")
     public ResponseEntity<ApiResponse<CompositeFeatureDecisionDto>> evaluateFeature(

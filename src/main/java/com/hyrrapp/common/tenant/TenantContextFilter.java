@@ -88,6 +88,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
             return false;
         }
         return uri.startsWith("/api/recruiter/") ||
+               uri.startsWith("/api/recruitment/") ||
+               uri.startsWith("/api/v1/recruitment/") ||
                uri.startsWith("/api/hiring-manager/") ||
                uri.startsWith("/api/interviewer/") ||
                uri.startsWith("/api/company/") ||

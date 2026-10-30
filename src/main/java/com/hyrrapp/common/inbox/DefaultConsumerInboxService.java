@@ -41,8 +41,13 @@ public class DefaultConsumerInboxService implements ConsumerInboxService {
             return false;
         }
         return consumerInboxRepository.findByEventIdAndConsumerName(eventId, consumerName)
-                .map(e -> ConsumerInboxStatus.PROCESSED.name().equalsIgnoreCase(e.getStatus()))
+                .map(e -> isProcessedStatus(e.getStatus()))
                 .orElse(false);
+    }
+
+    private boolean isProcessedStatus(String status) {
+        return ConsumerInboxStatus.PROCESSED.name().equalsIgnoreCase(status)
+                || ConsumerInboxStatus.COMPLETED.name().equalsIgnoreCase(status);
     }
 
     @Override
@@ -63,7 +68,7 @@ public class DefaultConsumerInboxService implements ConsumerInboxService {
 
         if (existingOpt.isPresent()) {
             ConsumerInboxEntity existing = existingOpt.get();
-            if (ConsumerInboxStatus.PROCESSED.name().equalsIgnoreCase(existing.getStatus())) {
+            if (isProcessedStatus(existing.getStatus())) {
                 log.info("Consumer Inbox duplicate suppressed: eventId={}, consumer={}",
                         metadata.eventId(), metadata.consumerName());
                 metrics.recordDuplicate(metadata.consumerName(), "ALREADY_PROCESSED");
@@ -151,7 +156,14 @@ public class DefaultConsumerInboxService implements ConsumerInboxService {
                     entity.setLastError(errMsg);
                     entity.setLeaseUntil(null);
 
-                    if (attempts >= maxRetries) {
+                    boolean isTransient = isTransientError(error);
+
+                    if (!isTransient) {
+                        entity.setStatus(ConsumerInboxStatus.QUARANTINED.name());
+                        log.error("Consumer Inbox marked QUARANTINED (poison event/permanent error): eventId={}, consumer={}, error={}",
+                                eventId, consumerName, errMsg);
+                        metrics.recordFailure(consumerName, "quarantined");
+                    } else if (attempts >= maxRetries) {
                         entity.setStatus(ConsumerInboxStatus.DEAD_LETTER.name());
                         log.error("Consumer Inbox marked DEAD_LETTER after {} attempts: eventId={}, consumer={}, error={}",
                                 attempts, eventId, consumerName, errMsg);
@@ -164,6 +176,17 @@ public class DefaultConsumerInboxService implements ConsumerInboxService {
                     }
                     consumerInboxRepository.save(entity);
                 });
+    }
+
+    private boolean isTransientError(Throwable error) {
+        if (error == null) return true;
+        if (error instanceof IllegalArgumentException ||
+                error instanceof jakarta.validation.ValidationException ||
+                error instanceof com.fasterxml.jackson.core.JsonProcessingException ||
+                error instanceof SecurityException) {
+            return false;
+        }
+        return true;
     }
 
     @Override

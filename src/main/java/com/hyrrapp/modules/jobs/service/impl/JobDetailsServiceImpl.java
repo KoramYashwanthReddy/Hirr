@@ -20,6 +20,7 @@ import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.modules.jobs.security.JobAuthorizationService;
 import com.hyrrapp.config.redis.CacheService;
 import com.hyrrapp.config.redis.RedisKeyService;
+import com.hyrrapp.modules.jobs.repository.JobStarRepository;
 import com.hyrrapp.modules.jobs.service.JobDetailsService;
 import com.hyrrapp.modules.recommendation.repository.UserSavedJobRepository;
 import com.hyrrapp.modules.search.dto.JobSearchResultDto;
@@ -51,6 +52,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
     private final CompanyRepository companyRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final UserSavedJobRepository userSavedJobRepository;
+    private final JobStarRepository jobStarRepository;
     private final JobAuthorizationService jobAuthorizationService;
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
@@ -174,7 +176,8 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 job.setCanApply(job.isPubliclyDiscoverable() && !"CLOSED".equalsIgnoreCase(job.getStatus()));
             }
 
-            boolean isSaved = userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
+            boolean isSaved = (jobStarRepository != null && jobStarRepository.existsByUserIdAndJobId(principal.getId(), job.getId()))
+                    || userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
             job.setIsStarred(isSaved);
         } else {
             job.setHasApplied(false);
@@ -234,7 +237,8 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         // D. Starred / Saved State Continuity
         boolean isStarred = false;
         if (principal != null) {
-            isStarred = userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
+            isStarred = (jobStarRepository != null && jobStarRepository.existsByUserIdAndJobId(principal.getId(), job.getId()))
+                    || userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
         }
 
         // E. Structured Lists
@@ -245,7 +249,34 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         List<String> reqQualsList = parseStructuredText(job.getRequiredQualifications());
         List<String> prefQualsList = parseStructuredText(job.getPreferredQualifications());
 
-        // F. Badges
+        // F. Badges & Trust Verification
+        boolean isEmpVerified = Boolean.TRUE.equals(employer.getIsVerified()) || Boolean.TRUE.equals(job.getIsCompanyVerified());
+        String employerVerifStatus = isEmpVerified ? "VERIFIED" : "UNVERIFIED";
+
+        String jobAuthStatus = "NOT_REVIEWED";
+        if ("APPROVED".equalsIgnoreCase(job.getApprovalStatus())) {
+            jobAuthStatus = "VERIFIED";
+        } else if ("PENDING_APPROVAL".equalsIgnoreCase(job.getApprovalStatus())) {
+            jobAuthStatus = "PENDING_REVIEW";
+        } else if ("REJECTED".equalsIgnoreCase(job.getApprovalStatus())) {
+            jobAuthStatus = "REJECTED";
+        } else if ("PAUSED".equalsIgnoreCase(job.getStatus())) {
+            jobAuthStatus = "RESTRICTED";
+        }
+
+        String trustLabel;
+        if (isEmpVerified && "VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Verified Employer & Authenticity Confirmed";
+        } else if (isEmpVerified) {
+            trustLabel = "Verified Employer";
+        } else if ("VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Authenticity Confirmed";
+        } else if ("PENDING_REVIEW".equalsIgnoreCase(jobAuthStatus)) {
+            trustLabel = "Under Authenticity Review";
+        } else {
+            trustLabel = "Standard Listing";
+        }
+
         List<JobSearchResultDto.JobBadgeDto> badges = new ArrayList<>();
         if (job.hasActivePromotion()) {
             String badgeText = "URGENT_HIRING".equalsIgnoreCase(job.getPromotionTier()) ? "Urgent Hiring" : "Featured";
@@ -255,8 +286,11 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         if (job.getApplicationsCount() != null && job.getApplicationsCount() < 10) {
             badges.add(new JobSearchResultDto.JobBadgeDto("early-applicant", "Early Applicant"));
         }
-        if (Boolean.TRUE.equals(employer.getIsVerified())) {
+        if (isEmpVerified) {
             badges.add(new JobSearchResultDto.JobBadgeDto("verified", "Verified Employer"));
+        }
+        if ("VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
+            badges.add(new JobSearchResultDto.JobBadgeDto("authenticity-confirmed", "Authenticity Confirmed"));
         }
 
         String postedTime = formatRelativeTime(job.getPublishedAt() != null ? job.getPublishedAt() : job.getCreatedAt());
@@ -338,9 +372,13 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 .preferredQualifications(job.getPreferredQualifications())
                 .preferredQualificationsList(prefQualsList)
                 .openingsCount(job.getOpeningsCount() != null ? job.getOpeningsCount() : 1)
+                .benefits(job.getBenefits())
+                .customFields(job.getCustomFields())
                 .applicationsCount(job.getApplicationsCount() != null ? job.getApplicationsCount() : 0)
                 .viewsCount(job.getViewsCount() != null ? job.getViewsCount() : 0)
                 .savedCount(job.getSavedCount() != null ? job.getSavedCount() : 0)
+                .starCount(job.getSavedCount() != null ? job.getSavedCount() : 0)
+                .totalStars(job.getSavedCount() != null ? job.getSavedCount().longValue() : 0L)
                 .requireResume(job.getRequireResume() != null ? job.getRequireResume() : true)
                 .autoReply(job.getAutoReply() != null ? job.getAutoReply() : true)
                 .status(job.getStatus() != null ? job.getStatus() : "ACTIVE")
@@ -370,6 +408,10 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 .postedTime(postedTime)
                 .badges(badges)
                 .relatedJobs(relatedJobs)
+                .employerVerified(isEmpVerified)
+                .employerVerificationStatus(employerVerifStatus)
+                .jobAuthenticityStatus(jobAuthStatus)
+                .trustBadgeLabel(trustLabel)
                 .build();
     }
 

@@ -1,3 +1,10 @@
+server:
+  max-http-request-header-size: 128KB
+  tomcat:
+    max-http-response-header-size: 128KB
+    max-http-form-post-size: 20MB
+    max-swallow-size: 20MB
+
 spring:
   application:
     name: hyrrapp-test

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Feature Catalog & Entitlement Registry | HirrApp Super Admin</title>
+    <link rel="stylesheet" href="catalog.css">
+</head>
+<body>
+    <div class="catalog-container">
+        <!-- Header -->
+        <div class="catalog-header">
+            <div>
+                <h1>Subscription Feature Catalog & Entitlement Registry</h1>
+                <p>Module 56 &bull; Authoritative platform capability dictionary, schema enforcement, and usage metric links</p>
+            </div>
+            <div>
+                <button class="btn btn-primary" id="btnRefreshDiagnostics">Run Diagnostics</button>
+            </div>
+        </div>
+
+        <!-- Diagnostics Banner -->
+        <div id="diagnosticsBanner" class="diagnostics-banner diagnostics-healthy" style="display: none;">
+            <div id="diagnosticsSummaryText"><strong>Registry Status:</strong> Healthy. All catalog feature dependencies and metrics are verified.</div>
+            <button class="btn btn-outline" id="btnViewDiagnosticsDetail" style="font-size: 12px; padding: 4px 8px;">View Details</button>
+        </div>
+
+        <!-- Top Metrics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Catalog Features</div>
+                <div class="stat-value" id="statTotalFeatures">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Subscription Controlled</div>
+                <div class="stat-value" id="statSubscriptionControlled">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Mandatory & Security</div>
+                <div class="stat-value" id="statMandatorySecurity">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Usage Metrics Linked</div>
+                <div class="stat-value" id="statUsageMetricsLinked">-</div>
+            </div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="filters-bar">
+            <input type="text" id="filterSearch" class="search-input" placeholder="Search by feature key, name, or description...">
+            
+            <select id="filterCategory" class="select-filter">
+                <option value="">All Categories</option>
+                <option value="CANDIDATE_SERVICES">Candidate Services</option>
+                <option value="RECRUITER_WORKSPACE">Recruiter Workspace</option>
+                <option value="TALENT_SOURCING">Talent Sourcing</option>
+                <option value="INTERVIEW_CALIBRATION">Interview Calibration</option>
+                <option value="ANALYTICS_REPORTING">Analytics & Reporting</option>
+                <option value="INTEGRATIONS_API">Integrations & API</option>
+                <option value="CORE_PLATFORM">Core Platform</option>
+            </select>
+
+            <select id="filterAudience" class="select-filter">
+                <option value="">All Audiences</option>
+                <option value="INDIVIDUAL_USER">Candidate</option>
+                <option value="COMPANY">Company</option>
+                <option value="ALL">All Accounts</option>
+            </select>
+
+            <select id="filterClassification" class="select-filter">
+                <option value="">All Classifications</option>
+                <option value="SUBSCRIPTION_CONTROLLED">Subscription Controlled</option>
+                <option value="MANDATORY_PLATFORM">Mandatory Platform</option>
+                <option value="SECURITY_CRITICAL">Security Critical</option>
+                <option value="COMPLIANCE_CRITICAL">Compliance Critical</option>
+                <option value="INTERNAL_ADMINISTRATIVE">Internal Administrative</option>
+            </select>
+
+            <select id="filterStatus" class="select-filter">
+                <option value="">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="DEPRECATED">Deprecated</option>
+                <option value="DISABLED">Disabled</option>
+                <option value="BETA">Beta</option>
+            </select>
+
+            <button class="btn btn-secondary" id="btnResetFilters">Reset</button>
+        </div>
+
+        <!-- Features Table -->
+        <div class="table-wrapper">
+            <table class="catalog-table">
+                <thead>
+                    <tr>
+                        <th>Feature Key</th>
+                        <th>Display Name</th>
+                        <th>Category</th>
+                        <th>Audience</th>
+                        <th>Type</th>
+                        <th>Classification</th>
+                        <th>Usage Metric</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="catalogTableBody">
+                    <tr>
+                        <td colspan="9" style="text-align: center; color: #64748b; padding: 32px;">Loading feature catalog entries...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Feature Detail & Schema Validator Modal -->
+    <div id="featureModal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modalFeatureTitle">Feature Details</h2>
+                <button class="btn btn-outline" id="btnCloseModal" style="border: none; font-size: 18px;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <h4>Feature Metadata</h4>
+                    <p id="modalFeatureDesc" style="color: #475569; font-size: 14px; margin: 0 0 10px 0;"></p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="modalFeatureBadges"></div>
+                </div>
+
+                <div class="detail-section">
+                    <h4>Dependencies & Prerequisites</h4>
+                    <div id="modalDependenciesList" style="font-size: 13px; color: #334155;"></div>
+                </div>
+
+                <div class="detail-section">
+                    <h4>Configuration JSON Schema</h4>
+                    <pre class="code-box" id="modalConfigSchema">{}</pre>
+                </div>
+
+                <div class="detail-section">
+                    <h4>Default Configuration</h4>
+                    <pre class="code-box" id="modalDefaultConfig">{}</pre>
+                </div>
+
+                <div class="detail-section">
+                    <h4>Interactive Schema Validator</h4>
+                    <p style="font-size: 13px; color: #64748b; margin-top: 0;">Test a candidate plan entitlement configuration against this feature's declared schema rules:</p>
+                    <textarea id="valConfigInput" style="width: 100%; height: 80px; font-family: monospace; font-size: 12px; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box;"></textarea>
+                    <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <button class="btn btn-primary" id="btnExecuteValidation">Validate Against Schema</button>
+                        <div id="validationResultMsg" style="font-size: 13px; font-weight: 600;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="catalog.api.js"></script>
+    <script src="catalog.js"></script>
+</body>
+</html>
+

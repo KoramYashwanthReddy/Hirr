@@ -22,10 +22,24 @@ spec:
     - host: hirrapp.example.com
       http:
         paths:
-          - path: /
+          - path: /api
             pathType: Prefix
             backend:
               service:
                 name: hirrapp-backend-svc
                 port:
                   number: 8080
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: hirrapp-backend-svc
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hirrapp-frontend-svc
+                port:
+                  number: 80

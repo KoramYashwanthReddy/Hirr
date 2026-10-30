@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.recruitment.service.impl;
 
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
@@ -13,10 +14,7 @@ import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
 import com.hyrrapp.modules.notification.entity.NotificationType;
 import com.hyrrapp.modules.notification.entity.RelatedResourceType;
 import com.hyrrapp.modules.notification.service.NotificationService;
-import com.hyrrapp.modules.recruitment.dto.AssignTaskRequest;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentSlaMetricsDto;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentTaskAssignmentDto;
-import com.hyrrapp.modules.recruitment.dto.RecruitmentWorkflowSummaryDto;
+import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.entity.ApplicationScreeningAssessment;
 import com.hyrrapp.modules.recruitment.entity.HiringDecision;
 import com.hyrrapp.modules.recruitment.entity.RecruitmentTaskAssignment;
@@ -156,6 +154,146 @@ public class RecruitmentTaskServiceImpl implements RecruitmentTaskService {
                 "Task status updated to " + status);
 
         return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public RecruitmentTaskAssignmentDto reassignTask(Long companyId, Long taskId, ReassignTaskRequest request, String username) {
+        User user = getAuthenticatedUser(username);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, username, "UPDATE_JOB");
+
+        RecruitmentTaskAssignment task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task assignment not found with id: " + taskId));
+
+        if (!companyId.equals(task.getCompanyId())) {
+            throw new UnauthorizedException("Access denied: task does not belong to specified company");
+        }
+
+        if (task.getStatus() == TaskAssignmentStatus.COMPLETED || task.getStatus() == TaskAssignmentStatus.CANCELLED) {
+            throw new BadRequestException("Cannot reassign a task that is already " + task.getStatus());
+        }
+
+        User newAssignee = userRepository.findById(request.getNewAssigneeId())
+                .orElseThrow(() -> new ResourceNotFoundException("New assignee user not found with id: " + request.getNewAssigneeId()));
+
+        Long previousAssigneeId = task.getAssigneeId();
+        String previousAssigneeName = task.getAssigneeName();
+
+        task.setAssigneeId(newAssignee.getId());
+        task.setAssigneeName(newAssignee.getName() != null ? newAssignee.getName() : newAssignee.getEmail());
+        if (request.getNewAssigneeRole() != null && !request.getNewAssigneeRole().isBlank()) {
+            task.setAssigneeRole(request.getNewAssigneeRole());
+        }
+        if (request.getNewDueAt() != null) {
+            task.setDueAt(request.getNewDueAt());
+            if (task.getStatus() == TaskAssignmentStatus.OVERDUE && request.getNewDueAt().isAfter(LocalDateTime.now())) {
+                task.setStatus(TaskAssignmentStatus.PENDING);
+            }
+        }
+        if (request.getNotes() != null && !request.getNotes().isBlank()) {
+            task.setNotes((task.getNotes() != null ? task.getNotes() + "\n" : "") +
+                    "[REASSIGNED from " + previousAssigneeName + "]: " + request.getNotes());
+        }
+
+        RecruitmentTaskAssignment saved = taskRepository.save(task);
+
+        // Notify new assignee
+        NotificationService notificationService = notificationServiceProvider.getIfAvailable();
+        if (notificationService != null) {
+            try {
+                notificationService.createNotification(CreateNotificationCommand.builder()
+                        .userId(newAssignee.getId())
+                        .type(NotificationType.RECRUITER_ASSIGNED)
+                        .title("Recruitment Task Reassigned: " + task.getTaskType())
+                        .message("You have been assigned recruitment task #" + task.getId() + " - Due: " + task.getDueAt())
+                        .relatedResourceType(RelatedResourceType.APPLICATION)
+                        .relatedResourceId(task.getApplicationId())
+                        .build());
+            } catch (Exception e) {
+                log.warn("Failed to dispatch task reassignment notification: {}", e.getMessage());
+            }
+        }
+
+        recordAuditLog("REASSIGN_RECRUITMENT_TASK", companyId, "RECRUITMENT_TASK", saved.getId(), user,
+                "Reassigned task from user id " + previousAssigneeId + " to " + newAssignee.getEmail());
+
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public RecruitmentTaskAssignmentDto cancelTask(Long companyId, Long taskId, CancelTaskRequest request, String username) {
+        User user = getAuthenticatedUser(username);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, username, "UPDATE_JOB");
+
+        RecruitmentTaskAssignment task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task assignment not found with id: " + taskId));
+
+        if (!companyId.equals(task.getCompanyId())) {
+            throw new UnauthorizedException("Access denied: task does not belong to specified company");
+        }
+
+        if (task.getStatus() == TaskAssignmentStatus.COMPLETED) {
+            throw new BadRequestException("Cannot cancel an already completed recruitment task");
+        }
+        if (task.getStatus() == TaskAssignmentStatus.CANCELLED) {
+            return mapToDto(task);
+        }
+
+        task.setStatus(TaskAssignmentStatus.CANCELLED);
+        String cancelNote = "[CANCELLED by " + user.getEmail() + "]: " + request.getReason();
+        task.setNotes((task.getNotes() != null ? task.getNotes() + "\n" : "") + cancelNote);
+
+        RecruitmentTaskAssignment saved = taskRepository.save(task);
+
+        recordAuditLog("CANCEL_RECRUITMENT_TASK", companyId, "RECRUITMENT_TASK", saved.getId(), user,
+                "Cancelled task: reason=" + request.getReason());
+
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public int scanAndMarkOverdueTasks(Long companyId, String username) {
+        User user = getAuthenticatedUser(username);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, username, "VIEW_JOBS");
+
+        List<RecruitmentTaskAssignment> activeTasks = taskRepository.findByCompanyIdAndStatusInAndDueAtBefore(
+                companyId,
+                List.of(TaskAssignmentStatus.PENDING, TaskAssignmentStatus.IN_PROGRESS),
+                LocalDateTime.now()
+        );
+
+        int updatedCount = 0;
+        NotificationService notificationService = notificationServiceProvider.getIfAvailable();
+
+        for (RecruitmentTaskAssignment task : activeTasks) {
+            task.setStatus(TaskAssignmentStatus.OVERDUE);
+            taskRepository.save(task);
+            updatedCount++;
+
+            if (notificationService != null && task.getAssigneeId() != null) {
+                try {
+                    notificationService.createNotification(CreateNotificationCommand.builder()
+                            .userId(task.getAssigneeId())
+                            .type(NotificationType.APPLICATION_STATUS_CHANGED)
+                            .title("Recruitment Task Overdue: " + task.getTaskType())
+                            .message("Your task #" + task.getId() + " is overdue (was due: " + task.getDueAt() + ")")
+                            .relatedResourceType(RelatedResourceType.APPLICATION)
+                            .relatedResourceId(task.getApplicationId())
+                            .build());
+                } catch (Exception e) {
+                    log.warn("Failed to notify overdue task assignee: {}", e.getMessage());
+                }
+            }
+        }
+
+        if (updatedCount > 0) {
+            recordAuditLog("SCAN_OVERDUE_TASKS", companyId, "COMPANY", companyId, user,
+                    "Scanned and updated " + updatedCount + " overdue recruitment tasks");
+        }
+
+        return updatedCount;
     }
 
     @Override

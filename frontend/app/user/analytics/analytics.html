@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Progress & Application Outcome Analytics | HirrApp</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/app/user/analytics/analytics.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="app-body">
+    <div class="app-layout">
+        <aside id="sidebar-container" class="sidebar"></aside>
+
+        <main class="main-content">
+            <div class="analytics-container">
+                <!-- Header -->
+                <header class="analytics-header">
+                    <div class="analytics-title-group">
+                        <h1>
+                            <i class="fa-solid fa-chart-line text-primary"></i>
+                            Career Analytics
+                            <span id="plan-badge" class="plan-badge free">FREE TIER</span>
+                        </h1>
+                        <p class="analytics-subtitle">
+                            Empirical hiring progress, funnel conversion rates, and response metrics derived from your actual recruitment applications.
+                        </p>
+                    </div>
+
+                    <div class="analytics-actions">
+                        <select id="time-window-select" class="btn-analytics btn-outline">
+                            <option value="LAST_30_DAYS">Last 30 Days</option>
+                            <option value="LAST_90_DAYS" selected>Last 90 Days</option>
+                            <option value="LAST_6_MONTHS">Last 6 Months (Pro)</option>
+                            <option value="LAST_YEAR">Last 12 Months (Pro)</option>
+                            <option value="ALL_TIME">All Time</option>
+                        </select>
+
+                        <button id="btn-export-csv" class="btn-analytics btn-outline" title="Export verified analytics as RFC 4180 CSV">
+                            <i class="fa-solid fa-file-csv text-success"></i> Export CSV
+                        </button>
+
+                        <button id="btn-open-prefs" class="btn-analytics btn-outline" title="Configure Monthly Application & Interview Goals">
+                            <i class="fa-solid fa-sliders"></i> Targets & Goals
+                        </button>
+                    </div>
+                </header>
+
+                <!-- KPI Grid -->
+                <section class="kpi-grid">
+                    <div class="kpi-card" data-filter="ALL" title="Click to inspect all applications">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Total Applications</span>
+                            <div class="kpi-icon blue"><i class="fa-solid fa-paper-plane"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-total-apps">0</div>
+                        <div class="kpi-subtext"><span id="kpi-active-apps">0</span> active in pipeline</div>
+                    </div>
+
+                    <div class="kpi-card" data-filter="ACTIVE" title="Click to view progressing applications">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Response Rate</span>
+                            <div class="kpi-icon green"><i class="fa-solid fa-reply"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-response-rate">0.0%</div>
+                        <div class="kpi-subtext">Moved beyond initial submission</div>
+                    </div>
+
+                    <div class="kpi-card" data-filter="INTERVIEW" title="Click to view interview-stage applications">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Interview Rate</span>
+                            <div class="kpi-icon amber"><i class="fa-solid fa-calendar-check"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-interview-rate">0.0%</div>
+                        <div class="kpi-subtext"><span id="kpi-total-interviews">0</span> total interviews scheduled</div>
+                    </div>
+
+                    <div class="kpi-card" data-filter="OFFER" title="Click to view offers received">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Offer Rate</span>
+                            <div class="kpi-icon green"><i class="fa-solid fa-trophy"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-offer-rate">0.0%</div>
+                        <div class="kpi-subtext"><span id="kpi-total-offers">0</span> formal offers received</div>
+                    </div>
+
+                    <div class="kpi-card" title="Average days until first employer action">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Avg Response Time</span>
+                            <div class="kpi-icon blue"><i class="fa-solid fa-stopwatch"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-avg-days">--</div>
+                        <div class="kpi-subtext">Median: <span id="kpi-median-days">--</span> days</div>
+                    </div>
+
+                    <div class="kpi-card" title="Monthly application goal tracking">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Monthly Target</span>
+                            <div class="kpi-icon rose"><i class="fa-solid fa-bullseye"></i></div>
+                        </div>
+                        <div class="kpi-value" id="kpi-target-progress">0%</div>
+                        <div class="kpi-subtext"><span id="kpi-actual-apps-month">0</span> / <span id="kpi-goal-apps-month">10</span> apps this month</div>
+                    </div>
+                </section>
+
+                <!-- Application Funnel -->
+                <section class="analytics-section-card">
+                    <div class="section-header">
+                        <div>
+                            <h2 class="section-title">Application Progression Funnel</h2>
+                            <p class="section-desc">Conversion rates across verified recruitment milestones. Click any stage to drill down.</p>
+                        </div>
+                        <div id="funnel-summary-badge" class="plan-badge pro">Overall Conversion: 0.0%</div>
+                    </div>
+
+                    <div id="funnel-container" class="funnel-container">
+                        <!-- Rendered dynamically by analytics.js -->
+                    </div>
+                </section>
+
+                <!-- Two-Column Grid: Interviews & Response Times -->
+                <div class="two-col-grid">
+                    <!-- Interview Analytics -->
+                    <section class="analytics-section-card">
+                        <div class="section-header">
+                            <div>
+                                <h2 class="section-title">Interview Activity & Format</h2>
+                                <p class="section-desc">Round distributions and completion status</p>
+                            </div>
+                        </div>
+                        <div id="interview-analytics-content">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </section>
+
+                    <!-- Response Time Distribution -->
+                    <section class="analytics-section-card">
+                        <div class="section-header">
+                            <div>
+                                <h2 class="section-title">Employer Response Time Distribution</h2>
+                                <p class="section-desc">Time elapsed from submission to first recruiter action</p>
+                            </div>
+                        </div>
+                        <div id="response-time-distribution-content">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Two-Column Grid: Monthly Activity & Period Comparison -->
+                <div class="two-col-grid">
+                    <!-- Monthly Trend -->
+                    <section class="analytics-section-card">
+                        <div class="section-header">
+                            <div>
+                                <h2 class="section-title">Monthly Activity Velocity</h2>
+                                <p class="section-desc">Applications, interviews, and offers over time</p>
+                            </div>
+                        </div>
+                        <div id="monthly-chart-container" class="chart-container">
+                            <!-- Rendered dynamically -->
+                        </div>
+                        <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 0.75rem; font-size: 0.75rem;">
+                            <span><i class="fa-solid fa-square" style="color: #3b82f6;"></i> Applications</span>
+                            <span><i class="fa-solid fa-square" style="color: #8b5cf6;"></i> Interviews</span>
+                            <span><i class="fa-solid fa-square" style="color: #10b981;"></i> Offers</span>
+                        </div>
+                    </section>
+
+                    <!-- Period Comparison -->
+                    <section class="analytics-section-card">
+                        <div class="section-header">
+                            <div>
+                                <h2 class="section-title">Period-over-Period Comparison</h2>
+                                <p class="section-desc" id="comparison-labels">Current Month vs Previous Month</p>
+                            </div>
+                            <span id="comparison-pro-badge" class="plan-badge pro" style="display: none;">PRO FEATURE</span>
+                        </div>
+                        <div id="comparison-content">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Footer Note -->
+                <footer style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--an-card-border); font-size: 0.75rem; color: var(--an-text-muted); text-align: center;">
+                    <i class="fa-solid fa-shield-halved"></i> HirrApp Career Analytics operates strictly on rule-based deterministic calculations over your canonical recruitment records. Recruiter internal notes, private scorecards, and AI predictions are never generated or exposed.
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <!-- Drill-Down Modal -->
+    <div id="drill-down-modal" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title" id="drill-modal-title">Application Records</h3>
+                <button id="btn-close-drill-modal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <table class="drill-table">
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Job Title</th>
+                            <th>Status</th>
+                            <th>Applied</th>
+                            <th>First Response</th>
+                            <th>Interviews</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drill-table-body">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+                <div id="drill-empty" style="display: none; text-align: center; padding: 2rem; color: var(--an-text-muted);">
+                    No applications found in this category.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-dismiss-drill" class="btn-analytics btn-outline">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preferences Modal -->
+    <div id="prefs-modal" class="modal-overlay">
+        <div class="modal-dialog" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Analytics Targets & Goals</h3>
+                <button id="btn-close-prefs-modal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="prefs-form">
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem;">Default Time Window</label>
+                        <select id="pref-default-window" class="btn-analytics btn-outline" style="width: 100%;">
+                            <option value="LAST_30_DAYS">Last 30 Days</option>
+                            <option value="LAST_90_DAYS">Last 90 Days</option>
+                            <option value="LAST_6_MONTHS">Last 6 Months</option>
+                            <option value="LAST_YEAR">Last 12 Months</option>
+                            <option value="ALL_TIME">All Time</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem;">Monthly Application Goal</label>
+                        <input type="number" id="pref-target-apps" min="0" max="100" class="btn-analytics btn-outline" style="width: 100%;" value="10">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem;">Monthly Interview Goal</label>
+                        <input type="number" id="pref-target-interviews" min="0" max="50" class="btn-analytics btn-outline" style="width: 100%;" value="3">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-prefs" class="btn-analytics btn-outline">Cancel</button>
+                <button id="btn-save-prefs" class="btn-analytics btn-primary">Save Targets</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/user/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/user/analytics/analytics.js"></script>
+</body>
+</html>
+

@@ -35,6 +35,8 @@ LICENSE
 performance/
 src/test/
 scripts/
+frontend/tests/
+frontend/node_modules/
 
 # Local Logs & Data
 logs/

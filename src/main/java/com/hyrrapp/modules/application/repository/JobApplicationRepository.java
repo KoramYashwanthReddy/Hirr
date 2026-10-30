@@ -69,6 +69,16 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     java.util.List<JobApplication> findByUserIdIn(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Long> userIds);
 
     // ─── MODULE 21 JOB APPLICATION LIFECYCLE QUERIES ───
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE a.id = :id")
+    Optional<JobApplication> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
+    Optional<JobApplication> findByIdAndCompanyId(Long id, Long companyId);
+
+    boolean existsByIdAndCompanyId(Long id, Long companyId);
+
+    Optional<JobApplication> findTopByJobIdAndUserIdOrderByCreatedAtDesc(Long jobId, Long userId);
+
     Page<JobApplication> findByJobId(Long jobId, Pageable pageable);
 
     Page<JobApplication> findByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status, Pageable pageable);
@@ -79,6 +89,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     Optional<JobApplication> findByJobIdAndUserId(Long jobId, Long userId);
 
+    java.util.List<JobApplication> findByJobIdAndUserIdOrderByCreatedAtDesc(Long jobId, Long userId);
+
+    Optional<JobApplication> findTopByJobIdAndUserIdAndStatusOrderByCreatedAtDesc(Long jobId, Long userId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
     boolean existsByJobIdAndUserId(Long jobId, Long userId);
 
     boolean existsByJobIdAndUserIdAndStatusNotIn(Long jobId, Long userId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
@@ -87,7 +101,13 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     long countByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
 
+    long countByCompanyIdAndJobIdAndStatus(Long companyId, Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
     long countByCompanyId(Long companyId);
+
+    java.util.List<JobApplication> findByUserIdAndCompanyIdOrderByCreatedAtDesc(Long userId, Long companyId);
+
+    boolean existsByUserIdAndCompanyId(Long userId, Long companyId);
 
     long countByCompanyIdAndStatus(Long companyId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
 
@@ -99,6 +119,19 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     long countByCompanyIdAndAssignedRecruiterId(Long companyId, Long assignedRecruiterId);
 
     long countByAssignedRecruiterId(Long assignedRecruiterId);
+
+    // ─── MODULE 15 ATS OPERATIONAL METRICS QUERIES ───
+    long countByCompanyIdAndAssignedRecruiterIdIsNull(Long companyId);
+
+    long countByJobIdAndAssignedRecruiterIdIsNull(Long jobId);
+
+    long countByCompanyIdAndStatusInAndUpdatedAtBefore(Long companyId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses, java.time.LocalDateTime before);
+
+    long countByJobIdAndStatusInAndUpdatedAtBefore(Long jobId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses, java.time.LocalDateTime before);
+
+    long countByCompanyIdAndCreatedAtAfter(Long companyId, java.time.LocalDateTime after);
+
+    long countByJobIdAndCreatedAtAfter(Long jobId, java.time.LocalDateTime after);
 
     // ─── MODULE 33 ANALYTICS & REPORTING QUERIES ───
     long countByCompanyIdAndStatusIn(Long companyId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
@@ -132,6 +165,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             @org.springframework.data.repository.query.Param("companyId") Long companyId);
 
     java.util.List<JobApplication> findByCompanyIdAndCreatedAtBetween(Long companyId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+    java.util.List<JobApplication> findByCompanyIdAndJobIdAndCreatedAtBetween(Long companyId, Long jobId, java.time.LocalDateTime start, java.time.LocalDateTime end);
 
     @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.companyId = :companyId GROUP BY a.status")
     java.util.List<Object[]> findStatusDistributionByCompanyId(@org.springframework.data.repository.query.Param("companyId") Long companyId);

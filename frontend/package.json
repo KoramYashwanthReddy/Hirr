@@ -1,0 +1,21 @@
+{
+  "name": "hyrrapp-frontend",
+  "version": "1.0.0",
+  "description": "HirrApp Enterprise Vanilla JavaScript, HTML5 & CSS3 Frontend Workspace",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/browser-e2e.mjs",
+    "start": "node -e \"const http=require('http'),fs=require('fs'),path=require('path');http.createServer((req,res)=>{let f=path.join('.',req.url.split('?')[0]);if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)&&fs.existsSync(path.join('.',req.url.split('?')[0]+'.html')))f=path.join('.',req.url.split('?')[0]+'.html');if(!fs.existsSync(f))f='index.html';const ext=path.extname(f);const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream'});fs.createReadStream(f).pipe(res);}).listen(3000,()=>console.log('Frontend dev server listening on http://localhost:3000'));\""
+  },
+  "keywords": [
+    "hyrrapp",
+    "frontend",
+    "vanilla-js",
+    "microservices"
+  ],
+  "author": "HirrApp Platform Engineering",
+  "license": "UNLICENSED"
+}
+

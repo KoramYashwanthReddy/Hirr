@@ -18,6 +18,9 @@ import java.util.List;
         name = "interviews",
         indexes = {
                 @Index(name = "idx_interviews_application_id", columnList = "application_id"),
+                @Index(name = "idx_interviews_company_id", columnList = "company_id"),
+                @Index(name = "idx_interviews_comp_status", columnList = "company_id, status"),
+                @Index(name = "idx_interviews_comp_scheduled", columnList = "company_id, scheduled_at"),
                 @Index(name = "idx_interviews_scheduled_at", columnList = "scheduled_at"),
                 @Index(name = "idx_interviews_status", columnList = "status"),
                 @Index(name = "idx_interviews_app_scheduled", columnList = "application_id, scheduled_at"),
@@ -44,6 +47,20 @@ public class Interview {
     @Column(name = "application_id", insertable = false, updatable = false)
     private Long applicationId;
 
+    @Column(name = "company_id")
+    private Long companyId;
+
+    @Column(name = "plan_id")
+    private Long planId;
+
+    @Column(name = "plan_round_id")
+    private Long planRoundId;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    @Builder.Default
+    private Long version = 1L;
+
     public Long getApplicationId() {
         if (this.applicationId != null) {
             return this.applicationId;
@@ -67,8 +84,32 @@ public class Interview {
     @Column(name = "scheduled_at", nullable = false)
     private LocalDateTime scheduledAt;
 
+    @Column(name = "evaluation_deadline_at")
+    private LocalDateTime evaluationDeadlineAt;
+
+    @Column(name = "reminder_sent_count", nullable = false)
+    @Builder.Default
+    private Integer reminderSentCount = 0;
+
+    @Column(name = "last_reminded_at")
+    private LocalDateTime lastRemindedAt;
+
+    @Column(name = "reschedule_count", nullable = false)
+    @Builder.Default
+    private Integer rescheduleCount = 0;
+
+    @Column(name = "last_rescheduled_at")
+    private LocalDateTime lastRescheduledAt;
+
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes;
+
+    @Column(name = "timezone", length = 50)
+    @Builder.Default
+    private String timezone = "UTC";
+
+    @Column(name = "cancellation_reason", length = 1000)
+    private String cancellationReason;
 
     @Column(name = "location", length = 500)
     private String location;
@@ -152,6 +193,18 @@ public class Interview {
         this.updatedAt = LocalDateTime.now();
         if (this.status == null) {
             this.status = InterviewStatus.SCHEDULED;
+        }
+        if (this.reminderSentCount == null) {
+            this.reminderSentCount = 0;
+        }
+        if (this.rescheduleCount == null) {
+            this.rescheduleCount = 0;
+        }
+        if (this.evaluationDeadlineAt == null && this.scheduledAt != null) {
+            this.evaluationDeadlineAt = this.scheduledAt.plusHours(24);
+        }
+        if (this.companyId == null && this.application != null) {
+            this.companyId = this.application.getCompanyId();
         }
     }
 

@@ -103,5 +103,28 @@ public enum EventType {
     COMPANY_DEACTIVATED,
     COMPANY_MEMBER_JOINED,
     COMPANY_MEMBER_REMOVED,
-    COMPANY_OWNER_TRANSFERRED
+    COMPANY_OWNER_TRANSFERRED,
+
+    // Module 24: Hiring Decision & Approval Workflow Domain Events
+    HIRING_DECISION_RECORDED,
+    HIRING_DECISION_APPROVED,
+
+    // Modules 25 & 26: Job Offer Generation, Approval, Delivery & Negotiation Events
+    JOB_OFFER_GENERATED,
+    JOB_OFFER_APPROVED,
+    JOB_OFFER_DELIVERED,
+    JOB_OFFER_ACCEPTED,
+    JOB_OFFER_REJECTED,
+    JOB_OFFER_EXPIRED,
+    JOB_OFFER_REVISION_REQUESTED,
+
+    // Module 27: Pre-Hire Verification & Final Hiring Confirmation Events
+    PRE_HIRE_VERIFICATION_INITIATED,
+    PRE_HIRE_EVIDENCE_SUBMITTED,
+    PRE_HIRE_VERIFICATION_COMPLETED,
+    FINAL_HIRING_CONFIRMED,
+
+    // Module 28: Recruitment Communication Management Events
+    RECRUITMENT_COMMUNICATION_SENT,
+    RECRUITMENT_COMMUNICATION_DELIVERED
 }

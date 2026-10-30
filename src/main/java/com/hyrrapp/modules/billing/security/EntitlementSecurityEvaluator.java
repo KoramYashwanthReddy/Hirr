@@ -42,6 +42,34 @@ public class EntitlementSecurityEvaluator {
     private final CompanyMemberRepository companyMemberRepository;
     private final EntitlementEvaluationService evaluationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.recruitment.talentpool.repository.TalentPoolRepository talentPoolRepository;
+
+    public void setFeatureCatalogEntryRepository(com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository) {
+        this.featureCatalogEntryRepository = featureCatalogEntryRepository;
+    }
+
+    public void setJobApplicationRepository(com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository) {
+        this.jobApplicationRepository = jobApplicationRepository;
+    }
+
+    public void setJobPostingRepository(com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository) {
+        this.jobPostingRepository = jobPostingRepository;
+    }
+
+    public void setTalentPoolRepository(com.hyrrapp.modules.recruitment.talentpool.repository.TalentPoolRepository talentPoolRepository) {
+        this.talentPoolRepository = talentPoolRepository;
+    }
+
     private static final Set<String> CANDIDATE_FEATURES = Set.of(
             "BASIC_APPLICATIONS",
             "PUBLIC_PROFILE",
@@ -303,28 +331,120 @@ public class EntitlementSecurityEvaluator {
 
         Map<String, Boolean> featuresIncluded = new LinkedHashMap<>();
         Map<String, Long> limits = new LinkedHashMap<>();
+        Map<String, Long> currentUsage = new LinkedHashMap<>();
+        Map<String, Long> remainingUsage = new LinkedHashMap<>();
+        Map<String, String> unavailableReasons = new LinkedHashMap<>();
 
-        List<String> featureKeys = audience == PlanAudience.INDIVIDUAL_USER
-                ? new ArrayList<>(CANDIDATE_FEATURES)
-                : List.of("JOB_POSTINGS", "RECRUITER_SEATS", "RESUME_EXPORTS", "CANDIDATE_SEARCH",
-                "AI_MATCHING", "ADVANCED_ANALYTICS", "COMPANY_ANALYTICS_ADVANCED", "RECRUITER_DISCOVERY_ADVANCED",
-                "WORKSPACE_FEATURES_ADVANCED", "BULK_MESSAGING", "CUSTOM_BRANDING", "API_ACCESS",
-                "DEDICATED_SUPPORT", "AUTOMATION_WORKFLOWS", "RESUME_PARSING", "INTERVIEW_EVALUATION");
+        List<String> featureKeys = new ArrayList<>();
+        if (audience == PlanAudience.INDIVIDUAL_USER) {
+            featureKeys.addAll(CANDIDATE_FEATURES);
+            featureKeys.add("candidate.applications.submission");
+            featureKeys.add("candidate.applications.active_concurrency");
+        } else {
+            featureKeys.addAll(List.of("JOB_POSTINGS", "RECRUITER_SEATS", "RESUME_EXPORTS", "CANDIDATE_SEARCH",
+                    "AI_MATCHING", "ADVANCED_ANALYTICS", "COMPANY_ANALYTICS_ADVANCED", "RECRUITER_DISCOVERY_ADVANCED",
+                    "WORKSPACE_FEATURES_ADVANCED", "BULK_MESSAGING", "CUSTOM_BRANDING", "API_ACCESS",
+                    "DEDICATED_SUPPORT", "AUTOMATION_WORKFLOWS", "RESUME_PARSING", "INTERVIEW_EVALUATION",
+                    "recruiter.jobs.active_concurrency", "recruiter.jobs.posting_total",
+                    "recruiter.seats.team_capacity", "recruiter.talent_pools.basic"));
+        }
+
+        // Incorporate features from billing_feature_catalog if available
+        if (featureCatalogEntryRepository != null) {
+            try {
+                var entries = featureCatalogEntryRepository.findAll();
+                for (var entry : entries) {
+                    if (entry.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.ACTIVE) {
+                        boolean matchAudience = (audience == PlanAudience.INDIVIDUAL_USER && entry.getAudience() == com.hyrrapp.modules.billing.catalog.FeatureAudience.INDIVIDUAL_USER)
+                                || (audience == PlanAudience.COMPANY && entry.getAudience() == com.hyrrapp.modules.billing.catalog.FeatureAudience.COMPANY);
+                        if (matchAudience && !featureKeys.contains(entry.getFeatureKey())) {
+                            featureKeys.add(entry.getFeatureKey());
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
 
         for (String feat : featureKeys) {
-            if (isAdmin) {
+            boolean isMandatory = "platform.auth.basic".equalsIgnoreCase(feat) || "platform.auth.mfa".equalsIgnoreCase(feat);
+            if (isMandatory || isAdmin) {
                 featuresIncluded.put(feat, true);
             } else if (accountId != null) {
-                featuresIncluded.put(feat, evaluationService.hasCapability(accountId, feat));
+                boolean inc = evaluationService.hasCapability(accountId, feat);
+                featuresIncluded.put(feat, inc);
+                if (!inc) {
+                    unavailableReasons.put(feat, isEligible ? "NOT_INCLUDED_IN_PLAN" : "SUBSCRIPTION_INACTIVE_OR_EXPIRED");
+                }
             } else {
-                featuresIncluded.put(feat, isDefaultFreeFeature(feat, audience));
+                boolean inc = isDefaultFreeFeature(feat, audience);
+                featuresIncluded.put(feat, inc);
+                if (!inc) {
+                    unavailableReasons.put(feat, "SUBSCRIPTION_REQUIRED");
+                }
             }
         }
 
-        if (audience == PlanAudience.COMPANY) {
-            limits.put("JOB_POSTINGS", accountId != null ? evaluationService.getNumericLimit(accountId, "JOB_POSTINGS") : 5L);
-            limits.put("RECRUITER_SEATS", accountId != null ? evaluationService.getNumericLimit(accountId, "RECRUITER_SEATS") : 1L);
+        // Compute authoritative limits and usage
+        if (audience == PlanAudience.INDIVIDUAL_USER) {
+            long totalApps = jobApplicationRepository != null ? jobApplicationRepository.countByUserId(user.getId()) : 0L;
+            long activeApps = jobApplicationRepository != null ? jobApplicationRepository.countByUserIdAndStatusIn(user.getId(), java.util.List.of(
+                    com.hyrrapp.modules.application.entity.ApplicationStatus.APPLIED,
+                    com.hyrrapp.modules.application.entity.ApplicationStatus.SCREENING,
+                    com.hyrrapp.modules.application.entity.ApplicationStatus.SHORTLISTED,
+                    com.hyrrapp.modules.application.entity.ApplicationStatus.INTERVIEW,
+                    com.hyrrapp.modules.application.entity.ApplicationStatus.OFFER
+            )) : 0L;
+
+            currentUsage.put("candidate.applications.submission", totalApps);
+            currentUsage.put("candidate.applications.active_concurrency", activeApps);
+            currentUsage.put("BASIC_APPLICATIONS", totalApps);
+
+            long subLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "candidate.applications.submission") : 1L;
+            long concLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "candidate.applications.active_concurrency") : 1L;
+
+            limits.put("candidate.applications.submission", subLimit);
+            limits.put("candidate.applications.active_concurrency", concLimit);
+            limits.put("BASIC_APPLICATIONS", subLimit);
+
+            remainingUsage.put("candidate.applications.submission", subLimit == -1L ? -1L : Math.max(0, subLimit - totalApps));
+            remainingUsage.put("candidate.applications.active_concurrency", concLimit == -1L ? -1L : Math.max(0, concLimit - activeApps));
+            remainingUsage.put("BASIC_APPLICATIONS", subLimit == -1L ? -1L : Math.max(0, subLimit - totalApps));
+        } else {
+            long activeJobs = (jobPostingRepository != null && effectiveCompanyId != null)
+                    ? jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(effectiveCompanyId, "ACTIVE") : 0L;
+            long totalJobs = (jobPostingRepository != null && effectiveCompanyId != null)
+                    ? jobPostingRepository.countByCompanyId(effectiveCompanyId) : 0L;
+            long activeSeats = (companyMemberRepository != null && effectiveCompanyId != null)
+                    ? companyMemberRepository.countByCompanyIdAndStatus(effectiveCompanyId, CompanyMemberStatus.ACTIVE) : 0L;
+            long talentPools = (talentPoolRepository != null && effectiveCompanyId != null)
+                    ? talentPoolRepository.countByCompanyId(effectiveCompanyId) : 0L;
+
+            currentUsage.put("recruiter.jobs.active_concurrency", activeJobs);
+            currentUsage.put("recruiter.jobs.posting_total", totalJobs);
+            currentUsage.put("recruiter.seats.team_capacity", activeSeats);
+            currentUsage.put("recruiter.talent_pools.basic", talentPools);
+            currentUsage.put("JOB_POSTINGS", totalJobs);
+            currentUsage.put("RECRUITER_SEATS", activeSeats);
+
+            long activeJobsLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "recruiter.jobs.active_concurrency") : 5L;
+            long totalJobsLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "recruiter.jobs.posting_total") : 15L;
+            long seatsLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "recruiter.seats.team_capacity") : 1L;
+            long poolsLimit = accountId != null ? evaluationService.getNumericLimit(accountId, "recruiter.talent_pools.basic") : 3L;
+
+            limits.put("recruiter.jobs.active_concurrency", activeJobsLimit);
+            limits.put("recruiter.jobs.posting_total", totalJobsLimit);
+            limits.put("recruiter.seats.team_capacity", seatsLimit);
+            limits.put("recruiter.talent_pools.basic", poolsLimit);
+            limits.put("JOB_POSTINGS", totalJobsLimit);
+            limits.put("RECRUITER_SEATS", seatsLimit);
             limits.put("RESUME_EXPORTS", accountId != null ? evaluationService.getNumericLimit(accountId, "RESUME_EXPORTS") : 2L);
+
+            remainingUsage.put("recruiter.jobs.active_concurrency", activeJobsLimit == -1L ? -1L : Math.max(0, activeJobsLimit - activeJobs));
+            remainingUsage.put("recruiter.jobs.posting_total", totalJobsLimit == -1L ? -1L : Math.max(0, totalJobsLimit - totalJobs));
+            remainingUsage.put("recruiter.seats.team_capacity", seatsLimit == -1L ? -1L : Math.max(0, seatsLimit - activeSeats));
+            remainingUsage.put("recruiter.talent_pools.basic", poolsLimit == -1L ? -1L : Math.max(0, poolsLimit - talentPools));
+            remainingUsage.put("JOB_POSTINGS", totalJobsLimit == -1L ? -1L : Math.max(0, totalJobsLimit - totalJobs));
+            remainingUsage.put("RECRUITER_SEATS", seatsLimit == -1L ? -1L : Math.max(0, seatsLimit - activeSeats));
         }
 
         return EntitlementResolutionSummaryDto.builder()
@@ -343,7 +463,9 @@ public class EntitlementSecurityEvaluator {
                 .entitlementScope(isAdmin ? "PLATFORM_ADMIN" : (audience == PlanAudience.COMPANY ? "COMPANY" : "INDIVIDUAL"))
                 .administrativeBypass(isAdmin)
                 .numericLimits(limits)
-                .currentUsage(Map.of())
+                .currentUsage(currentUsage)
+                .remainingUsage(remainingUsage)
+                .unavailableReasons(unavailableReasons)
                 .build();
     }
 
@@ -353,18 +475,33 @@ public class EntitlementSecurityEvaluator {
 
     public boolean isCandidateFeature(String featureCode) {
         if (featureCode == null) return false;
+        String trimmed = featureCode.trim().toLowerCase();
+        if (trimmed.startsWith("candidate.")) {
+            return true;
+        }
         return CANDIDATE_FEATURES.contains(featureCode.trim().toUpperCase());
     }
 
     private boolean isDefaultFreeFeature(String featureCode, PlanAudience audience) {
+        if (featureCode == null) return false;
+        String lower = featureCode.trim().toLowerCase();
+        if (lower.startsWith("platform.auth.")) {
+            return true;
+        }
         if (audience == PlanAudience.INDIVIDUAL_USER) {
             return "BASIC_APPLICATIONS".equalsIgnoreCase(featureCode)
                     || "PUBLIC_PROFILE".equalsIgnoreCase(featureCode)
                     || "PROFILE_MANAGEMENT".equalsIgnoreCase(featureCode)
                     || "PROFILE_ANALYTICS_BASIC".equalsIgnoreCase(featureCode)
-                    || "PROFILE_OPTIMIZATION_BASIC".equalsIgnoreCase(featureCode);
+                    || "PROFILE_OPTIMIZATION_BASIC".equalsIgnoreCase(featureCode)
+                    || "candidate.applications.submission".equalsIgnoreCase(featureCode)
+                    || "candidate.applications.active_concurrency".equalsIgnoreCase(featureCode)
+                    || "candidate.applications.planner.basic".equalsIgnoreCase(featureCode)
+                    || "candidate.interview.practice.basic".equalsIgnoreCase(featureCode);
         } else if (audience == PlanAudience.COMPANY) {
-            return "INTERVIEW_EVALUATION".equalsIgnoreCase(featureCode);
+            return "INTERVIEW_EVALUATION".equalsIgnoreCase(featureCode)
+                    || "recruiter.jobs.active_concurrency".equalsIgnoreCase(featureCode)
+                    || "recruiter.jobs.posting_total".equalsIgnoreCase(featureCode);
         }
         return false;
     }

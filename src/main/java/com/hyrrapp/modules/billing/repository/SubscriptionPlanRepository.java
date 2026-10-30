@@ -15,4 +15,5 @@ public interface SubscriptionPlanRepository extends JpaRepository<SubscriptionPl
     List<SubscriptionPlanEntity> findByAudience(PlanAudience audience);
     List<SubscriptionPlanEntity> findByStatus(PlanStatus status);
     List<SubscriptionPlanEntity> findByAudienceAndStatus(PlanAudience audience, PlanStatus status);
+    long countByStatus(PlanStatus status);
 }

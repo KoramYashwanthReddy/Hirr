@@ -1,10 +1,13 @@
 package com.hyrrapp.modules.hiringmanager.dto;
 
 import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.modules.hiringmanager.entity.CompanyRequisitionWorkflowTemplate;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisition;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisitionAudit;
+import com.hyrrapp.modules.hiringmanager.entity.RequisitionApprovalStage;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public final class RequisitionDtoMapper {
@@ -12,9 +15,27 @@ public final class RequisitionDtoMapper {
     private RequisitionDtoMapper() {}
 
     public static RequisitionResponse toResponse(JobRequisition req, Long currentUserId, CompanyRole userCompanyRole, boolean isPlatformAdmin) {
+        return toResponse(req, Collections.emptyList(), currentUserId, userCompanyRole, isPlatformAdmin);
+    }
+
+    public static RequisitionResponse toResponse(
+            JobRequisition req,
+            List<RequisitionApprovalStage> stages,
+            Long currentUserId,
+            CompanyRole userCompanyRole,
+            boolean isPlatformAdmin) {
+
         if (req == null) return null;
 
         List<String> allowedActions = calculateAllowedActions(req, currentUserId, userCompanyRole, isPlatformAdmin);
+
+        int approvedCount = req.getHeadcountApproved() != null ? req.getHeadcountApproved() : (req.getOpeningsCount() != null ? req.getOpeningsCount() : 1);
+        int filledCount = req.getHeadcountFilled() != null ? req.getHeadcountFilled() : 0;
+        int remainingCount = Math.max(0, approvedCount - filledCount);
+
+        List<RequisitionApprovalStageDto> stageDtos = (stages != null && !stages.isEmpty())
+                ? stages.stream().map(RequisitionDtoMapper::toStageDto).toList()
+                : null;
 
         return RequisitionResponse.builder()
                 .id(req.getId())
@@ -31,6 +52,19 @@ public final class RequisitionDtoMapper {
                 .workArrangement(req.getWorkArrangement())
                 .location(req.getLocation())
                 .openingsCount(req.getOpeningsCount())
+                .headcountApproved(approvedCount)
+                .headcountFilled(filledCount)
+                .remainingHeadcount(remainingCount)
+                .allocatedBudget(req.getAllocatedBudget())
+                .currency(req.getCurrency() != null ? req.getCurrency() : "USD")
+                .minSalary(req.getMinSalary())
+                .maxSalary(req.getMaxSalary())
+                .minExperienceYears(req.getMinExperienceYears())
+                .maxExperienceYears(req.getMaxExperienceYears())
+                .educationRequirements(req.getEducationRequirements())
+                .team(req.getTeam())
+                .currentApprovalStage(req.getCurrentApprovalStage() != null ? req.getCurrentApprovalStage() : 0)
+                .totalApprovalStages(req.getTotalApprovalStages() != null ? req.getTotalApprovalStages() : 0)
                 .experienceLevel(req.getExperienceLevel())
                 .salaryRange(req.getSalaryRange())
                 .requiredSkills(req.getRequiredSkills())
@@ -51,7 +85,45 @@ public final class RequisitionDtoMapper {
                 .createdAt(req.getCreatedAt())
                 .updatedAt(req.getUpdatedAt())
                 .version(req.getVersion())
+                .approvalStages(stageDtos)
                 .allowedActions(allowedActions)
+                .build();
+    }
+
+    public static RequisitionApprovalStageDto toStageDto(RequisitionApprovalStage stage) {
+        if (stage == null) return null;
+        return RequisitionApprovalStageDto.builder()
+                .id(stage.getId())
+                .requisitionId(stage.getRequisitionId())
+                .companyId(stage.getCompanyId())
+                .stageOrder(stage.getStageOrder())
+                .stageName(stage.getStageName())
+                .approverRole(stage.getApproverRole())
+                .approverUserId(stage.getApproverUserId())
+                .approverEmail(stage.getApproverEmail())
+                .approverName(stage.getApproverName())
+                .status(stage.getStatus())
+                .decisionNotes(stage.getDecisionNotes())
+                .deadline(stage.getDeadline())
+                .decidedAt(stage.getDecidedAt())
+                .createdAt(stage.getCreatedAt())
+                .updatedAt(stage.getUpdatedAt())
+                .version(stage.getVersion())
+                .build();
+    }
+
+    public static CompanyRequisitionWorkflowTemplateDto toTemplateDto(CompanyRequisitionWorkflowTemplate template) {
+        if (template == null) return null;
+        return CompanyRequisitionWorkflowTemplateDto.builder()
+                .id(template.getId())
+                .companyId(template.getCompanyId())
+                .name(template.getName())
+                .department(template.getDepartment())
+                .isDefault(template.getIsDefault())
+                .stagesJson(template.getStagesJson())
+                .createdAt(template.getCreatedAt())
+                .updatedAt(template.getUpdatedAt())
+                .version(template.getVersion())
                 .build();
     }
 
@@ -129,10 +201,13 @@ public final class RequisitionDtoMapper {
                 } else {
                     actions.add("view_job");
                 }
+                if (isApprover || isRequester) {
+                    actions.add("close");
+                }
                 break;
 
             default:
-                // REJECTED, CANCELLED - view only
+                // REJECTED, CANCELLED, CLOSED - view only
                 break;
         }
 

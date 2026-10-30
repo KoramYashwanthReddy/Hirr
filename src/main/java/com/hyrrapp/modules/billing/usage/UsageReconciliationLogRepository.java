@@ -15,4 +15,6 @@ public interface UsageReconciliationLogRepository extends JpaRepository<UsageRec
     List<UsageReconciliationLogEntity> findByBillingAccountIdAndStatus(Long billingAccountId, String status);
 
     Page<UsageReconciliationLogEntity> findByStatus(String status, Pageable pageable);
+
+    long countByStatus(String status);
 }

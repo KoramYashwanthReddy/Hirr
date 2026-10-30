@@ -74,6 +74,10 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
     @Mock private InterviewEvaluationRepository interviewEvaluationRepository;
     @Mock private JobManagementService jobManagementService;
     @Mock private CacheInvalidationService cacheInvalidationService;
+    @Mock private com.hyrrapp.modules.billing.repository.BillingAccountRepository billingAccountRepository;
+    @Mock private com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService;
+    @Mock private com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService workflowService;
+    @Mock private com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository approvalStageRepository;
 
     private JobRequisitionService requisitionService;
     private HiringManagerController hiringManagerController;
@@ -102,11 +106,16 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
                 jobApplicationRepository,
                 interviewRepository,
                 jobManagementService,
-                cacheInvalidationService
+                cacheInvalidationService,
+                billingAccountRepository,
+                entitlementEvaluationService,
+                workflowService,
+                approvalStageRepository
         );
 
         hiringManagerController = new HiringManagerController(
                 requisitionService,
+                workflowService,
                 jobPostingRepository,
                 jobApplicationRepository,
                 interviewRepository,
@@ -117,6 +126,9 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
                 companyAccessPolicyService,
                 cacheInvalidationService
         );
+
+        when(entitlementEvaluationService.hasCapability(anyLong(), anyString())).thenReturn(true);
+        when(entitlementEvaluationService.getNumericLimit(anyLong(), anyString())).thenReturn(100L);
 
         // Principals
         hiringManagerPrincipal = UserPrincipal.builder()

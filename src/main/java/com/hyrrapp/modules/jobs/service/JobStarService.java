@@ -14,4 +14,6 @@ public interface JobStarService {
     JobStarStatusResponse getStarStatus(Long userId, Long jobId);
 
     Page<JobStarredItemDto> getStarredJobs(Long userId, Pageable pageable);
+
+    long reconcileStarCount(Long jobId);
 }

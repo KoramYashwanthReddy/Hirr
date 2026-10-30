@@ -27,6 +27,8 @@ public final class InterviewMapper {
                 .status(interview.getStatus())
                 .scheduledAt(interview.getScheduledAt())
                 .durationMinutes(interview.getDurationMinutes())
+                .timezone(interview.getTimezone())
+                .cancellationReason(interview.getCancellationReason())
                 .location(interview.getLocation())
                 .meetingLink(interview.getMeetingLink())
                 .meetingMode(interview.getMeetingMode())

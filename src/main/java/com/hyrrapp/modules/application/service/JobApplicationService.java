@@ -52,6 +52,8 @@ public interface JobApplicationService {
         return applyForJob(jobId, request, userEmail);
     }
 
+    ApplicationEligibilityResponse checkEligibility(Long jobId, String userEmail);
+
     JobApplicationResponse withdrawApplication(Long id, ApplicationWithdrawalRequest request, String userEmail);
 
     PageResponse<JobApplicationResponse> getApplicationsForRecruiter(Long companyId, Long jobId, ApplicationStatus status, Pageable pageable, String userEmail);

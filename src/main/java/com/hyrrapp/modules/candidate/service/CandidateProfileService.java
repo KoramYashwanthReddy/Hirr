@@ -10,13 +10,25 @@ public interface CandidateProfileService {
 
     CandidateProfileDto getMyProfile(UserPrincipal principal);
 
+    CandidateProfileDto initializeMyProfile(UserPrincipal principal);
+
     CandidateProfileDto getCandidateProfile(Long candidateId, UserPrincipal principal);
+
+    CandidateProfileDto getProfileByUserId(Long userId);
 
     CandidateProfileDto updateMyProfile(UserPrincipal principal, CandidateProfileUpdateRequest request);
 
     CandidateProfileDto updateMyVisibility(UserPrincipal principal, CandidateProfileVisibilityRequest request);
 
     ProfileCompletionResponse getMyCompleteness(UserPrincipal principal);
+
+    // Privacy Settings
+    CandidatePrivacySettingsDto getMyPrivacySettings(UserPrincipal principal);
+    CandidatePrivacySettingsDto updateMyPrivacySettings(UserPrincipal principal, CandidatePrivacySettingsDto dto);
+
+    // Recruitment Record Relationships
+    List<CandidateApplicationSummaryDto> getMyApplications(UserPrincipal principal);
+    CandidateApplicationSummaryDto getMyApplicationById(UserPrincipal principal, Long applicationId);
 
     // Skills
     List<CandidateSkillDto> getMySkills(UserPrincipal principal);

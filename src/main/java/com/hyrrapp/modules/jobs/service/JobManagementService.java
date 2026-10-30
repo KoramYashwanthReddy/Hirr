@@ -74,7 +74,11 @@ public interface JobManagementService {
     /**
      * Submit draft requisition for review and approval (DRAFT -> PENDING_APPROVAL).
      */
-    JobResponse submitForApproval(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version);
+    JobResponse submitForApproval(Long id, String notes, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version);
+
+    default JobResponse submitForApproval(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
+        return submitForApproval(id, null, actorUsername, authenticatedUserId, tenantCompanyId, version);
+    }
 
     /**
      * Approve pending requisition.
@@ -119,7 +123,11 @@ public interface JobManagementService {
     /**
      * Archive requisition.
      */
-    JobResponse archiveJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId);
+    JobResponse archiveJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version);
+
+    default JobResponse archiveJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId) {
+        return archiveJob(id, actorUsername, authenticatedUserId, tenantCompanyId, null);
+    }
 
     /**
      * Canonical Job Deletion:
@@ -163,6 +171,23 @@ public interface JobManagementService {
      * Retrieve the dynamic job creation form metadata configuration.
      */
     JobFormConfigDto getJobFormConfig();
+
+    /**
+     * Canonical Job Duplication:
+     * Deep-clones an existing job requisition as a new DRAFT.
+     * Verifies actor's authorization to read source job and to create a draft.
+     * Does NOT consume active posting quota.
+     * Resets status to DRAFT, counters to 0, attaches "(Copy)" to title.
+     */
+    JobResponse duplicateJob(Long id, Long tenantCompanyId, String actorUsername, Long authenticatedUserId);
+
+    default JobResponse duplicateJob(Long id, Long tenantCompanyId) {
+        return duplicateJob(id, tenantCompanyId, null, null);
+    }
+
+    default JobResponse duplicateJob(Long id) {
+        return duplicateJob(id, null, null, null);
+    }
 
     /**
      * Requisition metrics / stats summary for a company, individual poster, or platform.

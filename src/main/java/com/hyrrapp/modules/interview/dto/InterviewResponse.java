@@ -44,6 +44,8 @@ public class InterviewResponse {
     private String interviewerName;
     private String interviewerEmail;
     private String notes;
+    private String timezone;
+    private String cancellationReason;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

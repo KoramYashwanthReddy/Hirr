@@ -38,4 +38,6 @@ public interface CompanyMemberRepository extends JpaRepository<CompanyMember, Lo
     List<CompanyMember> findByCompanyIdAndRoleAndStatus(Long companyId, CompanyRole role, com.hyrrapp.modules.company.entity.CompanyMemberStatus status);
 
     List<CompanyMember> findByCompanyIdAndStatus(Long companyId, com.hyrrapp.modules.company.entity.CompanyMemberStatus status);
+
+    long countByCompanyIdAndStatus(Long companyId, com.hyrrapp.modules.company.entity.CompanyMemberStatus status);
 }

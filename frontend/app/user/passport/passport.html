@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Passport & Application Kit | HirrApp</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="./passport.css">
+</head>
+<body>
+    <div class="passport-page-container">
+        <!-- Header Banner -->
+        <header class="passport-header">
+            <div class="passport-header-content">
+                <div class="passport-title-group">
+                    <div class="passport-badge-tag">Candidate-Controlled Space</div>
+                    <h1 class="passport-title">Career Passport & Reusable Application Kit</h1>
+                    <p class="passport-subtitle">Manage your verified credentials, reusable resumes, customized cover letters, and standard application responses for frictionless job applications.</p>
+                </div>
+                <div class="passport-actions-group">
+                    <button id="btnExportPassport" class="btn btn-secondary">
+                        <span class="icon">📥</span> Export Passport (JSON)
+                    </button>
+                    <a href="/app/user/profile/" class="btn btn-outline">
+                        <span class="icon">✏️</span> Edit Full Profile
+                    </a>
+                </div>
+            </div>
+
+            <!-- Completeness Gauge -->
+            <div class="passport-completeness-card" id="completenessCard">
+                <div class="completeness-bar-header">
+                    <span class="completeness-label">Career Passport Completeness</span>
+                    <span class="completeness-val" id="completenessPercentage">0%</span>
+                </div>
+                <div class="completeness-progress-track">
+                    <div class="completeness-progress-fill" id="completenessFill" style="width: 0%;"></div>
+                </div>
+                <div class="completeness-tips" id="completenessTips">Loading profile completion status...</div>
+            </div>
+        </header>
+
+        <!-- Main Workspace Tabs -->
+        <main class="passport-grid">
+            <!-- Left Column: Profile Summary & Reusable Documents -->
+            <div class="passport-column">
+                <!-- Verified Identity & Professional Summary -->
+                <section class="passport-card" id="cardProfileSummary">
+                    <div class="card-header">
+                        <h2>👤 Professional Snapshot</h2>
+                        <span class="status-pill status-pill-active" id="profileVisibilityPill">PRIVATE</span>
+                    </div>
+                    <div class="card-body" id="profileSnapshotBody">
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Candidate:</span>
+                            <span class="snapshot-value font-bold" id="snapFullName">—</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Headline:</span>
+                            <span class="snapshot-value" id="snapHeadline">—</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Current Role:</span>
+                            <span class="snapshot-value" id="snapCurrentTitle">—</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Experience:</span>
+                            <span class="snapshot-value" id="snapExperience">—</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Contact:</span>
+                            <span class="snapshot-value" id="snapContact">—</span>
+                        </div>
+                        <div class="snapshot-row">
+                            <span class="snapshot-label">Location:</span>
+                            <span class="snapshot-value" id="snapLocation">—</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Document & Resume Library -->
+                <section class="passport-card" id="cardResumes">
+                    <div class="card-header">
+                        <h2>📄 Reusable Resumes</h2>
+                        <a href="/app/user/profile/#resumes" class="btn btn-sm btn-outline">+ Upload Resume</a>
+                    </div>
+                    <div class="card-body">
+                        <div id="resumesListContainer" class="items-list">
+                            <div class="empty-placeholder">Loading resumes...</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Cover Letters & Reusable Answers -->
+            <div class="passport-column">
+                <!-- Cover Letter Library -->
+                <section class="passport-card" id="cardCoverLetters">
+                    <div class="card-header">
+                        <h2>✉️ Saved Cover Letters</h2>
+                        <button id="btnNewCoverLetter" class="btn btn-sm btn-primary">+ New Letter</button>
+                    </div>
+                    <div class="card-body">
+                        <div id="coverLettersContainer" class="items-list">
+                            <div class="empty-placeholder">Loading cover letters...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Reusable Form Answers -->
+                <section class="passport-card" id="cardReusableAnswers">
+                    <div class="card-header">
+                        <h2>💬 Reusable Form Answers</h2>
+                        <button id="btnNewAnswer" class="btn btn-sm btn-secondary">+ Add Answer</button>
+                    </div>
+                    <div class="card-body">
+                        <p class="section-help-text">These saved responses are automatically pre-filled into application forms that ask matching questions.</p>
+                        <div id="reusableAnswersContainer" class="answers-grid">
+                            <div class="empty-placeholder">Loading answers...</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Cover Letter Modal -->
+    <div class="modal-overlay hidden" id="coverLetterModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="coverLetterModalTitle">New Cover Letter Draft</h3>
+                <button class="modal-close-btn" id="btnCloseCoverLetterModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="coverLetterForm">
+                    <input type="hidden" id="editCoverLetterId" value="">
+                    <div class="form-group">
+                        <label for="coverLetterTitle">Draft Label / Requisition Focus <span class="req">*</span></label>
+                        <input type="text" id="coverLetterTitle" class="form-control" placeholder="e.g. Senior Backend Role Pitch" required maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="coverLetterContent">Cover Letter Text <span class="req">*</span></label>
+                        <textarea id="coverLetterContent" class="form-control" rows="8" placeholder="Write or paste your pitch..." required></textarea>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="coverLetterIsDefault">
+                            Set as primary default cover letter for new applications
+                        </label>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-outline" id="btnCancelCoverLetter">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSaveCoverLetter">Save Draft</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reusable Answer Modal -->
+    <div class="modal-overlay hidden" id="reusableAnswerModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="answerModalTitle">Save Reusable Answer</h3>
+                <button class="modal-close-btn" id="btnCloseAnswerModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="reusableAnswerForm">
+                    <div class="form-group">
+                        <label for="answerQuestionKey">Standard Field Key <span class="req">*</span></label>
+                        <input type="text" id="answerQuestionKey" class="form-control" placeholder="e.g. work_authorization, notice_period" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="answerQuestionLabel">Question Label (Optional)</label>
+                        <input type="text" id="answerQuestionLabel" class="form-control" placeholder="e.g. Notice Period or Work Authorization">
+                    </div>
+                    <div class="form-group">
+                        <label for="answerCategory">Category</label>
+                        <select id="answerCategory" class="form-control">
+                            <option value="GENERAL">General</option>
+                            <option value="ELIGIBILITY">Eligibility & Authorization</option>
+                            <option value="PREFERENCES">Work Preferences & Notice</option>
+                            <option value="SALARY">Compensation Expectation</option>
+                            <option value="TECHNICAL">Technical Background</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="answerText">Saved Answer <span class="req">*</span></label>
+                        <textarea id="answerText" class="form-control" rows="4" placeholder="Your prefillable answer..." required></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-outline" id="btnCancelAnswer">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSaveAnswer">Save Answer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./passport.js"></script>
+</body>
+</html>
+

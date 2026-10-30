@@ -101,6 +101,13 @@ public class JobEntitlementServiceImpl implements JobEntitlementService {
         this.cacheInvalidationServiceProvider = cacheInvalidationServiceProvider;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository;
+
+    public void setPlanCapabilityRepository(com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository) {
+        this.planCapabilityRepository = planCapabilityRepository;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public JobPostingEntitlementDto resolvePostingEntitlements(Long userId, Long companyId, String actorUsername) {
@@ -603,8 +610,39 @@ public class JobEntitlementServiceImpl implements JobEntitlementService {
         int maxActive = 5;
         int totalAllowance = 1;
 
+        // Dynamic PlanCapabilityRepository check (Module 57 Plan Builder)
+        if (planCapabilityRepository != null && plan.getId() != null) {
+            var actCapOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(plan.getId(), "recruiter.jobs.active_concurrency");
+            if (actCapOpt.isPresent()) {
+                var cap = actCapOpt.get();
+                if (Boolean.TRUE.equals(cap.getIsUnlimited())) {
+                    maxActive = Integer.MAX_VALUE;
+                } else if (cap.getNumericLimit() != null && cap.getNumericLimit() > 0) {
+                    maxActive = cap.getNumericLimit().intValue();
+                }
+            }
+            var totCapOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(plan.getId(), "recruiter.jobs.posting_total");
+            if (totCapOpt.isPresent()) {
+                var cap = totCapOpt.get();
+                if (Boolean.TRUE.equals(cap.getIsUnlimited())) {
+                    totalAllowance = Integer.MAX_VALUE;
+                } else if (cap.getNumericLimit() != null && cap.getNumericLimit() > 0) {
+                    totalAllowance = cap.getNumericLimit().intValue();
+                }
+            }
+        }
+
         // 1. Check feature limits JSON
-        if (limits.containsKey("jobPostings") || limits.containsKey("jobs")) {
+        if (limits.containsKey("recruiter.jobs.active_concurrency")) {
+            Object val = limits.get("recruiter.jobs.active_concurrency");
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {
+                    maxActive = Integer.MAX_VALUE;
+                } else {
+                    try { maxActive = Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
+                }
+            }
+        } else if (limits.containsKey("jobPostings") || limits.containsKey("jobs")) {
             Object val = limits.getOrDefault("jobPostings", limits.get("jobs"));
             if (val != null) {
                 if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {
@@ -627,7 +665,16 @@ public class JobEntitlementServiceImpl implements JobEntitlementService {
             }
         }
 
-        if (limits.containsKey("totalJobAllowance") || limits.containsKey("totalJobs") || limits.containsKey("postingAllowance")) {
+        if (limits.containsKey("recruiter.jobs.posting_total")) {
+            Object val = limits.get("recruiter.jobs.posting_total");
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {
+                    totalAllowance = Integer.MAX_VALUE;
+                } else {
+                    try { totalAllowance = Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
+                }
+            }
+        } else if (limits.containsKey("totalJobAllowance") || limits.containsKey("totalJobs") || limits.containsKey("postingAllowance")) {
             Object val = limits.getOrDefault("totalJobAllowance", limits.getOrDefault("totalJobs", limits.get("postingAllowance")));
             if (val != null) {
                 if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {

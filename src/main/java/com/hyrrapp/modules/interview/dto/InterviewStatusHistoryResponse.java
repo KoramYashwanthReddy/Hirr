@@ -22,6 +22,7 @@ public class InterviewStatusHistoryResponse {
     private InterviewStatus previousStatus;
     private InterviewStatus newStatus;
     private LocalDateTime changedAt;
+    private String reason;
     private String changedByEmail;
 
     public static InterviewStatusHistoryResponse fromEntity(InterviewStatusHistory history) {
@@ -34,6 +35,7 @@ public class InterviewStatusHistoryResponse {
                 .previousStatus(history.getPreviousStatus())
                 .newStatus(history.getNewStatus())
                 .changedAt(history.getChangedAt())
+                .reason(history.getReason())
                 .changedByEmail(history.getChangedBy() != null ? history.getChangedBy().getEmail() : null)
                 .build();
     }

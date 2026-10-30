@@ -31,13 +31,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Slf4j
-@RequestMapping("/api/applications")
+@RequestMapping({"/api/applications", "/api/v1/applications"})
 @RequiredArgsConstructor
 public class JobApplicationController {
 
     private final JobApplicationService jobApplicationService;
     private final IdempotencyService idempotencyService;
     private final ObjectMapper objectMapper;
+
+    @GetMapping({"/jobs/{jobId}/eligibility", "/v1/jobs/{jobId}/eligibility"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse>> checkEligibility(
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse response =
+                jobApplicationService.checkEligibility(jobId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Application eligibility retrieved successfully", response));
+    }
 
     @PostMapping
     public ResponseEntity<ApiResponse<JobApplicationResponse>> createApplication(

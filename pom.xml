@@ -185,6 +185,24 @@
 
 	<build>
 		<finalName>hyrrapp</finalName>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<resource>
+				<directory>frontend</directory>
+				<targetPath>static</targetPath>
+				<excludes>
+					<exclude>Dockerfile</exclude>
+					<exclude>nginx.conf</exclude>
+					<exclude>package.json</exclude>
+					<exclude>README.md</exclude>
+					<exclude>.dockerignore</exclude>
+					<exclude>tests/**</exclude>
+					<exclude>node_modules/**</exclude>
+				</excludes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

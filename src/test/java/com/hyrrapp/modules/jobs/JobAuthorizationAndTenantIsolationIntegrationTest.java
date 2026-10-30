@@ -540,6 +540,51 @@ class JobAuthorizationAndTenantIsolationIntegrationTest {
         }
 
         @Test
+        @DisplayName("RECRUITER cannot delete or archive company job posting")
+        void testRecruiter_CannotDeleteOrArchiveCompanyJob() {
+            JobPosting job = JobPosting.builder()
+                    .id(34L)
+                    .companyId(100L)
+                    .status("ACTIVE")
+                    .version(1L)
+                    .build();
+
+            when(jobPostingRepository.findById(34L)).thenReturn(Optional.of(job));
+            when(companyAccessPolicyService.evaluateCompanyAccess(100L, "recruiterA@companyA.com"))
+                    .thenReturn(CompanyAccessPolicyDto.builder().memberRole("RECRUITER").build());
+
+            assertThatThrownBy(() ->
+                    jobManagementService.deleteJob(34L, "recruiterA@companyA.com", 201L, 100L))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessageContaining("Only Company Owner or Company Admin can delete company job postings");
+
+            assertThatThrownBy(() ->
+                    jobManagementService.archiveJob(34L, "recruiterA@companyA.com", 201L, 100L, 1L))
+                    .isInstanceOf(UnauthorizedException.class)
+                    .hasMessageContaining("Only Company Owner or Company Admin can archive company job postings");
+        }
+
+        @Test
+        @DisplayName("COMPANY_OWNER can successfully archive company job posting")
+        void testCompanyOwner_CanArchiveCompanyJob() {
+            JobPosting job = JobPosting.builder()
+                    .id(35L)
+                    .companyId(100L)
+                    .status("ACTIVE")
+                    .version(1L)
+                    .build();
+
+            when(jobPostingRepository.findById(35L)).thenReturn(Optional.of(job));
+            when(companyAccessPolicyService.evaluateCompanyAccess(100L, "ownerA@companyA.com"))
+                    .thenReturn(CompanyAccessPolicyDto.builder().memberRole("COMPANY_OWNER").build());
+            when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            JobResponse response = jobManagementService.archiveJob(35L, "ownerA@companyA.com", 205L, 100L, 1L);
+            assertThat(response).isNotNull();
+            assertThat(response.getStatus()).isEqualTo("ARCHIVED");
+        }
+
+        @Test
         @DisplayName("Platform Super Admin can access across tenants")
         void testSuperAdmin_CanAccessAcrossTenants() {
             JobPosting job = JobPosting.builder()

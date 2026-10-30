@@ -1,0 +1,18 @@
+package com.hyrrapp.modules.application.transparency.enums;
+
+public enum CandidateTimelineEventType {
+    APPLICATION_SUBMITTED,
+    SCREENING_STARTED,
+    SHORTLISTED,
+    COMMITMENT_SET,
+    COMMITMENT_REVISED,
+    COMMITMENT_MET,
+    INTERVIEW_SCHEDULED,
+    INTERVIEW_COMPLETED,
+    OFFER_PREPARED,
+    OFFER_DELIVERED,
+    APPLICATION_HIRED,
+    APPLICATION_REJECTED,
+    APPLICATION_WITHDRAWN
+}
+

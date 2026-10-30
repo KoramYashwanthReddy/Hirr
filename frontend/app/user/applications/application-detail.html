@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Details — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="applications.css?v=2.1">
+</head>
+<body>
+
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
+
+    <div class="usr-app-layout" style="min-height: calc(100vh - 70px);">
+        <div class="usr-main-wrapper" style="padding: 24px 32px; max-width: 1200px; margin: 0 auto; width: 100%;">
+
+            <!-- Breadcrumb Navigation -->
+            <div class="usr-breadcrumb-bar">
+                <a href="/app/user/dashboard/dashboard.html">Home</a>
+                <span>/</span>
+                <a href="/app/user/applications/applications.html">My Applications</a>
+                <span>/</span>
+                <span id="dtl-crumb-title" style="color:var(--usr-text-main, #0F172A); font-weight:600;">Application Details</span>
+            </div>
+
+            <!-- Loading View -->
+            <div id="dtl-loading" style="text-align:center; padding:80px 20px; color:#64748B;">
+                <div style="display:inline-block; width:40px; height:40px; border:3px solid #E2E8F0; border-top-color:#2563EB; border-radius:50%; animation:usrSpin 0.8s linear infinite;"></div>
+                <p style="margin-top:16px; font-weight:600;">Loading application details...</p>
+                <style>@keyframes usrSpin { to { transform: rotate(360deg); } }</style>
+            </div>
+
+            <!-- Main Content Container -->
+            <div id="dtl-content" style="display:none;">
+
+                <!-- Hero Card -->
+                <div class="usr-app-hero-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap;">
+                        <div style="display:flex; gap:18px; align-items:center;">
+                            <div class="usr-company-avatar" id="dtl-avatar" style="width:64px; height:64px; font-size:1.5rem;">H</div>
+                            <div>
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+                                    <h1 style="margin:0; font-size:1.45rem; font-weight:800; color:var(--usr-text-main, #0F172A);" id="dtl-job-title">Role Title</h1>
+                                    <span class="usr-badge" id="dtl-status-badge">APPLIED</span>
+                                </div>
+                                <div style="font-size:0.95rem; color:var(--usr-text-muted, #64748B); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                                    <strong style="color:var(--usr-text-main, #0F172A);" id="dtl-company-name">Company</strong>
+                                    <span>&bull;</span>
+                                    <span id="dtl-location">Location</span>
+                                    <span>&bull;</span>
+                                    <span>Application <strong id="dtl-id-text">#---</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                            <a id="dtl-planner-btn" href="#" class="usr-btn usr-btn-sm" style="text-decoration:none; display:none; align-items:center; gap:6px; background:#F1F5F9; color:#0F172A; border:1px solid #CBD5E1; border-radius:6px; padding:8px 14px; font-weight:600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                Planner & Deadlines
+                            </a>
+                            <a id="dtl-view-job-btn" href="#" target="_blank" class="usr-btn usr-btn-sm usr-btn-secondary" style="text-decoration:none; display:none; align-items:center; gap:6px;">
+                                View Job Posting
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                            </a>
+                            <button type="button" id="dtl-withdraw-btn" class="usr-btn usr-btn-sm" style="background:#EF4444; color:#FFF; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:600; display:none;">
+                                Withdraw Application
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Column Layout -->
+                <div class="usr-detail-two-col">
+                    <!-- Left Primary Column -->
+                    <div style="display:flex; flex-direction:column; gap:20px;">
+                        
+                        <!-- Transparency Status Banner -->
+                        <div id="dtl-transparency-banner"></div>
+
+                        <!-- Response Commitment Card -->
+                        <div id="dtl-commitment-card"></div>
+
+                        <!-- Stepper -->
+                        <div class="usr-stepper-card">
+                            <div class="usr-stepper-header">
+                                <span class="usr-stepper-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                                    Application Status &amp; Progression Journey
+                                </span>
+                            </div>
+                            <div id="dtl-stepper-container"></div>
+                        </div>
+
+                        <!-- Candidate Chronological Timeline -->
+                        <div id="dtl-timeline-container"></div>
+
+                        <!-- Resume Card -->
+                        <div id="dtl-resume-card-container"></div>
+
+                        <!-- Questionnaire / Submitted Answers Card -->
+                        <div id="dtl-answers-card-container"></div>
+                    </div>
+
+                    <!-- Right Secondary Column -->
+                    <div style="display:flex; flex-direction:column; gap:20px;">
+                        
+                        <!-- Metadata Card -->
+                        <div class="usr-detail-card">
+                            <h3 class="usr-detail-card-title">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                                Application Information
+                            </h3>
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <div class="usr-info-item">
+                                    <span class="usr-info-label">Application ID</span>
+                                    <span class="usr-info-value" id="dtl-meta-id">-</span>
+                                </div>
+                                <div class="usr-info-item">
+                                    <span class="usr-info-label">Current Pipeline Stage</span>
+                                    <span class="usr-info-value" id="dtl-meta-stage" style="color:#2563EB;">-</span>
+                                </div>
+                                <div class="usr-info-item">
+                                    <span class="usr-info-label">Applied Date</span>
+                                    <span class="usr-info-value" id="dtl-meta-applied-date">-</span>
+                                </div>
+                                <div class="usr-info-item">
+                                    <span class="usr-info-label">Employment Type</span>
+                                    <span class="usr-info-value" id="dtl-meta-employment">-</span>
+                                </div>
+                                <div class="usr-info-item">
+                                    <span class="usr-info-label">Work Mode</span>
+                                    <span class="usr-info-value" id="dtl-meta-location">-</span>
+                                </div>
+                                <div class="usr-info-item" id="dtl-meta-salary-item" style="display:none;">
+                                    <span class="usr-info-label">Compensation</span>
+                                    <span class="usr-info-value" id="dtl-meta-salary" style="color:#16A34A;">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions & Back Link Card -->
+                        <div class="usr-detail-card">
+                            <h3 class="usr-detail-card-title">Quick Actions</h3>
+                            <div style="display:flex; flex-direction:column; gap:10px;">
+                                <a href="/app/user/applications/applications.html" class="usr-btn usr-btn-secondary" style="text-decoration:none; text-align:center; display:block;">
+                                    &larr; Back to All Applications
+                                </a>
+                                <a href="/app/user/interviews/interviews.html" class="usr-btn usr-btn-secondary" style="text-decoration:none; text-align:center; display:block;">
+                                    Go to Interview Center
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="application-detail.js?v=2.1"></script>
+</body>
+</html>
+

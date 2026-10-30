@@ -31,6 +31,14 @@ public class PipelineCandidateCardDto {
     private Long daysInStage;
     private Long assignedRecruiterId;
     private String assignedRecruiterName;
+    private Long assignedHiringManagerId;
+    private String assignedHiringManagerName;
+    private String candidateTags;
+    private String nextAction;
+    private LocalDateTime nextActionDueAt;
+    private boolean isNextActionOverdue;
+    private Integer openTaskCount;
+    private Integer commentCount;
     private Integer evaluationCount;
     private Double averageRating;
     private String interviewStatus;

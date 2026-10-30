@@ -91,6 +91,9 @@ public class JobApplication {
     @Column(name = "notes", length = 2000)
     private String notes;
 
+    @Column(name = "cover_letter_content", columnDefinition = "TEXT")
+    private String coverLetterContent;
+
     @Column(name = "resume_document_id")
     private Long resumeDocumentId;
 
@@ -103,8 +106,20 @@ public class JobApplication {
     @Column(name = "withdrawn_at")
     private LocalDateTime withdrawnAt;
 
+    @Column(name = "rejected_at")
+    private LocalDateTime rejectedAt;
+
     @Column(name = "rejection_reason", length = 500)
     private String rejectionReason;
+
+    @Column(name = "candidate_name_snapshot", length = 200)
+    private String candidateNameSnapshot;
+
+    @Column(name = "candidate_email_snapshot", length = 255)
+    private String candidateEmailSnapshot;
+
+    @Column(name = "candidate_phone_snapshot", length = 50)
+    private String candidatePhoneSnapshot;
 
     @Column(name = "assigned_recruiter_id")
     private Long assignedRecruiterId;
@@ -120,6 +135,30 @@ public class JobApplication {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_recruiter_id", insertable = false, updatable = false)
     private User assignedRecruiter;
+
+    @Column(name = "assigned_hiring_manager_id")
+    private Long assignedHiringManagerId;
+
+    @Column(name = "hiring_manager_assigned_at")
+    private LocalDateTime hiringManagerAssignedAt;
+
+    @Column(name = "hiring_manager_assigned_by_id")
+    private Long hiringManagerAssignedById;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_hiring_manager_id", insertable = false, updatable = false)
+    private User assignedHiringManager;
+
+    @Column(name = "candidate_tags", length = 500)
+    private String candidateTags;
+
+    @Column(name = "next_action", length = 255)
+    private String nextAction;
+
+    @Column(name = "next_action_due_at")
+    private LocalDateTime nextActionDueAt;
 
     @Version
     @Column(name = "version", nullable = false)

@@ -78,6 +78,17 @@ public class GatewayRouteRegistry {
         addDefault("search-v1", "/api/v1/search/**", "local", false, List.of(), "api");
         addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api");
         addDefault("internal", "/internal/**", "local", true, List.of("INTERNAL_SERVICE"), "api");
+        addDefault("recruitment-workflows", "/api/recruitment/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER"), "api");
+        addDefault("recruitment-workflows-v1", "/api/v1/recruitment/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER"), "api");
+        addDefault("recruiter-routes", "/api/recruiter/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER"), "api");
+        addDefault("hiring-manager-routes", "/api/hiring-manager/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "HIRING_MANAGER"), "api");
+        addDefault("interviewer-routes", "/api/interviewer/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER"), "api");
+        addDefault("candidate-portal", "/api/candidate/**", "local", true, List.of(), "api");
+        addDefault("candidate-portal-v1", "/api/v1/candidate/**", "local", true, List.of(), "api");
+        addDefault("recruitment-consistency", "/api/v1/recruiter/consistency/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER"), "admin_reconciliation");
+        addDefault("recruitment-consistency-admin", "/api/v1/admin/recruitment/consistency/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "admin_reconciliation");
+        addDefault("recruitment-inbox", "/api/v1/recruiter/consumer-inbox/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER"), "api");
+        addDefault("recruitment-inbox-admin", "/api/v1/admin/recruitment/consumer-inbox/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
     }
 
     private void addDefault(String id, String pattern, String target, boolean authRequired,

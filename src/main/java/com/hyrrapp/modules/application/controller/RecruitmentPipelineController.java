@@ -24,17 +24,21 @@ import java.util.List;
 public class RecruitmentPipelineController {
 
     private final RecruitmentPipelineService pipelineService;
+    private final com.hyrrapp.modules.application.service.CandidateCollaborationService collaborationService;
 
     @GetMapping("/board")
     public ResponseEntity<ApiResponse<PipelineBoardResponse>> getPipelineBoard(
             @RequestParam(required = false) Long companyId,
             @RequestParam(required = false) Long jobId,
             @RequestParam(required = false) Long assignedRecruiterId,
+            @RequestParam(required = false) Long assignedHiringManagerId,
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) Boolean overdueOnly,
             @RequestParam(required = false) String search,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         PipelineBoardResponse board = pipelineService.getPipelineBoard(
-                companyId, jobId, assignedRecruiterId, search, userPrincipal.getUsername());
+                companyId, jobId, assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly, search, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Recruitment pipeline board retrieved successfully", board));
     }
 
@@ -114,5 +118,162 @@ public class RecruitmentPipelineController {
 
         CandidateEvaluationResponse response = pipelineService.updateEvaluation(evaluationId, request, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Candidate evaluation updated successfully", response));
+    }
+
+    // --- Module 62: Collaborative Pipeline & Candidate Workflow Endpoints ---
+
+    @PostMapping("/applications/{id}/hiring-manager")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> assignHiringManager(
+            @PathVariable Long id,
+            @Valid @RequestBody HiringManagerAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        JobApplicationResponse response = collaborationService.assignHiringManager(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Hiring manager assigned successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/hiring-manager/unassign")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> unassignHiringManager(
+            @PathVariable Long id,
+            @RequestParam(required = false) String notes,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        JobApplicationResponse response = collaborationService.unassignHiringManager(id, notes, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Hiring manager unassigned successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/comments")
+    public ResponseEntity<ApiResponse<ApplicationCommentDto>> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateApplicationCommentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        ApplicationCommentDto response = collaborationService.addComment(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Internal collaboration comment added", response));
+    }
+
+    @GetMapping("/applications/{id}/comments")
+    public ResponseEntity<ApiResponse<List<ApplicationCommentDto>>> getComments(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        List<ApplicationCommentDto> response = collaborationService.getComments(id, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Internal comments retrieved successfully", response));
+    }
+
+    @DeleteMapping("/applications/{id}/comments/{commentId}")
+    public ResponseEntity<ApiResponse<Void>> deleteComment(
+            @PathVariable Long id,
+            @PathVariable Long commentId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        collaborationService.deleteComment(id, commentId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Comment deleted successfully", null));
+    }
+
+    @PostMapping("/applications/{id}/tasks")
+    public ResponseEntity<ApiResponse<ApplicationFollowupTaskDto>> createTask(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateFollowupTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        ApplicationFollowupTaskDto response = collaborationService.createTask(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Follow-up task created successfully", response));
+    }
+
+    @GetMapping("/applications/{id}/tasks")
+    public ResponseEntity<ApiResponse<List<ApplicationFollowupTaskDto>>> getTasks(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        List<ApplicationFollowupTaskDto> response = collaborationService.getTasks(id, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Follow-up tasks retrieved successfully", response));
+    }
+
+    @PutMapping("/applications/{id}/tasks/{taskId}")
+    public ResponseEntity<ApiResponse<ApplicationFollowupTaskDto>> updateTask(
+            @PathVariable Long id,
+            @PathVariable Long taskId,
+            @RequestBody UpdateFollowupTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        ApplicationFollowupTaskDto response = collaborationService.updateTask(id, taskId, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Follow-up task updated successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/tasks/{taskId}/complete")
+    public ResponseEntity<ApiResponse<ApplicationFollowupTaskDto>> completeTask(
+            @PathVariable Long id,
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        ApplicationFollowupTaskDto response = collaborationService.completeTask(id, taskId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Task completed successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/tasks/{taskId}/cancel")
+    public ResponseEntity<ApiResponse<ApplicationFollowupTaskDto>> cancelTask(
+            @PathVariable Long id,
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        ApplicationFollowupTaskDto response = collaborationService.cancelTask(id, taskId, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Task cancelled successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/tags")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateTags(
+            @PathVariable Long id,
+            @RequestBody CandidateTagsUpdateRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        JobApplicationResponse response = collaborationService.updateTags(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Candidate tags updated successfully", response));
+    }
+
+    @PostMapping("/applications/{id}/next-action")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateNextAction(
+            @PathVariable Long id,
+            @RequestBody NextActionUpdateRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        JobApplicationResponse response = collaborationService.updateNextAction(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Next action updated successfully", response));
+    }
+
+    @GetMapping("/applications/{id}/timeline")
+    public ResponseEntity<ApiResponse<List<ApplicationTimelineEventDto>>> getTimeline(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        List<ApplicationTimelineEventDto> response = collaborationService.getTimeline(id, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Application timeline retrieved successfully", response));
+    }
+
+    @PostMapping("/bulk/assign-collaborator")
+    public ResponseEntity<ApiResponse<AtsBulkOperationResponse>> bulkAssign(
+            @Valid @RequestBody CollaborativeBulkAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        AtsBulkOperationResponse response = collaborationService.executeBulkAssignment(request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Bulk assignment completed", response));
+    }
+
+    @PostMapping("/bulk/tags")
+    public ResponseEntity<ApiResponse<AtsBulkOperationResponse>> bulkTags(
+            @Valid @RequestBody CollaborativeBulkTagsRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        AtsBulkOperationResponse response = collaborationService.executeBulkTags(request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Bulk tags updated", response));
+    }
+
+    @PostMapping("/bulk/tasks")
+    public ResponseEntity<ApiResponse<AtsBulkOperationResponse>> bulkTasks(
+            @Valid @RequestBody CollaborativeBulkTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        AtsBulkOperationResponse response = collaborationService.executeBulkTasks(request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Bulk tasks created", response));
     }
 }

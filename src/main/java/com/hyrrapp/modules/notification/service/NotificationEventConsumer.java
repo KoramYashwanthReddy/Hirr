@@ -89,6 +89,15 @@ public class NotificationEventConsumer {
             case COMPANY_ACTIVATED -> NotificationType.COMPANY_APPROVED;
             case COMPANY_SUSPENDED -> NotificationType.COMPANY_SUSPENDED;
             case COMPANY_VERIFICATION_STATUS_CHANGED -> NotificationType.COMPANY_STATUS_CHANGED;
+            case HIRING_DECISION_RECORDED -> NotificationType.HIRING_DECISION_RECORDED;
+            case HIRING_DECISION_APPROVED -> NotificationType.HIRING_DECISION_APPROVED;
+            case JOB_OFFER_DELIVERED -> NotificationType.OFFER_DELIVERED;
+            case JOB_OFFER_ACCEPTED -> NotificationType.OFFER_ACCEPTED;
+            case JOB_OFFER_REJECTED -> NotificationType.OFFER_DECLINED;
+            case JOB_OFFER_EXPIRED -> NotificationType.OFFER_EXPIRED;
+            case PRE_HIRE_VERIFICATION_INITIATED -> NotificationType.PRE_HIRE_VERIFICATION_INITIATED;
+            case PRE_HIRE_VERIFICATION_COMPLETED -> NotificationType.PRE_HIRE_CASE_VERIFIED;
+            case FINAL_HIRING_CONFIRMED -> NotificationType.FINAL_HIRING_CONFIRMED;
             default -> null;
         };
     }

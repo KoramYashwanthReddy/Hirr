@@ -5,6 +5,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -60,6 +61,47 @@ public class JobRequisition {
     @Column(name = "openings_count", nullable = false)
     @Builder.Default
     private Integer openingsCount = 1;
+
+    @Column(name = "headcount_approved")
+    @Builder.Default
+    private Integer headcountApproved = 1;
+
+    @Column(name = "headcount_filled", nullable = false)
+    @Builder.Default
+    private Integer headcountFilled = 0;
+
+    @Column(name = "allocated_budget", precision = 15, scale = 2)
+    private BigDecimal allocatedBudget;
+
+    @Column(name = "currency", length = 10)
+    @Builder.Default
+    private String currency = "USD";
+
+    @Column(name = "min_salary", precision = 15, scale = 2)
+    private BigDecimal minSalary;
+
+    @Column(name = "max_salary", precision = 15, scale = 2)
+    private BigDecimal maxSalary;
+
+    @Column(name = "min_experience_years")
+    private Integer minExperienceYears;
+
+    @Column(name = "max_experience_years")
+    private Integer maxExperienceYears;
+
+    @Column(name = "education_requirements", columnDefinition = "TEXT")
+    private String educationRequirements;
+
+    @Column(name = "team", length = 100)
+    private String team;
+
+    @Column(name = "current_approval_stage")
+    @Builder.Default
+    private Integer currentApprovalStage = 0;
+
+    @Column(name = "total_approval_stages")
+    @Builder.Default
+    private Integer totalApprovalStages = 0;
 
     @Column(name = "experience_level", length = 50)
     private String experienceLevel;

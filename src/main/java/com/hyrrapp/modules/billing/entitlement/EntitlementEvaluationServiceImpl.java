@@ -40,6 +40,22 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
     private final CompanyMemberRepository companyMemberRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository;
+
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    public void setPlanCapabilityRepository(com.hyrrapp.modules.billing.capability.PlanCapabilityRepository planCapabilityRepository) {
+        this.planCapabilityRepository = planCapabilityRepository;
+    }
+
+    public void setFeatureCatalogEntryRepository(com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryRepository featureCatalogEntryRepository) {
+        this.featureCatalogEntryRepository = featureCatalogEntryRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
 
     public void setSubscriptionCacheService(com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService) {
@@ -95,10 +111,38 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             return false;
         }
 
-        String normalizedCode = normalizeCode(featureCode);
+        String rawCode = featureCode.trim();
+        String normalizedCode = normalizeCode(rawCode);
+
+        // 0. Mandatory Platform and Security-Critical capabilities are non-disableable
+        if ("platform.auth.basic".equalsIgnoreCase(rawCode) || "platform.auth.mfa".equalsIgnoreCase(rawCode)
+                || "BASIC_APPLICATIONS".equalsIgnoreCase(rawCode) || "PUBLIC_PROFILE".equalsIgnoreCase(rawCode)) {
+            return true;
+        }
+
+        if (featureCatalogEntryRepository != null) {
+            Optional<com.hyrrapp.modules.billing.catalog.FeatureCatalogEntryEntity> catOpt =
+                    featureCatalogEntryRepository.findByFeatureKey(rawCode);
+            if (catOpt.isPresent()) {
+                var entry = catOpt.get();
+                if (Boolean.TRUE.equals(entry.getIsMandatory())
+                        || entry.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.MANDATORY_PLATFORM
+                        || entry.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.SECURITY_CRITICAL) {
+                    return true;
+                }
+                if (entry.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DEPRECATED
+                        || entry.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DISABLED) {
+                    return false;
+                }
+            }
+        }
 
         if (subscriptionCacheService != null) {
-            Optional<Boolean> cached = subscriptionCacheService.getEntitlement(billingAccountId, normalizedCode);
+            Optional<Boolean> cached = subscriptionCacheService.getEntitlement(billingAccountId, rawCode);
+            if (cached.isPresent()) {
+                return cached.get();
+            }
+            cached = subscriptionCacheService.getEntitlement(billingAccountId, normalizedCode);
             if (cached.isPresent()) {
                 return cached.get();
             }
@@ -106,94 +150,211 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
         LocalDateTime now = LocalDateTime.now();
 
-        // 0. Platform-level feature availability
+        // Check EntitlementDefinition isActive
         Optional<EntitlementDefinitionEntity> defOpt = definitionRepository != null
                 ? definitionRepository.findByFeatureCode(normalizedCode)
                 : Optional.empty();
         if (defOpt.isPresent() && Boolean.FALSE.equals(defOpt.get().getIsActive())) {
-            return recordEntitlementCache(billingAccountId, normalizedCode, false);
+            return recordEntitlementCache(billingAccountId, rawCode, false);
         }
 
         // 1. Highest Precedence: Active Administrative Override
         List<EntitlementOverrideEntity> overrides = overrideRepository.findCurrentlyEffectiveByFeature(
                 billingAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );
+        if (overrides.isEmpty() && !rawCode.equals(normalizedCode)) {
+            overrides = overrideRepository.findCurrentlyEffectiveByFeature(
+                    billingAccountId, rawCode, EntitlementStatus.ACTIVE, now
+            );
+        }
         for (EntitlementOverrideEntity override : overrides) {
             if (override.isCurrentlyEffective()) {
                 if (override.getBooleanValue() != null) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, override.getBooleanValue());
+                    return recordEntitlementCache(billingAccountId, rawCode, override.getBooleanValue());
                 }
                 if (override.getValueType() == EntitlementValueType.UNLIMITED) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
+                    return recordEntitlementCache(billingAccountId, rawCode, true);
                 }
                 if (override.getNumericValue() != null && override.getNumericValue() > 0) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
+                    return recordEntitlementCache(billingAccountId, rawCode, true);
                 }
             }
         }
 
-        // 2. Active Subscription Entitlements
+        // 2. Active Subscription Entitlements (custom provisioned)
         List<SubscriptionEntitlementEntity> entitlements = entitlementRepository.findCurrentlyEffectiveByFeature(
                 billingAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );
-
+        if (entitlements.isEmpty() && !rawCode.equals(normalizedCode)) {
+            entitlements = entitlementRepository.findCurrentlyEffectiveByFeature(
+                    billingAccountId, rawCode, EntitlementStatus.ACTIVE, now
+            );
+        }
         for (SubscriptionEntitlementEntity ent : entitlements) {
             if (ent.isCurrentlyEffective()) {
                 Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(ent.getSubscriptionId());
                 if (subOpt.isPresent() && transitionPolicy.isEntitled(subOpt.get().getStatus())) {
                     if (Boolean.TRUE.equals(ent.getBooleanValue()) || ent.getValueType() == EntitlementValueType.UNLIMITED) {
-                        return recordEntitlementCache(billingAccountId, normalizedCode, true);
+                        return recordEntitlementCache(billingAccountId, rawCode, true);
                     }
                     if (ent.getNumericValue() != null && ent.getNumericValue() > 0) {
-                        return recordEntitlementCache(billingAccountId, normalizedCode, true);
+                        return recordEntitlementCache(billingAccountId, rawCode, true);
                     }
                 }
             }
         }
 
-        // 3. Fallback check for active subscriptions (tier matching)
+        // 3. Dynamic Plan Capability Evaluation (Module 57 Plan Builder)
         Optional<SubscriptionEntity> activeSub = subscriptionRepository.findActiveByBillingAccountId(billingAccountId);
-        if (activeSub.isPresent() && transitionPolicy.isEntitled(activeSub.get().getStatus())) {
-            Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(activeSub.get().getPlanId());
-            if (planOpt.isPresent()) {
-                SubscriptionPlanEntity plan = planOpt.get();
-                String code = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
-                // Candidate Pro & Premium Features
-                if ("AI_RESUME_INSIGHTS".equals(normalizedCode) || "UNLIMITED_RECRUITER_MESSAGING".equals(normalizedCode)
-                        || "PROFILE_VIEW_INSIGHTS".equals(normalizedCode) || "RESUME_PARSING".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("pro") || code.contains("premium"));
-                }
-                if ("CAREER_COACH".equals(normalizedCode) || "DIRECT_HIRING_MANAGER_INTRO".equals(normalizedCode)
-                        || "PRIORITY_APPLICATION".equals(normalizedCode) || "PROFILE_ANALYTICS_ADVANCED".equals(normalizedCode)
-                        || "PROFILE_OPTIMIZATION_ADVANCED".equals(normalizedCode) || "PROFILE_INSIGHTS_EXTENDED".equals(normalizedCode)
-                        || "FEATURED_PROFILE_BADGE".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("premium"));
-                }
-                if ("BASIC_APPLICATIONS".equals(normalizedCode) || "PUBLIC_PROFILE".equals(normalizedCode)
-                        || "PROFILE_MANAGEMENT".equals(normalizedCode) || "PROFILE_ANALYTICS_BASIC".equals(normalizedCode)
-                        || "PROFILE_OPTIMIZATION_BASIC".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
-                }
-
-                if ("CANDIDATE_SEARCH".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0);
-                }
-                if ("AI_MATCHING".equals(normalizedCode) || "ADVANCED_ANALYTICS".equals(normalizedCode)
-                        || "COMPANY_ANALYTICS_ADVANCED".equals(normalizedCode) || "RECRUITER_DISCOVERY_ADVANCED".equals(normalizedCode)
-                        || "WORKSPACE_FEATURES_ADVANCED".equals(normalizedCode) || "BULK_MESSAGING".equals(normalizedCode)
-                        || "CUSTOM_BRANDING".equals(normalizedCode) || "AUTOMATION_WORKFLOWS".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("enterprise") || code.contains("pro") || code.contains("business"));
-                }
-                if ("API_ACCESS".equals(normalizedCode) || "DEDICATED_SUPPORT".equals(normalizedCode) || "ATS_INTEGRATION".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("enterprise"));
-                }
-                if ("INTERVIEW_EVALUATION".equals(normalizedCode)) {
-                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
+        if (activeSub.isEmpty() && billingAccountRepository != null) {
+            Optional<BillingAccountEntity> accOpt = billingAccountRepository.findById(billingAccountId);
+            if (accOpt.isPresent()) {
+                if (accOpt.get().getUserId() != null) {
+                    activeSub = subscriptionRepository.findByUserIdAndStatus(accOpt.get().getUserId(), SubscriptionStatus.ACTIVE);
+                } else if (accOpt.get().getCompanyId() != null) {
+                    activeSub = subscriptionRepository.findByCompanyIdAndStatus(accOpt.get().getCompanyId(), SubscriptionStatus.ACTIVE);
                 }
             }
         }
 
-        return recordEntitlementCache(billingAccountId, normalizedCode, false);
+        if (activeSub.isPresent()) {
+            SubscriptionEntity sub = activeSub.get();
+            if (transitionPolicy.isEntitled(sub.getStatus())) {
+                Long planId = sub.getPlanId();
+
+                // 3a. Direct Row Capability from billing_plan_capabilities
+                if (planCapabilityRepository != null && planId != null) {
+                    var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, rawCode);
+                    if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
+                        capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, normalizedCode);
+                    }
+                    if (capOpt.isPresent()) {
+                        var cap = capOpt.get();
+                        if (Boolean.FALSE.equals(cap.getIsIncluded()) || cap.getStatus() != com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE) {
+                            return recordEntitlementCache(billingAccountId, rawCode, false);
+                        }
+                        if (Boolean.TRUE.equals(cap.getIsUnlimited()) || cap.getValueType() == EntitlementValueType.UNLIMITED) {
+                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                        }
+                        if (cap.getValueType() == EntitlementValueType.BOOLEAN) {
+                            boolean allowed = Boolean.TRUE.equals(cap.getBooleanValue()) || Boolean.TRUE.equals(cap.getIsIncluded());
+                            return recordEntitlementCache(billingAccountId, rawCode, allowed);
+                        }
+                        if (cap.getValueType() == EntitlementValueType.NUMERIC) {
+                            boolean allowed = cap.getNumericLimit() != null && (cap.getNumericLimit() > 0 || cap.getNumericLimit() == -1L);
+                            return recordEntitlementCache(billingAccountId, rawCode, allowed);
+                        }
+                    }
+                }
+
+                // 3b. Consolidated feature_limits_json snapshot
+                if (planRepository != null && planId != null) {
+                    Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(planId);
+                    if (planOpt.isPresent()) {
+                        SubscriptionPlanEntity plan = planOpt.get();
+                        if (plan.getFeatureLimitsJson() != null && !plan.getFeatureLimitsJson().isBlank()) {
+                            try {
+                                Map<String, Object> map = objectMapper.readValue(plan.getFeatureLimitsJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                                Object val = map.get(rawCode);
+                                if (val == null) val = map.get(normalizedCode);
+                                if (val != null) {
+                                    if (val instanceof Boolean b) {
+                                        return recordEntitlementCache(billingAccountId, rawCode, b);
+                                    }
+                                    if (val instanceof Map<?,?> m) {
+                                        Object enabled = m.get("enabled");
+                                        if (enabled instanceof Boolean b && !b) {
+                                            return recordEntitlementCache(billingAccountId, rawCode, false);
+                                        }
+                                        Object unl = m.get("isUnlimited");
+                                        if (Boolean.TRUE.equals(unl)) {
+                                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                                        }
+                                        Object lim = m.get("limit");
+                                        if (lim instanceof Number num && num.longValue() > 0) {
+                                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                                        }
+                                    }
+                                    if (val instanceof Number num && num.longValue() > 0) {
+                                        return recordEntitlementCache(billingAccountId, rawCode, true);
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
+
+                        // 3c. Fallback check for active subscriptions (tier matching)
+                        String code = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+                        // Candidate Pro & Premium Features
+                        if ("AI_RESUME_INSIGHTS".equals(normalizedCode) || "UNLIMITED_RECRUITER_MESSAGING".equals(normalizedCode)
+                                || "PROFILE_VIEW_INSIGHTS".equals(normalizedCode) || "RESUME_PARSING".equals(normalizedCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("pro") || code.contains("premium"));
+                        }
+                        if ("CAREER_COACH".equals(normalizedCode) || "DIRECT_HIRING_MANAGER_INTRO".equals(normalizedCode)
+                                || "PRIORITY_APPLICATION".equals(normalizedCode) || "PROFILE_ANALYTICS_ADVANCED".equals(normalizedCode)
+                                || "PROFILE_OPTIMIZATION_ADVANCED".equals(normalizedCode) || "PROFILE_INSIGHTS_EXTENDED".equals(normalizedCode)
+                                || "FEATURED_PROFILE_BADGE".equals(normalizedCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("premium"));
+                        }
+                        if ("BASIC_APPLICATIONS".equals(normalizedCode) || "PUBLIC_PROFILE".equals(normalizedCode)
+                                || "PROFILE_MANAGEMENT".equals(normalizedCode) || "PROFILE_ANALYTICS_BASIC".equals(normalizedCode)
+                                || "PROFILE_OPTIMIZATION_BASIC".equals(normalizedCode)
+                                || "candidate.applications.submission".equalsIgnoreCase(rawCode)
+                                || "candidate.applications.active_concurrency".equalsIgnoreCase(rawCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                        }
+
+                        if ("CANDIDATE_SEARCH".equals(normalizedCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0);
+                        }
+                        if ("AI_MATCHING".equals(normalizedCode) || "ADVANCED_ANALYTICS".equals(normalizedCode)
+                                || "COMPANY_ANALYTICS_ADVANCED".equals(normalizedCode) || "RECRUITER_DISCOVERY_ADVANCED".equals(normalizedCode)
+                                || "WORKSPACE_FEATURES_ADVANCED".equals(normalizedCode) || "BULK_MESSAGING".equals(normalizedCode)
+                                || "CUSTOM_BRANDING".equals(normalizedCode) || "AUTOMATION_WORKFLOWS".equals(normalizedCode)
+                                || "TALENT_POOLS_ADVANCED".equals(normalizedCode)
+                                || "HIRING_CALIBRATION_ADVANCED".equals(normalizedCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("enterprise") || code.contains("pro") || code.contains("business"));
+                        }
+                        if ("API_ACCESS".equals(normalizedCode) || "DEDICATED_SUPPORT".equals(normalizedCode) || "ATS_INTEGRATION".equals(normalizedCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("enterprise"));
+                        }
+                        if ("INTERVIEW_EVALUATION".equals(normalizedCode) || "TALENT_POOLS".equals(normalizedCode)
+                                || "HIRING_CALIBRATION_WORKSPACE".equals(normalizedCode)
+                                || "recruiter.jobs.active_concurrency".equalsIgnoreCase(rawCode)
+                                || "recruiter.jobs.posting_total".equalsIgnoreCase(rawCode)) {
+                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                        }
+                    }
+                }
+            } else {
+                // Subscription is restricted (PAST_DUE, CANCELED, EXPIRED, SUSPENDED)
+                return recordEntitlementCache(billingAccountId, rawCode, false);
+            }
+        }
+
+        // 4. Default Free Tier Evaluation from Catalog or Defaults
+        if (featureCatalogEntryRepository != null) {
+            var catOpt = featureCatalogEntryRepository.findByFeatureKey(rawCode);
+            if (catOpt.isPresent()) {
+                var entry = catOpt.get();
+                if (entry.getDefaultConfigJson() != null && !entry.getDefaultConfigJson().isBlank()) {
+                    try {
+                        Map<String, Object> defMap = objectMapper.readValue(entry.getDefaultConfigJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                        Object en = defMap.get("enabled");
+                        if (en instanceof Boolean b && b) {
+                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        if ("BASIC_APPLICATIONS".equalsIgnoreCase(rawCode) || "PUBLIC_PROFILE".equalsIgnoreCase(rawCode)
+                || "candidate.applications.submission".equalsIgnoreCase(rawCode)
+                || "candidate.applications.active_concurrency".equalsIgnoreCase(rawCode)) {
+            return recordEntitlementCache(billingAccountId, rawCode, true);
+        }
+
+        return recordEntitlementCache(billingAccountId, rawCode, false);
     }
 
     private boolean recordEntitlementCache(Long billingAccountId, String normalizedCode, boolean allowed) {
@@ -211,13 +372,19 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             return 0L;
         }
 
-        String normalizedCode = normalizeCode(featureCode);
+        String rawCode = featureCode.trim();
+        String normalizedCode = normalizeCode(rawCode);
         LocalDateTime now = LocalDateTime.now();
 
         // 1. Highest Precedence: Admin Override
         List<EntitlementOverrideEntity> overrides = overrideRepository.findCurrentlyEffectiveByFeature(
                 billingAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );
+        if (overrides.isEmpty() && !rawCode.equals(normalizedCode)) {
+            overrides = overrideRepository.findCurrentlyEffectiveByFeature(
+                    billingAccountId, rawCode, EntitlementStatus.ACTIVE, now
+            );
+        }
         for (EntitlementOverrideEntity override : overrides) {
             if (override.isCurrentlyEffective()) {
                 if (override.getValueType() == EntitlementValueType.UNLIMITED
@@ -234,7 +401,11 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         List<SubscriptionEntitlementEntity> entitlements = entitlementRepository.findCurrentlyEffectiveByFeature(
                 billingAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );
-
+        if (entitlements.isEmpty() && !rawCode.equals(normalizedCode)) {
+            entitlements = entitlementRepository.findCurrentlyEffectiveByFeature(
+                    billingAccountId, rawCode, EntitlementStatus.ACTIVE, now
+            );
+        }
         for (SubscriptionEntitlementEntity ent : entitlements) {
             if (ent.isCurrentlyEffective()) {
                 Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(ent.getSubscriptionId());
@@ -250,35 +421,119 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             }
         }
 
-        // 3. Defaults based on plan tier
+        // 3. Dynamic Plan Capability Evaluation (Module 57 Plan Builder)
         Optional<SubscriptionEntity> activeSub = subscriptionRepository.findActiveByBillingAccountId(billingAccountId);
-        if (activeSub.isPresent() && transitionPolicy.isEntitled(activeSub.get().getStatus())) {
-            Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(activeSub.get().getPlanId());
-            if (planOpt.isPresent()) {
-                String code = planOpt.get().getCode() != null ? planOpt.get().getCode().toLowerCase() : "";
-                if (code.contains("enterprise")) return -1L;
-                if ("JOB_POSTINGS".equals(normalizedCode)) {
-                    if (code.contains("enterprise")) return -1L;
-                    if (code.contains("pro")) return 50L;
-                    if (code.contains("free")) return 5L;
-                    return 15L;
-                }
-                if ("RECRUITER_SEATS".equals(normalizedCode)) {
-                    if (code.contains("enterprise")) return -1L;
-                    if (code.contains("pro")) return 10L;
-                    if (code.contains("free")) return 1L;
-                    return 3L;
-                }
-                if ("RESUME_EXPORTS".equals(normalizedCode)) {
-                    if (code.contains("enterprise")) return -1L;
-                    if (code.contains("pro")) return 50L;
-                    if (code.contains("free")) return 2L;
-                    return 15L;
+        if (activeSub.isEmpty() && billingAccountRepository != null) {
+            Optional<BillingAccountEntity> accOpt = billingAccountRepository.findById(billingAccountId);
+            if (accOpt.isPresent()) {
+                if (accOpt.get().getUserId() != null) {
+                    activeSub = subscriptionRepository.findByUserIdAndStatus(accOpt.get().getUserId(), SubscriptionStatus.ACTIVE);
+                } else if (accOpt.get().getCompanyId() != null) {
+                    activeSub = subscriptionRepository.findByCompanyIdAndStatus(accOpt.get().getCompanyId(), SubscriptionStatus.ACTIVE);
                 }
             }
         }
 
-        // Default free tier limits from catalog or system baseline
+        if (activeSub.isPresent() && transitionPolicy.isEntitled(activeSub.get().getStatus())) {
+            Long planId = activeSub.get().getPlanId();
+
+            // 3a. Direct Row Capability from billing_plan_capabilities
+            if (planCapabilityRepository != null && planId != null) {
+                var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, rawCode);
+                if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
+                    capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, normalizedCode);
+                }
+                if (capOpt.isPresent()) {
+                    var cap = capOpt.get();
+                    if (Boolean.TRUE.equals(cap.getIsUnlimited()) || cap.getValueType() == EntitlementValueType.UNLIMITED || (cap.getNumericLimit() != null && cap.getNumericLimit() == -1L)) {
+                        return -1L;
+                    }
+                    if (cap.getNumericLimit() != null) {
+                        return cap.getNumericLimit();
+                    }
+                }
+            }
+
+            // 3b. Consolidated feature_limits_json snapshot
+            if (planRepository != null && planId != null) {
+                Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(planId);
+                if (planOpt.isPresent()) {
+                    SubscriptionPlanEntity plan = planOpt.get();
+                    if (plan.getFeatureLimitsJson() != null && !plan.getFeatureLimitsJson().isBlank()) {
+                        try {
+                            Map<String, Object> map = objectMapper.readValue(plan.getFeatureLimitsJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                            Object val = map.get(rawCode);
+                            if (val == null) val = map.get(normalizedCode);
+                            if (val != null) {
+                                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) {
+                                    return -1L;
+                                }
+                                if (val instanceof Map<?,?> m) {
+                                    if (Boolean.TRUE.equals(m.get("isUnlimited"))) {
+                                        return -1L;
+                                    }
+                                    Object lim = m.get("limit");
+                                    if (lim instanceof Number num) {
+                                        return num.longValue();
+                                    }
+                                }
+                                if (val instanceof Number num) {
+                                    return num.longValue();
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                    }
+
+                    // Legacy tier defaults
+                    String code = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+                    if (code.contains("enterprise")) return -1L;
+                    if ("JOB_POSTINGS".equals(normalizedCode) || "recruiter.jobs.active_concurrency".equalsIgnoreCase(rawCode)) {
+                        if (code.contains("enterprise")) return -1L;
+                        if (code.contains("pro")) return 50L;
+                        if (code.contains("free")) return 5L;
+                        return 15L;
+                    }
+                    if ("RECRUITER_SEATS".equals(normalizedCode) || "recruiter.seats.team_capacity".equalsIgnoreCase(rawCode)) {
+                        if (code.contains("enterprise")) return -1L;
+                        if (code.contains("pro")) return 10L;
+                        if (code.contains("free")) return 1L;
+                        return 3L;
+                    }
+                    if ("RESUME_EXPORTS".equals(normalizedCode) || "candidate.resume.variants".equalsIgnoreCase(rawCode)) {
+                        if (code.contains("enterprise")) return -1L;
+                        if (code.contains("pro")) return 50L;
+                        if (code.contains("free")) return 2L;
+                        return 15L;
+                    }
+                    if ("TALENT_POOLS".equals(normalizedCode) || "recruiter.talent_pools.basic".equalsIgnoreCase(rawCode)) {
+                        if (code.contains("enterprise")) return -1L;
+                        if (code.contains("pro")) return 25L;
+                        if (code.contains("free")) return 3L;
+                        return 10L;
+                    }
+                    if ("TALENT_POOLS_ADVANCED".equals(normalizedCode) || "recruiter.talent_pools.rediscovery".equalsIgnoreCase(rawCode)) {
+                        if (code.contains("enterprise")) return -1L;
+                        if (code.contains("pro")) return 20L;
+                        if (code.contains("free")) return 0L;
+                        return 5L;
+                    }
+                }
+            }
+        }
+
+        // 4. Free Tier Default Limits from Catalog or Baseline Defaults
+        if (featureCatalogEntryRepository != null) {
+            var catOpt = featureCatalogEntryRepository.findByFeatureKey(rawCode);
+            if (catOpt.isPresent() && catOpt.get().getDefaultConfigJson() != null) {
+                try {
+                    Map<String, Object> defMap = objectMapper.readValue(catOpt.get().getDefaultConfigJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                    if (Boolean.TRUE.equals(defMap.get("isUnlimited"))) return -1L;
+                    Object lim = defMap.get("limit");
+                    if (lim instanceof Number num) return num.longValue();
+                } catch (Exception ignored) {}
+            }
+        }
+
         Optional<EntitlementDefinitionEntity> defOpt = definitionRepository != null
                 ? definitionRepository.findByFeatureCode(normalizedCode)
                 : Optional.empty();
@@ -286,9 +541,13 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             return defOpt.get().getDefaultNumeric();
         }
 
-        if ("JOB_POSTINGS".equals(normalizedCode)) return 5L;
-        if ("RECRUITER_SEATS".equals(normalizedCode)) return 1L;
-        if ("RESUME_EXPORTS".equals(normalizedCode)) return 2L;
+        if ("candidate.applications.submission".equalsIgnoreCase(rawCode) || "BASIC_APPLICATIONS".equalsIgnoreCase(rawCode)) return 1L;
+        if ("candidate.applications.active_concurrency".equalsIgnoreCase(rawCode)) return 1L;
+        if ("candidate.resume.variants".equalsIgnoreCase(rawCode) || "RESUME_EXPORTS".equalsIgnoreCase(rawCode)) return 1L;
+        if ("recruiter.jobs.active_concurrency".equalsIgnoreCase(rawCode) || "JOB_POSTINGS".equalsIgnoreCase(rawCode)) return 5L;
+        if ("recruiter.jobs.posting_total".equalsIgnoreCase(rawCode)) return 15L;
+        if ("recruiter.seats.team_capacity".equalsIgnoreCase(rawCode) || "RECRUITER_SEATS".equalsIgnoreCase(rawCode)) return 1L;
+        if ("recruiter.talent_pools.basic".equalsIgnoreCase(rawCode) || "TALENT_POOLS".equalsIgnoreCase(rawCode)) return 3L;
 
         return 0L;
     }
@@ -367,9 +626,68 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         }
 
         Long targetAccountId = account.getId();
+        String rawCode = featureCode != null ? featureCode.trim() : "";
 
-        // 3. Platform-Level Feature Definition Check
-        Optional<EntitlementDefinitionEntity> defOpt = definitionRepository.findByFeatureCode(normalizedCode);
+        // 3a. Mandatory Platform & Security-Critical Capability Protection
+        if ("platform.auth.basic".equalsIgnoreCase(rawCode) || "platform.auth.mfa".equalsIgnoreCase(rawCode)) {
+            EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(
+                    rawCode, featureDisplayName, "MANDATORY_PLATFORM_PROTECTION",
+                    "Platform capability is mandatory and protected from subscription restrictions.",
+                    EntitlementValueType.BOOLEAN, true, null, currentUsage, targetAccountId, null, SubscriptionStatus.ACTIVE, null, "MANDATORY"
+            );
+            recordAudit(decision, actor != null ? actor.getId() : null);
+            return decision;
+        }
+
+        // 3b. Platform-Level Feature Catalog & Definition Check
+        if (featureCatalogEntryRepository != null) {
+            var catOpt = featureCatalogEntryRepository.findByFeatureKey(rawCode);
+            if (catOpt.isPresent()) {
+                var cat = catOpt.get();
+                if (Boolean.TRUE.equals(cat.getIsMandatory())
+                        || cat.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.MANDATORY_PLATFORM
+                        || cat.getClassification() == com.hyrrapp.modules.billing.catalog.FeatureClassification.SECURITY_CRITICAL) {
+                    EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(
+                            rawCode, cat.getDisplayName(), "MANDATORY_PLATFORM_PROTECTION",
+                            "Platform capability is mandatory and protected from subscription restrictions.",
+                            EntitlementValueType.BOOLEAN, true, null, currentUsage, targetAccountId, null, SubscriptionStatus.ACTIVE, null, "MANDATORY"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+                if (cat.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DEPRECATED
+                        || cat.getStatus() == com.hyrrapp.modules.billing.catalog.FeatureStatus.DISABLED) {
+                    EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
+                            rawCode, cat.getDisplayName(), "FEATURE_DISABLED_BY_PLATFORM",
+                            "Feature '" + rawCode + "' is currently inactive or retired across the platform.",
+                            EntitlementValueType.BOOLEAN, 0L, currentUsage, targetAccountId, null, null, null, "PLATFORM"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+                // Check Dependencies
+                if (cat.getDependenciesJson() != null && !cat.getDependenciesJson().isBlank()) {
+                    try {
+                        List<String> deps = objectMapper.readValue(cat.getDependenciesJson(), new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
+                        for (String dep : deps) {
+                            if (!hasCapability(targetAccountId, dep)) {
+                                EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
+                                        rawCode, cat.getDisplayName(), "DEPENDENCY_NOT_SATISFIED",
+                                        "Required prerequisite feature '" + dep + "' is not enabled under your subscription.",
+                                        EntitlementValueType.BOOLEAN, 0L, currentUsage, targetAccountId, null, null, null, "DEPENDENCY"
+                                );
+                                recordAudit(decision, actor != null ? actor.getId() : null);
+                                return decision;
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        Optional<EntitlementDefinitionEntity> defOpt = definitionRepository != null
+                ? definitionRepository.findByFeatureCode(normalizedCode)
+                : Optional.empty();
         EntitlementValueType valueType = defOpt.map(EntitlementDefinitionEntity::getValueType).orElse(EntitlementValueType.BOOLEAN);
         if (defOpt.isPresent() && Boolean.FALSE.equals(defOpt.get().getIsActive())) {
             EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
@@ -385,6 +703,11 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         List<EntitlementOverrideEntity> overrides = overrideRepository.findCurrentlyEffectiveByFeature(
                 targetAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );
+        if (overrides.isEmpty() && !rawCode.equals(normalizedCode)) {
+            overrides = overrideRepository.findCurrentlyEffectiveByFeature(
+                    targetAccountId, rawCode, EntitlementStatus.ACTIVE, now
+            );
+        }
         for (EntitlementOverrideEntity override : overrides) {
             if (override.isCurrentlyEffective()) {
                 EntitlementDecisionDto overrideDecision = evaluateOverride(override, normalizedCode, featureDisplayName, currentUsage, targetAccountId);
@@ -397,6 +720,17 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
         // 5. Authoritative Subscription Resolution
         Optional<SubscriptionEntity> subOpt = subscriptionRepository.findActiveByBillingAccountId(targetAccountId);
+        if (subOpt.isEmpty() && billingAccountRepository != null) {
+            Optional<BillingAccountEntity> accOpt = billingAccountRepository.findById(targetAccountId);
+            if (accOpt.isPresent()) {
+                if (accOpt.get().getUserId() != null) {
+                    subOpt = subscriptionRepository.findByUserIdAndStatus(accOpt.get().getUserId(), SubscriptionStatus.ACTIVE);
+                } else if (accOpt.get().getCompanyId() != null) {
+                    subOpt = subscriptionRepository.findByCompanyIdAndStatus(accOpt.get().getCompanyId(), SubscriptionStatus.ACTIVE);
+                }
+            }
+        }
+
         if (subOpt.isEmpty()) {
             // Free Tier / Inactive Subscription evaluation
             EntitlementDecisionDto freeDecision = evaluateFreeTier(normalizedCode, featureDisplayName, valueType, currentUsage, targetAccountId, defOpt);
@@ -432,7 +766,132 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
                 ? " (Permitted under payment grace period)"
                 : (subStatus == SubscriptionStatus.TRIALING ? " (Permitted under active free trial)" : "");
 
-        // 7. Check Provisioned Plan Entitlements
+        // 7a. Dynamic Plan Capability Evaluation (Module 57 Plan Builder row capabilities)
+        if (planCapabilityRepository != null && sub.getPlanId() != null) {
+            var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(sub.getPlanId(), rawCode);
+            if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
+                capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(sub.getPlanId(), normalizedCode);
+            }
+            if (capOpt.isPresent()) {
+                var cap = capOpt.get();
+                if (Boolean.FALSE.equals(cap.getIsIncluded()) || cap.getStatus() != com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE) {
+                    EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
+                            rawCode, featureDisplayName, "SUBSCRIPTION_FEATURE_DISABLED",
+                            "Feature is not included in current subscription plan.",
+                            cap.getValueType(), 0L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+                if (Boolean.TRUE.equals(cap.getIsUnlimited()) || cap.getValueType() == EntitlementValueType.UNLIMITED) {
+                    EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(
+                            rawCode, featureDisplayName, "ENTITLED_BY_PLAN",
+                            "Unlimited quota included in plan" + stateNote + ".",
+                            EntitlementValueType.UNLIMITED, true, -1L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+                if (cap.getValueType() == EntitlementValueType.BOOLEAN) {
+                    boolean allowed = Boolean.TRUE.equals(cap.getBooleanValue()) || Boolean.TRUE.equals(cap.getIsIncluded());
+                    EntitlementDecisionDto decision = allowed
+                            ? EntitlementDecisionDto.allowed(
+                            rawCode, featureDisplayName, "ENTITLED_BY_PLAN",
+                            "Feature is included in your current subscription plan" + stateNote + ".",
+                            EntitlementValueType.BOOLEAN, true, null, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                    )
+                            : EntitlementDecisionDto.denied(
+                            rawCode, featureDisplayName, "PLAN_NOT_INCLUDED",
+                            "Feature is not included in your current plan. Upgrade to unlock.",
+                            EntitlementValueType.BOOLEAN, 0L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+                if (cap.getValueType() == EntitlementValueType.NUMERIC) {
+                    long limit = cap.getNumericLimit() != null ? cap.getNumericLimit() : 0L;
+                    if (limit != -1L && currentUsage != null && currentUsage >= limit) {
+                        EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
+                                rawCode, featureDisplayName, "QUOTA_EXCEEDED",
+                                "You have reached your limit of " + limit + " for " + featureDisplayName + ". Upgrade plan to expand quota.",
+                                EntitlementValueType.NUMERIC, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                        );
+                        recordAudit(decision, actor != null ? actor.getId() : null);
+                        return decision;
+                    }
+                    EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(
+                            rawCode, featureDisplayName, "ENTITLED_BY_PLAN",
+                            "Permitted within plan quota of " + limit + stateNote + ".",
+                            EntitlementValueType.NUMERIC, true, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN"
+                    );
+                    recordAudit(decision, actor != null ? actor.getId() : null);
+                    return decision;
+                }
+            }
+        }
+
+        // 7b. Consolidated feature_limits_json snapshot (Module 57 Plan Builder)
+        if (planRepository != null && sub.getPlanId() != null) {
+            Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(sub.getPlanId());
+            if (planOpt.isPresent()) {
+                SubscriptionPlanEntity plan = planOpt.get();
+                if (plan.getFeatureLimitsJson() != null && !plan.getFeatureLimitsJson().isBlank()) {
+                    try {
+                        Map<String, Object> map = objectMapper.readValue(plan.getFeatureLimitsJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                        Object val = map.get(rawCode);
+                        if (val == null) val = map.get(normalizedCode);
+                        if (val != null) {
+                            if (val instanceof Boolean b) {
+                                EntitlementDecisionDto decision = b
+                                        ? EntitlementDecisionDto.allowed(rawCode, featureDisplayName, "ENTITLED_BY_PLAN", "Feature is included in plan" + stateNote + ".", EntitlementValueType.BOOLEAN, true, null, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN")
+                                        : EntitlementDecisionDto.denied(rawCode, featureDisplayName, "PLAN_NOT_INCLUDED", "Feature is not included in current plan. Upgrade to unlock.", EntitlementValueType.BOOLEAN, 0L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                recordAudit(decision, actor != null ? actor.getId() : null);
+                                return decision;
+                            }
+                            if (val instanceof Map<?,?> m) {
+                                Object enabled = m.get("enabled");
+                                if (enabled instanceof Boolean b && !b) {
+                                    EntitlementDecisionDto decision = EntitlementDecisionDto.denied(rawCode, featureDisplayName, "PLAN_NOT_INCLUDED", "Feature is not included in current plan. Upgrade to unlock.", EntitlementValueType.BOOLEAN, 0L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                    recordAudit(decision, actor != null ? actor.getId() : null);
+                                    return decision;
+                                }
+                                Object unl = m.get("isUnlimited");
+                                if (Boolean.TRUE.equals(unl)) {
+                                    EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(rawCode, featureDisplayName, "ENTITLED_BY_PLAN", "Unlimited quota included in plan" + stateNote + ".", EntitlementValueType.UNLIMITED, true, -1L, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                    recordAudit(decision, actor != null ? actor.getId() : null);
+                                    return decision;
+                                }
+                                Object lim = m.get("limit");
+                                if (lim instanceof Number num) {
+                                    long limit = num.longValue();
+                                    if (limit != -1L && currentUsage != null && currentUsage >= limit) {
+                                        EntitlementDecisionDto decision = EntitlementDecisionDto.denied(rawCode, featureDisplayName, "QUOTA_EXCEEDED", "You have reached your limit of " + limit + " for " + featureDisplayName + ". Upgrade plan to expand quota.", EntitlementValueType.NUMERIC, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                        recordAudit(decision, actor != null ? actor.getId() : null);
+                                        return decision;
+                                    }
+                                    EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(rawCode, featureDisplayName, "ENTITLED_BY_PLAN", "Permitted within plan quota of " + limit + stateNote + ".", EntitlementValueType.NUMERIC, true, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                    recordAudit(decision, actor != null ? actor.getId() : null);
+                                    return decision;
+                                }
+                            }
+                            if (val instanceof Number num) {
+                                long limit = num.longValue();
+                                if (limit != -1L && currentUsage != null && currentUsage >= limit) {
+                                    EntitlementDecisionDto decision = EntitlementDecisionDto.denied(rawCode, featureDisplayName, "QUOTA_EXCEEDED", "You have reached your limit of " + limit + " for " + featureDisplayName + ". Upgrade plan to expand quota.", EntitlementValueType.NUMERIC, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                    recordAudit(decision, actor != null ? actor.getId() : null);
+                                    return decision;
+                                }
+                                EntitlementDecisionDto decision = EntitlementDecisionDto.allowed(rawCode, featureDisplayName, "ENTITLED_BY_PLAN", "Permitted within plan quota of " + limit + stateNote + ".", limit == -1L ? EntitlementValueType.UNLIMITED : EntitlementValueType.NUMERIC, true, limit, currentUsage, targetAccountId, subId, subStatus, planVersionId, "PLAN");
+                                recordAudit(decision, actor != null ? actor.getId() : null);
+                                return decision;
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        // 7c. Check Provisioned Plan Entitlements (custom legacy table)
         List<SubscriptionEntitlementEntity> entitlements = entitlementRepository.findCurrentlyEffectiveByFeature(
                 targetAccountId, normalizedCode, EntitlementStatus.ACTIVE, now
         );

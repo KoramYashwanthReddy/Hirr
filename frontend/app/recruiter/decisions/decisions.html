@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Decisions & Approvals — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="decisions.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content rc-decisions-container">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Hiring Decisions & Governance</h1>
+                        <p class="rc-page-subtitle">Authoritative hiring decisions, multi-stage approval workflows, revision requests, and audit trails.</p>
+                    </div>
+                </div>
+
+                <!-- KPI Statistics Grid -->
+                <div class="rc-decisions-kpi-grid">
+                    <div class="rc-kpi-card">
+                        <span class="rc-kpi-title">Pending Approvals</span>
+                        <span class="rc-kpi-value" style="color:#D97706;" id="kpi-pending-approvals">-</span>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <span class="rc-kpi-title">Approved Decisions</span>
+                        <span class="rc-kpi-value" style="color:#059669;" id="kpi-approved-decisions">-</span>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <span class="rc-kpi-title">Requires Revision</span>
+                        <span class="rc-kpi-value" style="color:#7C3AED;" id="kpi-revision-decisions">-</span>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="rc-tabs">
+                    <button class="rc-tab active" data-tab="all">All Decisions</button>
+                    <button class="rc-tab" data-tab="pending">Pending Approvals</button>
+                    <button class="rc-tab" data-tab="revision">Needs Revision</button>
+                </div>
+
+                <div id="decisions-list-container">
+                    <!-- Dynamically loaded decisions -->
+                </div>
+
+                <!-- Action / Approval Modal -->
+                <div id="decision-modal" class="rc-modal-overlay" style="display:none;">
+                    <div class="rc-modal-box">
+                        <div class="rc-modal-header">
+                            <h2 style="font-size:1.2rem; font-weight:700; color:#0F172A;" id="modal-decision-title">Decision Action</h2>
+                            <button class="rc-modal-close" id="btn-close-modal">&times;</button>
+                        </div>
+                        <div id="modal-decision-body">
+                            <!-- Dynamic form / details -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History Audit Modal -->
+                <div id="history-modal" class="rc-modal-overlay" style="display:none;">
+                    <div class="rc-modal-box">
+                        <div class="rc-modal-header">
+                            <h2 style="font-size:1.2rem; font-weight:700; color:#0F172A;" id="modal-history-title">Audit History</h2>
+                            <button class="rc-modal-close" id="btn-close-history-modal">&times;</button>
+                        </div>
+                        <div id="modal-history-body">
+                            <!-- Dynamic timeline -->
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="decisions.js"></script>
+</body>
+</html>
+

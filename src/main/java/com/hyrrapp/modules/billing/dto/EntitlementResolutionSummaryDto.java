@@ -50,4 +50,6 @@ public class EntitlementResolutionSummaryDto {
     // 6. Usage limits & quotas
     private Map<String, Long> numericLimits;
     private Map<String, Long> currentUsage;
+    private Map<String, Long> remainingUsage;
+    private Map<String, String> unavailableReasons;
 }

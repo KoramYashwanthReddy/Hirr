@@ -88,6 +88,15 @@ public class UserJobController {
     }
 
 
+    @GetMapping({"/{id}/eligibility", "/{id}/application-eligibility"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse>> checkEligibility(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        com.hyrrapp.modules.application.dto.ApplicationEligibilityResponse response =
+                jobApplicationService.checkEligibility(id, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Application eligibility retrieved successfully", response));
+    }
+
     @PostMapping({"/{id}/apply", "/{id}/applications"})
     public ResponseEntity<ApiResponse<JobApplicationResponse>> applyForJob(
             @PathVariable Long id,

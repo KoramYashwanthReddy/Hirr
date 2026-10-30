@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary Transparency & Offer Comparison — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) {
+                var returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.replace('/auth/login/?returnUrl=' + returnUrl);
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="salary-comparison.css">
+</head>
+<body class="lk-jobs-body">
+
+    <!-- Global Candidate Topbar -->
+    <div id="user-topbar"></div>
+
+    <main class="scw-container">
+        <!-- Header -->
+        <header class="scw-header">
+            <div class="scw-header-text">
+                <h1>Salary Transparency & Offer Comparison</h1>
+                <p>Compare advertised job compensation and evaluate your personal employment offers side-by-side with full data provenance.</p>
+            </div>
+            <div class="scw-header-actions">
+                <button type="button" class="scw-btn scw-btn-outline" id="btn-load-saved">
+                    📂 My Saved Comparisons
+                </button>
+                <button type="button" class="scw-btn scw-btn-primary" id="btn-save-comparison">
+                    💾 Save Comparison
+                </button>
+            </div>
+        </header>
+
+        <!-- Selector Panel -->
+        <section class="scw-selector-panel">
+            <div class="scw-selector-title">
+                <span>Selected Records for Comparison</span>
+                <button type="button" class="scw-btn scw-btn-outline" id="btn-add-record" style="padding:6px 14px; font-size:13px;">
+                    + Add Job or Offer
+                </button>
+            </div>
+            <div class="scw-selector-chips" id="selected-chips-container">
+                <!-- Dynamically rendered chips -->
+            </div>
+        </section>
+
+        <!-- Notice Banner -->
+        <div class="scw-notice-banner">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+            <div>
+                <strong>Transparency Guarantee:</strong> Advertised compensation represents employer-published hiring guidance and is distinct from contractual offers. First-year cash estimates separate guaranteed base salary from conditional performance incentives.
+            </div>
+        </div>
+
+        <!-- Matrix Container -->
+        <div id="comparison-matrix-container">
+            <!-- Dynamically populated comparison matrix -->
+        </div>
+    </main>
+
+    <!-- Save Comparison Modal -->
+    <div class="scw-modal-overlay" id="modal-save-overlay">
+        <div class="scw-modal-card">
+            <div class="scw-modal-header">
+                <h3>Save Comparison Workspace</h3>
+                <button type="button" class="scw-modal-close" id="modal-save-close">&times;</button>
+            </div>
+            <form id="form-save-comparison">
+                <div class="scw-modal-body">
+                    <div class="scw-form-group">
+                        <label for="save-title">Comparison Title *</label>
+                        <input type="text" id="save-title" class="scw-form-control" placeholder="e.g. Senior Backend Architect Offers - Q4" required>
+                    </div>
+                    <div class="scw-form-group">
+                        <label for="save-notes">Personal Notes & Assumptions</label>
+                        <textarea id="save-notes" class="scw-form-control" rows="3" placeholder="e.g. Comparing remote tech leads versus local hybrid opportunities..."></textarea>
+                    </div>
+                </div>
+                <div class="scw-modal-footer">
+                    <button type="button" class="scw-btn scw-btn-outline" onclick="document.getElementById('modal-save-close').click()">Cancel</button>
+                    <button type="submit" class="scw-btn scw-btn-primary">Save Workspace</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Record Modal -->
+    <div class="scw-modal-overlay" id="modal-add-overlay">
+        <div class="scw-modal-card">
+            <div class="scw-modal-header">
+                <h3>Add Record to Comparison</h3>
+                <button type="button" class="scw-modal-close" id="modal-add-close">&times;</button>
+            </div>
+            <form id="form-add-record">
+                <div class="scw-modal-body">
+                    <div class="scw-form-group">
+                        <label for="add-record-type">Record Category *</label>
+                        <select id="add-record-type" class="scw-form-control">
+                            <option value="JOB_ADVERTISEMENT">Job Posting (Advertised Salary)</option>
+                            <option value="PERSONAL_OFFER">My Personal Employment Offer</option>
+                        </select>
+                    </div>
+                    <div class="scw-form-group">
+                        <label for="add-record-id">Record ID *</label>
+                        <input type="number" id="add-record-id" class="scw-form-control" placeholder="Enter Job ID or Offer ID" required min="1">
+                        <div style="font-size:12px; color:#64748B; margin-top:4px;">
+                            For job postings, use the Job ID from the listing URL. For personal offers, use your Offer ID.
+                        </div>
+                    </div>
+                </div>
+                <div class="scw-modal-footer">
+                    <button type="button" class="scw-btn scw-btn-outline" onclick="document.getElementById('modal-add-close').click()">Cancel</button>
+                    <button type="submit" class="scw-btn scw-btn-primary">Add to Comparison</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Saved Comparisons List Modal -->
+    <div class="scw-modal-overlay" id="modal-saved-overlay">
+        <div class="scw-modal-card">
+            <div class="scw-modal-header">
+                <h3>My Saved Comparisons</h3>
+                <button type="button" class="scw-modal-close" id="modal-saved-close">&times;</button>
+            </div>
+            <div class="scw-modal-body" id="saved-comparisons-list">
+                <!-- Dynamically populated saved list -->
+            </div>
+            <div class="scw-modal-footer">
+                <button type="button" class="scw-btn scw-btn-outline" onclick="document.getElementById('modal-saved-close').click()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Candidate Footer -->
+    <div id="user-footer"></div>
+
+    <script src="/app/user/layout/topbar/topbar.js"></script>
+    <script src="/app/user/layout/footer/footer.js"></script>
+    <script src="/app/user/candidate-offers.api.js"></script>
+    <script src="salary-comparison.api.js"></script>
+    <script src="salary-comparison.js"></script>
+</body>
+</html>
+

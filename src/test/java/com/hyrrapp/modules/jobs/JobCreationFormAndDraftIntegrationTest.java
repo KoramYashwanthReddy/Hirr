@@ -478,5 +478,69 @@ class JobCreationFormAndDraftIntegrationTest {
             assertThat(draftsResp.getBody().getData().getContent()).hasSize(1);
             assertThat(draftsResp.getBody().getData().getContent().get(0).getTitle()).isEqualTo("Draft 1");
         }
+
+        @Test
+        @DisplayName("WS5.14: Duplicate job clones existing job as new DRAFT with '(Copy)' title suffix")
+        void testDuplicateJobClonesToDraft() {
+            authenticateUser("recruiter@acme.com", 602L, Role.COMPANY_ADMIN);
+
+            JobPosting original = JobPosting.builder()
+                    .id(1001L)
+                    .companyId(10L)
+                    .company("Acme Corp")
+                    .title("Staff Reliability Architect")
+                    .department("Infrastructure")
+                    .location("Bengaluru, India")
+                    .employmentType("Full-time")
+                    .workMode("Hybrid")
+                    .salaryMin(new java.math.BigDecimal("3500000"))
+                    .salaryMax(new java.math.BigDecimal("5000000"))
+                    .currency("INR")
+                    .benefits("Full Medical, ESPP, Remote Stipend")
+                    .customFields("{\"env\":\"prod\"}")
+                    .status("PUBLISHED")
+                    .applicationsCount(45)
+                    .viewsCount(230)
+                    .savedCount(12)
+                    .build();
+
+            when(jobPostingRepository.findById(1001L)).thenReturn(Optional.of(original));
+            when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> {
+                JobPosting jp = inv.getArgument(0);
+                jp.setId(2002L);
+                return jp;
+            });
+
+            JobResponse duplicated = jobManagementService.duplicateJob(1001L, 10L, "recruiter@acme.com", 602L);
+
+            assertThat(duplicated).isNotNull();
+            assertThat(duplicated.getId()).isEqualTo(2002L);
+            assertThat(duplicated.getTitle()).isEqualTo("Staff Reliability Architect (Copy)");
+            assertThat(duplicated.getStatus()).isEqualTo("DRAFT");
+            assertThat(duplicated.getBenefits()).isEqualTo("Full Medical, ESPP, Remote Stipend");
+            assertThat(duplicated.getCustomFields()).isEqualTo("{\"env\":\"prod\"}");
+            // Reset counters
+            assertThat(duplicated.getApplicationsCount()).isEqualTo(0);
+            assertThat(duplicated.getViewsCount()).isEqualTo(0);
+            assertThat(duplicated.getSavedCount()).isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("WS5.15: Dynamic form config exposes benefits in Section D and customFields in Section G")
+        void testDynamicFormConfigContainsBenefitsAndCustomFields() {
+            JobFormConfigDto config = jobManagementService.getJobFormConfig();
+
+            // Section D has benefits
+            JobFormSectionConfigDto compSection = config.getSections().get(3);
+            boolean hasBenefits = compSection.getFields().stream()
+                    .anyMatch(f -> "benefits".equals(f.getFieldKey()));
+            assertThat(hasBenefits).isTrue();
+
+            // Section G has customFields
+            JobFormSectionConfigDto reviewSection = config.getSections().get(6);
+            boolean hasCustomFields = reviewSection.getFields().stream()
+                    .anyMatch(f -> "customFields".equals(f.getFieldKey()));
+            assertThat(hasCustomFields).isTrue();
+        }
     }
 }

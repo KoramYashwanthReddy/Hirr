@@ -52,6 +52,9 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
     private final com.hyrrapp.modules.calendar.service.CalendarConflictReconciliationService conflictReconciliationService;
     private final com.hyrrapp.modules.calendar.service.CalendarSecurityAuditService auditService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.interview.repository.InterviewAssignmentRepository interviewAssignmentRepository;
+
     @Override
     @Transactional(readOnly = true)
     public List<CalendarConnectionResponse> getConnections(String userEmail) {
@@ -149,7 +152,16 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
         CalendarConnection connection = connections.stream()
                 .filter(c -> c.getStatus() == CalendarConnectionStatus.CONNECTED && (c.getSyncEnabled() == null || Boolean.TRUE.equals(c.getSyncEnabled())))
                 .findFirst()
-                .orElseThrow(() -> new BadRequestException("No active calendar connection found for user. Please connect a provider."));
+                .orElse(null);
+
+        if (connection == null) {
+            log.info("No active calendar connection found for user ID: {} when syncing interview ID: {}", user.getId(), interviewId);
+            return CalendarSyncResponse.builder()
+                    .interviewId(interviewId)
+                    .syncStatus(CalendarSyncStatus.PENDING)
+                    .failureReason("No active calendar connection found for user. Please connect a provider.")
+                    .build();
+        }
 
         CalendarProviderService providerService = calendarProviderRegistry.getProvider(connection.getProvider());
         String accessToken = getValidAccessToken(connection, providerService);
@@ -180,6 +192,8 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
             eventMapping.setSyncStatus(CalendarSyncStatus.SYNCED);
             eventMapping.setLastSyncedAt(LocalDateTime.now());
             eventMapping.setFailureReason(null);
+            eventMapping.setRetryCount(0);
+            eventMapping.setNextRetryAt(null);
             eventMapping.setEtag("etag-interview-" + System.currentTimeMillis());
 
             connection.setLastSyncedAt(LocalDateTime.now());
@@ -189,6 +203,9 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
             log.error("Failed to sync interview ID: {} with external calendar: {}", interviewId, ex.getMessage());
             eventMapping.setSyncStatus(CalendarSyncStatus.FAILED);
             eventMapping.setFailureReason(ex.getMessage());
+            eventMapping.setRetryCount(eventMapping.getRetryCount() + 1);
+            long backoffSeconds = (long) Math.pow(2, Math.min(eventMapping.getRetryCount(), 5)) * 60L;
+            eventMapping.setNextRetryAt(LocalDateTime.now().plusSeconds(backoffSeconds));
             connection.setLastSyncError(ex.getMessage());
             calendarConnectionRepository.save(connection);
         }
@@ -359,6 +376,15 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
 
     @Override
     @Transactional
+    public void updateInterviewEvent(Long interviewId) {
+        if (interviewId == null) {
+            return;
+        }
+        interviewRepository.findById(interviewId).ifPresent(this::updateInterviewEvent);
+    }
+
+    @Override
+    @Transactional
     public void cancelInterviewEvent(Interview interview) {
         if (interview == null || interview.getId() == null) {
             return;
@@ -379,6 +405,15 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
                 }
             }
         }
+    }
+
+    @Override
+    @Transactional
+    public void cancelInterviewEvent(Long interviewId) {
+        if (interviewId == null) {
+            return;
+        }
+        interviewRepository.findById(interviewId).ifPresent(this::cancelInterviewEvent);
     }
 
     @Override
@@ -857,6 +892,8 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
         Interview interview = interviewRepository.findById(interviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview not found with ID: " + interviewId));
 
+        User user = userRepository.findById(userId).orElse(null);
+
         boolean isCandidate = interview.getApplication() != null
                 && interview.getApplication().getUser() != null
                 && interview.getApplication().getUser().getId().equals(userId);
@@ -864,7 +901,20 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
         boolean isInterviewer = interview.getInterviewer() != null
                 && interview.getInterviewer().getId().equals(userId);
 
-        if (!isCandidate && !isInterviewer) {
+        boolean isPanelist = interviewAssignmentRepository != null
+                && interviewAssignmentRepository.findByInterviewId(interviewId).stream()
+                .anyMatch(a -> a.getInterviewer() != null && a.getInterviewer().getId().equals(userId));
+
+        boolean isCompanyMember = false;
+        if (user != null && interview.getCompanyId() != null && user.getCompanyMembers() != null) {
+            isCompanyMember = user.getCompanyMembers().stream()
+                    .anyMatch(m -> m.getCompany() != null && interview.getCompanyId().equals(m.getCompany().getId()));
+        }
+
+        boolean isAdmin = user != null && (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN
+                || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN);
+
+        if (!isCandidate && !isInterviewer && !isPanelist && !isCompanyMember && !isAdmin) {
             throw new ResourceNotFoundException("Interview not found with ID: " + interviewId);
         }
         return interview;
@@ -879,29 +929,30 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
                 : "Position";
         String round = interview.getRound() != null ? interview.getRound().name() : "INTERVIEW";
 
-        String title = String.format("Interview — %s — %s (%s)", company, jobTitle, round);
+        String title = String.format("Interview: %s — %s (%s)", company, jobTitle, round);
 
         StringBuilder desc = new StringBuilder();
-        desc.append("Company: ").append(company).append("\n");
-        desc.append("Job Title: ").append(jobTitle).append("\n");
+        desc.append("Interview for ").append(jobTitle).append(" at ").append(company).append("\n");
         desc.append("Round: ").append(round).append("\n");
         if (interview.getInterviewType() != null) {
             desc.append("Interview Type: ").append(interview.getInterviewType().name()).append("\n");
         }
-        if (interview.getInterviewerName() != null && !interview.getInterviewerName().isBlank()) {
-            desc.append("Interviewer: ").append(interview.getInterviewerName()).append("\n");
+        if (interview.getLocation() != null && !interview.getLocation().isBlank()) {
+            desc.append("Location: ").append(interview.getLocation()).append("\n");
         }
         if (interview.getMeetingLink() != null && !interview.getMeetingLink().isBlank()) {
             desc.append("Meeting Link: ").append(interview.getMeetingLink()).append("\n");
         }
-        if (interview.getNotes() != null && !interview.getNotes().isBlank()) {
-            desc.append("Notes: ").append(interview.getNotes()).append("\n");
-        }
-        desc.append("\nManaged via HYRRAPP");
+        // Note: Recruiter internal notes and scorecards strictly excluded for candidate privacy
+        desc.append("\nManaged via HirrApp");
 
         LocalDateTime start = interview.getScheduledAt() != null ? interview.getScheduledAt() : LocalDateTime.now();
         int durationMinutes = interview.getDurationMinutes() != null ? interview.getDurationMinutes() : 60;
         LocalDateTime end = start.plusMinutes(durationMinutes);
+
+        String tz = interview.getTimezone() != null && !interview.getTimezone().isBlank()
+                ? interview.getTimezone()
+                : "UTC";
 
         return CalendarEventPayload.builder()
                 .title(title)
@@ -910,7 +961,7 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
                 .endDateTime(end)
                 .location(interview.getLocation())
                 .meetingLink(interview.getMeetingLink())
-                .timeZone("UTC")
+                .timeZone(tz)
                 .build();
     }
 

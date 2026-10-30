@@ -5,7 +5,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -33,6 +35,24 @@ public class RequisitionUpdateRequest {
     @Positive(message = "Openings count must be at least 1")
     private Integer openingsCount;
 
+    private Integer headcountApproved;
+
+    private BigDecimal allocatedBudget;
+
+    private String currency;
+
+    private BigDecimal minSalary;
+
+    private BigDecimal maxSalary;
+
+    private Integer minExperienceYears;
+
+    private Integer maxExperienceYears;
+
+    private String educationRequirements;
+
+    private String team;
+
     private String experienceLevel;
 
     private String salaryRange;
@@ -52,4 +72,6 @@ public class RequisitionUpdateRequest {
     private String assignedRecruiterName;
 
     private Long version;
+
+    private List<RequisitionApprovalStageDto> customStages;
 }

@@ -27,7 +27,14 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         String templatePath = getTemplatePath(emailType);
         String templateContent = loadTemplate(templatePath);
 
-        Map<String, Object> safeVars = new ConcurrentHashMap<>(variables != null ? variables : Map.of());
+        Map<String, Object> safeVars = new java.util.HashMap<>();
+        if (variables != null) {
+            variables.forEach((k, v) -> {
+                if (k != null && v != null) {
+                    safeVars.put(k, v);
+                }
+            });
+        }
 
         // Alias & default mapping for general template placeholders
         if (!safeVars.containsKey("name") && safeVars.containsKey("userName")) safeVars.put("name", safeVars.get("userName"));
@@ -217,7 +224,17 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case VERIFICATION_OVERDUE -> "HirrApp — Urgent: Verification Review Overdue";
             case VERIFICATION_ESCALATED -> "HirrApp — Urgent: Verification Case Escalated";
             case VERIFICATION_REVERIFICATION_REQUIRED -> "HirrApp — Action Required: Company Reverification Required";
-            case GENERAL -> variables != null && variables.get("subject") != null
+            case OFFER_DELIVERED -> "Formal Employment Offer Extended";
+            case OFFER_ACCEPTED -> "Formal Offer Accepted";
+            case OFFER_DECLINED -> "Offer Declined";
+            case OFFER_NEGOTIATION_SUBMITTED -> "Offer Counterproposal Submitted";
+            case OFFER_EXPIRED -> "Offer Response Deadline Expired";
+            case OFFER_WITHDRAWN -> "Employment Offer Rescinded";
+            case OFFER_DEADLINE_EXTENDED -> "Offer Deadline Extended";
+            case PRE_HIRE_VERIFICATION_INITIATED -> "HirrApp — Onboarding & Pre-Hire Verification Initiated";
+            case PRE_HIRE_ADDITIONAL_INFO_REQUIRED -> "Action Required: Additional Verification Information Needed — HirrApp";
+            case FINAL_HIRING_CONFIRMED -> "Welcome to the Team! Final Hiring Confirmation — HirrApp";
+            default -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";
         };

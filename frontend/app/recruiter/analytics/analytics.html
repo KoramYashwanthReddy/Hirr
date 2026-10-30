@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Recruitment Analytics & Team Performance — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <!-- Header -->
+                <div class="rc-analytics-header">
+                    <div>
+                        <h1 class="rc-page-title">Enterprise Recruitment Analytics</h1>
+                        <p class="rc-page-subtitle">Real-time funnel velocity, team workloads, time-to-hire SLA metrics, and outcomes.</p>
+                    </div>
+                    <div class="rc-analytics-controls">
+                        <select class="rc-select-input" id="analytics-job-filter" style="max-width:200px;">
+                            <option value="">All Jobs (Company-wide)</option>
+                        </select>
+                        <select class="rc-select-input" id="analytics-period" style="width:140px;">
+                            <option value="7d">Last 7 Days</option>
+                            <option value="30d" selected>Last 30 Days</option>
+                            <option value="90d">Last 90 Days</option>
+                            <option value="12M">Last 12 Months</option>
+                        </select>
+                        <div class="rc-export-dropdown-wrapper">
+                            <button class="rc-btn rc-btn-secondary" id="btn-export-trigger">
+                                <span>📥 Export CSV</span>
+                            </button>
+                            <div class="rc-export-menu" id="export-menu" style="display:none;">
+                                <div class="rc-export-item" data-type="FUNNEL">Funnel Analytics CSV</div>
+                                <div class="rc-export-item" data-type="OPERATIONS">Team Workload CSV</div>
+                                <div class="rc-export-item" data-type="DURATIONS">Time-to-Hire SLA CSV</div>
+                                <div class="rc-export-item" data-type="OFFERS">Job Offers CSV</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entitlement Restriction Banner -->
+                <div id="analytics-entitlement-banner" class="rc-alert rc-alert-info" style="display:none;">
+                    <div class="rc-alert-icon">⚡</div>
+                    <div class="rc-alert-content">
+                        <strong id="entitlement-banner-title">Feature Entitlement Notice</strong>
+                        <p id="entitlement-banner-msg">Some advanced analytics views require an Enterprise or Pro subscription tier.</p>
+                    </div>
+                </div>
+
+                <!-- KPI Metric Cards (Overview) -->
+                <div class="rc-kpi-grid">
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">TOTAL APPLICATIONS</div>
+                        <div class="rc-kpi-value" id="an-apps">-</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">CANDIDATES SCREENED</div>
+                        <div class="rc-kpi-value" id="an-screened">-</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">INTERVIEWS CONDUCTED</div>
+                        <div class="rc-kpi-value" id="an-int">-</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">OFFERS EXTENDED</div>
+                        <div class="rc-kpi-value" id="an-offers">-</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">CONFIRMED HIRES</div>
+                        <div class="rc-kpi-value highlight-green" id="an-hires">-</div>
+                    </div>
+                </div>
+
+                <!-- Analytics Tab Navigation -->
+                <div class="rc-analytics-tabs">
+                    <button class="rc-tab-btn active" data-tab="tab-overview">Overview & Benchmarks</button>
+                    <button class="rc-tab-btn" data-tab="tab-funnel">Hiring Funnel <span class="rc-tier-pill">PRO</span></button>
+                    <button class="rc-tab-btn" data-tab="tab-durations">Time-to-Hire SLA <span class="rc-tier-pill">PRO</span></button>
+                    <button class="rc-tab-btn" data-tab="tab-team">Team Workload <span class="rc-tier-pill">PRO</span></button>
+                    <button class="rc-tab-btn" data-tab="tab-offers">Offers & Outcomes <span class="rc-tier-pill">PRO</span></button>
+                </div>
+
+                <!-- TAB 1: Overview & Benchmarks -->
+                <div id="tab-overview" class="rc-tab-pane active">
+                    <div class="rc-dashboard-dual">
+                        <div class="rc-card">
+                            <h3 class="rc-card-title">Efficiency Benchmarks</h3>
+                            <div class="rc-benchmark-grid">
+                                <div class="rc-benchmark-box">
+                                    <div class="rc-benchmark-label">AVG TIME TO SCREEN</div>
+                                    <div class="rc-benchmark-value" id="an-tts">1.4 days</div>
+                                </div>
+                                <div class="rc-benchmark-box">
+                                    <div class="rc-benchmark-label">AVG TIME TO HIRE</div>
+                                    <div class="rc-benchmark-value" id="an-tth">18 days</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rc-card">
+                            <h3 class="rc-card-title">Pipeline Funnel Conversion Rates</h3>
+                            <div class="rc-conversion-list">
+                                <div class="rc-conversion-item">
+                                    <span>Application → Screening:</span>
+                                    <strong id="an-cr-app-screen">0.0%</strong>
+                                </div>
+                                <div class="rc-conversion-item">
+                                    <span>Screening → Interview:</span>
+                                    <strong id="an-cr-screen-int">0.0%</strong>
+                                </div>
+                                <div class="rc-conversion-item">
+                                    <span>Interview → Offer:</span>
+                                    <strong id="an-cr-int-offer">0.0%</strong>
+                                </div>
+                                <div class="rc-conversion-item">
+                                    <span>Offer → Hire:</span>
+                                    <strong id="an-cr-offer-hire">0.0%</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Hiring Funnel Analytics (PRO) -->
+                <div id="tab-funnel" class="rc-tab-pane">
+                    <div class="rc-card">
+                        <div class="rc-card-header-flex">
+                            <h3 class="rc-card-title">Stage-by-Stage Funnel Velocity</h3>
+                            <span class="rc-meta-badge" id="funnel-candidate-count">0 Candidates</span>
+                        </div>
+                        <div class="rc-funnel-visual" id="funnel-steps-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <div class="rc-funnel-metrics-row">
+                            <div class="rc-mini-stat">
+                                <span class="rc-mini-label">Overall Hire Conversion:</span>
+                                <strong id="funnel-overall-hire-rate">0.0%</strong>
+                            </div>
+                            <div class="rc-mini-stat">
+                                <span class="rc-mini-label">Total Drop-Offs:</span>
+                                <strong id="funnel-dropoff-count">0</strong>
+                            </div>
+                            <div class="rc-mini-stat">
+                                <span class="rc-mini-label">Drop-Off Rate:</span>
+                                <strong id="funnel-dropoff-rate">0.0%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Time-to-Hire & Duration Metrics (PRO) -->
+                <div id="tab-durations" class="rc-tab-pane">
+                    <div class="rc-card">
+                        <h3 class="rc-card-title">Recruitment Duration & SLA Percentiles (Days)</h3>
+                        <table class="rc-table" id="durations-table">
+                            <thead>
+                                <tr>
+                                    <th>Milestone</th>
+                                    <th>Mean (Days)</th>
+                                    <th>Median (P50)</th>
+                                    <th>P75 (Days)</th>
+                                    <th>P90 (Days)</th>
+                                    <th>Sample Size</th>
+                                </tr>
+                            </thead>
+                            <tbody id="durations-table-body">
+                                <tr><td colspan="6" class="text-center text-muted">Loading duration metrics...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Recruiter & Team Performance (PRO) -->
+                <div id="tab-team" class="rc-tab-pane">
+                    <div class="rc-card">
+                        <div class="rc-team-kpis">
+                            <div class="rc-team-kpi-item">
+                                <span class="rc-team-kpi-num" id="ops-unreviewed">0</span>
+                                <span class="rc-team-kpi-lbl">Unreviewed Applications</span>
+                            </div>
+                            <div class="rc-team-kpi-item">
+                                <span class="rc-team-kpi-num text-danger" id="ops-overdue-evals">0</span>
+                                <span class="rc-team-kpi-lbl">Overdue Evaluations</span>
+                            </div>
+                            <div class="rc-team-kpi-item">
+                                <span class="rc-team-kpi-num" id="ops-stale-offers">0</span>
+                                <span class="rc-team-kpi-lbl">Stale Offers (>7d)</span>
+                            </div>
+                            <div class="rc-team-kpi-item">
+                                <span class="rc-team-kpi-num" id="ops-active-recruiters">0</span>
+                                <span class="rc-team-kpi-lbl">Active Recruiters</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rc-card" style="margin-top:16px;">
+                        <h3 class="rc-card-title">Recruiter Active Workload Distribution</h3>
+                        <table class="rc-table" id="workload-table">
+                            <thead>
+                                <tr>
+                                    <th>Recruiter</th>
+                                    <th>Assigned Jobs</th>
+                                    <th>Active Applications</th>
+                                    <th>Pending Reviews</th>
+                                </tr>
+                            </thead>
+                            <tbody id="workload-table-body">
+                                <tr><td colspan="4" class="text-center text-muted">Loading workload data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Job Offers & Outcomes (PRO) -->
+                <div id="tab-offers" class="rc-tab-pane">
+                    <div class="rc-card">
+                        <h3 class="rc-card-title">Offer Outcomes & Acceptance Summary</h3>
+                        <div class="rc-offer-stats-grid">
+                            <div class="rc-offer-stat-box">
+                                <div class="rc-offer-stat-num" id="offers-generated">0</div>
+                                <div class="rc-offer-stat-lbl">Generated</div>
+                            </div>
+                            <div class="rc-offer-stat-box">
+                                <div class="rc-offer-stat-num" id="offers-delivered">0</div>
+                                <div class="rc-offer-stat-lbl">Delivered</div>
+                            </div>
+                            <div class="rc-offer-stat-box">
+                                <div class="rc-offer-stat-num highlight-green" id="offers-accepted">0</div>
+                                <div class="rc-offer-stat-lbl">Accepted</div>
+                            </div>
+                            <div class="rc-offer-stat-box">
+                                <div class="rc-offer-stat-num text-danger" id="offers-rejected">0</div>
+                                <div class="rc-offer-stat-lbl">Declined</div>
+                            </div>
+                            <div class="rc-offer-stat-box">
+                                <div class="rc-offer-stat-num" id="offers-rate">0.0%</div>
+                                <div class="rc-offer-stat-lbl">Acceptance Rate</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="analytics.js"></script>
+</body>
+</html>

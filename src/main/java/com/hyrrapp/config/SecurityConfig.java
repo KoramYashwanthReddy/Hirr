@@ -129,6 +129,8 @@ public class SecurityConfig {
                                 "/api/webhooks/payments/**",
                                 "/api/v1/integrations/webhooks/inbound/*",
                                 "/api/v1/integrations/webhooks/inbound/instances/*",
+                                "/api/v1/subscription/catalog/**",
+                                "/api/subscription/catalog/**",
                                 "/api/v1/plans/**",
                                 "/api/plans/**",
                                 "/api/companies/public/**",
@@ -161,6 +163,7 @@ public class SecurityConfig {
                                 "/api/jobs/stats",
                                 "/api/jobs/{id:[0-9]+}",
                                 "/api/jobs/{id:[0-9]+}/details",
+                                "/api/jobs/{id:[0-9]+}/star-status",
                                 "/jobs/**",
                                 "/sitemap.xml",
                                 "/sitemap-jobs.xml",
@@ -183,6 +186,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/recruiter/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
                         .requestMatchers("/api/hiring-manager/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "HIRING_MANAGER")
                         .requestMatchers("/api/interviewer/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER")
+                        .requestMatchers("/api/recruitment/**", "/api/v1/recruitment/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER")
+                        .requestMatchers("/api/candidate/**", "/api/v1/candidate/**").authenticated()
+                        .requestMatchers("/api/v1/recruiter/consistency/**", "/api/v1/admin/recruitment/consistency/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
+                        .requestMatchers("/api/v1/recruiter/consumer-inbox/**", "/api/v1/admin/recruitment/consumer-inbox/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
                         .requestMatchers("/api/users/**").authenticated()
                         .requestMatchers("/api/jobs/**").authenticated()
                         .requestMatchers("/api/applications/**").authenticated()

@@ -105,9 +105,21 @@ public class JobDetailDto implements java.io.Serializable {
     private List<String> preferredQualificationsList = new ArrayList<>();
 
     private Integer openingsCount;
+    private String benefits;
+    private String customFields;
     private Integer applicationsCount;
     private Integer viewsCount;
     private Integer savedCount;
+    private Integer starCount;
+    private Long totalStars;
+
+    public Integer getStarCount() {
+        return starCount != null ? starCount : (savedCount != null ? savedCount : 0);
+    }
+
+    public Long getTotalStars() {
+        return totalStars != null ? totalStars : (savedCount != null ? savedCount.longValue() : 0L);
+    }
     private Boolean requireResume;
     private Boolean autoReply;
 
@@ -147,4 +159,10 @@ public class JobDetailDto implements java.io.Serializable {
 
     @Builder.Default
     private List<JobSearchResultDto> relatedJobs = new ArrayList<>();
+
+    // Module 46 — Verified Employer & Job Authenticity Trust Network
+    private Boolean employerVerified;
+    private String employerVerificationStatus;
+    private String jobAuthenticityStatus;
+    private String trustBadgeLabel;
 }

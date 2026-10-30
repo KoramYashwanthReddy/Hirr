@@ -1703,6 +1703,10 @@ CREATE INDEX IF NOT EXISTS idx_tx_provider_order ON billing_payment_transactions
 CREATE INDEX IF NOT EXISTS idx_tx_provider_payment ON billing_payment_transactions (provider_payment_id)^^^
 CREATE INDEX IF NOT EXISTS idx_tx_status ON billing_payment_transactions (status)^^^
 
+-- Ensure transaction_type check constraint includes SUBSCRIPTION_RENEWAL
+ALTER TABLE billing_payment_transactions DROP CONSTRAINT IF EXISTS billing_payment_transactions_transaction_type_check^^^
+ALTER TABLE billing_payment_transactions ADD CONSTRAINT billing_payment_transactions_transaction_type_check CHECK (transaction_type IN ('SUBSCRIPTION_PAYMENT', 'SUBSCRIPTION_RENEWAL', 'ADDON_PURCHASE', 'REFUND', 'MANUAL_ADJUSTMENT'))^^^
+
 -- Module 13 Cryptographic Payment Verification & Fail-Closed Security Engine schema migrations
 ALTER TABLE IF EXISTS billing_payment_transactions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT^^^
 ALTER TABLE IF EXISTS billing_payment_transactions ADD COLUMN IF NOT EXISTS subscription_id BIGINT^^^
@@ -9868,3 +9872,125 @@ CREATE INDEX IF NOT EXISTS idx_rta_company_id ON recruitment_task_assignments(co
 CREATE INDEX IF NOT EXISTS idx_rta_status ON recruitment_task_assignments(status)^^^
 CREATE INDEX IF NOT EXISTS idx_rta_due_at ON recruitment_task_assignments(due_at)^^^
 
+-- ============================================================
+-- MODULE 61: ADVANCED HIRING REQUISITION, MULTI-STAGE APPROVAL & SUBSCRIPTION ENTITLEMENTS
+-- ============================================================
+
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS headcount_approved INTEGER DEFAULT 1^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS headcount_filled INTEGER NOT NULL DEFAULT 0^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS allocated_budget NUMERIC(15, 2)^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'USD'^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS min_salary NUMERIC(15, 2)^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS max_salary NUMERIC(15, 2)^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS min_experience_years INTEGER^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS max_experience_years INTEGER^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS education_requirements TEXT^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS team VARCHAR(100)^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS current_approval_stage INTEGER DEFAULT 0^^^
+ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS total_approval_stages INTEGER DEFAULT 0^^^
+
+CREATE TABLE IF NOT EXISTS requisition_approval_stages (
+    id BIGSERIAL PRIMARY KEY,
+    requisition_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    stage_order INTEGER NOT NULL,
+    stage_name VARCHAR(100) NOT NULL,
+    approver_role VARCHAR(50),
+    approver_user_id BIGINT,
+    approver_email VARCHAR(120),
+    approver_name VARCHAR(120),
+    status VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+    decision_notes TEXT,
+    deadline TIMESTAMP WITHOUT TIME ZONE,
+    decided_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_ras_requisition FOREIGN KEY (requisition_id) REFERENCES job_requisitions(id) ON DELETE CASCADE,
+    CONSTRAINT uq_ras_req_stage UNIQUE (requisition_id, stage_order)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_ras_requisition_id ON requisition_approval_stages (requisition_id)^^^
+CREATE INDEX IF NOT EXISTS idx_ras_company_status ON requisition_approval_stages (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_ras_approver_status ON requisition_approval_stages (approver_user_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS company_requisition_workflow_templates (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    department VARCHAR(100),
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    stages_json TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_crwt_company_dept ON company_requisition_workflow_templates (company_id, department)^^^
+
+
+-- ==============================================================================
+-- MODULE 63: Advanced Interview Evaluation, Scorecards, Hiring Decisions & Subscription Entitlement Management
+-- ==============================================================================
+
+ALTER TABLE scorecards
+    ADD COLUMN IF NOT EXISTS job_id BIGINT,
+    ADD COLUMN IF NOT EXISTS is_custom BOOLEAN DEFAULT FALSE NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecards_job_id ON scorecards(job_id)^^^
+
+ALTER TABLE interviews
+    ADD COLUMN IF NOT EXISTS evaluation_deadline_at TIMESTAMP WITH TIME ZONE,
+    ADD COLUMN IF NOT EXISTS reminder_sent_count INTEGER DEFAULT 0 NOT NULL,
+    ADD COLUMN IF NOT EXISTS last_reminded_at TIMESTAMP WITH TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_eval_deadline ON interviews(company_id, status, evaluation_deadline_at)^^^
+
+ALTER TABLE interview_evaluations
+    ADD COLUMN IF NOT EXISTS company_id BIGINT,
+    ADD COLUMN IF NOT EXISTS is_confidential BOOLEAN DEFAULT FALSE NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_eval_company_id ON interview_evaluations(company_id)^^^
+
+-- ==============================================================================
+-- MODULE 64: Advanced Interview Scheduling, Candidate Communication & Subscription Entitlement Management
+-- ==============================================================================
+
+ALTER TABLE interviews
+    ADD COLUMN IF NOT EXISTS reschedule_count INTEGER DEFAULT 0 NOT NULL,
+    ADD COLUMN IF NOT EXISTS last_rescheduled_at TIMESTAMP WITH TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_reschedule_count ON interviews(company_id, reschedule_count)^^^
+
+-- ==============================================================================
+-- MODULE 65: Enterprise Recruitment Analytics, Team Performance & Subscription Entitlement Management
+-- ==============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_comp_job_created 
+    ON job_applications(company_id, job_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_comp_recruiter_status
+    ON job_applications(company_id, assigned_recruiter_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_comp_created_status
+    ON job_offers(company_id, created_at DESC, status)^^^
+
+
+-- Canonical Candidate Features for Individual User Plans
+INSERT INTO billing_feature_catalog (
+    feature_key, display_name, description, category, classification, entitlement_type, audience,
+    is_mandatory, schema_version, status, config_schema_json, default_config_json, supported_plans_json, dependencies_json
+) VALUES
+('candidate.ai_resume.optimization', 'AI Resume Optimization & ATS Keyword Insights', 'AI-powered section-by-section resume tailoring and ATS match optimization score', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PRO","PREMIUM"]', '[]'),
+('candidate.recruiter.messaging', 'Direct InMail & Recruiter Outreach', 'Direct messaging and confidential InMail outreach to hiring managers and verified recruiters', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'NUMERIC_LIMIT', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"integer"}', '{"limit":10}', '["PRO","PREMIUM"]', '[]'),
+('candidate.profile.view_insights', 'Who Viewed My Profile & Search Appearances', 'Detailed telemetry on which companies and recruiters searched for or viewed your candidate profile', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PRO","PREMIUM"]', '[]'),
+('candidate.profile.featured_badge', 'Featured Talent Spotlight Badge', 'Verified candidate spotlight badge displayed prominently in employer search results', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
+('candidate.career.coaching', '1-on-1 Dedicated Career Coach Consultation', 'Private advisory consultation with senior recruitment specialists and career advisors', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
+('candidate.interviews.mock_ai', 'AI Mock Interview Simulator & Feedback', 'Interactive AI technical and behavioral mock interview sessions with speech and answer scoring', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'NUMERIC_LIMIT', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"integer"}', '{"limit":5}', '["PRO","PREMIUM"]', '[]'),
+('candidate.applications.priority_inbox', 'Priority Placement in Recruiter Applicant Inbox', 'Pins submitted applications to the top of the recruiter candidate screening queue', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
+('candidate.hiring_manager.warm_intro', 'Direct Hiring Manager Warm Introductions', 'Facilitated warm introductions directly to hiring managers for high-match requisitions', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]')
+ON CONFLICT (feature_key) DO NOTHING^^^
+
+UPDATE billing_feature_catalog
+SET classification = 'SUBSCRIPTION_CONTROLLED'
+WHERE classification = 'PREMIUM' OR classification IS NULL^^^

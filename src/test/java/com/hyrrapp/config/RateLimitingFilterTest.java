@@ -30,6 +30,8 @@ class RateLimitingFilterTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+        when(rateLimitService.checkLimit(anyString(), anyString(), anyInt())).thenCallRealMethod();
         filter = new RateLimitingFilter(properties, objectMapper, rateLimitService);
     }
 

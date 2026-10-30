@@ -62,3 +62,14 @@ build/
 # Log files
 *.log
 logs/
+
+# Frontend
+frontend/node_modules/
+frontend/.npm/
+
+# Runtime data & document uploads (preserves tracked test fixtures)
+data/documents/users/*
+!data/documents/users/61/
+data/company-branding/*
+data/invoices/*
+

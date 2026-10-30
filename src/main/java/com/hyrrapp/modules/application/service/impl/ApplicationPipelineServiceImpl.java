@@ -66,9 +66,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
                     ApplicationStatus.REJECTED,
                     ApplicationStatus.WITHDRAWN
             ),
-            ApplicationStatus.HIRED, Set.of(
-                    ApplicationStatus.REJECTED
-            ),
+            ApplicationStatus.HIRED, Set.of(),
             ApplicationStatus.REJECTED, Set.of(),
             ApplicationStatus.WITHDRAWN, Set.of()
     );
@@ -80,9 +78,26 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization> applicationRecruiterAuthorizationProvider;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine;
+
+    public void setApplicationLifecycleEngine(com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine) {
+        this.applicationLifecycleEngine = applicationLifecycleEngine;
+    }
+
     @Override
     @Transactional
     public JobApplicationResponse updateStatus(Long applicationId, ApplicationStatus newStatus, String userEmail) {
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(applicationId)
+                            .targetStatus(newStatus)
+                            .actorEmail(userEmail)
+                            .candidateInitiated(true)
+                            .build();
+            return applicationLifecycleEngine.executeTransition(cmd);
+        }
         User user = findUserByEmail(userEmail);
         JobApplication application = findApplicationByIdAndUser(applicationId, user.getId());
 
@@ -193,7 +208,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     @Transactional(readOnly = true)
     public List<ApplicationStatusHistoryResponse> getStatusHistory(Long applicationId, String userEmail) {
         User user = findUserByEmail(userEmail);
-        JobApplication application = jobApplicationRepository.findById(applicationId)
+        JobApplication application = jobApplicationRepository.findById(applicationId).or(() -> jobApplicationRepository.findByIdAndUserId(applicationId, user.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
 
         boolean isOwner = application.getUser() != null && application.getUser().getId().equals(user.getId());
