@@ -46,10 +46,27 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     private final ObjectMapper objectMapper;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.InvoiceRepository invoiceRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.payment.service.PaymentAllocationService paymentAllocationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.ledger.service.FinancialLedgerPostingService financialLedgerPostingService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.refund.RefundOrchestrationService refundOrchestrationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService subscriptionReconciliationService;
+
+    public void setSubscriptionReconciliationService(com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService subscriptionReconciliationService) {
+        this.subscriptionReconciliationService = subscriptionReconciliationService;
+    }
 
     public void setEntitlementProvisioningService(com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService) {
         this.entitlementProvisioningService = entitlementProvisioningService;
@@ -86,6 +103,12 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
                 case "payment.failed" -> handlePaymentFailed(event, root);
                 case "refund.processed", "refund.succeeded", "refund.created" -> handleRefundProcessed(event, root);
                 case "refund.failed" -> handleRefundFailed(event, root);
+                case "subscription.charged", "subscription.renewed" -> handleSubscriptionCharged(event, root);
+                case "subscription.updated" -> handleSubscriptionUpdated(event, root);
+                case "subscription.cancelled" -> handleSubscriptionCancelled(event, root);
+                case "subscription.completed", "subscription.expired" -> handleSubscriptionExpired(event, root);
+                case "dispute.created", "dispute.won", "dispute.lost" -> handleDisputeEvent(event, root);
+                case "invoice.paid" -> handleInvoicePaid(event, root);
                 default -> {
                     log.info("Ignoring unsupported or non-financial webhook event: {}", eventType);
                     event.setStatus(WebhookProcessingStatus.IGNORED_UNSUPPORTED);
@@ -284,6 +307,41 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             });
         }
 
+        // Generate authoritative invoice upon webhook confirmation if missing
+        com.hyrrapp.modules.billing.entity.InvoiceEntity invoice = null;
+        if (invoiceRepository != null && superAdminBillingService != null) {
+            try {
+                invoice = invoiceRepository.findByTransactionId(tx.getId())
+                        .orElseGet(() -> superAdminBillingService.generateInvoice(tx));
+            } catch (Exception ex) {
+                log.warn("Invoice generation deferred or failed in webhook: {}", ex.getMessage());
+            }
+        }
+
+        // Allocate payment to invoice and record ledger movement
+        if (paymentAllocationService != null && invoice != null) {
+            try {
+                paymentAllocationService.allocatePayment(
+                        tx.getId(),
+                        invoice.getId(),
+                        tx.getAmount(),
+                        "ALC-WH-" + event.getEventId(),
+                        "webhook-" + event.getProvider().name().toLowerCase()
+                );
+            } catch (Exception ex) {
+                log.warn("Payment allocation failed in webhook {}: {}", event.getEventId(), ex.getMessage());
+            }
+        } else if (financialLedgerPostingService != null && tx.getBillingAccountId() != null) {
+            try {
+                financialLedgerPostingService.recordPaymentReceived(tx, "PAY-WH-" + event.getEventId(), "webhook-system");
+                if (invoice != null) {
+                    financialLedgerPostingService.recordInvoiceSettled(invoice, "INV-WH-" + event.getEventId(), "webhook-system");
+                }
+            } catch (Exception ex) {
+                log.warn("Financial ledger posting failed in webhook {}: {}", event.getEventId(), ex.getMessage());
+            }
+        }
+
         logAudit("webhook-system", "WEBHOOK_PAYMENT_VERIFIED", "PaymentTransaction", tx.getId().toString(),
                 "Payment " + providerPaymentId + " verified and transaction marked SUCCEEDED via webhook", null);
     }
@@ -390,6 +448,106 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             return payload.path("order").path("entity");
         }
         return null;
+    }
+
+    private JsonNode extractSubscriptionEntity(JsonNode root) {
+        JsonNode payload = root.path("payload");
+        if (!payload.isMissingNode() && !payload.path("subscription").isMissingNode()) {
+            return payload.path("subscription").path("entity");
+        }
+        return null;
+    }
+
+    private void handleSubscriptionCharged(BillingWebhookEventEntity event, JsonNode root) {
+        JsonNode subEntity = extractSubscriptionEntity(root);
+        String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
+        JsonNode paymentEntity = extractPaymentEntity(root);
+        String providerPaymentId = paymentEntity != null ? paymentEntity.path("id").asText(null) : null;
+
+        Long companyId = extractCompanyIdFromPayload(subEntity, root);
+        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
+
+        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
+            SubscriptionEntity sub = subOpt.get();
+            LocalDateTime periodEnd = null;
+            if (subEntity != null && subEntity.has("current_end")) {
+                long epochSec = subEntity.path("current_end").asLong(0);
+                if (epochSec > 0) {
+                    periodEnd = LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(epochSec), java.time.ZoneOffset.UTC);
+                }
+            }
+            subscriptionReconciliationService.processSubscriptionRenewal(sub.getId(), providerPaymentId, periodEnd, event.getEventId());
+        }
+    }
+
+    private void handleSubscriptionUpdated(BillingWebhookEventEntity event, JsonNode root) {
+        JsonNode subEntity = extractSubscriptionEntity(root);
+        String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
+        Long companyId = extractCompanyIdFromPayload(subEntity, root);
+        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
+
+        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
+            SubscriptionEntity sub = subOpt.get();
+            Long targetPlanId = sub.getPendingPlanId() != null ? sub.getPendingPlanId() : sub.getPlanId();
+            subscriptionReconciliationService.processSubscriptionUpgrade(sub.getId(), targetPlanId, 1, true, "WEBHOOK", event.getEventId());
+        }
+    }
+
+    private void handleSubscriptionCancelled(BillingWebhookEventEntity event, JsonNode root) {
+        JsonNode subEntity = extractSubscriptionEntity(root);
+        String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
+        Long companyId = extractCompanyIdFromPayload(subEntity, root);
+        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
+
+        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
+            SubscriptionEntity sub = subOpt.get();
+            subscriptionReconciliationService.processSubscriptionCancellation(sub.getId(), false, "Provider cancellation webhook", "WEBHOOK", event.getEventId());
+        }
+    }
+
+    private void handleSubscriptionExpired(BillingWebhookEventEntity event, JsonNode root) {
+        JsonNode subEntity = extractSubscriptionEntity(root);
+        String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
+        Long companyId = extractCompanyIdFromPayload(subEntity, root);
+        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
+
+        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
+            SubscriptionEntity sub = subOpt.get();
+            subscriptionReconciliationService.processSubscriptionExpiry(sub.getId(), "Provider expired/halted webhook", "WEBHOOK", event.getEventId());
+        }
+    }
+
+    private void handleDisputeEvent(BillingWebhookEventEntity event, JsonNode root) {
+        log.warn("Payment dispute webhook event received: {}. Flagging for reconciliation review.", event.getEventType());
+        event.setStatus(WebhookProcessingStatus.RECONCILIATION_REQUIRED);
+        event.setFailureCategory("DISPUTE_OPENED");
+        event.setFailureReason("Provider dispute received; requires compliance investigation");
+    }
+
+    private void handleInvoicePaid(BillingWebhookEventEntity event, JsonNode root) {
+        log.info("Invoice paid webhook event received for eventId {}", event.getEventId());
+    }
+
+    private Long extractCompanyIdFromPayload(JsonNode subEntity, JsonNode root) {
+        if (subEntity != null && subEntity.has("notes") && subEntity.path("notes").has("company_id")) {
+            return subEntity.path("notes").path("company_id").asLong(0);
+        }
+        if (root.has("notes") && root.path("notes").has("company_id")) {
+            return root.path("notes").path("company_id").asLong(0);
+        }
+        return null;
+    }
+
+    private Optional<SubscriptionEntity> resolveSubscription(String providerSubId, Long companyId) {
+        if (StringUtils.hasText(providerSubId)) {
+            Optional<SubscriptionEntity> opt = subscriptionRepository.findByProviderSubscriptionId(providerSubId);
+            if (opt.isPresent()) return opt;
+        }
+        if (companyId != null && companyId > 0) {
+            List<SubscriptionEntity> list = subscriptionRepository.findByCompanyId(companyId);
+            if (!list.isEmpty()) return Optional.of(list.get(0));
+        }
+        return Optional.empty();
     }
 
     private void scheduleRetryOrDeadLetter(BillingWebhookEventEntity event, Exception ex) {

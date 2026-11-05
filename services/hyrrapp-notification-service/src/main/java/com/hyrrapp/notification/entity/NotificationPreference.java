@@ -85,6 +85,30 @@ public class NotificationPreference {
     @Builder.Default
     private int calendarReminderLeadTimeMinutes = 15;
 
+    @Column(name = "quiet_hours_enabled", nullable = false)
+    @Builder.Default
+    private boolean quietHoursEnabled = false;
+
+    @Column(name = "quiet_hours_start", length = 10)
+    @Builder.Default
+    private String quietHoursStart = "22:00";
+
+    @Column(name = "quiet_hours_end", length = 10)
+    @Builder.Default
+    private String quietHoursEnd = "08:00";
+
+    @Column(name = "timezone", length = 60)
+    @Builder.Default
+    private String timezone = "UTC";
+
+    @Column(name = "digest_enabled", nullable = false)
+    @Builder.Default
+    private boolean digestEnabled = false;
+
+    @Column(name = "digest_frequency", length = 20)
+    @Builder.Default
+    private String digestFrequency = "DAILY";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

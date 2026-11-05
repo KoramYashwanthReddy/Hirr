@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: hyrrapp-notification-service
+  jackson:
+    deserialization:
+      FAIL_ON_UNKNOWN_PROPERTIES: false
   lifecycle:
     timeout-per-shutdown-phase: 30s
   datasource:
@@ -27,29 +30,56 @@ spring:
     init:
       mode: ${HIRR_NOTIFICATION_SQL_INIT_MODE:${SPRING_SQL_INIT_MODE:always}}
       schema-locations: classpath:schema.sql
+  data:
+    redis:
+      repositories:
+        enabled: false
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:localhost}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
+      password: ${SPRING_DATA_REDIS_PASSWORD:${REDIS_PASSWORD:}}
+      database: ${SPRING_DATA_REDIS_DATABASE:${REDIS_DATABASE:0}}
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:${REDIS_TIMEOUT:2000ms}}
+      ssl:
+        enabled: ${SPRING_DATA_REDIS_SSL:${REDIS_SSL:false}}
+      lettuce:
+        pool:
+          max-active: ${REDIS_POOL_MAX_ACTIVE:16}
+          max-idle: ${REDIS_POOL_MAX_IDLE:8}
+          min-idle: ${REDIS_POOL_MIN_IDLE:2}
+          max-wait: ${REDIS_POOL_MAX_WAIT_MS:2000ms}
+        shutdown-timeout: 2000ms
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
       probes:
         enabled: true
       group:
         liveness:
           include: livenessState
         readiness:
-          include: readinessState,db
+          include: readinessState,db,notificationHealth
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      environment: ${ENVIRONMENT:local}
 
 hyrrapp:
   services:
     local-service-name: hirrapp-notification-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
   jwt:
-    secret: ${JWT_SECRET:hyrrapp-super-secret-jwt-signing-key-32-bytes-minimum!}
+    secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:hyrrapp-identity-service}
   email:
     enabled: ${HIRR_EMAIL_ENABLED:false}
@@ -58,4 +88,45 @@ hyrrapp:
     max-retries: 3
     connection-timeout-ms: 5000
     read-timeout-ms: 5000
+  notification:
+    sse:
+      ticket-validity-seconds: ${HIRR_NOTIFICATION_SSE_TICKET_TTL:30}
+      timeout-ms: ${HIRR_NOTIFICATION_SSE_TIMEOUT_MS:120000}
+      heartbeat-interval-ms: ${HIRR_NOTIFICATION_SSE_HEARTBEAT_MS:15000}
+      max-connections-per-user: ${HIRR_NOTIFICATION_SSE_MAX_USER_CONNS:5}
+      max-total-connections: ${HIRR_NOTIFICATION_SSE_MAX_TOTAL_CONNS:5000}
+    push:
+      enabled: ${HIRR_NOTIFICATION_PUSH_ENABLED:false}
+      vapid-public-key: ${HIRR_NOTIFICATION_VAPID_PUBLIC_KEY:}
+      vapid-private-key: ${HIRR_NOTIFICATION_VAPID_PRIVATE_KEY:}
+      subject: ${HIRR_NOTIFICATION_VAPID_SUBJECT:mailto:support@hyrrapp.com}
+    retention:
+      completed-notification-retention-days: ${HIRR_NOTIFICATION_RETENTION_COMPLETED_DAYS:90}
+      failed-and-expired-retention-days: ${HIRR_NOTIFICATION_RETENTION_FAILED_DAYS:30}
+      delivery-record-retention-days: ${HIRR_NOTIFICATION_RETENTION_DELIVERY_DAYS:60}
+      cleanup-batch-size: ${HIRR_NOTIFICATION_RETENTION_BATCH_SIZE:100}
+      dry-run-default: ${HIRR_NOTIFICATION_RETENTION_DRY_RUN:false}
+    redis:
+      enabled: ${REDIS_ENABLED:false}
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:localhost}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
+      password: ${SPRING_DATA_REDIS_PASSWORD:${REDIS_PASSWORD:}}
+      database: ${SPRING_DATA_REDIS_DATABASE:${REDIS_DATABASE:0}}
+      ssl: ${SPRING_DATA_REDIS_SSL:${REDIS_SSL:false}}
+      connect-timeout-ms: ${REDIS_CONNECT_TIMEOUT_MS:2000}
+      command-timeout-ms: ${REDIS_COMMAND_TIMEOUT_MS:2000}
+      pool-max-active: ${REDIS_POOL_MAX_ACTIVE:16}
+      pool-max-idle: ${REDIS_POOL_MAX_IDLE:8}
+      pool-min-idle: ${REDIS_POOL_MIN_IDLE:2}
+      pool-max-wait-ms: ${REDIS_POOL_MAX_WAIT_MS:2000}
+      preference-ttl-seconds: ${REDIS_TTL_PREFERENCE_SECONDS:300}
+      unread-count-ttl-seconds: ${REDIS_TTL_UNREAD_SECONDS:60}
+      dedup-ttl-seconds: ${REDIS_TTL_DEDUP_SECONDS:86400}
+      lock-default-ttl-seconds: ${REDIS_TTL_LOCK_SECONDS:60}
+      rate-limit-window-seconds: ${REDIS_TTL_RATE_LIMIT_SECONDS:60}
+      fallback-to-memory: true
+
+app:
+  redis:
+    enabled: ${REDIS_ENABLED:false}
 

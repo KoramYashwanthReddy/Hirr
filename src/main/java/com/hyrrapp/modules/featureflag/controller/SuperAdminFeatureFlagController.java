@@ -19,8 +19,8 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/features")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/super-admin/features", "/api/admin/features", "/api/app/admin/features"})
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminFeatureFlagController {
 

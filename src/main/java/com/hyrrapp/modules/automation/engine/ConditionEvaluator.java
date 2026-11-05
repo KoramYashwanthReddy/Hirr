@@ -49,7 +49,14 @@ public class ConditionEvaluator {
             "recruiterId",
             "assignedRecruiterId",
             "candidateId",
-            "actor"
+            "actor",
+            "score",
+            "matchScore",
+            "stage",
+            "evaluationResult",
+            "recommendationId",
+            "findingType",
+            "severity"
     );
 
     private static final Set<String> WHITELISTED_OPERATORS = Set.of(
@@ -185,3 +192,4 @@ public class ConditionEvaluator {
         }
     }
 }
+

@@ -1,15 +1,17 @@
 package com.hyrrapp.notification.service;
 
 import com.hyrrapp.notification.config.NotificationEmailProperties;
+import com.hyrrapp.notification.email.EmailRenderResult;
+import com.hyrrapp.notification.email.EmailTemplateRenderingEngine;
 import com.hyrrapp.notification.entity.Notification;
 import com.hyrrapp.notification.entity.NotificationChannel;
 import com.hyrrapp.notification.entity.NotificationDeliveryRecord;
 import com.hyrrapp.notification.repository.NotificationDeliveryRecordRepository;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -21,12 +23,34 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class EmailNotificationService {
 
     private final NotificationEmailProperties emailProperties;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final NotificationDeliveryRecordRepository deliveryRecordRepository;
+    private final EmailTemplateRenderingEngine renderingEngine;
+
+    @Autowired(required = false)
+    private ObjectProvider<com.hyrrapp.notification.tenantconfig.service.TenantConfigurationService> tenantConfigServiceProvider;
+
+    @Autowired
+    public EmailNotificationService(
+            NotificationEmailProperties emailProperties,
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            NotificationDeliveryRecordRepository deliveryRecordRepository,
+            EmailTemplateRenderingEngine renderingEngine) {
+        this.emailProperties = emailProperties;
+        this.mailSenderProvider = mailSenderProvider;
+        this.deliveryRecordRepository = deliveryRecordRepository;
+        this.renderingEngine = renderingEngine;
+    }
+
+    public EmailNotificationService(
+            NotificationEmailProperties emailProperties,
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            NotificationDeliveryRecordRepository deliveryRecordRepository) {
+        this(emailProperties, mailSenderProvider, deliveryRecordRepository, null);
+    }
 
     @Transactional
     public NotificationDeliveryRecord dispatchEmail(Long userId, String recipientEmail, Notification notification) {
@@ -46,9 +70,31 @@ public class EmailNotificationService {
             return existing.get();
         }
 
-        String subject = notification.getTitle() != null ? notification.getTitle() : "HirrApp Notification";
-        String messageBody = notification.getMessage() != null ? notification.getMessage() : "";
-        String htmlBody = buildHtmlBody(notification.getTitle(), messageBody);
+        String requestedLocale = "en";
+        String fromName = emailProperties.getFromName();
+        String replyTo = null;
+        if (tenantConfigServiceProvider != null && notification.getTenantId() != null) {
+            com.hyrrapp.notification.tenantconfig.service.TenantConfigurationService tenantConfigService =
+                    tenantConfigServiceProvider.getIfAvailable();
+            if (tenantConfigService != null) {
+                try {
+                    com.hyrrapp.notification.tenantconfig.dto.EffectiveTenantConfigurationDto cfg =
+                            tenantConfigService.resolveEffectiveConfiguration(notification.getTenantId());
+                    if (cfg != null) {
+                        if (cfg.getDefaultLocale() != null) requestedLocale = cfg.getDefaultLocale();
+                        if (cfg.getSenderDisplayName() != null) fromName = cfg.getSenderDisplayName();
+                        replyTo = cfg.getReplyToEmail();
+                    }
+                } catch (Exception ex) {
+                    log.debug("Tenant configuration resolution skipped for email: {}", ex.getMessage());
+                }
+            }
+        }
+
+        EmailRenderResult rendered = renderNotificationEmail(notification, requestedLocale);
+        String subject = rendered.getSubject();
+        String plainTextBody = rendered.getPlainTextBody();
+        String htmlBody = rendered.getHtmlBody();
 
         NotificationDeliveryRecord record = existing.orElseGet(() -> NotificationDeliveryRecord.builder()
                 .notificationId(notification.getId())
@@ -62,12 +108,13 @@ public class EmailNotificationService {
                 .status(NotificationDeliveryRecord.DeliveryStatus.QUEUED)
                 .build());
 
+        record.setSubject(subject);
         record.setAttemptCount(record.getAttemptCount() + 1);
 
         if (!emailProperties.isEnabled()) {
             String simulatedId = "simulated-smtp-" + UUID.randomUUID();
-            log.info("Email delivery is simulated (disabled in config). Email type {} to {} [ID: {}]",
-                    record.getEmailType(), recipientEmail, simulatedId);
+            log.info("Email delivery is simulated (disabled in config). Template {} [{}] for type {} [ID: {}]",
+                    rendered.getTemplateId(), rendered.getResolvedLocale(), record.getEmailType(), simulatedId);
             record.setStatus(NotificationDeliveryRecord.DeliveryStatus.DELIVERED);
             record.setProviderMessageId(simulatedId);
             record.setDeliveredAt(LocalDateTime.now());
@@ -78,7 +125,7 @@ public class EmailNotificationService {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null) {
             String errorMsg = "JavaMailSender is not configured in application context";
-            log.warn("SMTP provider unavailable; email delivery could not proceed for {}", recipientEmail);
+            log.warn("SMTP provider unavailable; email delivery could not proceed for notification ID {}", notification.getId());
             record.setStatus(NotificationDeliveryRecord.DeliveryStatus.FAILED);
             record.setFailedAt(LocalDateTime.now());
             record.setFailureReason(errorMsg);
@@ -90,11 +137,13 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
             String fromAddress = emailProperties.getFrom();
-            String fromName = emailProperties.getFromName();
             helper.setFrom(new InternetAddress(fromAddress, fromName, "UTF-8"));
+            if (replyTo != null && !replyTo.isBlank()) {
+                helper.setReplyTo(replyTo);
+            }
             helper.setTo(recipientEmail);
             helper.setSubject(subject);
-            helper.setText(messageBody, htmlBody);
+            helper.setText(plainTextBody, htmlBody);
 
             mailSender.send(mimeMessage);
             String providerId = "smtp-" + UUID.randomUUID();
@@ -103,9 +152,9 @@ public class EmailNotificationService {
             record.setProviderMessageId(providerId);
             record.setDeliveredAt(LocalDateTime.now());
             record.setFailureReason(null);
-            log.info("Dispatched email successfully to {} with provider ID {}", recipientEmail, providerId);
+            log.info("Dispatched email successfully with provider ID {} using template {}", providerId, rendered.getTemplateId());
         } catch (Exception ex) {
-            log.warn("Transient failure sending email to {}: {}", recipientEmail, ex.getMessage());
+            log.warn("Transient failure sending email for notification ID {}: {}", notification.getId(), ex.getMessage());
             record.setStatus(NotificationDeliveryRecord.DeliveryStatus.FAILED);
             record.setFailedAt(LocalDateTime.now());
             record.setFailureReason(ex.getMessage());
@@ -120,13 +169,23 @@ public class EmailNotificationService {
         record.setAttemptCount(record.getAttemptCount() + 1);
 
         String recipientEmail = record.getRecipientEmail();
-        String subject = record.getSubject() != null ? record.getSubject() : "HirrApp Notification";
-        String messageBody = notification != null && notification.getMessage() != null ? notification.getMessage() : "";
-        String htmlBody = buildHtmlBody(subject, messageBody);
+        EmailRenderResult rendered = notification != null
+                ? renderNotificationEmail(notification, "en")
+                : EmailRenderResult.builder()
+                    .subject(record.getSubject() != null ? record.getSubject() : "HirrApp Notification")
+                    .plainTextBody(record.getSubject() != null ? record.getSubject() : "HirrApp Notification")
+                    .htmlBody(buildHtmlBody(record.getSubject(), ""))
+                    .templateId(EmailTemplateRenderingEngine.TPL_GENERAL_NOTICE)
+                    .resolvedLocale("en")
+                    .build();
+
+        String subject = rendered.getSubject();
+        String plainTextBody = rendered.getPlainTextBody();
+        String htmlBody = rendered.getHtmlBody();
 
         if (!emailProperties.isEnabled()) {
             String simulatedId = "simulated-smtp-" + UUID.randomUUID();
-            log.info("Email retry simulated: {} to {}", record.getEmailType(), recipientEmail);
+            log.info("Email retry simulated: {} using template {}", record.getEmailType(), rendered.getTemplateId());
             record.setStatus(NotificationDeliveryRecord.DeliveryStatus.DELIVERED);
             record.setProviderMessageId(simulatedId);
             record.setDeliveredAt(LocalDateTime.now());
@@ -148,7 +207,7 @@ public class EmailNotificationService {
             helper.setFrom(new InternetAddress(emailProperties.getFrom(), emailProperties.getFromName(), "UTF-8"));
             helper.setTo(recipientEmail);
             helper.setSubject(subject);
-            helper.setText(messageBody, htmlBody);
+            helper.setText(plainTextBody, htmlBody);
 
             mailSender.send(mimeMessage);
             record.setStatus(NotificationDeliveryRecord.DeliveryStatus.DELIVERED);
@@ -164,15 +223,36 @@ public class EmailNotificationService {
         return deliveryRecordRepository.save(record);
     }
 
+    public EmailRenderResult renderNotificationEmail(Notification notification, String locale) {
+        if (renderingEngine != null) {
+            return renderingEngine.renderForNotification(notification, locale);
+        }
+        String subject = notification != null && notification.getTitle() != null
+                ? notification.getTitle()
+                : "HirrApp Notification";
+        String messageBody = notification != null && notification.getMessage() != null
+                ? notification.getMessage()
+                : "";
+        return EmailRenderResult.builder()
+                .templateId(EmailTemplateRenderingEngine.TPL_GENERAL_NOTICE)
+                .templateVersion(EmailTemplateRenderingEngine.DEFAULT_VERSION)
+                .resolvedLocale(locale != null ? locale : "en")
+                .textDirection("ltr")
+                .subject(subject)
+                .plainTextBody(messageBody)
+                .htmlBody(buildHtmlBody(subject, messageBody))
+                .build();
+    }
+
     private String buildHtmlBody(String title, String message) {
         String safeTitle = escapeHtml(title);
         String safeMessage = escapeHtml(message);
-        return "<!DOCTYPE html><html><body style=\"font-family:sans-serif; color:#1e293b; padding:24px;\">" +
+        return "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><body style=\"font-family:sans-serif; color:#1e293b; padding:24px;\">" +
                 "<div style=\"max-width:600px; margin:0 auto; border:1px solid #e2e8f0; border-radius:8px; padding:24px;\">" +
-                "<h2 style=\"color:#0f172a; margin-top:0;\">" + safeTitle + "</h2>" +
+                "<h1 style=\"color:#0f172a; margin-top:0;\">" + safeTitle + "</h1>" +
                 "<p style=\"font-size:15px; line-height:1.6; color:#334155;\">" + safeMessage + "</p>" +
                 "<hr style=\"border:none; border-top:1px solid #f1f5f9; margin:24px 0;\">" +
-                "<p style=\"font-size:12px; color:#94a3b8;\">HirrApp Enterprise Career Tracking Platform</p>" +
+                "<p style=\"font-size:12px; color:#475569;\">HirrApp Enterprise Career Tracking Platform</p>" +
                 "</div></body></html>";
     }
 

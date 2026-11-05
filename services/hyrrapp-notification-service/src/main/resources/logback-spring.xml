@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- Development / Default Console Appender (Human-Readable with Distributed Tracing IDs) -->
+    <springProfile name="dev,default,test">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%thread] [%cyan(traceId=%X{traceId:-})] [%magenta(corrId=%X{correlationId:-})] [%yellow(tenantId=%X{tenantId:-})] %logger{36} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- Staging / Production Console Appender (Structured Machine-Readable JSON Output) -->
+    <springProfile name="prod,staging">
+        <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}","level":"%p","service":"hyrrapp-notification-service","thread":"%t","logger":"%logger{36}","traceId":"%X{traceId:-}","spanId":"%X{spanId:-}","correlationId":"%X{correlationId:-}","tenantId":"%X{tenantId:-}","clientIp":"%X{clientIp:-}","message":"%replace(%m){'[\r\n\t\"]', ' '}","exception":"%replace(%xEx){'[\r\n\t\"]', ' '}"}%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="JSON_CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- Category Log Levels to Prevent Log Flooding -->
+    <logger name="com.hyrrapp.notification" level="INFO"/>
+    <logger name="com.hyrrapp.common.observability" level="INFO"/>
+    <logger name="org.springframework.web" level="INFO"/>
+    <logger name="org.springframework.security" level="WARN"/>
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+</configuration>
+

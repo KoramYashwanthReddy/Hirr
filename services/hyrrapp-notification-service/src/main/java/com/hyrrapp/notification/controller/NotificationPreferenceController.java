@@ -24,12 +24,6 @@ public class NotificationPreferenceController {
                 return principal.getId();
             }
         }
-        if (headerUserId != null && !headerUserId.isBlank()) {
-            try {
-                return Long.parseLong(headerUserId.trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
         throw new org.springframework.security.access.AccessDeniedException("Authenticated user context is missing or invalid");
     }
 

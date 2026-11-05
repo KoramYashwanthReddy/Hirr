@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.calendar.dto.CreateAvailabilityExceptionRequest;
 import com.hyrrapp.modules.calendar.dto.UpdateWorkingHoursRequest;
 import com.hyrrapp.modules.calendar.dto.UserAvailabilityExceptionDto;
@@ -32,6 +33,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/recruitment/interviews/scheduling", "/api/v1/recruitment/interviews/scheduling"})
 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+@RequireRecruitmentEntitlement("INTERVIEW_SCHEDULING")
 @RequiredArgsConstructor
 public class InterviewSchedulingController {
 

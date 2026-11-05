@@ -34,9 +34,18 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
 
     @Autowired(required = false)
     private InvoiceDocumentManagementService documentManagementService;
-
     @Autowired(required = false)
     private InvoiceDocumentDeliveryService deliveryService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.billing.ledger.service.FinancialLedgerPostingService financialLedgerPostingService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService billingOutboxService;
+
+    public void setBillingTransactionalOutboxService(com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService billingOutboxService) {
+        this.billingOutboxService = billingOutboxService;
+    }
 
     @Override
     @Transactional
@@ -124,6 +133,14 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
         }
 
         savedInvoice = invoiceRepository.save(savedInvoice);
+
+        if (billingOutboxService != null) {
+            try {
+                billingOutboxService.publishInvoiceFinalized(savedInvoice, actorEmail);
+            } catch (Exception ex) {
+                log.warn("Failed to publish invoice finalized outbox event: {}", ex.getMessage());
+            }
+        }
 
         // Audit Trail
         logAudit(actorEmail, "GENERATE_INVOICE", "Invoice", savedInvoice.getId().toString(),
@@ -249,6 +266,132 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
                 reason);
 
         return updated;
+    }
+
+    @Override
+    @Transactional
+    public InvoiceEntity issueCreditNote(Long originalInvoiceId, BigDecimal creditAmount, String reason, String actorEmail) {
+        InvoiceEntity originalInvoice = invoiceRepository.findById(originalInvoiceId)
+                .orElseThrow(() -> new IllegalArgumentException("Original invoice not found: " + originalInvoiceId));
+
+        if (originalInvoice.getStatus() == InvoiceStatus.VOID) {
+            throw new IllegalStateException("Cannot issue credit note against voided invoice " + originalInvoice.getInvoiceNumber());
+        }
+
+        BigDecimal settled = originalInvoice.getAmountPaid() != null ? originalInvoice.getAmountPaid() : BigDecimal.ZERO;
+        BigDecimal alreadyRefunded = originalInvoice.getAmountRefunded() != null ? originalInvoice.getAmountRefunded() : BigDecimal.ZERO;
+        BigDecimal maxCreditable = settled.subtract(alreadyRefunded);
+        if (maxCreditable.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("Invoice " + originalInvoice.getInvoiceNumber() + " has no creditable settled balance remaining");
+        }
+
+        BigDecimal credit = (creditAmount != null && creditAmount.compareTo(BigDecimal.ZERO) > 0)
+                ? creditAmount.setScale(2, RoundingMode.HALF_UP)
+                : maxCreditable;
+
+        if (credit.compareTo(maxCreditable) > 0) {
+            throw new IllegalArgumentException("Requested credit note amount " + credit + " exceeds maximum creditable amount " + maxCreditable);
+        }
+
+        String creditNoteNumber = "CN-" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMM")) + "-" +
+                String.format("%05d", (System.currentTimeMillis() % 100000));
+
+        BigDecimal taxRate = originalInvoice.getTaxRate() != null ? originalInvoice.getTaxRate() : BigDecimal.ZERO;
+        BigDecimal divisor = BigDecimal.ONE.add(taxRate.divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP));
+        BigDecimal taxableCredit = credit.divide(divisor, 2, RoundingMode.HALF_UP);
+        BigDecimal taxCredit = credit.subtract(taxableCredit);
+
+        InvoiceEntity creditNote = InvoiceEntity.builder()
+                .invoiceNumber(creditNoteNumber)
+                .billingAccountId(originalInvoice.getBillingAccountId())
+                .companyId(originalInvoice.getCompanyId())
+                .userId(originalInvoice.getUserId())
+                .transactionId(originalInvoice.getTransactionId())
+                .subscriptionId(originalInvoice.getSubscriptionId())
+                .billingEventType("CREDIT_NOTE")
+                .businessEventId("CN-ORIG-" + originalInvoice.getId())
+                .status(InvoiceStatus.ISSUED)
+                .paymentStatus("SETTLED")
+                .invoiceDate(LocalDateTime.now())
+                .currency(originalInvoice.getCurrency())
+                .subtotal(taxableCredit)
+                .taxableSubtotal(taxableCredit)
+                .taxRate(taxRate)
+                .taxLabel(originalInvoice.getTaxLabel())
+                .taxAmount(taxCredit)
+                .totalAmount(credit)
+                .amountPaid(credit)
+                .amountRefunded(BigDecimal.ZERO)
+                .amountDue(BigDecimal.ZERO)
+                .customerName(originalInvoice.getCustomerName())
+                .customerEmail(originalInvoice.getCustomerEmail())
+                .billingAddress(originalInvoice.getBillingAddress())
+                .customerTaxId(originalInvoice.getCustomerTaxId())
+                .customerTaxStatus(originalInvoice.getCustomerTaxStatus())
+                .sellerLegalName(originalInvoice.getSellerLegalName())
+                .sellerTradeName(originalInvoice.getSellerTradeName())
+                .sellerAddress(originalInvoice.getSellerAddress())
+                .sellerTaxId(originalInvoice.getSellerTaxId())
+                .sellerEmail(originalInvoice.getSellerEmail())
+                .correctionType(InvoiceCorrectionType.CREDIT_NOTE)
+                .correctedInvoiceId(originalInvoice.getId())
+                .voidReason("Credit Note issued: " + reason)
+                .pdfUrl("/api/v1/billing/customer/invoices/" + creditNoteNumber + "/download")
+                .build();
+
+        InvoiceEntity savedCreditNote = invoiceRepository.save(creditNote);
+
+        InvoiceLineEntity creditLine = InvoiceLineEntity.builder()
+                .invoiceId(savedCreditNote.getId())
+                .lineNumber(1)
+                .lineType("CREDIT_ADJUSTMENT")
+                .productName("Credit Note Adjustment")
+                .description("Credit note against invoice " + originalInvoice.getInvoiceNumber() + ". Reason: " + reason)
+                .quantity(1)
+                .unitPrice(taxableCredit)
+                .grossAmount(taxableCredit)
+                .taxableAmount(taxableCredit)
+                .taxRate(taxRate)
+                .taxAmount(taxCredit)
+                .lineTotal(credit)
+                .netTotal(credit)
+                .currency(originalInvoice.getCurrency())
+                .build();
+        invoiceLineRepository.save(creditLine);
+
+        InvoiceFinancialSnapshotDto snapshot = snapshotService.createSnapshot(savedCreditNote, List.of(creditLine));
+        savedCreditNote.setSnapshotJson(snapshotService.serializeSnapshot(snapshot));
+        invoiceRepository.save(savedCreditNote);
+
+        recordInvoiceRefund(originalInvoice.getId(), credit, reason, actorEmail);
+
+        if (financialLedgerPostingService != null && originalInvoice.getBillingAccountId() != null) {
+            try {
+                financialLedgerPostingService.postEntry(
+                        originalInvoice.getBillingAccountId(),
+                        FinancialLedgerAccountCategory.CUSTOMER_CREDIT,
+                        FinancialLedgerEntryType.CREDIT_GRANTED,
+                        FinancialLedgerDirection.CREDIT,
+                        credit,
+                        originalInvoice.getCurrency(),
+                        "CN-POST-" + savedCreditNote.getInvoiceNumber(),
+                        "CREDIT_NOTE",
+                        savedCreditNote.getInvoiceNumber(),
+                        "Credit Note issued against invoice " + originalInvoice.getInvoiceNumber(),
+                        null,
+                        null,
+                        actorEmail
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to post credit ledger entry for credit note {}: {}", savedCreditNote.getInvoiceNumber(), ex.getMessage());
+            }
+        }
+
+        logAudit(actorEmail, "ISSUE_CREDIT_NOTE", "Invoice", savedCreditNote.getId().toString(),
+                "Issued credit note " + creditNoteNumber + " for amount " + credit + " against invoice " + originalInvoice.getInvoiceNumber(),
+                reason);
+
+        return savedCreditNote;
     }
 
     @Override

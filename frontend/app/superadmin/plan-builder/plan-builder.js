@@ -138,9 +138,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return `
                 <div class="plan-card ${isSelected ? 'selected' : ''}" onclick="window.onSelectPlan(${p.id})">
-                    <div class="plan-card-header">
-                        <span class="plan-card-title">${escapeHtml(p.name)}</span>
-                        <span class="plan-card-code">${escapeHtml(p.code)}</span>
+                    <div class="plan-card-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <span class="plan-card-title">${escapeHtml(p.name)}</span>
+                            <span class="plan-card-code">${escapeHtml(p.code)}</span>
+                        </div>
+                        <button type="button" style="background:#fee2e2; border:1px solid #fca5a5; color:#dc2626; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:11px; font-weight:600; line-height:1;" title="Permanently Delete Plan" onclick="event.stopPropagation(); window.onDeletePlan(${p.id}, '${escapeHtml(p.name).replace(/'/g, "\\'")}')">
+                            Delete
+                        </button>
                     </div>
                     <div style="font-size: 12px; color: #475569; margin-bottom: 8px;">
                         ${escapeHtml(p.description || 'No description.')}
@@ -156,6 +161,25 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }).join('');
     }
+
+    window.onDeletePlan = async function(planId, planName) {
+        if (!confirm(`Are you sure you want to permanently delete plan "${planName}"?\nThis plan will be removed permanently from the database along with all associated configuration.`)) {
+            return;
+        }
+        try {
+            await PlanBuilderApi.deletePlan(planId);
+            alert(`Plan "${planName}" was permanently deleted.`);
+            if (selectedPlan && selectedPlan.id === planId) {
+                selectedPlan = null;
+                originalConfig = null;
+                draftConfig = new Map();
+                el.workspace.style.display = 'none';
+            }
+            await loadInitialData();
+        } catch (err) {
+            alert('Failed to permanently delete plan: ' + err.message);
+        }
+    };
 
     window.onSelectPlan = function(planId) {
         const plan = allPlans.find(p => p.id === planId);

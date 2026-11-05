@@ -26,7 +26,7 @@ public class AuditIntegrityServiceImpl implements AuditIntegrityService {
             "(?i)\"(password|secret|rawToken|refreshToken|cvv|token|apiKey|cardNumber)\"\\s*:\\s*\"[^\"]+\""
     );
 
-    @Value("${hyrrapp.governance.audit.integrity-secret:${hyrrapp.audit.integrity.secret:HirrApp-Audit-Integrity-Salt-2026}}")
+    @Value("${hyrrapp.governance.audit.integrity-secret:${hyrrapp.audit.integrity.secret:}}")
     private String integritySecret;
 
     @Override

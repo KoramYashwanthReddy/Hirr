@@ -17,7 +17,7 @@ import java.util.List;
  * Provides active subscription plans across all user roles (Candidate/User, Company Owner, Recruiter, Admin, etc.)
  */
 @RestController
-@RequestMapping("/api/v1/plans")
+@RequestMapping({"/api/v1/plans", "/api/v1/billing/plans", "/api/plans"})
 @RequiredArgsConstructor
 @Slf4j
 public class PlanCatalogController {
@@ -57,14 +57,24 @@ public class PlanCatalogController {
                 if ("USER".equals(cleanAudience) || "CANDIDATE".equals(cleanAudience)) {
                     cleanAudience = "INDIVIDUAL_USER";
                 }
+                if ("ORGANIZATION".equals(cleanAudience) || "TEAMS".equals(cleanAudience) || "TEAM".equals(cleanAudience)) {
+                    cleanAudience = "COMPANY";
+                }
                 final PlanAudience targetAudience = PlanAudience.valueOf(cleanAudience);
-                all = all.stream()
+                List<SubscriptionPlanEntity> audienceFiltered = all.stream()
                         .filter(p -> p.getAudience() == targetAudience)
                         .toList();
+                if (!audienceFiltered.isEmpty()) {
+                    all = audienceFiltered;
+                }
             } catch (IllegalArgumentException e) {
                 log.warn("Invalid plan audience filter requested: {}", audience);
             }
         }
+
+        all = all.stream()
+                .sorted(java.util.Comparator.comparingInt(p -> p.getDisplayOrder() != null ? p.getDisplayOrder() : 99))
+                .toList();
 
         return ResponseEntity.ok(ApiResponse.success("Available plans retrieved successfully", all));
     }

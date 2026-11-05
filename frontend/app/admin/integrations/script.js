@@ -64,7 +64,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Aug 12, 2024, 10:30 AM",
         lastSynced: "Oct 16, 2024, 2:15 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "Send application notifications",
@@ -84,7 +84,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Jul 20, 2024, 09:15 AM",
         lastSynced: "Oct 16, 2024, 01:40 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "Automated email dispatch",
@@ -104,7 +104,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Jun 15, 2024, 11:00 AM",
         lastSynced: "Oct 16, 2024, 02:00 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "2-way calendar sync",
@@ -124,7 +124,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Aug 01, 2024, 02:30 PM",
         lastSynced: "Oct 15, 2024, 04:20 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "Teams Video Meetings",
@@ -143,7 +143,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "May 10, 2024, 03:00 PM",
         lastSynced: "Oct 16, 2024, 11:10 AM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "Auto Zoom Link Creation",
@@ -219,7 +219,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Sep 01, 2024, 04:15 PM",
         lastSynced: "Oct 16, 2024, 01:00 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "Multi-step Zaps",
@@ -238,7 +238,7 @@ const sampleItIntegrations = [
         statusLabel: "Connected",
         connectedOn: "Aug 25, 2024, 01:20 PM",
         lastSynced: "Oct 16, 2024, 02:10 PM",
-        connectedBy: "Koram Charanya",
+        connectedBy: "Administrator",
         workspace: "Hyrr Workspace",
         features: [
             "HMAC SHA-256 Signature verification",
@@ -474,7 +474,7 @@ window.connectIt = function(id) {
         item.statusLabel = "Connected";
         item.connectedOn = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         item.lastSynced = "Just now";
-        item.connectedBy = "Koram Charanya";
+        item.connectedBy = "Administrator";
         item.workspace = "Hyrr Workspace";
 
         const card = document.querySelector(`.it-card[data-id="${id}"]`);

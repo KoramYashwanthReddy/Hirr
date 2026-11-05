@@ -1,15 +1,17 @@
 package com.hyrrapp.billing.controller;
 
-import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.billing.dto.EntitlementResponse;
+import com.hyrrapp.billing.dto.SubscriptionResponseDto;
 import com.hyrrapp.billing.service.BillingService;
+import com.hyrrapp.common.api.ApiResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
+@Slf4j
 @RestController
 @RequestMapping("/internal/billing")
 @RequiredArgsConstructor
@@ -22,5 +24,21 @@ public class InternalBillingController {
             @PathVariable("companyId") Long companyId) {
         EntitlementResponse entitlements = billingService.getEntitlements(companyId);
         return ResponseEntity.ok(ApiResponse.success("Entitlements resolved successfully", entitlements));
+    }
+
+    @GetMapping("/subscriptions/{companyId}/status")
+    public ResponseEntity<ApiResponse<SubscriptionResponseDto>> getSubscriptionStatus(
+            @PathVariable("companyId") Long companyId) {
+        return billingService.getSubscriptionSummary(companyId)
+                .map(sub -> ResponseEntity.ok(ApiResponse.success("Subscription status resolved", sub)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/subscriptions/expire-due")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> sweepExpiredSubscriptions() {
+        int expiredCount = billingService.expireDueSubscriptions();
+        return ResponseEntity.ok(ApiResponse.success("Expiration sweep executed successfully", Map.of(
+                "expiredSubscriptionsCount", expiredCount
+        )));
     }
 }

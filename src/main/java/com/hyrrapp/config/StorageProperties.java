@@ -26,4 +26,9 @@ public class StorageProperties {
      * File storage directory for customer billing invoices and receipts.
      */
     private String invoices = "data/invoices";
+
+    /**
+     * Private secure file storage directory for search result export reports (Module 74).
+     */
+    private String reports = "data/reports";
 }

@@ -5,6 +5,7 @@ import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.evaluation.dto.*;
 import com.hyrrapp.modules.evaluation.service.InterviewEvaluationEngine;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/interviews/{interviewId}/evaluations")
+@RequireRecruitmentEntitlement("INTERVIEW_EVALUATION_SCORECARDS")
 @RequiredArgsConstructor
 @Slf4j
 public class InterviewEvaluationController {

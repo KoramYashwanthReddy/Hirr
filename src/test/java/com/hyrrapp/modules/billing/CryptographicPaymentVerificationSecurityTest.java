@@ -365,6 +365,159 @@ class CryptographicPaymentVerificationSecurityTest {
             assertEquals(777L, result.getSubscriptionId());
             verify(paymentTransactionRepository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("2.7 Terminal transaction (FAILED, CANCELLED, REFUNDED) rejects verification transition")
+        void testTerminalTransactionRejectsVerification() {
+            PaymentTransactionEntity failedTx = createSamplePendingTx(new BigDecimal("2999.00"), "INR");
+            failedTx.setStatus(TransactionStatus.FAILED);
+            when(paymentTransactionRepository.findByProviderOrderId("order_valid_501")).thenReturn(Optional.of(failedTx));
+
+            PaymentVerificationCommand cmd = PaymentVerificationCommand.builder()
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_after_failure")
+                    .providerSignature("any_sig")
+                    .build();
+
+            PaymentVerificationSecurityException ex = assertThrows(
+                    PaymentVerificationSecurityException.class,
+                    () -> verificationService.verifyPayment(cmd, mockAuth)
+            );
+            assertEquals(PaymentVerificationOutcome.INVALID_STATE_TRANSITION, ex.getOutcome());
+        }
+
+        @Test
+        @DisplayName("2.8 Hijacked provider payment ID used across different transactions is rejected")
+        void testHijackedPaymentIdRejected() {
+            PaymentTransactionEntity tx1 = createSamplePendingTx(new BigDecimal("2999.00"), "INR");
+            tx1.setId(501L);
+            when(paymentTransactionRepository.findByProviderOrderId("order_valid_501")).thenReturn(Optional.of(tx1));
+
+            PaymentTransactionEntity otherTx = PaymentTransactionEntity.builder()
+                    .id(999L)
+                    .transactionNo("TXN-OTHER-999")
+                    .providerPaymentId("pay_reused_elsewhere")
+                    .build();
+            when(paymentTransactionRepository.findByProviderPaymentId("pay_reused_elsewhere"))
+                    .thenReturn(Optional.of(otherTx));
+
+            PaymentVerificationCommand cmd = PaymentVerificationCommand.builder()
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_reused_elsewhere")
+                    .providerSignature("sig_irrelevant")
+                    .build();
+
+            PaymentVerificationSecurityException ex = assertThrows(
+                    PaymentVerificationSecurityException.class,
+                    () -> verificationService.verifyPayment(cmd, mockAuth)
+            );
+            assertEquals(PaymentVerificationOutcome.PAYMENT_ID_MISMATCH, ex.getOutcome());
+        }
+
+        @Test
+        @DisplayName("2.9 Cross-tenant billing account ID mismatch in verification command is rejected")
+        void testBillingAccountIdMismatchRejected() {
+            PaymentTransactionEntity tx = createSamplePendingTx(new BigDecimal("2999.00"), "INR");
+            tx.setBillingAccountId(201L);
+            when(paymentTransactionRepository.findByProviderOrderId("order_valid_501")).thenReturn(Optional.of(tx));
+
+            PaymentVerificationCommand cmd = PaymentVerificationCommand.builder()
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_valid_501")
+                    .providerSignature("sig_xyz")
+                    .billingAccountId(9999L) // Wrong billing account
+                    .build();
+
+            PaymentVerificationSecurityException ex = assertThrows(
+                    PaymentVerificationSecurityException.class,
+                    () -> verificationService.verifyPayment(cmd, mockAuth)
+            );
+            assertEquals(PaymentVerificationOutcome.ACCOUNT_MISMATCH, ex.getOutcome());
+        }
+
+        @Test
+        @DisplayName("2.10 Trusted provider state verification checks capture status and accepts captured payment")
+        void testTrustedProviderStateVerificationSuccess() throws Exception {
+            PaymentTransactionEntity tx = createSamplePendingTx(new BigDecimal("2999.00"), "INR");
+            when(paymentTransactionRepository.findByProviderOrderId("order_valid_501")).thenReturn(Optional.of(tx));
+            when(paymentTransactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+            String validSignature = razorpayHelper.calculateHmacSha256("order_valid_501|pay_valid_501", KEY_SECRET);
+
+            PaymentStatusResult mockStatusResult = PaymentStatusResult.builder()
+                    .provider(PaymentProviderType.RAZORPAY)
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_valid_501")
+                    .amount(new BigDecimal("2999.00"))
+                    .currency("INR")
+                    .status(PaymentNormalizedStatus.SUCCEEDED)
+                    .signatureVerified(true)
+                    .build();
+
+            PaymentProviderAdapter mockAdapter = mock(PaymentProviderAdapter.class);
+            when(mockAdapter.getProviderType()).thenReturn(PaymentProviderType.RAZORPAY);
+            when(mockAdapter.verifyPaymentSignature("order_valid_501", "pay_valid_501", validSignature)).thenReturn(true);
+            when(mockAdapter.getPaymentStatus("order_valid_501", "pay_valid_501")).thenReturn(mockStatusResult);
+            when(providerRegistry.getAdapter(PaymentProviderType.RAZORPAY)).thenReturn(mockAdapter);
+
+            PaymentVerificationCommand cmd = PaymentVerificationCommand.builder()
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_valid_501")
+                    .providerSignature(validSignature)
+                    .expectedAmount(new BigDecimal("2999.00"))
+                    .expectedCurrency("INR")
+                    .verifyProviderStatus(true)
+                    .build();
+
+            PaymentVerificationResult result = verificationService.verifyPayment(cmd, mockAuth);
+
+            assertTrue(result.isVerified());
+            assertEquals(PaymentVerificationOutcome.VERIFIED_SUCCESS, result.getOutcome());
+            assertEquals(TransactionStatus.SUCCEEDED, tx.getStatus());
+        }
+
+        @Test
+        @DisplayName("2.11 Trusted provider state verification rejects uncaptured / authorized only payment")
+        void testTrustedProviderStateVerificationRejectsUncaptured() throws Exception {
+            PaymentTransactionEntity tx = createSamplePendingTx(new BigDecimal("2999.00"), "INR");
+            when(paymentTransactionRepository.findByProviderOrderId("order_valid_501")).thenReturn(Optional.of(tx));
+            when(paymentTransactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+            String validSignature = razorpayHelper.calculateHmacSha256("order_valid_501|pay_valid_501", KEY_SECRET);
+
+            PaymentStatusResult mockStatusResult = PaymentStatusResult.builder()
+                    .provider(PaymentProviderType.RAZORPAY)
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_valid_501")
+                    .amount(new BigDecimal("2999.00"))
+                    .currency("INR")
+                    .status(PaymentNormalizedStatus.AUTHORIZED) // Only authorized, NOT captured!
+                    .signatureVerified(true)
+                    .build();
+
+            PaymentProviderAdapter mockAdapter = mock(PaymentProviderAdapter.class);
+            when(mockAdapter.getProviderType()).thenReturn(PaymentProviderType.RAZORPAY);
+            when(mockAdapter.verifyPaymentSignature("order_valid_501", "pay_valid_501", validSignature)).thenReturn(true);
+            when(mockAdapter.getPaymentStatus("order_valid_501", "pay_valid_501")).thenReturn(mockStatusResult);
+            when(providerRegistry.getAdapter(PaymentProviderType.RAZORPAY)).thenReturn(mockAdapter);
+
+            PaymentVerificationCommand cmd = PaymentVerificationCommand.builder()
+                    .providerOrderId("order_valid_501")
+                    .providerPaymentId("pay_valid_501")
+                    .providerSignature(validSignature)
+                    .expectedAmount(new BigDecimal("2999.00"))
+                    .expectedCurrency("INR")
+                    .verifyProviderStatus(true)
+                    .build();
+
+            PaymentVerificationSecurityException ex = assertThrows(
+                    PaymentVerificationSecurityException.class,
+                    () -> verificationService.verifyPayment(cmd, mockAuth)
+            );
+
+            assertEquals(PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED, ex.getOutcome());
+            assertEquals(TransactionStatus.PENDING, tx.getStatus());
+        }
     }
 
     // =========================================================================

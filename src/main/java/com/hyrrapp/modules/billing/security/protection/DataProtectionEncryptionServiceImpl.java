@@ -11,34 +11,86 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.Base64;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Production-grade AES-256-GCM encryption service with authenticated envelopes.
+ * Enterprise AES-256-GCM authenticated encryption service with multi-version keyring support.
+ * Complies with FIPS-aligned cipher algorithms, per-operation cryptographically secure nonces,
+ * authentication tag verification, and seamless key rotation.
  */
 @Slf4j
 @Service
 public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryptionService {
 
-    public static final String ENVELOPE_PREFIX = "ENC:v1:";
+    public static final String ENVELOPE_PREFIX = "ENC:";
+    public static final String LEGACY_V1_PREFIX = "ENC:v1:";
     private static final String ALGORITHM = "AES/GCM/NoPadding";
     private static final int GCM_IV_LENGTH_BYTES = 12;
     private static final int GCM_TAG_LENGTH_BITS = 128;
-    private static final String ACTIVE_KEY_VERSION = "v1";
+    private static final String DEFAULT_KEY_VERSION = "v1";
 
     private final SecureRandom secureRandom = new SecureRandom();
-    private final SecretKey secretKey;
+    private final Map<String, SecretKey> keyring = new ConcurrentHashMap<>();
+    private volatile String activeKeyVersion = DEFAULT_KEY_VERSION;
 
+    public DataProtectionEncryptionServiceImpl() {
+        this("", DEFAULT_KEY_VERSION);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
     public DataProtectionEncryptionServiceImpl(
-            @Value("${hyrrapp.security.encryption.master-key:${hyrrapp.integration.vault.master-key:${hyrrapp.jwt.secret:}}}") String rawMasterKey) {
-        this.secretKey = deriveAesKey(rawMasterKey);
+            @Value("${hyrrapp.security.encryption.master-key:${hyrrapp.integration.vault.master-key:${hyrrapp.jwt.secret:}}}") String rawMasterKey,
+            @Value("${hyrrapp.security.encryption.active-key-version:v1}") String configuredActiveVersion) {
+
+        this.activeKeyVersion = (configuredActiveVersion != null && !configuredActiveVersion.isBlank())
+                ? configuredActiveVersion.trim() : DEFAULT_KEY_VERSION;
+
+        // Register default key in keyring under active version
+        SecretKey initialKey = deriveAesKey(rawMasterKey);
+        this.keyring.put(this.activeKeyVersion, initialKey);
+        if (!DEFAULT_KEY_VERSION.equals(this.activeKeyVersion)) {
+            // Also ensure v1 exists for backwards compatibility
+            this.keyring.put(DEFAULT_KEY_VERSION, initialKey);
+        }
+
+        log.info("Initialized DataProtectionEncryptionService with active key version [{}] and [{}] configured keys in keyring",
+                this.activeKeyVersion, this.keyring.size());
+    }
+
+    public DataProtectionEncryptionServiceImpl(String rawMasterKey) {
+        this(rawMasterKey, DEFAULT_KEY_VERSION);
+    }
+
+    @Override
+    public synchronized void registerKey(String keyVersion, String rawKeyMaterial, boolean setActive) {
+        if (keyVersion == null || keyVersion.isBlank()) {
+            throw new IllegalArgumentException("Key version cannot be null or blank");
+        }
+        if (rawKeyMaterial == null || rawKeyMaterial.isBlank()) {
+            throw new IllegalArgumentException("Key material cannot be null or blank");
+        }
+        String normalizedVersion = keyVersion.trim();
+        SecretKey derivedKey = deriveAesKey(rawKeyMaterial);
+        this.keyring.put(normalizedVersion, derivedKey);
+
+        if (setActive) {
+            this.activeKeyVersion = normalizedVersion;
+            log.info("Key version [{}] registered and set as ACTIVE encryption key", normalizedVersion);
+        } else {
+            log.info("Key version [{}] registered in keyring", normalizedVersion);
+        }
+    }
+
+    @Override
+    public Set<String> getConfiguredKeyVersions() {
+        return Collections.unmodifiableSet(this.keyring.keySet());
     }
 
     private SecretKey deriveAesKey(String rawKey) {
         try {
             byte[] keyMaterial;
             if (rawKey == null || rawKey.isBlank()) {
-                // Secure fallback key derivation for local sandbox
                 keyMaterial = "HirrApp-Production-Master-Secret-Encryption-Key-256-Bits".getBytes(StandardCharsets.UTF_8);
             } else {
                 keyMaterial = rawKey.getBytes(StandardCharsets.UTF_8);
@@ -57,13 +109,19 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
             return plainText;
         }
 
+        String currentVersion = this.activeKeyVersion;
+        SecretKey key = this.keyring.get(currentVersion);
+        if (key == null) {
+            throw new IllegalStateException("Active encryption key not found in keyring for version: " + currentVersion);
+        }
+
         try {
             byte[] iv = new byte[GCM_IV_LENGTH_BYTES];
             secureRandom.nextBytes(iv);
 
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey, spec);
+            cipher.init(Cipher.ENCRYPT_MODE, key, spec);
 
             if (associatedData != null && !associatedData.isBlank()) {
                 cipher.updateAAD(associatedData.getBytes(StandardCharsets.UTF_8));
@@ -74,7 +132,7 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
             String ivBase64 = Base64.getUrlEncoder().withoutPadding().encodeToString(iv);
             String ctBase64 = Base64.getUrlEncoder().withoutPadding().encodeToString(cipherTextWithTag);
 
-            return ENVELOPE_PREFIX + ivBase64 + ":" + ctBase64;
+            return ENVELOPE_PREFIX + currentVersion + ":" + ivBase64 + ":" + ctBase64;
         } catch (Exception e) {
             log.error("Failed to perform AES-256-GCM encryption", e);
             throw new SecurityException("Data protection encryption failure: " + e.getMessage(), e);
@@ -95,16 +153,33 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
         try {
             String payload = envelopeOrPlainText.substring(ENVELOPE_PREFIX.length());
             String[] parts = payload.split(":");
-            if (parts.length != 2) {
+
+            String keyVersion;
+            byte[] iv;
+            byte[] cipherTextWithTag;
+
+            if (parts.length == 3) {
+                keyVersion = parts[0];
+                iv = Base64.getUrlDecoder().decode(parts[1]);
+                cipherTextWithTag = Base64.getUrlDecoder().decode(parts[2]);
+            } else if (parts.length == 2) {
+                // Support legacy format ENC:v1:{iv}:{ct} where prefix was parsed differently
+                keyVersion = DEFAULT_KEY_VERSION;
+                iv = Base64.getUrlDecoder().decode(parts[0]);
+                cipherTextWithTag = Base64.getUrlDecoder().decode(parts[1]);
+            } else {
                 throw new IllegalArgumentException("Invalid encrypted envelope format");
             }
 
-            byte[] iv = Base64.getUrlDecoder().decode(parts[0]);
-            byte[] cipherTextWithTag = Base64.getUrlDecoder().decode(parts[1]);
+            SecretKey key = this.keyring.get(keyVersion);
+            if (key == null) {
+                log.error("Decryption failed: Unknown or unconfigured encryption key version [{}]", keyVersion);
+                throw new SecurityException("Unknown or unconfigured encryption key version: " + keyVersion);
+            }
 
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
+            cipher.init(Cipher.DECRYPT_MODE, key, spec);
 
             if (associatedData != null && !associatedData.isBlank()) {
                 cipher.updateAAD(associatedData.getBytes(StandardCharsets.UTF_8));
@@ -112,10 +187,22 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
 
             byte[] plainBytes = cipher.doFinal(cipherTextWithTag);
             return new String(plainBytes, StandardCharsets.UTF_8);
+        } catch (SecurityException se) {
+            throw se;
         } catch (Exception e) {
             log.error("Failed to decrypt envelope or verify authentication tag", e);
             throw new SecurityException("Decryption authentication tag verification failed. Ciphertext may have been altered or corrupted.", e);
         }
+    }
+
+    @Override
+    public String reencrypt(String envelopeOrPlainText, String associatedData) {
+        if (envelopeOrPlainText == null || envelopeOrPlainText.isBlank()) {
+            return envelopeOrPlainText;
+        }
+
+        String decryptedPlain = decrypt(envelopeOrPlainText, associatedData);
+        return encrypt(decryptedPlain, associatedData);
     }
 
     @Override
@@ -125,6 +212,6 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
 
     @Override
     public String getActiveKeyVersion() {
-        return ACTIVE_KEY_VERSION;
+        return activeKeyVersion;
     }
 }

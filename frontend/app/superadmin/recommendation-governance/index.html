@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendation Governance & Quality Monitor | HirrApp Super Admin</title>
+    <link rel="stylesheet" href="recommendation-governance.css">
+</head>
+<body>
+    <div class="gov-container">
+        <!-- Header -->
+        <div class="gov-header">
+            <div>
+                <h1>
+                    Recommendation Governance &amp; Quality Control
+                    <span class="badge-version">Module 32</span>
+                </h1>
+                <p>Deterministic scoring explainability audit, feedback tracking, quality measurement, and non-sensitive operational disparity monitoring.</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-outline" id="btnRunFairness">Assess Operational Parity</button>
+                <button class="btn btn-primary" id="btnTriggerEval">Run Evaluation</button>
+            </div>
+        </div>
+
+        <!-- Metrics Cards Overview -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="title">Feedback Coverage</span>
+                <span class="value" id="metricCoverage">-</span>
+                <span class="subtext">Target: &ge; 10.0% of impressions</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Positive Feedback Rate</span>
+                <span class="value" id="metricPositive">-</span>
+                <span class="subtext">Target: &ge; 60.0% of feedbacks</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Action Rate</span>
+                <span class="value" id="metricAction">-</span>
+                <span class="subtext">Applications / saves / next steps</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Dismissal Rate</span>
+                <span class="value" id="metricDismissal">-</span>
+                <span class="subtext">Threshold: &le; 30.0%</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Explanation Completeness</span>
+                <span class="value" id="metricCompleteness">100%</span>
+                <span class="subtext">Evidence traceability SLA: &ge; 95%</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Data Quality Failures</span>
+                <span class="value" id="metricDataQuality">-</span>
+                <span class="subtext">Threshold: &le; 5.0%</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="gov-tabs">
+            <button class="gov-tab active" data-tab="evaluations">Evaluation Runs</button>
+            <button class="gov-tab" data-tab="findings">Governance Findings</button>
+            <button class="gov-tab" data-tab="fairness">Operational Fairness &amp; Disparity</button>
+            <button class="gov-tab" data-tab="audit">Governance Audit Trail</button>
+        </div>
+
+        <!-- Tab 1: Evaluations -->
+        <div id="viewEvaluations" class="gov-card">
+            <h2>Evaluation Run History</h2>
+            <table class="gov-table">
+                <thead>
+                    <tr>
+                        <th>Run ID</th>
+                        <th>Scope</th>
+                        <th>Evaluated Count</th>
+                        <th>Positive Rate</th>
+                        <th>Action Rate</th>
+                        <th>Status</th>
+                        <th>Completed At</th>
+                    </tr>
+                </thead>
+                <tbody id="evaluationsTableBody">
+                    <tr><td colspan="7">Loading evaluation runs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 2: Findings -->
+        <div id="viewFindings" class="gov-card" style="display: none;">
+            <h2>Governance Findings &amp; Review Actions</h2>
+            <table class="gov-table">
+                <thead>
+                    <tr>
+                        <th>Finding ID</th>
+                        <th>Severity</th>
+                        <th>Title</th>
+                        <th>Review Status</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="findingsTableBody">
+                    <tr><td colspan="6">Loading findings...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 3: Fairness -->
+        <div id="viewFairness" class="gov-card" style="display: none;">
+            <h2>Non-Sensitive Operational Disparity Assessment</h2>
+            <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 16px;">
+                Measures recommendation engagement across operational categories (e.g. job functions, experience bands) with zero demographic profiling or sensitive attribute inference.
+            </p>
+            <table class="gov-table">
+                <thead>
+                    <tr>
+                        <th>Operational Segment</th>
+                        <th>Dimension</th>
+                        <th>Evaluated</th>
+                        <th>Action Rate</th>
+                        <th>Dismissal Rate</th>
+                        <th>Disparity Index</th>
+                        <th>Assessment Summary</th>
+                    </tr>
+                </thead>
+                <tbody id="fairnessTableBody">
+                    <tr><td colspan="7">Loading assessments...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 4: Audit -->
+        <div id="viewAudit" class="gov-card" style="display: none;">
+            <h2>Governance Audit Trail</h2>
+            <table class="gov-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Target Entity</th>
+                        <th>Actor</th>
+                        <th>Details</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="auditTableBody">
+                    <tr><td colspan="5">Loading audit trail...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Review Finding Modal -->
+    <div id="modalFinding" class="modal-backdrop" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Review Finding <span id="modalFindingId"></span></h3>
+                <button type="button" class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <form id="formReviewFinding">
+                <div class="form-group">
+                    <label for="selectReviewStatus">Review Decision / Status</label>
+                    <select id="selectReviewStatus" class="form-control" required>
+                        <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+                        <option value="CONFIRMED">CONFIRMED</option>
+                        <option value="NOT_SUBSTANTIATED">NOT_SUBSTANTIATED</option>
+                        <option value="REMEDIATION_REQUIRED">REMEDIATION_REQUIRED</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="CLOSED">CLOSED</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="txtReviewNotes">Reviewer Notes &amp; Investigation</label>
+                    <textarea id="txtReviewNotes" class="form-control" rows="3" placeholder="Enter findings notes and observations..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="txtRemediation">Remediation Plan</label>
+                    <textarea id="txtRemediation" class="form-control" rows="2" placeholder="Actionable remediation steps if required..."></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                    <button type="submit" class="btn btn-primary">Save Decision</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="recommendation-governance.api.js"></script>
+    <script src="recommendation-governance.js"></script>
+</body>
+</html>
+

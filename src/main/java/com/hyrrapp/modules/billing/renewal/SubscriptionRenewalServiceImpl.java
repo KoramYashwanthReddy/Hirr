@@ -257,9 +257,11 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         }
 
         // 7. Execute Recurring Payment through Adapter
+        String customerId = sub.getCompanyId() != null ? "cust_comp_" + sub.getCompanyId() : "cust_usr_" + sub.getUserId();
         RecurringPaymentRequest payReq = RecurringPaymentRequest.builder()
                 .subscriptionId(sub.getId())
                 .billingAccountId(sub.getBillingAccountId())
+                .customerId(customerId)
                 .renewalOccurrenceRef(occurrenceRef)
                 .amount(renewal.getAmount())
                 .currency(renewal.getCurrency())
@@ -291,6 +293,27 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
                     );
                 } catch (Exception ex) {
                     log.warn("Failed to create recovery case for timeout: {}", ex.getMessage());
+                }
+            }
+            return renewal;
+        }
+
+        if (payResult.isRequiresCustomerAction() || payResult.getFailureCategory() == RenewalFailureCategory.MANDATE_INVALID) {
+            log.warn("Customer action required for renewal: {} (category: {})", occurrenceRef, payResult.getFailureCategory());
+            renewal.setStatus(RenewalStatus.PAYMENT_REQUIRED);
+            renewal.setFailureCategory(payResult.getFailureCategory() != null ? payResult.getFailureCategory() : RenewalFailureCategory.MANDATE_INVALID);
+            renewal.setFailureReason(payResult.getFailureReason() != null ? payResult.getFailureReason() : "Customer payment action required");
+            renewal.setLockedUntil(null);
+            renewal = renewalRepository.save(renewal);
+            handleFailedPaymentGracePeriod(sub, renewal.getFailureReason());
+            if (paymentRecoveryService != null) {
+                try {
+                    paymentRecoveryService.createOrUpdateRecoveryCase(
+                            sub.getId(), renewal.getFailureCategory(), renewal.getFailureReason(),
+                            renewal.getAmount(), renewal.getCurrency(), occurrenceRef, null, null, payResult.getProviderPaymentId()
+                    );
+                } catch (Exception ex) {
+                    log.warn("Failed to create recovery case for customer action required: {}", ex.getMessage());
                 }
             }
             return renewal;

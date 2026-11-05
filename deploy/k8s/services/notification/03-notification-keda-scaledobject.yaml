@@ -1,0 +1,33 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: hyrrapp-notification-queue-scaler
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hyrrapp-notification-service
+    app.kubernetes.io/part-of: hirrapp
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hyrrapp-notification-service
+  pollingInterval: 15
+  cooldownPeriod: 180
+  minReplicaCount: 2
+  maxReplicaCount: 8
+  triggers:
+    # Trigger 1: Scale on PostgreSQL pending notification queue backlog
+    - type: postgresql
+      metadata:
+        connectionFromEnv: SPRING_DATASOURCE_URL
+        userName: postgres
+        passwordFromEnv: SPRING_DATASOURCE_PASSWORD
+        query: "SELECT COUNT(*) FROM notification_delivery_records WHERE status IN ('PENDING', 'SENDING')"
+        targetQueryValue: "100"
+    # Trigger 2: Scale on Redis in-flight notification queue size
+    - type: redis
+      metadata:
+        addressFromEnv: SPRING_DATA_REDIS_HOST
+        listName: "notif:delivery:queue"
+        listLength: "50"
+

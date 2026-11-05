@@ -211,7 +211,13 @@ class CalendarViewsIntegrationTest {
     @Test
     @DisplayName("Module 05: Static frontend assets contain required Month, Week, Day, Agenda & Grid features")
     void testFrontendAssetContents() throws Exception {
-        Path jsPath = Paths.get("src/main/resources/static/js/calendar/calendar-view.js");
+        Path jsPath = Paths.get("frontend/js/calendar/calendar-view.js");
+        if (!Files.exists(jsPath)) {
+            jsPath = Paths.get("src/main/resources/static/js/calendar/calendar-view.js");
+        }
+        if (!Files.exists(jsPath)) {
+            jsPath = Paths.get("target/classes/static/js/calendar/calendar-view.js");
+        }
         assertThat(Files.exists(jsPath)).isTrue();
         String jsContent = Files.readString(jsPath);
 
@@ -240,7 +246,13 @@ class CalendarViewsIntegrationTest {
         assertThat(jsContent).contains("requestCounter");
 
         // Verify CSS tokens
-        Path cssPath = Paths.get("src/main/resources/static/css/calendar/shared-calendar.css");
+        Path cssPath = Paths.get("frontend/css/calendar/shared-calendar.css");
+        if (!Files.exists(cssPath)) {
+            cssPath = Paths.get("src/main/resources/static/css/calendar/shared-calendar.css");
+        }
+        if (!Files.exists(cssPath)) {
+            cssPath = Paths.get("target/classes/static/css/calendar/shared-calendar.css");
+        }
         assertThat(Files.exists(cssPath)).isTrue();
         String cssContent = Files.readString(cssPath);
 

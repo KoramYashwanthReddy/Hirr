@@ -22,5 +22,10 @@ public class PaymentVerificationRequest {
     @NotBlank(message = "providerSignature is required")
     private String providerSignature;
 
+    @Builder.Default
+    private boolean verifyProviderStatus = false;
+
     private PaymentProviderType provider;
+
+    private String idempotencyKey;
 }

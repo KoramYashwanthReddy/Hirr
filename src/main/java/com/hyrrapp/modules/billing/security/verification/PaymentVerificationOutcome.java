@@ -65,6 +65,11 @@ public enum PaymentVerificationOutcome {
     ALREADY_PROCESSED,
 
     /**
+     * Transaction or checkout session is in an invalid/terminal state for verification (e.g. FAILED, CANCELLED, REFUNDED).
+     */
+    INVALID_STATE_TRANSITION,
+
+    /**
      * Zero-cost checkout (100% coupon discount or zero net proration) explicitly authorized.
      */
     ZERO_COST_VERIFIED;

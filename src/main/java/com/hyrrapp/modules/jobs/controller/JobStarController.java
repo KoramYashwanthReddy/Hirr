@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.jobs.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.jobs.dto.JobStarStatusResponse;
 import com.hyrrapp.modules.jobs.dto.JobStarredItemDto;
@@ -65,7 +66,7 @@ public class JobStarController {
     }
 
     @GetMapping("/api/users/me/starred-jobs")
-    public ResponseEntity<ApiResponse<Page<JobStarredItemDto>>> getStarredJobs(
+    public ResponseEntity<ApiResponse<PageResponse<JobStarredItemDto>>> getStarredJobs(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
@@ -74,6 +75,6 @@ public class JobStarController {
         Pageable pageable = PageRequest.of(Math.max(0, page), boundedSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<JobStarredItemDto> result = jobStarService.getStarredJobs(userPrincipal.getId(), pageable);
 
-        return ResponseEntity.ok(ApiResponse.success("Starred jobs retrieved successfully", result));
+        return ResponseEntity.ok(ApiResponse.success("Starred jobs retrieved successfully", PageResponse.of(result)));
     }
 }

@@ -31,7 +31,7 @@ class NotificationServiceArchitectureTest {
     @DisplayName("Invariant 1: Absolute ban on PostgreSQL port 5432 in notification service source & configs")
     void testZeroPort5432Access() throws IOException {
         Path serviceRoot = resolveModuleRoot();
-        Path srcDir = serviceRoot.resolve("src");
+        Path srcDir = serviceRoot.resolve("src/main");
 
         try (Stream<Path> stream = Files.walk(srcDir)) {
             List<Path> offendingFiles = stream

@@ -17,6 +17,11 @@ hyrrapp:
   redis:
     enabled: false
 
+management:
+  health:
+    redis:
+      enabled: false
+
 logging:
   level:
     root: INFO

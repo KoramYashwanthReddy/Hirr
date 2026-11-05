@@ -33,4 +33,13 @@ public class PaymentVerificationCommand {
     private Long billingAccountId;
     private boolean adminOverride;
     private String auditReason;
+
+    /**
+     * Whether to strictly verify the trusted payment status directly with the provider
+     * (e.g. via Razorpay API fetchPayment) in addition to cryptographic signature validation.
+     */
+    @Builder.Default
+    private boolean verifyProviderStatus = false;
+
+    private String idempotencyKey;
 }

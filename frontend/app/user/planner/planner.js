@@ -1,8 +1,11 @@
 /**
  * HirrApp Candidate Application Planner Controller
  * Module 51 — Candidate Application Priority, Follow-Up & Deadline Planner
+ * Modern, Production-Ready Implementation Matching Canonical HirrApp UI
  */
 
+import { initTopbar } from '../layout/topbar/topbar.js';
+import { initFooter } from '../layout/footer/footer.js';
 import { plannerApi } from './planner.api.js';
 
 class CandidatePlannerController {
@@ -22,6 +25,8 @@ class CandidatePlannerController {
     }
 
     async init() {
+        initTopbar();
+        initFooter();
         this.bindEvents();
         await this.loadInitialData();
         this.handleUrlParams();
@@ -50,7 +55,7 @@ class CandidatePlannerController {
 
         // Filter tabs
         document.querySelectorAll('.filter-tab').forEach(tab => {
-            tab.addEventListener('click', (e) => {
+            tab.addEventListener('click', () => {
                 document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 this.currentTab = tab.getAttribute('data-tab');
@@ -192,7 +197,7 @@ class CandidatePlannerController {
 
             if (badge) {
                 badge.textContent = `${data.tier} PLAN`;
-                badge.className = data.isAdvancedPlannerEnabled ? 'badge badge-urgent' : 'badge badge-normal';
+                badge.className = data.isAdvancedPlannerEnabled ? 'usr-badge usr-badge-primary' : 'usr-badge usr-badge-secondary';
             }
 
             if (text) {
@@ -215,7 +220,7 @@ class CandidatePlannerController {
 
         container.innerHTML = `
             <div class="state-box">
-                <div class="state-box-icon">⏳</div>
+                <div class="state-box-spinner"></div>
                 <div class="state-box-title">Loading Tasks...</div>
             </div>
         `;
@@ -247,7 +252,13 @@ class CandidatePlannerController {
         } catch (err) {
             container.innerHTML = `
                 <div class="state-box">
-                    <div class="state-box-icon">⚠️</div>
+                    <div class="state-box-icon-wrap icon-red">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
                     <div class="state-box-title">Failed to load tasks</div>
                     <div class="state-box-desc">${err.message || 'Error communicating with backend.'}</div>
                 </div>
@@ -262,10 +273,21 @@ class CandidatePlannerController {
         if (tasks.length === 0) {
             container.innerHTML = `
                 <div class="state-box">
-                    <div class="state-box-icon">📋</div>
+                    <div class="state-box-icon-wrap icon-blue">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                        </svg>
+                    </div>
                     <div class="state-box-title">No tasks found</div>
                     <div class="state-box-desc">You have no tasks matching the selected filters. Add a follow-up task or deadline to stay organized.</div>
-                    <button class="btn btn-primary btn-sm" id="btnEmptyAddTask">➕ Add New Task</button>
+                    <button class="usr-btn usr-btn-primary usr-btn-sm" id="btnEmptyAddTask" style="margin-top: 14px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add New Task
+                    </button>
                 </div>
             `;
             document.getElementById('btnEmptyAddTask')?.addEventListener('click', () => this.openTaskModal());
@@ -296,19 +318,45 @@ class CandidatePlannerController {
                     <div class="task-top-row">
                         <h4 class="task-title">${this.escapeHtml(task.title)}</h4>
                         <div class="task-actions">
-                            <button class="task-btn edit" title="Edit Task" aria-label="Edit Task">✏️</button>
-                            <button class="task-btn reminder" title="Add Reminder" aria-label="Add Reminder">🔔</button>
-                            <button class="task-btn delete" title="Delete Task" aria-label="Delete Task">🗑️</button>
+                            <button class="task-btn edit" title="Edit Task" aria-label="Edit Task">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                            </button>
+                            <button class="task-btn reminder" title="Add Reminder" aria-label="Add Reminder">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                            </button>
+                            <button class="task-btn delete" title="Delete Task" aria-label="Delete Task">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
                         </div>
                     </div>
                     ${task.description ? `<p class="task-desc">${this.escapeHtml(task.description)}</p>` : ''}
                     <div class="task-meta-row">
                         <span class="badge ${priorityBadgeClass}">${task.priority}</span>
                         <span class="badge badge-category">${task.category}</span>
-                        ${task.dueDate ? `<span class="badge ${dueClass}">⏰ ${dueText}</span>` : ''}
-                        ${task.companyName ? `<span class="badge badge-app">📂 ${this.escapeHtml(task.companyName)} (${task.applicationStatus || 'Active'})</span>` : ''}
-                        ${task.interviewRound ? `<span class="badge badge-app">🎯 Round: ${task.interviewRound}</span>` : ''}
-                        ${task.reminders && task.reminders.length > 0 ? `<span class="badge" style="background: var(--planner-purple-light); color: var(--planner-purple);">🔔 ${task.reminders.length} reminder(s)</span>` : ''}
+                        ${task.dueDate ? `
+                            <span class="badge ${dueClass}">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                ${dueText}
+                            </span>
+                        ` : ''}
+                        ${task.companyName ? `
+                            <span class="badge badge-app">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                                ${this.escapeHtml(task.companyName)} (${task.applicationStatus || 'Active'})
+                            </span>
+                        ` : ''}
+                        ${task.interviewRound ? `
+                            <span class="badge badge-app">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                                Round: ${task.interviewRound}
+                            </span>
+                        ` : ''}
+                        ${task.reminders && task.reminders.length > 0 ? `
+                            <span class="badge" style="background: var(--usr-purple-light); color: var(--usr-purple); border: 1px solid #E9D5FF;">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                                ${task.reminders.length} reminder(s)
+                            </span>
+                        ` : ''}
                     </div>
                 </div>
             `;
@@ -345,11 +393,11 @@ class CandidatePlannerController {
         }
 
         container.innerHTML = `
-            <button class="btn btn-secondary btn-sm" id="btnPrevPage" ${pageData.first ? 'disabled' : ''}>Previous</button>
-            <span style="font-size: 0.85rem; align-self: center; color: var(--planner-text-secondary);">
+            <button class="usr-btn usr-btn-secondary usr-btn-sm" id="btnPrevPage" ${pageData.first ? 'disabled' : ''}>Previous</button>
+            <span style="font-size: 0.82rem; align-self: center; color: var(--usr-text-secondary); font-weight: 500;">
                 Page ${pageData.number + 1} of ${pageData.totalPages}
             </span>
-            <button class="btn btn-secondary btn-sm" id="btnNextPage" ${pageData.last ? 'disabled' : ''}>Next</button>
+            <button class="usr-btn usr-btn-secondary usr-btn-sm" id="btnNextPage" ${pageData.last ? 'disabled' : ''}>Next</button>
         `;
 
         document.getElementById('btnPrevPage')?.addEventListener('click', () => {
@@ -373,8 +421,15 @@ class CandidatePlannerController {
 
         if (interviews.length === 0) {
             container.innerHTML = `
-                <div class="state-box" style="padding: 20px;">
-                    <div class="state-box-icon">🎯</div>
+                <div class="state-box" style="padding: 24px;">
+                    <div class="state-box-icon-wrap icon-purple">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                    </div>
                     <div class="state-box-title" style="font-size: 0.95rem;">No Upcoming Interviews</div>
                     <div class="state-box-desc" style="font-size: 0.8rem;">Scheduled interview rounds from your applications will appear here.</div>
                 </div>
@@ -397,16 +452,28 @@ class CandidatePlannerController {
                     <span class="badge badge-urgent">${inv.round}</span>
                 </div>
                 <div class="context-meta">
-                    <span>📅 ${scheduledStr}</span>
-                    ${inv.durationMinutes ? `<span>⏱️ ${inv.durationMinutes}m</span>` : ''}
-                    <span>📍 ${inv.interviewType}</span>
+                    <span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        ${scheduledStr}
+                    </span>
+                    ${inv.durationMinutes ? `
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            ${inv.durationMinutes}m
+                        </span>
+                    ` : ''}
+                    <span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        ${inv.interviewType}
+                    </span>
                 </div>
                 <div class="context-action-row">
-                    <span style="font-size: 0.75rem; color: var(--planner-text-muted);">
+                    <span style="font-size: 0.75rem; color: var(--usr-text-muted);">
                         ${inv.preparationTasksCount} prep task(s)
                     </span>
-                    <button class="btn btn-secondary btn-sm btnAddPrep" style="font-size: 0.75rem; padding: 4px 8px;">
-                        ➕ Add Prep Task
+                    <button class="usr-btn usr-btn-secondary usr-btn-sm btnAddPrep" style="font-size: 0.75rem; padding: 4px 8px;">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        Add Prep Task
                     </button>
                 </div>
             `;
@@ -431,8 +498,13 @@ class CandidatePlannerController {
 
         if (apps.length === 0) {
             container.innerHTML = `
-                <div class="state-box" style="padding: 20px;">
-                    <div class="state-box-icon">📌</div>
+                <div class="state-box" style="padding: 24px;">
+                    <div class="state-box-icon-wrap icon-yellow">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="17" x2="12" y2="22"></line>
+                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
+                        </svg>
+                    </div>
                     <div class="state-box-title" style="font-size: 0.95rem;">No High Priority Apps</div>
                     <div class="state-box-desc" style="font-size: 0.8rem;">Flag your top applications to stay focused on high-value opportunities.</div>
                 </div>
@@ -455,11 +527,12 @@ class CandidatePlannerController {
                 </div>
                 ${app.notes ? `<div class="context-notes">"${this.escapeHtml(app.notes)}"</div>` : ''}
                 <div class="context-action-row">
-                    <span style="font-size: 0.75rem; color: var(--planner-text-muted);">
+                    <span style="font-size: 0.75rem; color: var(--usr-text-muted);">
                         ${app.openTasksCount} open task(s)
                     </span>
-                    <button class="btn btn-secondary btn-sm btnEditAppPriority" style="font-size: 0.75rem; padding: 4px 8px;">
-                        ⚡ Edit Priority
+                    <button class="usr-btn usr-btn-secondary usr-btn-sm btnEditAppPriority" style="font-size: 0.75rem; padding: 4px 8px;">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        Edit Priority
                     </button>
                 </div>
             `;
@@ -494,7 +567,7 @@ class CandidatePlannerController {
         document.getElementById('taskApplication').value = task ? (task.applicationId || '') : (prefill.applicationId || '');
         document.getElementById('taskInterview').value = task ? (task.interviewId || '') : (prefill.interviewId || '');
 
-        // Hide custom reminder group on open
+        // Reset reminder select and custom input
         document.getElementById('taskReminder').value = '';
         document.getElementById('customReminderGroup').style.display = 'none';
         document.getElementById('taskCustomReminder').value = '';
@@ -531,7 +604,7 @@ class CandidatePlannerController {
                     </div>
                     ${app.notes ? `<div class="context-notes">"${this.escapeHtml(app.notes)}"</div>` : ''}
                     <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
-                        <button class="btn btn-secondary btn-sm btnSetPriority">Set Priority & Notes</button>
+                        <button class="usr-btn usr-btn-secondary usr-btn-sm btnSetPriority">Set Priority & Notes</button>
                     </div>
                 `;
 

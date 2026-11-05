@@ -47,6 +47,9 @@ class DynamicPlanBuilderTest {
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
+    @Spy
+    private FeatureDependencyValidationEngine dependencyEngine = new FeatureDependencyValidationEngine(new ObjectMapper());
+
     @InjectMocks
     private DynamicPlanBuilderServiceImpl planBuilderService;
 

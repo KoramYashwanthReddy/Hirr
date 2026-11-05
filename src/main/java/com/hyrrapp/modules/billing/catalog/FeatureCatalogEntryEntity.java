@@ -64,6 +64,9 @@ public class FeatureCatalogEntryEntity {
     @Column(name = "dependencies_json", columnDefinition = "TEXT")
     private String dependenciesJson;
 
+    @Column(name = "incompatibilities_json", columnDefinition = "TEXT")
+    private String incompatibilitiesJson;
+
     @Column(name = "usage_metric_key", length = 100)
     private String usageMetricKey;
 

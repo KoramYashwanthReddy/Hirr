@@ -17,7 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications"})
+@RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications", "/api/super-admin/verifications"})
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
 @RequiredArgsConstructor
 public class AdminVerificationCenterController {

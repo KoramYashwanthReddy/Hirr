@@ -22,6 +22,13 @@ public class SubscriptionDomainService {
 
     private final ApplicationEventPublisher eventPublisher;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService;
+
+    public void setTransactionalOutboxService(com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService) {
+        this.outboxService = outboxService;
+    }
+
     /**
      * Converts a JPA SubscriptionEntity to a SubscriptionAggregate domain model.
      */
@@ -154,7 +161,47 @@ public class SubscriptionDomainService {
         for (SubscriptionDomainEvent event : aggregate.getDomainEvents()) {
             log.info("Publishing subscription domain event: {}", event);
             eventPublisher.publishEvent(event);
+
+            if (outboxService != null) {
+                try {
+                    com.hyrrapp.modules.automation.enums.EventType eventType = mapDomainEventType(event);
+                    if (eventType != null) {
+                        Long aggId = 0L;
+                        try {
+                            aggId = Long.parseLong(event.getAggregateId());
+                        } catch (Exception ignored) {}
+
+                        java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                        payload.put("aggregateType", event.getAggregateType());
+                        payload.put("aggregateId", event.getAggregateId());
+                        payload.put("occurredAt", event.getOccurredAt() != null ? event.getOccurredAt().toString() : java.time.LocalDateTime.now().toString());
+
+                        outboxService.recordEvent(
+                                eventType,
+                                event.getAggregateType(),
+                                aggId,
+                                null,
+                                "subscription_" + aggId,
+                                event.getEventId(),
+                                payload
+                        );
+                    }
+                } catch (Exception ex) {
+                    log.warn("Failed to record outbox event for domain event: {}", ex.getMessage());
+                }
+            }
         }
         aggregate.clearDomainEvents();
+    }
+
+    private com.hyrrapp.modules.automation.enums.EventType mapDomainEventType(SubscriptionDomainEvent event) {
+        if (event instanceof com.hyrrapp.modules.billing.domain.event.SubscriptionActivatedEvent) {
+            return com.hyrrapp.modules.automation.enums.EventType.SUBSCRIPTION_ACTIVATED;
+        } else if (event instanceof com.hyrrapp.modules.billing.domain.event.SubscriptionCanceledEvent) {
+            return com.hyrrapp.modules.automation.enums.EventType.SUBSCRIPTION_CANCELLED;
+        } else if (event instanceof com.hyrrapp.modules.billing.domain.event.SubscriptionRenewedEvent) {
+            return com.hyrrapp.modules.automation.enums.EventType.SUBSCRIPTION_RENEWED;
+        }
+        return null;
     }
 }

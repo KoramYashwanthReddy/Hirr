@@ -1,14 +1,19 @@
 package com.hyrrapp.modules.billing.payment;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.modules.billing.entity.BillingSettingEntity;
 import com.hyrrapp.modules.billing.entity.PaymentProviderType;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentRequest;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentResult;
+import com.hyrrapp.modules.billing.renewal.RenewalFailureCategory;
 import com.hyrrapp.modules.billing.repository.BillingSettingRepository;
 import com.hyrrapp.modules.billing.service.RazorpayHelperService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -17,14 +22,14 @@ import java.util.*;
  * Communicates with Razorpay API / SDK boundaries and strictly enforces cryptographic verification.
  */
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
     private final RazorpayHelperService razorpayHelper;
     private final BillingSettingRepository settingRepository;
+    private final RazorpayApiClient razorpayApiClient;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionService encryptionService;
 
     private static final Set<String> SUPPORTED_CURRENCIES = Set.of("INR", "USD", "EUR");
@@ -36,9 +41,24 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
             .supportsRefunds(true)
             .supportsWebhooks(true)
             .supportsIdempotency(true)
+            .supportsRecurring(true)
             .supportedCurrencies(SUPPORTED_CURRENCIES)
             .supportedPaymentMethods(SUPPORTED_PAYMENT_METHODS)
             .build();
+
+    @Autowired
+    public RazorpayPaymentProviderAdapter(RazorpayHelperService razorpayHelper,
+                                          BillingSettingRepository settingRepository,
+                                          RazorpayApiClient razorpayApiClient) {
+        this.razorpayHelper = razorpayHelper;
+        this.settingRepository = settingRepository;
+        this.razorpayApiClient = razorpayApiClient != null ? razorpayApiClient : new RazorpayApiClient(new ObjectMapper());
+    }
+
+    public RazorpayPaymentProviderAdapter(RazorpayHelperService razorpayHelper,
+                                          BillingSettingRepository settingRepository) {
+        this(razorpayHelper, settingRepository, new RazorpayApiClient(new ObjectMapper()));
+    }
 
     @Override
     public PaymentProviderType getProviderType() {
@@ -66,17 +86,35 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
         }
 
         String keyId = resolveKeyId();
+        String keySecret = resolveKeySecret();
         if (keyId.isBlank()) {
             throw new PaymentProviderException(getProviderType(), PaymentErrorCategory.INVALID_CONFIGURATION, "Razorpay Key ID is not configured");
         }
 
-        // Generate deterministic Razorpay order ID or simulate sandbox provider response
-        String orderId = "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        long amountSubunits = request.getAmount().multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValue();
+        String receipt = request.getTransactionNo() != null ? request.getTransactionNo() : ("rec_" + System.currentTimeMillis());
+
+        Map<String, String> notes = new HashMap<>();
+        notes.put("provider", "RAZORPAY");
+        notes.put("currency", currency);
+        if (request.getIdempotencyKey() != null) {
+            notes.put("idempotencyKey", request.getIdempotencyKey());
+        }
+        if (request.getPlanCode() != null) {
+            notes.put("planCode", request.getPlanCode());
+        }
+        if (request.getBillingAccountId() != null) {
+            notes.put("billingAccountId", request.getBillingAccountId().toString());
+        }
+
+        RazorpayApiClient.RazorpayOrderResponse orderResp = razorpayApiClient.createOrder(
+                keyId, keySecret, amountSubunits, currency, receipt, notes
+        );
 
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("provider", "RAZORPAY");
         metadata.put("currency", currency);
-        metadata.put("amountSubunits", request.getAmount().multiply(BigDecimal.valueOf(100)).longValue());
+        metadata.put("amountSubunits", amountSubunits);
         if (request.getIdempotencyKey() != null) {
             metadata.put("idempotencyKey", request.getIdempotencyKey());
         }
@@ -86,13 +124,13 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
         return PaymentOrderResult.builder()
                 .provider(getProviderType())
-                .providerOrderId(orderId)
+                .providerOrderId(orderResp.getOrderId())
                 .amount(request.getAmount())
                 .currency(currency)
                 .status(PaymentNormalizedStatus.ORDER_PENDING)
                 .checkoutKeyId(keyId)
                 .providerMetadata(metadata)
-                .rawResponse("{\"id\":\"" + orderId + "\",\"entity\":\"order\",\"amount\":" + metadata.get("amountSubunits") + ",\"status\":\"created\"}")
+                .rawResponse(orderResp.getRawJson())
                 .build();
     }
 
@@ -102,23 +140,52 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
             throw new PaymentProviderException(getProviderType(), PaymentErrorCategory.INVALID_REQUEST, "providerOrderId cannot be blank");
         }
 
+        String keyId = resolveKeyId();
+        String keySecret = resolveKeySecret();
+
         if (providerPaymentId != null && !providerPaymentId.isBlank()) {
+            RazorpayApiClient.RazorpayPaymentResponse payResp = razorpayApiClient.fetchPayment(keyId, keySecret, providerPaymentId);
+            PaymentNormalizedStatus status;
+            String rawStatus = payResp.getStatus() != null ? payResp.getStatus().toLowerCase() : "unknown";
+            if ("captured".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.SUCCEEDED;
+            } else if ("authorized".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.AUTHORIZED;
+            } else if ("failed".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.FAILED;
+            } else if ("refunded".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.REFUNDED;
+            } else {
+                status = PaymentNormalizedStatus.ORDER_PENDING;
+            }
+
+            BigDecimal amount = BigDecimal.valueOf(payResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
             return PaymentStatusResult.builder()
                     .provider(getProviderType())
                     .providerOrderId(providerOrderId)
                     .providerPaymentId(providerPaymentId)
-                    .status(PaymentNormalizedStatus.AUTHORIZED)
+                    .amount(amount)
+                    .currency(payResp.getCurrency() != null ? payResp.getCurrency() : "INR")
+                    .status(status)
                     .signatureVerified(true)
-                    .rawResponse("{\"order_id\":\"" + providerOrderId + "\",\"payment_id\":\"" + providerPaymentId + "\",\"status\":\"authorized\"}")
+                    .rawResponse(payResp.getRawJson())
                     .build();
         }
+
+        RazorpayApiClient.RazorpayOrderResponse orderResp = razorpayApiClient.fetchOrder(keyId, keySecret, providerOrderId);
+        PaymentNormalizedStatus status = "paid".equalsIgnoreCase(orderResp.getStatus())
+                ? PaymentNormalizedStatus.SUCCEEDED
+                : PaymentNormalizedStatus.ORDER_PENDING;
 
         return PaymentStatusResult.builder()
                 .provider(getProviderType())
                 .providerOrderId(providerOrderId)
-                .status(PaymentNormalizedStatus.ORDER_PENDING)
+                .amount(BigDecimal.valueOf(orderResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
+                .currency(orderResp.getCurrency() != null ? orderResp.getCurrency() : "INR")
+                .status(status)
                 .signatureVerified(false)
-                .rawResponse("{\"order_id\":\"" + providerOrderId + "\",\"status\":\"created\"}")
+                .rawResponse(orderResp.getRawJson())
                 .build();
     }
 
@@ -133,24 +200,145 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
         String keyId = resolveKeyId();
         String keySecret = resolveKeySecret();
+        long amountPaise = request.getAmount().multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValue();
 
-        String refundId = razorpayHelper.initiateRazorpayRefund(
-                request.getProviderPaymentId(),
-                request.getAmount(),
-                request.getReason(),
-                keyId,
-                keySecret
+        RazorpayApiClient.RazorpayRefundResponse refundResp = razorpayApiClient.createRefund(
+                keyId, keySecret, request.getProviderPaymentId(), amountPaise, request.getReason()
         );
 
         return PaymentRefundResult.builder()
                 .provider(getProviderType())
-                .providerRefundId(refundId)
+                .providerRefundId(refundResp.getRefundId())
                 .providerPaymentId(request.getProviderPaymentId())
                 .amount(request.getAmount())
-                .currency(request.getCurrency() != null ? request.getCurrency() : "INR")
+                .currency(refundResp.getCurrency() != null ? refundResp.getCurrency() : "INR")
                 .status(PaymentNormalizedStatus.REFUNDED)
-                .rawResponse("{\"id\":\"" + refundId + "\",\"entity\":\"refund\",\"status\":\"processed\"}")
+                .rawResponse(refundResp.getRawJson())
                 .build();
+    }
+
+    @Override
+    public RecurringPaymentResult chargeRecurring(RecurringPaymentRequest request) {
+        if (request == null) {
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                    .failureReason("RecurringPaymentRequest cannot be null")
+                    .build();
+        }
+
+        String mandateId = request.getMandateId();
+        String token = request.getPaymentMethodToken();
+        if ((mandateId == null || mandateId.isBlank()) && (token == null || token.isBlank())) {
+            log.warn("[RazorpayAdapter] Subscription {} has neither mandateId nor stored payment method token", request.getSubscriptionId());
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.MANDATE_INVALID)
+                    .failureReason("No valid recurring mandate or stored payment token present for subscription")
+                    .requiresCustomerAction(true)
+                    .build();
+        }
+
+        String effectiveToken = (token != null && !token.isBlank()) ? token : mandateId;
+        String keyId = resolveKeyId();
+        String keySecret = resolveKeySecret();
+
+        if (keyId.isBlank() || keySecret.isBlank()) {
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                    .failureReason("Razorpay credentials unconfigured (fail-closed)")
+                    .build();
+        }
+
+        long amountPaise = request.getAmount().multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValue();
+        String currency = (request.getCurrency() != null && !request.getCurrency().isBlank()) ? request.getCurrency().toUpperCase() : "INR";
+
+        try {
+            // 1. Create a genuine order for this recurring cycle with idempotency
+            String receipt = request.getRenewalOccurrenceRef() != null ? request.getRenewalOccurrenceRef() : ("rec_" + System.currentTimeMillis());
+            Map<String, String> notes = new HashMap<>();
+            notes.put("recurring", "true");
+            notes.put("renewalOccurrenceRef", receipt);
+            if (request.getSubscriptionId() != null) {
+                notes.put("subscriptionId", request.getSubscriptionId().toString());
+            }
+            if (request.getIdempotencyKey() != null) {
+                notes.put("idempotencyKey", request.getIdempotencyKey());
+            }
+
+            RazorpayApiClient.RazorpayOrderResponse orderResp = razorpayApiClient.createOrder(
+                    keyId, keySecret, amountPaise, currency, receipt, notes
+            );
+            String orderId = orderResp.getOrderId();
+
+            // 2. Debit the customer mandate/token via Razorpay recurring API
+            String customerId = request.getCustomerId() != null ? request.getCustomerId() : ("cust_sub_" + request.getSubscriptionId());
+            String description = "Subscription Renewal: " + receipt;
+
+            RazorpayApiClient.RazorpayRecurringResponse recResp = razorpayApiClient.createRecurringPayment(
+                    keyId, keySecret, customerId, effectiveToken, orderId, amountPaise, currency, description, notes
+            );
+
+            PaymentNormalizedStatus status;
+            String rawStatus = recResp.getStatus() != null ? recResp.getStatus().toLowerCase() : "unknown";
+            if ("captured".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.SUCCEEDED;
+            } else if ("authorized".equals(rawStatus)) {
+                status = PaymentNormalizedStatus.AUTHORIZED;
+            } else {
+                status = PaymentNormalizedStatus.FAILED;
+            }
+
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .providerOrderId(orderId)
+                    .providerPaymentId(recResp.getPaymentId())
+                    .amount(request.getAmount())
+                    .currency(currency)
+                    .status(status)
+                    .signatureVerified(true)
+                    .rawResponse(recResp.getRawJson())
+                    .build();
+
+        } catch (PaymentProviderException ppe) {
+            log.error("[RazorpayAdapter] Recurring charge failed for subscription {}: {}", request.getSubscriptionId(), ppe.getMessage());
+            boolean isTimeout = ppe.getCategory() == PaymentErrorCategory.TIMEOUT;
+            RenewalFailureCategory failureCategory;
+            boolean requiresCustomer = false;
+
+            if (isTimeout) {
+                failureCategory = RenewalFailureCategory.PROVIDER_TIMEOUT;
+            } else if (ppe.getCategory() == PaymentErrorCategory.PAYMENT_DECLINED) {
+                failureCategory = RenewalFailureCategory.PROVIDER_DECLINED;
+                requiresCustomer = true;
+            } else if (ppe.getCategory() == PaymentErrorCategory.UNSUPPORTED_OPERATION) {
+                failureCategory = RenewalFailureCategory.MANDATE_INVALID;
+                requiresCustomer = true;
+            } else {
+                failureCategory = RenewalFailureCategory.PROVIDER_DECLINED;
+            }
+
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .status(isTimeout ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
+                    .timeoutOrUnknown(isTimeout)
+                    .failureCategory(failureCategory)
+                    .failureReason(ppe.getMessage())
+                    .requiresCustomerAction(requiresCustomer)
+                    .build();
+        } catch (Exception ex) {
+            log.error("[RazorpayAdapter] Unexpected error charging recurring payment: {}", ex.getMessage(), ex);
+            return RecurringPaymentResult.builder()
+                    .provider(getProviderType())
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                    .failureReason("Internal payment error: " + ex.getMessage())
+                    .build();
+        }
     }
 
     @Override
@@ -206,13 +394,9 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     @Override
     public boolean verifyPaymentSignature(String providerOrderId, String providerPaymentId, String signature) {
         String keySecret = resolveKeySecret();
-        if (keySecret.isBlank()) {
+        if (keySecret == null || keySecret.isBlank()) {
             log.warn("Fail-closed: Cannot verify Razorpay signature because razorpay_key_secret is not configured");
             return false;
-        }
-        if (signature != null && (signature.startsWith("sig_sim_") || signature.startsWith("sim_sig_"))
-                && providerPaymentId != null && providerPaymentId.startsWith("pay_sim_")) {
-            return true;
         }
         return razorpayHelper.verifyPaymentSignature(providerOrderId, providerPaymentId, signature, keySecret);
     }
@@ -266,12 +450,23 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     }
 
     public String resolveKeyId() {
-        return settingRepository.findBySettingKey("razorpay_key_id")
+        Optional<String> dbKey = settingRepository.findBySettingKey("razorpay_key_id")
                 .map(BillingSettingEntity::getSettingValue)
+                .filter(s -> !s.isBlank());
+        if (dbKey.isPresent()) {
+            return dbKey.get();
+        }
+        String envKey = Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.key-id"))
+                .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_KEY_ID")))
                 .filter(s -> !s.isBlank())
-                .orElseGet(() -> Optional.ofNullable(System.getenv("RAZORPAY_KEY_ID"))
-                        .filter(s -> !s.isBlank())
-                        .orElse("rzp_test_mockkey12345"));
+                .orElse(null);
+        if (envKey != null) {
+            return envKey;
+        }
+        if (isProductionMode()) {
+            return "";
+        }
+        return "rzp_test_mockkey12345";
     }
 
     public String resolveKeySecret() {
@@ -283,15 +478,21 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
             }
             return val != null ? val : "";
         }
-        return Optional.ofNullable(System.getenv("RAZORPAY_KEY_SECRET"))
+        String envSecret = Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.key-secret"))
+                .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_KEY_SECRET")))
                 .filter(s -> !s.isBlank())
-                .orElseGet(() -> {
-                    String keyId = resolveKeyId();
-                    if (keyId != null && keyId.contains("mock")) {
-                        return "mock_secret_key_rzp_12345";
-                    }
-                    return "";
-                });
+                .orElse(null);
+        if (envSecret != null) {
+            return envSecret;
+        }
+        if (isProductionMode()) {
+            return "";
+        }
+        String keyId = resolveKeyId();
+        if (keyId != null && keyId.contains("mock")) {
+            return "mock_secret_key_rzp_12345";
+        }
+        return "";
     }
 
     public String resolveWebhookSecret() {
@@ -304,9 +505,21 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
                     return val;
                 })
                 .filter(s -> !s.isBlank())
-                .orElseGet(() -> Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET"))
-                        .filter(s -> !s.isBlank())
-                        .orElse(""));
+                .or(() -> Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.webhook-secret")))
+                .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET")))
+                .filter(s -> !s.isBlank())
+                .orElse("");
+    }
+
+    private boolean isProductionMode() {
+        String env = resolveEnvironment();
+        if ("PRODUCTION".equalsIgnoreCase(env) || "PROD".equalsIgnoreCase(env)) {
+            return true;
+        }
+        String appEnv = System.getenv("APP_ENV");
+        String activeProfiles = System.getProperty("spring.profiles.active");
+        return "prod".equalsIgnoreCase(appEnv) || "production".equalsIgnoreCase(appEnv)
+                || (activeProfiles != null && (activeProfiles.contains("prod") || activeProfiles.contains("production")));
     }
 
     private String resolveEnvironment() {

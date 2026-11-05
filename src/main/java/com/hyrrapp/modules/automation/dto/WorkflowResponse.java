@@ -15,10 +15,15 @@ public class WorkflowResponse {
     String conditions;
     String actionConfig;
     String status;
+    String lifecycleStatus;
     Integer version;
     Integer priority;
     Long companyId;
     Integer delayMinutes;
+    String approvedBy;
+    String approvedAt;
+    String publishedAt;
+    String approvalNotes;
     String createdAt;
     String updatedAt;
 
@@ -32,10 +37,15 @@ public class WorkflowResponse {
                 .conditions(r.getConditions())
                 .actionConfig(r.getActionConfig())
                 .status(r.getStatus())
+                .lifecycleStatus(r.getLifecycleStatus() != null ? r.getLifecycleStatus().name() : null)
                 .version(r.getWorkflowVersion())
                 .priority(r.getPriority())
                 .companyId(r.getCompanyId())
                 .delayMinutes(r.getDelayMinutes())
+                .approvedBy(r.getApprovedBy())
+                .approvedAt(r.getApprovedAt() != null ? r.getApprovedAt().toString() : null)
+                .publishedAt(r.getPublishedAt() != null ? r.getPublishedAt().toString() : null)
+                .approvalNotes(r.getApprovalNotes())
                 .createdAt(r.getCreatedAt() != null ? r.getCreatedAt().toString() : null)
                 .updatedAt(r.getUpdatedAt() != null ? r.getUpdatedAt().toString() : null)
                 .build();

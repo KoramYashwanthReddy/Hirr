@@ -22,8 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
+
 @RestController
 @RequestMapping("/api/applications")
+@RequireRecruitmentEntitlement("APPLICATION_PIPELINE")
 @RequiredArgsConstructor
 public class ApplicationPipelineController {
 

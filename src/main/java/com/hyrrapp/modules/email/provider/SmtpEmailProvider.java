@@ -43,8 +43,8 @@ public class SmtpEmailProvider implements EmailProvider {
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
             String fromAddress = emailProperties.getFrom();
-            if (fromAddress == null || fromAddress.isBlank() || fromAddress.contains("no-reply@hyrrapp.com")) {
-                fromAddress = "koramyashwanthr@gmail.com";
+            if (fromAddress == null || fromAddress.isBlank()) {
+                fromAddress = "noreply@hyrrapp.com";
             }
 
             String fromName = emailProperties.getFromName();

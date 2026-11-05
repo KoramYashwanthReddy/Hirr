@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Control Center | Hyrr Super Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/app/superadmin/components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/superadmin/notification-control-center/style.css">
+</head>
+
+<body class="sa-body">
+
+    <div class="sa-app-layout">
+        <!-- LEFT NAVIGATION SIDEBAR -->
+        <aside class="sa-sidebar" id="sa-sidebar" aria-label="Super Admin Navigation">
+            <div id="sidebar-container"></div>
+        </aside>
+
+        <!-- MAIN CONTENT WORKSPACE -->
+        <main class="sa-main-workspace" id="ncc-main-workspace">
+
+            <!-- TOP HEADER BAR -->
+            <header class="sa-top-header">
+                <div class="sa-header-left">
+                    <div class="sa-title-group">
+                        <div class="ncc-title-row">
+                            <h1 class="sa-page-title">Notification Control Center</h1>
+                            <span class="ncc-posture-pill" id="ncc-overall-posture" role="status" aria-live="polite">
+                                Checking Posture...
+                            </span>
+                        </div>
+                        <p class="sa-page-subtitle">Global Notification Registry, Service Dependency Inventory, Real-Time Delivery Telemetry &amp; Sanitized Failure Diagnostics</p>
+                    </div>
+                </div>
+
+                <div class="sa-header-right">
+                    <div class="ncc-freshness-badge" id="ncc-freshness-indicator" aria-live="polite" title="Last synchronized with Notification Service">
+                        <span class="ncc-dot"></span>
+                        <span id="ncc-last-updated-text">Syncing...</span>
+                    </div>
+
+                    <div class="ncc-window-selector" role="group" aria-label="Operational dashboard time window">
+                        <button type="button" class="ncc-win-btn" data-window="1h">1h</button>
+                        <button type="button" class="ncc-win-btn active" data-window="24h" aria-pressed="true">24h</button>
+                        <button type="button" class="ncc-win-btn" data-window="7d">7d</button>
+                        <button type="button" class="ncc-win-btn" data-window="30d">30d</button>
+                    </div>
+
+                    <button type="button" class="sa-btn-outline" id="btn-ncc-refresh" aria-label="Refresh Notification Control Center telemetry">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- ALERT / ERROR / AUTH BANNER -->
+            <div id="ncc-alert-banner" class="ncc-alert-banner" role="alert" hidden>
+                <div class="ncc-alert-content">
+                    <strong id="ncc-alert-title">Operational Alert</strong>
+                    <span id="ncc-alert-message"></span>
+                </div>
+                <button type="button" class="ncc-alert-retry" id="btn-ncc-alert-retry">Retry</button>
+            </div>
+
+            <!-- SCROLLABLE CONTENT AREA -->
+            <div class="sa-content-scroll">
+                <div class="ncc-container">
+
+                    <!-- 1. EXECUTIVE OPERATIONAL METRIC CARDS -->
+                    <section aria-labelledby="ncc-metrics-heading">
+                        <h2 id="ncc-metrics-heading" class="sr-only">Operational Notification Metrics</h2>
+                        <div class="ncc-metrics-grid">
+                            <article class="ncc-metric-card">
+                                <div class="ncc-metric-top">
+                                    <span class="ncc-metric-label">Notifications (<span class="ncc-win-label">24h</span>)</span>
+                                    <span class="ncc-metric-badge exact">EXACT DB</span>
+                                </div>
+                                <div class="ncc-metric-value" id="metric-notif-total">--</div>
+                                <div class="ncc-metric-sub" id="metric-notif-breakdown">Unread: -- | Read: --</div>
+                            </article>
+
+                            <article class="ncc-metric-card">
+                                <div class="ncc-metric-top">
+                                    <span class="ncc-metric-label">Delivery Success Rate (<span class="ncc-win-label">24h</span>)</span>
+                                    <span class="ncc-metric-badge exact">EXACT DB</span>
+                                </div>
+                                <div class="ncc-metric-value" id="metric-delivery-rate">--</div>
+                                <div class="ncc-metric-sub" id="metric-delivery-breakdown">Sent/Delivered: -- | Failed: -- | Suppressed: --</div>
+                            </article>
+
+                            <article class="ncc-metric-card">
+                                <div class="ncc-metric-top">
+                                    <span class="ncc-metric-label">Durable Consumer Inbox</span>
+                                    <span class="ncc-metric-badge exact">EXACT DB</span>
+                                </div>
+                                <div class="ncc-metric-value" id="metric-inbox-backlog">--</div>
+                                <div class="ncc-metric-sub" id="metric-inbox-breakdown">Processed: -- | Retry Pending: -- | Quarantined: --</div>
+                            </article>
+
+                            <article class="ncc-metric-card">
+                                <div class="ncc-metric-top">
+                                    <span class="ncc-metric-label">Global Notification Registry</span>
+                                    <span class="ncc-metric-badge code">CODE + DB</span>
+                                </div>
+                                <div class="ncc-metric-value" id="metric-registry-total">--</div>
+                                <div class="ncc-metric-sub" id="metric-registry-breakdown">Active Channels: IN_APP, EMAIL, WS | Planned: SMS, PUSH</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- 2. LIFECYCLE & CHANNEL BREAKDOWN + SERVICE INVENTORY -->
+                    <div class="ncc-split-grid">
+                        <!-- Left: Service & Dependency Inventory -->
+                        <section class="ncc-card" aria-labelledby="ncc-inventory-heading">
+                            <div class="ncc-card-header">
+                                <div>
+                                    <h2 id="ncc-inventory-heading" class="ncc-card-title">Notification Service &amp; Dependency Inventory</h2>
+                                    <p class="ncc-card-subtitle">Live runtime probes distinguishing operational, simulated, and planned components</p>
+                                </div>
+                                <span class="ncc-tag" id="inventory-count-badge">8 Components</span>
+                            </div>
+
+                            <div class="ncc-inventory-grid" id="ncc-inventory-list" role="region" aria-live="polite">
+                                <div class="ncc-empty-state">Loading component inventory...</div>
+                            </div>
+                        </section>
+
+                        <!-- Right: Lifecycle & Telemetry Honesty Matrix -->
+                        <section class="ncc-card" aria-labelledby="ncc-telemetry-heading">
+                            <div class="ncc-card-header">
+                                <div>
+                                    <h2 id="ncc-telemetry-heading" class="ncc-card-title">Lifecycle Distribution &amp; Telemetry Scope</h2>
+                                    <p class="ncc-card-subtitle">Observed notification lifecycle states and explicit metric source truthfulness</p>
+                                </div>
+                            </div>
+
+                            <div class="ncc-lifecycle-bars" id="ncc-lifecycle-container">
+                                <div class="ncc-empty-state">Loading lifecycle distribution...</div>
+                            </div>
+
+                            <div class="ncc-availability-box">
+                                <h3 class="ncc-mini-title">Metric Availability &amp; Architectural Honesty</h3>
+                                <ul class="ncc-availability-list" id="ncc-availability-list"></ul>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- 3. GLOBAL NOTIFICATION REGISTRY -->
+                    <section class="ncc-card" aria-labelledby="ncc-registry-heading">
+                        <div class="ncc-card-header">
+                            <div>
+                                <h2 id="ncc-registry-heading" class="ncc-card-title">Global Notification Registry (v1 Catalog)</h2>
+                                <p class="ncc-card-subtitle">Canonical catalog of all platform notification types, producing services, consent policies, and 24h volume</p>
+                            </div>
+                            <span class="ncc-tag" id="registry-results-count">0 Types</span>
+                        </div>
+
+                        <div class="ncc-filter-bar" role="search" aria-label="Filter Global Notification Registry">
+                            <input type="search" id="registry-search-input" class="ncc-input" placeholder="Search by type, display name, description, or service..." aria-label="Search notification registry">
+
+                            <select id="registry-producer-filter" class="ncc-select" aria-label="Filter by producing service">
+                                <option value="">All Producing Services</option>
+                                <option value="hyrrapp-application-service">hyrrapp-application-service</option>
+                                <option value="hyrrapp-interview-service">hyrrapp-interview-service</option>
+                                <option value="hyrrapp-company-service">hyrrapp-company-service</option>
+                                <option value="hyrrapp-calendar-service">hyrrapp-calendar-service</option>
+                                <option value="hyrrapp-auth-service">hyrrapp-auth-service</option>
+                                <option value="hyrrapp-network-service">hyrrapp-network-service</option>
+                                <option value="hyrrapp-notification-service">hyrrapp-notification-service</option>
+                            </select>
+
+                            <select id="registry-purpose-filter" class="ncc-select" aria-label="Filter by communication purpose">
+                                <option value="">All Communication Purposes</option>
+                                <option value="ESSENTIAL_SECURITY_AND_COMPLIANCE">ESSENTIAL_SECURITY_AND_COMPLIANCE</option>
+                                <option value="RECRUITMENT_TRANSACTIONAL">RECRUITMENT_TRANSACTIONAL</option>
+                                <option value="SCHEDULE_AND_REMINDER">SCHEDULE_AND_REMINDER</option>
+                                <option value="VERIFICATION_WORKFLOW">VERIFICATION_WORKFLOW</option>
+                                <option value="OPTIONAL_GENERAL_AND_SOCIAL">OPTIONAL_GENERAL_AND_SOCIAL</option>
+                            </select>
+
+                            <select id="registry-sort-select" class="ncc-select" aria-label="Sort registry by">
+                                <option value="type:asc">Sort: Type (A-Z)</option>
+                                <option value="type:desc">Sort: Type (Z-A)</option>
+                                <option value="purpose:asc">Sort: Purpose</option>
+                                <option value="producer:asc">Sort: Producer Service</option>
+                                <option value="volume:desc">Sort: 24h Volume (High-Low)</option>
+                            </select>
+                        </div>
+
+                        <div class="ncc-table-wrap">
+                            <table class="ncc-table" aria-describedby="ncc-registry-heading">
+                                <caption class="sr-only">Global Notification Registry Table</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Notification Type</th>
+                                        <th scope="col">Producing Service</th>
+                                        <th scope="col">Communication Purpose &amp; Consent</th>
+                                        <th scope="col">Channels (Active / Planned)</th>
+                                        <th scope="col">Contract</th>
+                                        <th scope="col">24h Volume</th>
+                                        <th scope="col">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ncc-registry-tbody">
+                                    <tr>
+                                        <td colspan="7" class="ncc-empty-cell">Loading global notification registry...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="ncc-pagination-bar">
+                            <span class="ncc-page-info" id="registry-page-info">Page 1 of 1</span>
+                            <div class="ncc-page-actions">
+                                <button type="button" class="ncc-btn-sm" id="btn-registry-prev" disabled>Previous</button>
+                                <button type="button" class="ncc-btn-sm" id="btn-registry-next" disabled>Next</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 4. SANITIZED FAILURE & QUARANTINE INSPECTOR -->
+                    <section class="ncc-card" aria-labelledby="ncc-failures-heading">
+                        <div class="ncc-card-header">
+                            <div>
+                                <h2 id="ncc-failures-heading" class="ncc-card-title">Sanitized Delivery &amp; Inbox Failure Inspector</h2>
+                                <p class="ncc-card-subtitle">Privacy-safe failure and suppression log (emails masked; bearer tokens and secrets automatically redacted)</p>
+                            </div>
+                            <div class="ncc-failure-controls">
+                                <select id="failure-source-filter" class="ncc-select" aria-label="Filter failure source">
+                                    <option value="ALL">All Sources (Delivery + Inbox)</option>
+                                    <option value="DELIVERY">Outbound Delivery Records</option>
+                                    <option value="INBOX">Consumer Inbox Quarantine / Retry</option>
+                                </select>
+                                <span class="ncc-tag privacy">PII &amp; Token Redacted</span>
+                            </div>
+                        </div>
+
+                        <div class="ncc-table-wrap">
+                            <table class="ncc-table" aria-describedby="ncc-failures-heading">
+                                <caption class="sr-only">Sanitized Notification Failures and Suppressions Table</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Source &amp; ID</th>
+                                        <th scope="col">Channel</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Masked Recipient / Tenant</th>
+                                        <th scope="col">Sanitized Diagnostic Reason</th>
+                                        <th scope="col">Attempts</th>
+                                        <th scope="col">Occurred At</th>
+                                        <th scope="col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ncc-failures-tbody">
+                                    <tr>
+                                        <td colspan="8" class="ncc-empty-cell">Loading sanitized failure telemetry...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- 5. BACKGROUND JOBS & DISTRIBUTED SCHEDULER (MODULE 24) -->
+                    <section class="ncc-card" aria-labelledby="ncc-jobs-heading">
+                        <div class="ncc-card-header">
+                            <div>
+                                <h2 id="ncc-jobs-heading" class="ncc-card-title">Background Jobs, Distributed Scheduler &amp; Stale Recovery</h2>
+                                <p class="ncc-card-subtitle">Durable database-backed job execution, lease-based worker claiming, reminder dispatch &amp; automatic crash recovery</p>
+                            </div>
+                            <div class="ncc-failure-controls" style="display:flex; gap:8px;">
+                                <button type="button" class="sa-btn-outline" id="btn-trigger-job-sweep" style="font-size:12px; padding:6px 12px;">Trigger Due Sweep</button>
+                                <button type="button" class="sa-btn-outline" id="btn-trigger-job-recovery" style="font-size:12px; padding:6px 12px;">Recover Stale Jobs</button>
+                            </div>
+                        </div>
+
+                        <!-- Scheduler Quick Stats -->
+                        <div style="display:flex; flex-wrap:wrap; gap:16px; padding:12px 16px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:13px;">
+                            <div>Scheduled: <strong id="job-stat-scheduled">0</strong></div>
+                            <div>Running: <strong id="job-stat-running" style="color:#0284c7;">0</strong></div>
+                            <div>Retry Wait: <strong id="job-stat-retry-wait" style="color:#eab308;">0</strong></div>
+                            <div>Completed: <strong id="job-stat-completed" style="color:#16a34a;">0</strong></div>
+                            <div>Failed: <strong id="job-stat-failed" style="color:#dc2626;">0</strong></div>
+                            <div>Cancelled: <strong id="job-stat-cancelled" style="color:#64748b;">0</strong></div>
+                            <div>Stale Recovered: <strong id="job-stat-stale" style="color:#9333ea;">0</strong></div>
+                            <div>Escalated: <strong id="job-stat-escalated" style="color:#ea580c;">0</strong></div>
+                        </div>
+
+                        <!-- Filter Bar -->
+                        <div class="ncc-filter-bar" role="search" aria-label="Filter background jobs" style="padding:12px 16px;">
+                            <input type="search" id="job-search-input" class="ncc-input" placeholder="Search by job key, recipient, entity..." aria-label="Search jobs">
+                            <select id="job-status-filter" class="ncc-select" aria-label="Filter job status">
+                                <option value="">All Statuses</option>
+                                <option value="SCHEDULED">SCHEDULED</option>
+                                <option value="RUNNING">RUNNING</option>
+                                <option value="RETRY_WAIT">RETRY_WAIT</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                                <option value="FAILED">FAILED</option>
+                                <option value="CANCELLED">CANCELLED</option>
+                                <option value="EXPIRED">EXPIRED</option>
+                            </select>
+                            <select id="job-type-filter" class="ncc-select" aria-label="Filter job type">
+                                <option value="">All Job Types</option>
+                                <option value="INTERVIEW_REMINDER">INTERVIEW_REMINDER</option>
+                                <option value="CANDIDATE_ACTION_REMINDER">CANDIDATE_ACTION_REMINDER</option>
+                                <option value="DIGEST_DISPATCH">DIGEST_DISPATCH</option>
+                                <option value="QUIET_HOURS_RELEASE">QUIET_HOURS_RELEASE</option>
+                                <option value="DELIVERY_RETRY">DELIVERY_RETRY</option>
+                                <option value="ESCALATION_REMINDER">ESCALATION_REMINDER</option>
+                            </select>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="ncc-table-wrap">
+                            <table class="ncc-table" aria-describedby="ncc-jobs-heading">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Job Key</th>
+                                        <th scope="col">Type</th>
+                                        <th scope="col">Recipient</th>
+                                        <th scope="col">Scheduled Time</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Attempts</th>
+                                        <th scope="col">Lease / Fencing</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ncc-jobs-tbody">
+                                    <tr>
+                                        <td colspan="8" class="ncc-empty-cell">Loading background scheduler jobs...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ACCESSIBLE FAILURE DIAGNOSTIC MODAL -->
+    <div id="ncc-failure-modal" class="ncc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ncc-modal-title" hidden>
+        <div class="ncc-modal-dialog">
+            <div class="ncc-modal-header">
+                <h2 id="ncc-modal-title" class="ncc-modal-title">Sanitized Failure Diagnostic Detail</h2>
+                <button type="button" class="ncc-modal-close" id="btn-ncc-modal-close" aria-label="Close diagnostic modal">&times;</button>
+            </div>
+            <div class="ncc-modal-body" id="ncc-modal-body"></div>
+        </div>
+    </div>
+
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/notification-control-center/api.js"></script>
+    <script src="/app/superadmin/notification-control-center/script.js"></script>
+</body>
+
+</html>

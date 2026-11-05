@@ -92,10 +92,10 @@ window.updateSsInfoGridValues = function() {
     // Email
     setText('ss-info-smtp-host', getVal('ss-smtp-host') || 'smtp.gmail.com');
     setText('ss-info-smtp-port', getVal('ss-smtp-port') || '587');
-    setText('ss-info-smtp-username', getVal('ss-smtp-username') || 'koramyashwanthr@gmail.com');
+    setText('ss-info-smtp-username', getVal('ss-smtp-username') || 'noreply@hyrrapp.com');
     setText('ss-info-smtp-tls', getChecked('ss-smtp-tls') ? 'Enabled (STARTTLS)' : 'Disabled');
 
-    setText('ss-info-sender-email', getVal('ss-sender-email') || 'koramyashwanthr@gmail.com');
+    setText('ss-info-sender-email', getVal('ss-sender-email') || 'noreply@hyrrapp.com');
     setText('ss-info-sender-name', getVal('ss-sender-name') || 'Hyrr System Admin');
     setText('ss-info-reply-to', getVal('ss-reply-to') || 'support@hyrrapp.com');
 
@@ -247,7 +247,7 @@ window.saveSystemSettings = async function() {
     if (lastUpdatedEl) {
         const now = new Date();
         const user = (typeof storage !== 'undefined' && storage.getUser) ? storage.getUser() : {};
-        const userName = user?.name || user?.fullName || 'Koram Charanya';
+        const userName = user?.name || user?.fullName || 'System Admin';
         lastUpdatedEl.textContent = `${now.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })}, ${now.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })} (IST) by ${userName}`;
     }
 
@@ -293,7 +293,7 @@ window.resetSystemSettingsToDefaults = function() {
 
         setVal('ss-smtp-host', 'smtp.gmail.com');
         setVal('ss-smtp-port', '587');
-        setVal('ss-sender-email', 'koramyashwanthr@gmail.com');
+        setVal('ss-sender-email', 'noreply@hyrrapp.com');
         setVal('ss-sender-name', 'Hyrr System Admin');
         setChecked('ss-smtp-tls', true);
         setVal('ss-primary-color', '#2563EB');

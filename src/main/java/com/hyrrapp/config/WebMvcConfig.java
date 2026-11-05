@@ -1,5 +1,6 @@
 package com.hyrrapp.config;
 
+import com.hyrrapp.modules.calendar.entity.CalendarEventType;
 import com.hyrrapp.modules.calendar.entity.ConflictResolutionStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.common.versioning.ApiDeprecationInterceptor;
@@ -27,6 +28,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addFormatters(FormatterRegistry registry) {
         registry.addConverter(String.class, CompanyRole.class, CompanyRole::fromString);
         registry.addConverter(String.class, ConflictResolutionStatus.class, ConflictResolutionStatus::fromString);
+        registry.addConverter(String.class, CalendarEventType.class, CalendarEventType::fromString);
     }
 
     @Override

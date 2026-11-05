@@ -43,6 +43,16 @@ public class SensitiveDataRedactor {
             Pattern.CASE_INSENSITIVE
     );
 
+    // Regex for Credit Card PANs (13-19 digits, with or without delimiters)
+    private static final Pattern CREDIT_CARD_PATTERN = Pattern.compile(
+            "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|6(?:011|5[0-9]{2})[0-9]{12}|\\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4})\\b"
+    );
+
+    // Regex for US SSN format
+    private static final Pattern SSN_PATTERN = Pattern.compile(
+            "\\b\\d{3}-\\d{2}-\\d{4}\\b"
+    );
+
     /**
      * Redacts sensitive elements in unstructured text, key-value pairs, connection strings, and tokens.
      */
@@ -65,7 +75,19 @@ public class SensitiveDataRedactor {
             result = bearerMatcher.replaceAll("$1" + REDACTED_MARKER);
         }
 
-        // 3. Redact key-value pairs
+        // 3. Redact Credit Card PANs
+        Matcher ccMatcher = CREDIT_CARD_PATTERN.matcher(result);
+        if (ccMatcher.find()) {
+            result = ccMatcher.replaceAll(REDACTED_MARKER);
+        }
+
+        // 4. Redact SSN patterns
+        Matcher ssnMatcher = SSN_PATTERN.matcher(result);
+        if (ssnMatcher.find()) {
+            result = ssnMatcher.replaceAll(REDACTED_MARKER);
+        }
+
+        // 5. Redact key-value pairs
         Matcher kvMatcher = KEY_VALUE_PATTERN.matcher(result);
         if (kvMatcher.find()) {
             result = kvMatcher.replaceAll("$1" + REDACTED_MARKER + "$3");
@@ -201,6 +223,22 @@ public class SensitiveDataRedactor {
         }
         String suffix = value.substring(len - visibleSuffix);
         return MASK_BULLET + suffix;
+    }
+
+    /**
+     * Masks an email address preserving prefix and domain structure (e.g. j••••e@example.com).
+     */
+    public String maskEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return MASK_BULLET;
+        }
+        int atIdx = email.indexOf('@');
+        String user = email.substring(0, atIdx);
+        String domain = email.substring(atIdx);
+        if (user.length() <= 2) {
+            return user.charAt(0) + "•••" + domain;
+        }
+        return user.charAt(0) + "••••" + user.charAt(user.length() - 1) + domain;
     }
 
     /**

@@ -25,6 +25,8 @@ public class FeatureCatalogDto {
     private String supportedPlansJson;
     private String dependenciesJson;
     private List<String> dependencies;
+    private String incompatibilitiesJson;
+    private List<String> incompatibilities;
     private String usageMetricKey;
     private String usageMetricDisplayName;
     private String usageMetricUnit;

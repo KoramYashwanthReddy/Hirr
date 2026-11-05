@@ -324,12 +324,36 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
             throw new IllegalArgumentException("Provider order ID is required for verification");
         }
 
+        String idemKey = request.getIdempotencyKey();
+        if (idemKey == null || idemKey.isBlank()) {
+            idemKey = "VERIFY_ORDER:" + request.getProviderOrderId().trim();
+        }
+
+        if (idempotencyService != null) {
+            String scope = "ORDER:" + request.getProviderOrderId().trim();
+            return idempotencyService.execute(
+                    idemKey,
+                    scope,
+                    null,
+                    com.hyrrapp.modules.billing.idempotency.IdempotencyOperationType.PAYMENT_EXECUTE,
+                    request,
+                    PaymentVerificationResponse.class,
+                    () -> doVerifyAndActivatePayment(request, auth)
+            );
+        }
+
+        return doVerifyAndActivatePayment(request, auth);
+    }
+
+    private PaymentVerificationResponse doVerifyAndActivatePayment(PaymentVerificationRequest request, Authentication auth) {
         // 1. Delegate to centralized Cryptographic Payment Verification Engine
         com.hyrrapp.modules.billing.security.verification.PaymentVerificationCommand verifyCmd =
                 com.hyrrapp.modules.billing.security.verification.PaymentVerificationCommand.builder()
                         .providerOrderId(request.getProviderOrderId())
                         .providerPaymentId(request.getProviderPaymentId())
                         .providerSignature(request.getProviderSignature())
+                        .idempotencyKey(request.getIdempotencyKey())
+                        .verifyProviderStatus(request.isVerifyProviderStatus())
                         .build();
 
         com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult verifyResult =
@@ -341,8 +365,9 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
             );
         }
 
-        PaymentTransactionEntity savedTx = paymentTransactionRepository.findByProviderOrderId(request.getProviderOrderId())
-                .orElseThrow(() -> new IllegalStateException("Transaction not found after verification: " + request.getProviderOrderId()));
+        PaymentTransactionEntity savedTx = paymentTransactionRepository.findByProviderOrderIdForUpdate(request.getProviderOrderId())
+                .orElseGet(() -> paymentTransactionRepository.findByProviderOrderId(request.getProviderOrderId())
+                        .orElseThrow(() -> new IllegalStateException("Transaction not found after verification: " + request.getProviderOrderId())));
 
         // Idempotency: If subscription is already linked, return existing response
         if (savedTx.getSubscriptionId() != null) {

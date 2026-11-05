@@ -50,6 +50,9 @@ public class BillingOwnershipGuard {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private BillingSecurityAuthorizationAuditRepository securityAuditRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingAbuseDetectionEngine abuseDetectionEngine;
+
     public User resolvePrincipal(Authentication auth) {
         if (auth == null || !auth.isAuthenticated() || auth.getName() == null
                 || "anonymousUser".equalsIgnoreCase(auth.getName())) {
@@ -475,6 +478,18 @@ public class BillingOwnershipGuard {
             securityAuditRepository.save(audit);
             log.warn("SECURITY AUDIT [{}]: actor={} action={} resource={}:{} outcome={} reason={}",
                     auditId, audit.getActorEmail(), action, resourceType, resourceId, outcome, denialReason);
+
+            if (abuseDetectionEngine != null && outcome != null && (outcome.contains("DENIED") || outcome.contains("FAIL"))) {
+                abuseDetectionEngine.recordCrossTenantAccessAttempt(
+                        actor != null && actor.getId() != null ? String.valueOf(actor.getId()) : "anonymous",
+                        actor != null ? actor.getEmail() : "anonymous",
+                        tenantId,
+                        actor != null && actor.getId() != null ? "user:" + actor.getId() : null,
+                        resourceType,
+                        resourceId,
+                        "0.0.0.0"
+                );
+            }
         } catch (Exception ex) {
             log.error("Failed to persist security audit: {}", ex.getMessage());
         }

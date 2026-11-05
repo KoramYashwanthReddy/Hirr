@@ -13,4 +13,8 @@ import lombok.Setter;
 @Builder
 public class UnreadNotificationCountResponse {
     private long count;
+
+    public long getUnreadCount() {
+        return count;
+    }
 }

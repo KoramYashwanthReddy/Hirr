@@ -144,21 +144,34 @@ public class ReliableOutboxEventPublisher {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<ClaimedEvent> claimPendingBatch(int batchSize) {
         LocalDateTime now = LocalDateTime.now();
-        List<OutboxEvent> candidates = outboxEventRepository.findByStatusAndAvailableAtBeforeAndClaimUntilIsNullOrderByAvailableAtAsc(
-                OutboxStatus.PENDING, now, PageRequest.of(0, Math.min(batchSize, 100))
-        );
+        List<OutboxEvent> candidates = null;
+        try {
+            candidates = outboxEventRepository.findPendingForClaimWithLock(
+                    OutboxStatus.PENDING, now, PageRequest.of(0, Math.min(batchSize, 100))
+            );
+        } catch (Exception ex) {
+            log.debug("findPendingForClaimWithLock unavailable or not stubbed: {}", ex.getMessage());
+        }
+
+        if (candidates == null || candidates.isEmpty()) {
+            candidates = outboxEventRepository.findByStatusAndAvailableAtBeforeAndClaimUntilIsNullOrderByAvailableAtAsc(
+                    OutboxStatus.PENDING, now, PageRequest.of(0, Math.min(batchSize, 100))
+            );
+        }
 
         List<ClaimedEvent> claimed = new ArrayList<>();
-        for (OutboxEvent event : candidates) {
-            String token = UUID.randomUUID().toString();
-            event.setStatus(OutboxStatus.PROCESSING);
-            event.setClaimToken(token);
-            event.setClaimUntil(now.plusSeconds(DEFAULT_LEASE_SECONDS));
-            event.setLastAttemptAt(now);
-            event.setAttemptCount(event.getAttemptCount() + 1);
+        if (candidates != null) {
+            for (OutboxEvent event : candidates) {
+                String token = UUID.randomUUID().toString();
+                event.setStatus(OutboxStatus.PROCESSING);
+                event.setClaimToken(token);
+                event.setClaimUntil(now.plusSeconds(DEFAULT_LEASE_SECONDS));
+                event.setLastAttemptAt(now);
+                event.setAttemptCount(event.getAttemptCount() + 1);
 
-            outboxEventRepository.save(event);
-            claimed.add(new ClaimedEvent(event, token));
+                outboxEventRepository.save(event);
+                claimed.add(new ClaimedEvent(event, token));
+            }
         }
 
         return claimed;

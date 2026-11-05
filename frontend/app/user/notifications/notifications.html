@@ -84,29 +84,79 @@
         </main>
 
         <!-- RIGHT SIDEBAR: NOTIFICATION SETTINGS & PREFERENCES -->
-        <aside class="nt-col-right">
+        <aside class="nt-col-right" aria-label="Notification Preferences">
             <div class="nt-card nt-sidebar-card">
                 <h3 class="nt-sidebar-title">Notification Settings</h3>
+
                 <div class="nt-setting-row">
                     <div>
-                        <div class="nt-setting-label">Email Digest</div>
-                        <div class="nt-setting-sub">Daily summary of top role matches</div>
+                        <label for="nt-toggle-email" class="nt-setting-label">Email Notifications</label>
+                        <div class="nt-setting-sub">Receive email alerts for notifications</div>
                     </div>
-                    <input type="checkbox" class="nt-toggle-input" checked>
+                    <input type="checkbox" id="nt-toggle-email" class="nt-toggle-input" checked aria-label="Toggle Email Notifications">
                 </div>
+
                 <div class="nt-setting-row">
                     <div>
-                        <div class="nt-setting-label">Recruiter InMails</div>
-                        <div class="nt-setting-sub">Instant push notifications</div>
+                        <label for="nt-toggle-digest" class="nt-setting-label">Email Digest</label>
+                        <div class="nt-setting-sub">Consolidated periodic notification summary</div>
                     </div>
-                    <input type="checkbox" class="nt-toggle-input" checked>
+                    <input type="checkbox" id="nt-toggle-digest" class="nt-toggle-input" aria-label="Toggle Email Digest">
                 </div>
+
+                <div class="nt-pref-group" id="nt-digest-options" style="margin-bottom: 12px;">
+                    <label for="nt-digest-frequency" class="nt-pref-label" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Digest Frequency</label>
+                    <select id="nt-digest-frequency" class="nt-select-input" style="width: 100%; padding: 6px 8px; font-size: 0.82rem; border: 1px solid #CBD5E1; border-radius: 6px;">
+                        <option value="DAILY">Daily Summary</option>
+                        <option value="WEEKLY">Weekly Summary</option>
+                    </select>
+                </div>
+
+                <div class="nt-divider"></div>
+
+                <h4 class="nt-sidebar-subhead" style="font-size: 0.88rem; font-weight: 700; color: #1E293B; margin: 12px 0 8px 0;">Quiet Hours & Timezone</h4>
                 <div class="nt-setting-row">
                     <div>
-                        <div class="nt-setting-label">Application Status</div>
-                        <div class="nt-setting-sub">Real-time status changes</div>
+                        <label for="nt-toggle-quiet" class="nt-setting-label">Quiet Hours</label>
+                        <div class="nt-setting-sub">Pause non-urgent alerts during quiet hours</div>
                     </div>
-                    <input type="checkbox" class="nt-toggle-input" checked>
+                    <input type="checkbox" id="nt-toggle-quiet" class="nt-toggle-input" aria-label="Toggle Quiet Hours">
+                </div>
+
+                <div class="nt-quiet-options" id="nt-quiet-options" style="margin-bottom: 12px;">
+                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 1;">
+                            <label for="nt-quiet-start" style="font-size: 0.75rem; color: #64748B; display: block; margin-bottom: 2px;">Start Time</label>
+                            <input type="time" id="nt-quiet-start" value="22:00" style="width: 100%; padding: 4px 6px; font-size: 0.8rem; border: 1px solid #CBD5E1; border-radius: 6px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="nt-quiet-end" style="font-size: 0.75rem; color: #64748B; display: block; margin-bottom: 2px;">End Time</label>
+                            <input type="time" id="nt-quiet-end" value="08:00" style="width: 100%; padding: 4px 6px; font-size: 0.8rem; border: 1px solid #CBD5E1; border-radius: 6px;">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="nt-timezone" style="font-size: 0.75rem; color: #64748B; display: block; margin-bottom: 2px;">Your Timezone (IANA)</label>
+                        <select id="nt-timezone" style="width: 100%; padding: 6px 8px; font-size: 0.8rem; border: 1px solid #CBD5E1; border-radius: 6px;">
+                            <option value="UTC">UTC (Coordinated Universal Time)</option>
+                            <option value="America/New_York">America/New_York (US Eastern)</option>
+                            <option value="America/Chicago">America/Chicago (US Central)</option>
+                            <option value="America/Los_Angeles">America/Los_Angeles (US Pacific)</option>
+                            <option value="Europe/London">Europe/London (GMT/BST)</option>
+                            <option value="Europe/Paris">Europe/Paris (CET)</option>
+                            <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                            <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+                            <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nt-divider"></div>
+
+                <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <button id="btn-save-preferences" class="nt-btn-save-prefs" style="width: 100%; background: #0A66C2; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">Save Settings</button>
+                    <button id="btn-trigger-digest" class="nt-btn-test-digest" style="width: 100%; background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 0.78rem; cursor: pointer;">Generate Digest Now</button>
+                    <div id="nt-pref-feedback" style="font-size: 0.78rem; text-align: center; display: none;"></div>
                 </div>
             </div>
         </aside>

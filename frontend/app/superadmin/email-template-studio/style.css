@@ -1,0 +1,460 @@
+/**
+ * Module 19: Super Admin Email Template Studio Stylesheet
+ * Location: /app/superadmin/email-template-studio/style.css
+ */
+
+.ets-container {
+    padding: 24px 28px 48px 28px;
+    max-width: 1600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ets-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ets-posture-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: #EFF6FF;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+}
+
+.ets-posture-pill.blocked {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+.ets-alert-banner {
+    margin: 12px 28px 0 28px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.86rem;
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.ets-alert-banner.success {
+    background: #ECFDF5;
+    color: #065F46;
+    border-color: #A7F3D0;
+}
+
+.ets-alert-banner.warning {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+/* Main 3-Column Studio Grid */
+.ets-workspace-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr 480px;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 1360px) {
+    .ets-workspace-grid {
+        grid-template-columns: 320px 1fr;
+    }
+    .ets-preview-column {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 960px) {
+    .ets-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ets-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+
+.ets-card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+}
+
+.ets-card-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.ets-card-body {
+    padding: 16px 18px;
+}
+
+/* Filter Bar & Template Catalog List */
+.ets-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ets-input,
+.ets-select,
+.ets-textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-family: inherit;
+    color: #0F172A;
+    background: #FFFFFF;
+    box-sizing: border-box;
+}
+
+.ets-input:focus,
+.ets-select:focus,
+.ets-textarea:focus {
+    outline: 2px solid #1D4ED8;
+    outline-offset: 1px;
+    border-color: #1D4ED8;
+}
+
+.ets-template-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 620px;
+    overflow-y: auto;
+}
+
+.ets-template-item {
+    padding: 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ets-template-item:hover,
+.ets-template-item:focus-visible {
+    border-color: #93C5FD;
+    background: #F8FAFC;
+    outline: none;
+}
+
+.ets-template-item.active {
+    border-color: #1D4ED8;
+    background: #EFF6FF;
+}
+
+.ets-tpl-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.ets-tpl-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.ets-tpl-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: #475569;
+}
+
+.ets-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.ets-badge.published {
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.ets-badge.validated {
+    background: #EFF6FF;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+}
+
+.ets-badge.draft {
+    background: #FFFBEB;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.ets-badge.failed {
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+/* Editor Form */
+.ets-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.ets-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.ets-form-field.full {
+    grid-column: 1 / -1;
+}
+
+.ets-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.ets-var-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.ets-var-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #F1F5F9;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+}
+
+.ets-var-chip.required {
+    background: #EFF6FF;
+    color: #1E40AF;
+    border-color: #BFDBFE;
+}
+
+.ets-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.ets-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+}
+
+.ets-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.ets-btn.primary {
+    background: #1D4ED8;
+    color: #FFFFFF;
+    border-color: #1D4ED8;
+}
+
+.ets-btn.publish {
+    background: #059669;
+    color: #FFFFFF;
+    border-color: #059669;
+}
+
+.ets-btn.warn {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+/* Isolated Sandboxed Preview Area */
+.ets-preview-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.ets-tab-group {
+    display: inline-flex;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.ets-tab-btn {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: none;
+    background: #FFFFFF;
+    color: #475569;
+    cursor: pointer;
+}
+
+.ets-tab-btn.active {
+    background: #0F172A;
+    color: #FFFFFF;
+}
+
+.ets-iframe-wrapper {
+    background: #E2E8F0;
+    padding: 12px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+}
+
+.ets-preview-iframe {
+    width: 100%;
+    max-width: 600px;
+    height: 520px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    background: #FFFFFF;
+    transition: max-width 0.2s ease;
+}
+
+.ets-preview-iframe.mobile {
+    max-width: 375px;
+}
+
+.ets-plain-preview {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 14px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+/* Validation & Version History Tables */
+.ets-diagnostics-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ets-diag-item {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.ets-diag-item.warning {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+.ets-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.ets-table th,
+.ets-table td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ets-table th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: #475569;
+    background: #F8FAFC;
+}
+
+/* Confirmation Modal */
+.ets-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+}
+
+.ets-modal-backdrop[hidden] {
+    display: none;
+}
+
+.ets-modal {
+    background: #FFFFFF;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 500px;
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2);
+    padding: 20px;
+}
+

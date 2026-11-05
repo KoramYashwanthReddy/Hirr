@@ -1834,13 +1834,7 @@ function initSuperAdmin() {
     let currentSuspendedSize = 10;
     let currentSuspendedQuery = '';
 
-    const sampleReasons = [
-        'Policy violation',
-        'Multiple failed logins',
-        'Suspicious activity',
-        'Terms of service violation',
-        'Inappropriate content'
-    ];
+    const sampleReasons = [];
 
     async function loadSuspendedUsersData() {
         try {
@@ -1904,8 +1898,8 @@ function initSuperAdmin() {
             const colorClass = avatarColors[idx % avatarColors.length];
             const formattedId = `#${user.id}`;
             const roleClass = user.role === 'SUPER_ADMIN' ? 'super-admin' : (user.role === 'ADMIN' ? 'admin' : 'user');
-            const reason = sampleReasons[idx % sampleReasons.length];
-            const suspendedBy = 'Super Admin';
+            const reason = user.suspensionReason || user.statusReason || user.reason || 'Administrative suspension';
+            const suspendedBy = user.suspendedBy || 'Administrator';
             const suspendedDate = formatTimestampDetailed(user.updatedAt || user.createdAt);
 
             return `
@@ -12082,9 +12076,9 @@ function initSuperAdmin() {
         menu.querySelector('.sa-menu-item-share').addEventListener('click', (e) => {
             e.stopPropagation();
             closeReportActionMenu();
-            const fakeUrl = `${window.location.origin}/super-admin/reports/download?token=${Math.random().toString(36).substring(2, 10)}`;
+            const shareUrl = `${window.location.origin}/api/super-admin/reports/${repData.id || encodeURIComponent(repData.name)}/download`;
             if (navigator.clipboard) {
-                navigator.clipboard.writeText(fakeUrl);
+                navigator.clipboard.writeText(shareUrl);
             }
             if (window.showToast) {
                 window.showToast(`Shareable link for '${repData.name}' copied to clipboard!`, 'success');

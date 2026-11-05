@@ -29,6 +29,7 @@ public class PlanFeatureConfigurationItemDto {
     private String configSchemaJson;
     private String defaultConfigJson;
     private List<String> dependencies;
+    private List<String> incompatibilities;
     private String usageMetricKey;
     private String usageMetricUnit;
 }

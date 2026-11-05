@@ -123,7 +123,7 @@ window.BillingAPI = (function() {
         },
 
         async fetchSubscriptionPlans() {
-            let apiPlans = [];
+            let apiPlans = null;
             try {
                 const res = await fetch(`${BASE_URL}/plans`, { headers: getHeaders() });
                 if (res.ok) {
@@ -171,14 +171,25 @@ window.BillingAPI = (function() {
                 };
             };
 
+            const legacyCodes = ['free', 'starter', 'business', 'enterprise', 'career-pro', 'executive-pro', 'basic-500', 'preimium-company-658', 'pro-company-800', 'preimium-658', 'basic', 'preimium', 'pro', '7', '8', '9', '10'];
             const planMap = new Map();
-            if (Array.isArray(apiPlans) && apiPlans.length > 0) {
-                apiPlans.forEach(p => planMap.set(p.code || p.name, normalize(p)));
+
+            if (Array.isArray(apiPlans)) {
+                apiPlans.forEach(p => {
+                    const c = (p.code || String(p.id || '')).toLowerCase();
+                    if (!legacyCodes.includes(c)) {
+                        planMap.set(p.code || p.name, normalize(p));
+                    }
+                });
+                const normalizedList = Array.from(planMap.values());
+                try {
+                    localStorage.setItem('hyrr_subscription_plans', JSON.stringify(normalizedList));
+                } catch (e) {}
+                return normalizedList;
             }
 
-            // Merge with any custom plans created in this session, excluding legacy hardcoded ones
+            // Fallback to cache ONLY when backend API is unreachable (apiPlans === null)
             try {
-                const legacyCodes = ['free', 'starter', 'business', 'enterprise', 'career-pro', 'executive-pro'];
                 const local = localStorage.getItem('hyrr_subscription_plans');
                 if (local) {
                     const parsed = JSON.parse(local);
@@ -286,7 +297,7 @@ window.BillingAPI = (function() {
                     method: 'DELETE',
                     headers: getHeaders()
                 });
-                if (!res.ok) {
+                if (!res.ok && res.status !== 404) {
                     const errData = await res.json().catch(() => ({}));
                     console.warn('BillingAPI: server delete response', errData);
                 }
@@ -1151,6 +1162,16 @@ window.BillingAPI = (function() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Failed to disable coupon');
             return data.data || data;
+        },
+
+        async deleteCoupon(id) {
+            const res = await fetch(`${BASE_URL}/coupons/${id}`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Failed to delete coupon');
+            return true;
         },
 
         async fetchCouponRedemptions(id) {

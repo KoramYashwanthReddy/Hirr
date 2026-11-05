@@ -126,5 +126,11 @@ public enum EventType {
 
     // Module 28: Recruitment Communication Management Events
     RECRUITMENT_COMMUNICATION_SENT,
-    RECRUITMENT_COMMUNICATION_DELIVERED
+    RECRUITMENT_COMMUNICATION_DELIVERED,
+
+    // Module 33: Recruitment Workflow Automation & Governance Triggers
+    INTERVIEW_EVALUATION_SUBMITTED,
+    OFFER_STATUS_CHANGED,
+    GOVERNANCE_FINDING_CREATED,
+    RECOMMENDATION_GENERATED
 }

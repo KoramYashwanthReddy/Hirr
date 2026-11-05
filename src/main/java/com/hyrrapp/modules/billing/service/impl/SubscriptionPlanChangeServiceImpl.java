@@ -11,6 +11,11 @@ import com.hyrrapp.modules.billing.dto.*;
 import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.repository.*;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService;
+import com.hyrrapp.modules.billing.security.verification.PaymentVerificationCommand;
+import com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult;
+import com.hyrrapp.modules.billing.security.verification.PaymentVerificationService;
+import com.hyrrapp.modules.billing.service.BillingNotificationService;
 import com.hyrrapp.modules.billing.service.PricingEngineService;
 import com.hyrrapp.modules.billing.service.SubscriptionPlanChangeService;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +46,41 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
     private final PricingEngineService pricingEngineService;
     private final ProrationCalculator prorationCalculator;
     private final BillingOwnershipGuard ownershipGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentVerificationService paymentVerificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EntitlementProvisioningService entitlementProvisioningService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BillingNotificationService notificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService outboxService;
+
+    public void setPaymentVerificationService(PaymentVerificationService paymentVerificationService) {
+        this.paymentVerificationService = paymentVerificationService;
+    }
+
+    public void setEntitlementProvisioningService(EntitlementProvisioningService entitlementProvisioningService) {
+        this.entitlementProvisioningService = entitlementProvisioningService;
+    }
+
+    public void setNotificationService(BillingNotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
+
+    public void setBillingTransactionalOutboxService(com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService outboxService) {
+        this.outboxService = outboxService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.audit.BillingAuditTrailService auditTrailService;
+
+    public void setBillingAuditTrailService(com.hyrrapp.modules.billing.audit.BillingAuditTrailService auditTrailService) {
+        this.auditTrailService = auditTrailService;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -190,6 +230,8 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
             String txNo = "TX-PC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
             PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
                     .transactionNo(txNo)
+                    .billingAccountId(subscription.getBillingAccountId())
+                    .subscriptionId(subscription.getId())
                     .customerId(subscription.getCompanyId() != null ? subscription.getCompanyId() : subscription.getUserId())
                     .customerType(subscription.getSubscriberType())
                     .customerName(actor != null ? actor.getEmail() : "Subscriber")
@@ -201,9 +243,42 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
                     .provider(PaymentProviderType.RAZORPAY)
                     .providerOrderId(request.getProviderOrderId() != null ? request.getProviderOrderId() : "order_pc_" + subscription.getId())
                     .providerPaymentId(request.getProviderPaymentId())
-                    .status(TransactionStatus.SUCCEEDED)
+                    .providerSignature(request.getProviderSignature())
+                    .status(paymentVerificationService != null ? TransactionStatus.PENDING : TransactionStatus.SUCCEEDED)
                     .build();
             PaymentTransactionEntity savedTx = paymentTransactionRepository.save(tx);
+
+            if (paymentVerificationService != null) {
+                PaymentVerificationCommand verifyCmd = PaymentVerificationCommand.builder()
+                        .transactionNo(savedTx.getTransactionNo())
+                        .providerOrderId(savedTx.getProviderOrderId())
+                        .providerPaymentId(request.getProviderPaymentId())
+                        .providerSignature(request.getProviderSignature())
+                        .expectedAmount(calc.getNetAmountDue())
+                        .expectedCurrency(calc.getCurrency())
+                        .billingAccountId(subscription.getBillingAccountId())
+                        .build();
+
+                try {
+                    PaymentVerificationResult verifyResult = paymentVerificationService.verifyPayment(verifyCmd, auth);
+                    if (verifyResult == null || !verifyResult.isVerified()) {
+                        savedTx.setStatus(TransactionStatus.FAILED);
+                        paymentTransactionRepository.save(savedTx);
+                        String reason = verifyResult != null
+                                ? (verifyResult.getDiscrepancyReason() != null ? verifyResult.getDiscrepancyReason() : verifyResult.getMessage())
+                                : "Verification unsuccessful";
+                        throw new PlanChangeValidationException("Plan upgrade payment verification failed: " + reason);
+                    }
+                } catch (PlanChangeValidationException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    savedTx.setStatus(TransactionStatus.FAILED);
+                    paymentTransactionRepository.save(savedTx);
+                    log.error("Payment verification failed for plan change on subscription {}: {}", subscription.getId(), ex.getMessage());
+                    throw new PlanChangeValidationException("Plan upgrade payment verification failed: " + ex.getMessage());
+                }
+            }
+
             txId = savedTx.getId();
 
             // Create Invoice
@@ -278,6 +353,49 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
                 .build();
 
         PlanChangeOperationEntity savedOp = planChangeOperationRepository.save(operation);
+
+        // Synchronize entitlements immediately
+        if (entitlementProvisioningService != null) {
+            try {
+                entitlementProvisioningService.onSubscriptionUpgradedOrDowngraded(
+                        subscription,
+                        targetPlan.getId(),
+                        subscription.getPlanVersionId(),
+                        savedOp.getOperationKey()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to synchronize entitlements for subscription {} upgrade: {}", subscription.getId(), ex.getMessage());
+            }
+        }
+
+        // Dispatch notification
+        if (notificationService != null) {
+            try {
+                notificationService.sendSubscriptionUpdatedNotification(
+                        subscription,
+                        currentPlan != null ? currentPlan.getName() : "Previous Plan",
+                        targetPlan.getName()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to send subscription updated notification for subscription {}: {}", subscription.getId(), ex.getMessage());
+            }
+        }
+
+        if (outboxService != null) {
+            try {
+                outboxService.publishSubscriptionPlanChanged(
+                        subscription,
+                        currentPlan != null ? currentPlan.getId() : null,
+                        targetPlan.getId(),
+                        currentPlan != null ? currentPlan.getCode() : null,
+                        targetPlan.getCode(),
+                        BigDecimal.ZERO,
+                        "CUSTOMER"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to publish subscription plan change outbox event: {}", ex.getMessage());
+            }
+        }
 
         logAudit(actorEmail, "EXECUTE_PLAN_CHANGE", "Subscription", subscription.getId().toString(),
                 String.format("Executed %s to %s with net due %s %s and credit %s",
@@ -374,6 +492,9 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
         LocalDateTime now = LocalDateTime.now();
         BigDecimal targetPrice = resolveTargetPrice(targetPlan, subscription.getCurrency(), now);
 
+        SubscriptionPlanEntity oldPlan = planRepository.findById(subscription.getPlanId()).orElse(null);
+        String oldPlanName = oldPlan != null ? oldPlan.getName() : "Previous Plan";
+
         subscription.setPlanId(targetPlan.getId());
         subscription.setPlanVersionId(subscription.getPendingPlanVersionId());
         subscription.setCurrentPrice(targetPrice);
@@ -385,12 +506,57 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
         subscription.setPendingPlanVersionId(null);
         subscription.setPendingPlanChangeOperationId(null);
         subscription.setPendingPlanEffectiveDate(null);
-        subscriptionRepository.save(subscription);
+        SubscriptionEntity savedSub = subscriptionRepository.save(subscription);
 
         if (op != null) {
             op.setStatus(PlanChangeStatus.COMPLETED);
             op.setCompletedAt(now);
             op = planChangeOperationRepository.save(op);
+        }
+
+        String opRef = op != null ? op.getOperationKey() : "SCHED_PC_" + subscription.getId();
+
+        // Synchronize entitlements at scheduled renewal boundary
+        if (entitlementProvisioningService != null) {
+            try {
+                entitlementProvisioningService.onSubscriptionUpgradedOrDowngraded(
+                        savedSub,
+                        targetPlan.getId(),
+                        savedSub.getPlanVersionId(),
+                        opRef
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to synchronize entitlements for scheduled plan change on subscription {}: {}", savedSub.getId(), ex.getMessage());
+            }
+        }
+
+        // Dispatch notification
+        if (notificationService != null) {
+            try {
+                notificationService.sendSubscriptionUpdatedNotification(
+                        savedSub,
+                        oldPlanName,
+                        targetPlan.getName()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to send scheduled plan update notification: {}", ex.getMessage());
+            }
+        }
+
+        if (outboxService != null) {
+            try {
+                outboxService.publishSubscriptionPlanChanged(
+                        savedSub,
+                        subscription.getPlanId(),
+                        targetPlan.getId(),
+                        oldPlanName,
+                        targetPlan.getCode(),
+                        BigDecimal.ZERO,
+                        "SCHEDULER"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to publish scheduled plan change outbox event: {}", ex.getMessage());
+            }
         }
 
         logAudit("renewal-scheduler@hyrrapp.com", "APPLY_SCHEDULED_PLAN_CHANGE", "Subscription", subscription.getId().toString(),
@@ -491,12 +657,15 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
             invId = savedInv.getId();
         }
 
+        SubscriptionPlanEntity oldPlan = planRepository.findById(subscription.getPlanId()).orElse(null);
+        String oldPlanName = oldPlan != null ? oldPlan.getName() : "Previous Plan";
+
         subscription.setPlanId(targetPlan.getId());
         subscription.setPlanVersionId(targetPlan.getActiveVersionId());
         subscription.setCurrentPrice(calc.getTargetPlanPrice());
         subscription.setBillingInterval(targetPlan.getBillingInterval());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
-        subscriptionRepository.save(subscription);
+        SubscriptionEntity savedSub = subscriptionRepository.save(subscription);
 
         PlanChangeOperationEntity op = PlanChangeOperationEntity.builder()
                 .operationKey("PCO-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
@@ -524,6 +693,47 @@ public class SubscriptionPlanChangeServiceImpl implements SubscriptionPlanChange
                 .completedAt(now)
                 .build();
         PlanChangeOperationEntity savedOp = planChangeOperationRepository.save(op);
+
+        if (entitlementProvisioningService != null) {
+            try {
+                entitlementProvisioningService.onSubscriptionUpgradedOrDowngraded(
+                        savedSub,
+                        targetPlan.getId(),
+                        savedSub.getPlanVersionId(),
+                        savedOp.getOperationKey()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to synchronize entitlements for admin plan change on subscription {}: {}", savedSub.getId(), ex.getMessage());
+            }
+        }
+
+        if (notificationService != null) {
+            try {
+                notificationService.sendSubscriptionUpdatedNotification(
+                        savedSub,
+                        oldPlanName,
+                        targetPlan.getName()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to send plan update notification for admin plan change: {}", ex.getMessage());
+            }
+        }
+
+        if (outboxService != null) {
+            try {
+                outboxService.publishSubscriptionPlanChanged(
+                        savedSub,
+                        subscription.getPlanId(),
+                        targetPlan.getId(),
+                        oldPlanName,
+                        targetPlan.getCode(),
+                        BigDecimal.ZERO,
+                        actorEmail != null ? actorEmail : "ADMIN"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to publish admin plan change outbox event: {}", ex.getMessage());
+            }
+        }
 
         logAudit(actorEmail, "ADMIN_CHANGE_PLAN", "Subscription", subscriptionId.toString(),
                 "Admin changed plan to " + targetPlan.getName() + " (Immediate: true)");

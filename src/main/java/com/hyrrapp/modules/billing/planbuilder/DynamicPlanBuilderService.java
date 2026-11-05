@@ -21,5 +21,9 @@ public interface DynamicPlanBuilderService {
     PlanSummaryDto createPlan(CreatePlanRequest request, String actor);
 
     PlanSummaryDto updatePlanStatus(Long planId, PlanStatus status, String actor);
+
+    void deletePlanPermanently(Long planId, String actor);
+
+    void deletePlanPermanently(String planIdOrCode, String actor);
 }
 

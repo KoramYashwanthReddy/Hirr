@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
@@ -22,9 +21,11 @@ public class NotificationReminderScheduler {
     private final NotificationRepository notificationRepository;
     private final EmailNotificationService emailNotificationService;
     private final NotificationEmailProperties emailProperties;
+    private final NotificationConsentPolicyEvaluator consentPolicyEvaluator;
 
     /**
      * Periodically retries transient failed deliveries up to maxRetries.
+     * Re-evaluates recipient consent and expiration policy immediately prior to retry (TOCTOU protection).
      */
     @Scheduled(fixedDelay = 60000, initialDelay = 30000)
     public void retryFailedDeliveries() {
@@ -43,6 +44,19 @@ public class NotificationReminderScheduler {
                 if (record.getNotificationId() != null) {
                     Notification notif = notificationRepository.findById(record.getNotificationId()).orElse(null);
                     if (notif != null) {
+                        Long targetUserId = record.getUserId() != null ? record.getUserId() : notif.getUserId();
+                        NotificationConsentPolicyEvaluator.ConsentDecision decision =
+                                consentPolicyEvaluator.evaluateForRetry(targetUserId, notif);
+                        if (!decision.isAllowed() || !decision.isEmailAllowed()) {
+                            record.setStatus(NotificationDeliveryRecord.DeliveryStatus.SUPPRESSED);
+                            record.setFailureReason(decision.getSuppressionReason() != null
+                                    ? decision.getSuppressionReason()
+                                    : "SUPPRESSED_BY_CONSENT_POLICY");
+                            deliveryRecordRepository.save(record);
+                            log.info("Suppressed retry for delivery record ID {} due to policy: {}",
+                                    record.getId(), record.getFailureReason());
+                            continue;
+                        }
                         emailNotificationService.retryDeliveryRecord(record, notif);
                     }
                 }

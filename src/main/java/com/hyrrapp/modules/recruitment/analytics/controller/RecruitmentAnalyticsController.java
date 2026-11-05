@@ -41,7 +41,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
+
 @RestController
+@RequireRecruitmentEntitlement("RECRUITMENT_ANALYTICS")
 @Slf4j
 public class RecruitmentAnalyticsController {
 

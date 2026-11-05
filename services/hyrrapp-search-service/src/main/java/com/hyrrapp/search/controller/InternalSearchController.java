@@ -6,6 +6,9 @@ import com.hyrrapp.search.dto.ReindexResponse;
 import com.hyrrapp.search.model.CandidateSearchProjection;
 import com.hyrrapp.search.model.CompanySearchProjection;
 import com.hyrrapp.search.model.JobSearchProjection;
+import com.hyrrapp.search.privacy.SearchDataDeletionService;
+import com.hyrrapp.search.privacy.TenantPurgeOutcome;
+import com.hyrrapp.search.privacy.UserPurgeOutcome;
 import com.hyrrapp.search.service.SearchIndexingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +26,7 @@ import java.util.Map;
 public class InternalSearchController {
 
     private final SearchIndexingService indexingService;
+    private final SearchDataDeletionService deletionService;
 
     @PostMapping("/reindex")
     public ResponseEntity<ApiResponse<ReindexResponse>> triggerReindex(
@@ -78,5 +82,21 @@ public class InternalSearchController {
 
         boolean processed = indexingService.processInboxEvent(eventId, eventType, aggregateId, payload);
         return ResponseEntity.ok(ApiResponse.success(processed ? "Event processed" : "Event skipped/failed", processed));
+    }
+
+    @PostMapping("/privacy/purge/user/{userId}")
+    public ResponseEntity<ApiResponse<UserPurgeOutcome>> purgeUserData(
+            @PathVariable Long userId,
+            @RequestParam(required = false, defaultValue = "INTERNAL_USER_PURGE") String reason) {
+        UserPurgeOutcome outcome = deletionService.purgeUserData(userId, reason);
+        return ResponseEntity.ok(ApiResponse.success("User privacy data purged", outcome));
+    }
+
+    @PostMapping("/privacy/purge/tenant/{tenantId}")
+    public ResponseEntity<ApiResponse<TenantPurgeOutcome>> purgeTenantData(
+            @PathVariable Long tenantId,
+            @RequestParam(required = false, defaultValue = "INTERNAL_TENANT_PURGE") String reason) {
+        TenantPurgeOutcome outcome = deletionService.purgeTenantData(tenantId, reason);
+        return ResponseEntity.ok(ApiResponse.success("Tenant search data purged", outcome));
     }
 }

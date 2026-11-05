@@ -74,6 +74,16 @@ function setupEventListeners() {
         }
     });
 
+    if (searchInput) {
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.trim();
+                if (!query) return;
+                window.location.href = `/app/user/search/search.html?q=${encodeURIComponent(query)}`;
+            }
+        });
+    }
+
     if (profileMenuBtn) {
         profileMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();

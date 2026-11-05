@@ -21,6 +21,21 @@ public class ReconciliationAdminController {
 
     private final ReconciliationOrchestrationService orchestrationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.monitoring.FinancialMonitoringService financialMonitoringService;
+
+    public void setFinancialMonitoringService(com.hyrrapp.modules.billing.monitoring.FinancialMonitoringService financialMonitoringService) {
+        this.financialMonitoringService = financialMonitoringService;
+    }
+
+    @GetMapping("/monitoring/metrics")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.monitoring.dto.FinancialMonitoringDashboardDto>> getMonitoringMetrics() {
+        if (financialMonitoringService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Monitoring service initialized", new com.hyrrapp.modules.billing.monitoring.dto.FinancialMonitoringDashboardDto()));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Financial monitoring metrics retrieved", financialMonitoringService.getFinancialMonitoringDashboard()));
+    }
+
     @GetMapping("/metrics")
     public ResponseEntity<ApiResponse<ReconciliationMetricsDto>> getMetrics() {
         return ResponseEntity.ok(ApiResponse.success("Reconciliation metrics retrieved", orchestrationService.getMetrics()));
@@ -98,13 +113,13 @@ public class ReconciliationAdminController {
                 orchestrationService.getDiscrepancy(id)));
     }
 
-    @GetMapping("/discrepancies/{id}/remediation-preview")
+    @GetMapping({"/discrepancies/{id}/remediation-preview", "/discrepancies/{id}/remediation/preview"})
     public ResponseEntity<ApiResponse<RemediationPreviewDto>> previewRemediation(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success("Remediation dry-run preview generated",
                 orchestrationService.previewRemediation(id)));
     }
 
-    @PostMapping("/discrepancies/{id}/approve-remediation")
+    @PostMapping({"/discrepancies/{id}/approve-remediation", "/discrepancies/{id}/remediation/approve"})
     public ResponseEntity<ApiResponse<ReconciliationDiscrepancyDto>> approveRemediation(
             @PathVariable Long id,
             @RequestBody(required = false) RemediationApprovalRequestDto request,
@@ -154,7 +169,7 @@ public class ReconciliationAdminController {
                 orchestrationService.unsuppressDiscrepancy(id, actor)));
     }
 
-    @PostMapping("/discrepancies/{id}/repair")
+    @PostMapping({"/discrepancies/{id}/repair", "/discrepancies/{id}/remediation/execute"})
     public ResponseEntity<ApiResponse<ReconciliationRepairResultDto>> repairDiscrepancy(
             @PathVariable Long id,
             Authentication auth) {
@@ -182,7 +197,19 @@ public class ReconciliationAdminController {
                 orchestrationService.inquireProvider(id, actor)));
     }
 
-    @GetMapping("/discrepancies/export")
+    @PostMapping("/discrepancies/{id}/assign")
+    public ResponseEntity<ApiResponse<ReconciliationDiscrepancyDto>> assignDiscrepancy(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> payload,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        String assignedTo = payload != null ? payload.get("assignedTo") : actor;
+        TriageRequestDto req = TriageRequestDto.builder().assignedTo(assignedTo).build();
+        return ResponseEntity.ok(ApiResponse.success("Discrepancy assigned successfully",
+                orchestrationService.triageDiscrepancy(id, req, actor)));
+    }
+
+    @GetMapping({"/discrepancies/export", "/export/csv", "/discrepancies/export/csv"})
     public ResponseEntity<byte[]> exportDiscrepancies(
             @RequestParam(required = false) DiscrepancyCategory category,
             @RequestParam(required = false) DiscrepancySeverity severity,

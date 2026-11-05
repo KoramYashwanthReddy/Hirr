@@ -68,6 +68,14 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
             return WebhookIngestionResult.rejected("Webhook secret not configured", 400);
         }
 
+        String trimmedSignature = signature.trim();
+        if (provider == PaymentProviderType.RAZORPAY) {
+            if (!trimmedSignature.matches("^[a-fA-F0-9]{64}$")) {
+                log.warn("FAIL-CLOSED: Malformed Razorpay signature format (length: {})", trimmedSignature.length());
+                return WebhookIngestionResult.rejected("Invalid webhook signature: malformed format", 400);
+            }
+        }
+
         boolean validSignature = razorpayHelper.verifyWebhookSignature(rawPayload, signature, secret);
         if (!validSignature) {
             log.warn("FAIL-CLOSED: Invalid webhook signature received for provider {}", provider);

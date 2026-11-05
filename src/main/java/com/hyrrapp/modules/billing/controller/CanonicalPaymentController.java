@@ -29,7 +29,7 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/payments")
+@RequestMapping({"/api/v1/payments", "/api/v1/billing/payments"})
 @RequiredArgsConstructor
 public class CanonicalPaymentController {
 
@@ -42,8 +42,12 @@ public class CanonicalPaymentController {
     @PostMapping({"", "/initiate"})
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CheckoutOrderResponse>> initiatePayment(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
             @Valid @RequestBody CheckoutOrderRequest request,
             Authentication auth) {
+        if (request.getIdempotencyKey() == null && idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            request.setIdempotencyKey(idempotencyKeyHeader.trim());
+        }
         log.info("Canonical payment initiation request for planId: {}", request.getPlanId());
         CheckoutOrderResponse response = paymentOrchestrationService.createCheckoutOrder(request, auth);
         return ResponseEntity.ok(ApiResponse.success("Payment session initiated successfully", response));
@@ -52,8 +56,12 @@ public class CanonicalPaymentController {
     @PostMapping("/verify")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<PaymentVerificationResponse>> verifyPayment(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
             @Valid @RequestBody PaymentVerificationRequest request,
             Authentication auth) {
+        if (request.getIdempotencyKey() == null && idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            request.setIdempotencyKey(idempotencyKeyHeader.trim());
+        }
         log.info("Canonical payment verification request for providerOrderId: {}", request.getProviderOrderId());
         PaymentVerificationResponse response = paymentOrchestrationService.verifyAndActivatePayment(request, auth);
         return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated successfully", response));

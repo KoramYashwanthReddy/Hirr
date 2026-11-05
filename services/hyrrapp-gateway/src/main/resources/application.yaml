@@ -27,7 +27,7 @@ management:
 hyrrapp:
   services:
     local-service-name: hirrapp-gateway
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
     default-connect-timeout-ms: 3000
     default-read-timeout-ms: 5000
     endpoints:

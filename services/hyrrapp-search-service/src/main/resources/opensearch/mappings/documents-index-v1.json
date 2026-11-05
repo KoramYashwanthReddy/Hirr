@@ -1,0 +1,138 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "analysis": {
+        "normalizer": {
+          "document_keyword_normalizer": {
+            "type": "custom",
+            "char_filter": [],
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        },
+        "analyzer": {
+          "document_text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding",
+              "stop"
+            ]
+          },
+          "document_name_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "entityType": {
+        "type": "keyword"
+      },
+      "sourceId": {
+        "type": "long"
+      },
+      "schemaVersion": {
+        "type": "integer"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "document_name_analyzer",
+        "fields": {
+          "raw": {
+            "type": "keyword",
+            "normalizer": "document_keyword_normalizer"
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "document_text_analyzer"
+      },
+      "visibility": {
+        "type": "keyword"
+      },
+      "tenantId": {
+        "type": "keyword"
+      },
+      "companyId": {
+        "type": "keyword"
+      },
+      "sourceUpdatedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "indexedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "attributes": {
+        "type": "object",
+        "dynamic": "strict",
+        "properties": {
+          "documentCategory": {
+            "type": "keyword",
+            "normalizer": "document_keyword_normalizer"
+          },
+          "originalFilename": {
+            "type": "text",
+            "analyzer": "document_name_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "document_keyword_normalizer"
+              }
+            }
+          },
+          "mimeType": {
+            "type": "keyword",
+            "normalizer": "document_keyword_normalizer"
+          },
+          "fileSize": {
+            "type": "long"
+          },
+          "fileChecksum": {
+            "type": "keyword",
+            "index": false
+          },
+          "verificationStatus": {
+            "type": "keyword",
+            "normalizer": "document_keyword_normalizer"
+          },
+          "candidateId": {
+            "type": "long"
+          },
+          "applicationId": {
+            "type": "long"
+          },
+          "ownerId": {
+            "type": "long"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isPublic": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
+

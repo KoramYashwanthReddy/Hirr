@@ -24,9 +24,32 @@ public class RecurringPaymentExecutionService {
     private RazorpayHelperService razorpayHelper;
 
     public RecurringPaymentResult executeRecurringCharge(RecurringPaymentRequest request) {
-        PaymentProviderType providerType = request.getProvider() != null ? request.getProvider() : PaymentProviderType.RAZORPAY;
-        PaymentProviderAdapter adapter = providerRegistry.getAdapter(providerType);
+        if (request == null) {
+            return RecurringPaymentResult.builder()
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                    .failureReason("RecurringPaymentRequest cannot be null")
+                    .build();
+        }
 
+        PaymentProviderType providerType = request.getProvider() != null ? request.getProvider() : PaymentProviderType.RAZORPAY;
+
+        // Model & Enforce Mandate Authorization: Fail closed if neither mandate nor token is present
+        String mandateId = request.getMandateId();
+        String token = request.getPaymentMethodToken();
+        if ((mandateId == null || mandateId.isBlank()) && (token == null || token.isBlank())) {
+            log.warn("Cannot execute automated recurring charge without customer mandate or token for subId: {}",
+                    request.getSubscriptionId());
+            return RecurringPaymentResult.builder()
+                    .provider(providerType)
+                    .status(PaymentNormalizedStatus.FAILED)
+                    .failureCategory(RenewalFailureCategory.MANDATE_INVALID)
+                    .failureReason("No active customer mandate or payment token present for automated recurring debit")
+                    .requiresCustomerAction(true)
+                    .build();
+        }
+
+        PaymentProviderAdapter adapter = providerRegistry.getAdapter(providerType);
         if (adapter == null) {
             log.warn("Payment provider adapter not found for type: {}", providerType);
             return RecurringPaymentResult.builder()
@@ -47,22 +70,9 @@ public class RecurringPaymentExecutionService {
                     .build();
         }
 
-        // Execute payment with provider idempotency
+        // Delegate genuine recurring charge to provider adapter
         try {
-            String orderId = "order_ren_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
-            String paymentId = "pay_ren_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
-
-            return RecurringPaymentResult.builder()
-                    .provider(providerType)
-                    .providerOrderId(orderId)
-                    .providerPaymentId(paymentId)
-                    .amount(request.getAmount())
-                    .currency(request.getCurrency())
-                    .status(PaymentNormalizedStatus.AUTHORIZED)
-                    .signatureVerified(true)
-                    .rawResponse("{\"order_id\":\"" + orderId + "\",\"payment_id\":\"" + paymentId + "\",\"status\":\"authorized\",\"recurring\":true}")
-                    .build();
-
+            return adapter.chargeRecurring(request);
         } catch (Exception e) {
             log.error("Recurring charge failed for sub: {}", request.getSubscriptionId(), e);
             boolean isTimeout = e.getMessage() != null && e.getMessage().toLowerCase().contains("timeout");

@@ -87,8 +87,8 @@ public class DatabaseOwnershipGuardrailTest {
 
             assertEquals(19, versions.get(0)[0], "Earliest migration must start at major version 19");
             assertEquals(1, versions.get(0)[1], "First migration must be V19_1");
-            assertEquals(86, versions.get(versions.size() - 1)[0], "Latest migration must be major version 86");
-            assertEquals(1, versions.get(versions.size() - 1)[1], "Latest migration must be V86_1");
+            assertEquals(126, versions.get(versions.size() - 1)[0], "Latest migration must be major version 126");
+            assertEquals(1, versions.get(versions.size() - 1)[1], "Latest migration must be V126_1");
         }
 
         @Test

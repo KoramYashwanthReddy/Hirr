@@ -15,6 +15,12 @@ public interface JobSearchProjectionRepository extends JpaRepository<JobSearchPr
 
     List<JobSearchProjection> findByStatus(String status);
 
+    List<JobSearchProjection> findByCompanyId(Long companyId);
+
+    void deleteByCompanyId(Long companyId);
+
+    List<JobSearchProjection> findByIdGreaterThanOrderByIdAsc(Long id, Pageable pageable);
+
     @Query("SELECT DISTINCT j.workMode FROM JobSearchProjection j WHERE j.status = 'ACTIVE' AND j.workMode IS NOT NULL")
     List<String> findDistinctWorkModes();
 

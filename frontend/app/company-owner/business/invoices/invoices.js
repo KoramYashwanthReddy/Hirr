@@ -151,7 +151,7 @@ function renderInvoiceRows(invoices) {
             if (id) {
                 invoicesApi.downloadInvoice(id);
             } else {
-                window.open(`/api/super-admin/billing/invoices/${btn.dataset.inv}/download`, '_blank');
+                window.open(`/api/v1/billing/customer/invoices/${btn.dataset.inv}/download`, '_blank');
             }
         });
     });

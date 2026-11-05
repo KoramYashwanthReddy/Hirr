@@ -15,6 +15,7 @@ on:
           - hyrrapp-gateway
           - hyrrapp-notification-service
           - hyrrapp-billing-service
+          - hyrrapp-search-service
       image_tag:
         description: 'Custom image tag (defaults to git SHA or release tag)'
         required: false
@@ -51,6 +52,7 @@ jobs:
           - hyrrapp-gateway
           - hyrrapp-notification-service
           - hyrrapp-billing-service
+          - hyrrapp-search-service
 
     steps:
       - name: Filter Service Selection

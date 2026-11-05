@@ -489,7 +489,7 @@ public class Module22DomainEventCatalogAndContractTest {
         @Test
         @DisplayName("G2. Total catalog composition matches governance requirements")
         void testCatalogComposition() {
-            assertThat(catalog.getImplementedEvents().size()).isEqualTo(9); // 8 published + 1 notification
+            assertThat(catalog.getImplementedEvents().size()).isEqualTo(28); // 28 published domain events
             assertThat(catalog.getDeprecatedEvents().size()).isEqualTo(1); // 1 legacy alias
             assertThat(catalog.getPlannedEvents().size()).isEqualTo(2); // 2 planned events
         }

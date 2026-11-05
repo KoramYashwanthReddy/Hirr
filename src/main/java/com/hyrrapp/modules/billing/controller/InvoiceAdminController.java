@@ -125,6 +125,21 @@ public class InvoiceAdminController {
     }
 
     /**
+     * Issues an official credit note against an issued invoice with full audit tracking.
+     */
+    @PostMapping("/{id}/credit-note")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN')")
+    public ResponseEntity<ApiResponse<InvoiceResponseDto>> issueCreditNote(
+            @PathVariable Long id,
+            @Valid @RequestBody InvoiceCreditNoteRequestDto request,
+            Authentication auth) {
+        billingOwnershipGuard.assertPlatformAdmin(auth);
+        User actor = billingOwnershipGuard.resolvePrincipal(auth);
+        InvoiceEntity creditNote = invoiceService.issueCreditNote(id, request.getAmount(), request.getReason(), actor.getEmail());
+        return ResponseEntity.ok(ApiResponse.success("Credit note issued successfully", invoiceService.toResponseDto(creditNote, true)));
+    }
+
+    /**
      * Regenerates the invoice PDF deterministically from the immutable persisted snapshot.
      */
     @PostMapping("/{id}/regenerate-pdf")

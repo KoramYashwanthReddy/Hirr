@@ -171,6 +171,17 @@ function setupEventListeners() {
                 searchInput.focus();
             }
         });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = searchInput.value.trim();
+                if (!val) return;
+                searchDropdown.style.display = 'none';
+                window.location.href = `/app/user/search/search.html?q=${encodeURIComponent(val)}`;
+            } else if (e.key === 'Escape') {
+                searchDropdown.style.display = 'none';
+            }
+        });
     }
 
     if (logoutBtn) {

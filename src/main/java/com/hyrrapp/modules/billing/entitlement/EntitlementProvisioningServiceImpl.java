@@ -33,13 +33,23 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.service.RecruitmentEntitlementEvaluationService recruitmentEntitlementEvaluationService;
+
     public void setSubscriptionCacheService(com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService) {
         this.subscriptionCacheService = subscriptionCacheService;
+    }
+
+    public void setRecruitmentEntitlementEvaluationService(com.hyrrapp.modules.billing.service.RecruitmentEntitlementEvaluationService service) {
+        this.recruitmentEntitlementEvaluationService = service;
     }
 
     private void invalidateEntitlementCache(SubscriptionEntity subscription, String reason, String actor) {
         if (subscriptionCacheService != null && subscription != null && subscription.getBillingAccountId() != null) {
             subscriptionCacheService.invalidateEntitlements(subscription.getBillingAccountId(), reason, actor != null ? actor : "system");
+        }
+        if (recruitmentEntitlementEvaluationService != null && subscription != null && subscription.getCompanyId() != null) {
+            recruitmentEntitlementEvaluationService.invalidateTenantCache(subscription.getCompanyId());
         }
     }
 

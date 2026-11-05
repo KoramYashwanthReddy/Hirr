@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Platform Governance — Platform Super Admin | HirrApp</title>
+    <!-- Base Core Tokens & Layout -->
+    <link rel="stylesheet" href="../../css/main.css">
+    <link rel="stylesheet" href="../components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="search-governance.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Super Admin Global Sidebar Container -->
+        <div id="sidebarContainer"></div>
+
+        <!-- Main Workspace Area -->
+        <main class="main-content">
+            <div class="sg-container">
+                <!-- Header & Context Actions -->
+                <header class="sg-header">
+                    <div class="sg-title-area">
+                        <h1>
+                            Search Platform Governance
+                            <span class="badge-version">HUSP Engine</span>
+                        </h1>
+                        <p class="subtitle">
+                            Authoritative OpenSearch cluster management, index lifecycle policies, feature gating, performance profiling, and continuous quality evaluation.
+                        </p>
+                    </div>
+                    <div class="sg-actions">
+                        <button class="btn btn-outline" id="btnRefresh" title="Refresh active telemetry and status">
+                            <span class="icon">&#x21bb;</span> Refresh All
+                        </button>
+                        <button class="btn btn-primary" id="btnProvisionAll" title="Execute cluster-wide index provisioning across managed families">
+                            Provision All Indices
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Feedback & Notification Banners -->
+                <div id="sgAlertBox" class="sg-alert" style="display: none;" role="alert"></div>
+
+                <!-- Global Overview Metrics Grid -->
+                <section class="metrics-grid" aria-label="Governance Telemetry Overview">
+                    <div class="metric-card">
+                        <span class="title">OpenSearch Cluster Status</span>
+                        <span class="value" id="valClusterStatus">-</span>
+                        <span class="subtext" id="valNodesInfo">Checking health...</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Managed Index Families</span>
+                        <span class="value" id="valIndices">-</span>
+                        <span class="subtext" id="valActiveIndices">Active: - | Planned: -</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Effective Query Limits</span>
+                        <span class="value" id="valQueryLimits">-</span>
+                        <span class="subtext" id="valWindowLimits">Window: 10,000 | Max Query: 200</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Destructive Safeguard</span>
+                        <span class="value" id="valSafeguard">-</span>
+                        <span class="subtext" id="valSafeguardDetail">Index drop/delete protected</span>
+                    </div>
+                </section>
+
+                <!-- Navigation Tabs -->
+                <nav class="sg-tabs" role="tablist">
+                    <button class="sg-tab active" id="tab-btn-indices" role="tab" aria-selected="true" aria-controls="viewIndices">Index Lifecycle Registry</button>
+                    <button class="sg-tab" id="tab-btn-policies" role="tab" aria-selected="false" aria-controls="viewPolicies">Governance Policies &amp; Limits</button>
+                    <button class="sg-tab" id="tab-btn-flags" role="tab" aria-selected="false" aria-controls="viewFlags">Feature Management</button>
+                    <button class="sg-tab" id="tab-btn-audit" role="tab" aria-selected="false" aria-controls="viewAudit">Governance Audit Trail</button>
+                    <button class="sg-tab" id="tab-btn-performance" role="tab" aria-selected="false" aria-controls="viewPerformance">Performance &amp; Optimization</button>
+                    <button class="sg-tab" id="tab-btn-quality" role="tab" aria-selected="false" aria-controls="viewQuality">Search Quality &amp; Evaluation</button>
+                    <button class="sg-tab" id="tab-btn-freshness" role="tab" aria-selected="false" aria-controls="viewFreshness">Index Freshness &amp; Data Quality</button>
+                    <button class="sg-tab" id="tab-btn-abuse" role="tab" aria-selected="false" aria-controls="viewAbuse">Search Abuse &amp; Query Protection</button>
+                    <button class="sg-tab" id="tab-btn-experiments" role="tab" aria-selected="false" aria-controls="viewExperiments">Ranking Experiments &amp; Rollback</button>
+                </nav>
+
+                <!-- TAB 1: Index Lifecycle Registry -->
+                <div id="viewIndices" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-indices">
+                    <h2>
+                        Managed Search Indices
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">Authoritative Canonical Registry</span>
+                    </h2>
+                    <div id="indicesLoading" class="state-container">
+                        <div class="state-spinner"></div>
+                        <p>Loading managed index families...</p>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="sg-table" id="indicesTable" style="display: none;">
+                            <thead>
+                                <tr>
+                                    <th>Family</th>
+                                    <th>Physical Index</th>
+                                    <th>Read / Write Alias</th>
+                                    <th>Schema Version</th>
+                                    <th>Shards / Replicas</th>
+                                    <th>Lifecycle State</th>
+                                    <th>Tenant Scoping</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="indicesTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Governance Policies & Limits -->
+                <div id="viewPolicies" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-policies" style="display: none;">
+                    <h2>Query Bounds &amp; Governance Policy Settings</h2>
+                    <form id="policiesForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="inputDefaultPageSize">Default Result Page Size</label>
+                                <input type="number" id="inputDefaultPageSize" class="form-control" min="1" max="100" required>
+                                <span class="form-hint">Clamped between 1 and 100 results per request (default: 20).</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="inputMaxPageSize">Maximum Page Size Limit</label>
+                                <input type="number" id="inputMaxPageSize" class="form-control" min="1" max="100" required>
+                                <span class="form-hint">Upper bound ceiling for deep pagination (default: 50).</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="inputMaxWindow">Max Result Window (Deep Pagination Limit)</label>
+                                <input type="number" id="inputMaxWindow" class="form-control" min="1000" max="50000" required>
+                                <span class="form-hint">Lucene index.max_result_window limit (default: 10,000).</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="inputSafeguard">Destructive Operations Safeguard</label>
+                                <select id="inputSafeguard" class="form-control">
+                                    <option value="false">Protected (Destructive Operations Prohibited)</option>
+                                    <option value="true">Permitted (Requires Explicit Audit Reason)</option>
+                                </select>
+                                <span class="form-hint">Blocks accidental deletion of active production indices or write aliases.</span>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="inputReason">Governance Change Reason (Audit Required)</label>
+                                <input type="text" id="inputReason" class="form-control" placeholder="e.g. Q4 Platform Capacity Adjustments" required>
+                                <span class="form-hint">Mandatory justification logged in immutable platform governance audit trail.</span>
+                            </div>
+                        </div>
+                        <div class="form-actions" style="margin-top: 24px; display: flex; gap: 12px; justify-content: flex-end;">
+                            <button type="button" class="btn btn-outline" id="btnCancelPolicies">Revert Changes</button>
+                            <button type="button" class="btn btn-outline" id="btnResetDefaults">Reset Defaults</button>
+                            <button type="submit" class="btn btn-primary" id="btnSavePolicies">Save Governance Settings</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 3: Feature Management -->
+                <div id="viewFlags" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-flags" style="display: none;">
+                    <h2>Platform Search Feature Gating</h2>
+                    <p style="color: var(--sg-text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+                        Manage progressive rollout and kill-switches for search capabilities across recruiter and candidate workflows.
+                    </p>
+                    <div id="flagsContainer" class="flags-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Governance Audit Trail -->
+                <div id="viewAudit" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-audit" style="display: none;">
+                    <h2>Immutable Platform Governance Audit Trail</h2>
+                    <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <input type="text" id="filterAuditAction" class="sg-input" placeholder="Filter by action..." style="max-width: 250px;">
+                        <select id="filterAuditStatus" class="sg-input" style="max-width: 180px;">
+                            <option value="">All Statuses</option>
+                            <option value="SUCCESS">Success</option>
+                            <option value="FAILED">Failed</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                        <button class="btn btn-outline" id="btnFilterAudit">Apply Filters</button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="sg-table" id="auditTable">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Action</th>
+                                    <th>Operator</th>
+                                    <th>Target Resource</th>
+                                    <th>Status</th>
+                                    <th>Justification Reason</th>
+                                    <th>Correlation ID</th>
+                                </tr>
+                            </thead>
+                            <tbody id="auditTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Performance Profiling & Query Optimization (Module 81) -->
+                <div id="viewPerformance" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-performance" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <h2 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                                Search Latency &amp; Dependency Profiling
+                                <span class="badge-version">Module 81</span>
+                            </h2>
+                            <p style="margin: 4px 0 0; color: var(--sg-text-muted); font-size: 0.85rem;">
+                                Monotonic nanosecond latency profiling, dependency breakdown, query complexity safeguards, and measurable optimizations.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-outline" id="btnRefreshPerformance">Refresh Metrics</button>
+                            <button class="btn btn-primary" id="btnRunBenchmarks">Run Benchmarks</button>
+                        </div>
+                    </div>
+
+                    <!-- Latency Metrics Overview Grid -->
+                    <div class="metrics-grid" style="margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Average Search Latency</span>
+                            <span class="value" id="valPerfAvgLatency">-- ms</span>
+                            <span class="subtext" id="valPerfP50">p50: -- ms | p75: -- ms</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">High-Percentile Latency</span>
+                            <span class="value" id="valPerfP95">-- ms</span>
+                            <span class="subtext" id="valPerfP99">p99: -- ms | Max: -- ms</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Total Search Requests</span>
+                            <span class="value" id="valPerfTotalRequests">0</span>
+                            <span class="subtext" id="valPerfThroughput">Throughput: -- QPS</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Cache &amp; Error Telemetry</span>
+                            <span class="value" id="valPerfCacheHitRatio">--%</span>
+                            <span class="subtext" id="valPerfErrors">Errors: 0 (0.0%)</span>
+                        </div>
+                    </div>
+
+                    <!-- Dependency Latency Breakdown -->
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Dependency Execution Breakdown (p95 Latency)
+                        </h3>
+                        <div id="dependencyBarsContainer" style="display: flex; flex-direction: column; gap: 10px;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Query Complexity Analyzer Interactive Tool -->
+                    <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Interactive Query Complexity Analyzer
+                        </h3>
+                        <p style="margin: 0 0 12px 0; font-size: 0.8rem; color: #64748B;">
+                            Evaluate Boolean AST nesting depth, term counts, wildcard patterns, and detect pathological queries before execution.
+                        </p>
+                        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                            <input type="text" id="inputComplexityQuery" class="sg-input" placeholder="e.g. (skills:Java* OR skills:Spring*) AND location:Bengaluru" style="flex: 1;" />
+                            <button class="btn btn-outline" id="btnAnalyzeComplexity">Analyze Complexity</button>
+                        </div>
+                        <div id="complexityResultBox" style="display: none; padding: 12px; background: #F8FAFC; border-radius: 6px; border: 1px solid #E2E8F0;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Active Optimization Findings -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Active Optimization Findings &amp; Evidence
+                        </h3>
+                        <div id="optimizationFindingsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Slow Search Query Inspector -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Slow Search Query Inspector (&ge; 200ms)
+                        </h3>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="slowQueriesTable">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Domain</th>
+                                        <th>Sanitized Query Fingerprint</th>
+                                        <th>Duration</th>
+                                        <th>Primary Bottleneck / Reason</th>
+                                        <th>Dependency Breakdown</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="slowQueriesTableBody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Repeatable Benchmark Results -->
+                    <div>
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Before-and-After Optimization Benchmark Suite
+                        </h3>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="benchmarksTable">
+                                <thead>
+                                    <tr>
+                                        <th>Workload Pattern</th>
+                                        <th>Baseline Avg</th>
+                                        <th>Optimized Avg</th>
+                                        <th>Baseline p95</th>
+                                        <th>Optimized p95</th>
+                                        <th>DB Queries (Before &rarr; After)</th>
+                                        <th>Improvement</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="benchmarksTableBody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 6: Search Quality Monitoring & Continuous Evaluation (Module 82) -->
+                <div id="viewQuality" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-quality" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <h2 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                                Search Quality Monitoring &amp; Continuous Evaluation
+                                <span class="badge-version">Module 82</span>
+                            </h2>
+                            <p style="margin: 4px 0 0; color: var(--sg-text-muted); font-size: 0.85rem;">
+                                IR relevance evaluation (Precision@K, NDCG@K, MRR), ranking consistency, quality regressions, and search interaction experience.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-outline" id="btnRefreshQuality">Refresh Quality</button>
+                            <button class="btn btn-primary" id="btnRunContinuousEval">Run Evaluation</button>
+                        </div>
+                    </div>
+
+                    <!-- Quality KPIs Overview Grid -->
+                    <div class="metrics-grid" style="margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Total Search Executions</span>
+                            <span class="value" id="valQualityTotalSearches">0</span>
+                            <span class="subtext" id="valQualitySuccessRate">Successful: -- | Failed: --</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Zero &amp; Low-Result Rates</span>
+                            <span class="value" id="valQualityZeroRate">--%</span>
+                            <span class="subtext" id="valQualityLowRate">Low Results (&le; 3): --%</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Information Retrieval Quality</span>
+                            <span class="value" id="valQualityAvgNdcg">--</span>
+                            <span class="subtext" id="valQualityAvgMetrics">P@10: -- | MRR: --</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Search Refinement &amp; Engagement</span>
+                            <span class="value" id="valQualityEngagementRate">--%</span>
+                            <span class="subtext" id="valQualityRefineRate">Refined: --% | Filtered: --%</span>
+                        </div>
+                    </div>
+
+                    <!-- Continuous Evaluation Controls & Dataset Selection -->
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <div>
+                                <h3 style="margin: 0 0 4px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                    Continuous Evaluation Engine
+                                </h3>
+                                <p style="margin: 0; font-size: 0.8rem; color: #64748B;">
+                                    Execute automated benchmark evaluations against curated, versioned test query collections.
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <label for="selectEvalDataset" style="font-size: 0.82rem; font-weight: 600; color: #475569;">Dataset:</label>
+                                <select id="selectEvalDataset" class="sg-input" style="padding: 6px 12px; font-size: 0.85rem;">
+                                    <option value="eval_v2026_q4">eval_v2026_q4 (Current Benchmark)</option>
+                                    <option value="eval_v2026_q3">eval_v2026_q3 (Historical Baseline)</option>
+                                </select>
+                                <button class="btn btn-primary" id="btnRunContinuousEvalAction">Execute Evaluation</button>
+                            </div>
+                        </div>
+                        <div id="evalExecutionNotice" style="display: none; padding: 10px 14px; background: #EEF2FF; border-radius: 6px; font-size: 0.8rem; color: #3730A3;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Category Relevance Scorecard -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Category Relevance Metrics &amp; Baselines
+                        </h3>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="qualityRelevanceTable">
+                                <thead>
+                                    <tr>
+                                        <th>Search Category</th>
+                                        <th>Queries</th>
+                                        <th>Precision@5</th>
+                                        <th>Precision@10</th>
+                                        <th>Recall@10</th>
+                                        <th>MRR</th>
+                                        <th>NDCG@5</th>
+                                        <th>NDCG@10</th>
+                                        <th>Baseline NDCG</th>
+                                        <th>Delta %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="qualityRelevanceTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Active Search Quality Regressions -->
+                    <div style="margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                Search Quality Regression Alerts
+                            </h3>
+                            <span id="valActiveRegressionsBadge" class="status-pill warning">1 Active Alert</span>
+                        </div>
+                        <div id="qualityRegressionsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Ranking Consistency & Tie-Breaking Stability -->
+                    <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Ranking Consistency &amp; Determinism
+                        </h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div class="metric-card" style="padding: 12px;">
+                                <span class="title">Identical Order Rate</span>
+                                <span class="value" id="valOrderConsistency">98.5%</span>
+                                <span class="subtext">On invariant queries &amp; data</span>
+                            </div>
+                            <div class="metric-card" style="padding: 12px;">
+                                <span class="title">Average Score Variance</span>
+                                <span class="value" id="valScoreVariance">0.002</span>
+                                <span class="subtext">Multi-factor score stability</span>
+                            </div>
+                            <div class="metric-card" style="padding: 12px;">
+                                <span class="title">Tie-Breaking Stability</span>
+                                <span class="value" id="valTieBreakingStability">100.0%</span>
+                                <span class="subtext">Deterministic id ordering</span>
+                            </div>
+                            <div class="metric-card" style="padding: 12px;">
+                                <span class="title">Ranking Config Version</span>
+                                <span class="value" id="valConsistencyConfigVersion" style="font-size: 1.1rem;">rank_cfg_v80_2</span>
+                                <span class="subtext">Active scoring model</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Experience & Refinement Patterns -->
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Search Interaction Experience Signals
+                        </h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+                            <div>
+                                <span style="font-size: 0.78rem; color: #64748B;">Query Refinement Rate:</span>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #0F172A;" id="valExpRefinement">--%</div>
+                                <span style="font-size: 0.72rem; color: #64748B;">Reformulations within 60s</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.78rem; color: #64748B;">Filter Modification Rate:</span>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #0F172A;" id="valExpFilterChanges">--%</div>
+                                <span style="font-size: 0.72rem; color: #64748B;">Faceted search adjustments</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.78rem; color: #64748B;">Zero-Result Recovery Rate:</span>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #10B981;" id="valExpRecoveryAcceptance">--%</div>
+                                <span style="font-size: 0.72rem; color: #64748B;">Module 78 actions applied</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.78rem; color: #64748B;">Result Open / Engagement:</span>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #3B82F6;" id="valExpOpenRate">--%</div>
+                                <span style="font-size: 0.72rem; color: #64748B;">Candidates/jobs clicked</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.78rem; color: #64748B;">Average Result Dwell Time:</span>
+                                <div style="font-size: 1.1rem; font-weight: 700; color: #8B5CF6;" id="valExpDwellTime">-- s</div>
+                                <span style="font-size: 0.72rem; color: #64748B;">Post-open inspection time</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Evaluation Execution History Table -->
+                    <div>
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Evaluation Execution History
+                        </h3>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="qualityHistoryTable">
+                                <thead>
+                                    <tr>
+                                        <th>Evaluation ID</th>
+                                        <th>Dataset Version</th>
+                                        <th>Ranking Config</th>
+                                        <th>Execution Timestamp</th>
+                                        <th>Duration</th>
+                                        <th>Overall NDCG@10</th>
+                                        <th>Overall P@10</th>
+                                        <th>Regressions</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="qualityHistoryTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 7: Search Index Freshness & Canonical Data Quality (Module 83) -->
+                <div id="viewFreshness" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-freshness" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="margin: 0 0 6px 0;">
+                                Search Index Freshness &amp; Canonical Data Quality
+                                <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">Authoritative PostgreSQL Source-of-Truth vs OpenSearch Derived Indices</span>
+                            </h2>
+                            <p style="margin: 0; font-size: 0.88rem; color: #64748B;">
+                                Real-time monitoring of synchronization delay, stale projections, missing/orphan documents, schema discrepancies, and auditable reconciliation workflows.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button id="btnRefreshFreshness" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                                Refresh Telemetry
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Freshness Telemetry Metrics Grid -->
+                    <section class="metrics-grid" style="margin-bottom: 24px;" aria-label="Index Freshness Health Metrics">
+                        <div class="metric-card">
+                            <span class="title">Freshness Health Status</span>
+                            <span class="value" id="valFreshnessHealth">-</span>
+                            <span class="subtext" id="valFreshnessHealthSub">Overall index consistency</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">P95 / Max Sync Delay</span>
+                            <span class="value" id="valSyncDelays">-</span>
+                            <span class="subtext" id="valSyncDelaysSub">P50: - ms | Max: - ms</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">PostgreSQL vs OpenSearch</span>
+                            <span class="value" id="valCountsComparison">-</span>
+                            <span class="subtext" id="valCountsComparisonSub">Authoritative vs Indexed records</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Active Inconsistencies</span>
+                            <span class="value" id="valActiveInconsistencies">-</span>
+                            <span class="subtext" id="valActiveInconsistenciesSub">Stale, missing &amp; orphan docs</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Sync Failures / DLQ</span>
+                            <span class="value" id="valSyncFailures">-</span>
+                            <span class="subtext" id="valSyncFailuresSub">Dropped or exhausted events</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Reconciled Items</span>
+                            <span class="value" id="valReconciledItems">-</span>
+                            <span class="subtext">Audited safe repairs applied</span>
+                        </div>
+                    </section>
+
+                    <!-- Run Verification & Spot Check Control Bar -->
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Run Source-to-Index Consistency Verification
+                        </h3>
+                        <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+                            <div style="flex: 1; min-width: 140px;">
+                                <label for="selectFreshnessCategory" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target Category</label>
+                                <select id="selectFreshnessCategory" class="form-control" style="width: 100%;">
+                                    <option value="ALL">All Categories</option>
+                                    <option value="PEOPLE">People / Candidates</option>
+                                    <option value="JOB">Job Postings</option>
+                                    <option value="COMPANY">Companies</option>
+                                    <option value="SKILL">Skills</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1; min-width: 140px;">
+                                <label for="selectVerificationMode" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Verification Mode</label>
+                                <select id="selectVerificationMode" class="form-control" style="width: 100%;">
+                                    <option value="INCREMENTAL">Incremental (High Watermark)</option>
+                                    <option value="FULL_SCAN">Full Scan (Deep Parity Check)</option>
+                                    <option value="SPOT_CHECK">Spot Check (Single Document)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1; min-width: 160px;" id="docIdFieldContainer">
+                                <label for="inputVerifyDocId" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Document ID (for Spot Check)</label>
+                                <input type="text" id="inputVerifyDocId" class="form-control" placeholder="e.g. cand_101 or job_501" style="width: 100%;">
+                            </div>
+                            <div>
+                                <button id="btnRunVerificationAction" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                    Execute Verification
+                                </button>
+                            </div>
+                        </div>
+                        <div id="verificationNotice" class="banner success" style="margin-top: 14px; margin-bottom: 0;"></div>
+                    </div>
+
+                    <!-- Discrepancies & Data Quality Findings -->
+                    <div style="margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                Data Quality &amp; Consistency Findings
+                            </h3>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <label for="selectFindingFilter" style="font-size: 0.80rem; color: #64748B;">Filter:</label>
+                                <select id="selectFindingFilter" class="form-control" style="padding: 4px 8px; font-size: 0.80rem;">
+                                    <option value="ALL">All Types</option>
+                                    <option value="STALE_DOCUMENT">Stale Documents</option>
+                                    <option value="MISSING_DOCUMENT">Missing Documents</option>
+                                    <option value="UNEXPECTED_DOCUMENT">Unexpected / Orphan Documents</option>
+                                    <option value="DUPLICATE_DOCUMENT">Duplicate Documents</option>
+                                    <option value="FIELD_MISMATCH">Field Mismatches</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="freshnessFindingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Finding ID</th>
+                                        <th>Severity</th>
+                                        <th>Inconsistency Type</th>
+                                        <th>Category</th>
+                                        <th>Document ID</th>
+                                        <th>Source / Index Timestamps</th>
+                                        <th>Sync Delay</th>
+                                        <th>Field Details</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="freshnessFindingsTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Synchronization Failures & Dead-Letter Queue -->
+                    <div style="margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                Synchronization Failures &amp; Ingestion Exceptions
+                            </h3>
+                            <span id="syncFailuresBadge" class="status-pill warning">2 Active Failures</span>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="syncFailuresTable">
+                                <thead>
+                                    <tr>
+                                        <th>Failure ID</th>
+                                        <th>Category</th>
+                                        <th>Operation</th>
+                                        <th>Document ID</th>
+                                        <th>Error Type</th>
+                                        <th>Failure Reason</th>
+                                        <th>Retries</th>
+                                        <th>Status</th>
+                                        <th>Failed At</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="syncFailuresTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Verification Execution History -->
+                    <div>
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Verification Run History &amp; Audit Trail
+                        </h3>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="verificationHistoryTable">
+                                <thead>
+                                    <tr>
+                                        <th>Job ID</th>
+                                        <th>Category</th>
+                                        <th>Mode</th>
+                                        <th>Checked</th>
+                                        <th>Inconsistencies</th>
+                                        <th>Reconciled</th>
+                                        <th>Duration</th>
+                                        <th>Executed At</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="verificationHistoryTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 8: Search Abuse Detection & Intelligent Query Protection (Module 84) -->
+                <div id="viewAbuse" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-abuse" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="margin: 0 0 6px 0;">
+                                Search Abuse Detection &amp; Intelligent Query Protection
+                                <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">Real-Time Threat Detection &amp; Guardrails</span>
+                            </h2>
+                            <p style="margin: 0; font-size: 0.88rem; color: #64748B;">
+                                Automated scraping defense, candidate enumeration protection, pathological Boolean query gating, and graduated rate limiting.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button id="btnRefreshAbuse" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                                Refresh Telemetry
+                            </button>
+                            <button id="btnOpenAddRestrictionModal" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                Issue Restriction
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Security Telemetry Metrics Grid -->
+                    <section class="metrics-grid" style="margin-bottom: 24px;" aria-label="Search Security Overview Metrics">
+                        <div class="metric-card">
+                            <span class="title">Total Evaluated Queries</span>
+                            <span class="value" id="valAbuseTotalEvaluated">-</span>
+                            <span class="subtext">Passed through security gates</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Rate Limit Violations</span>
+                            <span class="value" id="valAbuseRateViolations">-</span>
+                            <span class="subtext" id="valAbuseRateViolationsSub">Throttled via token buckets</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Suspicious Activity</span>
+                            <span class="value" id="valAbuseSuspiciousCount">-</span>
+                            <span class="subtext">Multi-signal detections</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Blocked / Restricted Requests</span>
+                            <span class="value" id="valAbuseBlockedCount">-</span>
+                            <span class="subtext" id="valAbuseBlockedSub">Enforced server-side (403)</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Complexity Rejections</span>
+                            <span class="value" id="valAbuseComplexityRejections">-</span>
+                            <span class="subtext">AST depth / wildcard ceiling</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Protection Layer Health</span>
+                            <span class="value" id="valAbuseRedisStatus">-</span>
+                            <span class="subtext" id="valAbuseActiveRestrictionsCount">Active Restrictions: -</span>
+                        </div>
+                    </section>
+
+                    <!-- Query Security Pre-Flight Sandbox -->
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                            Query Security &amp; Complexity Pre-Flight Sandbox
+                        </h3>
+                        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+                            <div style="flex: 2; min-width: 240px;">
+                                <label for="inputSandboxQuery" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Search Query Expression</label>
+                                <input type="text" id="inputSandboxQuery" class="form-control" placeholder="e.g. (((Java OR Kotlin) AND Spring*) OR (AWS AND Kubernetes))" style="width: 100%;">
+                            </div>
+                            <div style="flex: 1; min-width: 110px;">
+                                <label for="selectSandboxCategory" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Category</label>
+                                <select id="selectSandboxCategory" class="form-control" style="width: 100%;">
+                                    <option value="PEOPLE">People / Candidates</option>
+                                    <option value="JOB">Job Postings</option>
+                                    <option value="SUGGESTION">Suggestions</option>
+                                    <option value="EXPORT">Exports</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1; min-width: 90px;">
+                                <label for="inputSandboxPageSize" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Page Size</label>
+                                <input type="number" id="inputSandboxPageSize" class="form-control" value="20" min="1" max="500" style="width: 100%;">
+                            </div>
+                            <div style="flex: 1; min-width: 90px;">
+                                <label for="inputSandboxPageNumber" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Page Number</label>
+                                <input type="number" id="inputSandboxPageNumber" class="form-control" value="0" min="0" max="1000" style="width: 100%;">
+                            </div>
+                            <div>
+                                <button id="btnValidateQueryAction" class="btn btn-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    Inspect Complexity
+                                </button>
+                            </div>
+                        </div>
+                        <div id="sandboxResultBox" style="display: none; margin-top: 16px; padding: 14px; border-radius: 6px; border: 1px solid #E2E8F0; background: #FFFFFF;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Active Administrative Restrictions -->
+                    <div style="margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                Active Search Restrictions &amp; Enforced Blocks
+                            </h3>
+                            <span id="badgeActiveRestrictions" class="status-pill warning">1 Active Restriction</span>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="searchRestrictionsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Restriction ID</th>
+                                        <th>Actor ID</th>
+                                        <th>Client IP</th>
+                                        <th>Tenant</th>
+                                        <th>Scope</th>
+                                        <th>Enforcement Action</th>
+                                        <th>Reason</th>
+                                        <th>Expires At</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="searchRestrictionsTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Security Incidents & Scraping Detection Log -->
+                    <div style="margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0F172A;">
+                                Security Incidents &amp; Suspicious Activity Log
+                            </h3>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <label for="selectIncidentFilterCategory" style="font-size: 0.80rem; color: #64748B;">Category:</label>
+                                <select id="selectIncidentFilterCategory" class="form-control" style="padding: 4px 8px; font-size: 0.80rem;">
+                                    <option value="ALL">All Categories</option>
+                                    <option value="SCRAPING">Scraping</option>
+                                    <option value="EXCESSIVE_RATE">Excessive Rate</option>
+                                    <option value="COMPLEX_QUERY_ABUSE">Complex Query Abuse</option>
+                                    <option value="PAGINATION_ABUSE">Pagination Abuse</option>
+                                    <option value="SUGGESTION_ENUMERATION">Suggestion Enumeration</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="sg-table" id="searchIncidentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Incident ID</th>
+                                        <th>Risk Level</th>
+                                        <th>Category</th>
+                                        <th>Enforcement</th>
+                                        <th>Actor / Client IP</th>
+                                        <th>Operation</th>
+                                        <th>Evidence Signals</th>
+                                        <th>Timestamp</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="searchIncidentsTbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Issue Manual Restriction Modal / Card -->
+                    <div id="modalAddRestriction" style="display: none; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; padding: 20px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <h3 style="margin: 0; font-size: 1.0rem; font-weight: 700; color: #0F172A;">Issue Administrative Search Restriction</h3>
+                            <button id="btnCloseAddRestrictionModal" class="btn btn-outline" style="padding: 4px 8px;">✕</button>
+                        </div>
+                        <form id="formAddRestriction">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                                <div>
+                                    <label for="inputRestActorId" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Actor ID (Username or User ID)</label>
+                                    <input type="text" id="inputRestActorId" class="form-control" placeholder="e.g. usr_104" style="width: 100%;">
+                                </div>
+                                <div>
+                                    <label for="inputRestIp" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Client IP Address</label>
+                                    <input type="text" id="inputRestIp" class="form-control" placeholder="e.g. 198.51.100.42" style="width: 100%;">
+                                </div>
+                                <div>
+                                    <label for="selectRestScope" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Restriction Scope</label>
+                                    <select id="selectRestScope" class="form-control" style="width: 100%;">
+                                        <option value="ALL_SEARCH">All Search Endpoints</option>
+                                        <option value="PEOPLE_SEARCH">Candidate / People Search</option>
+                                        <option value="SUGGESTION">Search Suggestions</option>
+                                        <option value="EXPORT">Search Exports</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="selectRestAction" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Enforcement Action</label>
+                                    <select id="selectRestAction" class="form-control" style="width: 100%;">
+                                        <option value="TEMPORARY_RESTRICTION">Temporary Restriction (403)</option>
+                                        <option value="BLOCK">Permanent Block (403)</option>
+                                        <option value="THROTTLE">Rate Limit Throttle (429)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="inputRestDuration" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Duration (Minutes)</label>
+                                    <input type="number" id="inputRestDuration" class="form-control" value="60" min="5" max="10080" style="width: 100%;">
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <label for="inputRestReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Administrative Audit Reason</label>
+                                <input type="text" id="inputRestReason" class="form-control" placeholder="e.g. Excessive automated candidate scraping observed" required style="width: 100%;">
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                                <button type="button" id="btnCancelAddRestriction" class="btn btn-secondary">Cancel</button>
+                                <button type="submit" id="btnSubmitAddRestriction" class="btn btn-primary">Enforce Restriction</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TAB 9: Ranking Experiments & Configuration Rollback Management (Module 85) -->
+                <div id="viewExperiments" class="sg-card" role="tabpanel" aria-labelledby="tab-btn-experiments" style="display: none;">
+                    <h2>
+                        Search Ranking Experiments &amp; Rollback Governance
+                        <span style="font-size: 0.85rem; font-weight: normal; color: var(--sg-text-muted);">A/B Ranking Experiments, Multi-Metric IR Evaluation, Controlled Activation, and Instant Rollback Safeguards</span>
+                    </h2>
+
+                    <!-- Telemetry Metrics Grid -->
+                    <div class="metrics-grid" style="margin-top: 16px; margin-bottom: 24px;">
+                        <div class="metric-card">
+                            <span class="title">Active Production Version</span>
+                            <span class="value" id="valExpActiveVersion">-</span>
+                            <span class="subtext" id="valExpActiveName">Loading baseline...</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Running Experiments</span>
+                            <span class="value" id="valExpActiveCount">-</span>
+                            <span class="subtext">Deterministic hashing allocation</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Available Rollback Targets</span>
+                            <span class="value" id="valExpRollbackTargets">-</span>
+                            <span class="subtext">Validated historical baselines</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Ranking Consistency</span>
+                            <span class="value" id="valExpHealth">98.4%</span>
+                            <span class="subtext">Deterministic tie-breaking verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Configuration Details -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                                Active Production Ranking Configuration
+                                <span class="badge" style="background: #10b981; color: white;" id="badgeActiveVersion">v1.0.0</span>
+                            </h3>
+                            <button class="btn btn-outline btn-sm" id="btnRefreshRanking">Refresh Telemetry</button>
+                        </div>
+                        <div id="activeWeightsContainer" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <!-- Populated dynamically: weight pills -->
+                        </div>
+                        <div style="font-size: 0.85rem; color: #64748b;" id="activeConfigMetadata">
+                            Rules: Strict Eligibility Isolation (Enforced) | Tie-breaker: validRankScore DESC -> retrievalOrderIndex ASC -> entityId ASC
+                        </div>
+                    </div>
+
+                    <!-- Ranking Experiments Section -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="font-size: 1rem; margin: 0; color: #1e293b;">Active &amp; Staged Ranking Experiments</h3>
+                        <button class="btn btn-primary btn-sm" id="btnOpenCreateExpModal">+ New Ranking Experiment</button>
+                    </div>
+
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table class="sg-table" id="experimentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment ID</th>
+                                    <th>Name</th>
+                                    <th>Target Category</th>
+                                    <th>Baseline</th>
+                                    <th>Experimental</th>
+                                    <th>Strategy / Traffic</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="experimentsTableBody">
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8;">Loading experiments...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Experiment Evaluation & Comparison Sandbox -->
+                    <div id="expComparisonSection" style="display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <h3 style="font-size: 1rem; margin: 0; color: #0f172a;" id="comparisonTitle">Side-by-Side Evaluation Results</h3>
+                            <button class="btn btn-outline btn-sm" id="btnCloseComparison">Hide Results</button>
+                        </div>
+                        <div id="comparisonMetricsTableContainer" style="overflow-x: auto; margin-bottom: 14px;">
+                            <!-- Populated dynamically with IR comparison metrics -->
+                        </div>
+                        <div id="criteriaChecklistContainer" style="margin-bottom: 14px;">
+                            <!-- Populated with Success Criteria evaluations -->
+                        </div>
+                        <div id="comparisonNarrative" style="padding: 10px; background: #f1f5f9; border-radius: 6px; font-size: 0.85rem; color: #334155;"></div>
+                    </div>
+
+                    <!-- Configuration Version Diff Tool -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Version Diff &amp; Inspection</h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="selectDiffBase" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Base Configuration</label>
+                                <select id="selectDiffBase" class="form-control" style="width: 100%;">
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="selectDiffTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #475569; margin-bottom: 4px;">Target / Experimental Configuration</label>
+                                <select id="selectDiffTarget" class="form-control" style="width: 100%;">
+                                    <option value="v1.1.0-exp">v1.1.0-exp (Skill Depth Candidate)</option>
+                                    <option value="v1.0.0">v1.0.0 (Production Active)</option>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline" id="btnRunDiff">Compare Configurations</button>
+                            </div>
+                        </div>
+                        <div id="diffResultsBox" style="display: none; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+                            <!-- Populated dynamically with weight differences -->
+                        </div>
+                    </div>
+
+                    <!-- Safe Configuration Rollback Management Card -->
+                    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 6px 0; color: #9f1239;">Emergency Configuration Rollback Management</h3>
+                        <p style="font-size: 0.85rem; color: #881337; margin: 0 0 14px 0;">
+                            Instantly restore a previously validated ranking configuration if search relevance regressions, latency spikes, or ranking consistency issues occur in production.
+                        </p>
+                        <form id="formExecuteRollback" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: flex-end;">
+                            <div>
+                                <label for="selectRollbackTarget" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Target Rollback Version</label>
+                                <select id="selectRollbackTarget" class="form-control" style="width: 100%;" required>
+                                    <option value="v0.9.0">v0.9.0 (Legacy Validated Baseline)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inputRollbackReason" style="display: block; font-size: 0.80rem; font-weight: 600; color: #9f1239; margin-bottom: 4px;">Mandatory Audit Reason</label>
+                                <input type="text" id="inputRollbackReason" class="form-control" placeholder="e.g. Rollback due to observed relevance regression in engineering skills" required style="width: 100%;">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" id="btnSubmitRollback">Restore Configuration</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Rollback History Log -->
+                    <div style="margin-bottom: 24px;">
+                        <h3 style="font-size: 1rem; margin: 0 0 12px 0; color: #1e293b;">Configuration Rollback Audit History</h3>
+                        <table class="sg-table" id="rollbackHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rollback ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Restored Version</th>
+                                    <th>Previous Version</th>
+                                    <th>Operator</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollbackHistoryTableBody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8;">No rollback events recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../components/sidebar/sidebar.js"></script>
+    <script src="search-governance.api.js"></script>
+    <script src="search-governance.js"></script>
+</body>
+</html>

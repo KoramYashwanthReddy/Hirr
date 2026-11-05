@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -20,5 +21,6 @@ public class VerifyOtpRequest {
 
     @NotBlank(message = "OTP code is required")
     @Pattern(regexp = "^\\d{6}$", message = "OTP code must be 6 numeric digits")
+    @JsonAlias({"otp", "code"})
     private String otpCode;
 }

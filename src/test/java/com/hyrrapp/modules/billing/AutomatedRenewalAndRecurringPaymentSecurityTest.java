@@ -112,6 +112,21 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
 
         when(providerRegistry.getAdapter(PaymentProviderType.RAZORPAY)).thenReturn(razorpayAdapter);
         when(razorpayAdapter.isEnabled()).thenReturn(true);
+        when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenAnswer(inv -> {
+            RecurringPaymentRequest req = inv.getArgument(0);
+            String orderId = "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+            String paymentId = "pay_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+            return RecurringPaymentResult.builder()
+                    .provider(PaymentProviderType.RAZORPAY)
+                    .providerOrderId(orderId)
+                    .providerPaymentId(paymentId)
+                    .amount(req.getAmount())
+                    .currency(req.getCurrency())
+                    .status(PaymentNormalizedStatus.AUTHORIZED)
+                    .signatureVerified(true)
+                    .rawResponse("{\"order_id\":\"" + orderId + "\",\"payment_id\":\"" + paymentId + "\",\"status\":\"authorized\",\"recurring\":true}")
+                    .build();
+        });
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -363,6 +378,78 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
 
             // Entitlements must NOT be extended
             verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Missing mandate and token fails closed without charging, requiring customer payment action")
+        void testMissingMandateAndTokenTriggersPaymentRequiredAndGracePeriod() {
+            testSub.setRecurringMandateId(null);
+            testSub.setStoredPaymentMethodId(null);
+
+            SubscriptionRenewalEntity result = renewalService.processSingleRenewal(testSub, "TEST_WORKER");
+
+            assertNotNull(result);
+            assertEquals(RenewalStatus.PAYMENT_REQUIRED, result.getStatus());
+            assertEquals(RenewalFailureCategory.MANDATE_INVALID, result.getFailureCategory());
+
+            // Subscription enters grace period
+            assertEquals(SubscriptionStatus.IN_GRACE_PERIOD, testSub.getStatus());
+            assertEquals("FAILED_RETRYING", testSub.getPaymentStatus());
+            assertNotNull(testSub.getGracePeriodEndDate());
+
+            // Entitlements must NOT be extended
+            verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
+            // Provider adapter chargeRecurring must not be called
+            verify(razorpayAdapter, never()).chargeRecurring(any());
+        }
+
+        @Test
+        @DisplayName("Provider timeout during recurring debit sets OUTCOME_UNKNOWN and halts automated progression")
+        void testProviderTimeoutSetsOutcomeUnknownWithoutAdvancingPeriod() {
+            when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenReturn(
+                    RecurringPaymentResult.builder()
+                            .provider(PaymentProviderType.RAZORPAY)
+                            .status(PaymentNormalizedStatus.ORDER_PENDING)
+                            .timeoutOrUnknown(true)
+                            .failureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT)
+                            .failureReason("Simulated Gateway Timeout")
+                            .build()
+            );
+
+            SubscriptionRenewalEntity result = renewalService.processSingleRenewal(testSub, "TEST_WORKER");
+
+            assertNotNull(result);
+            assertEquals(RenewalStatus.OUTCOME_UNKNOWN, result.getStatus());
+            assertEquals("RECONCILIATION_REQUIRED", result.getReconciliationStatus());
+            assertEquals(RenewalFailureCategory.PROVIDER_TIMEOUT, result.getFailureCategory());
+
+            // Period must NOT advance
+            verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
+            verify(transactionRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Provider card decline sets FAILED_RETRYABLE with next retry date and does not advance period")
+        void testProviderCardDeclineSetsFailedRetryable() {
+            when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenReturn(
+                    RecurringPaymentResult.builder()
+                            .provider(PaymentProviderType.RAZORPAY)
+                            .status(PaymentNormalizedStatus.FAILED)
+                            .failureCategory(RenewalFailureCategory.PROVIDER_DECLINED)
+                            .failureReason("Card declined: Insufficient funds")
+                            .build()
+            );
+
+            SubscriptionRenewalEntity result = renewalService.processSingleRenewal(testSub, "TEST_WORKER");
+
+            assertNotNull(result);
+            assertEquals(RenewalStatus.FAILED_RETRYABLE, result.getStatus());
+            assertEquals(1, result.getAttemptCount());
+            assertNotNull(result.getNextRetryAt());
+
+            // Period must NOT advance
+            verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
+            verify(transactionRepository, never()).save(any());
         }
 
         @Test

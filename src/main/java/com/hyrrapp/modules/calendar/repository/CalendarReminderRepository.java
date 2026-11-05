@@ -18,6 +18,9 @@ import java.util.Optional;
 public interface CalendarReminderRepository extends JpaRepository<CalendarReminder, Long> {
 
     @Query("SELECT r FROM CalendarReminder r " +
+           "LEFT JOIN FETCH r.event " +
+           "LEFT JOIN FETCH r.interview " +
+           "LEFT JOIN FETCH r.user " +
            "WHERE r.status IN :statuses " +
            "AND r.remindAt <= :now " +
            "AND (r.nextRetryAt IS NULL OR r.nextRetryAt <= :now) " +

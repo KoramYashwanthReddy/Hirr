@@ -33,10 +33,16 @@ public class SearchSecurityConfiguration {
                                 "/api/v1/search/jobs",
                                 "/api/v1/search/companies",
                                 "/api/v1/search/facets",
-                                "/api/v1/search/suggestions"
+                                "/api/v1/search/suggestions",
+                                "/api/v1/search/autocomplete",
+                                "/api/v1/search/popular",
+                                "/api/v1/search/query-suggestions"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/search/candidates")
                         .hasAnyRole("RECRUITER", "COMPANY_ADMIN", "COMPANY_OWNER", "ADMIN", "SUPER_ADMIN", "INTERNAL_SERVICE")
+                        .requestMatchers("/api/v1/search/admin/**")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN", "SUPERADMIN")
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
                         .anyRequest().authenticated()
                 )

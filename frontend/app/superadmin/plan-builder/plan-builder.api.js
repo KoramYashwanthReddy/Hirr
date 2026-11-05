@@ -77,6 +77,16 @@ const PlanBuilderApi = {
         return json.data;
     },
 
+    async deletePlan(planId) {
+        const res = await fetch(`${this.baseUrl}/plans/${encodeURIComponent(planId)}`, {
+            method: 'DELETE',
+            headers: this.getHeaders()
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.message || `Failed to permanently delete plan (status ${res.status})`);
+        return json.data || true;
+    },
+
     /* Module 59 Governance & Lifecycle Extensions */
     async getPlanVersions(planId) {
         const res = await fetch(`${this.baseUrl}/plans/${planId}/versions`, { headers: this.getHeaders() });
@@ -207,6 +217,48 @@ const PlanBuilderApi = {
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.message || 'Usage reconciliation sweep failed');
+        return json.data;
+    },
+
+    /* Module 27 Dependency Validation & Entitlement Evaluation Client */
+    catalogBaseUrl: '/api/v1/superadmin/subscription/catalog',
+    entitlementsBaseUrl: '/api/v1/entitlements',
+
+    async validateFeatureDependencies(selectedFeatureKeys) {
+        const res = await fetch(`${this.catalogBaseUrl}/validate-dependencies`, {
+            method: 'POST',
+            headers: this.getHeaders(),
+            body: JSON.stringify(selectedFeatureKeys)
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to validate feature dependencies');
+        return json.data;
+    },
+
+    async getCascadingDependencies(featureKey) {
+        const res = await fetch(`${this.catalogBaseUrl}/dependencies/cascading?featureKey=${encodeURIComponent(featureKey)}`, {
+            headers: this.getHeaders()
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to resolve cascading dependencies');
+        return json.data || [];
+    },
+
+    async getDependentFeatures(featureKey) {
+        const res = await fetch(`${this.catalogBaseUrl}/dependencies/dependents?featureKey=${encodeURIComponent(featureKey)}`, {
+            headers: this.getHeaders()
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to resolve dependent features');
+        return json.data || [];
+    },
+
+    async evaluateCompanyEntitlements(companyId) {
+        const res = await fetch(`${this.entitlementsBaseUrl}/evaluate?companyId=${encodeURIComponent(companyId)}`, {
+            headers: this.getHeaders()
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to evaluate company entitlements');
         return json.data;
     }
 };

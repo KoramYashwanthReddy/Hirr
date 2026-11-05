@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: hyrrapp-template-service-test
+  jackson:
+    deserialization:
+      FAIL_ON_UNKNOWN_PROPERTIES: false
+
+server:
+  port: 0
+
+management:
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: WARN
+    com.hyrrapp: INFO
+
+hyrrapp:
+  security:
+    jwt:
+      secret: dGVzdC1zZWNyZXQta2V5LWZvci1oeXJyYXBwLXVuaXQtdGVzdGluZy1wdXJwb3Nlcy0yMDI2
+    internal:
+      shared-secret: test-internal-hmac-shared-secret-key-32chars
+

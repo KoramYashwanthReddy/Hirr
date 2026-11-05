@@ -143,14 +143,14 @@ function setupEventListeners() {
         }
     });
 
-    // Basic search enter key handling
+    // Global search enter key handling -> route to unified search
     const searchInput = document.getElementById('co-global-search-input');
     if (searchInput) {
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 const query = searchInput.value.trim();
                 if (!query) return;
-                window.location.href = `/app/company-owner/recruitment/candidates/?q=${encodeURIComponent(query)}`;
+                window.location.href = `/app/user/search/search.html?q=${encodeURIComponent(query)}`;
             }
         });
     }

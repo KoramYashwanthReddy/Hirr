@@ -21,6 +21,8 @@ public class CandidateSearchDtos {
         private int page;
         private int size;
         private long totalCount;
+        private String serverTiming;
+        private Double executionDurationMs;
     }
 
     @Data
@@ -81,6 +83,10 @@ public class CandidateSearchDtos {
         private String location;
         private String photoUrl;
         private List<String> skills;
+        private String currentCompany;
+        private Integer experienceYears;
+        private String connectionDegree;
+        private Double matchScore;
     }
 
     @Data

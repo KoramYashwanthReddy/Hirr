@@ -91,6 +91,8 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
     private JobApplicationRepository jobApplicationRepository;
     @Autowired(required = false)
     private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
+    @Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.billing.policy.service.SubscriptionAwarePolicyService> policyServiceProvider;
 
     public CandidateDiscoveryServiceImpl(
             RecommendationSecurityValidator securityValidator,
@@ -191,6 +193,23 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
                         .toList();
                 if (!companyJobs.isEmpty()) {
                     targetJob = companyJobs.get(0);
+                }
+            }
+        }
+
+        // 2b. Module 30 Subscription-Aware Policy Check (ADVANCED_SCREENING)
+        if (policyServiceProvider != null && resolvedCompanyId != null) {
+            com.hyrrapp.modules.billing.policy.service.SubscriptionAwarePolicyService policyService = policyServiceProvider.getIfAvailable();
+            if (policyService != null) {
+                com.hyrrapp.modules.billing.policy.dto.PolicyEvaluationResult eval = policyService.evaluateRecommendationEligibility(
+                        resolvedCompanyId,
+                        "ADVANCED_SCREENING",
+                        principal.getId(),
+                        java.util.UUID.randomUUID().toString()
+                );
+                if (eval != null && !eval.isAllowed()) {
+                    log.warn("Candidate discovery denied by subscription policy for company {}: {}", resolvedCompanyId, eval.getReasonMessage());
+                    throw new AccessDeniedException("Candidate discovery & advanced screening is not permitted under current subscription: " + eval.getReasonMessage());
                 }
             }
         }

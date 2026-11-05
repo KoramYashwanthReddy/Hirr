@@ -27,5 +27,7 @@ public class ConfirmPlanChangeRequest {
 
     private String providerOrderId;
 
+    private String providerSignature;
+
     private String idempotencyKey;
 }

@@ -94,6 +94,16 @@ public class SuperAdminPlanBuilderController {
         return ResponseEntity.ok(ApiResponse.success("Plan status updated successfully", updated));
     }
 
+    @DeleteMapping("/plans/{planId}")
+    public ResponseEntity<ApiResponse<Void>> deletePlan(
+            @PathVariable String planId,
+            Authentication auth
+    ) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        planBuilderService.deletePlanPermanently(planId, actor);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan permanently deleted successfully", null));
+    }
+
     // =========================================================================
     // MODULE 59: CONFIGURATION VERSIONING, AUDIT, APPROVAL & SAFE PROPAGATION
     // =========================================================================

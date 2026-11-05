@@ -50,12 +50,10 @@ public class GatewayRouteRegistry {
         if (path == null) {
             return Optional.empty();
         }
-        for (GatewayRouteDefinition route : routeMap.values()) {
-            if (route.isEnabled() && pathMatcher.match(route.getPathPattern(), path)) {
-                return Optional.of(route);
-            }
-        }
-        return Optional.empty();
+        Comparator<String> patternComparator = pathMatcher.getPatternComparator(path);
+        return routeMap.values().stream()
+                .filter(route -> route.isEnabled() && pathMatcher.match(route.getPathPattern(), path))
+                .min((r1, r2) -> patternComparator.compare(r1.getPathPattern(), r2.getPathPattern()));
     }
 
     private void registerDefaultRoutes() {
@@ -72,6 +70,20 @@ public class GatewayRouteRegistry {
         addDefault("recommendations-v1", "/api/v1/recommendations/**", "local", true, List.of(), "premium_insights");
         addDefault("billing", "/api/billing/**", "local", true, List.of(), "api");
         addDefault("subscription", "/api/subscription/**", "local", true, List.of(), "subscription_lifecycle");
+        // Canonical Billing & Subscription Routes (Module 11)
+        addDefault("billing-v1-plans", "/api/v1/plans/**", "local", false, List.of(), "api", 3000);
+        addDefault("billing-plans-legacy", "/api/plans/**", "local", false, List.of(), "api", 3000);
+        addDefault("billing-webhooks", "/api/v1/webhooks/payments/**", "local", false, List.of(), "webhook_ingress", 5000);
+        addDefault("billing-webhooks-legacy", "/api/webhooks/payments/**", "local", false, List.of(), "webhook_ingress", 5000);
+        addDefault("billing-webhooks-canonical", "/api/v1/billing/webhooks/**", "local", false, List.of(), "webhook_ingress", 5000);
+        addDefault("billing-admin-v1", "/api/v1/billing/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
+        addDefault("billing-superadmin", "/api/super-admin/billing/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
+        addDefault("billing-v1-subscriptions", "/api/v1/subscriptions/**", "local", true, List.of(), "subscription_lifecycle", 5000);
+        addDefault("billing-v1-payments", "/api/v1/payments/**", "local", true, List.of(), "payment_checkout", 10000);
+        addDefault("billing-v1-invoices", "/api/v1/invoices/**", "local", true, List.of(), "api", 5000);
+        addDefault("billing-v1-refunds", "/api/v1/refunds/**", "local", true, List.of(), "api", 5000);
+        addDefault("billing-v1-entitlements", "/api/v1/entitlements/**", "local", true, List.of(), "api", 3000);
+        addDefault("billing-v1", "/api/v1/billing/**", "local", true, List.of(), "api", 5000);
         addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
         addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
         addDefault("integrations-v1", "/api/v1/integrations/**", "local", true, List.of(), "api");
@@ -93,6 +105,11 @@ public class GatewayRouteRegistry {
 
     private void addDefault(String id, String pattern, String target, boolean authRequired,
                             List<String> roles, String rateTier) {
+        addDefault(id, pattern, target, authRequired, roles, rateTier, 3000);
+    }
+
+    private void addDefault(String id, String pattern, String target, boolean authRequired,
+                            List<String> roles, String rateTier, int timeoutMs) {
         GatewayRouteDefinition route = GatewayRouteDefinition.builder()
                 .id(id)
                 .pathPattern(pattern)
@@ -100,7 +117,7 @@ public class GatewayRouteRegistry {
                 .authRequired(authRequired)
                 .rolesAllowed(roles != null ? roles : List.of())
                 .rateLimitTier(rateTier)
-                .timeoutMs(3000)
+                .timeoutMs(timeoutMs > 0 ? timeoutMs : 3000)
                 .enabled(true)
                 .internalOnly("internal".equals(id))
                 .build();

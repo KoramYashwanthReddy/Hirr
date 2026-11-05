@@ -25,12 +25,13 @@ CREATE TABLE IF NOT EXISTS outbox_consumer_inbox (
     event_id VARCHAR(255) NOT NULL,
     consumer_name VARCHAR(150) NOT NULL,
     tenant_id VARCHAR(128),
-    processed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP WITHOUT TIME ZONE,
     status VARCHAR(30) NOT NULL DEFAULT 'PROCESSED',
     metadata TEXT,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_consumer_inbox_event_consumer UNIQUE (event_id, consumer_name)
 )^^^
+ALTER TABLE outbox_consumer_inbox ALTER COLUMN processed_at DROP NOT NULL^^^
 
 -- 3. PERFORMANCE, LEASING, RECOVERY & RETENTION INDEXES
 -- Outbox claim query: findByStatusAndAvailableAtBeforeAndClaimUntilIsNullOrderByAvailableAtAsc

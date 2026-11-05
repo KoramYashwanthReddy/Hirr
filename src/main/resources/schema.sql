@@ -1354,9 +1354,9 @@ CREATE TABLE IF NOT EXISTS billing_accounts (
     company_id BIGINT,
     billing_name VARCHAR(150) NOT NULL,
     billing_email VARCHAR(150) NOT NULL,
-    billing_phone VARCHAR(30),
+    billing_phone VARCHAR(255),
     billing_address VARCHAR(500),
-    tax_id VARCHAR(50),
+    tax_id VARCHAR(255),
     currency VARCHAR(10) NOT NULL DEFAULT 'INR',
     status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1742,7 +1742,7 @@ CREATE TABLE IF NOT EXISTS billing_invoices (
     customer_name VARCHAR(150) NOT NULL,
     customer_email VARCHAR(150) NOT NULL,
     billing_address VARCHAR(500),
-    customer_tax_id VARCHAR(100),
+    customer_tax_id VARCHAR(255),
     customer_tax_status VARCHAR(50) DEFAULT 'TAXABLE',
     seller_name VARCHAR(150),
     seller_address VARCHAR(500),
@@ -1992,6 +1992,7 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
     provider_order_id VARCHAR(150),
     billing_account_id BIGINT,
     idempotency_key VARCHAR(128),
+    payload_purged_at TIMESTAMP WITHOUT TIME ZONE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version BIGINT NOT NULL DEFAULT 0,
@@ -2003,6 +2004,8 @@ CREATE INDEX IF NOT EXISTS idx_bwh_status_retry ON billing_webhook_events (statu
 CREATE INDEX IF NOT EXISTS idx_bwh_order_id ON billing_webhook_events (provider_order_id)^^^
 CREATE INDEX IF NOT EXISTS idx_bwh_payment_id ON billing_webhook_events (provider_payment_id)^^^
 CREATE INDEX IF NOT EXISTS idx_bwh_created_at ON billing_webhook_events (created_at DESC)^^^
+ALTER TABLE IF EXISTS billing_webhook_events ADD COLUMN IF NOT EXISTS payload_purged_at TIMESTAMP WITHOUT TIME ZONE^^^
+CREATE INDEX IF NOT EXISTS idx_bwh_purged_created ON billing_webhook_events (status, created_at, payload_purged_at)^^^
 
 -- ============================================================
 -- 55. BILLING IDEMPOTENCY RECORDS TABLE (MODULE 15)
@@ -6974,12 +6977,13 @@ CREATE TABLE IF NOT EXISTS outbox_consumer_inbox (
     event_id VARCHAR(255) NOT NULL,
     consumer_name VARCHAR(150) NOT NULL,
     tenant_id VARCHAR(128),
-    processed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP WITHOUT TIME ZONE,
     status VARCHAR(30) NOT NULL DEFAULT 'PROCESSED',
     metadata TEXT,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_consumer_inbox_event_consumer UNIQUE (event_id, consumer_name)
 )^^^
+ALTER TABLE outbox_consumer_inbox ALTER COLUMN processed_at DROP NOT NULL^^^
 
 -- 78.3 Outbox Performance, Tenant Scoping & Operational Indexes
 CREATE INDEX IF NOT EXISTS idx_outbox_events_tenant_status ON outbox_events (tenant_id, status)^^^
@@ -9607,16 +9611,22 @@ ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS status VARCH
 ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR(255)^^^
 ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS review_notes VARCHAR(2000)^^^
 ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITH TIME ZONE^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP^^^
 
 CREATE INDEX IF NOT EXISTS idx_emp_verif_req_company_id ON employer_verification_requests(company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_emp_verif_req_user_id ON employer_verification_requests(user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_emp_verif_req_status ON employer_verification_requests(status)^^^
 CREATE INDEX IF NOT EXISTS idx_emp_verif_req_created_at ON employer_verification_requests(created_at DESC)^^^
 
--- ==============================================================================
--- MODULE 30: BULK JOB IMPORT, EXPORT, VALIDATION & DUPLICATE DETECTION
--- ==============================================================================
+-- ====================================================================
+-- Additional Module Migrations (V85_1 to V141_1)
+-- Auto-merged for complete JPA Entity coverage and schema validation
+-- ====================================================================
 
+-- --------------------------------------------------------------------
+-- Migration: V85_1__bulk_job_import_export_and_batch_tracking.sql
+-- --------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS bulk_job_batches (
     id BIGSERIAL PRIMARY KEY,
     batch_reference VARCHAR(64) NOT NULL UNIQUE,
@@ -9644,9 +9654,13 @@ CREATE TABLE IF NOT EXISTS bulk_job_batches (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_ref ON bulk_job_batches(batch_reference)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_company ON bulk_job_batches(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_user ON bulk_job_batches(user_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_status ON bulk_job_batches(status)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_created_at ON bulk_job_batches(created_at DESC)^^^
 
 CREATE TABLE IF NOT EXISTS bulk_job_row_results (
@@ -9665,16 +9679,14 @@ CREATE TABLE IF NOT EXISTS bulk_job_row_results (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_batch_id ON bulk_job_row_results(batch_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_status ON bulk_job_row_results(status)^^^
+
 CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_created_job ON bulk_job_row_results(created_job_id)^^^
 
--- ============================================================================
--- HIRRAPP DATABASE MIGRATION V86.1
--- DOMAIN: JOBS_SEO_SHARING_AND_SYNDICATION
--- DESCRIPTION: Module 31 - Shareable URLs, SEO Metadata, Sitemap & External Syndication
--- AUTHOR: HirrApp Architecture & Database Engineering Team
--- ============================================================================
-
+-- --------------------------------------------------------------------
+-- Migration: V86_1__job_sharing_seo_and_syndication.sql
+-- --------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS job_syndication_publications (
     id BIGSERIAL PRIMARY KEY,
     job_id BIGINT NOT NULL,
@@ -9697,42 +9709,23 @@ CREATE TABLE IF NOT EXISTS job_syndication_publications (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_job_syndication_job_id ON job_syndication_publications(job_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_job_syndication_company_id ON job_syndication_publications(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_job_syndication_provider_status ON job_syndication_publications(provider, status)^^^
+
 CREATE INDEX IF NOT EXISTS idx_job_syndication_created_at ON job_syndication_publications(created_at DESC)^^^
 
--- ==============================================================================
--- MODULE 23: JOB ALERT DELIVERY LEDGER
--- ==============================================================================
-
-CREATE TABLE IF NOT EXISTS job_alert_deliveries (
-    id BIGSERIAL PRIMARY KEY,
-    alert_id BIGINT NOT NULL,
-    job_id BIGINT NOT NULL,
-    user_id BIGINT NOT NULL,
-    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
-    delivered_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-)^^^
-
-CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_alert ON job_alert_deliveries(alert_id)^^^
-CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_job ON job_alert_deliveries(job_id)^^^
-CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_user ON job_alert_deliveries(user_id)^^^
-CREATE UNIQUE INDEX IF NOT EXISTS idx_job_alert_deliveries_idempotency ON job_alert_deliveries(idempotency_key)^^^
-
--- ==============================================================================
--- MODULE 35: JOB AUDIT OBSERVABILITY INDEXES (V87.1)
--- ==============================================================================
-
+-- --------------------------------------------------------------------
+-- Migration: V87_1__jobs_audit_history_and_observability.sql
+-- --------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_audit_target_id ON super_admin_audit_logs(target_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_audit_target_tenant ON super_admin_audit_logs(target_id, tenant_id)^^^
 
--- ============================================================================
--- HIRRAPP DATABASE MIGRATION V88.1
--- DOMAIN: RECRUITMENT_WORKFLOWS
--- DESCRIPTION: Module 39 - Advanced Recruitment Workflows, Screening & Hiring Collaboration
--- ============================================================================
-
--- 1. Job-specific Screening Criteria and Scorecards
+-- --------------------------------------------------------------------
+-- Migration: V88_1__advanced_recruitment_workflows_screening_and_hiring_collaboration.sql
+-- --------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS job_screening_criteria (
     id BIGSERIAL PRIMARY KEY,
     job_id BIGINT REFERENCES job_postings(id) ON DELETE CASCADE,
@@ -9749,10 +9742,11 @@ CREATE TABLE IF NOT EXISTS job_screening_criteria (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_jsc_job_id ON job_screening_criteria(job_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_jsc_company_id ON job_screening_criteria(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_jsc_job_active ON job_screening_criteria(job_id, is_active)^^^
 
--- 2. Screening Criterion Items (Rubric & Weights)
 CREATE TABLE IF NOT EXISTS job_screening_criterion_items (
     id BIGSERIAL PRIMARY KEY,
     criteria_id BIGINT NOT NULL REFERENCES job_screening_criteria(id) ON DELETE CASCADE,
@@ -9770,7 +9764,6 @@ CREATE TABLE IF NOT EXISTS job_screening_criterion_items (
 
 CREATE INDEX IF NOT EXISTS idx_jsci_criteria_id ON job_screening_criterion_items(criteria_id)^^^
 
--- 3. Application Screening Assessments
 CREATE TABLE IF NOT EXISTS application_screening_assessments (
     id BIGSERIAL PRIMARY KEY,
     application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
@@ -9795,12 +9788,15 @@ CREATE TABLE IF NOT EXISTS application_screening_assessments (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_asa_app_id ON application_screening_assessments(application_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_asa_job_id ON application_screening_assessments(job_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_asa_company_id ON application_screening_assessments(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_asa_reviewer_id ON application_screening_assessments(reviewer_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_asa_status ON application_screening_assessments(status)^^^
 
--- 4. Criterion-level Assessment Responses
 CREATE TABLE IF NOT EXISTS application_screening_item_assessments (
     id BIGSERIAL PRIMARY KEY,
     assessment_id BIGINT NOT NULL REFERENCES application_screening_assessments(id) ON DELETE CASCADE,
@@ -9814,7 +9810,6 @@ CREATE TABLE IF NOT EXISTS application_screening_item_assessments (
 
 CREATE INDEX IF NOT EXISTS idx_asia_assessment_id ON application_screening_item_assessments(assessment_id)^^^
 
--- 5. Collaborative Hiring Decisions, Approvals & Overrides
 CREATE TABLE IF NOT EXISTS hiring_decisions (
     id BIGSERIAL PRIMARY KEY,
     application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
@@ -9842,12 +9837,15 @@ CREATE TABLE IF NOT EXISTS hiring_decisions (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_hd_app_id ON hiring_decisions(application_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_hd_job_id ON hiring_decisions(job_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_hd_company_id ON hiring_decisions(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_hd_decision ON hiring_decisions(decision)^^^
+
 CREATE INDEX IF NOT EXISTS idx_hd_approval_status ON hiring_decisions(approval_status)^^^
 
--- 6. Reviewer Assignments & Recruitment SLA Tracking
 CREATE TABLE IF NOT EXISTS recruitment_task_assignments (
     id BIGSERIAL PRIMARY KEY,
     application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
@@ -9867,27 +9865,2724 @@ CREATE TABLE IF NOT EXISTS recruitment_task_assignments (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_rta_app_id ON recruitment_task_assignments(application_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_rta_assignee_id ON recruitment_task_assignments(assignee_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_rta_company_id ON recruitment_task_assignments(company_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_rta_status ON recruitment_task_assignments(status)^^^
+
 CREATE INDEX IF NOT EXISTS idx_rta_due_at ON recruitment_task_assignments(due_at)^^^
 
--- ============================================================
--- MODULE 61: ADVANCED HIRING REQUISITION, MULTI-STAGE APPROVAL & SUBSCRIPTION ENTITLEMENTS
--- ============================================================
+-- --------------------------------------------------------------------
+-- Migration: V89_1__job_benefits_and_custom_fields.sql
+-- --------------------------------------------------------------------
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS benefits VARCHAR(2000)^^^
 
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS headcount_approved INTEGER DEFAULT 1^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS headcount_filled INTEGER NOT NULL DEFAULT 0^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS allocated_budget NUMERIC(15, 2)^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'USD'^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS min_salary NUMERIC(15, 2)^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS max_salary NUMERIC(15, 2)^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS min_experience_years INTEGER^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS max_experience_years INTEGER^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS education_requirements TEXT^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS team VARCHAR(100)^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS current_approval_stage INTEGER DEFAULT 0^^^
-ALTER TABLE job_requisitions ADD COLUMN IF NOT EXISTS total_approval_stages INTEGER DEFAULT 0^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS custom_fields TEXT^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V90_1__job_database_integrity_and_tenant_security.sql
+-- --------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_job_postings_category'
+    ) THEN
+        ALTER TABLE job_postings 
+            ADD CONSTRAINT fk_job_postings_category 
+            FOREIGN KEY (category_id) REFERENCES job_categories(id) ON DELETE SET NULL;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_job_postings_location'
+    ) THEN
+        ALTER TABLE job_postings 
+            ADD CONSTRAINT fk_job_postings_location 
+            FOREIGN KEY (location_id) REFERENCES location_references(id) ON DELETE SET NULL;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_job_postings_counts_non_negative'
+    ) THEN
+        ALTER TABLE job_postings
+            ADD CONSTRAINT chk_job_postings_counts_non_negative
+            CHECK (
+                COALESCE(applications_count, 0) >= 0 AND
+                COALESCE(views_count, 0) >= 0 AND
+                COALESCE(saved_count, 0) >= 0
+            );
+    END IF;
+END $$^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_comp_id_status ON job_postings (company_id, id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_user_id_status ON job_postings (user_id, id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_tenant_recruiter ON job_postings (company_id, assigned_recruiter_id, status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V91_1__recruitment_domain_foundation_and_integrity.sql
+-- --------------------------------------------------------------------
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS company_id BIGINT^^^
+
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1^^^
+
+DO $$
+BEGIN
+    UPDATE interviews i
+    SET company_id = ja.company_id
+    FROM job_applications ja
+    WHERE i.application_id = ja.id
+      AND i.company_id IS NULL
+      AND ja.company_id IS NOT NULL;
+END $$^^^
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_interviews_company'
+    ) THEN
+        ALTER TABLE interviews
+            ADD CONSTRAINT fk_interviews_company
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE;
+    END IF;
+END $$^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_company_id ON interviews(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_comp_status ON interviews(company_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_comp_scheduled ON interviews(company_id, scheduled_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_comp_app_id ON interviews(company_id, application_id)^^^
+
+CREATE TABLE IF NOT EXISTS job_offers (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'DRAFT',
+    base_salary NUMERIC(15, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+    variable_compensation NUMERIC(15, 2) DEFAULT 0.00,
+    equity_grant_details VARCHAR(1000),
+    sign_on_bonus NUMERIC(15, 2) DEFAULT 0.00,
+    benefits_summary TEXT,
+    special_conditions TEXT,
+    offer_letter_document_id BIGINT,
+    extended_at TIMESTAMP WITHOUT TIME ZONE,
+    expiration_date TIMESTAMP WITHOUT TIME ZONE,
+    decision_date TIMESTAMP WITHOUT TIME ZONE,
+    created_by_user_id BIGINT NOT NULL,
+    version BIGINT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_offers_application FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_offers_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_offers_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_offers_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_offers_creator FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_job_offers_base_salary_non_negative CHECK (base_salary >= 0),
+    CONSTRAINT chk_job_offers_var_comp_non_negative CHECK (variable_compensation IS NULL OR variable_compensation >= 0),
+    CONSTRAINT chk_job_offers_sign_on_non_negative CHECK (sign_on_bonus IS NULL OR sign_on_bonus >= 0)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_app_id ON job_offers(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_job_id ON job_offers(job_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_company_id ON job_offers(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_candidate_id ON job_offers(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_comp_status ON job_offers(company_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_comp_exp ON job_offers(company_id, expiration_date)^^^
+
+CREATE TABLE IF NOT EXISTS offer_terms (
+    id BIGSERIAL PRIMARY KEY,
+    offer_id BIGINT NOT NULL,
+    term_category VARCHAR(50) NOT NULL,
+    term_key VARCHAR(100) NOT NULL,
+    term_value TEXT NOT NULL,
+    is_taxable BOOLEAN DEFAULT TRUE,
+    display_order INT DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_offer_terms_offer FOREIGN KEY (offer_id) REFERENCES job_offers(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_offer_terms_offer_id ON offer_terms(offer_id)^^^
+
+CREATE TABLE IF NOT EXISTS offer_negotiations (
+    id BIGSERIAL PRIMARY KEY,
+    offer_id BIGINT NOT NULL,
+    round_number INT NOT NULL DEFAULT 1,
+    counter_base_salary NUMERIC(15, 2),
+    counter_currency VARCHAR(10),
+    candidate_notes TEXT,
+    employer_response TEXT,
+    status VARCHAR(40) NOT NULL DEFAULT 'PENDING_REVIEW',
+    submitted_by_user_id BIGINT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_offer_neg_offer FOREIGN KEY (offer_id) REFERENCES job_offers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_offer_neg_user FOREIGN KEY (submitted_by_user_id) REFERENCES users(id) ON DELETE RESTRICT
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_offer_neg_offer_id ON offer_negotiations(offer_id)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_active_job_application 
+    ON job_applications (job_id, user_id) 
+    WHERE status NOT IN ('REJECTED', 'WITHDRAWN', 'HIRED', 'ARCHIVED') 
+      AND job_id IS NOT NULL 
+      AND user_id IS NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_cooldown_check 
+    ON job_applications (job_id, user_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_comp_user 
+    ON job_applications (company_id, user_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V92_1__recruitment_application_submission_and_cooldown.sql
+-- --------------------------------------------------------------------
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS candidate_name_snapshot VARCHAR(200)^^^
+
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS candidate_email_snapshot VARCHAR(255)^^^
+
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS candidate_phone_snapshot VARCHAR(50)^^^
+
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS rejected_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+DO $$
+BEGIN
+    UPDATE job_applications ja
+    SET rejected_at = COALESCE(ja.updated_at, ja.created_at, CURRENT_TIMESTAMP)
+    WHERE ja.status = 'REJECTED'
+      AND ja.rejected_at IS NULL;
+END $$^^^
+
+DO $$
+BEGIN
+    UPDATE job_applications ja
+    SET candidate_name_snapshot = COALESCE(u.name, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')))),
+        candidate_email_snapshot = u.email,
+        candidate_phone_snapshot = u.phone
+    FROM users u
+    WHERE ja.user_id = u.id
+      AND ja.candidate_email_snapshot IS NULL;
+END $$^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_cooldown_rejected 
+    ON job_applications (job_id, user_id, rejected_at DESC) 
+    WHERE status = 'REJECTED'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V93_1__recruitment_document_and_evidence_management.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS application_documents (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_document_id BIGINT REFERENCES user_documents(id) ON DELETE SET NULL,
+    document_category VARCHAR(50) NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    storage_reference VARCHAR(500) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    file_size BIGINT NOT NULL,
+    file_checksum VARCHAR(64),
+    verification_status VARCHAR(50) NOT NULL DEFAULT 'UNVERIFIED',
+    verified_by_user_id BIGINT REFERENCES users(id),
+    verified_at TIMESTAMP WITHOUT TIME ZONE,
+    verification_notes VARCHAR(1000),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_docs_app_id ON application_documents(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_docs_company_id ON application_documents(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_docs_candidate_id ON application_documents(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_docs_category ON application_documents(document_category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_docs_verif_status ON application_documents(verification_status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V94_1__interview_planning_and_interviewer_assignment.sql
+-- --------------------------------------------------------------------
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS plan_id BIGINT^^^
+
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS plan_round_id BIGINT^^^
+
+CREATE TABLE IF NOT EXISTS interview_plans (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    job_id BIGINT REFERENCES job_postings(id) ON DELETE SET NULL,
+    name VARCHAR(150) NOT NULL,
+    description VARCHAR(1000),
+    status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
+    created_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_plans_company_id ON interview_plans(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_plans_job_id ON interview_plans(job_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_plans_status ON interview_plans(status)^^^
+
+CREATE TABLE IF NOT EXISTS interview_plan_rounds (
+    id BIGSERIAL PRIMARY KEY,
+    plan_id BIGINT NOT NULL REFERENCES interview_plans(id) ON DELETE CASCADE,
+    round_name VARCHAR(100) NOT NULL,
+    round_type VARCHAR(30) NOT NULL,
+    sequence_order INTEGER NOT NULL,
+    expected_duration_minutes INTEGER NOT NULL DEFAULT 60,
+    is_required BOOLEAN NOT NULL DEFAULT TRUE,
+    objective VARCHAR(1000),
+    evaluation_template_key VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_plan_rounds_plan_id ON interview_plan_rounds(plan_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_plan_rounds_order ON interview_plan_rounds(plan_id, sequence_order)^^^
+
+CREATE TABLE IF NOT EXISTS interview_assignments (
+    id BIGSERIAL PRIMARY KEY,
+    interview_id BIGINT NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    interviewer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role VARCHAR(30) NOT NULL DEFAULT 'PANEL_MEMBER',
+    status VARCHAR(30) NOT NULL DEFAULT 'ASSIGNED',
+    assigned_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    notes VARCHAR(1000),
+    reassignment_reason VARCHAR(1000),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_interview_assignment UNIQUE (interview_id, interviewer_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_assign_interview_id ON interview_assignments(interview_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_assign_interviewer_id ON interview_assignments(interviewer_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_assign_company_id ON interview_assignments(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_plan_id ON interviews(plan_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_plan_round_id ON interviews(plan_round_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V95_1__interview_scheduling_availability_and_conflict_detection.sql
+-- --------------------------------------------------------------------
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'UTC'^^^
+
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS cancellation_reason VARCHAR(1000)^^^
+
+ALTER TABLE interview_status_history ADD COLUMN IF NOT EXISTS reason VARCHAR(1000)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_scheduled_tz ON interviews(scheduled_at, timezone)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V96_1__calendar_integration_and_webhook_reliability.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS calendar_webhook_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    provider VARCHAR(30) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    event_type VARCHAR(100),
+    status VARCHAR(30) NOT NULL DEFAULT 'PROCESSED',
+    signature_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    payload_summary VARCHAR(1000),
+    error_message VARCHAR(1000),
+    received_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_cal_webhook_provider_delivery UNIQUE (provider, delivery_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cal_webhook_status ON calendar_webhook_deliveries(status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cal_webhook_received_at ON calendar_webhook_deliveries(received_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V97_1__interview_evaluation_scorecards_and_feedback.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS scorecards (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT REFERENCES companies(id) ON DELETE CASCADE,
+    title VARCHAR(200) NOT NULL,
+    description VARCHAR(2000),
+    round_type VARCHAR(50) NOT NULL,
+    version INT NOT NULL DEFAULT 1,
+    status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
+    created_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_scorecard_company_title_version UNIQUE (company_id, title, version)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecards_company_id ON scorecards(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecards_round_type ON scorecards(round_type)^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecards_status ON scorecards(status)^^^
+
+CREATE TABLE IF NOT EXISTS scorecard_criteria (
+    id BIGSERIAL PRIMARY KEY,
+    scorecard_id BIGINT NOT NULL REFERENCES scorecards(id) ON DELETE CASCADE,
+    category VARCHAR(50) NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    description VARCHAR(2000),
+    rating_scale_min INT NOT NULL DEFAULT 1,
+    rating_scale_max INT NOT NULL DEFAULT 5,
+    evaluation_guidance TEXT,
+    is_required BOOLEAN NOT NULL DEFAULT TRUE,
+    requires_written_evidence BOOLEAN NOT NULL DEFAULT FALSE,
+    min_evidence_length INT NOT NULL DEFAULT 0,
+    sequence_order INT NOT NULL DEFAULT 0,
+    weight NUMERIC(3, 2) NOT NULL DEFAULT 1.00,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecard_criteria_scorecard_id ON scorecard_criteria(scorecard_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_scorecard_criteria_order ON scorecard_criteria(scorecard_id, sequence_order)^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS scorecard_id BIGINT^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS scorecard_version INT DEFAULT 1^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'SUBMITTED'^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS is_locked BOOLEAN DEFAULT TRUE^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS strengths VARCHAR(2000)^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS weaknesses_or_concerns VARCHAR(2000)^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS criterion_responses_json TEXT^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS reopened_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS reopened_by_user_id BIGINT^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS reopen_reason VARCHAR(1000)^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 1^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_evaluations_status ON interview_evaluations(status)^^^
+
+CREATE TABLE IF NOT EXISTS interview_evaluation_history (
+    id BIGSERIAL PRIMARY KEY,
+    evaluation_id BIGINT NOT NULL REFERENCES interview_evaluations(id) ON DELETE CASCADE,
+    interview_id BIGINT NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+    interviewer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    version INT NOT NULL,
+    technical_score INT,
+    communication_score INT,
+    problem_solving_score INT,
+    system_design_score INT,
+    overall_score NUMERIC(3, 1),
+    recommendation VARCHAR(30),
+    feedback VARCHAR(2000),
+    criterion_responses_json TEXT,
+    strengths VARCHAR(2000),
+    weaknesses_or_concerns VARCHAR(2000),
+    submitted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    superseded_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    superseded_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reopen_reason VARCHAR(1000)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_eval_history_eval_id ON interview_evaluation_history(evaluation_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_eval_history_interview_id ON interview_evaluation_history(interview_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V98_1__hiring_decisions_and_approval_workflow.sql
+-- --------------------------------------------------------------------
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS workflow_status VARCHAR(50) DEFAULT 'PENDING_APPROVAL'^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS decision_type VARCHAR(50)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS submitted_by_user_id BIGINT REFERENCES users(id)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS is_superseded BOOLEAN NOT NULL DEFAULT FALSE^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS superseded_by_id BIGINT REFERENCES hiring_decisions(id)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS superseded_decision_id BIGINT REFERENCES hiring_decisions(id)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS recommended_salary NUMERIC(15,2)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS recommended_currency VARCHAR(10)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS recommended_title VARCHAR(150)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS evidence_summary TEXT^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS aggregate_evaluation_score NUMERIC(4,2)^^^
+
+ALTER TABLE hiring_decisions ADD COLUMN IF NOT EXISTS consensus_recommendation VARCHAR(50)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hd_workflow_status ON hiring_decisions(workflow_status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hd_is_superseded ON hiring_decisions(is_superseded)^^^
+
+CREATE TABLE IF NOT EXISTS hiring_decision_actions (
+    id BIGSERIAL PRIMARY KEY,
+    decision_id BIGINT NOT NULL REFERENCES hiring_decisions(id) ON DELETE CASCADE,
+    action_type VARCHAR(50) NOT NULL,
+    actor_id BIGINT NOT NULL REFERENCES users(id),
+    actor_name VARCHAR(150),
+    actor_email VARCHAR(255),
+    actor_role VARCHAR(50),
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50),
+    notes TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hda_decision_id ON hiring_decision_actions(decision_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hda_actor_id ON hiring_decision_actions(actor_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hda_created_at ON hiring_decision_actions(created_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V99_1__job_offers_compensation_and_approvals.sql
+-- --------------------------------------------------------------------
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS decision_id BIGINT REFERENCES hiring_decisions(id)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS pay_period VARCHAR(30) DEFAULT 'ANNUAL'^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS proposed_start_date TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50) DEFAULT 'FULL_TIME'^^^
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'job_offers' 
+          AND column_name = 'proposed_start_date' 
+          AND data_type = 'date'
+    ) THEN
+        ALTER TABLE job_offers ALTER COLUMN proposed_start_date TYPE TIMESTAMP WITHOUT TIME ZONE USING proposed_start_date::timestamp;
+    END IF;
+END $$^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS requires_approval BOOLEAN DEFAULT TRUE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS approver_id BIGINT REFERENCES users(id)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS approver_name VARCHAR(150)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS approval_notes TEXT^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS requires_compensation_exception BOOLEAN DEFAULT FALSE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS compensation_exception_reason TEXT^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS is_compensation_exception_approved BOOLEAN DEFAULT FALSE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS is_superseded BOOLEAN NOT NULL DEFAULT FALSE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS superseded_by_id BIGINT REFERENCES job_offers(id)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS superseded_offer_id BIGINT REFERENCES job_offers(id)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS submitted_by_user_id BIGINT REFERENCES users(id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_decision_id ON job_offers(decision_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_is_superseded ON job_offers(is_superseded)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_status_superseded ON job_offers(status, is_superseded)^^^
+
+CREATE TABLE IF NOT EXISTS job_offer_actions (
+    id BIGSERIAL PRIMARY KEY,
+    offer_id BIGINT NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+    action_type VARCHAR(50) NOT NULL,
+    actor_id BIGINT NOT NULL REFERENCES users(id),
+    actor_name VARCHAR(150),
+    actor_email VARCHAR(255),
+    actor_role VARCHAR(50),
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50),
+    notes TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_joa_offer_id ON job_offer_actions(offer_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_joa_actor_id ON job_offer_actions(actor_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_joa_created_at ON job_offer_actions(created_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V100_1__offer_delivery_negotiation_and_acceptance.sql
+-- --------------------------------------------------------------------
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS candidate_viewed_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS candidate_view_count INT DEFAULT 0^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS decline_reason TEXT^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS withdrawn_by_user_id BIGINT REFERENCES users(id)^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS withdrawn_reason TEXT^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS extension_reason TEXT^^^
+
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS extended_by_user_id BIGINT REFERENCES users(id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_candidate_viewed ON job_offers(candidate_viewed_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_accepted_at ON job_offers(accepted_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jo_withdrawn_at ON job_offers(withdrawn_at)^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS counter_pay_period VARCHAR(30)^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS counter_variable_compensation NUMERIC(15,2)^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS counter_sign_on_bonus NUMERIC(15,2)^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS counter_proposed_start_date TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS reviewed_by_user_id BIGINT REFERENCES users(id)^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE offer_negotiations ADD COLUMN IF NOT EXISTS superseded_offer_id BIGINT REFERENCES job_offers(id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_offer_neg_status ON offer_negotiations(status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_offer_neg_reviewed_by ON offer_negotiations(reviewed_by_user_id)^^^
+
+CREATE TABLE IF NOT EXISTS offer_delivery_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    offer_id BIGINT NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL REFERENCES users(id),
+    delivery_channel VARCHAR(50) NOT NULL DEFAULT 'EMAIL',
+    recipient_email VARCHAR(150) NOT NULL,
+    idempotency_key VARCHAR(120) NOT NULL UNIQUE,
+    status VARCHAR(40) NOT NULL DEFAULT 'REQUESTED',
+    provider_message_id VARCHAR(100),
+    is_resend BOOLEAN NOT NULL DEFAULT FALSE,
+    attempt_timestamp TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    delivered_timestamp TIMESTAMP WITHOUT TIME ZONE,
+    error_message TEXT,
+    initiated_by_user_id BIGINT NOT NULL REFERENCES users(id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_oda_offer_id ON offer_delivery_attempts(offer_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_oda_company_id ON offer_delivery_attempts(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_oda_candidate_id ON offer_delivery_attempts(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_oda_status ON offer_delivery_attempts(status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_oda_attempt_timestamp ON offer_delivery_attempts(attempt_timestamp)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V101_1__pre_hire_verification_and_hiring_confirmation.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pre_hire_requirement_templates (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    requirement_key VARCHAR(100) NOT NULL,
+    requirement_name VARCHAR(200) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    description TEXT,
+    is_mandatory BOOLEAN NOT NULL DEFAULT TRUE,
+    evidence_required BOOLEAN NOT NULL DEFAULT TRUE,
+    acceptable_document_types VARCHAR(150) DEFAULT 'PDF,PNG,JPEG',
+    display_order INT DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phrt_company_id ON pre_hire_requirement_templates(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phrt_category ON pre_hire_requirement_templates(category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phrt_req_key ON pre_hire_requirement_templates(requirement_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phrt_active ON pre_hire_requirement_templates(is_active)^^^
+
+CREATE TABLE IF NOT EXISTS pre_hire_workflows (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id),
+    candidate_id BIGINT NOT NULL REFERENCES users(id),
+    offer_id BIGINT NOT NULL REFERENCES job_offers(id),
+    offer_version INT NOT NULL DEFAULT 1,
+    status VARCHAR(40) NOT NULL DEFAULT 'INITIATED',
+    readiness_status VARCHAR(50) NOT NULL DEFAULT 'AWAITING_CANDIDATE_SUBMISSION',
+    total_cases INT DEFAULT 0,
+    verified_cases INT DEFAULT 0,
+    waived_cases INT DEFAULT 0,
+    failed_cases INT DEFAULT 0,
+    pending_cases INT DEFAULT 0,
+    target_start_date DATE,
+    notes TEXT,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    confirmed_at TIMESTAMP WITHOUT TIME ZONE,
+    confirmed_by_user_id BIGINT REFERENCES users(id),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_app_id ON pre_hire_workflows(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_candidate_id ON pre_hire_workflows(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_company_id ON pre_hire_workflows(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_offer_id ON pre_hire_workflows(offer_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_status ON pre_hire_workflows(status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phw_readiness ON pre_hire_workflows(readiness_status)^^^
+
+CREATE TABLE IF NOT EXISTS pre_hire_verification_cases (
+    id BIGSERIAL PRIMARY KEY,
+    workflow_id BIGINT NOT NULL REFERENCES pre_hire_workflows(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL,
+    template_id BIGINT REFERENCES pre_hire_requirement_templates(id),
+    requirement_key VARCHAR(100) NOT NULL,
+    requirement_name VARCHAR(200) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    description TEXT,
+    is_mandatory BOOLEAN NOT NULL DEFAULT TRUE,
+    evidence_required BOOLEAN NOT NULL DEFAULT TRUE,
+    status VARCHAR(40) NOT NULL DEFAULT 'AWAITING_CANDIDATE_INFO',
+    reviewer_user_id BIGINT REFERENCES users(id),
+    reviewer_name VARCHAR(150),
+    reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    review_notes TEXT,
+    failure_reason TEXT,
+    is_waived BOOLEAN NOT NULL DEFAULT FALSE,
+    waiver_reason TEXT,
+    waived_by_user_id BIGINT REFERENCES users(id),
+    waived_by_name VARCHAR(150),
+    waived_at TIMESTAMP WITHOUT TIME ZONE,
+    candidate_notes TEXT,
+    due_date DATE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phvc_workflow_id ON pre_hire_verification_cases(workflow_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phvc_company_id ON pre_hire_verification_cases(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phvc_status ON pre_hire_verification_cases(status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phvc_category ON pre_hire_verification_cases(category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phvc_mandatory ON pre_hire_verification_cases(is_mandatory)^^^
+
+CREATE TABLE IF NOT EXISTS pre_hire_evidence_submissions (
+    id BIGSERIAL PRIMARY KEY,
+    case_id BIGINT NOT NULL REFERENCES pre_hire_verification_cases(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL REFERENCES users(id),
+    document_id BIGINT REFERENCES application_documents(id),
+    document_name VARCHAR(255),
+    document_type VARCHAR(100),
+    submission_notes TEXT,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phes_case_id ON pre_hire_evidence_submissions(case_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phes_candidate_id ON pre_hire_evidence_submissions(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phes_company_id ON pre_hire_evidence_submissions(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_phes_doc_id ON pre_hire_evidence_submissions(document_id)^^^
+
+CREATE TABLE IF NOT EXISTS final_hiring_confirmations (
+    id BIGSERIAL PRIMARY KEY,
+    workflow_id BIGINT NOT NULL REFERENCES pre_hire_workflows(id),
+    application_id BIGINT NOT NULL REFERENCES job_applications(id),
+    candidate_id BIGINT NOT NULL REFERENCES users(id),
+    company_id BIGINT NOT NULL,
+    offer_id BIGINT NOT NULL REFERENCES job_offers(id),
+    offer_version INT NOT NULL DEFAULT 1,
+    confirmed_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    confirmed_by_name VARCHAR(150),
+    confirmed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmation_notes TEXT,
+    idempotency_key VARCHAR(100) UNIQUE,
+    downstream_handoff_status VARCHAR(50) DEFAULT 'COMPLETED',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fhc_workflow_id ON final_hiring_confirmations(workflow_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fhc_app_id ON final_hiring_confirmations(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fhc_candidate_id ON final_hiring_confirmations(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fhc_company_id ON final_hiring_confirmations(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fhc_idempotency_key ON final_hiring_confirmations(idempotency_key)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V102_1__recruitment_communication_management.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_communication_templates (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    template_key VARCHAR(100) NOT NULL,
+    template_name VARCHAR(200) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    channel VARCHAR(30) NOT NULL DEFAULT 'BOTH',
+    subject_template VARCHAR(255) NOT NULL,
+    body_template TEXT NOT NULL,
+    supported_variables VARCHAR(500),
+    version INT NOT NULL DEFAULT 1,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_system_default BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rct_company_id ON recruitment_communication_templates(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rct_category ON recruitment_communication_templates(category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rct_template_key ON recruitment_communication_templates(template_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rct_active ON recruitment_communication_templates(is_active)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_communications (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    application_id BIGINT REFERENCES job_applications(id),
+    candidate_id BIGINT NOT NULL REFERENCES users(id),
+    sender_user_id BIGINT REFERENCES users(id),
+    sender_type VARCHAR(40) NOT NULL DEFAULT 'SYSTEM',
+    sender_name VARCHAR(150),
+    recipient_user_id BIGINT NOT NULL REFERENCES users(id),
+    recipient_email VARCHAR(150) NOT NULL,
+    recipient_name VARCHAR(150),
+    channel VARCHAR(30) NOT NULL DEFAULT 'BOTH',
+    category VARCHAR(60) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    template_key VARCHAR(100),
+    delivery_status VARCHAR(40) NOT NULL DEFAULT 'SENT',
+    related_interview_id BIGINT REFERENCES interviews(id),
+    related_offer_id BIGINT REFERENCES job_offers(id),
+    related_pre_hire_case_id BIGINT,
+    is_candidate_facing BOOLEAN NOT NULL DEFAULT TRUE,
+    is_confidential BOOLEAN NOT NULL DEFAULT FALSE,
+    read_at TIMESTAMP WITHOUT TIME ZONE,
+    failure_reason VARCHAR(1000),
+    retry_count INT NOT NULL DEFAULT 0,
+    max_retries INT NOT NULL DEFAULT 3,
+    next_retry_at TIMESTAMP WITHOUT TIME ZONE,
+    idempotency_key VARCHAR(255) UNIQUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_company_id ON recruitment_communications(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_application_id ON recruitment_communications(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_candidate_id ON recruitment_communications(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_recipient_user_id ON recruitment_communications(recipient_user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_category ON recruitment_communications(category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_status ON recruitment_communications(delivery_status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_interview_id ON recruitment_communications(related_interview_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_offer_id ON recruitment_communications(related_offer_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rc_idempotency_key ON recruitment_communications(idempotency_key)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_communication_delivery_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    communication_id BIGINT NOT NULL REFERENCES recruitment_communications(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL,
+    attempt_number INT NOT NULL DEFAULT 1,
+    channel VARCHAR(30) NOT NULL,
+    attempted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    delivery_status VARCHAR(40) NOT NULL,
+    provider_message_id VARCHAR(255),
+    provider_response VARCHAR(1000),
+    error_message TEXT,
+    is_resend BOOLEAN NOT NULL DEFAULT FALSE,
+    actor_user_id BIGINT REFERENCES users(id),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rcda_comm_id ON recruitment_communication_delivery_attempts(communication_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rcda_company_id ON recruitment_communication_delivery_attempts(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rcda_status ON recruitment_communication_delivery_attempts(delivery_status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V103_1__recruitment_transactional_outbox.sql
+-- --------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_outbox_events_recruitment_claim
+    ON outbox_events (status, available_at, claim_until)
+    WHERE status IN ('PENDING', 'FAILED')^^^
+
+CREATE INDEX IF NOT EXISTS idx_outbox_events_tenant_agg
+    ON outbox_events (tenant_id, aggregate_type, aggregate_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V104_1__recruitment_consumer_inbox_and_idempotency.sql
+-- --------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_consumer_inbox_tenant_status
+    ON outbox_consumer_inbox (tenant_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_consumer_inbox_status_started
+    ON outbox_consumer_inbox (status, processing_started_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_consumer_inbox_retry_lease
+    ON outbox_consumer_inbox (status, lease_until, attempt_count)
+    WHERE status IN ('PROCESSING', 'RETRY_PENDING', 'QUARANTINED', 'DEAD_LETTER')^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V105_1__recruitment_distributed_consistency_and_recovery.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_reconciliation_logs (
+    id BIGSERIAL PRIMARY KEY,
+    reconciliation_type VARCHAR(100) NOT NULL,
+    entity_type VARCHAR(100) NOT NULL,
+    entity_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    status VARCHAR(40) NOT NULL,
+    discrepancy_details TEXT,
+    action_taken VARCHAR(100),
+    operator VARCHAR(150),
+    reconciled_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rrl_company_type
+    ON recruitment_reconciliation_logs (company_id, reconciliation_type)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rrl_status_time
+    ON recruitment_reconciliation_logs (status, reconciled_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rrl_entity
+    ON recruitment_reconciliation_logs (entity_type, entity_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V106_1__recruitment_audit_privacy_retention_and_governance.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    event_ref VARCHAR(64) NOT NULL UNIQUE,
+    event_type VARCHAR(64) NOT NULL,
+    actor_type VARCHAR(32) NOT NULL,
+    actor_id BIGINT,
+    actor_email VARCHAR(120) NOT NULL,
+    service_identity VARCHAR(64),
+    tenant_id BIGINT NOT NULL,
+    resource_type VARCHAR(64) NOT NULL,
+    resource_id BIGINT NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    outcome VARCHAR(32) NOT NULL,
+    data_classification VARCHAR(32) NOT NULL DEFAULT 'INTERNAL',
+    details VARCHAR(1000),
+    sanitized_metadata TEXT,
+    ip_address VARCHAR(45),
+    correlation_id VARCHAR(64),
+    trace_id VARCHAR(64),
+    integrity_hash VARCHAR(64),
+    previous_hash VARCHAR(64),
+    timestamp TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_audit_tenant_time
+    ON recruitment_audit_logs (tenant_id, timestamp)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_audit_resource
+    ON recruitment_audit_logs (resource_type, resource_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_audit_event_type
+    ON recruitment_audit_logs (event_type, timestamp)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_audit_correlation
+    ON recruitment_audit_logs (correlation_id)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_privacy_requests (
+    id BIGSERIAL PRIMARY KEY,
+    request_ref VARCHAR(64) NOT NULL UNIQUE,
+    candidate_id BIGINT NOT NULL,
+    candidate_email VARCHAR(120) NOT NULL,
+    tenant_id BIGINT,
+    request_type VARCHAR(32) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    rejection_reason VARCHAR(500),
+    legal_hold_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+    export_file_url VARCHAR(255),
+    export_expires_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_privacy_candidate
+    ON recruitment_privacy_requests (candidate_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_privacy_status_time
+    ON recruitment_privacy_requests (status, created_at)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_retention_policies (
+    id BIGSERIAL PRIMARY KEY,
+    data_category VARCHAR(64) NOT NULL UNIQUE,
+    retention_duration_days INTEGER NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+INSERT INTO recruitment_retention_policies (data_category, retention_duration_days, action, is_active)
+VALUES 
+    ('RECRUITMENT_AUDIT_LOGS', 1095, 'ARCHIVE', TRUE),
+    ('UNSUCCESSFUL_APPLICATIONS', 730, 'ANONYMIZE', TRUE),
+    ('TEMPORARY_EXPORTS', 7, 'HARD_DELETE_TEMPORARY', TRUE),
+    ('CANDIDATE_COMMUNICATIONS', 365, 'ANONYMIZE', TRUE)
+ON CONFLICT (data_category) DO NOTHING^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_legal_holds (
+    id BIGSERIAL PRIMARY KEY,
+    hold_ref VARCHAR(64) NOT NULL UNIQUE,
+    title VARCHAR(255) NOT NULL,
+    reason_code VARCHAR(64) NOT NULL,
+    scope_type VARCHAR(32) NOT NULL,
+    target_id BIGINT NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    placed_by_email VARCHAR(120) NOT NULL,
+    released_by_email VARCHAR(120),
+    placed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    released_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_legal_hold_target
+    ON recruitment_legal_holds (scope_type, target_id, status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V107_1__recruitment_notifications_background_jobs_and_retries.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_notification_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    delivery_ref VARCHAR(64) NOT NULL UNIQUE,
+    notification_id BIGINT,
+    recipient_user_id BIGINT NOT NULL,
+    recipient_email VARCHAR(120) NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    notification_type VARCHAR(64) NOT NULL,
+    channel VARCHAR(32) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 5,
+    next_retry_at TIMESTAMP WITHOUT TIME ZONE,
+    provider_message_id VARCHAR(128),
+    error_category VARCHAR(64),
+    failure_reason VARCHAR(1000),
+    idempotency_key VARCHAR(150) UNIQUE,
+    correlation_id VARCHAR(64),
+    is_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
+    payload TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    delivered_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_notif_deliv_tenant_status
+    ON recruitment_notification_deliveries (tenant_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_notif_deliv_recipient
+    ON recruitment_notification_deliveries (recipient_user_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_notif_deliv_retry
+    ON recruitment_notification_deliveries (status, next_retry_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_notif_deliv_correlation
+    ON recruitment_notification_deliveries (correlation_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bg_jobs_tenant_status_sched
+    ON background_jobs (tenant_id, status, scheduled_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V108_1__recruitment_analytics_reporting_and_read_models.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_analytics_daily_metrics (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    metric_date DATE NOT NULL,
+    applications_received INT NOT NULL DEFAULT 0,
+    screenings_completed INT NOT NULL DEFAULT 0,
+    interviews_scheduled INT NOT NULL DEFAULT 0,
+    interviews_completed INT NOT NULL DEFAULT 0,
+    interviews_cancelled INT NOT NULL DEFAULT 0,
+    offers_generated INT NOT NULL DEFAULT 0,
+    offers_delivered INT NOT NULL DEFAULT 0,
+    offers_accepted INT NOT NULL DEFAULT 0,
+    offers_rejected INT NOT NULL DEFAULT 0,
+    offers_expired INT NOT NULL DEFAULT 0,
+    hires_confirmed INT NOT NULL DEFAULT 0,
+    rejections_issued INT NOT NULL DEFAULT 0,
+    withdrawals_recorded INT NOT NULL DEFAULT 0,
+    avg_time_to_interview_hours NUMERIC(10,2) DEFAULT 0.00,
+    avg_time_to_offer_hours NUMERIC(10,2) DEFAULT 0.00,
+    avg_time_to_hire_hours NUMERIC(10,2) DEFAULT 0.00,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_recruitment_daily_company_date UNIQUE (company_id, metric_date)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruitment_daily_company_date 
+    ON recruitment_analytics_daily_metrics(company_id, metric_date)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruitment_daily_date 
+    ON recruitment_analytics_daily_metrics(metric_date)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V109_1__recruitment_caching_and_performance_optimization.sql
+-- --------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_job_applications_comp_created
+    ON job_applications (company_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interviews_comp_sched
+    ON interviews (company_id, scheduled_at ASC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_comp_status
+    ON job_offers (company_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_offers_comp_created
+    ON job_offers (company_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_evaluations_submitted
+    ON interview_evaluations (interview_id, submitted_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V110_1__verified_employer_and_job_authenticity_trust_network.sql
+-- --------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_emp_verif_req_pending_queue 
+    ON employer_verification_requests (created_at ASC) 
+    WHERE status = 'PENDING_REVIEW'^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_triage_queue 
+    ON job_fraud_reports (created_at ASC) 
+    WHERE status IN ('SUBMITTED', 'UNDER_INVESTIGATION', 'ACTION_REQUIRED')^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_review_queue 
+    ON job_risk_assessments (assessment_timestamp DESC) 
+    WHERE requires_review = TRUE^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_approval_status 
+    ON job_postings (approval_status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_company_approval 
+    ON job_postings (company_id, approval_status, status)^^^
+
+COMMENT ON TABLE employer_verification_requests IS 'Audit-grade employer identity and credentials verification queue with separation of duties enforcement'^^^
+
+COMMENT ON TABLE job_fraud_reports IS 'Candidate-submitted job fraud reports with confidential reporter protections and triage workflows'^^^
+
+COMMENT ON TABLE job_risk_assessments IS 'Rule-based explainable job risk evaluations and human moderation overrides'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V111_1__salary_transparency_and_offer_comparison_workspace.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_saved_comparisons (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    notes VARCHAR(2000),
+    items_json TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_saved_comp_candidate_id 
+    ON candidate_saved_comparisons(candidate_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_saved_comp_cand_created 
+    ON candidate_saved_comparisons(candidate_id, created_at DESC)^^^
+
+COMMENT ON TABLE candidate_saved_comparisons IS 'Persistent candidate offer and advertised compensation comparison workspaces'^^^
+
+COMMENT ON COLUMN candidate_saved_comparisons.candidate_id IS 'Candidate user ID who owns this comparison workspace'^^^
+
+COMMENT ON COLUMN candidate_saved_comparisons.items_json IS 'JSON array of canonical references ({sourceType: JOB|OFFER, sourceId: number})'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V112_1__candidate_application_transparency_and_response_commitments.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS application_response_commitments (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    created_by_user_id BIGINT,
+    commitment_type VARCHAR(50) NOT NULL,
+    expected_response_date TIMESTAMP WITH TIME ZONE NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'UPCOMING',
+    candidate_explanation TEXT NOT NULL,
+    revision_reason TEXT,
+    previous_expected_date TIMESTAMP WITH TIME ZONE,
+    revision_count INT NOT NULL DEFAULT 0,
+    met_at TIMESTAMP WITH TIME ZONE,
+    cancelled_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_app_resp_commitments_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
+    CONSTRAINT fk_app_resp_commitments_comp FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_resp_commit_app_id
+    ON application_response_commitments(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_resp_commit_comp_status
+    ON application_response_commitments(company_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_resp_commit_expected_date
+    ON application_response_commitments(expected_response_date)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_resp_commit_app_created
+    ON application_response_commitments(application_id, created_at DESC)^^^
+
+COMMENT ON TABLE application_response_commitments IS 'Structured employer response commitments for candidate application transparency'^^^
+
+COMMENT ON COLUMN application_response_commitments.application_id IS 'Target job application reference'^^^
+
+COMMENT ON COLUMN application_response_commitments.company_id IS 'Hiring organization owner for multi-tenant isolation'^^^
+
+COMMENT ON COLUMN application_response_commitments.commitment_type IS 'Category of commitment: APPLICATION_SCREENING, INTERVIEW_FEEDBACK, FINAL_DECISION, OFFER_DELIVERY, GENERAL_UPDATE'^^^
+
+COMMENT ON COLUMN application_response_commitments.expected_response_date IS 'Guaranteed or expected response deadline'^^^
+
+COMMENT ON COLUMN application_response_commitments.status IS 'Lifecycle state: UPCOMING, MET, OVERDUE, REVISED, CANCELLED'^^^
+
+COMMENT ON COLUMN application_response_commitments.candidate_explanation IS 'Candidate-visible neutral explanation of commitment'^^^
+
+COMMENT ON COLUMN application_response_commitments.revision_reason IS 'Auditable justification if commitment deadline was revised'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V113_1__fair_hiring_blind_screening_and_bias_guardrails.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS fair_hiring_configurations (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT,
+    company_id BIGINT NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    masked_stages VARCHAR(255) NOT NULL DEFAULT 'APPLIED,SCREENING,SHORTLISTED',
+    masked_fields VARCHAR(255) NOT NULL DEFAULT 'NAME,PHOTO,EMAIL,PHONE,LOCATION,RESUME_DIRECT_DOWNLOAD',
+    unmasked_roles VARCHAR(255) NOT NULL DEFAULT 'ROLE_COMPANY_ADMIN,ROLE_SUPER_ADMIN',
+    evaluation_required_before_reveal BOOLEAN NOT NULL DEFAULT TRUE,
+    reveal_permitted_stages VARCHAR(255) NOT NULL DEFAULT 'INTERVIEW,OFFER,HIRED',
+    require_structured_criteria BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_by_user_id BIGINT,
+    updated_by_user_id BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fair_hiring_config_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_fair_hiring_config_comp FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_fair_hiring_config_job
+    ON fair_hiring_configurations(job_id) WHERE job_id IS NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_config_comp
+    ON fair_hiring_configurations(company_id)^^^
+
+CREATE TABLE IF NOT EXISTS fair_hiring_reveal_events (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    revealed_by_user_id BIGINT,
+    revealed_by_email VARCHAR(150),
+    revealed_at_stage VARCHAR(50) NOT NULL,
+    reason TEXT NOT NULL,
+    revealed_fields VARCHAR(255) NOT NULL DEFAULT 'ALL',
+    revealed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fair_hiring_reveal_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
+    CONSTRAINT fk_fair_hiring_reveal_comp FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_reveal_app
+    ON fair_hiring_reveal_events(application_id, revealed_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_reveal_comp
+    ON fair_hiring_reveal_events(company_id)^^^
+
+CREATE TABLE IF NOT EXISTS fair_hiring_audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    job_id BIGINT,
+    application_id BIGINT,
+    actor_user_id BIGINT,
+    actor_email VARCHAR(150),
+    action_type VARCHAR(50) NOT NULL,
+    details TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fair_hiring_audit_comp FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_audit_comp
+    ON fair_hiring_audit_logs(company_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_audit_job
+    ON fair_hiring_audit_logs(job_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_fair_hiring_audit_app
+    ON fair_hiring_audit_logs(application_id, created_at DESC)^^^
+
+COMMENT ON TABLE fair_hiring_configurations IS 'Fair hiring and blind screening policies per job or company tenant'^^^
+
+COMMENT ON TABLE fair_hiring_reveal_events IS 'Immutable audit records of authorized candidate reveal actions'^^^
+
+COMMENT ON TABLE fair_hiring_audit_logs IS 'Operational audit logs for Fair Hiring configuration changes, views, and security checks'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V114_1__candidate_career_passport_and_reusable_application_kit.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_cover_letters (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    content TEXT NOT NULL,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_candidate_cover_letters_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_candidate_cover_letters_user
+    ON candidate_cover_letters(user_id, created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS candidate_reusable_answers (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    question_key VARCHAR(100) NOT NULL,
+    question_label VARCHAR(255) NOT NULL,
+    answer_text TEXT NOT NULL,
+    category VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_candidate_reusable_answers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_candidate_reusable_answer_user_key UNIQUE (user_id, question_key)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_candidate_reusable_answers_user
+    ON candidate_reusable_answers(user_id)^^^
+
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS cover_letter_content TEXT^^^
+
+COMMENT ON TABLE candidate_cover_letters IS 'Candidate-controlled reusable cover letter drafts and templates'^^^
+
+COMMENT ON TABLE candidate_reusable_answers IS 'Candidate reusable answers for common recruitment application questions'^^^
+
+COMMENT ON COLUMN job_applications.cover_letter_content IS 'Snapshot of candidate cover letter content submitted with application'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V115_1__candidate_application_priority_follow_up_and_deadline_planner.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_application_priorities (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    application_id BIGINT NOT NULL,
+    priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cand_app_priority_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cand_app_priority_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
+    CONSTRAINT uq_cand_app_priority_user_app UNIQUE (user_id, application_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_app_priority_user_prio
+    ON candidate_application_priorities(user_id, priority)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_app_priority_app_id
+    ON candidate_application_priorities(application_id)^^^
+
+CREATE TABLE IF NOT EXISTS candidate_planner_tasks (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    application_id BIGINT,
+    interview_id BIGINT,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    category VARCHAR(50) NOT NULL DEFAULT 'FOLLOW_UP',
+    priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    due_date TIMESTAMP WITH TIME ZONE,
+    is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cand_planner_task_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cand_planner_task_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE SET NULL,
+    CONSTRAINT fk_cand_planner_task_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_task_user_status_due
+    ON candidate_planner_tasks(user_id, is_completed, due_date)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_task_app_id
+    ON candidate_planner_tasks(application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_task_interview_id
+    ON candidate_planner_tasks(interview_id)^^^
+
+CREATE TABLE IF NOT EXISTS candidate_planner_reminders (
+    id BIGSERIAL PRIMARY KEY,
+    task_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    remind_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    reminder_type VARCHAR(30) NOT NULL DEFAULT 'AT_DUE_TIME',
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    sent_at TIMESTAMP WITH TIME ZONE,
+    idempotency_key VARCHAR(255) UNIQUE,
+    error_message VARCHAR(500),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cand_planner_reminder_task FOREIGN KEY (task_id) REFERENCES candidate_planner_tasks(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cand_planner_reminder_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_reminder_status_remind
+    ON candidate_planner_reminders(status, remind_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_reminder_task_id
+    ON candidate_planner_reminders(task_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_planner_reminder_user_id
+    ON candidate_planner_reminders(user_id)^^^
+
+COMMENT ON TABLE candidate_application_priorities IS 'Candidate-assigned personal priorities and private notes for job applications'^^^
+
+COMMENT ON TABLE candidate_planner_tasks IS 'Candidate-owned personal follow-up tasks, deadlines, and preparation activities'^^^
+
+COMMENT ON TABLE candidate_planner_reminders IS 'Scheduled reminder metadata for candidate personal planner tasks'^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V116_1__candidate_interview_prep_resource_library_and_practice_tracker.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_interview_prep_plans (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_user_id BIGINT NOT NULL,
+    job_application_id BIGINT,
+    interview_id BIGINT,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    priority VARCHAR(32) NOT NULL DEFAULT 'NORMAL',
+    status VARCHAR(32) NOT NULL DEFAULT 'IN_PROGRESS',
+    target_completion_date TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    template_applied VARCHAR(128),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cipp_candidate FOREIGN KEY (candidate_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cipp_application FOREIGN KEY (job_application_id) REFERENCES job_applications(id) ON DELETE SET NULL,
+    CONSTRAINT fk_cipp_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipp_candidate_status ON candidate_interview_prep_plans(candidate_user_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipp_interview ON candidate_interview_prep_plans(interview_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipp_application ON candidate_interview_prep_plans(job_application_id)^^^
+
+COMMENT ON TABLE candidate_interview_prep_plans IS 'Module 52: Candidate-controlled interview preparation plans and milestones'^^^
+
+CREATE TABLE IF NOT EXISTS candidate_interview_prep_checklist_items (
+    id BIGSERIAL PRIMARY KEY,
+    plan_id BIGINT NOT NULL,
+    candidate_user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    category VARCHAR(64) NOT NULL DEFAULT 'GENERAL',
+    completed BOOLEAN NOT NULL DEFAULT FALSE,
+    due_date TIMESTAMPTZ,
+    display_order INT NOT NULL DEFAULT 0,
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cipc_plan FOREIGN KEY (plan_id) REFERENCES candidate_interview_prep_plans(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cipc_candidate FOREIGN KEY (candidate_user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipc_plan_order ON candidate_interview_prep_checklist_items(plan_id, display_order)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipc_candidate_completed ON candidate_interview_prep_checklist_items(candidate_user_id, completed)^^^
+
+COMMENT ON TABLE candidate_interview_prep_checklist_items IS 'Module 52: Actionable checklist items for interview preparation'^^^
+
+CREATE TABLE IF NOT EXISTS interview_prep_resources (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    category VARCHAR(64) NOT NULL DEFAULT 'GENERAL',
+    resource_type VARCHAR(64) NOT NULL DEFAULT 'ARTICLE',
+    content_or_url TEXT NOT NULL,
+    estimated_read_time_minutes INT DEFAULT 10,
+    is_published BOOLEAN NOT NULL DEFAULT TRUE,
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_ipr_category_published ON interview_prep_resources(category, is_published)^^^
+
+CREATE INDEX IF NOT EXISTS idx_ipr_featured ON interview_prep_resources(is_featured)^^^
+
+COMMENT ON TABLE interview_prep_resources IS 'Module 52: Curated articles, guides, and templates for interview preparation'^^^
+
+CREATE TABLE IF NOT EXISTS candidate_prep_resource_bookmarks (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_user_id BIGINT NOT NULL,
+    resource_id BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_cprb_user_resource UNIQUE (candidate_user_id, resource_id),
+    CONSTRAINT fk_cprb_candidate FOREIGN KEY (candidate_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cprb_resource FOREIGN KEY (resource_id) REFERENCES interview_prep_resources(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cprb_user ON candidate_prep_resource_bookmarks(candidate_user_id)^^^
+
+COMMENT ON TABLE candidate_prep_resource_bookmarks IS 'Module 52: Candidate-bookmarked interview preparation resources'^^^
+
+CREATE TABLE IF NOT EXISTS candidate_interview_private_notes (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_user_id BIGINT NOT NULL,
+    plan_id BIGINT,
+    interview_id BIGINT,
+    job_application_id BIGINT,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cipn_candidate FOREIGN KEY (candidate_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cipn_plan FOREIGN KEY (plan_id) REFERENCES candidate_interview_prep_plans(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cipn_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE SET NULL,
+    CONSTRAINT fk_cipn_application FOREIGN KEY (job_application_id) REFERENCES job_applications(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipn_candidate ON candidate_interview_private_notes(candidate_user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipn_plan ON candidate_interview_private_notes(plan_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipn_interview ON candidate_interview_private_notes(interview_id)^^^
+
+COMMENT ON TABLE candidate_interview_private_notes IS 'Module 52: Confidential candidate preparation notes, questions, and research'^^^
+
+CREATE TABLE IF NOT EXISTS candidate_interview_practice_sessions (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_user_id BIGINT NOT NULL,
+    plan_id BIGINT,
+    interview_id BIGINT,
+    title VARCHAR(255) NOT NULL,
+    practice_category VARCHAR(64) NOT NULL DEFAULT 'GENERAL_REVISION',
+    session_date TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    duration_minutes INT NOT NULL DEFAULT 30,
+    topics_practiced TEXT,
+    personal_reflection TEXT,
+    self_reported_confidence VARCHAR(32) DEFAULT 'MEDIUM',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cips_candidate FOREIGN KEY (candidate_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cips_plan FOREIGN KEY (plan_id) REFERENCES candidate_interview_prep_plans(id) ON DELETE SET NULL,
+    CONSTRAINT fk_cips_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cips_candidate_date ON candidate_interview_practice_sessions(candidate_user_id, session_date DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cips_plan ON candidate_interview_practice_sessions(plan_id)^^^
+
+COMMENT ON TABLE candidate_interview_practice_sessions IS 'Module 52: Candidate-logged mock interviews, coding sessions, and behavioral rehearsals'^^^
+
+CREATE TABLE IF NOT EXISTS candidate_interview_prep_templates (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    category VARCHAR(64) NOT NULL DEFAULT 'GENERAL',
+    is_system_template BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by_user_id BIGINT,
+    template_items_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cipt_user FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cipt_visibility ON candidate_interview_prep_templates(is_system_template, created_by_user_id)^^^
+
+COMMENT ON TABLE candidate_interview_prep_templates IS 'Module 52: Curated system and custom candidate interview preparation templates'^^^
+
+INSERT INTO candidate_interview_prep_templates (title, description, category, is_system_template, template_items_json)
+VALUES 
+(
+    'Technical Software Engineer Interview Prep',
+    'Comprehensive checklist for technical problem solving, coding drills, and system design rounds.',
+    'TECHNICAL',
+    TRUE,
+    '[{"title":"Review Core Data Structures (Trees, Graphs, Hash Tables)","category":"TECHNICAL","description":"Focus on time/space trade-offs"},{"title":"Practice 3 LeetCode Medium/Hard algorithmic questions","category":"TECHNICAL","description":"Timebox each question to 25 minutes"},{"title":"Review Concurrency, Thread Safety, and Locking Models","category":"TECHNICAL","description":"Java Virtual Threads, ReentrantLock, synchronization"},{"title":"Prepare 2 Architecture Case Studies from Past Experience","category":"TECHNICAL","description":"Bottlenecks solved, trade-offs made"},{"title":"Formulate 3 Technical Questions for the Interviewer","category":"QUESTIONS_FOR_INTERVIEWER","description":"Engineering culture, technical debt strategy"}]'
+),
+(
+    'Behavioral & STAR Method Interview Prep',
+    'Structure answers for leadership, conflict resolution, project delivery, and cross-functional teamwork.',
+    'BEHAVIORAL',
+    TRUE,
+    '[{"title":"Draft 5 STAR Stories (Situation, Task, Action, Result)","category":"BEHAVIORAL","description":"Include clear metrics and ownership"},{"title":"Prepare explanation for a significant failure and recovery","category":"BEHAVIORAL","description":"Highlight root cause analysis and takeaways"},{"title":"Research company culture principles and mission statement","category":"COMPANY_RESEARCH","description":"Align personal examples with organization values"},{"title":"Practice answering \"Tell me about yourself\" under 2 minutes","category":"BEHAVIORAL","description":"Concise professional narrative"},{"title":"Draft questions about team dynamics and growth trajectory","category":"QUESTIONS_FOR_INTERVIEWER","description":"Inquire about onboarding and team structure"}]'
+),
+(
+    'System Design & Distributed Systems Prep',
+    'Framework for high-level architecture, scalability, caching, reliability, and database partitioning.',
+    'TECHNICAL',
+    TRUE,
+    '[{"title":"Review 4-Step System Design Blueprint","category":"TECHNICAL","description":"Requirements -> High Level Design -> Deep Dive -> Scale & Bottlenecks"},{"title":"Prepare Back-of-the-Envelope calculations framework","category":"TECHNICAL","description":"QPS, throughput, bandwidth, storage estimates"},{"title":"Deep dive on Caching Patterns and Invalidation (Redis/Memcached)","category":"TECHNICAL","description":"Cache-aside, write-through, write-behind"},{"title":"Review Database Sharding, Replication, and CAP theorem trade-offs","category":"TECHNICAL","description":"Relational vs NoSQL trade-offs"},{"title":"Review Message Brokers and Event-Driven Architectures (Kafka/RabbitMQ)","category":"TECHNICAL","description":"Ordering, delivery guarantees, consumer lag"}]'
+),
+(
+    'Pre-Interview Logistics & Equipment Checklist',
+    'Ensure seamless audio, video, workspace setup, and required documentation before interview day.',
+    'LOGISTICS_EQUIPMENT',
+    TRUE,
+    '[{"title":"Test microphone, camera, and internet connection stability","category":"LOGISTICS_EQUIPMENT","description":"Confirm Zoom/Meet video and audio quality"},{"title":"Verify meeting link, dial-in credentials, and calendar time","category":"LOGISTICS_EQUIPMENT","description":"Check timezone alignment"},{"title":"Have a copy of resume and job description ready","category":"LOGISTICS_EQUIPMENT","description":"Printed or on second monitor"},{"title":"Silence phone and notification sounds","category":"LOGISTICS_EQUIPMENT","description":"Do Not Disturb mode"},{"title":"Prepare pen and paper for sketching diagrams and notes","category":"LOGISTICS_EQUIPMENT","description":"Keep within arm reach"}]'
+)^^^
+
+INSERT INTO interview_prep_resources (title, description, category, resource_type, content_or_url, estimated_read_time_minutes, is_published, is_featured)
+VALUES 
+(
+    'The Systematic STAR Method Guide for Behavioral Rounds',
+    'Master the Situation, Task, Action, Result technique to deliver structured, high-impact answers in behavioral evaluations.',
+    'BEHAVIORAL_PREPARATION',
+    'ARTICLE',
+    'https://hyrrapp.internal/resources/prep/star-method-guide',
+    8,
+    TRUE,
+    TRUE
+),
+(
+    'Designing Distributed Systems: The 4-Step Technical Architecture Framework',
+    'A step-by-step structural blueprint for tackling enterprise system design interviews with confidence and clarity.',
+    'TECHNICAL_PREPARATION',
+    'ARTICLE',
+    'https://hyrrapp.internal/resources/prep/system-design-blueprint',
+    15,
+    TRUE,
+    TRUE
+),
+(
+    'Deep Company Research: Beyond the About Us Page',
+    'How to analyze 10-K filings, tech blogs, and product releases to formulate thoughtful questions that set you apart.',
+    'COMPANY_RESEARCH',
+    'ARTICLE',
+    'https://hyrrapp.internal/resources/prep/deep-company-research',
+    10,
+    TRUE,
+    FALSE
+),
+(
+    'Top 25 Questions Candidates Should Ask Prospective Employers',
+    'Strategic, intelligent questions to uncover team velocity, engineering autonomy, technical debt, and managerial support.',
+    'QUESTIONS_FOR_INTERVIEWER',
+    'DOCUMENT_GUIDE',
+    'https://hyrrapp.internal/resources/prep/strategic-candidate-questions',
+    12,
+    TRUE,
+    TRUE
+),
+(
+    'Virtual Interview Etiquette & Professional Setup Best Practices',
+    'Lighting, camera framing, audio clarity, screen-sharing etiquette, and handling connectivity dropouts smoothly.',
+    'INTERVIEW_ETIQUETTE',
+    'DOCUMENT_GUIDE',
+    'https://hyrrapp.internal/resources/prep/virtual-interview-etiquette',
+    6,
+    TRUE,
+    FALSE
+),
+(
+    'Navigating Technical Deep Dives and Whiteboard Communication',
+    'How to talk out loud, explain trade-offs clearly, accept hints constructively, and avoid getting stuck.',
+    'COMMUNICATION_AND_PRESENTATION',
+    'ARTICLE',
+    'https://hyrrapp.internal/resources/prep/technical-deep-dives',
+    10,
+    TRUE,
+    FALSE
+)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V117_1__candidate_application_outcome_and_career_analytics.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_analytics_preferences (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    default_period VARCHAR(30) NOT NULL DEFAULT 'LAST_90_DAYS',
+    target_applications_monthly INTEGER NOT NULL DEFAULT 10,
+    target_interviews_monthly INTEGER NOT NULL DEFAULT 3,
+    benchmark_visibility BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_cap_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT chk_cap_default_period CHECK (default_period IN ('LAST_30_DAYS', 'LAST_90_DAYS', 'LAST_6_MONTHS', 'LAST_YEAR', 'ALL_TIME')),
+    CONSTRAINT chk_cap_targets CHECK (target_applications_monthly >= 0 AND target_interviews_monthly >= 0)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cap_user_id ON candidate_analytics_preferences(user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_app_user_created_status 
+    ON job_applications(user_id, created_at DESC, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_status_history_app_newstatus 
+    ON application_status_history(application_id, new_status, changed_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V118_1__recruiter_talent_pools_candidate_rediscovery_and_saved_cohorts.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS talent_pools (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    description TEXT,
+    category VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
+    sharing_scope VARCHAR(30) NOT NULL DEFAULT 'TEAM',
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    created_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_talent_pools_company_name 
+    ON talent_pools (company_id, LOWER(name)) 
+    WHERE status = 'ACTIVE'^^^
+
+CREATE INDEX IF NOT EXISTS idx_talent_pools_company_status 
+    ON talent_pools (company_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS talent_pool_members (
+    id BIGSERIAL PRIMARY KEY,
+    pool_id BIGINT NOT NULL REFERENCES talent_pools(id) ON DELETE CASCADE,
+    candidate_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    inclusion_reason VARCHAR(500),
+    source VARCHAR(50) DEFAULT 'MANUAL',
+    added_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    added_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    removed_at TIMESTAMP WITH TIME ZONE,
+    removed_by_user_id BIGINT REFERENCES users(id)
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_talent_pool_active_member 
+    ON talent_pool_members (pool_id, candidate_user_id) 
+    WHERE status = 'ACTIVE'^^^
+
+CREATE INDEX IF NOT EXISTS idx_talent_pool_members_pool_status 
+    ON talent_pool_members (pool_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_talent_pool_members_candidate 
+    ON talent_pool_members (candidate_user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_talent_pool_members_company 
+    ON talent_pool_members (company_id)^^^
+
+CREATE TABLE IF NOT EXISTS talent_pool_member_tags (
+    id BIGSERIAL PRIMARY KEY,
+    pool_member_id BIGINT NOT NULL REFERENCES talent_pool_members(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    tag_name VARCHAR(60) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pool_member_tag 
+    ON talent_pool_member_tags (pool_member_id, LOWER(tag_name))^^^
+
+CREATE INDEX IF NOT EXISTS idx_pool_member_tags_member 
+    ON talent_pool_member_tags (pool_member_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_pool_member_tags_company_tag 
+    ON talent_pool_member_tags (company_id, tag_name)^^^
+
+CREATE TABLE IF NOT EXISTS recruiter_candidate_notes (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    candidate_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pool_id BIGINT REFERENCES talent_pools(id) ON DELETE SET NULL,
+    author_user_id BIGINT NOT NULL REFERENCES users(id),
+    note_content TEXT NOT NULL,
+    visibility VARCHAR(30) NOT NULL DEFAULT 'TEAM',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruiter_notes_candidate_company 
+    ON recruiter_candidate_notes (candidate_user_id, company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruiter_notes_pool 
+    ON recruiter_candidate_notes (pool_id)^^^
+
+CREATE TABLE IF NOT EXISTS saved_candidate_cohorts (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    cohort_name VARCHAR(150) NOT NULL,
+    description TEXT,
+    cohort_type VARCHAR(30) NOT NULL DEFAULT 'DYNAMIC',
+    search_criteria_json TEXT NOT NULL DEFAULT '{}',
+    pool_id BIGINT REFERENCES talent_pools(id) ON DELETE SET NULL,
+    sharing_scope VARCHAR(30) NOT NULL DEFAULT 'TEAM',
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    created_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_saved_cohorts_company_status 
+    ON saved_candidate_cohorts (company_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS talent_pool_activity_logs (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    pool_id BIGINT NOT NULL REFERENCES talent_pools(id) ON DELETE CASCADE,
+    actor_user_id BIGINT NOT NULL REFERENCES users(id),
+    activity_type VARCHAR(50) NOT NULL,
+    details VARCHAR(500),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_talent_pool_logs_pool 
+    ON talent_pool_activity_logs (pool_id, created_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V119_1__collaborative_hiring_calibration_and_decision_consensus.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS hiring_calibration_workspaces (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+    job_id BIGINT NOT NULL,
+    consensus_status VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEWS',
+    consensus_outcome VARCHAR(50),
+    consensus_rationale TEXT,
+    consensus_recorded_by_user_id BIGINT REFERENCES users(id),
+    consensus_recorded_at TIMESTAMP WITH TIME ZONE,
+    decision_readiness_status VARCHAR(50) NOT NULL DEFAULT 'NOT_READY',
+    decision_blockers_json TEXT,
+    hiring_decision_id BIGINT REFERENCES hiring_decisions(id) ON DELETE SET NULL,
+    version BIGINT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_calibration_workspace_app 
+    ON hiring_calibration_workspaces (company_id, application_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_workspace_company_job 
+    ON hiring_calibration_workspaces (company_id, job_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_workspace_status 
+    ON hiring_calibration_workspaces (company_id, consensus_status)^^^
+
+CREATE TABLE IF NOT EXISTS calibration_discussion_topics (
+    id BIGSERIAL PRIMARY KEY,
+    workspace_id BIGINT NOT NULL REFERENCES hiring_calibration_workspaces(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    criterion_id BIGINT,
+    criterion_name VARCHAR(200),
+    topic_type VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    status VARCHAR(50) NOT NULL DEFAULT 'OPEN',
+    resolution_rationale TEXT,
+    resolved_by_user_id BIGINT REFERENCES users(id),
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    created_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_topics_workspace 
+    ON calibration_discussion_topics (workspace_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_topics_company 
+    ON calibration_discussion_topics (company_id)^^^
+
+CREATE TABLE IF NOT EXISTS calibration_discussion_comments (
+    id BIGSERIAL PRIMARY KEY,
+    topic_id BIGINT NOT NULL REFERENCES calibration_discussion_topics(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    author_user_id BIGINT NOT NULL REFERENCES users(id),
+    comment_text TEXT NOT NULL,
+    agreement_flag VARCHAR(30) DEFAULT 'NONE',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_comments_topic 
+    ON calibration_discussion_comments (topic_id, created_at ASC)^^^
+
+CREATE TABLE IF NOT EXISTS calibration_action_items (
+    id BIGSERIAL PRIMARY KEY,
+    workspace_id BIGINT NOT NULL REFERENCES hiring_calibration_workspaces(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    topic_id BIGINT REFERENCES calibration_discussion_topics(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    assigned_to_user_id BIGINT NOT NULL REFERENCES users(id),
+    due_date TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    resolution_notes TEXT,
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    created_by_user_id BIGINT NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_actions_workspace 
+    ON calibration_action_items (workspace_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_actions_assignee 
+    ON calibration_action_items (company_id, assigned_to_user_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS calibration_consensus_history (
+    id BIGSERIAL PRIMARY KEY,
+    workspace_id BIGINT NOT NULL REFERENCES hiring_calibration_workspaces(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    actor_user_id BIGINT NOT NULL REFERENCES users(id),
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50) NOT NULL,
+    consensus_outcome VARCHAR(50),
+    rationale TEXT NOT NULL,
+    participating_reviewers_json TEXT,
+    outstanding_reviewers_json TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_calibration_history_workspace 
+    ON calibration_consensus_history (workspace_id, created_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V120_1__centralized_subscription_feature_catalog_and_entitlement_registry.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS billing_feature_catalog (
+    id BIGSERIAL PRIMARY KEY,
+    feature_key VARCHAR(120) NOT NULL UNIQUE,
+    display_name VARCHAR(200) NOT NULL,
+    description VARCHAR(1000),
+    category VARCHAR(60) NOT NULL,
+    classification VARCHAR(60) NOT NULL,
+    entitlement_type VARCHAR(40) NOT NULL,
+    audience VARCHAR(40) NOT NULL,
+    config_schema_json TEXT,
+    default_config_json TEXT,
+    supported_plans_json TEXT,
+    dependencies_json TEXT,
+    incompatibilities_json TEXT,
+    usage_metric_key VARCHAR(100),
+    is_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
+    schema_version INT NOT NULL DEFAULT 1,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+ALTER TABLE billing_feature_catalog ADD COLUMN IF NOT EXISTS incompatibilities_json TEXT^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bfc_feature_key ON billing_feature_catalog(feature_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bfc_category ON billing_feature_catalog(category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bfc_classification ON billing_feature_catalog(classification)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bfc_audience ON billing_feature_catalog(audience)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bfc_status ON billing_feature_catalog(status)^^^
+
+INSERT INTO billing_usage_metrics (
+    metric_key, display_name, description, measurement_unit, metric_type, aggregation_method, is_billable, is_quota_limited, status, created_at, updated_at, version
+) VALUES
+    ('candidate.applications.total_submitted', 'Total Submitted Candidate Applications', 'Cumulative applications submitted by a candidate across all jobs', 'applications', 'EVENT_COUNT', 'SUM', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('candidate.applications.active_concurrent', 'Active Concurrent Candidate Applications', 'Currently active non-terminal job applications (APPLIED, SCREENING, SHORTLISTED, INTERVIEW, OFFER)', 'applications', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('recruiter.applications.managed_total', 'Total Managed Candidate Applications', 'Total job applications managed within company recruitment pipeline', 'applications', 'EVENT_COUNT', 'SUM', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('company.jobs.posted_total', 'Total Created Job Postings', 'Cumulative number of job postings created by company', 'postings', 'EVENT_COUNT', 'SUM', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('company.jobs.active_concurrent', 'Active Hosted Job Postings', 'Currently published and open job postings hosted concurrently', 'postings', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('candidate.resumes.saved_versions', 'Saved Resume Variants', 'Number of custom resumes and CV variants stored by candidate', 'resumes', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('recruiter.talent_pools.saved_count', 'Saved Recruiter Talent Pools', 'Custom talent pools and rediscovery cohorts created by recruiter', 'pools', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('recruiter.talent_pools.members_count', 'Total Talent Pool Members', 'Candidate profiles saved into recruiter talent pools', 'candidates', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    ('recruiter.seats.active_count', 'Active Recruiter Team Seats', 'Concurrent recruiter and hiring manager seats provisioned', 'seats', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    metric_type = EXCLUDED.metric_type,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+INSERT INTO billing_feature_catalog (
+    feature_key, display_name, description, category, classification, entitlement_type, audience,
+    config_schema_json, default_config_json, supported_plans_json, dependencies_json, usage_metric_key, is_mandatory, schema_version, status
+) VALUES
+(
+    'platform.auth.basic',
+    'Standard Authentication & User Profiles',
+    'Core identity, JWT login, registration, and user profile management',
+    'CORE_PLATFORM',
+    'MANDATORY_PLATFORM',
+    'BOOLEAN',
+    'ALL',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '[]',
+    NULL,
+    TRUE,
+    1,
+    'ACTIVE'
+),
+(
+    'platform.auth.mfa',
+    'Multi-Factor Authentication (MFA/2FA)',
+    'Mandatory or optional TOTP multi-factor authentication security protection',
+    'CORE_PLATFORM',
+    'SECURITY_CRITICAL',
+    'BOOLEAN',
+    'ALL',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["platform.auth.basic"]',
+    NULL,
+    TRUE,
+    1,
+    'ACTIVE'
+),
+(
+    'platform.company.profiles',
+    'Verified Employer Profile & Branding',
+    'Company profile, verification badge, and custom branding assets',
+    'CORE_PLATFORM',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["platform.auth.basic"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'platform.audit.compliance_logs',
+    'Enterprise Audit Logging & Retention',
+    'Immutable tenant security and privacy audit log retention and export',
+    'CORE_PLATFORM',
+    'COMPLIANCE_CRITICAL',
+    'STRUCTURED_CONFIG',
+    'ALL',
+    '{"type":"object","properties":{"retentionDays":{"type":"integer","minimum":30,"maximum":3650},"exportFormat":{"type":"string","enum":["JSON","CSV","PDF"]}}}',
+    '{"retentionDays":90,"exportFormat":"CSV"}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '[]',
+    NULL,
+    TRUE,
+    1,
+    'ACTIVE'
+),
+(
+    'admin.superadmin.management',
+    'Super Admin Governance Workspace',
+    'Global governance, subscription catalog configuration, moderation, and diagnostics',
+    'CORE_PLATFORM',
+    'INTERNAL_ADMINISTRATIVE',
+    'BOOLEAN',
+    'ALL',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["ENTERPRISE"]',
+    '["platform.auth.basic"]',
+    NULL,
+    TRUE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.applications.submission',
+    'Candidate Job Application Submissions',
+    'Cumulative limit on job applications a candidate can submit per billing cycle',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'INDIVIDUAL_USER',
+    '{"type":"integer","minimum":1,"maximum":10000,"allowUnlimited":true,"unit":"applications"}',
+    '{"limit":25,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM"]',
+    '["platform.auth.basic"]',
+    'candidate.applications.total_submitted',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.applications.active_concurrency',
+    'Active Concurrent Applications Concurrency Limit',
+    'Maximum non-terminal active applications allowed simultaneously',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'INDIVIDUAL_USER',
+    '{"type":"integer","minimum":1,"maximum":500,"allowUnlimited":true,"unit":"applications"}',
+    '{"limit":10,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM"]',
+    '["candidate.applications.submission"]',
+    'candidate.applications.active_concurrent',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.resume.variants',
+    'Custom Resume Variants Storage',
+    'Capacity of distinct saved resume versions and tailored CV exports',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'INDIVIDUAL_USER',
+    '{"type":"integer","minimum":1,"maximum":50,"allowUnlimited":true,"unit":"resumes"}',
+    '{"limit":3,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM"]',
+    '["platform.auth.basic"]',
+    'candidate.resumes.saved_versions',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.salary.transparency',
+    'Salary Transparency & Offer Comparison',
+    'View verified salary distributions, market bands, and multi-offer comparison calculator',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM"]',
+    '["platform.auth.basic"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.response.commitments',
+    'Employer Response Commitments SLA Tracking',
+    'Track employer response deadlines, automated SLA breach alerts, and company response scores',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM"]',
+    '["candidate.applications.submission"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.career.passport',
+    'Candidate Career Passport & Application Kit',
+    'Candidate-controlled portable credentials, shareable verification links, and instant pre-filled kits',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM"]',
+    '["platform.auth.basic"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.application.planner',
+    'Application Priority & Deadline Planner',
+    'Application target tiers, automated milestone schedules, follow-up reminders, and priority sorting',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM"]',
+    '["candidate.applications.submission"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.interview.practice',
+    'Interview Prep Library & Practice Tracker',
+    'Curated question banks, STAR response builder, private practice logs, and readiness self-evaluation',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM"]',
+    '["platform.auth.basic"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'candidate.career.analytics',
+    'Career Progress & Outcome Analytics',
+    'Funnel stage conversion analytics, milestone duration metrics, and timeline insights',
+    'CANDIDATE_SERVICES',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'INDIVIDUAL_USER',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM"]',
+    '["candidate.applications.submission"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.jobs.active_concurrency',
+    'Active Hosted Job Postings Quota',
+    'Maximum number of concurrently open and published job listings',
+    'RECRUITER_WORKSPACE',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":1000,"allowUnlimited":true,"unit":"postings"}',
+    '{"limit":5,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["platform.company.profiles"]',
+    'company.jobs.active_concurrent',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.jobs.posting_total',
+    'Total Job Postings Created Per Cycle',
+    'Cumulative job listings published per billing cycle',
+    'RECRUITER_WORKSPACE',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":5000,"allowUnlimited":true,"unit":"postings"}',
+    '{"limit":10,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.jobs.active_concurrency"]',
+    'company.jobs.posted_total',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.seats.team_capacity',
+    'Recruiter & Hiring Team Seats Quota',
+    'Number of active recruiter and hiring manager seats allocated to company',
+    'RECRUITER_WORKSPACE',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":500,"allowUnlimited":true,"unit":"seats"}',
+    '{"limit":3,"isUnlimited":false}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["platform.company.profiles"]',
+    'recruiter.seats.active_count',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.applications.pipeline_management',
+    'Candidate Pipeline & Applicant Management',
+    'Applicant tracking stage workflows, resume viewing, and status transitions',
+    'RECRUITER_WORKSPACE',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.jobs.active_concurrency"]',
+    'recruiter.applications.managed_total',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.fair_hiring.blind_screening',
+    'Fair Hiring Blind Screening & Bias Guardrails',
+    'Anonymization of candidate demographic identifiers during screening stages',
+    'RECRUITER_WORKSPACE',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.applications.pipeline_management"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.talent_pools.basic',
+    'Recruiter Talent Pools & Cohort Management',
+    'Curated talent pools, custom tags, candidate notes, and status management',
+    'TALENT_SOURCING',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":200,"allowUnlimited":true,"unit":"pools"}',
+    '{"limit":5,"isUnlimited":false}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.applications.pipeline_management"]',
+    'recruiter.talent_pools.saved_count',
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.talent_pools.rediscovery',
+    'Advanced Candidate Rediscovery Filters',
+    'Cross-job candidate rediscovery, historical evaluation queries, and cohort export',
+    'TALENT_SOURCING',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.talent_pools.basic"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'interview.evaluation.structured_scorecards',
+    'Structured Rubrics & Scorecard Evaluations',
+    'Standardized objective rubric evaluation forms, rating scales, and private notes',
+    'INTERVIEW_CALIBRATION',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.applications.pipeline_management"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'interview.evaluation.calibration_workspace',
+    'Collaborative Hiring Calibration & Consensus Workspace',
+    'Blind score reveal, criterion variance analysis, discussion topics, and consensus decision recording',
+    'INTERVIEW_CALIBRATION',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["interview.evaluation.structured_scorecards"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'interview.scheduling.automated_coordination',
+    'Calendar Synchronization & Multi-Interviewer Scheduling',
+    'Automated interviewer availability resolution, calendar event sync, and meeting links',
+    'INTERVIEW_CALIBRATION',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.applications.pipeline_management"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'analytics.reporting.standard',
+    'Standard Recruitment Pipeline Analytics',
+    'Funnel pass-through rates, time-to-hire, source breakdown, and recruiter activity reports',
+    'ANALYTICS_REPORTING',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["FREE","PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.applications.pipeline_management"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'analytics.reporting.advanced_cohort',
+    'Advanced Cohort Retention & SLA Analytics',
+    'Longitudinal cohort tracking, interviewer calibration divergence metrics, and SLA compliance analytics',
+    'ANALYTICS_REPORTING',
+    'SUBSCRIPTION_CONTROLLED',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["analytics.reporting.standard"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'integration.webhooks.realtime',
+    'Real-time Outbound Webhook Subscriptions',
+    'Configurable HTTP webhooks for hiring events, application status changes, and interview updates',
+    'INTEGRATIONS_API',
+    'SUBSCRIPTION_CONTROLLED',
+    'STRUCTURED_CONFIG',
+    'COMPANY',
+    '{"type":"object","properties":{"maxEndpoints":{"type":"integer","minimum":1,"maximum":50},"retryPolicy":{"type":"string","enum":["EXPONENTIAL","LINEAR"]}}}',
+    '{"maxEndpoints":5,"retryPolicy":"EXPONENTIAL"}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["platform.company.profiles"]',
+    NULL,
+    FALSE,
+    1,
+    'ACTIVE'
+),
+(
+    'integration.api.rest_access',
+    'Public REST API Keys & Integration Access',
+    'Programmatic API key provisioning and rate-limited REST API access for external ATS/HRIS sync',
+    'INTEGRATIONS_API',
+    'SUBSCRIPTION_CONTROLLED',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":100,"maximum":1000000,"allowUnlimited":true,"unit":"requests"}',
+    '{"limit":10000,"isUnlimited":false}',
+    '["ENTERPRISE"]',
+    '["platform.company.profiles"]',
+    'api_requests',
+    FALSE,
+    1,
+    'ACTIVE'
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    config_schema_json = EXCLUDED.config_schema_json,
+    default_config_json = EXCLUDED.default_config_json,
+    supported_plans_json = EXCLUDED.supported_plans_json,
+    dependencies_json = EXCLUDED.dependencies_json,
+    usage_metric_key = EXCLUDED.usage_metric_key,
+    is_mandatory = EXCLUDED.is_mandatory,
+    schema_version = EXCLUDED.schema_version,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V121_1__super_admin_dynamic_subscription_plan_builder.sql
+-- --------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'billing_subscription_plans' AND column_name = 'version'
+    ) THEN
+        ALTER TABLE billing_subscription_plans ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'billing_plan_capabilities' AND column_name = 'config_json'
+    ) THEN
+        ALTER TABLE billing_plan_capabilities ADD COLUMN config_json TEXT;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'billing_plan_capabilities' AND column_name = 'is_unlimited'
+    ) THEN
+        ALTER TABLE billing_plan_capabilities ADD COLUMN is_unlimited BOOLEAN NOT NULL DEFAULT FALSE;
+    END IF;
+END $$^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_cap_plan_feature_direct
+    ON billing_plan_capabilities (plan_id, feature_code)
+    WHERE plan_version_id IS NULL^^^
+
+DO $$
+BEGIN
+    UPDATE billing_subscription_plans SET code = code || '-legacy-' || id WHERE code IN ('basic-500', 'preimium-company-658', 'pro-company-800', 'preimium-658') AND id NOT IN (7, 8, 9, 10);
+    -- Purge sample/demo plans 7, 8, 9, 10 previously seeded by initial migration
+    DELETE FROM billing_plan_capabilities WHERE plan_id IN (7, 8, 9, 10);
+    DELETE FROM billing_subscription_plans WHERE id IN (7, 8, 9, 10) AND code IN ('basic-500', 'preimium-company-658', 'pro-company-800', 'preimium-658');
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_class WHERE relkind = 'S' AND relname = 'billing_subscription_plans_id_seq') THEN
+        PERFORM setval('billing_subscription_plans_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM billing_subscription_plans), 10));
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 7) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (7, NULL, 'platform.auth.basic', 'Standard Authentication & User Profiles', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'platform.auth.mfa', 'Multi-Factor Authentication (MFA/2FA)', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'candidate.applications.submission', 'Candidate Job Application Submissions', 'NUMERIC_LIMIT', NULL, 1, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'candidate.applications.active_concurrency', 'Active Concurrent Applications Concurrency Limit', 'NUMERIC_LIMIT', NULL, 1, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'candidate.resume.variants', 'Custom Resume Variants Storage', 'NUMERIC_LIMIT', NULL, 1, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'candidate.application.planner', 'Application Priority & Deadline Planner', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (7, NULL, 'candidate.interview.practice', 'Interview Prep Library & Practice Tracker', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 10) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (10, NULL, 'platform.auth.basic', 'Standard Authentication & User Profiles', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'platform.auth.mfa', 'Multi-Factor Authentication (MFA/2FA)', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.applications.submission', 'Candidate Job Application Submissions', 'NUMERIC_LIMIT', NULL, 50, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.applications.active_concurrency', 'Active Concurrent Applications Concurrency Limit', 'NUMERIC_LIMIT', NULL, 20, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.resume.variants', 'Custom Resume Variants Storage', 'NUMERIC_LIMIT', NULL, 5, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.salary.transparency', 'Salary Transparency & Offer Comparison', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.response.commitments', 'Employer Response Commitments SLA Tracking', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.career.passport', 'Candidate Career Passport & Application Kit', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.application.planner', 'Application Priority & Deadline Planner', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.interview.practice', 'Interview Prep Library & Practice Tracker', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (10, NULL, 'candidate.career.analytics', 'Career Progress & Outcome Analytics', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (8, NULL, 'platform.auth.basic', 'Standard Authentication & User Profiles', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'platform.auth.mfa', 'Multi-Factor Authentication (MFA/2FA)', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'platform.company.profiles', 'Verified Employer Profile & Branding', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.jobs.active_concurrency', 'Active Hosted Job Postings Quota', 'NUMERIC_LIMIT', NULL, 5, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.jobs.posting_total', 'Total Job Postings Created Per Cycle', 'NUMERIC_LIMIT', NULL, 15, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.seats.team_capacity', 'Recruiter & Hiring Team Seats Quota', 'NUMERIC_LIMIT', NULL, 5, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.applications.pipeline_management', 'Candidate Pipeline & Applicant Management', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'interview.evaluation.structured_scorecards', 'Structured Rubrics & Scorecard Evaluations', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'interview.scheduling.automated_coordination', 'Calendar Synchronization & Multi-Interviewer Scheduling', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'analytics.reporting.standard', 'Standard Recruitment Pipeline Analytics', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (9, NULL, 'platform.auth.basic', 'Standard Authentication & User Profiles', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'platform.auth.mfa', 'Multi-Factor Authentication (MFA/2FA)', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'platform.company.profiles', 'Verified Employer Profile & Branding', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.jobs.active_concurrency', 'Active Hosted Job Postings Quota', 'NUMERIC_LIMIT', NULL, 25, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.jobs.posting_total', 'Total Job Postings Created Per Cycle', 'NUMERIC_LIMIT', NULL, 100, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.seats.team_capacity', 'Recruiter & Hiring Team Seats Quota', 'NUMERIC_LIMIT', NULL, 20, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.applications.pipeline_management', 'Candidate Pipeline & Applicant Management', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.fair_hiring.blind_screening', 'Fair Hiring Blind Screening & Bias Guardrails', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.talent_pools.basic', 'Recruiter Talent Pools & Cohort Management', 'NUMERIC_LIMIT', NULL, 20, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.talent_pools.rediscovery', 'Advanced Candidate Rediscovery Filters', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'interview.evaluation.structured_scorecards', 'Structured Rubrics & Scorecard Evaluations', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'interview.evaluation.calibration_workspace', 'Collaborative Hiring Calibration & Consensus Workspace', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'interview.scheduling.automated_coordination', 'Calendar Synchronization & Multi-Interviewer Scheduling', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'analytics.reporting.standard', 'Standard Recruitment Pipeline Analytics', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'analytics.reporting.advanced_cohort', 'Advanced Cohort Retention & SLA Analytics', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'integration.webhooks.realtime', 'Real-time Outbound Webhook Subscriptions', 'STRUCTURED_CONFIG', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V122_1__advanced_hiring_requisitions_approval_workflow_subscription.sql
+-- --------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'headcount_approved'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN headcount_approved INTEGER DEFAULT 1;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'headcount_filled'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN headcount_filled INTEGER NOT NULL DEFAULT 0;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'allocated_budget'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN allocated_budget NUMERIC(15, 2);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'currency'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN currency VARCHAR(10) DEFAULT 'USD';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'min_salary'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN min_salary NUMERIC(15, 2);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'max_salary'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN max_salary NUMERIC(15, 2);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'min_experience_years'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN min_experience_years INTEGER;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'max_experience_years'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN max_experience_years INTEGER;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'education_requirements'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN education_requirements TEXT;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'team'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN team VARCHAR(100);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'current_approval_stage'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN current_approval_stage INTEGER DEFAULT 0;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_requisitions' AND column_name = 'total_approval_stages'
+    ) THEN
+        ALTER TABLE job_requisitions ADD COLUMN total_approval_stages INTEGER DEFAULT 0;
+    END IF;
+END $$^^^
+
+UPDATE job_requisitions SET headcount_approved = openings_count WHERE headcount_approved IS NULL^^^
 
 CREATE TABLE IF NOT EXISTS requisition_approval_stages (
     id BIGSERIAL PRIMARY KEY,
@@ -9911,7 +12606,9 @@ CREATE TABLE IF NOT EXISTS requisition_approval_stages (
 )^^^
 
 CREATE INDEX IF NOT EXISTS idx_ras_requisition_id ON requisition_approval_stages (requisition_id)^^^
+
 CREATE INDEX IF NOT EXISTS idx_ras_company_status ON requisition_approval_stages (company_id, status)^^^
+
 CREATE INDEX IF NOT EXISTS idx_ras_approver_status ON requisition_approval_stages (approver_user_id, status)^^^
 
 CREATE TABLE IF NOT EXISTS company_requisition_workflow_templates (
@@ -9928,13 +12625,443 @@ CREATE TABLE IF NOT EXISTS company_requisition_workflow_templates (
 
 CREATE INDEX IF NOT EXISTS idx_crwt_company_dept ON company_requisition_workflow_templates (company_id, department)^^^
 
+INSERT INTO billing_usage_metrics (
+    metric_key, display_name, description, measurement_unit, metric_type, aggregation_method, is_billable, is_quota_limited, status, created_at, updated_at, version
+) VALUES
+    ('company.requisitions.active_concurrent', 'Active Concurrent Job Requisitions', 'Currently active non-terminal job requisitions (DRAFT, SUBMITTED, UNDER_REVIEW, CHANGES_REQUESTED, APPROVED)', 'requisitions', 'GAUGE', 'LAST', true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    metric_type = EXCLUDED.metric_type,
+    updated_at = CURRENT_TIMESTAMP^^^
 
--- ==============================================================================
--- MODULE 63: Advanced Interview Evaluation, Scorecards, Hiring Decisions & Subscription Entitlement Management
--- ==============================================================================
+INSERT INTO billing_feature_catalog (
+    feature_key, display_name, description, category, classification, entitlement_type, audience,
+    config_schema_json, default_config_json, supported_plans_json, dependencies_json, usage_metric_key, is_mandatory, schema_version, status
+) VALUES
+(
+    'recruiter.requisitions.access',
+    'Job Requisitions Management',
+    'Core job requisition drafting, submission, tracking and requisition lifecycle management',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '[]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.requisitions.active_concurrency',
+    'Active Concurrent Job Requisitions Quota',
+    'Maximum concurrent active job requisitions permissible across the company',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":1000}',
+    '{"defaultLimit":5}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.requisitions.access"]',
+    'company.requisitions.active_concurrent',
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.requisitions.approval_workflow',
+    'Job Requisition Formal Approval Workflow',
+    'Single-stage formal approval governance and review lifecycle for requisitions',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.requisitions.access"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.requisitions.multistage_approval',
+    'Multi-Stage Requisition Approval Chains',
+    'Sequential multi-stage approval workflows, custom approval roles, deadlines and stage feedback',
+    'RECRUITER_WORKSPACE',
+    'ENTERPRISE_GOVERNANCE',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.requisitions.access","recruiter.requisitions.approval_workflow"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.requisitions.budget_tracking',
+    'Requisition Headcount & Budget Allocation Tracking',
+    'Authoritative vacancy headcount tracking, allocated budget, salary limits and financial reconciliation',
+    'RECRUITER_WORKSPACE',
+    'ENTERPRISE_GOVERNANCE',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.requisitions.access"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    supported_plans_json = EXCLUDED.supported_plans_json,
+    dependencies_json = EXCLUDED.dependencies_json,
+    usage_metric_key = EXCLUDED.usage_metric_key,
+    updated_at = CURRENT_TIMESTAMP^^^
 
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (8, NULL, 'recruiter.requisitions.access', 'Job Requisitions Management', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.requisitions.active_concurrency', 'Active Concurrent Job Requisitions Quota', 'NUMERIC_LIMIT', NULL, 5, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.requisitions.approval_workflow', 'Job Requisition Formal Approval Workflow', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.requisitions.multistage_approval', 'Multi-Stage Requisition Approval Chains', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (8, NULL, 'recruiter.requisitions.budget_tracking', 'Requisition Headcount & Budget Allocation Tracking', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, plan_version_id, feature_code, feature_name, value_type, boolean_value, numeric_limit, is_unlimited, is_included, status, created_at, updated_at, version
+        ) VALUES
+            (9, NULL, 'recruiter.requisitions.access', 'Job Requisitions Management', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.requisitions.active_concurrency', 'Active Concurrent Job Requisitions Quota', 'NUMERIC_LIMIT', NULL, 50, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.requisitions.approval_workflow', 'Job Requisition Formal Approval Workflow', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.requisitions.multistage_approval', 'Multi-Stage Requisition Approval Chains', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+            (9, NULL, 'recruiter.requisitions.budget_tracking', 'Requisition Headcount & Budget Allocation Tracking', 'BOOLEAN', true, NULL, false, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_unlimited = EXCLUDED.is_unlimited,
+            is_included = EXCLUDED.is_included,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V123_1__collaborative_hiring_pipeline_and_candidate_workflow.sql
+-- --------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'assigned_hiring_manager_id'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN assigned_hiring_manager_id BIGINT;
+        CREATE INDEX IF NOT EXISTS idx_job_applications_hiring_mgr ON job_applications(assigned_hiring_manager_id);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'hiring_manager_assigned_at'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN hiring_manager_assigned_at TIMESTAMP;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'hiring_manager_assigned_by_id'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN hiring_manager_assigned_by_id BIGINT;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'candidate_tags'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN candidate_tags VARCHAR(500);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'next_action'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN next_action VARCHAR(255);
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'job_applications' AND column_name = 'next_action_due_at'
+    ) THEN
+        ALTER TABLE job_applications ADD COLUMN next_action_due_at TIMESTAMP;
+        CREATE INDEX IF NOT EXISTS idx_job_applications_next_due ON job_applications(next_action_due_at);
+    END IF;
+END $$^^^
+
+CREATE TABLE IF NOT EXISTS application_collaboration_comments (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    author_user_id BIGINT NOT NULL,
+    author_name VARCHAR(150) NOT NULL,
+    author_role VARCHAR(50) NOT NULL,
+    comment_text TEXT NOT NULL,
+    visibility VARCHAR(30) DEFAULT 'TEAM' NOT NULL,
+    is_edited BOOLEAN DEFAULT FALSE NOT NULL,
+    edited_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT fk_app_collab_comments_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_collab_comments_app_created ON application_collaboration_comments(application_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_collab_comments_company ON application_collaboration_comments(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_collab_comments_author ON application_collaboration_comments(author_user_id)^^^
+
+CREATE TABLE IF NOT EXISTS application_followup_tasks (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    assigned_user_id BIGINT NOT NULL,
+    assigned_user_name VARCHAR(150),
+    assigned_user_role VARCHAR(50),
+    priority VARCHAR(20) DEFAULT 'MEDIUM' NOT NULL,
+    status VARCHAR(30) DEFAULT 'PENDING' NOT NULL,
+    due_at TIMESTAMP,
+    completed_at TIMESTAMP,
+    completed_by_user_id BIGINT,
+    created_by_user_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT fk_app_followup_tasks_app FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_followup_tasks_app_status ON application_followup_tasks(application_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_followup_tasks_company_assignee ON application_followup_tasks(company_id, assigned_user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_followup_tasks_due_status ON application_followup_tasks(due_at, status)^^^
+
+INSERT INTO billing_usage_metrics (
+    metric_key, display_name, description, measurement_unit, metric_type, aggregation_method,
+    is_billable, is_quota_limited, status, created_at, updated_at
+) VALUES (
+    'company.pipeline.bulk_operations_executed',
+    'Bulk Candidate Operations Executed',
+    'Total count of safe bulk status moves, assignments, or task generations executed in recruitment pipeline',
+    'OPERATIONS',
+    'EVENT_COUNT',
+    'SUM',
+    true,
+    true,
+    'ACTIVE',
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+) ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    aggregation_method = EXCLUDED.aggregation_method,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+INSERT INTO billing_feature_catalog (
+    feature_key, display_name, description, category, classification, entitlement_type, audience,
+    config_schema_json, default_config_json, supported_plans_json, dependencies_json, usage_metric_key, is_mandatory, schema_version, status
+) VALUES
+(
+    'recruiter.pipeline.collaborative_workspace',
+    'Collaborative Hiring Pipeline Workspace',
+    'Core collaborative pipeline board & list views, dual recruiter & hiring-manager assignments, and candidate ownership tracking',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":true}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '[]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.pipeline.advanced_filters',
+    'Advanced Candidate Pipeline Filtering & Saved Views',
+    'Multi-attribute filtering by hiring manager, review status, deadline proximity, candidate tags, and last activity',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.pipeline.collaborative_workspace"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.pipeline.internal_comments',
+    'Internal Collaborative Candidate Comments & Threads',
+    'Protected internal discussion threads, comments, and review notes excluded from candidate visibility',
+    'RECRUITER_WORKSPACE',
+    'RECRUITER_PRODUCTIVITY',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.pipeline.collaborative_workspace"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.pipeline.followup_tasks',
+    'Candidate Follow-up Tasks & Deadline Management',
+    'Actionable follow-up tasks, priority levels, due date tracking, and overdue deadline indicators',
+    'RECRUITER_WORKSPACE',
+    'ENTERPRISE_GOVERNANCE',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.pipeline.collaborative_workspace"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.pipeline.bulk_operations',
+    'Safe Bulk Candidate Pipeline Operations',
+    'Batch stage moves, bulk recruiter/hiring manager assignments, bulk tag management, and batch task creation',
+    'RECRUITER_WORKSPACE',
+    'ENTERPRISE_GOVERNANCE',
+    'BOOLEAN',
+    'COMPANY',
+    '{"type":"boolean"}',
+    '{"enabled":false}',
+    '["PREMIUM","ENTERPRISE"]',
+    '["recruiter.pipeline.collaborative_workspace"]',
+    NULL,
+    false,
+    1,
+    'ACTIVE'
+),
+(
+    'recruiter.pipeline.bulk_batch_limit',
+    'Bulk Operation Maximum Batch Size Limit',
+    'Maximum number of candidate applications allowed to be processed in a single bulk action',
+    'RECRUITER_WORKSPACE',
+    'ENTERPRISE_GOVERNANCE',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    '{"type":"integer","minimum":1,"maximum":500}',
+    '{"defaultLimit":10}',
+    '["PRO","PREMIUM","ENTERPRISE"]',
+    '["recruiter.pipeline.collaborative_workspace"]',
+    'company.pipeline.bulk_operations_executed',
+    false,
+    1,
+    'ACTIVE'
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    supported_plans_json = EXCLUDED.supported_plans_json,
+    dependencies_json = EXCLUDED.dependencies_json,
+    usage_metric_key = EXCLUDED.usage_metric_key,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+        (8, 'recruiter.pipeline.collaborative_workspace', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (8, 'recruiter.pipeline.advanced_filters', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (8, 'recruiter.pipeline.internal_comments', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (8, 'recruiter.pipeline.followup_tasks', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (8, 'recruiter.pipeline.bulk_operations', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (8, 'recruiter.pipeline.bulk_batch_limit', 'NUMERIC_LIMIT', true, 10, true, '{"defaultLimit":10}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+        (9, 'recruiter.pipeline.collaborative_workspace', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (9, 'recruiter.pipeline.advanced_filters', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (9, 'recruiter.pipeline.internal_comments', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (9, 'recruiter.pipeline.followup_tasks', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (9, 'recruiter.pipeline.bulk_operations', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+        (9, 'recruiter.pipeline.bulk_batch_limit', 'NUMERIC_LIMIT', true, 100, true, '{"defaultLimit":100}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V124_1__advanced_interview_evaluation_scorecards_and_hiring_decisions.sql
+-- --------------------------------------------------------------------
 ALTER TABLE scorecards
-    ADD COLUMN IF NOT EXISTS job_id BIGINT,
+    ADD COLUMN IF NOT EXISTS job_id BIGINT REFERENCES job_postings(id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS is_custom BOOLEAN DEFAULT FALSE NOT NULL^^^
 
 CREATE INDEX IF NOT EXISTS idx_scorecards_job_id ON scorecards(job_id)^^^
@@ -9947,25 +13074,412 @@ ALTER TABLE interviews
 CREATE INDEX IF NOT EXISTS idx_interviews_eval_deadline ON interviews(company_id, status, evaluation_deadline_at)^^^
 
 ALTER TABLE interview_evaluations
-    ADD COLUMN IF NOT EXISTS company_id BIGINT,
+    ADD COLUMN IF NOT EXISTS company_id BIGINT REFERENCES companies(id) ON DELETE CASCADE,
     ADD COLUMN IF NOT EXISTS is_confidential BOOLEAN DEFAULT FALSE NOT NULL^^^
 
 CREATE INDEX IF NOT EXISTS idx_interview_eval_company_id ON interview_evaluations(company_id)^^^
 
--- ==============================================================================
--- MODULE 64: Advanced Interview Scheduling, Candidate Communication & Subscription Entitlement Management
--- ==============================================================================
+UPDATE interview_evaluations ie
+SET company_id = i.company_id
+FROM interviews i
+WHERE ie.interview_id = i.id AND ie.company_id IS NULL^^^
 
+INSERT INTO billing_usage_metrics (
+    metric_key,
+    display_name,
+    description,
+    measurement_unit,
+    metric_type,
+    aggregation_method,
+    is_billable,
+    is_quota_limited,
+    status,
+    created_at,
+    updated_at
+)
+VALUES (
+    'company.evaluations.submitted',
+    'Interview Evaluations Submitted',
+    'Count of completed candidate interview evaluation scorecards submitted by company interviewers',
+    'evaluations',
+    'EVENT_COUNT',
+    'COUNT',
+    true,
+    true,
+    'ACTIVE',
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    metric_type = EXCLUDED.metric_type,
+    aggregation_method = EXCLUDED.aggregation_method,
+    is_billable = EXCLUDED.is_billable,
+    is_quota_limited = EXCLUDED.is_quota_limited,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+INSERT INTO billing_feature_catalog (
+    feature_key,
+    display_name,
+    description,
+    category,
+    classification,
+    entitlement_type,
+    audience,
+    status,
+    is_mandatory,
+    schema_version,
+    created_at,
+    updated_at
+)
+VALUES
+(
+    'interview.evaluation.structured_scorecards',
+    'Structured Rubrics & Scorecard Evaluations',
+    'Core structured evaluation rubrics and scorecard submissions across interview rounds',
+    'INTERVIEW_CALIBRATION',
+    'CORE',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.evaluation.custom_templates',
+    'Custom Evaluation Templates & Rubrics',
+    'Create and manage job-specific interview scorecards, customized competency criteria, and rating scales',
+    'INTERVIEW_CALIBRATION',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.evaluation.completion_tracking',
+    'Evaluation SLA Tracking & Automated Reminders',
+    'Track pending and overdue interviewer feedback with deadline SLAs and reminder notifications',
+    'INTERVIEW_CALIBRATION',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.evaluation.consolidated_workspace',
+    'Consolidated Evaluation & Consensus Scoring Workspace',
+    'Consolidate multi-round interview scorecards, deterministic consensus scores, and explainable recommendations',
+    'INTERVIEW_CALIBRATION',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.decisions.approval_workflows',
+    'Multi-Stage Hiring Decision Approval Workflows',
+    'Govern hiring decisions through multi-tier approvals, overrides, audit trails, and offer eligibility verification',
+    'INTERVIEW_CALIBRATION',
+    'ENTERPRISE',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.evaluation.monthly_evaluation_limit',
+    'Monthly Submitted Evaluation Quota',
+    'Maximum number of interview evaluation scorecards submitted per monthly billing cycle',
+    'INTERVIEW_CALIBRATION',
+    'PREMIUM',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+            (8, 'interview.evaluation.structured_scorecards', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.evaluation.custom_templates', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.evaluation.completion_tracking', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.evaluation.consolidated_workspace', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.decisions.approval_workflows', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.evaluation.monthly_evaluation_limit', 'NUMERIC_LIMIT', true, 25, true, '{"defaultLimit":25}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+            (9, 'interview.evaluation.structured_scorecards', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.evaluation.custom_templates', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.evaluation.completion_tracking', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.evaluation.consolidated_workspace', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.decisions.approval_workflows', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.evaluation.monthly_evaluation_limit', 'NUMERIC_LIMIT', true, 500, true, '{"defaultLimit":500}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V125_1__advanced_interview_scheduling_and_communication_entitlements.sql
+-- --------------------------------------------------------------------
 ALTER TABLE interviews
     ADD COLUMN IF NOT EXISTS reschedule_count INTEGER DEFAULT 0 NOT NULL,
     ADD COLUMN IF NOT EXISTS last_rescheduled_at TIMESTAMP WITH TIME ZONE^^^
 
 CREATE INDEX IF NOT EXISTS idx_interviews_reschedule_count ON interviews(company_id, reschedule_count)^^^
 
--- ==============================================================================
--- MODULE 65: Enterprise Recruitment Analytics, Team Performance & Subscription Entitlement Management
--- ==============================================================================
+INSERT INTO billing_usage_metrics (
+    metric_key,
+    display_name,
+    description,
+    measurement_unit,
+    metric_type,
+    aggregation_method,
+    is_billable,
+    is_quota_limited,
+    status,
+    created_at,
+    updated_at
+)
+VALUES (
+    'company.interviews.scheduled',
+    'Scheduled Interviews Count',
+    'Count of candidate interviews scheduled per monthly billing cycle',
+    'interviews',
+    'EVENT_COUNT',
+    'COUNT',
+    true,
+    true,
+    'ACTIVE',
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    metric_type = EXCLUDED.metric_type,
+    aggregation_method = EXCLUDED.aggregation_method,
+    is_billable = EXCLUDED.is_billable,
+    is_quota_limited = EXCLUDED.is_quota_limited,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
 
+INSERT INTO billing_feature_catalog (
+    feature_key,
+    display_name,
+    description,
+    category,
+    classification,
+    entitlement_type,
+    audience,
+    status,
+    is_mandatory,
+    schema_version,
+    created_at,
+    updated_at
+)
+VALUES
+(
+    'interview.scheduling.conflict_detection',
+    'Advanced Conflict Detection & Availability Matrix',
+    'Real-time multi-calendar conflict detection, working hours enforcement, and exception windows',
+    'INTERVIEW_SCHEDULING',
+    'CORE',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.scheduling.custom_timezones',
+    'Timezone Translation & Global Scheduling',
+    'Automated multi-timezone translation, DST transitions, and international candidate coordination',
+    'INTERVIEW_SCHEDULING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.scheduling.multi_interviewer',
+    'Multi-Interviewer Panel Coordination',
+    'Coordinate panel interviews, multi-interviewer schedules, and collaborative assignments',
+    'INTERVIEW_SCHEDULING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.communication.custom_templates',
+    'Custom Interview Communication Templates',
+    'Customizable email and notification templates for interview invitations, updates, and cancellations',
+    'INTERVIEW_COMMUNICATION',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.communication.automated_reminders',
+    'Automated Candidate & Interviewer Reminders',
+    'Configurable automated interview reminder notifications and deadline alerts',
+    'INTERVIEW_COMMUNICATION',
+    'CORE',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'interview.scheduling.monthly_scheduled_limit',
+    'Monthly Scheduled Interview Quota',
+    'Maximum number of interviews scheduled per monthly billing cycle',
+    'INTERVIEW_SCHEDULING',
+    'PREMIUM',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+            (8, 'interview.scheduling.conflict_detection', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.scheduling.custom_timezones', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.scheduling.multi_interviewer', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.communication.custom_templates', 'BOOLEAN', false, NULL, false, '{"enabled":false}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.communication.automated_reminders', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (8, 'interview.scheduling.monthly_scheduled_limit', 'NUMERIC_LIMIT', true, 50, true, '{"defaultLimit":50}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id, feature_code, value_type, boolean_value, numeric_limit, is_included, config_json, status, created_at, updated_at
+        ) VALUES
+            (9, 'interview.scheduling.conflict_detection', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.scheduling.custom_timezones', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.scheduling.multi_interviewer', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.communication.custom_templates', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.communication.automated_reminders', 'BOOLEAN', true, NULL, true, '{"enabled":true}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+            (9, 'interview.scheduling.monthly_scheduled_limit', 'NUMERIC_LIMIT', true, 999999, true, '{"defaultLimit":999999}', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            value_type = EXCLUDED.value_type,
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            config_json = EXCLUDED.config_json,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V126_1__enterprise_recruitment_analytics_and_team_performance_entitlements.sql
+-- --------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_job_applications_comp_job_created 
     ON job_applications(company_id, job_id, created_at DESC)^^^
 
@@ -9975,22 +13489,1580 @@ CREATE INDEX IF NOT EXISTS idx_job_applications_comp_recruiter_status
 CREATE INDEX IF NOT EXISTS idx_job_offers_comp_created_status
     ON job_offers(company_id, created_at DESC, status)^^^
 
+INSERT INTO billing_usage_metrics (
+    metric_key,
+    display_name,
+    description,
+    measurement_unit,
+    metric_type,
+    aggregation_method,
+    is_billable,
+    is_quota_limited,
+    status,
+    created_at,
+    updated_at
+)
+VALUES (
+    'company.analytics.reports_exported',
+    'Exported Analytics Reports',
+    'Count of recruitment analytics and funnel reports exported to CSV per monthly billing cycle',
+    'reports',
+    'EVENT_COUNT',
+    'COUNT',
+    true,
+    true,
+    'ACTIVE',
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (metric_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    measurement_unit = EXCLUDED.measurement_unit,
+    metric_type = EXCLUDED.metric_type,
+    aggregation_method = EXCLUDED.aggregation_method,
+    is_billable = EXCLUDED.is_billable,
+    is_quota_limited = EXCLUDED.is_quota_limited,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
 
--- Canonical Candidate Features for Individual User Plans
 INSERT INTO billing_feature_catalog (
-    feature_key, display_name, description, category, classification, entitlement_type, audience,
-    is_mandatory, schema_version, status, config_schema_json, default_config_json, supported_plans_json, dependencies_json
-) VALUES
-('candidate.ai_resume.optimization', 'AI Resume Optimization & ATS Keyword Insights', 'AI-powered section-by-section resume tailoring and ATS match optimization score', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PRO","PREMIUM"]', '[]'),
-('candidate.recruiter.messaging', 'Direct InMail & Recruiter Outreach', 'Direct messaging and confidential InMail outreach to hiring managers and verified recruiters', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'NUMERIC_LIMIT', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"integer"}', '{"limit":10}', '["PRO","PREMIUM"]', '[]'),
-('candidate.profile.view_insights', 'Who Viewed My Profile & Search Appearances', 'Detailed telemetry on which companies and recruiters searched for or viewed your candidate profile', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PRO","PREMIUM"]', '[]'),
-('candidate.profile.featured_badge', 'Featured Talent Spotlight Badge', 'Verified candidate spotlight badge displayed prominently in employer search results', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
-('candidate.career.coaching', '1-on-1 Dedicated Career Coach Consultation', 'Private advisory consultation with senior recruitment specialists and career advisors', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
-('candidate.interviews.mock_ai', 'AI Mock Interview Simulator & Feedback', 'Interactive AI technical and behavioral mock interview sessions with speech and answer scoring', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'NUMERIC_LIMIT', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"integer"}', '{"limit":5}', '["PRO","PREMIUM"]', '[]'),
-('candidate.applications.priority_inbox', 'Priority Placement in Recruiter Applicant Inbox', 'Pins submitted applications to the top of the recruiter candidate screening queue', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]'),
-('candidate.hiring_manager.warm_intro', 'Direct Hiring Manager Warm Introductions', 'Facilitated warm introductions directly to hiring managers for high-match requisitions', 'CANDIDATE_SERVICES', 'SUBSCRIPTION_CONTROLLED', 'BOOLEAN', 'INDIVIDUAL_USER', false, 1, 'ACTIVE', '{"type":"boolean"}', '{"enabled":true}', '["PREMIUM"]', '[]')
-ON CONFLICT (feature_key) DO NOTHING^^^
+    feature_key,
+    display_name,
+    description,
+    category,
+    classification,
+    entitlement_type,
+    audience,
+    status,
+    is_mandatory,
+    schema_version,
+    created_at,
+    updated_at
+)
+VALUES
+(
+    'analytics.reporting.standard',
+    'Standard Recruitment Pipeline Analytics',
+    'Basic company recruitment overview, active job metrics, and high-level candidate counts',
+    'ANALYTICS_REPORTING',
+    'CORE',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.advanced_funnel',
+    'Detailed Hiring Funnel & Stage Conversions',
+    'Stage-by-stage hiring funnel analysis, drop-off rates, and granular candidate lifecycle conversions',
+    'ANALYTICS_REPORTING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.time_metrics',
+    'Time-to-Hire & Stage-Duration Analytics',
+    'Time-to-screen, time-to-interview, time-to-offer, and time-to-hire percentiles and SLA metrics',
+    'ANALYTICS_REPORTING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.team_performance',
+    'Recruiter Workload & Hiring Team Activity',
+    'Operational recruiter workloads, unreviewed application counts, and overdue evaluation tracking',
+    'ANALYTICS_REPORTING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.job_outcomes',
+    'Job Performance & Hiring Outcome Analytics',
+    'Job-level conversion drilldowns, offer acceptance analysis, and hiring decision outcome reports',
+    'ANALYTICS_REPORTING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.export',
+    'Report Export & Data Extraction',
+    'Export sanitized CSV reports for recruitment funnel, applications, and team workloads',
+    'ANALYTICS_REPORTING',
+    'PREMIUM',
+    'BOOLEAN',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+),
+(
+    'analytics.recruitment.monthly_export_limit',
+    'Monthly Exported Report Quota',
+    'Maximum number of analytics reports exported to CSV per billing cycle',
+    'ANALYTICS_REPORTING',
+    'QUOTA',
+    'NUMERIC_LIMIT',
+    'COMPANY',
+    'ACTIVE',
+    false,
+    1,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+)
+ON CONFLICT (feature_key) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    description = EXCLUDED.description,
+    category = EXCLUDED.category,
+    classification = EXCLUDED.classification,
+    entitlement_type = EXCLUDED.entitlement_type,
+    audience = EXCLUDED.audience,
+    status = EXCLUDED.status,
+    updated_at = CURRENT_TIMESTAMP^^^
 
-UPDATE billing_feature_catalog
-SET classification = 'SUBSCRIPTION_CONTROLLED'
-WHERE classification = 'PREMIUM' OR classification IS NULL^^^
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 8) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id,
+            feature_code,
+            feature_name,
+            value_type,
+            boolean_value,
+            numeric_limit,
+            is_included,
+            is_unlimited,
+            status,
+            created_at,
+            updated_at,
+            version
+        )
+        VALUES
+        (8, 'analytics.reporting.standard', 'Standard Recruitment Pipeline Analytics', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.advanced_funnel', 'Detailed Hiring Funnel & Stage Conversions', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.time_metrics', 'Time-to-Hire & Stage-Duration Analytics', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.team_performance', 'Recruiter Workload & Hiring Team Activity', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.job_outcomes', 'Job Performance & Hiring Outcome Analytics', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.export', 'Report Export & Data Extraction', 'BOOLEAN', false, NULL, false, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (8, 'analytics.recruitment.monthly_export_limit', 'Monthly Exported Report Quota', 'NUMERIC', true, 10, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            is_unlimited = EXCLUDED.is_unlimited,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM billing_subscription_plans WHERE id = 9) THEN
+        INSERT INTO billing_plan_capabilities (
+            plan_id,
+            feature_code,
+            feature_name,
+            value_type,
+            boolean_value,
+            numeric_limit,
+            is_included,
+            is_unlimited,
+            status,
+            created_at,
+            updated_at,
+            version
+        )
+        VALUES
+        (9, 'analytics.reporting.standard', 'Standard Recruitment Pipeline Analytics', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.advanced_funnel', 'Detailed Hiring Funnel & Stage Conversions', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.time_metrics', 'Time-to-Hire & Stage-Duration Analytics', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.team_performance', 'Recruiter Workload & Hiring Team Activity', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.job_outcomes', 'Job Performance & Hiring Outcome Analytics', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.export', 'Report Export & Data Extraction', 'BOOLEAN', true, NULL, true, false, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+        (9, 'analytics.recruitment.monthly_export_limit', 'Monthly Exported Report Quota', 'NUMERIC', true, 999999, true, true, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+        ON CONFLICT (plan_id, feature_code) WHERE plan_version_id IS NULL DO UPDATE SET
+            boolean_value = EXCLUDED.boolean_value,
+            numeric_limit = EXCLUDED.numeric_limit,
+            is_included = EXCLUDED.is_included,
+            is_unlimited = EXCLUDED.is_unlimited,
+            status = EXCLUDED.status,
+            updated_at = CURRENT_TIMESTAMP;
+    END IF;
+END $$^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V127_1__recruitment_entitlement_enforcement_and_usage_quotas.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recruitment_usage_periods (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    feature_key VARCHAR(100) NOT NULL,
+    period_start TIMESTAMPTZ NOT NULL,
+    period_end TIMESTAMPTZ NOT NULL,
+    quota_limit BIGINT NOT NULL DEFAULT 0,
+    committed_usage BIGINT NOT NULL DEFAULT 0,
+    active_reserved_usage BIGINT NOT NULL DEFAULT 0,
+    version BIGINT DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_recruitment_usage_period UNIQUE (company_id, feature_key, period_start),
+    CONSTRAINT chk_period_order CHECK (period_end > period_start),
+    CONSTRAINT chk_positive_limit CHECK (quota_limit >= 0),
+    CONSTRAINT chk_positive_committed CHECK (committed_usage >= 0),
+    CONSTRAINT chk_positive_reserved CHECK (active_reserved_usage >= 0)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_usage_period_company_feat ON recruitment_usage_periods (company_id, feature_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_usage_period_end ON recruitment_usage_periods (period_end)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_quota_reservations (
+    id BIGSERIAL PRIMARY KEY,
+    reservation_id VARCHAR(64) NOT NULL UNIQUE,
+    company_id BIGINT NOT NULL,
+    feature_key VARCHAR(100) NOT NULL,
+    idempotency_key VARCHAR(128),
+    quantity BIGINT NOT NULL DEFAULT 1,
+    status VARCHAR(32) NOT NULL DEFAULT 'RESERVED',
+    period_id BIGINT REFERENCES recruitment_usage_periods(id) ON DELETE SET NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    committed_at TIMESTAMPTZ,
+    released_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    metadata_json TEXT,
+    CONSTRAINT uk_recruitment_reservation_company_idempotency UNIQUE (company_id, idempotency_key),
+    CONSTRAINT chk_res_quantity CHECK (quantity > 0)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_quota_res_company_feat ON recruitment_quota_reservations (company_id, feature_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_quota_res_status_expires ON recruitment_quota_reservations (status, expires_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_quota_res_idempotency ON recruitment_quota_reservations (idempotency_key)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_usage_ledgers (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    feature_key VARCHAR(100) NOT NULL,
+    period_id BIGINT NOT NULL,
+    reservation_id VARCHAR(64),
+    delta_units BIGINT NOT NULL,
+    balance_after BIGINT NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    idempotency_key VARCHAR(128),
+    reason VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_usage_ledger_company_feat ON recruitment_usage_ledgers (company_id, feature_key)^^^
+
+CREATE INDEX IF NOT EXISTS idx_usage_ledger_created ON recruitment_usage_ledgers (created_at)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_idempotency_records (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    idempotency_key VARCHAR(128) NOT NULL,
+    operation VARCHAR(64) NOT NULL,
+    request_hash VARCHAR(64) NOT NULL,
+    response_status INT NOT NULL,
+    response_body TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_recruitment_idempotency UNIQUE (company_id, idempotency_key, operation)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruitment_idempotency_lookup ON recruitment_idempotency_records (company_id, idempotency_key, operation)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_enforcement_audits (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    user_id BIGINT,
+    masked_user_email VARCHAR(128),
+    feature_key VARCHAR(100) NOT NULL,
+    decision VARCHAR(32) NOT NULL,
+    reason_code VARCHAR(64) NOT NULL,
+    requested_units BIGINT,
+    remaining_units BIGINT,
+    correlation_id VARCHAR(64),
+    client_ip VARCHAR(45),
+    evaluated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_enforcement_audit_company ON recruitment_enforcement_audits (company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_enforcement_audit_eval_at ON recruitment_enforcement_audits (evaluated_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_enforcement_audit_corr_id ON recruitment_enforcement_audits (correlation_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V128_1__subscription_reconciliation_and_payment_events.sql
+-- --------------------------------------------------------------------
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS provider_subscription_id VARCHAR(128)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sub_provider_sub ON billing_subscriptions(provider_subscription_id)^^^
+
+CREATE TABLE IF NOT EXISTS billing_subscription_reconciliation_audits (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    subscription_id BIGINT NOT NULL,
+    previous_status VARCHAR(32),
+    reconciled_status VARCHAR(32) NOT NULL,
+    discrepancy_type VARCHAR(64),
+    action_taken VARCHAR(64) NOT NULL,
+    discrepancy_details TEXT,
+    actor VARCHAR(100) NOT NULL,
+    correlation_id VARCHAR(64),
+    reconciled_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sub_rec_audit_company ON billing_subscription_reconciliation_audits(company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sub_rec_audit_sub ON billing_subscription_reconciliation_audits(subscription_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sub_rec_audit_time ON billing_subscription_reconciliation_audits(reconciled_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sub_rec_audit_corr ON billing_subscription_reconciliation_audits(correlation_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V129_1__company_policy_overrides_and_feature_eligibility.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS company_policy_overrides (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    feature_key VARCHAR(100) NOT NULL,
+    policy_category VARCHAR(50) NOT NULL DEFAULT 'COMPANY_POLICY',
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    config_json TEXT,
+    version INTEGER NOT NULL DEFAULT 1,
+    effective_from TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    effective_until TIMESTAMP WITHOUT TIME ZONE,
+    created_by VARCHAR(150),
+    updated_by VARCHAR(150),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_comp_override_feat_cat UNIQUE (company_id, feature_key, policy_category)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_comp_override_company 
+    ON company_policy_overrides (company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_comp_override_lookup 
+    ON company_policy_overrides (company_id, feature_key)^^^
+
+CREATE TABLE IF NOT EXISTS company_policy_override_audits (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    feature_key VARCHAR(100) NOT NULL,
+    policy_category VARCHAR(50),
+    action VARCHAR(50) NOT NULL, -- CREATED, UPDATED, DELETED
+    previous_value TEXT,
+    new_value TEXT,
+    version INTEGER,
+    actor VARCHAR(150) NOT NULL,
+    reason VARCHAR(500),
+    correlation_id VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_policy_audit_company 
+    ON company_policy_override_audits (company_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_policy_audit_created 
+    ON company_policy_override_audits (created_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V130_1__recommendation_governance_and_quality.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS recommendation_evaluation_runs (
+    id BIGSERIAL PRIMARY KEY,
+    evaluation_id VARCHAR(64) NOT NULL UNIQUE,
+    scope VARCHAR(32) NOT NULL,
+    tenant_id BIGINT,
+    metric_definitions_version VARCHAR(32) NOT NULL DEFAULT 'v1.0',
+    recommendation_rule_version VARCHAR(32) NOT NULL DEFAULT 'v1.0-deterministic',
+    window_start TIMESTAMP NOT NULL,
+    window_end TIMESTAMP NOT NULL,
+    eligible_records_count BIGINT NOT NULL DEFAULT 0,
+    evaluated_records_count BIGINT NOT NULL DEFAULT 0,
+    excluded_records_count BIGINT NOT NULL DEFAULT 0,
+    feedback_coverage_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    positive_feedback_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    dismissal_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    action_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    stale_recommendation_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    explanation_completeness_rate DOUBLE PRECISION NOT NULL DEFAULT 100.0,
+    data_quality_failure_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    duplicate_recommendation_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    status VARCHAR(32) NOT NULL DEFAULT 'COMPLETED',
+    execution_summary VARCHAR(1000),
+    triggered_by VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_eval_run_id ON recommendation_evaluation_runs (evaluation_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_eval_scope_tenant ON recommendation_evaluation_runs (scope, tenant_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_eval_status_created ON recommendation_evaluation_runs (status, created_at)^^^
+
+CREATE TABLE IF NOT EXISTS recommendation_governance_findings (
+    id BIGSERIAL PRIMARY KEY,
+    finding_id VARCHAR(64) NOT NULL UNIQUE,
+    evaluation_run_id VARCHAR(64),
+    company_id BIGINT,
+    finding_type VARCHAR(40) NOT NULL,
+    severity VARCHAR(20) NOT NULL,
+    review_status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+    title VARCHAR(255) NOT NULL,
+    description VARCHAR(2000) NOT NULL,
+    impact_assessment VARCHAR(1000),
+    recommended_remediation VARCHAR(1000),
+    reviewed_by VARCHAR(100),
+    review_notes VARCHAR(2000),
+    reviewed_at TIMESTAMP,
+    resolved_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_finding_id ON recommendation_governance_findings (finding_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_finding_eval_run ON recommendation_governance_findings (evaluation_run_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_finding_status_sev ON recommendation_governance_findings (review_status, severity)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_finding_company ON recommendation_governance_findings (company_id)^^^
+
+CREATE TABLE IF NOT EXISTS recommendation_fairness_assessments (
+    id BIGSERIAL PRIMARY KEY,
+    assessment_id VARCHAR(64) NOT NULL UNIQUE,
+    evaluation_run_id VARCHAR(64),
+    company_id BIGINT,
+    methodology_version VARCHAR(32) NOT NULL DEFAULT 'v1.0-operational-disparity',
+    operational_group_dimension VARCHAR(40) NOT NULL,
+    operational_group_value VARCHAR(100) NOT NULL,
+    eligible_count BIGINT NOT NULL DEFAULT 0,
+    evaluated_count BIGINT NOT NULL DEFAULT 0,
+    action_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    dismissal_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    stale_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    explanation_completeness_rate DOUBLE PRECISION NOT NULL DEFAULT 100.0,
+    disparity_index DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    findings_summary VARCHAR(1000),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_fairness_assessment_id ON recommendation_fairness_assessments (assessment_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_fairness_eval_run ON recommendation_fairness_assessments (evaluation_run_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_fairness_dimension ON recommendation_fairness_assessments (operational_group_dimension, operational_group_value)^^^
+
+CREATE TABLE IF NOT EXISTS recommendation_governance_audits (
+    id BIGSERIAL PRIMARY KEY,
+    action VARCHAR(50) NOT NULL,
+    entity_type VARCHAR(50) NOT NULL,
+    entity_id VARCHAR(100) NOT NULL,
+    performed_by VARCHAR(100) NOT NULL,
+    tenant_id BIGINT,
+    details VARCHAR(2000),
+    timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_gov_audit_action_time ON recommendation_governance_audits (action, timestamp)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_gov_audit_entity ON recommendation_governance_audits (entity_type, entity_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_gov_audit_tenant ON recommendation_governance_audits (tenant_id, timestamp)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V131_1__workflow_automation_and_emergency_controls.sql
+-- --------------------------------------------------------------------
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS lifecycle_status VARCHAR(50) DEFAULT 'DRAFT'^^^
+
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS approved_by VARCHAR(100)^^^
+
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP^^^
+
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS published_at TIMESTAMP^^^
+
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS approval_notes VARCHAR(1000)^^^
+
+UPDATE automation_rules SET lifecycle_status = 'PUBLISHED' WHERE status = 'ACTIVE' AND lifecycle_status IS NULL^^^
+
+UPDATE automation_rules SET lifecycle_status = 'PAUSED' WHERE status = 'PAUSED' AND lifecycle_status IS NULL^^^
+
+UPDATE automation_rules SET lifecycle_status = 'RETIRED' WHERE status IN ('DISABLED', 'ARCHIVED') AND lifecycle_status IS NULL^^^
+
+UPDATE automation_rules SET lifecycle_status = 'DRAFT' WHERE lifecycle_status IS NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_automation_rules_lifecycle ON automation_rules (lifecycle_status)^^^
+
+CREATE TABLE IF NOT EXISTS workflow_kill_switches (
+    id BIGSERIAL PRIMARY KEY,
+    control_type VARCHAR(50) NOT NULL,
+    target_identifier VARCHAR(100) NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT FALSE,
+    reason VARCHAR(500),
+    updated_by VARCHAR(100) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_wf_kill_switch_type_target UNIQUE (control_type, target_identifier)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_wf_kill_switch_active ON workflow_kill_switches (control_type, active)^^^
+
+CREATE TABLE IF NOT EXISTS workflow_emergency_audits (
+    id BIGSERIAL PRIMARY KEY,
+    action VARCHAR(60) NOT NULL,
+    target_identifier VARCHAR(100) NOT NULL,
+    performed_by VARCHAR(100) NOT NULL,
+    reason VARCHAR(500),
+    timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_wf_emerg_audit_time ON workflow_emergency_audits (timestamp)^^^
+
+CREATE INDEX IF NOT EXISTS idx_wf_emerg_audit_target ON workflow_emergency_audits (target_identifier)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V132_1__super_admin_operations_governance.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS admin_incidents (
+    id BIGSERIAL PRIMARY KEY,
+    incident_id VARCHAR(64) NOT NULL UNIQUE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    category VARCHAR(64) NOT NULL,
+    severity VARCHAR(32) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    affected_service VARCHAR(100),
+    tenant_id BIGINT,
+    assigned_to VARCHAR(100),
+    reported_by VARCHAR(100) NOT NULL,
+    linked_alert_id VARCHAR(64),
+    correlation_id VARCHAR(64),
+    trace_id VARCHAR(64),
+    resolution_summary TEXT,
+    root_cause TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    acknowledged_at TIMESTAMP,
+    resolved_at TIMESTAMP,
+    closed_at TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incidents_status_sev ON admin_incidents (status, severity)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incidents_created_at ON admin_incidents (created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incidents_tenant_id ON admin_incidents (tenant_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incidents_linked_alert ON admin_incidents (linked_alert_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incidents_correlation_id ON admin_incidents (correlation_id)^^^
+
+CREATE TABLE IF NOT EXISTS admin_incident_timeline (
+    id BIGSERIAL PRIMARY KEY,
+    incident_id VARCHAR(64) NOT NULL,
+    actor VARCHAR(100) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    note TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_admin_incident_timeline_inc_id ON admin_incident_timeline (incident_id, created_at ASC)^^^
+
+CREATE TABLE IF NOT EXISTS platform_configuration_changes (
+    id BIGSERIAL PRIMARY KEY,
+    change_ref VARCHAR(64) NOT NULL UNIQUE,
+    config_key VARCHAR(100) NOT NULL,
+    category VARCHAR(64) NOT NULL,
+    current_value TEXT,
+    proposed_value TEXT NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    requested_by VARCHAR(100) NOT NULL,
+    approved_by VARCHAR(100),
+    justification TEXT NOT NULL,
+    rejection_reason TEXT,
+    correlation_id VARCHAR(64),
+    published_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cfg_changes_key_ver ON platform_configuration_changes (config_key, version DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cfg_changes_status ON platform_configuration_changes (status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cfg_changes_created ON platform_configuration_changes (created_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V133_1__messaging_reliability_dead_letter_and_reconciliation.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dead_letter_messages (
+    id BIGSERIAL PRIMARY KEY,
+    dlq_id VARCHAR(64) NOT NULL UNIQUE,
+    event_id VARCHAR(255) NOT NULL,
+    event_type VARCHAR(100) NOT NULL,
+    event_version INTEGER NOT NULL DEFAULT 1,
+    producer VARCHAR(100) NOT NULL,
+    consumer_name VARCHAR(150) NOT NULL,
+    destination VARCHAR(200),
+    failure_category VARCHAR(64) NOT NULL,
+    failure_reason TEXT NOT NULL,
+    error_details TEXT,
+    attempt_count INTEGER NOT NULL DEFAULT 1,
+    payload_preview TEXT,
+    payload_reference VARCHAR(255),
+    status VARCHAR(32) NOT NULL DEFAULT 'DEAD_LETTERED',
+    tenant_id VARCHAR(128),
+    correlation_id VARCHAR(64),
+    trace_id VARCHAR(64),
+    replay_count INTEGER NOT NULL DEFAULT 0,
+    last_replayed_at TIMESTAMP WITHOUT TIME ZONE,
+    last_replayed_by VARCHAR(100),
+    quarantined_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dlq_status_cat ON dead_letter_messages (status, failure_category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dlq_type_consumer ON dead_letter_messages (event_type, consumer_name)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dlq_tenant_time ON dead_letter_messages (tenant_id, quarantined_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dlq_event_id ON dead_letter_messages (event_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dlq_correlation_id ON dead_letter_messages (correlation_id)^^^
+
+CREATE TABLE IF NOT EXISTS event_reconciliation_runs (
+    id BIGSERIAL PRIMARY KEY,
+    run_id VARCHAR(64) NOT NULL UNIQUE,
+    scope VARCHAR(64) NOT NULL DEFAULT 'GLOBAL',
+    tenant_id VARCHAR(128),
+    status VARCHAR(32) NOT NULL DEFAULT 'STARTED',
+    checkpoint_timestamp TIMESTAMP WITHOUT TIME ZONE,
+    records_inspected BIGINT NOT NULL DEFAULT 0,
+    consistent_count BIGINT NOT NULL DEFAULT 0,
+    inconsistent_count BIGINT NOT NULL DEFAULT 0,
+    repaired_count BIGINT NOT NULL DEFAULT 0,
+    unresolved_count BIGINT NOT NULL DEFAULT 0,
+    initiated_by VARCHAR(100) NOT NULL,
+    justification TEXT,
+    started_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    error_message TEXT
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_runs_status ON event_reconciliation_runs (status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_runs_started ON event_reconciliation_runs (started_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_runs_tenant ON event_reconciliation_runs (tenant_id, started_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS event_reconciliation_items (
+    id BIGSERIAL PRIMARY KEY,
+    run_id VARCHAR(64) NOT NULL,
+    item_ref VARCHAR(64) NOT NULL,
+    inconsistency_type VARCHAR(64) NOT NULL,
+    severity VARCHAR(32) NOT NULL DEFAULT 'HIGH',
+    event_id VARCHAR(255),
+    event_type VARCHAR(100),
+    source_table VARCHAR(64),
+    source_record_id BIGINT,
+    details TEXT,
+    repair_action VARCHAR(64) DEFAULT 'NONE',
+    repair_status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    repaired_at TIMESTAMP WITHOUT TIME ZONE,
+    repaired_by VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_items_run ON event_reconciliation_items (run_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_items_event_id ON event_reconciliation_items (event_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_items_type_status ON event_reconciliation_items (inconsistency_type, repair_status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V134_1__distributed_cache_strategy_and_invalidation.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS distributed_cache_policies (
+    namespace VARCHAR(100) PRIMARY KEY,
+    service_name VARCHAR(100) NOT NULL,
+    domain VARCHAR(100) NOT NULL,
+    canonical_source VARCHAR(100) NOT NULL,
+    default_ttl_seconds BIGINT NOT NULL DEFAULT 300,
+    max_ttl_seconds BIGINT NOT NULL DEFAULT 3600,
+    jitter_ratio NUMERIC(4,2) NOT NULL DEFAULT 0.15,
+    allow_negative_caching BOOLEAN NOT NULL DEFAULT FALSE,
+    negative_ttl_seconds BIGINT NOT NULL DEFAULT 60,
+    tenant_isolated BOOLEAN NOT NULL DEFAULT TRUE,
+    eviction_eligible BOOLEAN NOT NULL DEFAULT TRUE,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+CREATE TABLE IF NOT EXISTS distributed_cache_invalidation_events (
+    id BIGSERIAL PRIMARY KEY,
+    invalidation_id VARCHAR(64) NOT NULL UNIQUE,
+    namespace VARCHAR(100) NOT NULL,
+    cache_key_pattern VARCHAR(255) NOT NULL,
+    tenant_id VARCHAR(128),
+    resource_type VARCHAR(100),
+    resource_id VARCHAR(100),
+    resource_version BIGINT,
+    reason VARCHAR(255) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    retry_count INT NOT NULL DEFAULT 0,
+    error_message TEXT,
+    triggered_by VARCHAR(128) NOT NULL,
+    correlation_id VARCHAR(128),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dist_cache_inval_status ON distributed_cache_invalidation_events (status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dist_cache_inval_namespace ON distributed_cache_invalidation_events (namespace)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dist_cache_inval_tenant ON distributed_cache_invalidation_events (tenant_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dist_cache_inval_created ON distributed_cache_invalidation_events (created_at)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V135_1__search_history_and_popular_queries.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_recent_history (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    query VARCHAR(255) NOT NULL,
+    category VARCHAR(50) DEFAULT 'ALL',
+    tenant_id BIGINT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+ALTER TABLE IF EXISTS search_recent_history
+    ADD COLUMN IF NOT EXISTS tenant_id BIGINT^^^
+
+CREATE INDEX IF NOT EXISTS idx_recent_history_user_query
+    ON search_recent_history(user_id, query)^^^
+
+CREATE TABLE IF NOT EXISTS search_popular_queries (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    query VARCHAR(255) NOT NULL,
+    normalized_query VARCHAR(255) NOT NULL,
+    category VARCHAR(50) DEFAULT 'ALL',
+    tenant_id BIGINT,
+    search_count BIGINT DEFAULT 1,
+    unique_users_count BIGINT DEFAULT 1,
+    last_searched_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_popular_queries_lookup
+    ON search_popular_queries(tenant_id, category, search_count DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_popular_queries_norm
+    ON search_popular_queries(normalized_query)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V136_1__user_search_preferences_and_relevance_optimization.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_search_preferences (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT,
+    personalization_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    preferred_locations TEXT, -- JSON array of strings e.g. ["Bengaluru", "Remote", "Hyderabad"]
+    remote_only BOOLEAN DEFAULT FALSE,
+    location_boost_weight DOUBLE PRECISION DEFAULT 0.25,
+    preferred_employment_types TEXT, -- JSON array e.g. ["FULL_TIME", "CONTRACT"]
+    employment_boost_weight DOUBLE PRECISION DEFAULT 0.20,
+    min_experience_years DOUBLE PRECISION DEFAULT 0.0,
+    max_experience_years DOUBLE PRECISION DEFAULT 30.0,
+    experience_boost_weight DOUBLE PRECISION DEFAULT 0.20,
+    preferred_skills TEXT, -- JSON array e.g. ["Java", "Spring Boot", "Docker", "PostgreSQL"]
+    required_skills TEXT,  -- JSON array of user-designated must-haves
+    skill_boost_weight DOUBLE PRECISION DEFAULT 0.35,
+    preferred_industries TEXT,   -- JSON array e.g. ["Software & IT", "Financial Services"]
+    preferred_departments TEXT,  -- JSON array e.g. ["Engineering", "Cloud Infrastructure"]
+    industry_boost_weight DOUBLE PRECISION DEFAULT 0.15,
+    default_sort VARCHAR(50) DEFAULT 'relevance',
+    default_page_size INT DEFAULT 20,
+    default_domain VARCHAR(50) DEFAULT 'JOB',
+    filter_sidebar_default_open BOOLEAN DEFAULT TRUE,
+    compact_card_view BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT DEFAULT 0,
+    CONSTRAINT uq_user_search_preferences_user UNIQUE (user_id),
+    CONSTRAINT chk_exp_range CHECK (min_experience_years <= max_experience_years)
+)^^^
+
+ALTER TABLE user_search_preferences ALTER COLUMN location_boost_weight TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN employment_boost_weight TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN min_experience_years TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN max_experience_years TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN experience_boost_weight TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN skill_boost_weight TYPE DOUBLE PRECISION^^^
+ALTER TABLE user_search_preferences ALTER COLUMN industry_boost_weight TYPE DOUBLE PRECISION^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_search_prefs_user_id ON user_search_preferences(user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_search_prefs_tenant_id ON user_search_preferences(tenant_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_search_prefs_enabled ON user_search_preferences(personalization_enabled)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V137_1__saved_searches_and_automated_search_alerts.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_saved_searches (
+    id BIGSERIAL PRIMARY KEY,
+    search_id VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000),
+    domain VARCHAR(50) NOT NULL DEFAULT 'JOB',
+    owner_user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    query_text VARCHAR(500),
+    query_definition_json TEXT NOT NULL,
+    schema_version INT NOT NULL DEFAULT 1,
+    alert_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    alert_frequency VARCHAR(50) NOT NULL DEFAULT 'DAILY', -- EVERY_15_MINUTES, HOURLY, DAILY, WEEKLY
+    notification_channel VARCHAR(50) NOT NULL DEFAULT 'IN_APP_AND_EMAIL', -- IN_APP_AND_EMAIL, IN_APP_ONLY, EMAIL_ONLY
+    status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, PAUSED, DISABLED
+    last_executed_at TIMESTAMP,
+    last_notified_at TIMESTAMP,
+    next_execution_at TIMESTAMP,
+    last_result_count INT NOT NULL DEFAULT 0,
+    last_new_result_count INT NOT NULL DEFAULT 0,
+    execution_count INT NOT NULL DEFAULT 0,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_saved_searches_owner_domain ON search_saved_searches (owner_user_id, domain)^^^
+
+CREATE INDEX IF NOT EXISTS idx_saved_searches_alert_status ON search_saved_searches (alert_enabled, status, next_execution_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_saved_searches_tenant ON search_saved_searches (tenant_id, owner_user_id)^^^
+
+CREATE TABLE IF NOT EXISTS search_alert_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    saved_search_id BIGINT NOT NULL,
+    result_id VARCHAR(128) NOT NULL,
+    result_type VARCHAR(50) NOT NULL,
+    user_id BIGINT NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    delivered_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    notification_id BIGINT
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_deliveries_search_result ON search_alert_deliveries (saved_search_id, result_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_deliveries_user ON search_alert_deliveries (user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_deliveries_search_delivered ON search_alert_deliveries (saved_search_id, delivered_at)^^^
+
+CREATE TABLE IF NOT EXISTS search_alert_execution_history (
+    id BIGSERIAL PRIMARY KEY,
+    execution_id VARCHAR(64) NOT NULL UNIQUE,
+    saved_search_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING', -- PENDING, RUNNING, COMPLETED, COMPLETED_WITH_ERRORS, FAILED, SKIPPED, CANCELLED
+    total_matches INT NOT NULL DEFAULT 0,
+    new_matches_count INT NOT NULL DEFAULT 0,
+    notification_status VARCHAR(50) NOT NULL DEFAULT 'NOT_SENT', -- SENT, NOT_SENT, FAILED, SKIPPED
+    failure_reason VARCHAR(1000),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_hist_search_started ON search_alert_execution_history (saved_search_id, started_at)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_hist_user ON search_alert_execution_history (user_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_alert_hist_status ON search_alert_execution_history (status)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V138_1__search_history_and_search_templates.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_execution_histories (
+    id BIGSERIAL PRIMARY KEY,
+    execution_id VARCHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    domain VARCHAR(50) NOT NULL DEFAULT 'JOB',
+    title VARCHAR(255),
+    query_text VARCHAR(500),
+    query_definition_json TEXT NOT NULL,
+    filters_summary VARCHAR(1000),
+    sort_criteria VARCHAR(100),
+    status VARCHAR(50) NOT NULL DEFAULT 'SUCCESS',
+    result_count INT NOT NULL DEFAULT 0,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    source VARCHAR(50) NOT NULL DEFAULT 'DIRECT_SEARCH',
+    schema_version INT NOT NULL DEFAULT 1,
+    executed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_exec_hist_user_time
+    ON search_execution_histories(user_id, executed_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_exec_hist_user_domain
+    ON search_execution_histories(user_id, domain)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_exec_hist_user_status
+    ON search_execution_histories(user_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS search_templates (
+    id BIGSERIAL PRIMARY KEY,
+    template_id VARCHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000),
+    category VARCHAR(100) NOT NULL DEFAULT 'GENERAL',
+    tags_json TEXT,
+    domain VARCHAR(50) NOT NULL DEFAULT 'JOB',
+    query_definition_json TEXT NOT NULL,
+    schema_version INT NOT NULL DEFAULT 1,
+    usage_count INT NOT NULL DEFAULT 0,
+    last_used_at TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_templates_user_cat
+    ON search_templates(user_id, category)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_templates_user_domain
+    ON search_templates(user_id, domain)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_templates_user_updated
+    ON search_templates(user_id, updated_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V139_1__search_export_and_report_management.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_export_jobs (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    job_id VARCHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    export_name VARCHAR(255) NOT NULL,
+    file_format VARCHAR(20) NOT NULL,
+    export_scope VARCHAR(30) NOT NULL,
+    search_query_snapshot_json TEXT,
+    selected_ids_json TEXT,
+    selected_columns_json TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'REQUESTED',
+    total_records INT NOT NULL DEFAULT 0,
+    processed_records INT NOT NULL DEFAULT 0,
+    progress_percent INT NOT NULL DEFAULT 0,
+    error_category VARCHAR(100),
+    error_message VARCHAR(1000),
+    report_id VARCHAR(64),
+    created_at TIMESTAMP NOT NULL,
+    started_at TIMESTAMP,
+    completed_at TIMESTAMP,
+    expires_at TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_jobs_user_status ON search_export_jobs (user_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_jobs_user_created ON search_export_jobs (user_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_jobs_tenant_created ON search_export_jobs (tenant_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_jobs_status_expires ON search_export_jobs (status, expires_at)^^^
+
+CREATE TABLE IF NOT EXISTS search_reports (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    report_id VARCHAR(64) NOT NULL UNIQUE,
+    job_id VARCHAR(64) NOT NULL,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    report_name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000),
+    file_format VARCHAR(20) NOT NULL,
+    file_storage_path VARCHAR(500) NOT NULL,
+    file_size_bytes BIGINT NOT NULL DEFAULT 0,
+    file_sha256 VARCHAR(64) NOT NULL,
+    record_count INT NOT NULL DEFAULT 0,
+    download_count INT NOT NULL DEFAULT 0,
+    last_downloaded_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    deleted_at TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_reports_user_created ON search_reports (user_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_reports_tenant_created ON search_reports (tenant_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_reports_expires_deleted ON search_reports (expires_at, deleted_at)^^^
+
+CREATE TABLE IF NOT EXISTS search_export_audit_records (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    audit_id VARCHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    user_email VARCHAR(255) NOT NULL,
+    action_type VARCHAR(50) NOT NULL,
+    job_id VARCHAR(64),
+    report_id VARCHAR(64),
+    details VARCHAR(1000),
+    metadata_json TEXT,
+    created_at TIMESTAMP NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_audit_user_created ON search_export_audit_records (user_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_audit_tenant_created ON search_export_audit_records (tenant_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_export_audit_action_created ON search_export_audit_records (action_type, created_at DESC)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V140_1__search_workspace_and_collections.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_workspace_collections (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    collection_id VARCHAR(64) NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000),
+    color VARCHAR(30) DEFAULT '#0A66C2',
+    icon VARCHAR(50) DEFAULT 'folder',
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_cols_user_updated ON search_workspace_collections (user_id, updated_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_cols_tenant_user ON search_workspace_collections (tenant_id, user_id)^^^
+
+CREATE TABLE IF NOT EXISTS search_workspace_collection_items (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    item_id VARCHAR(64) NOT NULL UNIQUE,
+    collection_id VARCHAR(64) NOT NULL,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    resource_type VARCHAR(50) NOT NULL,
+    resource_id VARCHAR(64) NOT NULL,
+    display_order INT NOT NULL DEFAULT 0,
+    notes VARCHAR(500),
+    added_at TIMESTAMP NOT NULL,
+    CONSTRAINT uq_collection_resource UNIQUE (collection_id, resource_type, resource_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_col_items_col_order ON search_workspace_collection_items (collection_id, display_order)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_col_items_user_type ON search_workspace_collection_items (user_id, resource_type)^^^
+
+CREATE TABLE IF NOT EXISTS search_workspace_resource_preferences (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    resource_type VARCHAR(50) NOT NULL,
+    resource_id VARCHAR(64) NOT NULL,
+    is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
+    is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    access_count INT NOT NULL DEFAULT 0,
+    last_accessed_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    CONSTRAINT uq_user_resource_pref UNIQUE (user_id, resource_type, resource_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_pref_user_fav ON search_workspace_resource_preferences (user_id, is_favorite)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_pref_user_pinned ON search_workspace_resource_preferences (user_id, is_pinned)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_pref_user_access ON search_workspace_resource_preferences (user_id, last_accessed_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS search_workspace_user_settings (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    default_view VARCHAR(50) NOT NULL DEFAULT 'OVERVIEW',
+    preferred_sort VARCHAR(50) NOT NULL DEFAULT 'LAST_ACCESSED_DESC',
+    default_collection_id VARCHAR(64),
+    compact_view BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMP NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_workspace_settings_user ON search_workspace_user_settings (user_id)^^^
+
+-- --------------------------------------------------------------------
+-- Migration: V141_1__search_zero_result_recovery_and_recommendations.sql
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS search_recovery_audits (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT,
+    company_id BIGINT,
+    search_domain VARCHAR(32) NOT NULL DEFAULT 'JOB',
+    original_query TEXT NOT NULL,
+    result_count INT NOT NULL DEFAULT 0,
+    classification VARCHAR(64) NOT NULL,
+    recommendation_count INT NOT NULL DEFAULT 0,
+    selected_recommendation_id VARCHAR(128),
+    selected_category VARCHAR(64),
+    applied_query TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    applied_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_recovery_audits_user ON search_recovery_audits(user_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_recovery_audits_company ON search_recovery_audits(company_id, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_search_recovery_audits_class ON search_recovery_audits(classification)^^^
+
+
+-- --------------------------------------------------------------------
+-- Migration: V142_1__canonical_billing_database_and_integrity_constraints.sql
+-- --------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM billing_subscription_plans WHERE code = 'FREE') THEN
+        INSERT INTO billing_subscription_plans (
+            name, code, description, audience, billing_interval, price, currency, trial_period_days, status, display_order, created_at, updated_at, version
+        ) VALUES (
+            'Free Plan', 'FREE', 'Authoritative Free Tier Plan', 'COMPANY', 'MONTHLY', 1.00, 'INR', 0, 'ACTIVE', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0
+        );
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM billing_subscription_plans WHERE code = 'PREMIUM') THEN
+        INSERT INTO billing_subscription_plans (
+            name, code, description, audience, billing_interval, price, currency, trial_period_days, status, display_order, created_at, updated_at, version
+        ) VALUES (
+            'Premium Plan', 'PREMIUM', 'Authoritative Premium Tier Plan', 'COMPANY', 'MONTHLY', 5.00, 'INR', 0, 'ACTIVE', 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0
+        );
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM billing_subscription_plans WHERE code = 'PRO') THEN
+        INSERT INTO billing_subscription_plans (
+            name, code, description, audience, billing_interval, price, currency, trial_period_days, status, display_order, created_at, updated_at, version
+        ) VALUES (
+            'Pro Enterprise Plan', 'PRO', 'Authoritative Pro Tier Plan', 'COMPANY', 'MONTHLY', 15.00, 'INR', 0, 'ACTIVE', 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0
+        );
+    END IF;
+END $$^^^
+
+DO $$
+DECLARE
+    default_plan_id BIGINT;
+BEGIN
+    SELECT id INTO default_plan_id FROM billing_subscription_plans WHERE code = 'FREE' LIMIT 1;
+    IF default_plan_id IS NOT NULL THEN
+        UPDATE billing_subscriptions 
+        SET plan_id = default_plan_id 
+        WHERE plan_id IS NULL OR plan_id NOT IN (SELECT id FROM billing_subscription_plans);
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    UPDATE billing_subscriptions
+    SET status = 'CANCELED',
+        cancellation_reason = 'SUPERSEDED_BY_CANONICAL_SUBSCRIPTION',
+        canceled_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id IN (
+        SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY company_id 
+                       ORDER BY updated_at DESC, id DESC
+                   ) as rn
+            FROM billing_subscriptions
+            WHERE company_id IS NOT NULL 
+              AND status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD')
+        ) duplicates
+        WHERE duplicates.rn > 1
+    );
+
+    UPDATE billing_subscriptions
+    SET status = 'CANCELED',
+        cancellation_reason = 'SUPERSEDED_BY_CANONICAL_SUBSCRIPTION',
+        canceled_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id IN (
+        SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY user_id 
+                       ORDER BY updated_at DESC, id DESC
+                   ) as rn
+            FROM billing_subscriptions
+            WHERE user_id IS NOT NULL 
+              AND status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD')
+        ) duplicates
+        WHERE duplicates.rn > 1
+    );
+END $$^^^
+
+DO $$
+BEGIN
+    UPDATE billing_payment_transactions
+    SET provider_payment_id = provider_payment_id || '_dup_' || id
+    WHERE id IN (
+        SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY provider_payment_id 
+                       ORDER BY id ASC
+                   ) as rn
+            FROM billing_payment_transactions
+            WHERE provider_payment_id IS NOT NULL
+        ) dup_tx
+        WHERE dup_tx.rn > 1
+    );
+
+    UPDATE billing_payment_transactions
+    SET idempotency_key = idempotency_key || '_dup_' || id
+    WHERE id IN (
+        SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY idempotency_key 
+                       ORDER BY id ASC
+                   ) as rn
+            FROM billing_payment_transactions
+            WHERE idempotency_key IS NOT NULL
+        ) dup_ik
+        WHERE dup_ik.rn > 1
+    );
+
+    UPDATE billing_refunds
+    SET provider_refund_id = provider_refund_id || '_dup_' || id
+    WHERE id IN (
+        SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY provider_refund_id 
+                       ORDER BY id ASC
+                   ) as rn
+            FROM billing_refunds
+            WHERE provider_refund_id IS NOT NULL
+        ) dup_ref
+        WHERE dup_ref.rn > 1
+    );
+END $$^^^
+
+DO $$
+BEGIN
+    UPDATE billing_subscriptions
+    SET billing_account_id = NULL
+    WHERE billing_account_id IS NOT NULL 
+      AND billing_account_id NOT IN (SELECT id FROM billing_accounts);
+
+    UPDATE billing_payment_transactions
+    SET subscription_id = NULL
+    WHERE subscription_id IS NOT NULL 
+      AND subscription_id NOT IN (SELECT id FROM billing_subscriptions);
+
+    UPDATE billing_payment_transactions
+    SET plan_id = NULL
+    WHERE plan_id IS NOT NULL 
+      AND plan_id NOT IN (SELECT id FROM billing_subscription_plans);
+
+    UPDATE billing_payment_transactions
+    SET billing_account_id = NULL
+    WHERE billing_account_id IS NOT NULL 
+      AND billing_account_id NOT IN (SELECT id FROM billing_accounts);
+
+    UPDATE billing_invoices
+    SET subscription_id = NULL
+    WHERE subscription_id IS NOT NULL 
+      AND subscription_id NOT IN (SELECT id FROM billing_subscriptions);
+
+    UPDATE billing_invoices
+    SET transaction_id = NULL
+    WHERE transaction_id IS NOT NULL 
+      AND transaction_id NOT IN (SELECT id FROM billing_payment_transactions);
+
+    UPDATE billing_invoices
+    SET billing_account_id = NULL
+    WHERE billing_account_id IS NOT NULL 
+      AND billing_account_id NOT IN (SELECT id FROM billing_accounts);
+
+    UPDATE billing_refunds
+    SET subscription_id = NULL
+    WHERE subscription_id IS NOT NULL 
+      AND subscription_id NOT IN (SELECT id FROM billing_subscriptions);
+
+    UPDATE billing_refunds
+    SET invoice_id = NULL
+    WHERE invoice_id IS NOT NULL 
+      AND invoice_id NOT IN (SELECT id FROM billing_invoices);
+END $$^^^
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_sub_plan') THEN
+        ALTER TABLE billing_subscriptions
+            ADD CONSTRAINT fk_billing_sub_plan
+            FOREIGN KEY (plan_id) REFERENCES billing_subscription_plans(id) ON DELETE RESTRICT;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_sub_account') THEN
+        ALTER TABLE billing_subscriptions
+            ADD CONSTRAINT fk_billing_sub_account
+            FOREIGN KEY (billing_account_id) REFERENCES billing_accounts(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_tx_sub') THEN
+        ALTER TABLE billing_payment_transactions
+            ADD CONSTRAINT fk_billing_tx_sub
+            FOREIGN KEY (subscription_id) REFERENCES billing_subscriptions(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_tx_plan') THEN
+        ALTER TABLE billing_payment_transactions
+            ADD CONSTRAINT fk_billing_tx_plan
+            FOREIGN KEY (plan_id) REFERENCES billing_subscription_plans(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_tx_account') THEN
+        ALTER TABLE billing_payment_transactions
+            ADD CONSTRAINT fk_billing_tx_account
+            FOREIGN KEY (billing_account_id) REFERENCES billing_accounts(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_inv_sub') THEN
+        ALTER TABLE billing_invoices
+            ADD CONSTRAINT fk_billing_inv_sub
+            FOREIGN KEY (subscription_id) REFERENCES billing_subscriptions(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_inv_tx') THEN
+        ALTER TABLE billing_invoices
+            ADD CONSTRAINT fk_billing_inv_tx
+            FOREIGN KEY (transaction_id) REFERENCES billing_payment_transactions(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_inv_account') THEN
+        ALTER TABLE billing_invoices
+            ADD CONSTRAINT fk_billing_inv_account
+            FOREIGN KEY (billing_account_id) REFERENCES billing_accounts(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_refund_tx') THEN
+        ALTER TABLE billing_refunds
+            ADD CONSTRAINT fk_billing_refund_tx
+            FOREIGN KEY (transaction_id) REFERENCES billing_payment_transactions(id) ON DELETE RESTRICT;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_refund_sub') THEN
+        ALTER TABLE billing_refunds
+            ADD CONSTRAINT fk_billing_refund_sub
+            FOREIGN KEY (subscription_id) REFERENCES billing_subscriptions(id) ON DELETE SET NULL;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_billing_refund_inv') THEN
+        ALTER TABLE billing_refunds
+            ADD CONSTRAINT fk_billing_refund_inv
+            FOREIGN KEY (invoice_id) REFERENCES billing_invoices(id) ON DELETE SET NULL;
+    END IF;
+END $$^^^
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_sub_price_non_negative') THEN
+        ALTER TABLE billing_subscriptions
+            ADD CONSTRAINT chk_billing_sub_price_non_negative
+            CHECK (current_price >= 0);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_sub_status_valid') THEN
+        ALTER TABLE billing_subscriptions
+            ADD CONSTRAINT chk_billing_sub_status_valid
+            CHECK (status IN ('ACTIVE', 'TRIALING', 'PAST_DUE', 'CANCEL_SCHEDULED', 'CANCELED', 'EXPIRED', 'IN_GRACE_PERIOD', 'SUSPENDED'));
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_tx_amount_non_negative') THEN
+        ALTER TABLE billing_payment_transactions
+            ADD CONSTRAINT chk_billing_tx_amount_non_negative
+            CHECK (amount >= 0);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_tx_status_valid') THEN
+        ALTER TABLE billing_payment_transactions
+            ADD CONSTRAINT chk_billing_tx_status_valid
+            CHECK (status IN ('PENDING', 'SUCCESS', 'SUCCEEDED', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'PROCESSING'));
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_inv_amounts_non_negative') THEN
+        ALTER TABLE billing_invoices
+            ADD CONSTRAINT chk_billing_inv_amounts_non_negative
+            CHECK (total_amount >= 0 AND subtotal >= 0 AND amount_paid >= 0 AND amount_due >= 0);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_refund_amount_positive') THEN
+        ALTER TABLE billing_refunds
+            ADD CONSTRAINT chk_billing_refund_amount_positive
+            CHECK (amount > 0);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_billing_plan_price_non_negative') THEN
+        ALTER TABLE billing_subscription_plans
+            ADD CONSTRAINT chk_billing_plan_price_non_negative
+            CHECK (price >= 0);
+    END IF;
+END $$^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_billing_sub_active_company
+    ON billing_subscriptions (company_id)
+    WHERE status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD')
+      AND company_id IS NOT NULL^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_billing_sub_active_user
+    ON billing_subscriptions (user_id)
+    WHERE status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD')
+      AND user_id IS NOT NULL^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_billing_tx_provider_payment
+    ON billing_payment_transactions (provider_payment_id)
+    WHERE provider_payment_id IS NOT NULL^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_billing_tx_idempotency_key
+    ON billing_payment_transactions (idempotency_key)
+    WHERE idempotency_key IS NOT NULL^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_billing_refund_provider_id
+    ON billing_refunds (provider_refund_id)
+    WHERE provider_refund_id IS NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_billing_sub_company_status
+    ON billing_subscriptions (company_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_billing_sub_user_status
+    ON billing_subscriptions (user_id, status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_billing_tx_cust_date
+    ON billing_payment_transactions (customer_id, customer_type, created_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_billing_inv_company_date
+    ON billing_invoices (company_id, invoice_date DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_billing_inv_user_date
+    ON billing_invoices (user_id, invoice_date DESC)^^^
+
+
+-- =========================================================================
+-- HIRRAPP BILLING — MODULE 19: ADVANCED ABUSE DETECTION, RATE LIMITING & SECURITY INCIDENTS
+-- =========================================================================
+
+CREATE TABLE IF NOT EXISTS billing_security_incidents (
+    id BIGSERIAL PRIMARY KEY,
+    incident_id VARCHAR(128) NOT NULL UNIQUE,
+    incident_type VARCHAR(64) NOT NULL,
+    severity VARCHAR(30) NOT NULL DEFAULT 'HIGH',
+    actor_id VARCHAR(128),
+    actor_email VARCHAR(150),
+    tenant_id VARCHAR(100),
+    client_ip VARCHAR(45),
+    endpoint VARCHAR(255),
+    correlation_id VARCHAR(128),
+    summary VARCHAR(500) NOT NULL,
+    details_json TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'NEW',
+    event_count INT NOT NULL DEFAULT 1,
+    last_observed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    investigated_by VARCHAR(150),
+    investigation_notes TEXT,
+    resolved_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sec_incidents_status_created ON billing_security_incidents (status, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_sec_incidents_type_actor ON billing_security_incidents (incident_type, actor_id)^^^
+CREATE INDEX IF NOT EXISTS idx_sec_incidents_tenant ON billing_security_incidents (tenant_id, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_sec_incidents_ip ON billing_security_incidents (client_ip, created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS billing_temporary_restrictions (
+    id BIGSERIAL PRIMARY KEY,
+    restriction_id VARCHAR(128) NOT NULL UNIQUE,
+    restriction_type VARCHAR(32) NOT NULL,
+    target_identifier VARCHAR(150) NOT NULL,
+    scope VARCHAR(64) NOT NULL DEFAULT 'ALL_BILLING',
+    reason VARCHAR(500) NOT NULL,
+    severity VARCHAR(30) NOT NULL DEFAULT 'HIGH',
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    released_by VARCHAR(150),
+    released_at TIMESTAMP WITHOUT TIME ZONE,
+    release_reason VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sec_restrictions_target ON billing_temporary_restrictions (target_identifier, scope, active, expires_at)^^^
+CREATE INDEX IF NOT EXISTS idx_sec_restrictions_active ON billing_temporary_restrictions (active, expires_at)^^^
+
+-- =========================================================================
+-- HIRRAPP BILLING — MODULE 10: PAYMENT-TO-INVOICE ALLOCATIONS
+-- =========================================================================
+
+CREATE TABLE IF NOT EXISTS billing_payment_allocations (
+    id BIGSERIAL PRIMARY KEY,
+    allocation_reference VARCHAR(100) NOT NULL UNIQUE,
+    transaction_id BIGINT NOT NULL,
+    invoice_id BIGINT NOT NULL,
+    billing_account_id BIGINT,
+    allocated_amount NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    idempotency_key VARCHAR(150) UNIQUE,
+    allocated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    allocated_by VARCHAR(150) NOT NULL DEFAULT 'SYSTEM',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_alloc_amount_positive CHECK (allocated_amount > 0)
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alloc_ref ON billing_payment_allocations (allocation_reference)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alloc_idemp ON billing_payment_allocations (idempotency_key)^^^
+CREATE INDEX IF NOT EXISTS idx_alloc_tx ON billing_payment_allocations (transaction_id)^^^
+CREATE INDEX IF NOT EXISTS idx_alloc_inv ON billing_payment_allocations (invoice_id)^^^
+CREATE INDEX IF NOT EXISTS idx_alloc_account ON billing_payment_allocations (billing_account_id)^^^
+CREATE INDEX IF NOT EXISTS idx_alloc_created ON billing_payment_allocations (created_at DESC)^^^
+

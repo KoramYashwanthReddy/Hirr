@@ -38,6 +38,20 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
     private final RazorpayHelperService razorpayHelper;
     private final BillingAuditLogRepository auditLogRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService billingOutboxService;
+
+    public void setBillingTransactionalOutboxService(com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService s) {
+        this.billingOutboxService = s;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingAbuseDetectionEngine abuseDetectionEngine;
+
+    public void setAbuseDetectionEngine(com.hyrrapp.modules.billing.security.abuse.BillingAbuseDetectionEngine e) {
+        this.abuseDetectionEngine = e;
+    }
+
     @Override
     @Transactional
     public PaymentVerificationResult verifyPayment(PaymentVerificationCommand command, Authentication auth) {
@@ -67,6 +81,20 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
             billingOwnershipGuard.assertCanAccessTransaction(auth, tx);
         }
 
+        // 2.5 Explicit Account Matching Check
+        if (command.getBillingAccountId() != null && tx.getBillingAccountId() != null) {
+            if (!command.getBillingAccountId().equals(tx.getBillingAccountId())) {
+                log.warn("ACCOUNT_MISMATCH: Command billingAccountId {} does not match tx billingAccountId {}",
+                        command.getBillingAccountId(), tx.getBillingAccountId());
+                markTransactionFailed(tx, PaymentVerificationOutcome.ACCOUNT_MISMATCH,
+                        "Billing account ID mismatch: expected " + tx.getBillingAccountId() + ", got " + command.getBillingAccountId(), actorEmail);
+                throw new PaymentVerificationSecurityException(
+                        PaymentVerificationOutcome.ACCOUNT_MISMATCH,
+                        "Payment does not belong to the authenticated billing account"
+                );
+            }
+        }
+
         // 3. Idempotent check: Has this transaction already succeeded?
         if (tx.getStatus() == TransactionStatus.SUCCEEDED) {
             log.info("Transaction {} already verified and succeeded. Returning idempotent verification result.", tx.getTransactionNo());
@@ -88,6 +116,18 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
                     .subscriptionId(tx.getSubscriptionId())
                     .message("Payment already verified and finalized")
                     .build();
+        }
+
+        // 3.5 Lifecycle transition validation: Terminally failed, cancelled, or refunded transactions cannot be verified
+        if (tx.getStatus() == TransactionStatus.FAILED
+                || tx.getStatus() == TransactionStatus.REFUNDED
+                || tx.getStatus() == TransactionStatus.CANCELED) {
+            log.warn("INVALID_STATE_TRANSITION: Attempted to verify transaction {} in terminal status {}",
+                    tx.getTransactionNo(), tx.getStatus());
+            throw new PaymentVerificationSecurityException(
+                    PaymentVerificationOutcome.INVALID_STATE_TRANSITION,
+                    "Cannot verify transaction in terminal status: " + tx.getStatus()
+            );
         }
 
         // 4. Resolve Provider Adapter
@@ -140,6 +180,24 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
             );
         }
 
+        // 7.5 Validate that provider payment ID is not hijacked from another transaction
+        if (command.getProviderPaymentId() != null && !command.getProviderPaymentId().isBlank()) {
+            java.util.Optional<PaymentTransactionEntity> existingPayment = paymentTransactionRepository.findByProviderPaymentId(command.getProviderPaymentId());
+            if (existingPayment.isPresent()) {
+                PaymentTransactionEntity existingTx = existingPayment.get();
+                if (!existingTx.getId().equals(tx.getId())) {
+                    log.warn("PAYMENT_ID_MISMATCH: Provider payment ID {} is already associated with transaction {}",
+                            command.getProviderPaymentId(), existingTx.getTransactionNo());
+                    markTransactionFailed(tx, PaymentVerificationOutcome.PAYMENT_ID_MISMATCH,
+                            "Payment ID already utilized by another transaction", actorEmail);
+                    throw new PaymentVerificationSecurityException(
+                            PaymentVerificationOutcome.PAYMENT_ID_MISMATCH,
+                            "Provider payment ID has already been utilized by another transaction"
+                    );
+                }
+            }
+        }
+
         // 8. Cryptographic Signature Verification (Constant-Time)
         boolean signatureValid = adapter.verifyPaymentSignature(
                 command.getProviderOrderId(),
@@ -186,6 +244,11 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
             }
         }
 
+        // 9.5 Verified Provider State Check (Phase C 5.3)
+        if (command.isVerifyProviderStatus()) {
+            verifyTrustedProviderState(adapter, command, tx, expectedAmount, actorEmail);
+        }
+
         // 10. Persist Verified Success State
         tx.setStatus(TransactionStatus.SUCCEEDED);
         tx.setProviderPaymentId(command.getProviderPaymentId());
@@ -197,6 +260,14 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
         tx.setVerifiedBy(actorEmail);
         tx.setLastStatusCheckAt(LocalDateTime.now());
         PaymentTransactionEntity savedTx = paymentTransactionRepository.save(tx);
+
+        if (billingOutboxService != null) {
+            try {
+                billingOutboxService.publishPaymentConfirmed(savedTx, actorEmail);
+            } catch (Exception ex) {
+                log.warn("Failed to publish payment confirmed outbox event: {}", ex.getMessage());
+            }
+        }
 
         logAudit(actorEmail, "PAYMENT_VERIFICATION_SUCCESS", "PaymentTransaction", savedTx.getId().toString(),
                 "Cryptographically verified payment " + savedTx.getProviderPaymentId() + " for order " + savedTx.getProviderOrderId(), null);
@@ -311,10 +382,11 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
 
     private PaymentTransactionEntity resolveTransaction(PaymentVerificationCommand cmd) {
         if (cmd.getProviderOrderId() != null && !cmd.getProviderOrderId().isBlank()) {
-            var byOrder = paymentTransactionRepository.findByProviderOrderId(cmd.getProviderOrderId());
+            var byOrder = paymentTransactionRepository.findByProviderOrderIdForUpdate(cmd.getProviderOrderId());
             if (byOrder.isPresent()) {
                 return byOrder.get();
             }
+            return paymentTransactionRepository.findByProviderOrderId(cmd.getProviderOrderId()).orElse(null);
         }
         if (cmd.getTransactionNo() != null && !cmd.getTransactionNo().isBlank()) {
             var byNo = paymentTransactionRepository.findByTransactionNo(cmd.getTransactionNo());
@@ -325,10 +397,83 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
         if (cmd.getCheckoutReference() != null && !cmd.getCheckoutReference().isBlank()) {
             var session = checkoutSessionRepository.findByCheckoutReference(cmd.getCheckoutReference());
             if (session.isPresent() && session.get().getPaymentTransactionId() != null) {
-                return paymentTransactionRepository.findById(session.get().getPaymentTransactionId()).orElse(null);
+                return paymentTransactionRepository.findByIdForUpdate(session.get().getPaymentTransactionId())
+                        .orElseGet(() -> paymentTransactionRepository.findById(session.get().getPaymentTransactionId()).orElse(null));
             }
         }
         return null;
+    }
+
+    private void verifyTrustedProviderState(PaymentProviderAdapter adapter,
+                                            PaymentVerificationCommand command,
+                                            PaymentTransactionEntity tx,
+                                            BigDecimal expectedAmount,
+                                            String actorEmail) {
+        PaymentStatusResult statusResult;
+        try {
+            statusResult = adapter.getPaymentStatus(command.getProviderOrderId(), command.getProviderPaymentId());
+        } catch (Exception ex) {
+            log.warn("PROVIDER_UNAVAILABLE during provider state check for payment {}: {}",
+                    command.getProviderPaymentId(), ex.getMessage());
+            markTransactionFailed(tx, PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
+                    "Provider inquiry failed: " + ex.getMessage(), actorEmail);
+            throw new PaymentVerificationSecurityException(
+                    PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
+                    "Unable to verify payment with provider: " + ex.getMessage()
+            );
+        }
+
+        if (statusResult == null || statusResult.getStatus() == null) {
+            log.warn("PROVIDER_STATUS_UNRESOLVED: Provider returned null status for payment {}", command.getProviderPaymentId());
+            markTransactionFailed(tx, PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
+                    "Provider returned null or empty status", actorEmail);
+            throw new PaymentVerificationSecurityException(
+                    PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
+                    "Provider returned unresolved payment status"
+            );
+        }
+
+        // Only captured/succeeded status is considered paid. Authorized alone or pending does not grant benefits
+        if (statusResult.getStatus() != PaymentNormalizedStatus.SUCCEEDED) {
+            log.warn("PROVIDER_STATUS_UNRESOLVED: Provider payment status is {} (not SUCCEEDED/captured)", statusResult.getStatus());
+            tx.setStatus(TransactionStatus.PENDING);
+            tx.setVerificationOutcome(PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED.name());
+            tx.setVerificationDiscrepancy("Provider payment status is " + statusResult.getStatus() + " (not captured)");
+            paymentTransactionRepository.save(tx);
+            throw new PaymentVerificationSecurityException(
+                    PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
+                    "Payment has not been captured by provider (status: " + statusResult.getStatus() + ")"
+            );
+        }
+
+        // Verify provider-reported amount
+        if (statusResult.getAmount() != null) {
+            BigDecimal providerAmount = statusResult.getAmount().setScale(2, RoundingMode.HALF_UP);
+            if (providerAmount.compareTo(expectedAmount) != 0) {
+                log.warn("AMOUNT_MISMATCH: Provider reported {} {}, expected {} {}",
+                        providerAmount, statusResult.getCurrency(), expectedAmount, tx.getCurrency());
+                markTransactionFailed(tx, PaymentVerificationOutcome.AMOUNT_MISMATCH,
+                        "Provider reported amount mismatch: " + providerAmount + " vs expected " + expectedAmount, actorEmail);
+                throw new PaymentVerificationSecurityException(
+                        PaymentVerificationOutcome.AMOUNT_MISMATCH,
+                        "Provider payment amount mismatch detected"
+                );
+            }
+        }
+
+        // Verify provider-reported currency
+        if (statusResult.getCurrency() != null && !statusResult.getCurrency().isBlank()) {
+            if (!statusResult.getCurrency().equalsIgnoreCase(tx.getCurrency())) {
+                log.warn("CURRENCY_MISMATCH: Provider reported currency {}, expected {}",
+                        statusResult.getCurrency(), tx.getCurrency());
+                markTransactionFailed(tx, PaymentVerificationOutcome.CURRENCY_MISMATCH,
+                        "Provider reported currency mismatch: " + statusResult.getCurrency() + " vs expected " + tx.getCurrency(), actorEmail);
+                throw new PaymentVerificationSecurityException(
+                        PaymentVerificationOutcome.CURRENCY_MISMATCH,
+                        "Provider payment currency mismatch detected"
+                );
+            }
+        }
     }
 
     private void markTransactionFailed(PaymentTransactionEntity tx, PaymentVerificationOutcome outcome,
@@ -340,6 +485,42 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
         tx.setVerificationDiscrepancy(reason);
         tx.setLastStatusCheckAt(LocalDateTime.now());
         paymentTransactionRepository.save(tx);
+
+        if (billingOutboxService != null) {
+            try {
+                billingOutboxService.publishPaymentFailed(tx, reason, actorEmail);
+            } catch (Exception ex) {
+                log.warn("Failed to publish payment failed outbox event: {}", ex.getMessage());
+            }
+        }
+
+        if (abuseDetectionEngine != null) {
+            try {
+                if (outcome == PaymentVerificationOutcome.AMOUNT_MISMATCH || outcome == PaymentVerificationOutcome.CURRENCY_MISMATCH) {
+                    abuseDetectionEngine.recordAmountOrCurrencyMismatch(
+                            tx.getCustomerId() != null ? String.valueOf(tx.getCustomerId()) : null,
+                            "0.0.0.0",
+                            tx.getBillingAccountId() != null ? String.valueOf(tx.getBillingAccountId()) : null,
+                            tx.getProviderOrderId(),
+                            reason
+                    );
+                } else if (outcome == PaymentVerificationOutcome.INVALID_SIGNATURE
+                        || outcome == PaymentVerificationOutcome.ORDER_MISMATCH
+                        || outcome == PaymentVerificationOutcome.PAYMENT_ID_MISMATCH
+                        || outcome == PaymentVerificationOutcome.ACCOUNT_MISMATCH) {
+                    abuseDetectionEngine.recordPaymentVerificationFailure(
+                            tx.getCustomerId() != null ? String.valueOf(tx.getCustomerId()) : null,
+                            "0.0.0.0",
+                            tx.getBillingAccountId() != null ? String.valueOf(tx.getBillingAccountId()) : null,
+                            tx.getProviderPaymentId(),
+                            tx.getProviderOrderId(),
+                            reason
+                    );
+                }
+            } catch (Exception ex) {
+                log.warn("Failed recording verification failure with abuse engine: {}", ex.getMessage());
+            }
+        }
 
         logAudit(actorEmail, "PAYMENT_VERIFICATION_FAILED", "PaymentTransaction", tx.getId().toString(),
                 "Payment verification failed: " + outcome.name() + " (" + reason + ")", "FAIL_CLOSED");

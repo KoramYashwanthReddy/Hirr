@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "billing_plans")
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubscriptionPlan {
@@ -22,7 +22,7 @@ public class SubscriptionPlan {
     private String name;
 
     @Column(name = "price_inr", nullable = false)
-    private int priceInr; // Invariant: Free=1, Premium=5, Pro=15
+    private int priceInr; // Commercial Pricing Invariant: Free=1, Premium=5, Pro=15
 
     @Column(name = "billing_cycle", nullable = false)
     private String billingCycle;
@@ -35,4 +35,16 @@ public class SubscriptionPlan {
 
     @Column(name = "ai_matching_allowed", nullable = false)
     private boolean aiMatchingAllowed;
+
+    @Builder.Default
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
+    @Builder.Default
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    @Builder.Default
+    @Column(name = "trial_days")
+    private Integer trialDays = 0;
 }

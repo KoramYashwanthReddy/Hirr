@@ -16,6 +16,7 @@ public class PaymentProviderCapabilities {
     private final boolean supportsRefunds;
     private final boolean supportsWebhooks;
     private final boolean supportsIdempotency;
+    private final boolean supportsRecurring;
     private final Set<String> supportedCurrencies;
     private final Set<String> supportedPaymentMethods;
 

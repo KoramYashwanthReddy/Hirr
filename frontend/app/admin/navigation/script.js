@@ -231,54 +231,12 @@ export function initGlobalSearch() {
         { title: 'Communications', sub: 'Broadcast announcements & message outbox', view: 'communications', category: 'NAVIGATION', badge: 'Page', icon: 'message-square' }
     ];
 
-    const sampleUsers = [
-        { title: 'Koram Charanya', sub: 'koramcharanya@gmail.com • Role: SUPER_ADMIN • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '1' },
-        { title: 'Yashwanth Reddy', sub: 'yashwanthkoram@gmail.com • Role: ADMIN • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '2' },
-        { title: 'Seminar Account', sub: 'seminar.ncs@gmail.com • Role: USER • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '3' },
-        { title: 'Rahul V', sub: 'rahul.v@technova.com • Role: RECRUITER • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '4' },
-        { title: 'Ananya Sharma', sub: 'ananya.s@acmecorp.com • Role: HR_MANAGER • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '5' },
-        { title: 'Priya Patel', sub: 'priya.p@cloudpulse.io • Role: RECRUITER • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '6' },
-        { title: 'David Miller', sub: 'david.m@cyberdyne.com • Role: ADMIN • Status: Suspended', view: 'users', category: 'USERS', badge: 'Suspended', targetId: '7' },
-        { title: 'Vikram Singh', sub: 'vikram.singh@apexglobal.com • Role: USER • Status: Active', view: 'users', category: 'USERS', badge: 'Active', targetId: '8' }
-    ];
-
-    const sampleApps = [
-        { title: 'Senior Full Stack Java Engineer', sub: 'Candidate: Koram Charanya • TechNova Solutions • Stage: TECHNICAL_INTERVIEW', view: 'applications', category: 'APPLICATIONS', badge: 'In Review', targetId: 'app-101' },
-        { title: 'Frontend React Architect', sub: 'Candidate: Yashwanth Reddy • Acme Corporation • Stage: SCREENING', view: 'applications', category: 'APPLICATIONS', badge: 'Applied', targetId: 'app-102' },
-        { title: 'DevOps Lead Engineer', sub: 'Candidate: Rahul V • CloudPulse Inc • Stage: OFFER_EXTENDED', view: 'applications', category: 'APPLICATIONS', badge: 'Offer', targetId: 'app-103' },
-        { title: 'AI / Machine Learning Specialist', sub: 'Candidate: Ananya Sharma • TechNova Solutions • Stage: FINAL_ROUND', view: 'applications', category: 'APPLICATIONS', badge: 'In Review', targetId: 'app-104' },
-        { title: 'Lead Product UI/UX Designer', sub: 'Candidate: Priya Patel • Apex Global • Stage: IN_REVIEW', view: 'applications', category: 'APPLICATIONS', badge: 'Applied', targetId: 'app-105' }
-    ];
-
-    const sampleInterviews = [
-        { title: 'Technical Interview — Round 2', sub: 'Candidate: Koram Charanya • Scheduled: Today 3:00 PM • Panelist: Alex Rivera', view: 'interviews', category: 'INTERVIEWS', badge: 'Scheduled', targetId: 'int-201' },
-        { title: 'System Architecture Evaluation', sub: 'Candidate: Yashwanth Reddy • Status: PASSED • Score: 94/100', view: 'interviews', category: 'INTERVIEWS', badge: 'Completed', targetId: 'int-202' },
-        { title: 'Behavioral & Leadership Assessment', sub: 'Candidate: Ananya Sharma • Scheduled: Tomorrow 11:00 AM', view: 'interviews', category: 'INTERVIEWS', badge: 'Scheduled', targetId: 'int-203' },
-        { title: 'Live Algorithms & Data Structures', sub: 'Candidate: David Miller • Status: PASSED • Score: 98/100', view: 'interviews', category: 'INTERVIEWS', badge: 'Completed', targetId: 'int-204' }
-    ];
-
-    const sampleCompanies = [
-        { title: 'TechNova Solutions', sub: 'Enterprise Tenant • 250 Employees • Domain: technova.com', view: 'companies', category: 'COMPANIES', badge: 'Verified', targetId: 'cmp-1' },
-        { title: 'Acme Corporation', sub: 'MNC Enterprise • 1,200 Employees • Domain: acmecorp.com', view: 'companies', category: 'COMPANIES', badge: 'Verified', targetId: 'cmp-2' },
-        { title: 'CloudPulse Inc', sub: 'Growth Tier • 85 Employees • Domain: cloudpulse.io', view: 'companies', category: 'COMPANIES', badge: 'Verified', targetId: 'cmp-3' },
-        { title: 'Cyberdyne Systems', sub: 'Enterprise Client • 500 Employees • Domain: cyberdyne.com', view: 'companies', category: 'COMPANIES', badge: 'Verified', targetId: 'cmp-4' },
-        { title: 'Apex Global Logistics', sub: 'Enterprise Tenant • 3,400 Employees • Domain: apexglobal.com', view: 'companies', category: 'COMPANIES', badge: 'Verified', targetId: 'cmp-5' }
-    ];
-
-    const sampleSubscriptions = [
-        { title: 'TechNova Solutions — Enterprise Plan', sub: 'Sub ID: CMP-001 • $499.00 / month • Auto-renew: On', view: 'billing', category: 'BILLING', badge: 'Enterprise', targetId: 'CMP-001' },
-        { title: 'Acme Corporation — Pro Scale Tier', sub: 'Sub ID: CMP-002 • $199.00 / month • Auto-renew: On', view: 'billing', category: 'BILLING', badge: 'Pro', targetId: 'CMP-002' },
-        { title: 'CloudPulse Inc — Growth Plan', sub: 'Sub ID: CMP-003 • $299.00 / month • Auto-renew: On', view: 'billing', category: 'BILLING', badge: 'Growth', targetId: 'CMP-003' },
-        { title: 'Cyberdyne Systems — Enterprise Annual', sub: 'Sub ID: CMP-004 • $999.00 / month • Auto-renew: On', view: 'billing', category: 'BILLING', badge: 'Enterprise', targetId: 'CMP-004' }
-    ];
-
-    const sampleLogs = [
-        { title: 'INVITATION_CREATED', sub: 'Invited candidate koramcharanya@gmail.com • 23 hrs ago', view: 'audit-logs', category: 'LOGS', badge: 'Audit Log', targetId: 'log-1' },
-        { title: 'REPORT_EXPORTED', sub: 'Exported platform summary report • 2 days ago', view: 'audit-logs', category: 'LOGS', badge: 'Audit Log', targetId: 'log-2' },
-        { title: 'ROLE_PERMISSION_UPDATED', sub: 'Granted RECRUITER role to rahul.v@technova.com • 3 days ago', view: 'audit-logs', category: 'LOGS', badge: 'Audit Log', targetId: 'log-3' },
-        { title: 'FEATURE_FLAG_TOGGLED', sub: 'Enabled "AI Resume Screener v2" flag • 4 days ago', view: 'audit-logs', category: 'LOGS', badge: 'Audit Log', targetId: 'log-4' },
-        { title: 'SECURITY_ALERT', sub: 'Failed login attempt from IP 192.168.1.45 • 5 days ago', view: 'audit-logs', category: 'LOGS', badge: 'Audit Log', targetId: 'log-5' }
-    ];
+    const sampleUsers = [];
+    const sampleApps = [];
+    const sampleInterviews = [];
+    const sampleCompanies = [];
+    const sampleSubscriptions = [];
+    const sampleLogs = [];
 
     function getSearchElements() {
         const input = document.getElementById('admin-global-search');

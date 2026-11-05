@@ -18,4 +18,7 @@ public class CompleteCheckoutRequest {
 
     @NotBlank(message = "Provider signature is required")
     private String providerSignature;
+
+    @Builder.Default
+    private boolean verifyProviderStatus = false;
 }

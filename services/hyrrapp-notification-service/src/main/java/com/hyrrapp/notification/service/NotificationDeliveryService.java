@@ -24,12 +24,18 @@ public class NotificationDeliveryService {
 
     @Transactional
     public NotificationEvent dispatchNotification(NotificationDispatchRequest request) {
-        log.info("Dispatching notification to {} with title '{}'", request.getRecipientEmail(), request.getTitle());
+        Long boundTenantId = com.hyrrapp.common.communication.InternalTenantContext.getCompanyId();
+        if (boundTenantId != null && request.getTenantId() != null && !boundTenantId.equals(request.getTenantId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Cross-tenant notification dispatch is forbidden");
+        }
+        Long effectiveTenantId = request.getTenantId() != null ? request.getTenantId() : boundTenantId;
+        log.info("Dispatching notification to user ID {} with title '{}'", request.getUserId(), request.getTitle());
 
         NotificationEvent event = NotificationEvent.builder()
                 .recipientEmail(request.getRecipientEmail())
                 .userId(request.getUserId())
-                .tenantId(request.getTenantId())
+                .tenantId(effectiveTenantId)
                 .title(request.getTitle())
                 .message(request.getMessage())
                 .channel(request.getChannel() != null ? request.getChannel() : NotificationEvent.Channel.IN_APP)
@@ -42,10 +48,16 @@ public class NotificationDeliveryService {
 
     @Transactional
     public WebhookDeliveryRecord dispatchWebhook(WebhookDispatchRequest request) {
+        Long boundTenantId = com.hyrrapp.common.communication.InternalTenantContext.getCompanyId();
+        if (boundTenantId != null && request.getTenantId() != null && !boundTenantId.equals(request.getTenantId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Cross-tenant webhook dispatch is forbidden");
+        }
+        Long effectiveTenantId = request.getTenantId() != null ? request.getTenantId() : boundTenantId;
         log.info("Queueing webhook delivery to '{}' for event '{}'", request.getDestinationUrl(), request.getEventType());
 
         WebhookDeliveryRecord record = WebhookDeliveryRecord.builder()
-                .tenantId(request.getTenantId())
+                .tenantId(effectiveTenantId)
                 .destinationUrl(request.getDestinationUrl())
                 .eventType(request.getEventType())
                 .payload(request.getPayload())

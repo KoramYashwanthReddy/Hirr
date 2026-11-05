@@ -6,12 +6,14 @@ import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.automation.dto.AutomationExecutionResponse;
+import com.hyrrapp.modules.automation.dto.WorkflowLifecycleTransitionRequest;
 import com.hyrrapp.modules.automation.dto.WorkflowRequest;
 import com.hyrrapp.modules.automation.dto.WorkflowResponse;
 import com.hyrrapp.modules.automation.engine.ConditionEvaluator;
 import com.hyrrapp.modules.automation.entity.AutomationExecution;
 import com.hyrrapp.modules.automation.entity.AutomationRule;
 import com.hyrrapp.modules.automation.enums.ExecutionStatus;
+import com.hyrrapp.modules.automation.enums.WorkflowLifecycleStatus;
 import com.hyrrapp.modules.automation.mapper.AutomationMapper;
 import com.hyrrapp.modules.automation.repository.AutomationExecutionRepository;
 import com.hyrrapp.modules.automation.repository.AutomationRuleRepository;
@@ -98,6 +100,7 @@ public class WorkflowService {
         r.setOwnerUserId(p.getId());
         r.setCreatedBy(p.getEmail());
         r.setStatus("DRAFT");
+        r.setLifecycleStatus(WorkflowLifecycleStatus.DRAFT);
         r.setEnabled(false);
         r.setWorkflowVersion(1);
 
@@ -114,10 +117,10 @@ public class WorkflowService {
         validate(q);
         AutomationRule r = findAuthorized(p, id);
 
-        if ("ACTIVE".equalsIgnoreCase(r.getStatus())) {
+        if ("ACTIVE".equalsIgnoreCase(r.getStatus()) || r.getLifecycleStatus() == WorkflowLifecycleStatus.PUBLISHED) {
             throw new BadRequestException("Active workflows are immutable; pause before editing");
         }
-        if ("ARCHIVED".equalsIgnoreCase(r.getStatus())) {
+        if ("ARCHIVED".equalsIgnoreCase(r.getStatus()) || r.getLifecycleStatus() == WorkflowLifecycleStatus.RETIRED) {
             throw new BadRequestException("Archived workflows cannot be changed");
         }
 
@@ -128,6 +131,9 @@ public class WorkflowService {
 
         apply(r, q);
         r.setWorkflowVersion((r.getWorkflowVersion() == null ? 1 : r.getWorkflowVersion()) + 1);
+        r.setLifecycleStatus(WorkflowLifecycleStatus.DRAFT);
+        r.setStatus("DRAFT");
+        r.setEnabled(false);
         return WorkflowResponse.from(ruleRepository.save(r));
     }
 
@@ -136,7 +142,7 @@ public class WorkflowService {
         AutomationRule r = findAuthorized(p, id);
         String current = r.getStatus() == null ? "DRAFT" : r.getStatus().toUpperCase();
 
-        if ("ARCHIVED".equals(current)) {
+        if ("ARCHIVED".equals(current) || r.getLifecycleStatus() == WorkflowLifecycleStatus.RETIRED) {
             throw new BadRequestException("Archived workflows are terminal and cannot transition");
         }
 
@@ -152,11 +158,86 @@ public class WorkflowService {
             }
             r.setEnabled(true);
             r.setStatus("ACTIVE");
-        } else if (List.of("PAUSED", "DISABLED", "ARCHIVED").contains(normalizedTarget)) {
+            r.setLifecycleStatus(WorkflowLifecycleStatus.PUBLISHED);
+            r.setPublishedAt(LocalDateTime.now());
+        } else if ("PAUSED".equals(normalizedTarget)) {
+            r.setEnabled(false);
+            r.setStatus("PAUSED");
+            r.setLifecycleStatus(WorkflowLifecycleStatus.PAUSED);
+        } else if ("DISABLED".equals(normalizedTarget) || "ARCHIVED".equals(normalizedTarget)) {
             r.setEnabled(false);
             r.setStatus(normalizedTarget);
+            r.setLifecycleStatus(WorkflowLifecycleStatus.RETIRED);
         } else {
             throw new BadRequestException("Unsupported workflow transition: " + target);
+        }
+
+        return WorkflowResponse.from(ruleRepository.save(r));
+    }
+
+    @Transactional
+    public WorkflowResponse transitionLifecycle(UserPrincipal p, Long id, WorkflowLifecycleTransitionRequest req) {
+        if (req == null || req.getTargetStatus() == null) {
+            throw new BadRequestException("Target lifecycle status is required");
+        }
+        AutomationRule r = findAuthorized(p, id);
+        WorkflowLifecycleStatus current = r.getLifecycleStatus() != null ? r.getLifecycleStatus() : WorkflowLifecycleStatus.DRAFT;
+        WorkflowLifecycleStatus target = req.getTargetStatus();
+
+        if (current == WorkflowLifecycleStatus.RETIRED) {
+            throw new BadRequestException("Retired workflows cannot undergo lifecycle transitions");
+        }
+
+        switch (target) {
+            case VALIDATING -> {
+                validate(r);
+                r.setLifecycleStatus(WorkflowLifecycleStatus.VALIDATING);
+            }
+            case READY_FOR_APPROVAL -> {
+                validate(r);
+                r.setLifecycleStatus(WorkflowLifecycleStatus.READY_FOR_APPROVAL);
+                if (req.getNotes() != null) {
+                    r.setApprovalNotes(req.getNotes());
+                }
+            }
+            case APPROVED -> {
+                if (current != WorkflowLifecycleStatus.READY_FOR_APPROVAL && current != WorkflowLifecycleStatus.VALIDATING && current != WorkflowLifecycleStatus.DRAFT) {
+                    throw new BadRequestException("Workflow must be READY_FOR_APPROVAL, VALIDATING, or DRAFT before approval (current: " + current + ")");
+                }
+                validate(r);
+                r.setLifecycleStatus(WorkflowLifecycleStatus.APPROVED);
+                r.setApprovedBy(p.getEmail() != null ? p.getEmail() : String.valueOf(p.getId()));
+                r.setApprovedAt(LocalDateTime.now());
+                if (req.getNotes() != null) {
+                    r.setApprovalNotes(req.getNotes());
+                }
+            }
+            case PUBLISHED -> {
+                if (current != WorkflowLifecycleStatus.APPROVED && current != WorkflowLifecycleStatus.PAUSED && current != WorkflowLifecycleStatus.DRAFT) {
+                    throw new BadRequestException("Workflow must be APPROVED, PAUSED, or DRAFT to publish (current: " + current + ")");
+                }
+                validate(r);
+                r.setLifecycleStatus(WorkflowLifecycleStatus.PUBLISHED);
+                r.setStatus("ACTIVE");
+                r.setEnabled(true);
+                r.setPublishedAt(LocalDateTime.now());
+            }
+            case PAUSED -> {
+                r.setLifecycleStatus(WorkflowLifecycleStatus.PAUSED);
+                r.setStatus("PAUSED");
+                r.setEnabled(false);
+            }
+            case RETIRED -> {
+                r.setLifecycleStatus(WorkflowLifecycleStatus.RETIRED);
+                r.setStatus("ARCHIVED");
+                r.setEnabled(false);
+            }
+            case DRAFT -> {
+                r.setLifecycleStatus(WorkflowLifecycleStatus.DRAFT);
+                r.setStatus("DRAFT");
+                r.setEnabled(false);
+            }
+            default -> throw new BadRequestException("Unsupported target lifecycle status: " + target);
         }
 
         return WorkflowResponse.from(ruleRepository.save(r));
@@ -235,7 +316,7 @@ public class WorkflowService {
     @Transactional
     public AutomationExecutionResponse retry(UserPrincipal p, Long ruleId, Long executionId) {
         AutomationRule r = findAuthorized(p, ruleId);
-        if (!"ACTIVE".equalsIgnoreCase(r.getStatus())) {
+        if (!"ACTIVE".equalsIgnoreCase(r.getStatus()) && r.getLifecycleStatus() != WorkflowLifecycleStatus.PUBLISHED) {
             throw new BadRequestException("Only active workflows can be retried");
         }
         AutomationExecution execution = executionRepository.findById(executionId)

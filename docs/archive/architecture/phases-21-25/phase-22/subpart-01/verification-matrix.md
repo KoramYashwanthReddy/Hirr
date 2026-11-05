@@ -1,0 +1,14 @@
+# Module 22 — Verification Matrix
+
+| Capability | Primary Components | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| **1. Deterministic Multi-Provider Routing & Safe Failover** | `EmailDeliveryService.executeWithSafeFailover`, `EmailDeliveryErrorCode.safelyFailoverEligible` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldEnforceSafeMultiProviderFailoverRules` |
+| **2. Live Multi-Provider Production Failover** | `EmailDeliveryService.getDeliveryOperationalHealth` | `BLOCKED` | Truthfully reports `BLOCKED_SECONDARY_PROVIDER_NOT_CONFIGURED` until a second external provider adapter/credentials are provisioned in deployment config. |
+| **3. Authenticated, Replay-Protected, Idempotent Provider Webhooks** | `EmailSuppressionAndRecoveryService.processAuthenticatedWebhook`, `EmailDeliveryWebhookEvent` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldVerifyWebhookSignatureReplayIdempotencyAndMonotonicStateOrdering` |
+| **4. Monotonic State Transition Protection (Out-of-Order Callbacks)** | `EmailSubmissionState.canTransitionViaWebhookTo` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldVerifyWebhookSignatureReplayIdempotencyAndMonotonicStateOrdering` |
+| **5. Bounce & Complaint Classification (Hard Bounce, Soft Bounce Threshold, Complaint, Provider Config Protection)** | `EmailSuppressionAndRecoveryService`, `EmailRecipientSuppression` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldClassifyBouncesAndComplaintsAndProtectRecipientsFromProviderConfigErrors` |
+| **6. Privacy-Safe Suppression List Storage (Keyed HMAC-SHA256 + Masked Email)** | `EmailSuppressionAndRecoveryService.computeRecipientHmac`, `V6__module22_suppression_and_delivery_events.sql` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldClassifyBouncesAndComplaintsAndProtectRecipientsFromProviderConfigErrors` |
+| **7. Tenant-Scoped Suppression & Fail-Closed Outage Handling** | `EmailSuppressionAndRecoveryService.evaluateSuppression` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldEnforceTenantScopeFailClosedAndControlledSuperAdminUnsuppression` |
+| **8. Controlled Super Admin Unsuppression & Immutable Audit Trail** | `AdminNotificationDeliveryController.unsuppressRecipient`, `EmailSuppressionAndRecoveryService.unsuppressRecipient` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldEnforceTenantScopeFailClosedAndControlledSuperAdminUnsuppression` |
+| **9. Bounded Delivery Recovery with Pre-Retry Suppression & Module 15 Consent Re-Evaluation** | `EmailDeliveryService.attemptSafeDeliveryRecovery`, `EmailSuppressionAndRecoveryService.verifyAndPrepareForRetry` | `VERIFIED` | `Module22MultiProviderFailoverBounceComplaintSuppressionTest#shouldEnforceSafeDeliveryRecoveryAndCancelRetryOnSuppressionOrConsentWithdrawal` |
+

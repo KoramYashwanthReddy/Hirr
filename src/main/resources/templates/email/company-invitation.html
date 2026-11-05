@@ -1,105 +1,136 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>You're invited to join {{companyName}} on HirrApp</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Workspace Invitation — HirrApp</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
+    <style type="text/css">
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8FAFC; }
+        a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
+        @media screen and (max-width: 600px) {
+            .email-outer { padding: 16px 8px !important; }
+            .card-padding { padding: 24px 20px !important; }
+            .header-padding { padding: 18px 20px !important; }
+            .btn-table { width: 100% !important; }
+            .btn-link { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+        }
+    </style>
 </head>
-<body style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 680px; margin: 0 auto; padding: 24px 16px; background-color: #0f172a;">
-    
-    <!-- Verified Delivery Header Bar -->
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 16px;">
+<body style="margin: 0; padding: 0; width: 100%; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased;">
+    <!-- Hidden Preheader -->
+    <div style="display:none; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F8FAFC;">
+        {{inviterName}} invited you to join {{companyName}} on HirrApp as a {{role}}.
+    </div>
+
+    <!-- Outer Canvas -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8FAFC" style="background-color: #F8FAFC; padding: 32px 16px;" class="email-outer">
         <tr>
-            <td align="left" style="font-size: 12px; color: #94a3b8;">
-                <span style="display: inline-block; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-weight: 700; padding: 2px 10px; border-radius: 12px; font-size: 11px; margin-right: 8px;">
-                    &bull; Official Team Invitation
-                </span>
-                <span style="color: #cbd5e1;">From: <strong>{{companyName}} Workspaces</strong></span>
+            <td align="center">
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+                    <!-- Brand Header -->
+                    <tr>
+                        <td style="padding: 22px 32px; border-bottom: 1px solid #F1F5F9;" class="header-padding">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td align="left" valign="middle">
+                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #0F172A;">HirrApp</span>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="font-size: 11px; font-weight: 600; color: #1D4ED8; background-color: #EFF6FF; border: 1px solid #BFDBFE; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;">Team Invitation</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <!-- Main Body -->
+                    <tr>
+                        <td style="padding: 32px;" class="card-padding">
+                            <h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 28px; font-weight: 700; color: #0F172A;">Invitation to collaborate</h1>
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #1E293B;">Hi <strong>{{recipientName}}</strong>,</p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 24px; color: #334155;"><strong>{{inviterName}}</strong> has invited you to join the <strong>{{companyName}}</strong> workspace on HirrApp as a <strong>{{role}}</strong>.</p>
+
+                            <!-- Invitation Details Panel -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em;">Invitation Summary</p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; width: 35%; vertical-align: top;">Organization</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 600; color: #0F172A; vertical-align: top;">{{companyName}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Role</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 600; color: #1D4ED8; vertical-align: top;">{{role}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Department</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{department}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Invited By</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{inviterName}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Expiration</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{expirationDate}}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Primary Action Button -->
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 20px 0;" class="btn-table">
+                                <tr>
+                                    <td align="center" bgcolor="#2563EB" style="border-radius: 6px; background-color: #2563EB;">
+                                        <a href="{{acceptUrl}}" target="_blank" rel="noopener noreferrer" class="btn-link" style="display: inline-block; padding: 12px 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 20px; color: #FFFFFF; text-decoration: none; border-radius: 6px;">
+                                            Accept Invitation
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Fallback Link -->
+                            <p style="margin: 0 0 24px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                If the button above does not open, copy and paste this link into your browser:<br>
+                                <a href="{{acceptUrl}}" style="color: #2563EB; text-decoration: underline; word-break: break-all;">{{acceptUrl}}</a>
+                            </p>
+
+                            <!-- Divider & Footer -->
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 28px 0 16px 0;">
+                            <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                This invitation was sent to {{invitedEmail}} on behalf of {{companyName}}.
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 16px; color: #94A3B8;">&copy; {{currentYear}} HirrApp, Inc. All rights reserved.</p>
+                        </td>
+                    </tr>
+                </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td></tr></table>
+                <![endif]-->
             </td>
         </tr>
     </table>
-
-    <!-- Main Card Wrapper -->
-    <div style="background-color: #1e293b; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); padding: 36px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);">
-        
-        <!-- Header Row (Logo, Title & Badge) -->
-        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
-            <tr>
-                <td align="left" valign="middle">
-                    <table border="0" cellspacing="0" cellpadding="0">
-                        <tr>
-                            <td valign="middle" style="padding-right: 12px;">
-                                <div style="width: 42px; height: 42px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius: 10px; color: #ffffff; text-align: center; line-height: 42px; font-weight: 900; font-size: 22px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);">⚡</div>
-                            </td>
-                            <td valign="middle">
-                                <div style="font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; margin-bottom: 2px;">HirrApp</div>
-                                <div style="font-size: 11px; font-weight: 700; color: #818cf8; letter-spacing: 0.06em; text-transform: uppercase;">ENTERPRISE RECRUITMENT &amp; TEAM WORKSPACE</div>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-                <td align="right" valign="middle">
-                    <span style="border: 1px solid rgba(99, 102, 241, 0.4); background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-weight: 800; font-size: 11px; padding: 6px 14px; border-radius: 100px; letter-spacing: 0.05em;">INVITATION</span>
-                </td>
-            </tr>
-        </table>
-
-        <!-- Blue Invitation Banner -->
-        <div style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 18px 22px; margin-bottom: 28px;">
-            <div style="font-size: 16px; font-weight: 800; color: #93c5fd; margin-bottom: 4px;">
-                You're invited to join {{companyName}} 🎉
-            </div>
-            <div style="font-size: 13.5px; color: #cbd5e1;">
-                Invited by <strong style="color: #ffffff;">{{inviterName}}</strong> &bull; Role: <span style="background: rgba(99, 102, 241, 0.3); color: #c7d2fe; font-weight: 700; padding: 2px 8px; border-radius: 6px;">{{role}}</span>
-            </div>
-        </div>
-
-        <p style="font-size: 14.5px; color: #94a3b8; line-height: 1.7; margin: 0 0 24px 0;">
-            Hi <strong style="color: #f1f5f9;">{{recipientName}}</strong>,<br>
-            <strong style="color: #f1f5f9;">{{inviterName}}</strong> has invited you to join <strong style="color: #f1f5f9;">{{companyName}}</strong> on HirrApp.
-        </p>
-
-        <!-- Details Grid -->
-        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 20px; margin-bottom: 28px;">
-            <div style="font-size: 11px; font-weight: 800; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px;">
-                INVITATION DETAILS
-            </div>
-            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 13.5px;">
-                <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600; width: 35%;">Organization:</td>
-                    <td style="padding: 6px 0; font-weight: 700; color: #f1f5f9;">{{companyName}}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Role:</td>
-                    <td style="padding: 6px 0; font-weight: 700; color: #818cf8;">{{role}}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Department:</td>
-                    <td style="padding: 6px 0; font-weight: 600; color: #cbd5e1;">{{department}}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Expiration:</td>
-                    <td style="padding: 6px 0; font-weight: 600; color: #f43f5e;">{{expirationDate}}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Primary CTA Button -->
-        <div style="text-align: center; margin: 32px 0;">
-            <a href="{{acceptUrl}}" style="display: inline-block; background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color: #ffffff; text-decoration: none; padding: 16px 36px; border-radius: 12px; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45);">Accept Invitation &rarr;</a>
-        </div>
-
-        <!-- Security notice -->
-        <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 20px; font-size: 12px; color: #64748b; line-height: 1.6;">
-            <strong>Security:</strong> This invitation is intended for <span style="color: #cbd5e1;">{{invitedEmail}}</span>.<br>
-            If you were not expecting this invitation, you can safely ignore this email.
-        </div>
-
-        <!-- Footer -->
-        <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 20px; padding-top: 20px; text-align: center; font-size: 11.5px; color: #64748b;">
-            HirrApp Technologies Inc. &bull; Privacy | Terms | Support<br>
-            &copy; {{currentYear}} HirrApp. All rights reserved.
-        </div>
-    </div>
 </body>
 </html>

@@ -27,6 +27,12 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private final CompanyRepository companyRepository;
     private final SuperAdminAuditLogRepository auditLogRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.SubscriptionRepository subscriptionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository planRepository;
+
     private static final List<NavigationItem> SYSTEM_NAV_ITEMS = List.of(
             new NavigationItem("Dashboard", "Overview metrics, active statistics, executive alerts", "dashboard", "home"),
             new NavigationItem("User Management", "Manage system users, recruiters, company owners & governance", "users", "user"),
@@ -370,36 +376,67 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
 
     private List<GlobalSearchResultDto> searchBilling(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
-        List<Map<String, String>> mockSubs = List.of(
-            Map.of("id", "CMP-001", "company", "TechNova Solutions", "plan", "Enterprise", "amount", "$499.00/mo", "status", "ACTIVE"),
-            Map.of("id", "CMP-002", "company", "Acme Corporation", "plan", "Pro", "amount", "$199.00/mo", "status", "ACTIVE"),
-            Map.of("id", "CMP-003", "company", "GlobalLogistics Inc", "plan", "Business", "amount", "$199.00/mo", "status", "PAST_DUE"),
-            Map.of("id", "CMP-004", "company", "CloudScale Labs", "plan", "Startup", "amount", "$49.00/mo", "status", "ACTIVE"),
-            Map.of("id", "CMP-005", "company", "CyberShield AI", "plan", "Enterprise", "amount", "$499.00/mo", "status", "ACTIVE")
-        );
-
-        for (var sub : mockSubs) {
-            String comp = sub.get("company");
-            String subId = sub.get("id");
-            String plan = sub.get("plan");
-            String status = sub.get("status");
-            String amt = sub.get("amount");
-
-            if (q.isEmpty() || comp.toLowerCase().contains(q) || subId.toLowerCase().contains(q) || plan.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
-                list.add(GlobalSearchResultDto.builder()
-                        .id("sub_" + subId)
-                        .title(comp + " — " + plan + " Plan")
-                        .subtitle(subId + " • " + amt + " • Status: " + status)
-                        .type("Subscription")
-                        .category("BILLING")
-                        .badge(status)
-                        .badgeColor("ACTIVE".equals(status) ? "green" : "red")
-                        .icon("credit-card")
-                        .targetView("billing")
-                        .targetId(subId)
-                        .build());
+        try {
+            // 1. Search dynamic subscription plans
+            if (planRepository != null) {
+                var plans = planRepository.findAll();
+                for (var plan : plans) {
+                    String pName = plan.getName() != null ? plan.getName() : "";
+                    String pCode = plan.getCode() != null ? plan.getCode() : "";
+                    String pDesc = plan.getDescription() != null ? plan.getDescription() : "";
+                    if (q.isEmpty() || pName.toLowerCase().contains(q) || pCode.toLowerCase().contains(q) || pDesc.toLowerCase().contains(q)) {
+                        String status = plan.getStatus() != null ? plan.getStatus().name() : "ACTIVE";
+                        String priceFormatted = (plan.getCurrency() != null ? plan.getCurrency() : "INR") + " " + plan.getPrice() + "/" + (plan.getBillingInterval() != null ? plan.getBillingInterval().name().toLowerCase() : "mo");
+                        list.add(GlobalSearchResultDto.builder()
+                                .id("plan_" + plan.getId())
+                                .title(pName + " (" + pCode + ")")
+                                .subtitle(priceFormatted + " • " + (plan.getAudience() != null ? plan.getAudience().name() : "PLAN"))
+                                .type("Subscription Plan")
+                                .category("BILLING")
+                                .badge(status)
+                                .badgeColor("ACTIVE".equalsIgnoreCase(status) ? "green" : "gray")
+                                .icon("credit-card")
+                                .targetView("billing")
+                                .targetId(String.valueOf(plan.getId()))
+                                .build());
+                    }
+                    if (list.size() >= limit) break;
+                }
             }
-            if (list.size() >= limit) break;
+
+            // 2. Search dynamic subscriptions
+            if (subscriptionRepository != null && list.size() < limit) {
+                var subs = subscriptionRepository.findAll();
+                for (var sub : subs) {
+                    String subId = String.valueOf(sub.getId());
+                    String pCode = (sub.getPlanId() != null && planRepository != null)
+                            ? planRepository.findById(sub.getPlanId()).map(p -> p.getName()).orElse("Subscription")
+                            : "Subscription";
+                    String status = sub.getStatus() != null ? sub.getStatus().name() : "UNKNOWN";
+                    String compName = sub.getCompanyId() != null ? "Company #" + sub.getCompanyId() : (sub.getUserId() != null ? "User #" + sub.getUserId() : "Account");
+                    if (companyRepository != null && sub.getCompanyId() != null) {
+                        compName = companyRepository.findById(sub.getCompanyId()).map(com.hyrrapp.modules.superadmin.entity.Company::getName).orElse(compName);
+                    }
+
+                    if (q.isEmpty() || compName.toLowerCase().contains(q) || subId.toLowerCase().contains(q) || pCode.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
+                        list.add(GlobalSearchResultDto.builder()
+                                .id("sub_" + subId)
+                                .title(compName + " — " + pCode)
+                                .subtitle("Sub #" + subId + " • Status: " + status)
+                                .type("Subscription")
+                                .category("BILLING")
+                                .badge(status)
+                                .badgeColor("ACTIVE".equalsIgnoreCase(status) ? "green" : "red")
+                                .icon("credit-card")
+                                .targetView("billing")
+                                .targetId(subId)
+                                .build());
+                    }
+                    if (list.size() >= limit) break;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Global search billing error: {}", e.getMessage());
         }
         return list;
     }

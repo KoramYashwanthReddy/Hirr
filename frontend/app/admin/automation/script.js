@@ -510,7 +510,7 @@ const EMBEDDED_AUTOMATION_HTML = `<!-- AUTOMATION ENGINE VIEW TEMPLATE -->
                         </div>
                         <div class="ae-drawer-kv">
                             <span class="key">Created By</span>
-                            <span class="val" id="ae-drawer-created-by">Koram Charanya</span>
+                            <span class="val" id="ae-drawer-created-by">System Admin</span>
                         </div>
                         <div class="ae-drawer-kv">
                             <span class="key">Created On</span>
@@ -1479,7 +1479,7 @@ export function selectAeRule(id, openModal = false) {
     setTxt('ae-drawer-calendar-integration', rule.calendarIntegration || 'None');
     setTxt('ae-drawer-module', rule.module);
     setTxt('ae-drawer-applies-to', rule.appliesTo || 'All Resources');
-    setTxt('ae-drawer-created-by', rule.createdBy || 'Koram Charanya');
+    setTxt('ae-drawer-created-by', rule.createdBy || 'System Admin');
     setTxt('ae-drawer-created-on', rule.createdOn || '1 Aug 2026, 10:30 AM');
     setTxt('ae-drawer-last-modified', rule.lastModified || rule.lastRun);
     setTxt('ae-drawer-executions', rule.executions);

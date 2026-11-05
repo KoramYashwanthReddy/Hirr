@@ -223,7 +223,7 @@ public class ApiDocsServiceImpl implements ApiDocsService {
                 .pathParams(Collections.emptyList())
                 .reqBody(null)
                 .resStatus("Success Response (200)")
-                .resBody("{\n  \"success\": true,\n  \"data\": {\n    \"content\": [\n      { \"id\": 1, \"email\": \"user@hyrr.io\", \"name\": \"Charanya Koram\", \"status\": \"ACTIVE\" }\n    ]\n  }\n}")
+                .resBody("{\n  \"success\": true,\n  \"data\": {\n    \"content\": [\n      { \"id\": 1, \"email\": \"user@hyrr.io\", \"name\": \"Sample User\", \"status\": \"ACTIVE\" }\n    ]\n  }\n}")
                 .build());
 
         endpoints.add(ApiEndpointDto.builder()
@@ -268,7 +268,7 @@ public class ApiDocsServiceImpl implements ApiDocsService {
                 .pathParams(Collections.emptyList())
                 .reqBody(null)
                 .resStatus("Success Response (200)")
-                .resBody("{\n  \"success\": true,\n  \"data\": {\n    \"content\": [\n      { \"id\": 442, \"candidateName\": \"Charanya Koram\", \"jobTitle\": \"Java Lead\", \"stage\": \"INTERVIEW\" }\n    ]\n  }\n}")
+                .resBody("{\n  \"success\": true,\n  \"data\": {\n    \"content\": [\n      { \"id\": 442, \"candidateName\": \"Jane Doe\", \"jobTitle\": \"Java Lead\", \"stage\": \"INTERVIEW\" }\n    ]\n  }\n}")
                 .build());
 
         endpoints.add(ApiEndpointDto.builder()

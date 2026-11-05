@@ -53,6 +53,14 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
     }
 
+    private void sendNotificationSafely(CreateNotificationCommand cmd) {
+        try {
+            notificationService.createNotification(cmd);
+        } catch (Exception ex) {
+            log.warn("Failed to create calendar notification for user {}: {}", cmd.getUserId(), ex.getMessage());
+        }
+    }
+
     @Override
     @Transactional
     public void notifyEventCreated(CalendarEvent event) {
@@ -73,7 +81,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(event.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -98,7 +106,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(event.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -124,7 +132,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(event.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -147,7 +155,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(event.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -176,7 +184,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                 .relatedResourceId(event.getId())
                 .idempotencyKey(idempotencyKey)
                 .build();
-        notificationService.createNotification(cmd);
+        sendNotificationSafely(cmd);
     }
 
     @Override
@@ -203,7 +211,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                 .relatedResourceId(event.getId())
                 .idempotencyKey(idempotencyKey)
                 .build();
-        notificationService.createNotification(cmd);
+        sendNotificationSafely(cmd);
     }
 
     @Override
@@ -228,7 +236,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                 .relatedResourceId(event.getId())
                 .idempotencyKey(idempotencyKey)
                 .build();
-        notificationService.createNotification(cmd);
+        sendNotificationSafely(cmd);
     }
 
     @Override
@@ -252,7 +260,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(interview.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -278,7 +286,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(interview.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 
@@ -302,7 +310,7 @@ public class CalendarNotificationServiceImpl implements CalendarNotificationServ
                     .relatedResourceId(interview.getId())
                     .idempotencyKey(idempotencyKey)
                     .build();
-            notificationService.createNotification(cmd);
+            sendNotificationSafely(cmd);
         }
     }
 

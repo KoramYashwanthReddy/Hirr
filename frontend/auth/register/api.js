@@ -15,8 +15,16 @@ export const registerApi = {
         });
         if (response && response.success && response.data) {
             const { accessToken, user } = response.data;
-            storage.setToken(accessToken);
-            storage.setUser(user);
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     },
@@ -28,9 +36,21 @@ export const registerApi = {
             body: credentials
         });
         if (response && response.success && response.data) {
-            const { accessToken, user } = response.data;
-            storage.setToken(accessToken);
-            storage.setUser(user);
+            const { accessToken, refreshToken, user } = response.data;
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (refreshToken) {
+                storage.setRefreshToken(refreshToken);
+                localStorage.setItem('hyrr_refresh_token', refreshToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     },
@@ -49,12 +69,20 @@ export const registerApi = {
     async verifyOtp(email, otp) {
         const response = await apiClient.request('/api/auth/verify-otp', {
             method: 'POST',
-            body: { email, otp }
+            body: { email, otpCode: otp, otp }
         });
         if (response && response.success && response.data) {
             const { accessToken, user } = response.data;
-            storage.setToken(accessToken);
-            storage.setUser(user);
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     }

@@ -101,12 +101,17 @@ spring:
       - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
       - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
       - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.data.redis.RedisHealthContributorAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.data.redis.RedisReactiveHealthContributorAutoConfiguration
 
 management:
+  health:
+    redis:
+      enabled: ${MANAGEMENT_HEALTH_REDIS_ENABLED:${REDIS_ENABLED:false}}
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when_authorized
@@ -128,6 +133,15 @@ app:
     database: ${REDIS_DATABASE:0}
 
 hyrrapp:
+  tracing:
+    enabled: ${HYRRAPP_TRACING_ENABLED:true}
+    service-name: ${HYRRAPP_TRACING_SERVICE_NAME:hyrrapp-monolith}
+    environment: ${HYRRAPP_TRACING_ENVIRONMENT:development}
+    sample-rate: ${HYRRAPP_TRACING_SAMPLE_RATE:1.0}
+    otlp-endpoint: ${HYRRAPP_TRACING_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+    exporter-type: ${HYRRAPP_TRACING_EXPORTER_TYPE:in-memory}
+    in-memory-capacity: ${HYRRAPP_TRACING_IN_MEMORY_CAPACITY:5000}
+    sanitize-attributes: ${HYRRAPP_TRACING_SANITIZE_ATTRIBUTES:true}
   redis:
     enabled: ${app.redis.enabled}
     fallback-to-memory: true
@@ -158,7 +172,7 @@ hyrrapp:
     name: ${ADMIN_NAME:System Admin}
   mail:
     enabled: ${MAIL_ENABLED:true}
-    from: ${MAIL_FROM:${SPRING_MAIL_USERNAME:${MAIL_USERNAME:koramyashwanthr@gmail.com}}}
+    from: ${MAIL_FROM:${SPRING_MAIL_USERNAME:${MAIL_USERNAME:noreply@hyrrapp.com}}}
     from-name: ${MAIL_FROM_NAME:HyrrApp}
     reply-to: ${MAIL_REPLY_TO:}
   oauth:
@@ -238,6 +252,14 @@ hyrrapp:
   billing:
     invoice:
       storage-dir: ${HYRRAPP_BILLING_INVOICE_STORAGE_DIR:data/invoices}
+  payment:
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+      base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
+      connect-timeout-seconds: ${RAZORPAY_CONNECT_TIMEOUT_SECONDS:10}
+      request-timeout-seconds: ${RAZORPAY_REQUEST_TIMEOUT_SECONDS:15}
   integration:
     bulkhead:
       max-concurrent-calls: ${HYRRAPP_INTEGRATION_BULKHEAD_MAX_CONCURRENT_CALLS:10}
@@ -254,7 +276,7 @@ hyrrapp:
 
   services:
     local-service-name: ${HYRRAPP_LOCAL_SERVICE_NAME:hirrapp-monolith}
-    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY}
     default-connect-timeout-ms: ${HYRRAPP_SERVICES_CONNECT_TIMEOUT_MS:3000}
     default-read-timeout-ms: ${HYRRAPP_SERVICES_READ_TIMEOUT_MS:5000}
 
@@ -297,4 +319,6 @@ hirr:
 logging:
   level:
     org.springframework.data.repository.config.RepositoryConfigurationExtensionSupport: WARN
+    org.springframework.data.web.config: WARN
+    org.springframework.data.web.config.SpringDataJackson3Configuration: OFF
     org.springframework.data.web.config.SpringDataJackson3Configuration$PageModule$WarningLoggingModifier: OFF

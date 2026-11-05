@@ -278,9 +278,23 @@ regForm.addEventListener('submit', async (e) => {
     setLoading(btn, true);
 
     try {
-        await authApi.sendOtp(email);
+        const otpRes = await authApi.sendOtp(email);
         otpBoxes.forEach(b => { b.value = ''; b.classList.remove('filled', 'error'); });
         showStep2(email);
+        const otpCode = otpRes?.data?.generatedCode;
+        if (otpCode) {
+            const otpInfo = document.getElementById('otpInfo');
+            if (otpInfo) {
+                otpInfo.textContent = 'Verification code: ' + otpCode;
+                otpInfo.style.display = 'block';
+            }
+            String(otpCode).split('').forEach((d, i) => {
+                if (otpBoxes[i]) {
+                    otpBoxes[i].value = d;
+                    otpBoxes[i].classList.add('filled');
+                }
+            });
+        }
         startResendTimer(60);
 
     } catch (err) {
@@ -422,11 +436,20 @@ document.getElementById('btnResend').addEventListener('click', async () => {
     btn.textContent = 'Sending...';
 
     try {
-        await authApi.sendOtp(pendingData.email);
+        const otpRes = await authApi.sendOtp(pendingData.email);
         otpBoxes.forEach(b => { b.value = ''; b.classList.remove('filled', 'error'); });
         otpBoxes[0].focus();
-        otpInfo.textContent = 'A new code has been sent to ' + pendingData.email;
+        const otpCode = otpRes?.data?.generatedCode;
+        otpInfo.textContent = 'A new code has been sent to ' + pendingData.email + (otpCode ? ' (Code: ' + otpCode + ')' : '');
         otpInfo.style.display = 'block';
+        if (otpCode) {
+            String(otpCode).split('').forEach((d, i) => {
+                if (otpBoxes[i]) {
+                    otpBoxes[i].value = d;
+                    otpBoxes[i].classList.add('filled');
+                }
+            });
+        }
         startResendTimer(60);
     } catch(err) {
         showError(otpError, err.message || 'Failed to resend OTP. Try again in a moment.');

@@ -28,9 +28,17 @@ public class InternalNotificationAuthFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
 
     private static final Set<String> APPROVED_CALLERS = Set.of(
-            "identity", "identity-service", "profile", "jobs", "company", "application",
-            "billing", "notification", "gateway", "monolith", "interview", "social",
-            "messaging", "recommendation", "hirrapp-gateway", "hirrapp-interview"
+            "identity", "identity-service", "hyrrapp-identity-service", "hirrapp-identity-service",
+            "profile", "profile-service", "hyrrapp-profile-service",
+            "jobs", "jobs-service", "hyrrapp-jobs-service",
+            "company", "company-service", "hyrrapp-company-service",
+            "application", "application-service", "hyrrapp-application-service",
+            "billing", "billing-service", "hyrrapp-billing-service",
+            "notification", "notification-service", "hyrrapp-notification-service",
+            "gateway", "hyrrapp-gateway", "hirrapp-gateway",
+            "monolith", "hyrrapp-monolith",
+            "interview", "interview-service", "hyrrapp-interview-service", "hirrapp-interview",
+            "social", "messaging", "recommendation"
     );
 
     public InternalNotificationAuthFilter(
@@ -62,6 +70,12 @@ public class InternalNotificationAuthFilter extends OncePerRequestFilter {
         if (!StringUtils.hasText(providedKey) || !providedKey.equals(expectedSecretKey)) {
             log.warn("Blocked unauthorized internal request to {} with invalid service key", path);
             sendError(response, HttpServletResponse.SC_FORBIDDEN, "UNAUTHORIZED_INTERNAL_CALL", "Invalid or missing internal service key");
+            return;
+        }
+
+        if (StringUtils.hasText(callerService) && !APPROVED_CALLERS.contains(callerService.trim().toLowerCase())) {
+            log.warn("Blocked internal request to {} from unapproved caller service '{}'", path, callerService);
+            sendError(response, HttpServletResponse.SC_FORBIDDEN, "UNAUTHORIZED_CALLER_SERVICE", "Caller service identity is not authorized");
             return;
         }
 

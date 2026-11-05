@@ -135,7 +135,7 @@ let hsTicketsData = [
         priority: 'Low',
         status: 'Resolved',
         createdOn: '31 Aug 2026 05:30 PM',
-        author: 'Koram Charanya',
+        author: 'System Admin',
         desc: 'Guidance requested for CSV batch importing recruiter users.'
     }
 ];

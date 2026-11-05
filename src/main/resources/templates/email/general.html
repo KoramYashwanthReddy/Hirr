@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="x-apple-disable-message-reformatting">
-    <title>{{subject}}</title>
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>{{title}} — HirrApp</title>
     <!--[if mso]>
     <noscript>
         <xml>
@@ -16,368 +18,85 @@
     </noscript>
     <![endif]-->
     <style type="text/css">
-        /* Client Resets */
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
         img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #f1f5f9; }
-
-        /* iOS Link Reset */
-        a[x-apple-data-detectors] {
-            color: inherit !important;
-            text-decoration: none !important;
-            font-size: inherit !important;
-            font-family: inherit !important;
-            font-weight: inherit !important;
-            line-height: inherit !important;
-        }
-
-        /* Hover States */
-        .btn-primary:hover {
-            background-color: #1e293b !important;
-            border-color: #1e293b !important;
-        }
-        .btn-secondary:hover {
-            background-color: #f8fafc !important;
-            border-color: #94a3b8 !important;
-        }
-
-        /* Responsive Breakpoints */
-        @media screen and (max-width: 640px) {
-            .email-container { width: 100% !important; padding: 12px !important; }
-            .card-wrapper { padding: 24px 18px !important; border-radius: 12px !important; }
-            .stack-col { display: block !important; width: 100% !important; margin-bottom: 12px !important; box-sizing: border-box !important; }
-            .stack-col-last { display: block !important; width: 100% !important; margin-bottom: 0 !important; box-sizing: border-box !important; }
-            .header-td { display: block !important; width: 100% !important; text-align: left !important; }
-            .header-badge { margin-top: 8px !important; text-align: left !important; }
-            .btn-stack { display: block !important; width: 100% !important; margin-bottom: 8px !important; text-align: center !important; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8FAFC; }
+        a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
+        @media screen and (max-width: 600px) {
+            .email-outer { padding: 16px 8px !important; }
+            .card-padding { padding: 24px 20px !important; }
+            .header-padding { padding: 18px 20px !important; }
         }
     </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-
-    <!-- Preheader Text -->
-    <div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
-        HirrApp System Announcement &amp; Important Operational Update.
+<body style="margin: 0; padding: 0; width: 100%; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased;">
+    <!-- Hidden Preheader -->
+    <div style="display:none; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F8FAFC;">
+        {{noticeTitle}} — {{noticePriority}} priority notice from HirrApp.
     </div>
 
-    <!-- Outer Table -->
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f1f5f9; table-layout: fixed;">
+    <!-- Outer Canvas -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8FAFC" style="background-color: #F8FAFC; padding: 32px 16px;" class="email-outer">
         <tr>
-            <td align="center" style="padding: 24px 12px;" class="email-container">
-                
-                <!-- Inner Container (Max 640px) -->
-                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 640px; margin: 0 auto;">
-                    
-                    <!-- Top Metadata Bar -->
+            <td align="center">
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+                    <!-- Brand Header -->
                     <tr>
-                        <td style="padding-bottom: 16px;">
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
+                        <td style="padding: 22px 32px; border-bottom: 1px solid #F1F5F9;" class="header-padding">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td align="left" valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #475569;" class="header-td">
-                                        <span style="display: inline-block; background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; font-weight: 700; padding: 3px 10px; border-radius: 20px; font-size: 11px; margin-right: 8px; vertical-align: middle;">
-                                            &#9679; Verified Delivery
-                                        </span>
-                                        <span style="color: #64748b; vertical-align: middle;">From: <strong style="color: #334155;">HirrApp System Updates</strong> &lt;notifications@hirrapp.com&gt;</span>
+                                    <td align="left" valign="middle">
+                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #0F172A;">HirrApp</span>
                                     </td>
-                                    <td align="right" valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b;" class="header-td header-badge">
-                                        To: <strong style="color: #334155;">{{toEmail}}</strong>
+                                    <td align="right" valign="middle">
+                                        <span style="font-size: 11px; font-weight: 600; color: #475569; background-color: #F1F5F9; border: 1px solid #E2E8F0; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;">{{noticePriority}}</span>
                                     </td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
-
-                    <!-- Main Card Wrapper -->
+                    <!-- Main Body -->
                     <tr>
-                        <td style="background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 36px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);" class="card-wrapper">
-                            
-                            <!-- Header Row: Logo & Badge -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 28px;">
-                                <tr>
-                                    <td align="left" valign="middle">
-                                        <table border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td style="width: 40px; height: 40px; background-color: #0f172a; border-radius: 10px; text-align: center; color: #ffffff; font-weight: 900; font-size: 20px; line-height: 40px; font-family: Arial, sans-serif;">
-                                                    H
-                                                </td>
-                                                <td style="padding-left: 12px;">
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.025em; line-height: 1.2;">HirrApp</div>
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;">SYSTEM ANNOUNCEMENT &amp; GENERAL NOTIFICATION</div>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                    <td align="right" valign="middle">
-                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; display: inline-block; white-space: nowrap;">
-                                            SYSTEM NOTICE
-                                        </span>
-                                    </td>
-                                </tr>
-                            </table>
+                        <td style="padding: 32px;" class="card-padding">
+                            <h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 28px; font-weight: 700; color: #0F172A;">{{noticeTitle}}</h1>
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #1E293B;">Hello <strong>{{name}}</strong>,</p>
 
-                            <!-- Notice Summary Box -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 12px; margin-bottom: 28px;">
-                                <tr>
-                                    <td style="padding: 18px 20px;">
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td width="36" valign="top" style="padding-right: 12px;">
-                                                    <div style="width: 30px; height: 30px; background-color: #eff6ff; border-radius: 50%; text-align: center; line-height: 30px; color: #2563eb; font-size: 14px; font-weight: bold;">ⓘ</div>
-                                                </td>
-                                                <td valign="top" align="left">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                        <tr>
-                                                            <td align="left">
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.3;">
-                                                                    {{noticeTitle}}
-                                                                </div>
-                                                            </td>
-                                                            <td align="right" valign="top">
-                                                                <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ffffff; border: 1px solid #cbd5e1; color: #475569; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; display: inline-block;">
-                                                                    Notice Level: Standard
-                                                                </span>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; margin-top: 4px; line-height: 1.4;">
-                                                        Ref: <strong style="color: #2563eb;">{{noticeRef}}</strong> &bull; Priority: <strong style="color: #334155;">{{noticePriority}}</strong>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Main Headline & Message Body -->
-                            <h1 style="margin: 0 0 14px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.3; letter-spacing: -0.02em;">
-                                {{title}}
-                            </h1>
-                            
-                            <p style="margin: 0 0 14px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14.5px; color: #475569; line-height: 1.65;">
-                                Hi <strong>{{name}}</strong>,
-                            </p>
-
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14.5px; color: #475569; line-height: 1.65; margin-bottom: 24px;">
+                            <!-- HTML Message Content -->
+                            <div style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #334155;">
                                 {{htmlMessage}}
                             </div>
 
-                            <!-- Action Buttons -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 24px;">
+                            <!-- Helpful Links Panel -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
                                 <tr>
-                                    <td>
-                                        <table border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td align="center" style="border-radius: 8px; background-color: #0f172a; padding-right: 10px;" class="btn-stack">
-                                                    <a href="{{releaseNotesUrl}}" target="_blank" class="btn-primary" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #ffffff; text-decoration: none; display: inline-block; padding: 12px 22px; border-radius: 8px; border: 1px solid #0f172a;">View Full Release Notes &rarr;</a>
-                                                </td>
-                                                <td align="center" style="border-radius: 8px; background-color: #ffffff;" class="btn-stack">
-                                                    <a href="{{statusPageUrl}}" target="_blank" class="btn-secondary" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; text-decoration: none; display: inline-block; padding: 11px 20px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                                                        <span style="display: inline-block; width: 8px; height: 8px; background-color: #16a34a; border-radius: 50%; margin-right: 6px; vertical-align: middle;"></span> System Status Page
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        </table>
+                                    <td style="padding: 14px 18px; font-size: 13px; line-height: 20px; color: #64748B;">
+                                        Quick resources: 
+                                        <a href="{{releaseNotesUrl}}" style="color: #2563EB; text-decoration: underline;">Release Notes</a> &middot; 
+                                        <a href="{{statusPageUrl}}" style="color: #2563EB; text-decoration: underline;">System Status</a> &middot; 
+                                        <a href="{{supportUrl}}" style="color: #2563EB; text-decoration: underline;">Help Center</a>
                                     </td>
                                 </tr>
                             </table>
 
-                            <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 32px;">
-                                <tr>
-                                    <td valign="middle" style="padding-right: 6px; font-size: 13px; color: #64748b;">&#128274;</td>
-                                    <td valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.4;">
-                                        All active interview schedules and candidate pipelines will remain fully protected.
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Operational Details Box (Maintenance Window) -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; margin-bottom: 32px;">
-                                <tr>
-                                    <td style="padding: 20px;">
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 14px;">
-                                            <tr>
-                                                <td align="left" valign="middle">
-                                                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 800; color: #334155; letter-spacing: 0.06em; text-transform: uppercase;">
-                                                        &#128197; MAINTENANCE WINDOW &amp; OPERATIONAL IMPACT
-                                                    </span>
-                                                </td>
-                                                <td align="right" valign="middle">
-                                                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #64748b; font-weight: 600;">
-                                                        Duration: ~2 hours
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </table>
-
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td width="49%" valign="top" class="stack-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
-                                                        <tr>
-                                                            <td style="padding: 14px 16px;">
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">SCHEDULED DATE &amp; TIME</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800; color: #0f172a;">Saturday, July 11, 2026</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #64748b; margin-top: 2px;">02:00 AM &ndash; 04:00 AM UTC</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                                <td width="2%">&nbsp;</td>
-                                                <td width="49%" valign="top" class="stack-col-last">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
-                                                        <tr>
-                                                            <td style="padding: 14px 16px;">
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">SERVICE STATUS DURING UPDATE</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800; color: #0f172a;">Read-Only Mode</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #64748b; margin-top: 2px;">Calendar &amp; sync jobs queue automatically</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Features Section -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 32px;">
-                                <tr>
-                                    <td style="padding-bottom: 16px;">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase;">
-                                            WHAT'S NEW IN THIS RELEASE
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <!-- Feature 1 -->
-                                                <td width="31%" valign="top" class="stack-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 18px 14px;">
-                                                                <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px; font-weight: bold; margin-bottom: 12px;">⚡</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">AI-Assisted Summaries</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #64748b; line-height: 1.45; margin-bottom: 12px;">Faster candidate evaluation with automated skill breakdowns and highlights.</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; color: #2563eb;">Workflow Update</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-
-                                                <td width="3.5%">&nbsp;</td>
-
-                                                <!-- Feature 2 -->
-                                                <td width="31%" valign="top" class="stack-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 18px 14px;">
-                                                                <div style="width: 32px; height: 32px; background-color: #f0fdf4; border-radius: 8px; text-align: center; line-height: 32px; color: #16a34a; font-size: 15px; font-weight: bold; margin-bottom: 12px;">📋</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Custom Scorecards</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #64748b; line-height: 1.45; margin-bottom: 12px;">Tailor structured evaluation criteria for engineering and design roles.</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; color: #16a34a;">Hiring Tool</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-
-                                                <td width="3.5%">&nbsp;</td>
-
-                                                <!-- Feature 3 -->
-                                                <td width="31%" valign="top" class="stack-col-last">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 18px 14px;">
-                                                                <div style="width: 32px; height: 32px; background-color: #f5f3ff; border-radius: 8px; text-align: center; line-height: 32px; color: #7c3aed; font-size: 13px; font-weight: bold; margin-bottom: 12px;">&lt;/&gt;</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Enhanced Webhooks</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #64748b; line-height: 1.45; margin-bottom: 12px;">Reliable real-time event triggers for Greenhouse and ATS connectors.</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; color: #7c3aed;">API Integration</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- What You Need To Do Section -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 28px;">
-                                <tr>
-                                    <td style="padding: 20px;">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 800; color: #334155; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;">
-                                            &#10003; WHAT YOU NEED TO DO
-                                        </div>
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td valign="top" style="padding-bottom: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; color: #475569; line-height: 1.5;">
-                                                    <span style="color: #16a34a; font-weight: bold; margin-right: 6px;">&#10003;</span>
-                                                    <strong>Team members &amp; interviewers:</strong> No action required. Your credentials and scheduled activities remain active.
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td valign="top" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; color: #475569; line-height: 1.5;">
-                                                    <span style="color: #16a34a; font-weight: bold; margin-right: 6px;">&#10003;</span>
-                                                    <strong>Workspace Admins:</strong> If using custom API webhooks, verify endpoints process retries during the window.
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Support Callout Box -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                <tr>
-                                    <td style="padding: 16px 20px;">
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td width="44" valign="middle" style="padding-right: 12px;">
-                                                    <div style="width: 38px; height: 38px; background-color: #f1f5f9; border-radius: 50%; text-align: center; line-height: 38px; color: #0f172a; font-weight: 800; font-size: 11px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">24/7</div>
-                                                </td>
-                                                <td valign="middle" align="left">
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; color: #0f172a;">Have questions about this update?</div>
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #64748b; margin-top: 2px;">Our technical support engineering team is on standby 24/7.</div>
-                                                </td>
-                                                <td align="right" valign="middle" style="padding-left: 12px;">
-                                                    <a href="{{supportUrl}}" target="_blank" class="btn-secondary" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11.5px; display: inline-block; white-space: nowrap;">Contact Support &rarr;</a>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
+                            <!-- Divider & Footer -->
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 28px 0 16px 0;">
+                            <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                Sent to {{toEmail}} (Reference: {{noticeRef}}).
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 16px; color: #94A3B8;">&copy; 2026 HirrApp, Inc. All rights reserved.</p>
                         </td>
                     </tr>
-
-                    <!-- Outer Footer -->
-                    <tr>
-                        <td style="padding-top: 28px; padding-bottom: 12px; text-align: center;">
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; margin-bottom: 12px;">
-                                <a href="#" style="color: #64748b; text-decoration: underline; margin: 0 6px;">System Status</a> &bull;
-                                <a href="#" style="color: #64748b; text-decoration: underline; margin: 0 6px;">Release Notes</a> &bull;
-                                <a href="#" style="color: #64748b; text-decoration: underline; margin: 0 6px;">Notification Preferences</a> &bull;
-                                <a href="#" style="color: #64748b; text-decoration: underline; margin: 0 6px;">Security &amp; Privacy</a>
-                            </div>
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #94a3b8; line-height: 1.6; max-width: 520px; margin: 0 auto 8px auto;">
-                                You are receiving this operational email because you have an active HirrApp workspace account (<strong>{{toEmail}}</strong>). System updates and platform operational alerts cannot be opted out of.
-                            </div>
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #cbd5e1;">
-                                &copy; 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
-                            </div>
-                        </td>
-                    </tr>
-
                 </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td></tr></table>
+                <![endif]-->
             </td>
         </tr>
     </table>
-
 </body>
 </html>

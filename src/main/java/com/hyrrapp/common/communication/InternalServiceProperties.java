@@ -41,6 +41,67 @@ public class InternalServiceProperties {
      */
     private Map<String, ServiceEndpointConfig> endpoints = new HashMap<>();
 
+    /**
+     * Set of authorized internal caller service identifiers.
+     * Inbound requests with caller identities outside this allowlist are rejected.
+     */
+    private java.util.Set<String> allowedCallerServices = new java.util.HashSet<>(java.util.Set.of(
+            "hirrapp-monolith",
+            "hirrapp-core",
+            "hyrrapp-core",
+            "hirrapp-gateway",
+            "hyrrapp-gateway",
+            "hyrrapp-billing-service",
+            "hirrapp-billing-service",
+            "hirrapp-billing",
+            "hyrrapp-billing",
+            "hyrrapp-notification-service",
+            "hirrapp-notification-service",
+            "hirrapp-notification",
+            "hyrrapp-notification",
+            "hirrapp-worker",
+            "hyrrapp-worker",
+            "hirrapp-jobs",
+            "hyrrapp-jobs",
+            "hirrapp-interview",
+            "hyrrapp-interview",
+            "hirrapp-company",
+            "hyrrapp-company",
+            "hirrapp-candidate",
+            "hyrrapp-candidate",
+            "hirrapp-auth",
+            "hyrrapp-auth",
+            "hirrapp-identity",
+            "hyrrapp-identity",
+            "hirrapp-identity-service",
+            "hyrrapp-identity-service",
+            "hirrapp-profile",
+            "hyrrapp-profile",
+            "hirrapp-profile-service",
+            "hyrrapp-profile-service",
+            "calendar-sync-service",
+            "calendar-service",
+            "recruitment-worker"
+    ));
+
+    /**
+     * Whether to strictly enforce the allowedCallerServices allowlist.
+     */
+    private boolean enforceCallerAllowlist = true;
+
+    /**
+     * Verifies if the given caller service identity is authorized.
+     */
+    public boolean isCallerAllowed(String callerService) {
+        if (!enforceCallerAllowlist) {
+            return callerService != null && !callerService.isBlank() && !"unknown-service".equalsIgnoreCase(callerService);
+        }
+        if (callerService == null || callerService.isBlank() || "unknown-service".equalsIgnoreCase(callerService)) {
+            return false;
+        }
+        return allowedCallerServices.contains(callerService.trim().toLowerCase());
+    }
+
     // --- Module 06 Resilience Settings ---
 
     /**

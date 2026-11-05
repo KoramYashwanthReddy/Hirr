@@ -53,9 +53,9 @@ export const billingAdapter = {
      */
     async getAvailablePlans() {
         try {
-            return await httpClient.get('/api/v1/subscriptions/plans');
+            return await httpClient.get('/api/v1/plans');
         } catch {
-            return await httpClient.get('/api/super-admin/billing/plans');
+            return await httpClient.get('/api/v1/billing/plans');
         }
     },
 
@@ -98,6 +98,6 @@ export const billingAdapter = {
     async getInvoices(companyId = null, page = 0, size = 20) {
         const params = { page, size };
         if (companyId) params.companyId = companyId;
-        return await httpClient.get('/api/super-admin/billing/invoices', { params });
+        return await httpClient.get('/api/v1/billing/customer/invoices', { params });
     }
 };

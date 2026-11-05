@@ -14,4 +14,5 @@ public class GlobalSearchResponse {
     private long totalCount;
     private int page;
     private int size;
+    private com.hyrrapp.search.naturallanguage.DeterministicQueryInterpretationDto interpretation;
 }

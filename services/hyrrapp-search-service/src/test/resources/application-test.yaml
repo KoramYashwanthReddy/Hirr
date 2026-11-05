@@ -30,5 +30,58 @@ hyrrapp:
     cache-ttl-seconds: 300
     max-page-size: 50
     default-page-size: 20
+    ranking:
+      enabled: true
+      default-policy-id: BASELINE_RETRIEVAL_SCORE_V1
+      max-bounded-score: 10000.0
+      preserve-explicit-sort-order: true
+      fallback-to-retrieval-order-on-strategy-failure: true
+      feature-flags:
+        candidate-ranking-enabled: true
+        job-ranking-enabled: true
+        company-ranking-enabled: true
+        document-ranking-enabled: true
+        cross-domain-diversification-enabled: true
+        cross-domain-deduplication-enabled: true
+      cross-domain:
+        max-consecutive-per-domain: 2
+        max-consecutive-per-organization: 1
+        max-lookahead-window: 6
+    autocomplete:
+      min-query-length: 2
+      max-query-length: 100
+      default-limit: 10
+      max-limit: 25
+      cache-enabled: false
+      cache-ttl-seconds: 60
+    history:
+      max-entries-per-user: 20
+      min-query-length: 2
+      max-query-length: 100
+      retention-days: 30
+      min-search-count: 2
+      min-unique-users: 2
+      popular-limit: 10
+      suggestions-default-limit: 10
+      suggestions-max-limit: 25
+      cache-enabled: false
+    opensearch:
+      enabled: false
     elasticsearch:
+      enabled: false
+    ingestion:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    redis:
       enabled: false

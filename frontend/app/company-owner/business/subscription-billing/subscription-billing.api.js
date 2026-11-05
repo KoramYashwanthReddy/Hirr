@@ -77,5 +77,36 @@ export const subscriptionBillingApi = {
             timing,
             idempotencyKey
         });
+    },
+
+    /**
+     * Submit subscription cancellation request
+     */
+    async cancelSubscription(companyId, reason = 'Customer request', immediate = false) {
+        return apiClient.post('/api/v1/billing/subscriptions/lifecycle/cancel', {
+            companyId,
+            reason,
+            immediate
+        });
+    },
+
+    /**
+     * Reverse scheduled cancellation before period end
+     */
+    async reverseCancellation(companyId) {
+        const url = companyId
+            ? `/api/v1/billing/subscriptions/lifecycle/cancel/reverse?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/billing/subscriptions/lifecycle/cancel/reverse`;
+        return apiClient.post(url, {});
+    },
+
+    /**
+     * Retrieve subscription lifecycle audit history
+     */
+    async getSubscriptionHistory(companyId) {
+        const url = companyId
+            ? `/api/v1/billing/subscriptions/lifecycle/history?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/billing/subscriptions/lifecycle/history`;
+        return apiClient.get(url);
     }
 };

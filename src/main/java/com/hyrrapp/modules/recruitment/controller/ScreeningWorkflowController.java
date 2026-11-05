@@ -8,6 +8,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
@@ -33,6 +34,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/recruitment/screening", "/api/v1/recruitment/screening", "/api/recruiter/screening"})
 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+@RequireRecruitmentEntitlement("ADVANCED_SCREENING")
 @RequiredArgsConstructor
 public class ScreeningWorkflowController {
 

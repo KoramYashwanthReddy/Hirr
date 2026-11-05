@@ -22,10 +22,18 @@ public class NotificationDeliveryResponse {
 
     private Long id;
     private Long notificationId;
+    private Long tenantId;
     private Long userId;
     private String recipientEmail;
+    private String senderIdentity;
     private NotificationChannel channel;
     private NotificationDeliveryRecord.DeliveryStatus status;
+    private String submissionState;
+    private String providerId;
+    private String errorCode;
+    private String templateId;
+    private String templateVersion;
+    private String correlationId;
     private String subject;
     private String emailType;
     private String providerMessageId;
@@ -35,6 +43,9 @@ public class NotificationDeliveryResponse {
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime submittedAt;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime deliveredAt;
@@ -47,10 +58,18 @@ public class NotificationDeliveryResponse {
         return NotificationDeliveryResponse.builder()
                 .id(entity.getId())
                 .notificationId(entity.getNotificationId())
+                .tenantId(entity.getTenantId())
                 .userId(entity.getUserId())
                 .recipientEmail(entity.getRecipientEmail())
+                .senderIdentity(entity.getSenderIdentity())
                 .channel(entity.getChannel())
                 .status(entity.getStatus())
+                .submissionState(entity.getSubmissionState())
+                .providerId(entity.getProviderId())
+                .errorCode(entity.getErrorCode())
+                .templateId(entity.getTemplateId())
+                .templateVersion(entity.getTemplateVersion())
+                .correlationId(entity.getCorrelationId())
                 .subject(entity.getSubject())
                 .emailType(entity.getEmailType())
                 .providerMessageId(entity.getProviderMessageId())
@@ -58,6 +77,7 @@ public class NotificationDeliveryResponse {
                 .failureReason(entity.getFailureReason())
                 .idempotencyKey(entity.getIdempotencyKey())
                 .createdAt(entity.getCreatedAt())
+                .submittedAt(entity.getSubmittedAt())
                 .deliveredAt(entity.getDeliveredAt())
                 .failedAt(entity.getFailedAt())
                 .build();

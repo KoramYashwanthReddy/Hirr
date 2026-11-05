@@ -72,6 +72,19 @@ public class AutomationDeliveryClaimService {
     }
 
     @Transactional
+    public boolean completeExecutionBlocked(Long id, String token, String reason) {
+        AutomationExecution execution = executionRepository.findByIdAndClaimToken(id, token).orElse(null);
+        if (execution == null) return false;
+        execution.setClaimToken(null);
+        execution.setClaimUntil(null);
+        execution.setStatus(ExecutionStatus.BLOCKED);
+        execution.setFailureReason(reason != null ? reason.substring(0, Math.min(1000, reason.length())) : "Action disabled");
+        execution.setNextAttemptAt(null);
+        executionRepository.save(execution);
+        return true;
+    }
+
+    @Transactional
     public boolean completeEvent(String eventId, String token, boolean failed) {
         OutboxEvent event = outboxRepository.findByEventIdAndClaimToken(eventId, token).orElse(null);
         if (event == null) return false;

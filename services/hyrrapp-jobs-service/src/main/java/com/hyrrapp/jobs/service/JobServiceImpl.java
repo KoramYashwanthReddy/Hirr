@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import com.hyrrapp.common.search.outbox.SearchOutboxAction;
+import com.hyrrapp.jobs.outbox.JobSearchOutboxService;
 import java.util.Set;
 
 @Slf4j
@@ -27,22 +29,25 @@ public class JobServiceImpl implements JobService {
     private final JobAuditEventRepository auditEventRepository;
     private final JobEntitlementQuotaService quotaService;
     private final com.hyrrapp.jobs.form.repository.JobFormRepository jobFormRepository;
+    private final JobSearchOutboxService searchOutboxService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public JobServiceImpl(
             JobPostingRepository jobRepository,
             JobAuditEventRepository auditEventRepository,
             JobEntitlementQuotaService quotaService,
-            com.hyrrapp.jobs.form.repository.JobFormRepository jobFormRepository
+            com.hyrrapp.jobs.form.repository.JobFormRepository jobFormRepository,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) JobSearchOutboxService searchOutboxService
     ) {
         this.jobRepository = jobRepository;
         this.auditEventRepository = auditEventRepository;
         this.quotaService = quotaService;
         this.jobFormRepository = jobFormRepository;
+        this.searchOutboxService = searchOutboxService;
     }
 
     public JobServiceImpl(JobPostingRepository jobRepository, JobAuditEventRepository auditEventRepository) {
-        this(jobRepository, auditEventRepository, new JobEntitlementQuotaService(), null);
+        this(jobRepository, auditEventRepository, new JobEntitlementQuotaService(), null, null);
     }
 
     @Override
@@ -114,6 +119,10 @@ public class JobServiceImpl implements JobService {
         recordAudit(saved.getId(), companyId, recruiterId,
                 principal != null ? principal.getRole() : "RECRUITER",
                 "CREATED", null, initialStatus.name(), "Job created");
+
+        if (searchOutboxService != null) {
+            searchOutboxService.recordJobEvent(saved, SearchOutboxAction.CREATED, principal);
+        }
 
         log.info("Created job posting {} for company {} with status {}", saved.getId(), companyId, saved.getStatus());
         return JobDto.fromEntity(saved);
@@ -199,6 +208,10 @@ public class JobServiceImpl implements JobService {
                 principal != null ? principal.getRole() : "RECRUITER",
                 "UPDATED", saved.getStatus().name(), saved.getStatus().name(), "Job details updated");
 
+        if (searchOutboxService != null) {
+            searchOutboxService.recordJobEvent(saved, SearchOutboxAction.UPDATED, principal);
+        }
+
         log.info("Updated job posting {} for company {}", saved.getId(), companyId);
         return JobDto.fromEntity(saved);
     }
@@ -254,6 +267,13 @@ public class JobServiceImpl implements JobService {
         recordAudit(saved.getId(), companyId, actorId,
                 principal != null ? principal.getRole() : "RECRUITER",
                 "STATUS_CHANGED", currentStatus.name(), targetStatus.name(), request.getReason());
+
+        if (searchOutboxService != null) {
+            SearchOutboxAction action = (targetStatus == JobPostingStatus.ARCHIVED)
+                    ? SearchOutboxAction.DELETED
+                    : SearchOutboxAction.STATUS_CHANGED;
+            searchOutboxService.recordJobEvent(saved, action, principal);
+        }
 
         log.info("Transitioned job {} from {} to {}", saved.getId(), currentStatus, targetStatus);
         return JobDto.fromEntity(saved);

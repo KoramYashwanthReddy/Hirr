@@ -2,6 +2,7 @@ import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
 import { settingsApi } from './settings.api.js';
 import { storage } from '/js/core/storage.js';
+import { apiClient } from '/js/core/api-client.js';
 
 import { initDemographicInfoForm } from './forms/demographic-info/demographic-info.js';
 import { initVerificationsForm } from './forms/verifications/verifications.js';
@@ -35,6 +36,7 @@ function initSettingsPage() {
     setupTabNavigation();
     setupSettingRowInteractions();
     setupFormSubViews();
+    setupNotificationPreferences();
 
     if (window.location.hash === '#recommendation-preferences') {
         showSubView('subview-recommendation-preferences');
@@ -370,6 +372,80 @@ function setupSettingRowInteractions() {
 
             modalOverlay.style.display = 'flex';
         });
+    });
+}
+
+async function setupNotificationPreferences() {
+    const emailToggle = document.getElementById('st-pref-email-toggle');
+    const digestToggle = document.getElementById('st-pref-digest-toggle');
+    const digestFreq = document.getElementById('st-pref-digest-frequency');
+    const quietToggle = document.getElementById('st-pref-quiet-toggle');
+    const quietStart = document.getElementById('st-pref-quiet-start');
+    const quietEnd = document.getElementById('st-pref-quiet-end');
+    const timezoneSelect = document.getElementById('st-pref-timezone');
+    const saveBtn = document.getElementById('st-btn-save-notification-prefs');
+    const msgEl = document.getElementById('st-notif-pref-msg');
+
+    if (!saveBtn) return;
+
+    try {
+        const res = await apiClient.request('/api/notifications/preferences');
+        if (res && res.data) {
+            const prefs = res.data;
+            if (emailToggle) emailToggle.checked = prefs.emailNotificationsEnabled ?? true;
+            if (digestToggle) digestToggle.checked = prefs.digestEnabled ?? false;
+            if (digestFreq && prefs.digestFrequency) digestFreq.value = prefs.digestFrequency;
+            if (quietToggle) quietToggle.checked = prefs.quietHoursEnabled ?? false;
+            if (quietStart && prefs.quietHoursStart) quietStart.value = prefs.quietHoursStart;
+            if (quietEnd && prefs.quietHoursEnd) quietEnd.value = prefs.quietHoursEnd;
+            if (timezoneSelect && prefs.timezone) timezoneSelect.value = prefs.timezone;
+        }
+    } catch (err) {
+        console.warn('[Settings] Failed to fetch notification preferences:', err);
+    }
+
+    saveBtn.addEventListener('click', async () => {
+        try {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            await apiClient.request('/api/notifications/preferences', {
+                method: 'PUT',
+                body: {
+                    enabled: true,
+                    generalNotificationsEnabled: true,
+                    interviewNotificationsEnabled: true,
+                    applicationStatusNotificationsEnabled: true,
+                    applicationNotificationsEnabled: true,
+                    interviewReminderNotificationsEnabled: true,
+                    emailNotificationsEnabled: emailToggle?.checked ?? true,
+                    inAppNotificationsEnabled: true,
+                    digestEnabled: digestToggle?.checked ?? false,
+                    digestFrequency: digestFreq?.value || 'DAILY',
+                    quietHoursEnabled: quietToggle?.checked ?? false,
+                    quietHoursStart: quietStart?.value || '22:00',
+                    quietHoursEnd: quietEnd?.value || '08:00',
+                    timezone: timezoneSelect?.value || 'UTC'
+                }
+            });
+
+            if (msgEl) {
+                msgEl.style.color = '#059669';
+                msgEl.textContent = 'Preferences saved!';
+                msgEl.style.display = 'inline';
+                setTimeout(() => { msgEl.style.display = 'none'; }, 3000);
+            }
+        } catch (err) {
+            console.error('[Settings] Failed to save preferences:', err);
+            if (msgEl) {
+                msgEl.style.color = '#DC2626';
+                msgEl.textContent = err.message || 'Save failed';
+                msgEl.style.display = 'inline';
+            }
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Notification Preferences';
+        }
     });
 }
 

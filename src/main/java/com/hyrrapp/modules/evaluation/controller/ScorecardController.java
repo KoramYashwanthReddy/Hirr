@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.evaluation.dto.ScorecardRequest;
@@ -27,6 +28,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/scorecards")
+@RequireRecruitmentEntitlement(value = "INTERVIEW_EVALUATION_SCORECARDS", companyIdParam = "headerCompanyId")
 @RequiredArgsConstructor
 @Slf4j
 public class ScorecardController {

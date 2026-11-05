@@ -36,10 +36,10 @@ management:
 hyrrapp:
   security:
     jwt:
-      secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      secret: ${JWT_SECRET}
   services:
     local-service-name: hyrrapp-governance-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
     endpoints:
       gateway:
         baseUrl: ${GATEWAY_SERVICE_URL:http://localhost:8080}
@@ -49,4 +49,4 @@ hyrrapp:
         baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
   governance:
     audit:
-      integrity-secret: ${AUDIT_INTEGRITY_SECRET:super-admin-canonical-audit-salt-key-enterprise-grade}
+      integrity-secret: ${AUDIT_INTEGRITY_SECRET}

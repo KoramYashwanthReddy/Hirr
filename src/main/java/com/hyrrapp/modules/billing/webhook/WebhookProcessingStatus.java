@@ -42,5 +42,10 @@ public enum WebhookProcessingStatus {
     /**
      * Duplicate provider event delivery; recorded without re-executing financial side effects.
      */
-    DUPLICATE
+    DUPLICATE,
+
+    /**
+     * Event requires manual or administrative reconciliation review (e.g. chargeback/dispute opened).
+     */
+    RECONCILIATION_REQUIRED
 }

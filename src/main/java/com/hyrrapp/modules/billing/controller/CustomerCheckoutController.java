@@ -19,12 +19,23 @@ public class CustomerCheckoutController {
 
     private final PaymentOrchestrationService paymentOrchestrationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingAbuseDetectionEngine abuseDetectionEngine;
+
     @PostMapping("/payment-order")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CheckoutOrderResponse>> createPaymentOrder(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
             @Valid @RequestBody CheckoutOrderRequest request,
             Authentication auth) {
+        if (request.getIdempotencyKey() == null && idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            request.setIdempotencyKey(idempotencyKeyHeader.trim());
+        }
         log.info("Received customer checkout order request for planId: {}", request.getPlanId());
+        if (abuseDetectionEngine != null) {
+            String actorId = auth != null ? auth.getName() : "anonymous";
+            abuseDetectionEngine.recordCheckoutCreation(actorId, "0.0.0.0", null);
+        }
         CheckoutOrderResponse response = paymentOrchestrationService.createCheckoutOrder(request, auth);
         return ResponseEntity.ok(ApiResponse.success("Payment order created successfully", response));
     }
@@ -32,8 +43,12 @@ public class CustomerCheckoutController {
     @PostMapping("/verify")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<PaymentVerificationResponse>> verifyPayment(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
             @Valid @RequestBody PaymentVerificationRequest request,
             Authentication auth) {
+        if (request.getIdempotencyKey() == null && idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            request.setIdempotencyKey(idempotencyKeyHeader.trim());
+        }
         log.info("Received customer payment verification for providerOrderId: {}", request.getProviderOrderId());
         PaymentVerificationResponse response = paymentOrchestrationService.verifyAndActivatePayment(request, auth);
         return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated successfully", response));

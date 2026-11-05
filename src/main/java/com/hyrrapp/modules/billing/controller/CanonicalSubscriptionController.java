@@ -46,6 +46,25 @@ public class CanonicalSubscriptionController {
     private final SubscriptionRepository subscriptionRepository;
     private final BillingOwnershipGuard billingOwnershipGuard;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.service.SuperAdminBillingService superAdminBillingService;
+
+    @GetMapping("/plans")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.entity.SubscriptionPlanEntity>>> getAvailablePlans(
+            @RequestParam(required = false) String audience,
+            @RequestParam(required = false, defaultValue = "true") boolean activeOnly) {
+        log.debug("Canonical subscription plan query. Audience: {}, activeOnly: {}", audience, activeOnly);
+        List<com.hyrrapp.modules.billing.entity.SubscriptionPlanEntity> all = (superAdminBillingService != null)
+                ? superAdminBillingService.getAllPlans()
+                : List.of();
+        if (activeOnly) {
+            all = all.stream()
+                    .filter(p -> p.getStatus() == com.hyrrapp.modules.billing.entity.PlanStatus.ACTIVE)
+                    .toList();
+        }
+        return ResponseEntity.ok(ApiResponse.success("Available subscription plans retrieved successfully", all));
+    }
+
     @GetMapping("/current")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CustomerLifecycleSummaryDto>> getCurrentSubscription(
@@ -90,6 +109,7 @@ public class CanonicalSubscriptionController {
                 .timing(request.getTiming() != null ? request.getTiming() : PlanChangeTiming.IMMEDIATE)
                 .providerPaymentId(request.getProviderPaymentId())
                 .providerOrderId(request.getProviderOrderId())
+                .providerSignature(request.getProviderSignature())
                 .idempotencyKey(request.getIdempotencyKey())
                 .build();
 
@@ -114,6 +134,7 @@ public class CanonicalSubscriptionController {
                 .timing(request.getTiming() != null ? request.getTiming() : PlanChangeTiming.SCHEDULED_AT_RENEWAL)
                 .providerPaymentId(request.getProviderPaymentId())
                 .providerOrderId(request.getProviderOrderId())
+                .providerSignature(request.getProviderSignature())
                 .idempotencyKey(request.getIdempotencyKey())
                 .build();
 

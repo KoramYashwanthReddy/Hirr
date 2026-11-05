@@ -1,0 +1,14 @@
+# Module 17: Verification Matrix
+
+| Requirement | Status | Relevant Files | Verification Method | Evidence | Remaining Gap | Follow-Up Module |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Policy Service Integration into Notification Architecture** | **PASS** | `NotificationPolicyService.java`, `NotificationServiceImpl.java` | Automated integration test | `testDryRunPreviewInternalEndpointAndLifecycleIntegration` (`62/62` tests pass) | None | Module 23 (Quiet Hours & Digest) |
+| **2. Canonical Priority Model & Clamping** | **PASS** | `NotificationPriority.java`, `Notification.java`, `NotificationPolicyService.java` | Automated unit/integration test | `testPolicyPrecedenceHierarchyAndPriorityClamping` | Subscription-tier priority rules reserved for Module 30 | Module 30 |
+| **3. Deterministic Specificity Precedence & Equal-Precedence Conflict Resolution** | **PASS** | `PolicyScopeType.java`, `PolicyDecisionOutcome.java`, `NotificationPolicyService.java` | Automated unit/integration test | `testPolicyPrecedenceHierarchyAndPriorityClamping`, `testEqualPrecedenceConflictResolution` | None | None |
+| **4. Recipient Eligibility, Account Status & Cross-Tenant Rules** | **PASS** | `RecipientCategory.java`, `NotificationPolicyService.java` | Automated security test | `testRecipientEligibilityConsentAndMandatorySecurityRules` | None | None |
+| **5. Module 15 Consent Precedence & Mandatory Security Protection** | **PASS** | `NotificationConsentPolicyEvaluator.java`, `NotificationPolicyService.java` | Automated security test | `testRecipientEligibilityConsentAndMandatorySecurityRules` | None | None |
+| **6. Operational Channel Validation & Unsupported Channel Rejection** | **PASS** | `NotificationChannel.java`, `NotificationPolicyService.java` | Automated API validation test | `testRecipientEligibilityConsentAndMandatorySecurityRules` (`SMS` rejected with `400`) | SMS/Push transports reserved for Modules 22/25 | Modules 22, 25 |
+| **7. Versioned Persistence, Optimistic Locking (`409`), Atomic Activation & Rollback** | **PASS** | `NotificationPolicy.java`, `NotificationPolicyVersion.java`, `V3__module17_notification_policy_engine.sql` | Automated concurrency & rollback test | `testPolicyVersioningConcurrencyActivationAndRollback` | None | None |
+| **8. Zero-Side-Effect Dry-Run Preview & Internal Evaluation API** | **PASS** | `NotificationPolicyAdminController.java`, `InternalNotificationController.java` | Automated MockMvc test | `testDryRunPreviewInternalEndpointAndLifecycleIntegration` | None | None |
+| **9. Administrative RBAC, Tenant Scope Isolation & Audit Logging** | **PASS** | `NotificationPolicyAdminController.java`, `NotificationSecurityConfiguration.java`, `GatewayRouteRegistry.java` | Automated RBAC negative & positive tests | `testAdminRbacAndCompanyAdminTenantScopeIsolation` | None | None |
+

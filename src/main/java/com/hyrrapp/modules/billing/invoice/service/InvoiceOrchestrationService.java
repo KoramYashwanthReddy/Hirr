@@ -31,6 +31,13 @@ public interface InvoiceOrchestrationService {
     InvoiceEntity voidInvoice(Long invoiceId, String reason, String actorEmail);
 
     /**
+     * Issues an official credit note against a paid or partially paid invoice.
+     * Preserves original invoice immutability, creates corrective snapshot,
+     * and records financial credit movement.
+     */
+    InvoiceEntity issueCreditNote(Long originalInvoiceId, BigDecimal creditAmount, String reason, String actorEmail);
+
+    /**
      * Generates or retrieves the PDF binary stream for an invoice.
      */
     byte[] getOrGenerateInvoicePdf(Long invoiceId);

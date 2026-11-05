@@ -80,6 +80,9 @@ jobs:
           - service: hyrrapp-billing-service
             is_deployable: true
             expected_tests: 2
+          - service: hyrrapp-search-service
+            is_deployable: true
+            expected_tests: 712
 
     steps:
       - name: Checkout repository
@@ -98,21 +101,27 @@ jobs:
       - name: Run Independent Service Tests (with Dependent Modules)
         run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am clean test -B
 
+      - name: Run Architecture Fitness Functions & Governance Gate
+        if: matrix.service == 'hyrrapp-notification-service'
+        run: ./mvnw -f services/pom.xml -pl hyrrapp-notification-service test -Dtest=Module50ArchitectureFitnessAndGovernanceTest -B
+
       - name: Package Service Executable Artifact
         run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am package -DskipTests -B
 
       - name: Generate CycloneDX SBOM (1.6)
         run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} cyclonedx:makeBom -DskipTests -B
 
-      - name: Verify Service Artifact Output
+      - name: Verify Service Artifact Output & Validate CycloneDX SBOM
         run: |
           if [ "${{ matrix.is_deployable }}" = "true" ]; then
             JAR_PATH="services/${{ matrix.service }}/target/${{ matrix.service }}-0.0.1-SNAPSHOT.jar"
             test -f "$JAR_PATH" || (echo "Deployable artifact $JAR_PATH not found!" && exit 1)
             echo "Deployable JAR verified: $(ls -lh $JAR_PATH)"
           fi
-          test -f "services/${{ matrix.service }}/target/bom.json" || (echo "SBOM bom.json not found!" && exit 1)
-          echo "CycloneDX SBOM verified for ${{ matrix.service }}"
+          test -s "services/${{ matrix.service }}/target/bom.json" || (echo "SBOM bom.json not found or empty!" && exit 1)
+          grep -q '"bomFormat"[[:space:]]*:[[:space:]]*"CycloneDX"' "services/${{ matrix.service }}/target/bom.json" || (echo "Invalid CycloneDX format" && exit 1)
+          grep -q '"specVersion"[[:space:]]*:[[:space:]]*"1.6"' "services/${{ matrix.service }}/target/bom.json" || (echo "Invalid CycloneDX specVersion" && exit 1)
+          echo "CycloneDX SBOM 1.6 successfully validated for ${{ matrix.service }}"
 
       - name: Run Trivy Vulnerability Scan on Dependencies (FS Mode)
         uses: aquasecurity/trivy-action@0.28.0

@@ -797,5 +797,55 @@ public class CouponAndPromotionEngineTest {
 
             assertEquals(CouponStatus.DISABLED, disabled.getStatus());
         }
+
+        @Test
+        @DisplayName("Should permanently delete coupon when zero redemptions exist")
+        void deleteCouponPermanentlyWhenZeroRedemptions() {
+            CouponEntity coupon = CouponEntity.builder()
+                    .id(60L)
+                    .code("UNUSED10")
+                    .status(CouponStatus.DRAFT)
+                    .discountType(DiscountType.PERCENTAGE)
+                    .discountValue(new BigDecimal("10.00"))
+                    .build();
+
+            when(couponRepository.findById(60L)).thenReturn(Optional.of(coupon));
+            when(redemptionRepository.findByCouponIdOrderByCreatedAtDesc(60L)).thenReturn(List.of());
+
+            couponService.deleteCoupon(60L, "superadmin@hyrrapp.com");
+
+            verify(couponRepository, times(1)).delete(coupon);
+            verify(auditLogRepository, times(1)).save(any(BillingAuditLogEntity.class));
+        }
+
+        @Test
+        @DisplayName("Should soft-archive coupon to DISABLED when historical redemptions exist")
+        void deleteCouponSoftArchiveWhenRedemptionsExist() {
+            CouponEntity coupon = CouponEntity.builder()
+                    .id(61L)
+                    .code("USED50")
+                    .status(CouponStatus.PUBLISHED)
+                    .discountType(DiscountType.PERCENTAGE)
+                    .discountValue(new BigDecimal("50.00"))
+                    .build();
+
+            CouponRedemptionEntity pastRedemption = CouponRedemptionEntity.builder()
+                    .id(1L)
+                    .couponId(coupon.getId())
+                    .couponCode(coupon.getCode())
+                    .status(RedemptionStatus.APPLIED)
+                    .build();
+
+            when(couponRepository.findById(61L)).thenReturn(Optional.of(coupon));
+            when(redemptionRepository.findByCouponIdOrderByCreatedAtDesc(61L)).thenReturn(List.of(pastRedemption));
+            when(couponRepository.save(any(CouponEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.deleteCoupon(61L, "superadmin@hyrrapp.com");
+
+            verify(couponRepository, never()).delete(any(CouponEntity.class));
+            assertEquals(CouponStatus.DISABLED, coupon.getStatus());
+            verify(couponRepository, times(1)).save(coupon);
+            verify(auditLogRepository, times(1)).save(any(BillingAuditLogEntity.class));
+        }
     }
 }

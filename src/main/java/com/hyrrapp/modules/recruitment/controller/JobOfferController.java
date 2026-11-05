@@ -8,6 +8,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
@@ -33,6 +34,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/recruitment/offers", "/api/v1/recruitment/offers"})
 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+@RequireRecruitmentEntitlement("OFFER_MANAGEMENT")
 @RequiredArgsConstructor
 public class JobOfferController {
 

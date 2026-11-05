@@ -8,6 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.time.LocalDateTime;
@@ -27,6 +29,12 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     List<OutboxEvent> findByStatusAndClaimUntilBefore(OutboxStatus status, LocalDateTime claimUntil);
 
     List<OutboxEvent> findByStatusAndAvailableAtBeforeOrderByAvailableAtAsc(OutboxStatus status, LocalDateTime availableAt, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM OutboxEvent o WHERE o.status = :status AND o.availableAt <= :availableAt AND (o.claimUntil IS NULL OR o.claimUntil < :availableAt) ORDER BY o.availableAt ASC")
+    List<OutboxEvent> findPendingForClaimWithLock(@Param("status") OutboxStatus status,
+                                                  @Param("availableAt") LocalDateTime availableAt,
+                                                  Pageable pageable);
 
     Page<OutboxEvent> findByEventTypeOrderByCreatedAtDesc(EventType eventType, Pageable pageable);
 
@@ -72,6 +80,6 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     // Module 16 — Outbox Retention Purge (Strictly deletes only PROCESSED events older than cutoff)
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.data.jpa.repository.Query("DELETE FROM OutboxEvent o WHERE o.status = :status AND o.processedAt < :cutoff")
-    int deleteByStatusAndProcessedAtBefore(@org.springframework.data.repository.query.Param("status") OutboxStatus status,
-                                          @org.springframework.data.repository.query.Param("cutoff") LocalDateTime cutoff);
+    int deleteByStatusAndProcessedAtBefore(@Param("status") OutboxStatus status,
+                                          @Param("cutoff") LocalDateTime cutoff);
 }

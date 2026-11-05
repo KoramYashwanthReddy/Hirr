@@ -5,20 +5,71 @@ CREATE TABLE IF NOT EXISTS billing_plans (
     billing_cycle VARCHAR(50) NOT NULL,
     job_posting_limit INT NOT NULL,
     featured_allowed BOOLEAN NOT NULL DEFAULT FALSE,
-    ai_matching_allowed BOOLEAN NOT NULL DEFAULT FALSE
+    ai_matching_allowed BOOLEAN NOT NULL DEFAULT FALSE,
+    version INT NOT NULL DEFAULT 1,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    trial_days INT NOT NULL DEFAULT 0
 );
+
+ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1;
+ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE billing_plans ADD COLUMN IF NOT EXISTS trial_days INT NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS company_subscriptions (
     id BIGSERIAL PRIMARY KEY,
     company_id BIGINT NOT NULL,
     plan_code VARCHAR(32) NOT NULL,
+    plan_version INT NOT NULL DEFAULT 1,
     status VARCHAR(50) NOT NULL,
     current_period_start TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    current_period_end TIMESTAMP WITHOUT TIME ZONE NOT NULL
+    current_period_end TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    trial_start TIMESTAMP WITHOUT TIME ZONE,
+    trial_end TIMESTAMP WITHOUT TIME ZONE,
+    cancel_requested_at TIMESTAMP WITHOUT TIME ZONE,
+    cancel_effective_at TIMESTAMP WITHOUT TIME ZONE,
+    cancellation_reason VARCHAR(512),
+    billing_provider VARCHAR(64) DEFAULT 'MOCK',
+    provider_customer_id VARCHAR(128),
+    provider_subscription_id VARCHAR(128),
+    auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS plan_version INT NOT NULL DEFAULT 1;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS trial_start TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS trial_end TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS cancel_effective_at TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS cancellation_reason VARCHAR(512);
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS billing_provider VARCHAR(64) DEFAULT 'MOCK';
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_customer_id VARCHAR(128);
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_subscription_id VARCHAR(128);
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS auto_renew BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS idx_subscription_company ON company_subscriptions(company_id);
 CREATE INDEX IF NOT EXISTS idx_subscription_status ON company_subscriptions(status);
+CREATE INDEX IF NOT EXISTS idx_subscription_period_end ON company_subscriptions(current_period_end);
+CREATE INDEX IF NOT EXISTS idx_subscription_provider ON company_subscriptions(billing_provider, provider_subscription_id);
+
+CREATE TABLE IF NOT EXISTS subscription_lifecycle_history (
+    id BIGSERIAL PRIMARY KEY,
+    subscription_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50) NOT NULL,
+    transition_reason VARCHAR(512),
+    actor_id VARCHAR(128),
+    correlation_id VARCHAR(128),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_sub_history_sub ON subscription_lifecycle_history(subscription_id);
+CREATE INDEX IF NOT EXISTS idx_sub_history_company ON subscription_lifecycle_history(company_id);
 
 CREATE TABLE IF NOT EXISTS billing_invoices (
     id BIGSERIAL PRIMARY KEY,
@@ -45,6 +96,20 @@ CREATE TABLE IF NOT EXISTS payment_records (
 
 CREATE INDEX IF NOT EXISTS idx_payment_company ON payment_records(company_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_idempotency ON payment_records(idempotency_key);
+
+CREATE TABLE IF NOT EXISTS billing_outbox_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_id VARCHAR(255) NOT NULL UNIQUE,
+    event_type VARCHAR(100) NOT NULL,
+    aggregate_id VARCHAR(255) NOT NULL,
+    tenant_id BIGINT,
+    payload TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    published_at TIMESTAMP WITHOUT TIME ZONE
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_outbox_status ON billing_outbox_events(status);
 
 -- Module 21: Service-Owned Consumer Inbox for Billing Service
 CREATE TABLE IF NOT EXISTS billing_consumer_inbox (

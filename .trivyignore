@@ -1,0 +1,4 @@
+# HirrApp Trivy Vulnerability Exception Register (Module 47)
+# Format: <CVE-ID>  # <Component> - <Justification> - <Expiration: YYYY-MM-DD>
+# Note: Currently zero accepted unmitigated critical vulnerabilities in HirrApp runtime.
+

@@ -167,4 +167,14 @@ public class CanonicalAdminPlanController {
         SubscriptionPlanEntity updated = billingService.updatePlanStatus(planId, status, actor);
         return ResponseEntity.ok(ApiResponse.success("Subscription plan status updated successfully", updated));
     }
+
+    @DeleteMapping("/{planId}")
+    public ResponseEntity<ApiResponse<Void>> deletePlan(
+            @PathVariable String planId,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "admin@hyrrapp.com";
+        log.info("Admin {} permanently deleting subscription plan {}", actor, planId);
+        billingService.deletePlanPermanently(planId, actor);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan permanently deleted successfully", null));
+    }
 }

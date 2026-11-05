@@ -104,6 +104,23 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
+    public NotificationResponse markAsUnread(Long id, String userEmail) {
+        User user = getUserByEmail(userEmail);
+        Notification notification = notificationRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Notification", "id", id));
+
+        if (notification.getStatus() != NotificationStatus.UNREAD) {
+            notification.setStatus(NotificationStatus.UNREAD);
+            notification.setReadAt(null);
+            notification = notificationRepository.save(notification);
+            log.info("User {} marked notification ID {} as UNREAD", user.getEmail(), id);
+        }
+
+        return NotificationMapper.toResponse(notification);
+    }
+
+    @Override
+    @Transactional
     public int markAllAsRead(String userEmail) {
         User user = getUserByEmail(userEmail);
         int updatedCount = notificationRepository.markAllAsReadByUserId(user.getId(), LocalDateTime.now());
@@ -123,7 +140,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public NotificationResponse createNotification(CreateNotificationCommand command) {
         if (command == null || command.getUserId() == null || command.getType() == null) {
             throw new IllegalArgumentException("Notification command and recipient/type are required");

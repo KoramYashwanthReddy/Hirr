@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: hyrrapp-template-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  jackson:
+    deserialization:
+      FAIL_ON_UNKNOWN_PROPERTIES: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+    prometheus:
+      enabled: true
+
+logging:
+  pattern:
+    level: "%5p"
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%thread] [traceId=%X{traceId}] [corrId=%X{corrId}] [tenantId=%X{tenantId}] %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.hyrrapp: DEBUG
+
+hyrrapp:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+    internal:
+      shared-secret: ${INTERNAL_SERVICE_SECRET}
+

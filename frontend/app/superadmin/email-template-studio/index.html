@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Template Studio | Hyrr Super Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/app/superadmin/components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/superadmin/email-template-studio/style.css">
+</head>
+
+<body class="sa-body">
+
+    <div class="sa-app-layout">
+        <!-- LEFT NAVIGATION SIDEBAR -->
+        <aside class="sa-sidebar" id="sa-sidebar" aria-label="Super Admin Navigation">
+            <div id="sidebar-container"></div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="sa-main-workspace" id="ets-main-workspace">
+
+            <!-- TOP HEADER BAR -->
+            <header class="sa-top-header">
+                <div class="sa-header-left">
+                    <div class="sa-title-group">
+                        <div class="ets-title-row">
+                            <h1 class="sa-page-title">Email Template Studio</h1>
+                            <span class="ets-posture-pill" id="ets-test-send-pill" role="status" aria-live="polite">
+                                Checking Delivery Posture...
+                            </span>
+                        </div>
+                        <p class="sa-page-subtitle">Module 18 Design System Renderer, Immutable Versioning, Safe Sandboxed Preview, Controlled Test Sending &amp; Auditable Rollback</p>
+                    </div>
+                </div>
+
+                <div class="sa-header-right">
+                    <button type="button" class="sa-btn-outline" id="btn-ets-refresh" aria-label="Refresh template catalog and version history">
+                        Refresh Studio
+                    </button>
+                </div>
+            </header>
+
+            <!-- STATUS / ERROR BANNER -->
+            <div id="ets-alert-banner" class="ets-alert-banner" role="alert" hidden>
+                <div>
+                    <strong id="ets-alert-title">Studio Notice:</strong>
+                    <span id="ets-alert-message"></span>
+                </div>
+                <button type="button" class="ets-btn" id="btn-ets-dismiss-alert">Dismiss</button>
+            </div>
+
+            <!-- SCROLLABLE WORKSPACE CONTENT -->
+            <div class="sa-content-scroll">
+                <div class="ets-container">
+
+                    <!-- 3-COLUMN STUDIO LAYOUT -->
+                    <div class="ets-workspace-grid">
+
+                        <!-- COLUMN 1: TEMPLATE CATALOG & FILTERS -->
+                        <section class="ets-card" aria-labelledby="ets-catalog-heading">
+                            <div class="ets-card-header">
+                                <h2 id="ets-catalog-heading" class="ets-card-title">Template Library</h2>
+                                <span id="ets-template-count" class="ets-tpl-key">0 templates</span>
+                            </div>
+                            <div class="ets-card-body">
+                                <div class="ets-filter-group">
+                                    <label for="ets-search-input" class="ets-label">Search Templates</label>
+                                    <input type="search" id="ets-search-input" class="ets-input" placeholder="Search by key, name, or family...">
+
+                                    <div class="ets-form-grid">
+                                        <div>
+                                            <label for="ets-filter-family" class="ets-label">Family</label>
+                                            <select id="ets-filter-family" class="ets-select">
+                                                <option value="">All Families</option>
+                                                <option value="AUTHENTICATION_AND_SECURITY">Security &amp; Compliance</option>
+                                                <option value="COMPANY_VERIFICATION">Company Verification</option>
+                                                <option value="RECRUITMENT_APPLICATION">Application Pipeline</option>
+                                                <option value="INTERVIEW_WORKFLOW">Interview Workflow</option>
+                                                <option value="CALENDAR_AND_REMINDER">Calendar &amp; Reminder</option>
+                                                <option value="TEAM_INVITATION">Team Invitation</option>
+                                                <option value="GENERAL_NOTIFICATION">General Notification</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="ets-filter-locale" class="ets-label">Locale</label>
+                                            <select id="ets-filter-locale" class="ets-select">
+                                                <option value="">All Locales</option>
+                                                <option value="en">en (English)</option>
+                                                <option value="es">es (Spanish)</option>
+                                                <option value="fr">fr (French)</option>
+                                                <option value="de">de (German)</option>
+                                                <option value="hi">hi (Hindi)</option>
+                                                <option value="ar">ar (Arabic RTL)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <ul id="ets-template-list" class="ets-template-list" aria-label="Email templates">
+                                    <li class="ets-tpl-key">Loading templates from Notification Service...</li>
+                                </ul>
+                            </div>
+                        </section>
+
+                        <!-- COLUMN 2: TEMPLATE DRAFT EDITOR & VALIDATION -->
+                        <section class="ets-card" aria-labelledby="ets-editor-heading">
+                            <div class="ets-card-header">
+                                <div>
+                                    <h2 id="ets-editor-heading" class="ets-card-title">Template Editor</h2>
+                                    <span id="ets-active-meta" class="ets-tpl-key">Select a template</span>
+                                </div>
+                                <span id="ets-status-badge" class="ets-badge published">--</span>
+                            </div>
+
+                            <div class="ets-card-body">
+                                <form id="ets-editor-form" novalidate>
+                                    <div class="ets-form-grid">
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-key" class="ets-label">Canonical Template ID</label>
+                                            <input type="text" id="ets-field-key" class="ets-input" readonly>
+                                        </div>
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-locale" class="ets-label">Target Locale</label>
+                                            <select id="ets-field-locale" class="ets-select">
+                                                <option value="en">en — English (LTR)</option>
+                                                <option value="es">es — Español (LTR)</option>
+                                                <option value="fr">fr — Français (LTR)</option>
+                                                <option value="de">de — Deutsch (LTR)</option>
+                                                <option value="hi">hi — Hindi (LTR)</option>
+                                                <option value="ar">ar — العربية (RTL)</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <span class="ets-label">Variable Contract (Module 18)</span>
+                                            <div id="ets-variable-chips" class="ets-var-chips"></div>
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-subject" class="ets-label">Email Subject Line (Required, &le; 180 chars, CR/LF protected)</label>
+                                            <input type="text" id="ets-field-subject" class="ets-input" maxlength="180" required>
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-title" class="ets-label">Primary Heading H1 (Required)</label>
+                                            <input type="text" id="ets-field-title" class="ets-input" maxlength="300" required>
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-preheader" class="ets-label">Hidden Preheader Summary (Optional)</label>
+                                            <input type="text" id="ets-field-preheader" class="ets-input" maxlength="300">
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-body" class="ets-label">Body Copy Content (Required, Context-Escaped)</label>
+                                            <textarea id="ets-field-body" class="ets-textarea" rows="4" required></textarea>
+                                        </div>
+
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-badge-label" class="ets-label">Status Badge Label</label>
+                                            <input type="text" id="ets-field-badge-label" class="ets-input" maxlength="100">
+                                        </div>
+
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-badge-tone" class="ets-label">Status Badge Tone</label>
+                                            <select id="ets-field-badge-tone" class="ets-select">
+                                                <option value="INFO">INFO ([INFO])</option>
+                                                <option value="SUCCESS">SUCCESS ([OK])</option>
+                                                <option value="WARNING">WARNING ([ALERT])</option>
+                                                <option value="DANGER">DANGER ([CRITICAL])</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-cta-label" class="ets-label">Primary CTA Label</label>
+                                            <input type="text" id="ets-field-cta-label" class="ets-input" maxlength="120">
+                                        </div>
+
+                                        <div class="ets-form-field">
+                                            <label for="ets-field-cta-url" class="ets-label">Primary CTA URL (Allowlisted)</label>
+                                            <input type="text" id="ets-field-cta-url" class="ets-input" placeholder="/app/notifications">
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-security-callout" class="ets-label">Security Callout Notice (Optional)</label>
+                                            <input type="text" id="ets-field-security-callout" class="ets-input" maxlength="1000">
+                                        </div>
+
+                                        <div class="ets-form-field full">
+                                            <label for="ets-field-reason" class="ets-label">Draft Change Summary / Reason</label>
+                                            <input type="text" id="ets-field-reason" class="ets-input" placeholder="Describe the reason for this draft change...">
+                                        </div>
+                                    </div>
+
+                                    <!-- VALIDATION DIAGNOSTICS -->
+                                    <div id="ets-validation-panel" hidden>
+                                        <span class="ets-label" id="ets-validation-summary-title">Validation Diagnostics</span>
+                                        <ul id="ets-diagnostics-list" class="ets-diagnostics-list"></ul>
+                                    </div>
+
+                                    <!-- STUDIO ACTION BAR -->
+                                    <div class="ets-action-bar">
+                                        <button type="button" class="ets-btn" id="btn-ets-validate">Validate &amp; Preview</button>
+                                        <button type="button" class="ets-btn primary" id="btn-ets-save-draft">Save Draft Version</button>
+                                        <button type="button" class="ets-btn publish" id="btn-ets-open-publish">Publish Version...</button>
+                                        <button type="button" class="ets-btn warn" id="btn-ets-open-test-send">Test Send...</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </section>
+
+                        <!-- COLUMN 3: SANDBOXED PREVIEW (HTML + PLAIN TEXT + SOURCE) -->
+                        <section class="ets-card ets-preview-column" aria-labelledby="ets-preview-heading">
+                            <div class="ets-card-header">
+                                <div>
+                                    <h2 id="ets-preview-heading" class="ets-card-title">Isolated Module 18 Preview</h2>
+                                    <span id="ets-preview-subject" class="ets-tpl-key">Subject: --</span>
+                                </div>
+                                <span id="ets-preview-locale-badge" class="ets-badge validated">en (ltr)</span>
+                            </div>
+
+                            <div class="ets-card-body">
+                                <div class="ets-preview-toolbar">
+                                    <div class="ets-tab-group" role="tablist" aria-label="Preview format">
+                                        <button type="button" class="ets-tab-btn active" id="tab-preview-html" data-tab="html">HTML Render</button>
+                                        <button type="button" class="ets-tab-btn" id="tab-preview-text" data-tab="text">Plain Text</button>
+                                        <button type="button" class="ets-tab-btn" id="tab-preview-source" data-tab="source">HTML Source</button>
+                                    </div>
+
+                                    <div class="ets-tab-group" role="group" aria-label="Preview viewport width">
+                                        <button type="button" class="ets-tab-btn active" id="btn-viewport-desktop">Desktop (600px)</button>
+                                        <button type="button" class="ets-tab-btn" id="btn-viewport-mobile">Mobile (375px)</button>
+                                    </div>
+                                </div>
+
+                                <!-- Strict Sandboxed Iframe (sandbox="" blocks all script execution, same-origin access, and popups) -->
+                                <div id="ets-preview-html-wrapper" class="ets-iframe-wrapper">
+                                    <iframe id="ets-preview-iframe"
+                                            class="ets-preview-iframe"
+                                            sandbox=""
+                                            title="Isolated Email HTML Preview"></iframe>
+                                </div>
+
+                                <pre id="ets-preview-plain" class="ets-plain-preview" hidden></pre>
+                                <pre id="ets-preview-source" class="ets-plain-preview" hidden></pre>
+                            </div>
+                        </section>
+
+                    </div>
+
+                    <!-- VERSION HISTORY & DIFF COMPARISON PANEL -->
+                    <section class="ets-card" aria-labelledby="ets-history-heading">
+                        <div class="ets-card-header">
+                            <h2 id="ets-history-heading" class="ets-card-title">Immutable Version History &amp; Rollback</h2>
+                            <span id="ets-history-subtitle" class="ets-tpl-key">All saved drafts, published versions, and rollback activations</span>
+                        </div>
+                        <div class="ets-card-body">
+                            <table class="ets-table" aria-label="Template Version History">
+                                <thead>
+                                    <tr>
+                                        <th>Version</th>
+                                        <th>Status</th>
+                                        <th>Subject</th>
+                                        <th>Validation</th>
+                                        <th>Author</th>
+                                        <th>Change Reason</th>
+                                        <th>Created At</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ets-version-tbody">
+                                    <tr><td colspan="8">Select a template to inspect immutable version history.</td></tr>
+                                </tbody>
+                            </table>
+
+                            <!-- Safe Escaped Diff Comparison View -->
+                            <div id="ets-diff-panel" style="margin-top:16px;" hidden>
+                                <h3 class="ets-card-title" id="ets-diff-title" style="margin-bottom:8px;">Version Comparison</h3>
+                                <table class="ets-table" aria-label="Version field comparison">
+                                    <thead>
+                                        <tr>
+                                            <th>Field</th>
+                                            <th>Base Version Value</th>
+                                            <th>Selected Version Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ets-diff-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- STUDIO AUDIT TRAIL -->
+                    <section class="ets-card" aria-labelledby="ets-audit-heading">
+                        <div class="ets-card-header">
+                            <h2 id="ets-audit-heading" class="ets-card-title">Studio Publication, Rollback &amp; Test-Send Audit Trail</h2>
+                        </div>
+                        <div class="ets-card-body">
+                            <table class="ets-table" aria-label="Email Template Studio Audit Events">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Operation</th>
+                                        <th>Outcome</th>
+                                        <th>Template &amp; Locale</th>
+                                        <th>Version Transition</th>
+                                        <th>Actor</th>
+                                        <th>Reason / Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ets-audit-tbody">
+                                    <tr><td colspan="7">Loading studio audit trail...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- CONFIRMATION MODAL (PUBLISH / ROLLBACK / TEST SEND) -->
+    <div id="ets-confirm-modal" class="ets-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ets-modal-title" hidden>
+        <div class="ets-modal">
+            <h3 id="ets-modal-title" class="ets-card-title" style="margin-bottom:8px;">Confirm Studio Operation</h3>
+            <p id="ets-modal-description" style="font-size:0.84rem; color:#475569; margin:0 0 12px 0;"></p>
+
+            <div id="ets-modal-recipient-group" class="ets-form-field" hidden>
+                <label for="ets-modal-recipient" class="ets-label">Approved Allowlisted Test Recipient</label>
+                <input type="email" id="ets-modal-recipient" class="ets-input" value="superadmin@hyrrapp.com">
+                <span class="ets-tpl-key" id="ets-modal-allowlist-hint"></span>
+            </div>
+
+            <div class="ets-form-field">
+                <label for="ets-modal-reason" class="ets-label">Mandatory Audit Reason</label>
+                <input type="text" id="ets-modal-reason" class="ets-input" placeholder="Enter audit reason for this operation..." required>
+            </div>
+
+            <div class="ets-action-bar" style="justify-content:flex-end;">
+                <button type="button" class="ets-btn" id="btn-ets-modal-cancel">Cancel</button>
+                <button type="button" class="ets-btn primary" id="btn-ets-modal-confirm">Confirm &amp; Execute</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/email-template-studio/api.js"></script>
+    <script src="/app/superadmin/email-template-studio/script.js"></script>
+</body>
+
+</html>
+

@@ -28,7 +28,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/billing/customer/invoices", "/api/v1/invoices"})
+@RequestMapping({"/api/v1/billing/customer/invoices", "/api/v1/billing/invoices", "/api/v1/invoices"})
 @RequiredArgsConstructor
 public class InvoiceCustomerController {
 

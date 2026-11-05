@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
     <title>Welcome to HirrApp</title>
     <!--[if mso]>
     <noscript>
@@ -16,108 +18,76 @@
     </noscript>
     <![endif]-->
     <style type="text/css">
-        /* Client-specific Resets */
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
         img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #f1f5f9; }
-
-        /* iOS Link reset */
-        a[x-apple-data-detectors] {
-            color: inherit !important;
-            text-decoration: none !important;
-            font-size: inherit !important;
-            font-family: inherit !important;
-            font-weight: inherit !important;
-            line-height: inherit !important;
-        }
-
-        /* Hover states */
-        .cta-btn:hover {
-            background-color: #1e293b !important;
-            border-color: #1e293b !important;
-        }
-
-        /* Responsive Breakpoints */
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8FAFC; }
+        a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
         @media screen and (max-width: 600px) {
-            .email-container { width: 100% !important; padding: 12px !important; }
-            .card-wrapper { padding: 24px 18px !important; border-radius: 12px !important; }
-            .grid-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
-            .grid-row-gap { padding-bottom: 12px !important; }
-            .grid-spacer { display: none !important; }
-            .roadmap-col { display: block !important; width: 100% !important; margin-bottom: 12px !important; }
-            .roadmap-arrow { display: none !important; }
-            .header-td { display: block !important; width: 100% !important; text-align: left !important; }
-            .header-badge { margin-top: 6px !important; text-align: left !important; }
+            .email-outer { padding: 16px 8px !important; }
+            .card-padding { padding: 24px 20px !important; }
+            .header-padding { padding: 18px 20px !important; }
+            .btn-table { width: 100% !important; }
+            .btn-link { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
         }
     </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-
-    <!-- Hidden Preheader Text for Email Clients -->
-    <div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
-        Welcome to HirrApp! Your account is verified and your unified job search workspace is ready.
+<body style="margin: 0; padding: 0; width: 100%; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased;">
+    <!-- Hidden Preheader -->
+    <div style="display:none; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F8FAFC;">
+        Welcome to HirrApp! Your account is ready for seamless career and job search management.
     </div>
 
-    <!-- Outer Table Wrapper -->
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f1f5f9; table-layout: fixed;">
+    <!-- Outer Canvas -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8FAFC" style="background-color: #F8FAFC; padding: 32px 16px;" class="email-outer">
         <tr>
-            <td align="center" style="padding: 24px 12px;" class="email-container">
-                
-                <!-- Email Inner Container (Max 680px) -->
-                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 680px; margin: 0 auto;">
-                    
-                    <!-- Simulated Top Email Client Header Bar -->
+            <td align="center">
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+                    <!-- Brand Header -->
                     <tr>
-                        <td style="padding-bottom: 16px;">
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                <tr>
-                                    <td align="left" valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #475569;" class="header-td">
-                                        <span style="display: inline-block; background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; font-weight: 700; padding: 3px 10px; border-radius: 20px; font-size: 11px; margin-right: 8px; vertical-align: middle;">
-                                            &#9679; Verified Delivery
-                                        </span>
-                                        <span style="color: #64748b; vertical-align: middle;">From: <strong style="color: #334155;">HirrApp Team</strong> &lt;notifications@hirrapp.com&gt;</span>
-                                    </td>
-                                    <td align="right" valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b;" class="header-td header-badge">
-                                        To: <strong style="color: #334155;">{{email}}</strong>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-
-                    <!-- Main Content Card -->
-                    <tr>
-                        <td style="background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 36px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);" class="card-wrapper">
-                            
-                            <!-- Header Row (Title & Edition Badge) -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 28px;">
+                        <td style="padding: 22px 32px; border-bottom: 1px solid #F1F5F9;" class="header-padding">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td align="left" valign="middle">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 800; color: #0f172a; letter-spacing: -0.03em; line-height: 1.2;">HirrApp</div>
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;">CAREER &amp; JOB MANAGEMENT</div>
+                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #0F172A;">HirrApp</span>
                                     </td>
                                     <td align="right" valign="middle">
-                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border: 1px solid #cbd5e1; background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 11.5px; padding: 6px 14px; border-radius: 20px; display: inline-block; white-space: nowrap;">Job Seeker Edition</span>
+                                        <span style="font-size: 11px; font-weight: 600; color: #166534; background-color: #F0FDF4; border: 1px solid #BBF7D0; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;">Account Ready</span>
                                     </td>
                                 </tr>
                             </table>
+                        </td>
+                    </tr>
+                    <!-- Main Body -->
+                    <tr>
+                        <td style="padding: 32px;" class="card-padding">
+                            <h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 28px; font-weight: 700; color: #0F172A;">Welcome to HirrApp</h1>
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #1E293B;">Hello <strong>{{name}}</strong>,</p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 24px; color: #334155;">Your HirrApp account has been created successfully. You now have access to our unified platform for job applications, career tracking, interview coordination, and direct hiring communication.</p>
 
-                            <!-- Verification Success Banner -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; margin-bottom: 28px;">
+                            <!-- Onboarding Feature Checklist -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0 24px 0; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
                                 <tr>
                                     <td style="padding: 16px 20px;">
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
+                                        <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em;">Getting Started</p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                             <tr>
-                                                <td width="28" valign="middle" style="padding-right: 12px;">
-                                                    <div style="width: 24px; height: 24px; background-color: #16a34a; border-radius: 50%; color: #ffffff; text-align: center; line-height: 24px; font-size: 12px; font-weight: 800; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">&#10003;</div>
+                                                <td style="padding: 4px 0; font-size: 14px; line-height: 20px; color: #334155;">
+                                                    <strong style="color: #0F172A;">1. Complete your profile:</strong> Add your experience, skills, and resume preferences.
                                                 </td>
-                                                <td valign="middle" align="left">
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; color: #14532d; line-height: 1.3;">Your account is successfully verified</div>
-                                                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #166534; margin-top: 2px; line-height: 1.4;">Registration complete. Your unified workspace is configured and ready.</div>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 0; font-size: 14px; line-height: 20px; color: #334155;">
+                                                    <strong style="color: #0F172A;">2. Track applications:</strong> Organize your job pipeline and stage milestones in one place.
                                                 </td>
-                                                <td width="70" align="right" valign="middle" style="padding-left: 12px;">
-                                                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #dcfce7; border: 1px solid #86efac; color: #15803d; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 6px; letter-spacing: 0.05em; display: inline-block;">ACTIVE</span>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 0; font-size: 14px; line-height: 20px; color: #334155;">
+                                                    <strong style="color: #0F172A;">3. Coordinate interviews:</strong> Receive automated calendar updates and technical session links.
                                                 </td>
                                             </tr>
                                         </table>
@@ -125,290 +95,37 @@
                                 </tr>
                             </table>
 
-                            <!-- Welcome Headline & Intro Text -->
-                            <h1 style="margin: 0 0 8px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; letter-spacing: -0.025em; line-height: 1.25;">Welcome to HirrApp</h1>
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; color: #2563eb; margin-bottom: 16px; line-height: 1.4;">Your job search just became easier to manage.</div>
-                            <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14.5px; color: #475569; line-height: 1.65; margin: 0 0 28px 0;">
-                                Your HirrApp account is ready. From applications and interviews to resumes and career documents, you now have one place to organize your entire job search.
+                            <!-- Primary Action Button -->
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 20px 0;" class="btn-table">
+                                <tr>
+                                    <td align="center" bgcolor="#2563EB" style="border-radius: 6px; background-color: #2563EB;">
+                                        <a href="{{actionUrl}}" target="_blank" rel="noopener noreferrer" class="btn-link" style="display: inline-block; padding: 12px 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 20px; color: #FFFFFF; text-decoration: none; border-radius: 6px;">
+                                            Go to Dashboard
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Fallback Link -->
+                            <p style="margin: 0 0 24px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                If the button above does not open, copy and paste this link into your browser:<br>
+                                <a href="{{actionUrl}}" style="color: #2563EB; text-decoration: underline; word-break: break-all;">{{actionUrl}}</a>
                             </p>
 
-                            <!-- Call to Action Button & Info Text -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 32px;">
-                                <tr>
-                                    <td align="left">
-                                        <table border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <td align="center" style="border-radius: 8px; background-color: #0f172a;">
-                                                    <a href="{{actionUrl}}" target="_blank" class="cta-btn" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; display: inline-block; padding: 14px 28px; border-radius: 8px; border: 1px solid #0f172a;">Complete Your Profile &rarr;</a>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                        <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-top: 12px;">
-                                            <tr>
-                                                <td valign="top" style="padding-right: 6px; font-size: 13px; color: #64748b; line-height: 1.4;">&#9432;</td>
-                                                <td valign="middle" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.4;">
-                                                    Complete your profile to get the most out of HirrApp. Takes under 3 minutes.
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Platform Capabilities Grid -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-top: 1px solid #e2e8f0; padding-top: 28px; margin-bottom: 32px;">
-                                <tr>
-                                    <td style="padding-bottom: 20px;">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">PLATFORM CAPABILITIES</div>
-                                        <h3 style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.015em;">Everything you need for your job search</h3>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <!-- Row 1 -->
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 14px;">
-                                            <tr>
-                                                <!-- Card 1 -->
-                                                <td width="49%" valign="top" class="grid-col grid-row-gap">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#128197;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">1. Track Applications</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Keep every application organized in one place with status pipelines.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                                <td width="2%" class="grid-spacer">&nbsp;</td>
-                                                <!-- Card 2 -->
-                                                <td width="49%" valign="top" class="grid-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#2949;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">2. Manage Interviews</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Stay on top of interviews, schedules, and important dates seamlessly.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-
-                                        <!-- Row 2 -->
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 14px;">
-                                            <tr>
-                                                <!-- Card 3 -->
-                                                <td width="49%" valign="top" class="grid-col grid-row-gap">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#128196;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">3. Build Your Resume</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Create and manage professional resumes tailored to each role.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                                <td width="2%" class="grid-spacer">&nbsp;</td>
-                                                <!-- Card 4 -->
-                                                <td width="49%" valign="top" class="grid-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#128278;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">4. Save Jobs</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Keep promising opportunities organized with quick bookmarks.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-
-                                        <!-- Row 3 -->
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <!-- Card 5 -->
-                                                <td width="49%" valign="top" class="grid-col grid-row-gap">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#128202;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">5. Track Your Progress</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Understand your application activity with actionable insights.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                                <td width="2%" class="grid-spacer">&nbsp;</td>
-                                                <!-- Card 6 -->
-                                                <td width="49%" valign="top" class="grid-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-                                                        <tr>
-                                                            <td style="padding: 16px;">
-                                                                <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                                                    <tr>
-                                                                        <td width="36" valign="top" style="padding-right: 12px;">
-                                                                            <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 15px;">&#128193;</div>
-                                                                        </td>
-                                                                        <td valign="top">
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px;">6. Career Documents</div>
-                                                                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.45;">Keep resumes, cover letters, and certificates securely organized.</div>
-                                                                        </td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Onboarding Roadmap Section -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; margin-bottom: 28px;">
-                                <tr>
-                                    <td style="padding: 24px;">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">ONBOARDING ROADMAP</div>
-                                        <h4 style="margin: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; color: #0f172a;">Your next step</h4>
-                                        <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #64748b; margin: 0 0 20px 0; line-height: 1.5;">
-                                            Complete your profile so HirrApp can give you a more personalized job-search experience.
-                                        </p>
-
-                                        <!-- Steps Flow -->
-                                        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-                                            <tr>
-                                                <!-- Step 1 -->
-                                                <td width="30%" valign="top" align="center" class="roadmap-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px solid #bbf7d0; border-radius: 10px;">
-                                                        <tr>
-                                                            <td align="center" style="padding: 14px 8px;">
-                                                                <div style="width: 24px; height: 24px; background-color: #16a34a; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: 800; line-height: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; margin-bottom: 6px;">&#10003;</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; color: #0f172a;">Account Created</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 700; color: #16a34a; margin-top: 2px;">Completed</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                                
-                                                <!-- Arrow 1 -->
-                                                <td width="5%" align="center" valign="middle" class="roadmap-arrow" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; color: #94a3b8; font-weight: bold;">&rarr;</td>
-
-                                                <!-- Step 2 (Active Next Up) -->
-                                                <td width="30%" valign="top" align="center" class="roadmap-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 2px solid #2563eb; border-radius: 10px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);">
-                                                        <tr>
-                                                            <td align="center" style="padding: 13px 8px;">
-                                                                <div style="width: 24px; height: 24px; background-color: #2563eb; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: 800; line-height: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; margin-bottom: 6px;">2</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; color: #0f172a;">Profile Completed</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 700; color: #2563eb; margin-top: 2px;">Next Up</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-
-                                                <!-- Arrow 2 -->
-                                                <td width="5%" align="center" valign="middle" class="roadmap-arrow" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; color: #94a3b8; font-weight: bold;">&rarr;</td>
-
-                                                <!-- Step 3 (Goal) -->
-                                                <td width="30%" valign="top" align="center" class="roadmap-col">
-                                                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border: 1px dashed #cbd5e1; border-radius: 10px;">
-                                                        <tr>
-                                                            <td align="center" style="padding: 14px 8px;">
-                                                                <div style="width: 24px; height: 24px; background-color: #f1f5f9; border-radius: 50%; color: #64748b; font-size: 12px; font-weight: 800; line-height: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; margin-bottom: 6px;">3</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; color: #64748b;">Manage Search</div>
-                                                                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 600; color: #94a3b8; margin-top: 2px;">Goal</div>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Team Quote Block -->
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-left: 3.5px solid #2563eb;">
-                                <tr>
-                                    <td style="padding-left: 16px;">
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-style: italic; color: #334155; font-weight: 500; line-height: 1.5; margin-bottom: 4px;">
-                                            &ldquo;Your next opportunity starts with being organized.&rdquo;
-                                        </div>
-                                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #64748b; font-weight: 600;">The HirrApp Career Operations Team</div>
-                                    </td>
-                                </tr>
-                            </table>
-
+                            <!-- Divider & Footer -->
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 28px 0 16px 0;">
+                            <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                You received this email because you signed up for an account on HirrApp ({{email}}).
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 16px; color: #94A3B8;">&copy; 2026 HirrApp, Inc. All rights reserved.</p>
                         </td>
                     </tr>
-
-                    <!-- Outer Footer -->
-                    <tr>
-                        <td style="padding-top: 28px; padding-bottom: 12px; text-align: center;">
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; color: #64748b; margin-bottom: 12px;">
-                                <strong style="color: #0f172a;">HirrApp</strong> &mdash; Manage your career journey with confidence.
-                            </div>
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; margin-bottom: 16px;">
-                                <a href="#" style="color: #475569; text-decoration: underline; margin: 0 8px;">Help &amp; Support</a> &bull;
-                                <a href="#" style="color: #475569; text-decoration: underline; margin: 0 8px;">Privacy Policy</a> &bull;
-                                <a href="#" style="color: #475569; text-decoration: underline; margin: 0 8px;">Terms of Service</a>
-                            </div>
-                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; color: #94a3b8; line-height: 1.6;">
-                                You are receiving this email because you created a HirrApp account with <strong style="color: #64748b;">{{email}}</strong>.<br>
-                                &copy; 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
-                            </div>
-                        </td>
-                    </tr>
-
                 </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td></tr></table>
+                <![endif]-->
             </td>
         </tr>
     </table>
-
 </body>
 </html>

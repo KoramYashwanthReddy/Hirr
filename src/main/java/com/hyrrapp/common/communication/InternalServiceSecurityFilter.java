@@ -19,8 +19,9 @@ import java.security.MessageDigest;
 
 /**
  * Security filter that protects internal service endpoints (/internal/**)
- * by verifying time-bound cryptographic HMAC signatures or authenticated pre-shared keys,
- * enforcing replay protection via ReplayNonceGuard and establishing tenant context.
+ * by verifying time-bound cryptographic HMAC signatures, service JWT tokens, or authenticated pre-shared keys,
+ * enforcing replay protection via ReplayNonceGuard, caller allowlist validation,
+ * fine-grained service-to-service authorization matrix evaluation, and delegated user context extraction.
  */
 @Slf4j
 @Component
@@ -28,28 +29,39 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
 
     private final InternalServiceProperties properties;
     private final ReplayNonceGuard replayNonceGuard;
+    private final InternalServiceAuthorizer authorizer;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.auth.security.JwtTokenProvider> tokenProviderSupplier;
 
     public InternalServiceSecurityFilter(InternalServiceProperties properties) {
-        this(properties, new ReplayNonceGuard(), null);
+        this(properties, new ReplayNonceGuard(), null, null);
     }
 
     public InternalServiceSecurityFilter(InternalServiceProperties properties, ReplayNonceGuard replayNonceGuard) {
-        this(properties, replayNonceGuard, null);
+        this(properties, replayNonceGuard, null, null);
+    }
+
+    public InternalServiceSecurityFilter(InternalServiceProperties properties, ReplayNonceGuard replayNonceGuard, InternalServiceAuthorizer authorizer) {
+        this(properties, replayNonceGuard, authorizer, null);
     }
 
     @Autowired
     public InternalServiceSecurityFilter(
             InternalServiceProperties properties,
             @Autowired(required = false) ReplayNonceGuard replayNonceGuard,
+            @Autowired(required = false) InternalServiceAuthorizer authorizer,
             @Autowired(required = false) org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.auth.security.JwtTokenProvider> tokenProviderSupplier) {
         this.properties = properties;
         this.replayNonceGuard = replayNonceGuard != null ? replayNonceGuard : new ReplayNonceGuard();
+        this.authorizer = authorizer != null ? authorizer : new InternalServiceAuthorizer();
         this.tokenProviderSupplier = tokenProviderSupplier;
     }
 
     public ReplayNonceGuard getReplayNonceGuard() {
         return this.replayNonceGuard;
+    }
+
+    public InternalServiceAuthorizer getAuthorizer() {
+        return this.authorizer;
     }
 
     @Override
@@ -82,7 +94,7 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
 
         boolean authenticated = false;
 
-        // 1. Primary Authentication: Signed Service JWT Token (OAuth 2.0 / Module 32)
+        // 1. Primary Authentication: Signed Service JWT Token (OAuth 2.0)
         String authHeader = request.getHeader("Authorization");
         if (StringUtils.hasText(authHeader) && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
             String token = authHeader.substring(7).trim();
@@ -147,7 +159,7 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
             }
         }
 
-        // 2. Fallback Authentication: Constant-time pre-shared key verification
+        // 3. Fallback Authentication: Constant-time pre-shared key verification
         if (!authenticated && StringUtils.hasText(internalKeyHeader)) {
             byte[] expectedBytes = expectedKey.getBytes(StandardCharsets.UTF_8);
             byte[] actualBytes = internalKeyHeader.trim().getBytes(StandardCharsets.UTF_8);
@@ -163,7 +175,23 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
             return;
         }
 
-        // 3. Establish Correlation, Distributed Tracing & Authenticated Security Context
+        // 4. Caller Identity Allowlist Enforcement
+        if (!properties.isCallerAllowed(callerService)) {
+            log.warn("Unauthorized or unrecognized internal service caller identity '{}' on URI: {}",
+                    callerService, request.getRequestURI());
+            sendForbiddenResponse(response, "Unauthorized or unrecognized internal service caller: " + callerService);
+            return;
+        }
+
+        // 5. Fine-Grained Authorization Matrix Evaluation
+        if (authorizer != null && !authorizer.isAuthorized(callerService, properties.getLocalServiceName(), request.getMethod(), request.getRequestURI())) {
+            log.warn("Caller service '{}' is not authorized for {} on URI: {}",
+                    callerService, request.getMethod(), request.getRequestURI());
+            sendForbiddenResponse(response, "Caller service '" + callerService + "' is not authorized for " + request.getMethod() + " " + request.getRequestURI());
+            return;
+        }
+
+        // 6. Establish Correlation, Distributed Tracing & Authenticated Security Context
         String incomingRequestId = request.getHeader(com.hyrrapp.config.CorrelationContext.HEADER_REQUEST_ID);
         String safeRequestId = com.hyrrapp.config.CorrelationContext.sanitizeOrGenerate(incomingRequestId);
         String incomingCorrelationId = request.getHeader(com.hyrrapp.config.CorrelationContext.HEADER_CORRELATION_ID);
@@ -183,7 +211,16 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
         String tenantIdHeader = request.getHeader(InternalTenantContext.HEADER_TENANT_ID);
         String tenantId = StringUtils.hasText(tenantIdHeader) ? tenantIdHeader.trim() : null;
 
-        InternalServiceAuthenticationToken authToken = new InternalServiceAuthenticationToken(callerService, tenantId);
+        // 7. Extract Delegated End-User Identity
+        String userIdHeader = request.getHeader(DelegatedUserContext.HEADER_USER_ID);
+        String userNameHeader = request.getHeader(DelegatedUserContext.HEADER_AUTHENTICATED_USER);
+        String userRolesHeader = request.getHeader(DelegatedUserContext.HEADER_USER_ROLES);
+        DelegatedUserContext delegatedUser = DelegatedUserContext.fromHeaders(userIdHeader, userNameHeader, userRolesHeader, tenantId);
+        if (delegatedUser != null) {
+            DelegatedUserContext.set(delegatedUser);
+        }
+
+        InternalServiceAuthenticationToken authToken = new InternalServiceAuthenticationToken(callerService, tenantId, delegatedUser);
         SecurityContextHolder.getContext().setAuthentication(authToken);
 
         if (tenantId != null) {
@@ -193,6 +230,7 @@ public class InternalServiceSecurityFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
+            DelegatedUserContext.clear();
             InternalTenantContext.clear();
             com.hyrrapp.config.CorrelationContext.clear();
         }

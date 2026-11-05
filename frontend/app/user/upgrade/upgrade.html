@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="upgrade.css?v=20261020_10">
+    <link rel="stylesheet" href="faq/faq.css">
 </head>
 <body class="upg-body">
 
@@ -52,18 +53,6 @@
                 <span class="upg-trust-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Server-verified security</span>
             </div>
 
-            <!-- Audience Switch Tabs: Individual vs Company -->
-            <div class="upg-audience-tabs" role="tablist" aria-label="Subscription plan audience">
-                <button type="button" class="upg-audience-tab active" id="tab-audience-user" role="tab" aria-selected="true" onclick="window.setPlanAudience('INDIVIDUAL_USER')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    <span>Candidates & Job Seekers</span>
-                </button>
-                <button type="button" class="upg-audience-tab" id="tab-audience-company" role="tab" aria-selected="false" onclick="window.setPlanAudience('COMPANY')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
-                    <span>Teams & Hiring Companies</span>
-                </button>
-            </div>
-
             <!-- Billing Toggle Switch Bar -->
             <div class="upg-billing-toggle-container">
                 <span class="upg-toggle-label" id="label-monthly">Monthly Billed</span>
@@ -83,107 +72,22 @@
             <div class="upg-loading-placeholder">Loading available subscription plans...</div>
         </section>
 
-        <!-- Social Proof Stats & Metrics Banner -->
-        <section class="upg-social-proof-banner">
-            <div class="upg-section-header">
-                <span class="upg-mini-tag">PROVEN IMPACT</span>
-                <h2 class="upg-section-title">Members & Teams get results faster</h2>
-                <p class="upg-section-subtitle">Over 90% of members report accelerated outcomes after upgrading.</p>
-            </div>
-
-            <!-- 4 Metrics Row -->
-            <div class="upg-metrics-row">
-                <div class="upg-metric-card">
-                    <div class="upg-metric-num">2.6x</div>
-                    <div class="upg-metric-desc">More recruiter profile views on average</div>
-                </div>
-                <div class="upg-metric-card">
-                    <div class="upg-metric-num">1.8x</div>
-                    <div class="upg-metric-desc">More likely to land an interview call</div>
-                </div>
-                <div class="upg-metric-card">
-                    <div class="upg-metric-num">24k+</div>
-                    <div class="upg-metric-desc">Candidates hired through Hirr Premium</div>
-                </div>
-                <div class="upg-metric-card">
-                    <div class="upg-metric-num">94%</div>
-                    <div class="upg-metric-desc">Member satisfaction rating</div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Detailed Feature Comparison Matrix -->
-        <section class="upg-comparison-section">
+        <!-- Detailed Feature Comparison Matrix (Dynamically generated from real plans) -->
+        <section class="upg-comparison-section" id="upg-comparison-section" style="display: none;">
             <div class="upg-section-header">
                 <span class="upg-mini-tag">COMPARE ALL CAPABILITIES</span>
                 <h2 class="upg-section-title">Transparent feature comparison</h2>
-                <p class="upg-section-subtitle">Side-by-side capability breakdown across Hirr membership tiers.</p>
+                <p class="upg-section-subtitle">Side-by-side capability breakdown across active membership tiers.</p>
             </div>
 
             <div class="upg-table-wrapper">
                 <table class="upg-matrix-table">
-                    <thead>
-                        <tr>
+                    <thead id="upg-matrix-thead">
+                        <tr id="upg-matrix-header-row">
                             <th class="feature-col">FEATURE CAPABILITIES</th>
-                            <th class="plan-col">BASIC (FREE)</th>
-                            <th class="plan-col pro-col">CAREER PRO / TEAM</th>
-                            <th class="plan-col">EXECUTIVE / ENTERPRISE</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr class="table-group-header">
-                            <td colspan="4">RECRUITER VISIBILITY & OUTREACH</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">Recruiter Search Placement</td>
-                            <td>Standard</td>
-                            <td class="pro-col"><span class="table-badge blue">2.6x Top Boost</span></td>
-                            <td><span class="table-badge gold">5x Top Priority</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">Direct InMail Messages</td>
-                            <td><span class="table-cross">&times;</span></td>
-                            <td class="pro-col"><span>5 / month</span></td>
-                            <td><span>15 / month</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">Profile Views History</td>
-                            <td>Past 5 views</td>
-                            <td class="pro-col"><span class="table-check">&check; Full 90 Days</span></td>
-                            <td><span class="table-check">&check; Full 90 Days</span></td>
-                        </tr>
-
-                        <tr class="table-group-header">
-                            <td colspan="4">AI & APPLICATION TOOLS</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">AI Resume ATS Optimization & Keyword Score</td>
-                            <td><span class="table-cross">&times;</span></td>
-                            <td class="pro-col"><span class="table-check">&check; Unlimited</span></td>
-                            <td><span class="table-check">&check; Unlimited</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">Featured Applicant Priority Badge</td>
-                            <td><span class="table-cross">&times;</span></td>
-                            <td class="pro-col"><span class="table-check">&check; Included</span></td>
-                            <td><span class="table-check">&check; Included</span></td>
-                        </tr>
-
-                        <tr class="table-group-header">
-                            <td colspan="4">SALARY & TEAM INSIGHTS</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">Salary Benchmarks & Compensation Insights</td>
-                            <td>Basic Ranges</td>
-                            <td class="pro-col"><span class="table-check">&check; Full Analytics</span></td>
-                            <td><span class="table-check">&check; Full Analytics</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-col">1-on-1 Coaching / Dedicated Support</td>
-                            <td><span class="table-cross">&times;</span></td>
-                            <td class="pro-col"><span class="table-cross">&times;</span></td>
-                            <td><span class="table-check">&check; 1 Session / mo</span></td>
-                        </tr>
+                    <tbody id="upg-matrix-tbody">
                     </tbody>
                 </table>
             </div>
@@ -202,52 +106,62 @@
             </div>
         </section>
 
-        <!-- FAQ Accordion Section -->
-        <section class="upg-faq-section">
+        <!-- FAQ Accordion Component Mount -->
+        <section class="upg-faq-section" id="upg-faq-section" aria-labelledby="faq-section-heading">
             <div class="upg-section-header">
                 <span class="upg-mini-tag">FREQUENTLY ASKED QUESTIONS</span>
-                <h2 class="upg-section-title">Questions about Hirr Premium & Checkout?</h2>
-                <p class="upg-section-subtitle">Everything you need to know about trials, billing accounts, promotions, and cancellation.</p>
+                <h2 class="upg-section-title" id="faq-section-heading">Questions about Hirr Premium & Checkout?</h2>
+                <p class="upg-section-subtitle">Everything you need to know about plans, billing, promotions, and cancellation.</p>
             </div>
 
-            <div class="upg-faq-accordion">
+            <div class="upg-faq-accordion" id="upg-faq-accordion">
                 <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
-                        <span>How does the 7-day free trial work?</span>
+                    <button class="upg-faq-question" type="button" aria-expanded="false">
+                        <span>How do Candidate membership plans work?</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>You get instant full access to all plan capabilities for 7 days without paying upfront. If you choose to continue after 7 days, your selected billing plan will activate automatically. You can cancel anytime before the trial ends with zero charges.</p>
+                        <p>Candidate memberships give you elevated recruiter search visibility, direct InMail messaging, AI resume ATS keyword scoring, and advanced applicant tracking to accelerate your job search.</p>
                     </div>
                 </div>
 
                 <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
-                        <span>Can I bill to my company or organization?</span>
+                    <button class="upg-faq-question" type="button" aria-expanded="false">
+                        <span>What is included in the Basic Free plan?</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>Yes! During checkout you can select between your Personal Account and any Company billing account where you have Owner or Administrator privileges. Tax invoices with your company GSTIN/VAT details will be generated automatically.</p>
+                        <p>The Basic Free plan includes your standard candidate profile, community job board search, basic job application tracking, and access to resume templates with no expiration or credit card required.</p>
                     </div>
                 </div>
 
                 <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
-                        <span>How are promotional coupons applied?</span>
+                    <button class="upg-faq-question" type="button" aria-expanded="false">
+                        <span>How does the Annual billing discount work?</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>Enter any valid coupon code in the Order Summary during checkout. The server authoritatively validates eligibility, adjusts the discount line item, recalculates applicable taxes, and updates the payable amount in real-time.</p>
+                        <p>When you select Annual Billing, you receive an instant 20% discount compared to monthly pricing. The annual subscription is billed once per year with full feature access throughout the entire term.</p>
                     </div>
                 </div>
 
                 <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
+                    <button class="upg-faq-question" type="button" aria-expanded="false">
                         <span>Can I cancel or change my plan anytime?</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>Yes. There are no lock-ins. You can upgrade, downgrade, or cancel your subscription anytime with 1-click directly from Account Settings.</p>
+                        <p>Yes. There are no lock-in contracts. You can upgrade, downgrade, or cancel your subscription anytime with 1-click directly from Account Settings under Subscription Management.</p>
+                    </div>
+                </div>
+
+                <div class="upg-faq-item">
+                    <button class="upg-faq-question" type="button" aria-expanded="false">
+                        <span>How are promotional coupons applied?</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="upg-faq-answer">
+                        <p>Enter any valid promotion code in the checkout window during order review. The server validates eligibility in real-time, applies your discount immediately, and recalculates applicable taxes.</p>
                     </div>
                 </div>
             </div>
@@ -327,7 +241,7 @@
                         <div class="upg-breakdown-table">
                             <div class="upg-breakdown-row">
                                 <span class="label">Base Plan Subtotal</span>
-                                <span class="val font-mono" id="modal-base-amount">₹1,590.00</span>
+                                <span class="val font-mono" id="modal-base-amount">₹--</span>
                             </div>
                             <div class="upg-breakdown-row" id="row-seat-addon" style="display: none;">
                                 <span class="label" id="label-seat-addon">Additional Team Seats</span>
@@ -342,12 +256,12 @@
                             </div>
                             <div class="upg-breakdown-row">
                                 <span class="label" id="label-tax">Estimated Taxes (GST 18%)</span>
-                                <span class="val font-mono" id="modal-tax-amount">₹286.20</span>
+                                <span class="val font-mono" id="modal-tax-amount">₹--</span>
                             </div>
                             <div class="upg-breakdown-divider"></div>
                             <div class="upg-breakdown-row total">
                                 <span class="total-label">Total Payable Today</span>
-                                <span class="val total-highlight" id="modal-total-amount">₹1,876.20</span>
+                                <span class="val total-highlight" id="modal-total-amount">₹--</span>
                             </div>
                         </div>
 

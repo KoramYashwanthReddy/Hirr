@@ -44,14 +44,34 @@ public class RazorpayHelperService {
      * signature = HMAC_SHA256(rawRequestBody, webhookSecret)
      */
     public boolean verifyWebhookSignature(String rawBody, String signature, String webhookSecret) {
-        if (rawBody == null
+        if (rawBody == null) {
+            return false;
+        }
+        return verifyWebhookSignature(rawBody.getBytes(StandardCharsets.UTF_8), signature, webhookSecret);
+    }
+
+    /**
+     * Verifies the Razorpay webhook signature directly from raw request body bytes.
+     * Validates signature format (64-character hex string) and verifies HMAC-SHA256 in constant time.
+     */
+    public boolean verifyWebhookSignature(byte[] rawBodyBytes, String signature, String webhookSecret) {
+        if (rawBodyBytes == null || rawBodyBytes.length == 0
                 || signature == null || signature.isBlank()
                 || webhookSecret == null || webhookSecret.isBlank()) {
             return false;
         }
+
+        String trimmedSignature = signature.trim();
+        // Strict format verification: Razorpay HMAC-SHA256 signatures are exactly 64 hexadecimal characters
+        if (!trimmedSignature.matches("^[a-fA-F0-9]{64}$")) {
+            log.warn("Malformed Razorpay webhook signature format or length (expected 64 hex chars, got {})",
+                    trimmedSignature.length());
+            return false;
+        }
+
         try {
-            String calculatedSignature = calculateHmacSha256(rawBody, webhookSecret);
-            return constantTimeEquals(calculatedSignature, signature);
+            String calculatedSignature = calculateHmacSha256(rawBodyBytes, webhookSecret);
+            return constantTimeEquals(calculatedSignature, trimmedSignature);
         } catch (Exception e) {
             log.error("Error verifying Razorpay webhook signature", e);
             return false;
@@ -84,13 +104,26 @@ public class RazorpayHelperService {
     }
 
     /**
-     * Calculates HMAC SHA256 hex string.
+     * Calculates HMAC SHA256 hex string from String data.
      */
     public String calculateHmacSha256(String data, String secret) throws NoSuchAlgorithmException, InvalidKeyException {
+        if (data == null) {
+            return null;
+        }
+        return calculateHmacSha256(data.getBytes(StandardCharsets.UTF_8), secret);
+    }
+
+    /**
+     * Calculates HMAC SHA256 hex string from exact raw bytes.
+     */
+    public String calculateHmacSha256(byte[] data, String secret) throws NoSuchAlgorithmException, InvalidKeyException {
+        if (data == null || secret == null) {
+            return null;
+        }
         SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256);
         Mac mac = Mac.getInstance(HMAC_SHA256);
         mac.init(secretKey);
-        byte[] rawHmac = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+        byte[] rawHmac = mac.doFinal(data);
         return toHexString(rawHmac);
     }
 

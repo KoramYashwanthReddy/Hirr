@@ -208,7 +208,7 @@
 
                 <!-- BOTTOM PAGINATION BAR -->
                 <div class="bs-pagination-bar">
-                    <span class="bs-rows-count" id="bs-showing-count">Showing 1–10 of 18 subscriptions</span>
+                    <span class="bs-rows-count" id="bs-showing-count">Showing subscriptions</span>
                     <div class="bs-pagination-controls">
                         <label>Rows per page</label>
                         <select class="bs-select-sm" id="bs-page-size-select" onchange="window.changeBsPageSize(this.value)">
@@ -252,57 +252,15 @@
                             <th>ACTIONS</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="bs-invoices-tbody">
                         <tr>
-                            <td style="font-weight:600; color:#2563EB;">INV-2024-001</td>
-                            <td class="col-comp"><div class="bs-avatar blue">T</div><span class="bs-comp-name">TechNova Solutions</span></td>
-                            <td>Oct 01, 2024</td>
-                            <td>Oct 15, 2024</td>
-                            <td style="font-weight:600; color:#0F172A;">$499.00</td>
-                            <td><span class="bs-status-pill active">PAID</span></td>
-                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-1')">Download PDF</button></td>
-                        </tr>
-                        <tr>
-                            <td style="font-weight:600; color:#2563EB;">INV-2024-002</td>
-                            <td class="col-comp"><div class="bs-avatar green">AC</div><span class="bs-comp-name">Acme Corporation</span></td>
-                            <td>Oct 02, 2024</td>
-                            <td>Oct 16, 2024</td>
-                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
-                            <td><span class="bs-status-pill active">PAID</span></td>
-                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-2')">Download PDF</button>
-                        </tr>
-                        <tr>
-                            <td style="font-weight:600; color:#2563EB;">INV-2024-003</td>
-                            <td class="col-comp"><div class="bs-avatar purple">GL</div><span class="bs-comp-name">GlobalLogistics Inc</span></td>
-                            <td>Sep 15, 2024</td>
-                            <td>Sep 28, 2024</td>
-                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
-                            <td><span class="bs-status-pill past_due">OVERDUE</span></td>
-                            <td><button type="button" class="bs-btn-view" onclick="window.sendBsPaymentReminder('cmp-3')">Send Reminder</button></td>
-                        </tr>
-                        <tr>
-                            <td style="font-weight:600; color:#2563EB;">INV-2024-004</td>
-                            <td class="col-comp"><div class="bs-avatar cyan">CS</div><span class="bs-comp-name">CloudScale Labs</span></td>
-                            <td>Oct 05, 2024</td>
-                            <td>Oct 19, 2024</td>
-                            <td style="font-weight:600; color:#0F172A;">$49.00</td>
-                            <td><span class="bs-status-pill trial">PENDING</span></td>
-                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-4')">Download PDF</button></td>
-                        </tr>
-                        <tr>
-                            <td style="font-weight:600; color:#2563EB;">INV-2024-005</td>
-                            <td class="col-comp"><div class="bs-avatar teal">CS</div><span class="bs-comp-name">CyberShield AI</span></td>
-                            <td>Oct 08, 2024</td>
-                            <td>Oct 22, 2024</td>
-                            <td style="font-weight:600; color:#0F172A;">$499.00</td>
-                            <td><span class="bs-status-pill active">PAID</span></td>
-                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-5')">Download PDF</button></td>
+                            <td colspan="7" style="text-align:center; padding:24px; color:#64748B;">No invoices found.</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
             <div class="bs-pagination-bar">
-                <span class="bs-rows-count">Showing 1–5 of 5 invoices</span>
+                <span class="bs-rows-count" id="bs-invoices-count">Showing 0 invoices</span>
             </div>
         </div>
     </div>
@@ -320,7 +278,7 @@
                     <span class="bs-status-pill active">PRIMARY DEFAULT</span>
                 </div>
                 <div style="font-size:1.2rem; font-weight:600; letter-spacing:0.1em; color:#0F172A; margin-bottom:10px;">•••• •••• •••• 4242</div>
-                <div style="font-size:0.8rem; color:#64748B;">Expires: 12/2028 | Koram Charanya</div>
+                <div style="font-size:0.8rem; color:#64748B;">Expires: 12/2028 | System Admin</div>
             </div>
             <div class="bs-card-box" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -577,7 +535,7 @@
                     <div class="ap-toggle-row">
                         <div>
                             <strong>Plan Upgraded to Enterprise</strong>
-                            <p>Upgraded from Pro plan by Enterprise Admin Koram Charanya</p>
+                            <p>Upgraded from Pro plan by Enterprise Admin System Admin</p>
                         </div>
                         <span style="font-size: 0.75rem; color: #64748B;">Jan 12, 2024</span>
                     </div>
@@ -953,7 +911,7 @@
 
                         <div class="bs-pm-field">
                             <label class="bs-pm-label">Cardholder Name <span class="req">*</span></label>
-                            <input type="text" id="bs-pm-card-name" required value="Koram Charanya" class="bs-pm-input" placeholder="Name on card">
+                            <input type="text" id="bs-pm-card-name" required value="System Admin" class="bs-pm-input" placeholder="Name on card">
                         </div>
 
                         <div class="bs-pm-field">
@@ -1579,7 +1537,7 @@ India</textarea>
                             <div class="bs-set-grid-3">
                                 <div class="bs-set-field">
                                     <label class="bs-set-label">Contact Name <span style="color:#EF4444;">*</span></label>
-                                    <input type="text" id="bs-set-contact-name" value="Koram Charanya" class="bs-set-input" required>
+                                    <input type="text" id="bs-set-contact-name" value="System Admin" class="bs-set-input" required>
                                 </div>
                                 <div class="bs-set-field">
                                     <label class="bs-set-label">Email <span style="color:#EF4444;">*</span></label>
@@ -1708,7 +1666,7 @@ India</textarea>
                                     <span>Reset to Default</span>
                                 </button>
                             </div>
-                            <span class="bs-set-hint" style="text-align:center;">Last updated: Oct 26, 2024 at 10:42 AM by Koram Charanya</span>
+                            <span class="bs-set-hint" style="text-align:center;">Last updated: Oct 26, 2024 at 10:42 AM by System Admin</span>
                         </div>
 
                     </div>

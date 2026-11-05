@@ -37,5 +37,19 @@ public class RateLimiterProperties {
     // Module 33: Trusted Proxy Configuration (anti-spoofing)
     private boolean trustForwardedHeaders = false;
     private java.util.List<String> trustedProxies = new java.util.ArrayList<>(java.util.List.of("127.0.0.1", "0:0:0:0:0:0:0:1", "::1"));
+
+    // Module 19: Billing Tiered Rate Limiting, Abuse Prevention & Resource Bounds
+    private int billingCheckoutInitiationPerMinute = 15;
+    private int billingPaymentVerificationPerMinute = 20;
+    private int billingRefundInitiationPerMinute = 10;
+    private int billingInvoiceDownloadPerMinute = 30;
+    private int billingHistoryPerMinute = 60;
+    private int billingAdminOperationsPerMinute = 30;
+    private int billingPublicCatalogPerMinute = 120;
+    private int billingWebhookIngressPerMinute = 300;
+    private int billingExportRequestsPerMinute = 5;
+    private int billingMaxRequestBodyBytes = 262_144; // 256 KB
+    private int billingMaxPageSize = 100;
+    private int billingMaxExportRows = 5000;
 }
 

@@ -31,6 +31,8 @@ public interface CouponService {
 
     CouponDto disableCoupon(Long couponId, String actorEmail);
 
+    void deleteCoupon(Long couponId, String actorEmail);
+
     CouponDto getCouponById(Long couponId);
 
     Page<CouponDto> listCoupons(CouponStatus status, String search, Pageable pageable);

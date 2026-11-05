@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
@@ -27,6 +28,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/recruitment/communications", "/api/v1/recruitment/communications", "/api/recruiter/communications"})
 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+@RequireRecruitmentEntitlement("CANDIDATE_RECRUITER_MESSAGING")
 @RequiredArgsConstructor
 public class RecruiterCommunicationController {
 
@@ -73,6 +75,7 @@ public class RecruiterCommunicationController {
     }
 
     @PostMapping("/send")
+    @RequireRecruitmentEntitlement(value = "CANDIDATE_RECRUITER_MESSAGING", units = 1, autoReserve = true)
     public ResponseEntity<ApiResponse<RecruitmentCommunicationDto>> sendCommunication(
             @RequestParam(required = false) Long companyId,
             @Valid @RequestBody SendRecruitmentCommunicationRequest request,
@@ -113,6 +116,7 @@ public class RecruiterCommunicationController {
     }
 
     @PostMapping("/{id}/resend")
+    @RequireRecruitmentEntitlement(value = "CANDIDATE_RECRUITER_MESSAGING", units = 1, autoReserve = true)
     public ResponseEntity<ApiResponse<RecruitmentCommunicationDto>> resendCommunication(
             @PathVariable Long id,
             @RequestParam(required = false) Long companyId,

@@ -25,8 +25,13 @@ public final class SensitiveDataRedactor {
 
     // Pattern matching refresh tokens / raw API tokens / secret keys
     private static final Pattern TOKEN_PATTERN = Pattern.compile(
-            "(?i)(\"?(?:refreshToken|token|apiKey|secret|privateKey|internalServiceKey)\"?\\s*[:=]\\s*\")([^\"]+)(\")",
+            "(?i)(\"?(?:refreshToken|token|apiKey|secret|privateKey|internalServiceKey|keySecret|webhookSecret|razorpayKeySecret|razorpayWebhookSecret)\"?\\s*[:=]\\s*\")([^\"]+)(\")",
             Pattern.CASE_INSENSITIVE
+    );
+
+    // Pattern matching Razorpay Key IDs (rzp_live_... / rzp_test_...)
+    private static final Pattern RAZORPAY_KEY_PATTERN = Pattern.compile(
+            "\\b(rzp_(?:live|test)_[A-Za-z0-9]{10,24})\\b"
     );
 
     // Pattern matching OTP codes: "otp": "123456"
@@ -48,7 +53,7 @@ public final class SensitiveDataRedactor {
 
     // Pattern matching unquoted key=value or key: value pairs (e.g. query strings or logs)
     private static final Pattern UNQUOTED_PARAM_PATTERN = Pattern.compile(
-            "(?i)(\\b(?:password|pass|newPassword|confirmPassword|currentPassword|clientSecret|refreshToken|token|apiKey|secret|privateKey|internalServiceKey|otp)\\s*[:=]\\s*)([^\"'\\s,;&]+)",
+            "(?i)(\\b(?:password|pass|newPassword|confirmPassword|currentPassword|clientSecret|refreshToken|token|apiKey|secret|privateKey|internalServiceKey|keySecret|webhookSecret|razorpayKeySecret|razorpayWebhookSecret|otp)\\s*[:=]\\s*)([^\"'\\s,;&]+)",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -76,6 +81,7 @@ public final class SensitiveDataRedactor {
         result = OTP_PATTERN.matcher(result).replaceAll("$1" + REDACTED_MARKER + "$3");
         result = UNQUOTED_PARAM_PATTERN.matcher(result).replaceAll("$1" + REDACTED_MARKER);
         result = CVV_PATTERN.matcher(result).replaceAll("$1" + REDACTED_MARKER + "$3");
+        result = RAZORPAY_KEY_PATTERN.matcher(result).replaceAll("rzp_****[REDACTED]");
         result = CREDIT_CARD_PATTERN.matcher(result).replaceAll(REDACTED_MARKER);
 
         return result;

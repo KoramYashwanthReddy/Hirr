@@ -28,5 +28,7 @@ public interface CandidateSearchService {
 
     RecentSearchDto saveRecentSearch(Long userId, String query, String category);
 
+    void deleteRecentSearch(Long userId, Long id);
+
     void clearRecentSearches(Long userId);
 }

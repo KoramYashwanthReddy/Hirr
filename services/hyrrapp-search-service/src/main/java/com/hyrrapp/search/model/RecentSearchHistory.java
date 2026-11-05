@@ -27,6 +27,9 @@ public class RecentSearchHistory {
     @Builder.Default
     private String category = "ALL";
 
+    @Column(name = "tenant_id")
+    private Long tenantId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 }

@@ -1,11 +1,12 @@
 import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
+import { initFaq } from './faq/faq.js';
 import { upgradeApi } from './upgrade.api.js';
 
-// Module 46: Unified Subscription Checkout State Machine
-let currentAudience = 'INDIVIDUAL_USER'; // 'INDIVIDUAL_USER' | 'COMPANY'
+// Module 46: Candidate Subscription Checkout State Machine
+const currentAudience = 'INDIVIDUAL_USER';
 let isYearlyBilling = true;
-let selectedPlanKey = 'career-pro';
+let selectedPlanKey = null;
 let selectedPlanObj = null;
 let dynamicUserPlans = [];
 let billingAccounts = [];
@@ -17,41 +18,8 @@ let checkoutPollTimer = null;
 let debouncePreviewTimer = null;
 
 // ==========================================================================
-// ==========================================================================
 // 1. GLOBAL WINDOW HANDLERS FOR HTML BINDINGS
 // ==========================================================================
-
-window.setPlanAudience = (audience) => {
-    currentAudience = audience === 'COMPANY' ? 'COMPANY' : 'INDIVIDUAL_USER';
-    
-    const tabCandidates = document.getElementById('tab-audience-user');
-    const tabTeams = document.getElementById('tab-audience-company');
-    const seatsSection = document.getElementById('upg-seats-section');
-    
-    if (tabCandidates) {
-        if (currentAudience === 'INDIVIDUAL_USER') {
-            tabCandidates.classList.add('active');
-            tabCandidates.setAttribute('aria-selected', 'true');
-        } else {
-            tabCandidates.classList.remove('active');
-            tabCandidates.setAttribute('aria-selected', 'false');
-        }
-    }
-    if (tabTeams) {
-        if (currentAudience === 'COMPANY') {
-            tabTeams.classList.add('active');
-            tabTeams.setAttribute('aria-selected', 'true');
-        } else {
-            tabTeams.classList.remove('active');
-            tabTeams.setAttribute('aria-selected', 'false');
-        }
-    }
-    if (seatsSection) {
-        seatsSection.style.display = currentAudience === 'COMPANY' ? 'flex' : 'none';
-    }
-
-    loadDynamicPlans();
-};
 
 window.setBillingCycle = (yearly) => {
     isYearlyBilling = !!yearly;
@@ -80,18 +48,6 @@ window.setBillingCycle = (yearly) => {
     }
 };
 
-window.toggleFaqItem = (target) => {
-    const btn = target.closest ? target.closest('.upg-faq-question, .upg-faq-item') : target;
-    const item = btn ? btn.closest('.upg-faq-item') : null;
-    if (item) {
-        const isOpen = item.classList.contains('active');
-        document.querySelectorAll('.upg-faq-item').forEach(el => el.classList.remove('active'));
-        if (!isOpen) {
-            item.classList.add('active');
-        }
-    }
-};
-
 window.openCheckoutModal = async (planKey) => {
     selectedPlanKey = planKey || 'career-pro';
     const modal = document.getElementById('upg-checkout-modal');
@@ -113,16 +69,10 @@ window.openCheckoutModal = async (planKey) => {
 
     // Resolve plan object
     selectedPlanObj = dynamicUserPlans.find(p => (
+        String(p.id) === String(selectedPlanKey) ||
         p.code === selectedPlanKey || 
-        p.id === selectedPlanKey || 
         (p.name && p.name.toLowerCase().includes(String(selectedPlanKey).toLowerCase()))
-    )) || dynamicUserPlans.find(p => p.price > 0) || {
-        id: 1,
-        code: 'CAREER_PRO',
-        name: 'Career Pro',
-        price: 1590,
-        badge: 'RECOMMENDED'
-    };
+    )) || dynamicUserPlans.find(p => parseFloat(p.price) > 0) || dynamicUserPlans[0];
 
     setModalStage('REVIEW');
     appliedCouponCode = '';
@@ -328,11 +278,11 @@ async function refreshAuthoritativePreview() {
         selectedPlanObj = dynamicUserPlans[0];
     }
     if (!selectedPlanObj) {
-        selectedPlanObj = { id: 1, code: 'CAREER_PRO', name: 'Career Pro', price: 1590, badge: 'RECOMMENDED' };
+        return;
     }
 
     const interval = isYearlyBilling ? 'ANNUAL' : 'MONTHLY';
-    const planId = selectedPlanObj.id || selectedPlanObj.planId || 1;
+    const planId = selectedPlanObj.id || selectedPlanObj.planId;
     const planVersionId = selectedPlanObj.versionId || selectedPlanObj.planVersionId || null;
     const seats = currentAudience === 'COMPANY' ? currentSeatQuantity : 1;
 
@@ -341,8 +291,8 @@ async function refreshAuthoritativePreview() {
     const summaryTitle = document.getElementById('modal-plan-name');
     const summaryCycle = document.getElementById('modal-interval-pill');
 
-    if (summaryBadge) summaryBadge.textContent = selectedPlanObj.code || 'PRO';
-    if (summaryTitle) summaryTitle.textContent = selectedPlanObj.name || 'Career Pro';
+    if (summaryBadge) summaryBadge.textContent = selectedPlanObj.code || 'PLAN';
+    if (summaryTitle) summaryTitle.textContent = selectedPlanObj.name || 'Selected Plan';
     if (summaryCycle) summaryCycle.textContent = interval === 'ANNUAL' ? 'Annual (Save 20%)' : 'Monthly Billing';
 
     try {
@@ -464,10 +414,8 @@ function renderPreviewBreakdown(data) {
 }
 
 function fallbackLocalPreviewEstimate() {
-    if (!selectedPlanObj) {
-        selectedPlanObj = { id: 1, code: 'CAREER_PRO', name: 'Career Pro', price: 1590 };
-    }
-    const rawPrice = parseFloat(selectedPlanObj.price) || selectedPlanObj.numericPrice || 1590;
+    if (!selectedPlanObj) return;
+    const rawPrice = parseFloat(selectedPlanObj.price) || 0;
     const interval = isYearlyBilling ? 'ANNUAL' : 'MONTHLY';
     const baseAmount = interval === 'ANNUAL' ? Math.round(rawPrice * 12 * 0.8) : Math.round(rawPrice);
     const seats = currentAudience === 'COMPANY' ? currentSeatQuantity : 1;
@@ -483,7 +431,7 @@ function fallbackLocalPreviewEstimate() {
         taxRate: 18,
         taxAmount: estTax,
         finalPayableAmount: total,
-        zeroPaymentRequired: false
+        zeroPaymentRequired: baseAmount === 0
     });
 }
 
@@ -533,10 +481,11 @@ window.processUnifiedCheckout = async () => {
         selectedPlanObj = dynamicUserPlans[0];
     }
     if (!selectedPlanObj) {
-        selectedPlanObj = { id: 1, code: 'CAREER_PRO', name: 'Career Pro', price: 1590 };
+        showToast('Please select a valid subscription plan.', true);
+        return;
     }
 
-    const planId = selectedPlanObj.id || selectedPlanObj.planId || 1;
+    const planId = selectedPlanObj.id || selectedPlanObj.planId;
     const planVersionId = selectedPlanObj.versionId || selectedPlanObj.planVersionId || null;
     const interval = isYearlyBilling ? 'ANNUAL' : 'MONTHLY';
     const seats = currentAudience === 'COMPANY' ? currentSeatQuantity : 1;
@@ -605,78 +554,76 @@ window.processUnifiedCheckout = async () => {
 
         const payOrder = payRes.data;
 
-        const isLocalHost = window.location.hostname === 'localhost' || 
-                            window.location.hostname === '127.0.0.1' || 
-                            window.location.hostname.endsWith('.local');
-
-        const isLiveRazorpayKey = Boolean(
-            !isLocalHost &&
-            selectedProvider === 'RAZORPAY' &&
-            payOrder.checkoutKeyId &&
-            !payOrder.checkoutKeyId.includes('mock') &&
-            payOrder.checkoutKeyId !== 'rzp_test_mockkey12345' &&
-            (payOrder.checkoutKeyId.startsWith('rzp_test_') || payOrder.checkoutKeyId.startsWith('rzp_live_')) &&
-            payOrder.checkoutKeyId.length >= 20
-        );
-
-        if (isLiveRazorpayKey) {
-            try {
-                const loaded = await loadRazorpayScript();
-                if (loaded && window.Razorpay) {
-                    const options = {
-                        key: payOrder.checkoutKeyId,
-                        amount: Math.round(parseFloat(payOrder.payableAmount) * 100),
-                        currency: payOrder.currency || 'INR',
-                        name: 'Hirr Premium',
-                        description: `Subscription: ${session.planName || 'Career Pro'}`,
-                        order_id: payOrder.providerOrderId,
-                        handler: async function (response) {
-                            if (procDesc) procDesc.textContent = 'Cryptographically verifying payment with server...';
-                            updateProcessingStep('2', 'done');
-                            updateProcessingStep('3', 'active');
-
-                            try {
-                                const compRes = await upgradeApi.completeCheckoutSession(
-                                    session.checkoutReference,
-                                    response.razorpay_order_id,
-                                    response.razorpay_payment_id,
-                                    response.razorpay_signature
-                                );
-
-                                if (compRes && compRes.success) {
-                                    updateProcessingStep('3', 'done');
-                                    await renderConfirmationState(session.checkoutReference);
-                                } else {
-                                    await pollPaymentStatus(session.checkoutReference);
-                                }
-                            } catch (verifyErr) {
-                                console.warn('[Upgrade] Verification callback error:', verifyErr);
-                                await pollPaymentStatus(session.checkoutReference);
-                            }
-                        },
-                        modal: {
-                            ondismiss: function () {
-                                setModalStage('REVIEW');
-                                showToast('Payment window closed. You can resume checkout when ready.');
-                            }
-                        }
-                    };
-                    const rzp = new window.Razorpay(options);
-                    rzp.on('payment.failed', function (resp) {
-                        console.warn('[Upgrade] Razorpay payment failed event:', resp);
-                        setModalStage('REVIEW');
-                        showToast('Payment declined: ' + (resp.error ? resp.error.description : 'Transaction failed.'), true);
-                    });
-                    rzp.open();
-                    return;
-                }
-            } catch (liveRzpErr) {
-                console.warn('[Upgrade] Live Razorpay launch failed, falling back to simulated sandbox:', liveRzpErr);
-            }
+        // Zero-Payment Immediate Fulfillment Flow (e.g. 100% discount coupon or free trial)
+        if (payOrder.zeroPaymentRequired || parseFloat(payOrder.payableAmount || 0) <= 0) {
+            if (procDesc) procDesc.textContent = 'Zero payment required. Activating subscription...';
+            updateProcessingStep('2', 'done');
+            updateProcessingStep('3', 'done');
+            await renderConfirmationState(session.checkoutReference);
+            return;
         }
 
-        // Development / Test Simulation Mode for Sandbox
-        await runSimulatedTestPayment(session, payOrder, procDesc);
+        // Production-Grade Razorpay Checkout Integration
+        if (selectedProvider === 'RAZORPAY') {
+            const loaded = await loadRazorpayScript();
+            if (loaded && window.Razorpay && payOrder.checkoutKeyId) {
+                const options = {
+                    key: payOrder.checkoutKeyId,
+                    amount: Math.round(parseFloat(payOrder.payableAmount) * 100),
+                    currency: payOrder.currency || 'INR',
+                    name: 'HirrApp',
+                    description: `Subscription: ${session.planName || 'Career Pro'}`,
+                    order_id: payOrder.providerOrderId,
+                    handler: async function (response) {
+                        if (procDesc) procDesc.textContent = 'Cryptographically verifying payment with server...';
+                        updateProcessingStep('2', 'done');
+                        updateProcessingStep('3', 'active');
+
+                        try {
+                            const compRes = await upgradeApi.completeCheckoutSession(
+                                session.checkoutReference,
+                                response.razorpay_order_id,
+                                response.razorpay_payment_id,
+                                response.razorpay_signature
+                            );
+
+                            if (compRes && compRes.success) {
+                                updateProcessingStep('3', 'done');
+                                await renderConfirmationState(session.checkoutReference);
+                            } else {
+                                await pollPaymentStatus(session.checkoutReference);
+                            }
+                        } catch (verifyErr) {
+                            console.warn('[Upgrade] Verification callback error:', verifyErr);
+                            await pollPaymentStatus(session.checkoutReference);
+                        }
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            setModalStage('REVIEW');
+                            const subscribeBtn = document.getElementById('btn-confirm-subscribe');
+                            if (subscribeBtn) subscribeBtn.disabled = false;
+                            showToast('Payment window closed. You can resume checkout when ready.');
+                        }
+                    }
+                };
+                const rzp = new window.Razorpay(options);
+                rzp.on('payment.failed', function (resp) {
+                    console.warn('[Upgrade] Razorpay payment failed event:', resp);
+                    setModalStage('REVIEW');
+                    const subscribeBtn = document.getElementById('btn-confirm-subscribe');
+                    if (subscribeBtn) subscribeBtn.disabled = false;
+                    showToast('Payment declined: ' + (resp.error ? resp.error.description : 'Transaction failed.'), true);
+                });
+                rzp.open();
+                return;
+            } else {
+                setModalStage('REVIEW');
+                const subscribeBtn = document.getElementById('btn-confirm-subscribe');
+                if (subscribeBtn) subscribeBtn.disabled = false;
+                throw new Error('Razorpay Checkout SDK is unavailable or payment key is unconfigured. Please check your connection.');
+            }
+        }
     } catch (err) {
         console.error('[Upgrade] Unified Checkout Error:', err);
         const subscribeBtn = document.getElementById('btn-confirm-subscribe');
@@ -711,41 +658,6 @@ function loadRazorpayScript() {
         script.onerror = () => resolve(false);
         document.head.appendChild(script);
     });
-}
-
-async function runSimulatedTestPayment(session, payOrder, procDesc) {
-    if (procDesc) procDesc.textContent = `Coordinating with ${payOrder.provider || 'Gateway'} Sandbox...`;
-    await new Promise(r => setTimeout(r, 650));
-
-    updateProcessingStep('2', 'done');
-    updateProcessingStep('3', 'active');
-
-    if (procDesc) procDesc.textContent = 'Payment authorized. Cryptographically activating subscription...';
-    await new Promise(r => setTimeout(r, 450));
-
-    const simOrderId = payOrder.providerOrderId || ('order_sim_' + Date.now());
-    const simPayId = 'pay_sim_' + Date.now();
-    const simSig = 'sig_sim_' + Date.now();
-
-    try {
-        const compRes = await upgradeApi.completeCheckoutSession(
-            session.checkoutReference,
-            simOrderId,
-            simPayId,
-            simSig
-        );
-
-        if (compRes && compRes.success) {
-            updateProcessingStep('3', 'done');
-            await renderConfirmationState(session.checkoutReference);
-        } else {
-            console.warn('[Upgrade] Complete session response:', compRes);
-            await pollPaymentStatus(session.checkoutReference);
-        }
-    } catch (e) {
-        console.warn('[Upgrade] Simulated completion error:', e);
-        await pollPaymentStatus(session.checkoutReference);
-    }
 }
 
 async function pollPaymentStatus(checkoutRef) {
@@ -936,7 +848,7 @@ function updatePlanPricesDisplay() {
         const slug = plan.code || plan.id;
         const priceNumEl = document.getElementById(`dyn-price-${slug}`);
         const subtextEl = document.getElementById(`dyn-subtext-${slug}`);
-        const raw = parseFloat(plan.price) || plan.numericPrice || 1590;
+        const raw = parseFloat(plan.price) || 0;
 
         if (priceNumEl) {
             const val = isYearlyBilling ? Math.round(raw * 0.8) : Math.round(raw);
@@ -960,131 +872,102 @@ async function loadDynamicPlans() {
 
     try {
         const plans = await upgradeApi.getAvailablePlans(currentAudience);
-        if (plans && Array.isArray(plans) && plans.length > 0) {
+        if (plans && Array.isArray(plans)) {
             dynamicUserPlans = plans;
         } else {
-            dynamicUserPlans = upgradeApi.getDefaultFallbackPlans(currentAudience);
+            dynamicUserPlans = [];
         }
     } catch (err) {
-        console.warn('[Upgrade] Failed to load dynamic user plans, using defaults:', err);
-        dynamicUserPlans = upgradeApi.getDefaultFallbackPlans(currentAudience);
+        console.warn('[Upgrade] Failed to load dynamic user plans:', err);
+        dynamicUserPlans = [];
     }
     renderCurrentPlans();
+    renderDynamicComparisonMatrix(dynamicUserPlans);
 }
 
 function renderCurrentPlans() {
     const grid = document.getElementById('upg-plans-grid') || document.querySelector('.upg-plans-grid');
     if (!grid) return;
-
-    if (!dynamicUserPlans || dynamicUserPlans.length === 0) {
-        dynamicUserPlans = upgradeApi.getDefaultFallbackPlans(currentAudience);
-    }
-
-    // Filter plans by current audience if plans contain audience tags
-    let filtered = dynamicUserPlans;
-    if (currentAudience === 'COMPANY') {
-        const orgPlans = dynamicUserPlans.filter(p => p.audience === 'ORGANIZATION' || p.targetAudience === 'ORGANIZATION' || (p.code && p.code.toLowerCase().includes('team')) || (p.name && p.name.toLowerCase().includes('enterprise')));
-        if (orgPlans.length > 0) filtered = orgPlans;
-    } else {
-        const userPlans = dynamicUserPlans.filter(p => p.audience !== 'ORGANIZATION' && p.targetAudience !== 'ORGANIZATION');
-        if (userPlans.length > 0) filtered = userPlans;
-    }
-
-    renderDynamicPricingCards(grid, filtered);
+    renderDynamicPricingCards(grid, dynamicUserPlans);
 }
 
 function renderDynamicPricingCards(grid, plans) {
     if (!plans || plans.length === 0) {
         grid.innerHTML = `
-            <div style="grid-column: 1 / -1; padding: 48px; text-align: center; color: #64748B;">
-                <h3 style="color: #0F172A; font-size: 1.125rem;">No Plans Available</h3>
-                <p style="margin-top: 8px; font-size: 0.875rem;">There are currently no active plans configured for this audience.</p>
+            <div class="upg-empty-plans" style="grid-column: 1 / -1; padding: 56px 24px; text-align: center; background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 12px; margin: 16px 0;">
+                <div style="width: 52px; height: 52px; margin: 0 auto 16px; border-radius: 50%; background: #F1F5F9; display: flex; align-items: center; justify-content: center; color: #64748B;">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                </div>
+                <h3 style="color: #0F172A; font-size: 1.125rem; font-weight: 600; margin-bottom: 6px;">No Plans Currently Available</h3>
+                <p style="color: #64748B; font-size: 0.875rem; max-width: 440px; margin: 0 auto;">There are currently no active membership tiers configured for this audience. Plans created in HirrApp will appear here automatically.</p>
             </div>
         `;
         return;
     }
 
-    // Free basic plan card
-    const basicCardHtml = `
-        <div class="upg-plan-card">
-            <div class="upg-plan-header">
-                <span class="upg-plan-tag basic">FREE PLAN</span>
-                <h3 class="upg-plan-name">Basic Free</h3>
-                <p class="upg-plan-desc">Standard job tracking, basic profiles, and community job boards.</p>
-            </div>
-            <div class="upg-plan-price-box">
-                <div class="upg-price-val">₹0</div>
-                <div class="upg-price-period">Free forever</div>
-            </div>
-            <button class="upg-plan-btn disabled" disabled>Default Inclusions</button>
-            <div class="upg-features-list">
-                <div class="upg-feature-title">Includes:</div>
-                <div class="upg-feature-item">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                    <span>Standard candidate profile page</span>
-                </div>
-                <div class="upg-feature-item">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                    <span>Basic job search filtering</span>
-                </div>
-                <div class="upg-feature-item muted">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    <span>Direct InMail privilege</span>
-                </div>
-                <div class="upg-feature-item muted">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    <span>Multi-seat organization allocation</span>
-                </div>
-            </div>
-        </div>
-    `;
-
-    const paidPlans = plans.filter(p => {
-        const pNum = parseFloat(p.price) || p.numericPrice || 0;
-        const code = String(p.code || '').toLowerCase();
-        return pNum > 0 && !code.includes('basic') && !code.includes('free');
-    });
-
-    const paidCardsHtml = paidPlans.map((plan, idx) => {
+    grid.innerHTML = plans.map((plan, idx) => {
         const slug = plan.code || plan.id;
-        const raw = parseFloat(plan.price) || plan.numericPrice || 1590;
-        const monthlyEquivalent = isYearlyBilling ? Math.round(raw * 0.8) : Math.round(raw);
-        const annualTotal = Math.round(raw * 12 * 0.8);
-        const subtext = isYearlyBilling ? `Billed annually at ₹${annualTotal.toLocaleString('en-IN')} (Save 20%)` : `Billed monthly at ₹${Math.round(raw).toLocaleString('en-IN')}/mo`;
+        const raw = parseFloat(plan.price) || 0;
+        const isFree = raw === 0;
 
         let features = [];
         if (Array.isArray(plan.features)) {
             features = plan.features;
         } else if (typeof plan.featuresJson === 'string') {
-            try { features = JSON.parse(plan.featuresJson); } catch (e) { features = []; }
-        }
-        if (!features || features.length === 0) {
-            if (slug === 'PRO-413' || (plan.name && plan.name.toLowerCase().includes('pro'))) {
-                features = [
-                    'Unlimited Recruiter InMail messaging',
-                    'See who viewed your profile in last 90 days',
-                    'AI-powered ATS Resume score & suggestions',
-                    'Applicant Insights & salary benchmark comparisons',
-                    'Instant verification badge on applicant list'
-                ];
-            } else if (plan.audience === 'ORGANIZATION') {
-                features = [
-                    'Multi-seat collaboration & pooling',
-                    'Direct verified candidate outreach',
-                    'Custom screening pipelines & notes',
-                    'Team performance & activity analytics'
-                ];
-            } else {
-                features = [
-                    'All Career Pro privileges included',
-                    'Direct 1:1 Executive Talent Matchmaking',
-                    'Priority Applicant Placement on Top 1% Jobs',
-                    'Dedicated VIP Concierge Support'
-                ];
+            try { 
+                features = JSON.parse(plan.featuresJson); 
+            } catch (e) { 
+                features = []; 
             }
         }
 
-        const isFeatured = idx === 0 || (plan.badge && plan.badge.toLowerCase().includes('value')) || (plan.name && plan.name.toLowerCase().includes('pro'));
+        if (isFree) {
+            const featuresHtml = features.map(f => {
+                const isExcluded = f.startsWith('!') || f.startsWith('-');
+                const cleanText = isExcluded ? f.substring(1).trim() : f;
+                if (isExcluded) {
+                    return `
+                        <div class="upg-feature-item muted">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <span>${cleanText}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="upg-feature-item">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>${cleanText}</span>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="upg-plan-card">
+                    <div class="upg-plan-header">
+                        <span class="upg-plan-tag basic">${plan.badge || 'FREE PLAN'}</span>
+                        <h3 class="upg-plan-name">${plan.name}</h3>
+                        <p class="upg-plan-desc">${plan.description || 'Standard platform inclusions.'}</p>
+                    </div>
+                    <div class="upg-plan-price-box">
+                        <div class="upg-price-val">₹0</div>
+                        <div class="upg-price-period">Free forever</div>
+                    </div>
+                    <button class="upg-plan-btn disabled" disabled>Default Inclusions</button>
+                    <div class="upg-features-list">
+                        <div class="upg-feature-title">Includes:</div>
+                        ${featuresHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        const monthlyEquivalent = isYearlyBilling ? Math.round(raw * 0.8) : Math.round(raw);
+        const annualTotal = Math.round(raw * 12 * 0.8);
+        const subtext = isYearlyBilling 
+            ? `Billed annually at ₹${annualTotal.toLocaleString('en-IN')} (Save 20%)` 
+            : `Billed monthly at ₹${Math.round(raw).toLocaleString('en-IN')}/mo`;
+
+        const isFeatured = (plan.badge && plan.badge.toUpperCase().includes('RECOMMENDED')) || (idx === 1 && plans.length > 2) || (idx === 0 && plans.length === 2);
         const cardClass = isFeatured ? 'upg-plan-card pro featured' : 'upg-plan-card executive';
 
         const ribbonHtml = isFeatured ? `
@@ -1095,7 +978,7 @@ function renderDynamicPricingCards(grid, plans) {
         ` : '';
 
         const tagClass = isFeatured ? 'upg-plan-tag pro' : 'upg-plan-tag executive';
-        const tagText = isFeatured ? 'POPULAR' : 'ENTERPRISE';
+        const tagText = isFeatured ? (plan.badge || 'POPULAR') : (plan.badge || (idx === plans.length - 1 ? 'ENTERPRISE' : 'PREMIUM'));
 
         const featuresHtml = features.map(f => `
             <div class="upg-feature-item">
@@ -1112,7 +995,7 @@ function renderDynamicPricingCards(grid, plans) {
                 <div class="upg-plan-header">
                     <span class="${tagClass}">${tagText}</span>
                     <h3 class="upg-plan-name">${plan.name}</h3>
-                    <p class="upg-plan-desc">${plan.description || plan.tagline || 'Accelerate hiring & career outcomes.'}</p>
+                    <p class="upg-plan-desc">${plan.description || ''}</p>
                 </div>
                 <div class="upg-plan-price-box">
                     <div class="upg-price-wrap">
@@ -1122,7 +1005,7 @@ function renderDynamicPricingCards(grid, plans) {
                     </div>
                     <div class="upg-price-subtext" id="dyn-subtext-${slug}">${subtext}</div>
                 </div>
-                <button class="${btnClass}" onclick="window.openCheckoutModal('${slug}')">
+                <button class="${btnClass}" onclick="window.openCheckoutModal('${plan.id}')">
                     Choose ${plan.name}
                 </button>
                 <div class="upg-features-list">
@@ -1132,8 +1015,75 @@ function renderDynamicPricingCards(grid, plans) {
             </div>
         `;
     }).join('');
+}
 
-    grid.innerHTML = basicCardHtml + paidCardsHtml;
+function renderDynamicComparisonMatrix(plans) {
+    const section = document.getElementById('upg-comparison-section');
+    const theadRow = document.getElementById('upg-matrix-header-row');
+    const tbody = document.getElementById('upg-matrix-tbody');
+    if (!section || !theadRow || !tbody) return;
+
+    if (!plans || plans.length < 2) {
+        section.style.display = 'none';
+        return;
+    }
+
+    section.style.display = 'block';
+
+    // Build headers from real plans
+    theadRow.innerHTML = `
+        <th class="feature-col">FEATURE CAPABILITIES</th>
+        ${plans.map(p => `<th class="plan-col">${p.name.toUpperCase()}</th>`).join('')}
+    `;
+
+    // Extract all distinct features across active plans
+    const featureMap = new Map();
+    plans.forEach(plan => {
+        let feats = [];
+        if (Array.isArray(plan.features)) feats = plan.features;
+        else if (typeof plan.featuresJson === 'string') {
+            try { feats = JSON.parse(plan.featuresJson); } catch (e) {}
+        }
+        feats.forEach(f => {
+            const isExcluded = f.startsWith('!') || f.startsWith('-');
+            const clean = isExcluded ? f.substring(1).trim() : f.trim();
+            if (clean && !featureMap.has(clean)) {
+                featureMap.set(clean, true);
+            }
+        });
+    });
+
+    if (featureMap.size === 0) {
+        section.style.display = 'none';
+        return;
+    }
+
+    const featureKeys = Array.from(featureMap.keys());
+    tbody.innerHTML = featureKeys.map(feat => {
+        const cells = plans.map(plan => {
+            let feats = [];
+            if (Array.isArray(plan.features)) feats = plan.features;
+            else if (typeof plan.featuresJson === 'string') {
+                try { feats = JSON.parse(plan.featuresJson); } catch (e) {}
+            }
+            const match = feats.find(f => {
+                const c = (f.startsWith('!') || f.startsWith('-')) ? f.substring(1).trim() : f.trim();
+                return c.toLowerCase() === feat.toLowerCase();
+            });
+
+            if (match && !match.startsWith('!') && !match.startsWith('-')) {
+                return `<td class="text-center"><span class="val-check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Included</span></td>`;
+            }
+            return `<td class="text-center"><span class="val-dash">&mdash;</span></td>`;
+        }).join('');
+
+        return `
+            <tr>
+                <td class="feature-name">${feat}</td>
+                ${cells}
+            </tr>
+        `;
+    }).join('');
 }
 
 function checkActiveRecovery() {
@@ -1154,13 +1104,6 @@ function initListeners() {
     }
 
     document.addEventListener('click', (e) => {
-        const faqBtn = e.target.closest('.upg-faq-question');
-        if (faqBtn) {
-            e.preventDefault();
-            window.toggleFaqItem(faqBtn);
-            return;
-        }
-
         const labelMonthly = e.target.closest('#label-monthly');
         if (labelMonthly) {
             e.preventDefault();
@@ -1193,8 +1136,9 @@ async function startUpgradePage() {
     try {
         initTopbar();
         initFooter();
+        initFaq();
     } catch (e) {
-        console.warn('[Upgrade] Topbar/Footer render error:', e);
+        console.warn('[Upgrade] Topbar/Footer/FAQ render error:', e);
     }
     initListeners();
     await loadDynamicPlans();

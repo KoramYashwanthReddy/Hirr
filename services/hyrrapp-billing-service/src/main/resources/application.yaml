@@ -47,4 +47,10 @@ management:
 hyrrapp:
   services:
     local-service-name: hirrapp-billing-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY:}
+  jwt:
+    secret: ${JWT_SECRET:}
+  billing:
+    webhook-secret: ${BILLING_WEBHOOK_SECRET:}
+    scheduling:
+      enabled: ${BILLING_SCHEDULING_ENABLED:false}

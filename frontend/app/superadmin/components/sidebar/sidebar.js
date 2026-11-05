@@ -37,13 +37,22 @@ window.SuperAdminSidebar = {
         const isInterviews = currentPath.includes('/interviews') || currentHash.includes('interviews');
         const isCalendar = currentPath.includes('/calendar') || currentHash.includes('calendar');
         const isModeration = currentPath.includes('/moderation') || currentHash.includes('moderation');
-        const isAutomation = currentPath.includes('/automation') || currentHash.includes('automation');
+        const isAutomation = (currentPath.includes('/automation') || currentHash.includes('automation')) && !currentPath.includes('workflow-automation') && !currentHash.includes('workflow-automation');
+        const isWfAutomation = currentPath.includes('/workflow-automation') || currentHash.includes('workflow-automation');
         const isAnalytics = (currentPath.includes('/analytics') || currentHash.includes('analytics')) && !currentPath.includes('feature-analytics') && !currentHash.includes('feature-analytics');
+        const isRecGov = currentPath.includes('/recommendation-governance') || currentHash.includes('recommendation-governance');
         const isReports = currentPath.includes('/reports') || currentHash.includes('reports');
         const isAudit = currentPath.includes('/audit-logs') || currentHash.includes('audit-logs');
         const isDiagnostics = currentPath.includes('/system-diagnostics') || currentHash.includes('diagnostics');
+        const isObservability = currentPath.includes('/observability') || currentHash.includes('observability');
+        const isOperations = currentPath.includes('/operations') || currentHash.includes('operations');
+        const isMessaging = currentPath.includes('/messaging') || currentHash.includes('messaging');
+        const isCache = currentPath.includes('/cache') || currentHash.includes('cache');
+        const isSearchGov = currentPath.includes('/search-governance') || currentHash.includes('search-governance');
         const isBilling = currentPath.includes('/billing') || currentHash.includes('billing');
-        const isComms = currentPath.includes('/communications') || currentHash.includes('communications');
+        const isNotifControl = currentPath.includes('/notification-control-center') || currentHash.includes('notification-control-center');
+        const isEmailStudio = currentPath.includes('/email-template-studio') || currentHash.includes('email-template-studio');
+        const isComms = (currentPath.includes('/communications') || currentHash.includes('communications')) && !isNotifControl && !isEmailStudio;
         const isFeatures = currentPath.includes('/features') || currentHash.includes('features');
         const isEnvironments = currentPath.includes('/environments') || currentHash.includes('environments');
         const isTargeting = currentPath.includes('/targeting') || currentHash.includes('targeting');
@@ -151,6 +160,10 @@ window.SuperAdminSidebar = {
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
                         Automation
                     </a>
+                    <a class="sa-nav-item ${isWfAutomation ? 'active' : ''}" id="nav-workflow-automation" data-view="workflow-automation" href="/app/superadmin/workflow-automation/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        Workflow Rules &amp; Kill Switch
+                    </a>
                 </div>
 
                 <!-- ANALYTICS & REPORTING -->
@@ -159,6 +172,10 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isAnalytics ? 'active' : ''}" id="nav-analytics" data-view="analytics" href="/app/superadmin/analytics/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                         Analytics
+                    </a>
+                    <a class="sa-nav-item ${isRecGov ? 'active' : ''}" id="nav-recommendation-governance" data-view="recommendation-governance" href="/app/superadmin/recommendation-governance/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                        Recommendation Governance
                     </a>
                     <a class="sa-nav-item ${isReports ? 'active' : ''}" id="nav-reports" data-view="reports" href="/app/superadmin/reports/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
@@ -177,6 +194,26 @@ window.SuperAdminSidebar = {
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                         System Health
                     </a>
+                    <a class="sa-nav-item ${isObservability ? 'active' : ''}" id="nav-observability" data-view="observability" href="/app/superadmin/observability/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+                        Observability &amp; Tracing
+                    </a>
+                    <a class="sa-nav-item ${isOperations ? 'active' : ''}" id="nav-operations" data-view="operations" href="/app/superadmin/operations/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                        Operations &amp; Governance
+                    </a>
+                    <a class="sa-nav-item ${isMessaging ? 'active' : ''}" id="nav-messaging" data-view="messaging" href="/app/superadmin/messaging/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="15" y2="10"/></svg>
+                        Messaging Reliability &amp; DLQ
+                    </a>
+                    <a class="sa-nav-item ${isCache ? 'active' : ''}" id="nav-cache" data-view="cache" href="/app/superadmin/cache/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                        Distributed Cache &amp; Redis
+                    </a>
+                    <a class="sa-nav-item ${isSearchGov ? 'active' : ''}" id="nav-search-governance" data-view="search-governance" href="/app/superadmin/search-governance/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Search Platform Governance
+                    </a>
                 </div>
 
                 <!-- PLATFORM MANAGEMENT -->
@@ -189,6 +226,14 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isComms ? 'active' : ''}" id="nav-communications" data-view="communications" href="/app/superadmin/communications/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                         Communications
+                    </a>
+                    <a class="sa-nav-item ${isNotifControl ? 'active' : ''}" id="nav-notification-control-center" data-view="notification-control-center" href="/app/superadmin/notification-control-center/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        Notification Control
+                    </a>
+                    <a class="sa-nav-item ${isEmailStudio ? 'active' : ''}" id="nav-email-template-studio" data-view="email-template-studio" href="/app/superadmin/email-template-studio/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        Email Template Studio
                     </a>
                     <a class="sa-nav-item ${isFeatures ? 'active' : ''}" id="nav-features" data-view="features" href="/app/superadmin/features/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>

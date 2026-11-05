@@ -15,7 +15,7 @@ import lombok.*;
 public class FeatureRegistrationRequest {
 
     @NotBlank(message = "Feature key is required")
-    @Pattern(regexp = "^[a-z0-9]+(\\.[a-z0-9_-]+)+$", message = "Feature key must follow lowercase dot notation (e.g., candidate.applications.submission)")
+    @Pattern(regexp = "^[A-Za-z0-9_]+([\\._-][A-Za-z0-9_]+)*$", message = "Feature key must be alphanumeric with dots, underscores, or hyphens (e.g., APPLICATION_PIPELINE or candidate.applications.submission)")
     @Size(max = 120, message = "Feature key must not exceed 120 characters")
     private String featureKey;
 
@@ -45,6 +45,10 @@ public class FeatureRegistrationRequest {
     private String supportedPlansJson;
 
     private String dependenciesJson;
+
+    private String incompatibilitiesJson;
+
+    private java.util.List<String> incompatibilities;
 
     @Size(max = 100, message = "Usage metric key must not exceed 100 characters")
     private String usageMetricKey;

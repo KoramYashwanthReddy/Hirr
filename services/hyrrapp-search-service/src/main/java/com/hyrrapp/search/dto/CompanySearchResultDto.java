@@ -17,5 +17,7 @@ public class CompanySearchResultDto {
     private String logoUrl;
     private Integer activeJobsCount;
     private Boolean verified;
+    @Builder.Default
+    private String status = "ACTIVE";
     private Double score;
 }

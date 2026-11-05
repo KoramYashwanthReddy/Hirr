@@ -4,223 +4,374 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Application Planner & Deadlines | HirrApp</title>
-    <link rel="stylesheet" href="/css/main.css">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="./planner.css">
 </head>
 <body>
-    <div class="planner-container">
-        <!-- Page Header -->
-        <header class="planner-header">
-            <div class="planner-header-content">
-                <div class="planner-title-group">
-                    <div class="planner-badge-tag">Candidate-Controlled Space</div>
-                    <h1 class="planner-title">Candidate Application Priority & Follow-Up Planner</h1>
-                    <p class="planner-subtitle">
-                        Organize your applications, prioritize follow-up activities, track deadlines, prepare for upcoming interviews, and manage personal notes without changing official recruitment records.
-                    </p>
-                </div>
-                <div class="planner-actions">
-                    <button id="btnNewTask" class="btn btn-primary">
-                        <span class="icon">➕</span> New Follow-Up Task
-                    </button>
-                    <button id="btnRefreshPlanner" class="btn btn-secondary">
-                        <span class="icon">🔄</span> Refresh
-                    </button>
-                    <a href="/app/user/applications/applications.html" class="btn btn-secondary">
-                        <span class="icon">📄</span> My Applications
-                    </a>
-                </div>
-            </div>
-        </header>
 
-        <!-- Stats Overview Cards -->
-        <section class="planner-stats-grid" id="statsGrid">
-            <div class="stat-card" id="cardTotalApps">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Total Applications</span>
-                    <span class="stat-card-icon">📂</span>
-                </div>
-                <div class="stat-card-value" id="valTotalApps">0</div>
-                <div class="stat-card-desc">Applications in your workspace</div>
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
+
+    <div class="usr-app-layout" style="min-height: calc(100vh - 70px);">
+        <div class="usr-main-wrapper">
+
+            <!-- Breadcrumb Navigation -->
+            <div class="usr-breadcrumb-bar">
+                <a href="/app/user/dashboard/dashboard.html">Home</a>
+                <span class="sep">/</span>
+                <a href="/app/user/applications/applications.html">My Applications</a>
+                <span class="sep">/</span>
+                <span class="current">Application Planner & Deadlines</span>
             </div>
 
-            <div class="stat-card alert-warning" id="cardFollowUps">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Require Follow-Up</span>
-                    <span class="stat-card-icon">⏳</span>
-                </div>
-                <div class="stat-card-value" id="valFollowUps">0</div>
-                <div class="stat-card-desc">Applications with pending follow-ups</div>
-            </div>
-
-            <div class="stat-card" id="cardInterviews">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Upcoming Interviews</span>
-                    <span class="stat-card-icon">📅</span>
-                </div>
-                <div class="stat-card-value" id="valInterviews">0</div>
-                <div class="stat-card-desc">Scheduled interview rounds</div>
-            </div>
-
-            <div class="stat-card" id="cardDeadlines">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Upcoming Deadlines</span>
-                    <span class="stat-card-icon">⏰</span>
-                </div>
-                <div class="stat-card-value" id="valDeadlines">0</div>
-                <div class="stat-card-desc">Pending tasks with due dates</div>
-            </div>
-
-            <div class="stat-card alert-urgent" id="cardOverdue">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Overdue Tasks</span>
-                    <span class="stat-card-icon">⚠️</span>
-                </div>
-                <div class="stat-card-value" id="valOverdue">0</div>
-                <div class="stat-card-desc">Tasks past their due date</div>
-            </div>
-
-            <div class="stat-card alert-success" id="cardCompleted">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Completed Tasks</span>
-                    <span class="stat-card-icon">✅</span>
-                </div>
-                <div class="stat-card-value" id="valCompleted">0</div>
-                <div class="stat-card-desc">Personal tasks accomplished</div>
-            </div>
-
-            <div class="stat-card" id="cardHighPriority">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">High Priority Apps</span>
-                    <span class="stat-card-icon">⭐</span>
-                </div>
-                <div class="stat-card-value" id="valHighPriority">0</div>
-                <div class="stat-card-desc">Flagged High or Urgent</div>
-            </div>
-
-            <div class="stat-card" id="cardReminders">
-                <div class="stat-card-header">
-                    <span class="stat-card-title">Active Reminders</span>
-                    <span class="stat-card-icon">🔔</span>
-                </div>
-                <div class="stat-card-value" id="valReminders">0</div>
-                <div class="stat-card-desc">Scheduled notifications</div>
-            </div>
-        </section>
-
-        <!-- Main Workspace Two-Column Layout -->
-        <main class="planner-main-grid">
-            <!-- Left Column: Tasks & Deadlines -->
-            <div class="planner-column-left">
-                <section class="planner-card">
-                    <div class="planner-card-header">
-                        <h2>📝 Personal Tasks & Deadlines</h2>
-                        <button id="btnQuickAddFollowUp" class="btn btn-secondary btn-sm">
-                            <span class="icon">➕</span> Add Task
+            <!-- Page Header / Hero Card -->
+            <header class="planner-hero-card">
+                <div class="planner-hero-content">
+                    <div class="planner-hero-brand">
+                        <div class="planner-hero-avatar">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                                <path d="M9 16l2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="planner-badge-row">
+                                <span class="usr-badge usr-badge-primary">Candidate-Controlled Space</span>
+                            </div>
+                            <h1 class="planner-title">Candidate Application Priority & Follow-Up Planner</h1>
+                            <p class="planner-subtitle">
+                                Organize your applications, prioritize follow-up activities, track deadlines, prepare for upcoming interviews, and manage personal notes without changing official recruitment records.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="planner-actions">
+                        <button id="btnNewTask" class="usr-btn usr-btn-primary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            New Follow-Up Task
                         </button>
+                        <button id="btnRefreshPlanner" class="usr-btn usr-btn-secondary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <polyline points="1 20 1 14 7 14"></polyline>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            Refresh
+                        </button>
+                        <a href="/app/user/applications/applications.html" class="usr-btn usr-btn-secondary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10 9 9 9 8 9"></polyline>
+                            </svg>
+                            My Applications
+                        </a>
                     </div>
-                    <div class="planner-card-body">
-                        <!-- Filter Bar -->
-                        <div class="tasks-filter-bar">
-                            <div class="task-filter-tabs">
-                                <button class="filter-tab active" data-tab="all">All Tasks</button>
-                                <button class="filter-tab" data-tab="overdue">Overdue</button>
-                                <button class="filter-tab" data-tab="upcoming">Upcoming</button>
-                                <button class="filter-tab" data-tab="followup">Follow-Ups</button>
-                                <button class="filter-tab" data-tab="completed">Completed</button>
+                </div>
+            </header>
+
+            <!-- Stats Overview Grid (8 Metrics in 4 Columns) -->
+            <section class="planner-stats-grid" id="statsGrid">
+                <!-- Total Applications -->
+                <div class="stat-card" id="cardTotalApps">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Total Applications</span>
+                        <div class="stat-card-icon icon-blue">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valTotalApps">0</div>
+                    <div class="stat-card-desc">Applications in your workspace</div>
+                </div>
+
+                <!-- Require Follow-Up -->
+                <div class="stat-card alert-warning" id="cardFollowUps">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Require Follow-Up</span>
+                        <div class="stat-card-icon icon-amber">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valFollowUps">0</div>
+                    <div class="stat-card-desc">Applications with pending follow-ups</div>
+                </div>
+
+                <!-- Upcoming Interviews -->
+                <div class="stat-card" id="cardInterviews">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Upcoming Interviews</span>
+                        <div class="stat-card-icon icon-purple">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valInterviews">0</div>
+                    <div class="stat-card-desc">Scheduled interview rounds</div>
+                </div>
+
+                <!-- Upcoming Deadlines -->
+                <div class="stat-card" id="cardDeadlines">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Upcoming Deadlines</span>
+                        <div class="stat-card-icon icon-cyan">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valDeadlines">0</div>
+                    <div class="stat-card-desc">Pending tasks with due dates</div>
+                </div>
+
+                <!-- Overdue Tasks -->
+                <div class="stat-card alert-urgent" id="cardOverdue">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Overdue Tasks</span>
+                        <div class="stat-card-icon icon-red">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valOverdue">0</div>
+                    <div class="stat-card-desc">Tasks past their due date</div>
+                </div>
+
+                <!-- Completed Tasks -->
+                <div class="stat-card alert-success" id="cardCompleted">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Completed Tasks</span>
+                        <div class="stat-card-icon icon-green">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valCompleted">0</div>
+                    <div class="stat-card-desc">Personal tasks accomplished</div>
+                </div>
+
+                <!-- High Priority Apps -->
+                <div class="stat-card" id="cardHighPriority">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">High Priority Apps</span>
+                        <div class="stat-card-icon icon-yellow">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valHighPriority">0</div>
+                    <div class="stat-card-desc">Flagged High or Urgent</div>
+                </div>
+
+                <!-- Active Reminders -->
+                <div class="stat-card" id="cardReminders">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Active Reminders</span>
+                        <div class="stat-card-icon icon-teal">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-value" id="valReminders">0</div>
+                    <div class="stat-card-desc">Scheduled notifications</div>
+                </div>
+            </section>
+
+            <!-- Main Workspace Two-Column Layout -->
+            <main class="planner-main-grid">
+                <!-- Left Column: Tasks & Deadlines (2fr) -->
+                <div class="planner-column-left">
+                    <section class="planner-card">
+                        <div class="planner-card-header">
+                            <div class="planner-card-title-group">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2">
+                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                                    <path d="M9 14l2 2 4-4"></path>
+                                </svg>
+                                <h2>Personal Tasks & Deadlines</h2>
+                            </div>
+                            <button id="btnQuickAddFollowUp" class="usr-btn usr-btn-secondary usr-btn-sm">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                Add Task
+                            </button>
+                        </div>
+                        <div class="planner-card-body">
+                            <!-- Filter Bar -->
+                            <div class="tasks-filter-bar">
+                                <div class="task-filter-tabs">
+                                    <button class="filter-tab active" data-tab="all">All Tasks</button>
+                                    <button class="filter-tab" data-tab="overdue">Overdue</button>
+                                    <button class="filter-tab" data-tab="upcoming">Upcoming</button>
+                                    <button class="filter-tab" data-tab="followup">Follow-Ups</button>
+                                    <button class="filter-tab" data-tab="completed">Completed</button>
+                                </div>
+
+                                <div class="task-filter-controls">
+                                    <select id="filterCategory" class="filter-select">
+                                        <option value="">All Categories</option>
+                                        <option value="FOLLOW_UP">Follow-Up</option>
+                                        <option value="PREPARATION">Interview Preparation</option>
+                                        <option value="DOCUMENT_SUBMISSION">Document Submission</option>
+                                        <option value="OFFER_REVIEW">Offer Review</option>
+                                        <option value="STATUS_CHECK">Status Check</option>
+                                        <option value="GENERAL">General</option>
+                                    </select>
+
+                                    <select id="filterPriority" class="filter-select">
+                                        <option value="">All Priorities</option>
+                                        <option value="URGENT">Urgent</option>
+                                        <option value="HIGH">High</option>
+                                        <option value="NORMAL">Normal</option>
+                                        <option value="LOW">Low</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div class="task-filter-controls">
-                                <select id="filterCategory" class="filter-select">
-                                    <option value="">All Categories</option>
-                                    <option value="FOLLOW_UP">Follow-Up</option>
-                                    <option value="PREPARATION">Interview Preparation</option>
-                                    <option value="DOCUMENT_SUBMISSION">Document Submission</option>
-                                    <option value="OFFER_REVIEW">Offer Review</option>
-                                    <option value="STATUS_CHECK">Status Check</option>
-                                    <option value="GENERAL">General</option>
-                                </select>
+                            <!-- Task List Container -->
+                            <div id="taskListContainer" class="task-list">
+                                <div class="state-box">
+                                    <div class="state-box-spinner"></div>
+                                    <div class="state-box-title">Loading Tasks...</div>
+                                    <div class="state-box-desc">Fetching your personal recruitment activities and deadlines.</div>
+                                </div>
+                            </div>
 
-                                <select id="filterPriority" class="filter-select">
-                                    <option value="">All Priorities</option>
-                                    <option value="URGENT">Urgent</option>
-                                    <option value="HIGH">High</option>
-                                    <option value="NORMAL">Normal</option>
-                                    <option value="LOW">Low</option>
-                                </select>
+                            <!-- Pagination Container -->
+                            <div id="taskPaginationContainer" class="pagination-wrap"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column: Recruitment Context & Priorities (1fr) -->
+                <div class="planner-column-right">
+                    <!-- Upcoming Interviews Card -->
+                    <section class="planner-card" id="cardInterviewsSection">
+                        <div class="planner-card-header">
+                            <div class="planner-card-title-group">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2.2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                                <h2>Upcoming Interviews</h2>
+                            </div>
+                            <a href="/app/user/interviews/interviews.html" class="usr-btn usr-btn-secondary usr-btn-sm">Full Schedule</a>
+                        </div>
+                        <div class="planner-card-body">
+                            <div id="upcomingInterviewsList" class="context-list">
+                                <div class="state-box">
+                                    <div class="state-box-icon-wrap icon-purple">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 16 14"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="state-box-title">No Upcoming Interviews</div>
+                                    <div class="state-box-desc">Scheduled interviews from your applications will appear here with instant prep task linking.</div>
+                                </div>
                             </div>
                         </div>
+                    </section>
 
-                        <!-- Task List Container -->
-                        <div id="taskListContainer" class="task-list">
-                            <div class="state-box">
-                                <div class="state-box-icon">⏳</div>
-                                <div class="state-box-title">Loading Tasks...</div>
-                                <div class="state-box-desc">Fetching your personal recruitment activities and deadlines.</div>
+                    <!-- High Priority Applications Card -->
+                    <section class="planner-card" id="cardPrioritiesSection">
+                        <div class="planner-card-header">
+                            <div class="planner-card-title-group">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CA8A04" stroke-width="2.2">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                                <h2>Priority Applications</h2>
+                            </div>
+                            <button id="btnManagePriorities" class="usr-btn usr-btn-secondary usr-btn-sm">Manage All</button>
+                        </div>
+                        <div class="planner-card-body">
+                            <div id="highPriorityAppsList" class="context-list">
+                                <div class="state-box">
+                                    <div class="state-box-icon-wrap icon-yellow">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <line x1="12" y1="17" x2="12" y2="22"></line>
+                                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="state-box-title">No High-Priority Applications</div>
+                                    <div class="state-box-desc">Assign personal priorities to your job applications to keep your target roles organized.</div>
+                                </div>
                             </div>
                         </div>
+                    </section>
 
-                        <!-- Pagination Container -->
-                        <div id="taskPaginationContainer" style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;"></div>
-                    </div>
-                </section>
-            </div>
-
-            <!-- Right Column: Recruitment Context & Priorities -->
-            <div class="planner-column-right">
-                <!-- Upcoming Interviews Card -->
-                <section class="planner-card" id="cardInterviewsSection">
-                    <div class="planner-card-header">
-                        <h2>📅 Upcoming Interviews</h2>
-                        <a href="/app/user/interviews/interviews.html" class="btn btn-secondary btn-sm">Full Schedule</a>
-                    </div>
-                    <div class="planner-card-body">
-                        <div id="upcomingInterviewsList" class="context-list">
-                            <div class="state-box" style="padding: 24px;">
-                                <div class="state-box-icon">🎯</div>
-                                <div class="state-box-title">No Upcoming Interviews</div>
-                                <div class="state-box-desc">Scheduled interviews from your applications will appear here with instant prep task linking.</div>
+                    <!-- Entitlements Card -->
+                    <section class="planner-card" id="cardEntitlementsSection">
+                        <div class="planner-card-header">
+                            <div class="planner-card-title-group">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                                <h2>Planner Plan Entitlement</h2>
+                            </div>
+                            <span class="usr-badge usr-badge-secondary" id="entitlementTierBadge">FREE PLAN</span>
+                        </div>
+                        <div class="planner-card-body">
+                            <div class="entitlement-desc" id="entitlementDetailsText">
+                                Your current subscription includes standard personal tasks, application priorities, and up to 10 active reminders.
+                            </div>
+                            <div id="upgradePromptWrap" style="margin-top: 14px; display: none;">
+                                <a href="/app/user/upgrade/upgrade.html" class="usr-btn usr-btn-primary usr-btn-sm" style="width: 100%; justify-content: center; text-decoration: none;">
+                                    Upgrade to Pro for Unlimited Reminders
+                                </a>
                             </div>
                         </div>
-                    </div>
-                </section>
-
-                <!-- High Priority Applications Card -->
-                <section class="planner-card" id="cardPrioritiesSection">
-                    <div class="planner-card-header">
-                        <h2>⭐ Priority Applications</h2>
-                        <button id="btnManagePriorities" class="btn btn-secondary btn-sm">Manage All</button>
-                    </div>
-                    <div class="planner-card-body">
-                        <div id="highPriorityAppsList" class="context-list">
-                            <div class="state-box" style="padding: 24px;">
-                                <div class="state-box-icon">📌</div>
-                                <div class="state-box-title">No High-Priority Applications</div>
-                                <div class="state-box-desc">Assign personal priorities to your job applications to keep your target roles organized.</div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Entitlements Card -->
-                <section class="planner-card" id="cardEntitlementsSection">
-                    <div class="planner-card-header">
-                        <h2>💎 Planner Plan Entitlement</h2>
-                        <span class="badge badge-normal" id="entitlementTierBadge">FREE PLAN</span>
-                    </div>
-                    <div class="planner-card-body">
-                        <div style="font-size: 0.85rem; color: var(--planner-text-secondary); line-height: 1.5;" id="entitlementDetailsText">
-                            Your current subscription includes standard personal tasks, application priorities, and up to 10 active reminders.
-                        </div>
-                        <div id="upgradePromptWrap" style="margin-top: 14px; display: none;">
-                            <a href="/app/user/upgrade/upgrade.html" class="btn btn-primary btn-sm" style="width: 100%; justify-content: center;">
-                                🚀 Upgrade to Pro for Unlimited Reminders
-                            </a>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
+                    </section>
+                </div>
+            </main>
+        </div>
     </div>
 
     <!-- Modal 1: Create / Edit Task Modal -->
@@ -307,8 +458,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-close="taskModal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="btnSaveTask">Save Task</button>
+                    <button type="button" class="usr-btn usr-btn-secondary" data-close="taskModal">Cancel</button>
+                    <button type="submit" class="usr-btn usr-btn-primary" id="btnSaveTask">Save Task</button>
                 </div>
             </form>
         </div>
@@ -327,7 +478,7 @@
 
                     <div class="form-group">
                         <label>Application Target</label>
-                        <div id="priorityAppLabel" style="font-weight: 700; padding: 8px 12px; background: var(--planner-bg); border-radius: 6px;"></div>
+                        <div id="priorityAppLabel" class="priority-target-badge"></div>
                     </div>
 
                     <div class="form-group">
@@ -346,9 +497,9 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-close="priorityModal">Cancel</button>
-                    <button type="button" class="btn btn-secondary" id="btnResetPriority" style="color: var(--planner-danger);">Reset to Normal</button>
-                    <button type="submit" class="btn btn-primary" id="btnSavePriority">Save Priority</button>
+                    <button type="button" class="usr-btn usr-btn-secondary" data-close="priorityModal">Cancel</button>
+                    <button type="button" class="usr-btn usr-btn-secondary" id="btnResetPriority" style="color: #DC2626; border-color: #FECACA;">Reset to Normal</button>
+                    <button type="submit" class="usr-btn usr-btn-primary" id="btnSavePriority">Save Priority</button>
                 </div>
             </form>
         </div>
@@ -366,7 +517,7 @@
                     <input type="hidden" id="reminderTaskId">
                     <div class="form-group">
                         <label>Task</label>
-                        <div id="reminderTaskTitle" style="font-weight: 600; padding: 8px 12px; background: var(--planner-bg); border-radius: 6px;"></div>
+                        <div id="reminderTaskTitle" class="priority-target-badge"></div>
                     </div>
 
                     <div class="form-group">
@@ -386,8 +537,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-close="reminderModal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="btnSaveReminder">Set Reminder</button>
+                    <button type="button" class="usr-btn usr-btn-secondary" data-close="reminderModal">Cancel</button>
+                    <button type="submit" class="usr-btn usr-btn-primary" id="btnSaveReminder">Set Reminder</button>
                 </div>
             </form>
         </div>
@@ -406,7 +557,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-close="allPrioritiesModal">Close</button>
+                <button type="button" class="usr-btn usr-btn-secondary" data-close="allPrioritiesModal">Close</button>
             </div>
         </div>
     </div>
@@ -414,7 +565,9 @@
     <!-- Toast Notifications Container -->
     <div class="planner-toast-container" id="toastContainer"></div>
 
+    <!-- Footer -->
+    <div id="user-footer"></div>
+
     <script type="module" src="./planner.js"></script>
 </body>
 </html>
-

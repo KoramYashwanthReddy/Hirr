@@ -25,9 +25,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEntitlement;
+
 @RestController
 @RequestMapping({"/api/recruitment/workflow", "/api/v1/recruitment/workflow"})
 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+@RequireRecruitmentEntitlement("APPLICATION_PIPELINE")
 @RequiredArgsConstructor
 public class RecruitmentWorkflowController {
 

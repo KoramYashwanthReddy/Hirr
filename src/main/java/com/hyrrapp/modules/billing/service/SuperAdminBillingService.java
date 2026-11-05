@@ -90,6 +90,30 @@ public class SuperAdminBillingService {
         this.catalogRepository = catalogRepository;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.PlanPriceHistoryRepository planPriceHistoryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.cache.CacheManager cacheManager;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.InvoiceLineRepository invoiceLineRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.invoice.service.InvoiceSnapshotService invoiceSnapshotService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.ledger.service.FinancialLedgerPostingService financialLedgerPostingService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.payment.service.PaymentAllocationService paymentAllocationService;
+
     private static final AtomicLong invoiceSeq = new AtomicLong(1000);
 
     // ==========================================
@@ -808,6 +832,8 @@ public class SuperAdminBillingService {
         InvoiceEntity invoice = InvoiceEntity.builder()
                 .invoiceNumber(invNo)
                 .transactionId(tx.getId())
+                .subscriptionId(tx.getSubscriptionId())
+                .billingAccountId(tx.getBillingAccountId())
                 .companyId(tx.getCustomerType() == PlanAudience.COMPANY ? tx.getCustomerId() : null)
                 .userId(tx.getCustomerType() == PlanAudience.INDIVIDUAL_USER ? tx.getCustomerId() : null)
                 .customerName(tx.getCustomerName() != null ? tx.getCustomerName() : "HirrApp Customer")
@@ -816,18 +842,82 @@ public class SuperAdminBillingService {
                 .invoiceDate(LocalDateTime.now())
                 .dueDate(LocalDateTime.now().plusDays(15))
                 .subtotal(subtotal)
+                .discountAmount(BigDecimal.ZERO)
+                .taxableSubtotal(subtotal)
                 .taxAmount(taxAmount)
                 .totalAmount(tx.getAmount())
+                .amountPaid(tx.getAmount())
+                .amountRefunded(BigDecimal.ZERO)
+                .amountDue(BigDecimal.ZERO)
                 .currency(tx.getCurrency() != null ? tx.getCurrency() : "INR")
                 .taxRate(taxRatePercent)
                 .taxLabel(taxLabel)
                 .paymentStatus("PAID")
                 .status(InvoiceStatus.PAID)
                 .lineItemsJson("[{\"description\":\"Subscription Plan Payment\",\"amount\":" + tx.getAmount() + "}]")
-                .pdfUrl("/api/super-admin/billing/invoices/" + invNo + "/download")
+                .pdfUrl("/api/v1/billing/customer/invoices/" + invNo + "/download")
+                .documentStatus(InvoiceDocumentStatus.PENDING)
                 .build();
 
-        return invoiceRepository.save(invoice);
+        InvoiceEntity savedInvoice = invoiceRepository.save(invoice);
+
+        if (invoiceLineRepository != null) {
+            try {
+                String productCode = tx.getPlanId() != null ? "PLAN-" + tx.getPlanId() : "SUBSCRIPTION";
+                String productName = "Subscription Plan Payment";
+                if (tx.getPlanId() != null && planRepository != null) {
+                    productName = planRepository.findById(tx.getPlanId()).map(SubscriptionPlanEntity::getName).orElse(productName);
+                }
+
+                InvoiceLineEntity line = InvoiceLineEntity.builder()
+                        .invoiceId(savedInvoice.getId())
+                        .lineNumber(1)
+                        .lineType("SUBSCRIPTION")
+                        .productCode(productCode)
+                        .productName(productName)
+                        .description("Subscription: " + productName)
+                        .quantity(1)
+                        .unitPrice(subtotal)
+                        .grossAmount(subtotal)
+                        .discountAmount(BigDecimal.ZERO)
+                        .taxableAmount(subtotal)
+                        .taxRate(taxRatePercent)
+                        .taxAmount(taxAmount)
+                        .lineTotal(tx.getAmount())
+                        .netTotal(tx.getAmount())
+                        .currency(savedInvoice.getCurrency())
+                        .periodStart(savedInvoice.getInvoiceDate())
+                        .periodEnd(savedInvoice.getDueDate())
+                        .build();
+
+                InvoiceLineEntity savedLine = invoiceLineRepository.save(line);
+
+                if (invoiceSnapshotService != null) {
+                    var snapshot = invoiceSnapshotService.createSnapshot(savedInvoice, List.of(savedLine));
+                    savedInvoice.setSnapshotJson(invoiceSnapshotService.serializeSnapshot(snapshot));
+                    savedInvoice = invoiceRepository.save(savedInvoice);
+                }
+            } catch (Exception ex) {
+                log.warn("Non-blocking error generating lines or snapshot for invoice {}: {}", invNo, ex.getMessage());
+            }
+        }
+
+        if (paymentAllocationService != null) {
+            try {
+                paymentAllocationService.allocatePayment(tx.getId(), savedInvoice.getId(), tx.getAmount(), "ALC-" + tx.getTransactionNo(), "SYSTEM");
+            } catch (Exception ex) {
+                log.warn("Payment allocation failed for invoice {}: {}", invNo, ex.getMessage());
+            }
+        } else if (financialLedgerPostingService != null && savedInvoice.getBillingAccountId() != null) {
+            try {
+                financialLedgerPostingService.recordPaymentReceived(tx, "PAY-" + savedInvoice.getInvoiceNumber(), "SYSTEM");
+                financialLedgerPostingService.recordInvoiceSettled(savedInvoice, "INV-" + savedInvoice.getInvoiceNumber(), "SYSTEM");
+            } catch (Exception ex) {
+                log.warn("Financial ledger posting failed for invoice {}: {}", invNo, ex.getMessage());
+            }
+        }
+
+        return savedInvoice;
     }
 
     // ==========================================
@@ -1445,11 +1535,147 @@ public class SuperAdminBillingService {
 
     @Transactional
     public void deletePlan(Long id, String actorEmail) {
-        SubscriptionPlanEntity plan = planRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Plan not found with ID: " + id));
+        deletePlanPermanently(String.valueOf(id), actorEmail);
+    }
+
+    @Transactional
+    public void deletePlanPermanently(String idOrCode, String actorEmail) {
+        if (idOrCode == null || idOrCode.isBlank()) {
+            throw new IllegalArgumentException("Plan ID or code must not be null or blank");
+        }
+
+        SubscriptionPlanEntity plan = null;
+        try {
+            Long numericId = Long.parseLong(idOrCode.trim());
+            plan = planRepository.findById(numericId).orElse(null);
+        } catch (NumberFormatException ignored) {}
+
+        if (plan == null) {
+            plan = planRepository.findByCode(idOrCode.trim()).orElse(null);
+        }
+        if (plan == null) {
+            plan = planRepository.findByCodeIgnoreCase(idOrCode.trim()).orElse(null);
+        }
+        if (plan == null) {
+            plan = planRepository.findByNameIgnoreCase(idOrCode.trim()).orElse(null);
+        }
+        if (plan == null) {
+            throw new com.hyrrapp.common.exception.ResourceNotFoundException("Subscription plan not found with identifier: " + idOrCode);
+        }
+
+        Long planId = plan.getId();
+        String planCode = plan.getCode();
+        log.info("Executing permanent physical deletion for subscription plan id={}, code='{}', name='{}' requested by {}",
+                planId, planCode, plan.getName(), actorEmail);
+
+        // 1. Delete all capabilities directly associated with the plan
+        try {
+            if (planCapabilityRepository != null) {
+                List<com.hyrrapp.modules.billing.capability.PlanCapabilityEntity> caps = planCapabilityRepository.findByPlanId(planId);
+                if (caps != null && !caps.isEmpty()) {
+                    planCapabilityRepository.deleteAll(caps);
+                    log.info("Deleted {} capabilities associated directly with plan id={}", caps.size(), planId);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Error cleaning plan capabilities for plan id={}: {}", planId, e.getMessage());
+        }
+
+        // 2. Delete all versions and their capabilities
+        try {
+            if (planVersionRepository != null) {
+                List<com.hyrrapp.modules.billing.entity.PlanVersionEntity> versions = planVersionRepository.findByPlanIdOrderByVersionNumberDesc(planId);
+                if (versions != null && !versions.isEmpty()) {
+                    for (var ver : versions) {
+                        if (planCapabilityRepository != null) {
+                            var verCaps = planCapabilityRepository.findByPlanVersionId(ver.getId());
+                            if (verCaps != null && !verCaps.isEmpty()) {
+                                planCapabilityRepository.deleteAll(verCaps);
+                            }
+                        }
+                    }
+                    planVersionRepository.deleteAll(versions);
+                    log.info("Deleted {} versions for plan id={}", versions.size(), planId);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Error cleaning plan versions for plan id={}: {}", planId, e.getMessage());
+        }
+
+        // 3. Delete plan price history
+        try {
+            if (planPriceHistoryRepository != null) {
+                var prices = planPriceHistoryRepository.findByPlanIdOrderByEffectiveStartDateDesc(planId);
+                if (prices != null && !prices.isEmpty()) {
+                    planPriceHistoryRepository.deleteAll(prices);
+                }
+                if (planCode != null) {
+                    var pricesByCode = planPriceHistoryRepository.findByPlanCodeOrderByEffectiveStartDateDesc(planCode);
+                    if (pricesByCode != null && !pricesByCode.isEmpty()) {
+                        planPriceHistoryRepository.deleteAll(pricesByCode);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Error cleaning price history for plan id={}: {}", planId, e.getMessage());
+        }
+
+        // 4. Remove any existing subscriptions referencing this plan so foreign keys don't block deletion
+        try {
+            List<com.hyrrapp.modules.billing.entity.SubscriptionEntity> subs = subscriptionRepository.findAll().stream()
+                    .filter(s -> Objects.equals(s.getPlanId(), planId))
+                    .toList();
+            if (!subs.isEmpty()) {
+                subscriptionRepository.deleteAll(subs);
+                subscriptionRepository.flush();
+                log.info("Removed {} subscriptions referencing plan id={}", subs.size(), planId);
+            }
+        } catch (Exception e) {
+            log.warn("Error removing subscriptions for plan id={}: {}", planId, e.getMessage());
+        }
+
+        // 5. Permanently delete the subscription plan from repository
         planRepository.delete(plan);
-        logAudit(actorEmail, "DELETE_PLAN", "SubscriptionPlan", id.toString(),
-                 "Deleted plan: " + plan.getName() + " (" + plan.getCode() + ")", null);
+        planRepository.flush();
+
+        // 6. Evict caches
+        evictPlanCaches(planId, planCode);
+
+        // 7. Audit logging
+        logAudit(actorEmail, "DELETE_PLAN_PERMANENT", "SubscriptionPlan", planId.toString(),
+                "Permanently deleted subscription plan: " + plan.getName() + " (" + planCode + ")", null);
+        log.info("Subscription plan id={}, code='{}' permanently deleted successfully from the database.", planId, planCode);
+    }
+
+    private void evictPlanCaches(Long planId, String planCode) {
+        try {
+            if (cacheManager != null) {
+                List<String> cacheNames = List.of(
+                        "subscription-plans", "plans", "feature-catalog", "public-plans", "canonical-plans", "plan-capabilities"
+                );
+                for (String cName : cacheNames) {
+                    var cache = cacheManager.getCache(cName);
+                    if (cache != null) {
+                        cache.clear();
+                    }
+                }
+            }
+            if (subscriptionCacheService != null) {
+                subscriptionCacheService.invalidateCatalog("Permanently deleted plan: " + planCode, "SUPERADMIN");
+            }
+            if (stringRedisTemplate != null) {
+                Set<String> keys = stringRedisTemplate.keys("subscription:plan*");
+                if (keys != null && !keys.isEmpty()) {
+                    stringRedisTemplate.delete(keys);
+                }
+                Set<String> catKeys = stringRedisTemplate.keys("catalog:plan*");
+                if (catKeys != null && !catKeys.isEmpty()) {
+                    stringRedisTemplate.delete(catKeys);
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Cache eviction notice: {}", e.getMessage());
+        }
     }
 
     @jakarta.annotation.PostConstruct
@@ -1648,7 +1874,7 @@ public class SuperAdminBillingService {
         if (subscriptionRenewalService != null) {
             com.hyrrapp.modules.billing.renewal.SubscriptionRenewalEntity renewal =
                     subscriptionRenewalService.processSingleRenewal(sub, actorEmail);
-            if (renewal != null && renewal.getStatus() == com.hyrrapp.modules.billing.renewal.RenewalStatus.COMPLETED) {
+            if (renewal != null) {
                 return subscriptionRepository.findById(sub.getId()).orElse(sub);
             }
         }

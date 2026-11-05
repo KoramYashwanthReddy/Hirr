@@ -43,6 +43,7 @@ public class CalendarReminderScheduler {
     }
 
     @Scheduled(fixedDelayString = "${hyrrapp.calendar.reminder.poll-interval-ms:15000}")
+    @Transactional
     public void runScheduledReminderJob() {
         try {
             recoverStaleProcessingReminders();

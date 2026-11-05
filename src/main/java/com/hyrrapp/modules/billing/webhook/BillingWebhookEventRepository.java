@@ -35,4 +35,7 @@ public interface BillingWebhookEventRepository extends JpaRepository<BillingWebh
 
     @Query("SELECT e FROM BillingWebhookEventEntity e WHERE e.status = :status AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt < :staleThreshold)")
     List<BillingWebhookEventEntity> findStaleProcessingEvents(@Param("status") WebhookProcessingStatus status, @Param("staleThreshold") LocalDateTime staleThreshold, Pageable pageable);
+
+    @Query("SELECT e FROM BillingWebhookEventEntity e WHERE e.status = :status AND e.createdAt < :cutoff AND e.payloadPurgedAt IS NULL")
+    List<BillingWebhookEventEntity> findEligibleForPayloadPurge(@Param("status") WebhookProcessingStatus status, @Param("cutoff") LocalDateTime cutoff, Pageable pageable);
 }

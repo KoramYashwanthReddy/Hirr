@@ -46,7 +46,7 @@ management:
 hyrrapp:
   services:
     local-service-name: hirrapp-jobs-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
     default-connect-timeout-ms: 3000
     default-read-timeout-ms: 5000
     endpoints:
@@ -62,5 +62,5 @@ hyrrapp:
         baseUrl: ${RECOMMENDATION_SERVICE_URL:http://localhost:8087}
 
   jwt:
-    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    secret: ${JWT_SECRET}
     expiration-ms: 86400000

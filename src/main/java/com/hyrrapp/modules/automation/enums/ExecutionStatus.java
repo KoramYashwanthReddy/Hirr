@@ -7,5 +7,6 @@ public enum ExecutionStatus {
     FAILED,
     RETRYING,
     SKIPPED,
-    CANCELLED
+    CANCELLED,
+    BLOCKED
 }

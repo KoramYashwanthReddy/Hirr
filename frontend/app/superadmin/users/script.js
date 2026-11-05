@@ -417,7 +417,7 @@ function setupPageLayout(isSuspended, isDeleted) {
                         <div class="sa-user-activity-item">
                             <div class="sa-user-activity-avatar" style="background:#0F172A; color:#FFF;">KY</div>
                             <div class="sa-user-activity-meta">
-                                <span class="sa-user-activity-title">Koram Yashwanth logged in</span>
+                                <span class="sa-user-activity-title">User logged in</span>
                                 <span class="sa-user-activity-sub">2 hours ago</span>
                             </div>
                         </div>
@@ -431,7 +431,7 @@ function setupPageLayout(isSuspended, isDeleted) {
                         <div class="sa-user-activity-item">
                             <div class="sa-user-activity-avatar" style="background:#059669; color:#FFF;">KC</div>
                             <div class="sa-user-activity-meta">
-                                <span class="sa-user-activity-title">Koram Charanya updated profile details</span>
+                                <span class="sa-user-activity-title">System Admin updated profile details</span>
                                 <span class="sa-user-activity-sub">1 day ago</span>
                             </div>
                         </div>
@@ -1062,22 +1062,7 @@ function formatRelativeTime(dateStr) {
 }
 
 async function loadUsersList() {
-    const defaultUsers = [
-        { id: 1, userCode: 'USR056', name: 'koramyashwanthr', email: 'koramyashwanthr@gmail.com', role: 'USER', status: 'ACTIVE', lastActive: '7 days ago', createdAtDate: '22/09/2026', avatarBg: '#0F172A' },
-        { id: 2, userCode: 'USR055', name: 'yashwanth', email: 'yashwanthkoram@gmail.com', role: 'USER', status: 'ACTIVE', lastActive: '7 days ago', createdAtDate: '21/09/2026', avatarBg: '#1E293B' },
-        { id: 3, userCode: 'USR054', name: 'Koram Reddy', email: 'seminar.ncs@gmail.com', role: 'USER', status: 'ACTIVE', lastActive: '7 days ago', createdAtDate: '21/09/2026', avatarBg: '#047857' },
-        { id: 4, userCode: 'USR052', name: 'Koram Yashwanth Reddy', email: 'koramyashwanthreddy@gmail.com', role: 'USER', status: 'ACTIVE', lastActive: '13 days ago', createdAtDate: '16/09/2026', avatarBg: '#2563EB' },
-        { id: 5, userCode: 'USR049', name: 'Rahul Verma', email: 'rahul.v@technova.com', role: 'USER', status: 'ACTIVE', lastActive: '13 days ago', createdAtDate: '11/09/2026', avatarBg: '#7C3AED' },
-        { id: 6, userCode: 'USR048', name: 'Ananya Sharma', email: 'ananya.s@technova.com', role: 'USER', status: 'SUSPENDED', lastActive: '13 days ago', createdAtDate: '11/09/2026', avatarBg: '#DC2626' },
-        { id: 7, userCode: 'USR046', name: 'Koram Bhupal Reddy', email: 'bhopalreddy71@gmail.com', role: 'COMPANY_OWNER', status: 'ACTIVE', lastActive: '19 days ago', createdAtDate: '09/09/2026', avatarBg: '#D97706', hasMore: true },
-        { id: 8, userCode: 'USR033', name: 'Koram suguna', email: 'koramsuguna@gmail.com', role: 'MODERATOR', status: 'ACTIVE', lastActive: '22 days ago', createdAtDate: '07/09/2026', avatarBg: '#4F46E5', hasMore: true },
-        { id: 9, userCode: 'USR027', name: 'System Super Admin', email: 'superadmin@hyrrapp.com', role: 'SUPER_ADMIN', status: 'ACTIVE', lastActive: '22 days ago', createdAtDate: '04/09/2026', avatarBg: '#6B21A8' },
-        { id: 10, userCode: 'USR034', name: 'Koram Charanya', email: 'koramcharanya@gmail.com', role: 'RECRUITER', status: 'ACTIVE', lastActive: '25 days ago', createdAtDate: '01/09/2026', avatarBg: '#0F172A' },
-        { id: 11, userCode: 'USR022', name: 'Vikramaditya Roy', email: 'vikram.roy@globaltalent.com', role: 'USER', status: 'ACTIVE', lastActive: '26 days ago', createdAtDate: '30/08/2026', avatarBg: '#2563EB' },
-        { id: 12, userCode: 'USR019', name: 'Pooja Mehta', email: 'pooja.m@innovate.org', role: 'USER', status: 'ACTIVE', lastActive: '28 days ago', createdAtDate: '28/08/2026', avatarBg: '#059669' },
-        { id: 13, userCode: 'USR017', name: 'Deepak Kumar Lal', email: 'deepak.lal@enterprises.in', role: 'USER', status: 'SUSPENDED', lastActive: '30 days ago', createdAtDate: '25/08/2026', avatarBg: '#DC2626' },
-        { id: 14, userCode: 'USR015', name: 'Sneha Reddy', email: 'sneha.reddy@cloudtech.io', role: 'CANDIDATE', status: 'ACTIVE', lastActive: '32 days ago', createdAtDate: '20/08/2026', avatarBg: '#7C3AED' }
-    ];
+    const defaultUsers = [];
 
     try {
         let apiUsers = null;
@@ -2179,19 +2164,19 @@ async function openViewUserModal(id) {
         user = {
             id: id,
             userCode: `USR${String(id).padStart(3, '0')}`,
-            name: 'Koram Yashwanth Reddy',
-            email: 'koramyashwanthreddy@gmail.com',
-            phone: '+91 98765 43210',
-            location: 'Hyderabad, Telangana, India',
+            name: `User #${id}`,
+            email: '',
+            phone: '',
+            location: '',
             role: 'USER',
             status: 'ACTIVE',
-            createdAt: '2026-09-16T09:15:00Z',
-            lastActive: '10 days ago',
-            completion: 80,
-            applications: 12,
-            interviews: 3,
-            savedJobs: 8,
-            documents: 5
+            createdAt: new Date().toISOString(),
+            lastActive: 'N/A',
+            completion: 0,
+            applications: 0,
+            interviews: 0,
+            savedJobs: 0,
+            documents: 0
         };
     }
 
@@ -3328,7 +3313,7 @@ window.selectCompanyOption = function(companyName) {
    ========================================================================== */
 let allRealManagersList = [
     'System Super Admin',
-    'Koram Yashwanth Reddy',
+    'User Reddy',
     'Koram Bhupal Reddy'
 ];
 
@@ -3349,7 +3334,7 @@ async function loadRealManagersData() {
             if (names.length > 0) {
                 const seenLower = new Set();
                 const uniqueNames = [];
-                ['System Super Admin', 'Koram Yashwanth Reddy', 'Koram Bhupal Reddy', ...names].forEach(name => {
+                ['System Super Admin', 'User Reddy', 'Koram Bhupal Reddy', ...names].forEach(name => {
                     const trimmed = String(name).trim();
                     if (!trimmed) return;
                     const lower = trimmed.toLowerCase();
@@ -3835,70 +3820,14 @@ let userSubtabActivityPageSize = 50;
 let userSubtabNotesPage = 1;
 let userSubtabNotesPageSize = 50;
 
-const mockUserApplications = [
-    { id: 1, jobTitle: 'Senior Java Developer', company: 'TechCorp Solutions Pvt Ltd', location: 'Hyderabad, TS', salary: '₹ 14 – 18 LPA', appliedDate: '11 Sep 2026', status: 'Under Review', statusClass: 'sa-status-pill-blue' },
-    { id: 2, jobTitle: 'Full Stack Engineer', company: 'NextGen Solutions', location: 'Bengaluru, KA', salary: '₹ 12 – 16 LPA', appliedDate: '05 Sep 2026', status: 'Shortlisted', statusClass: 'sa-status-pill-green' },
-    { id: 3, jobTitle: 'Backend Developer', company: 'InnovateLabs', location: 'Remote', salary: '₹ 10 – 15 LPA', appliedDate: '28 Aug 2026', status: 'Interview Scheduled', statusClass: 'sa-status-pill-orange' },
-    { id: 4, jobTitle: 'Cloud DevOps Engineer', company: 'CloudPulse Systems', location: 'Hyderabad, TS', salary: '₹ 12 – 14 LPA', appliedDate: '20 Aug 2026', status: 'Technical Round', statusClass: 'sa-status-pill-blue' },
-    { id: 5, jobTitle: 'React Frontend Engineer', company: 'PixelWorks Interactive', location: 'Remote', salary: '₹ 8 – 12 LPA', appliedDate: '15 Aug 2026', status: 'HR Screening', statusClass: 'sa-status-pill-blue' },
-    { id: 6, jobTitle: 'System Architect', company: 'GlobalSoft Systems', location: 'Pune, MH', salary: '₹ 18 – 24 LPA', appliedDate: '10 Aug 2026', status: 'Rejected', statusClass: 'sa-status-pill-red' },
-    { id: 7, jobTitle: 'Java Spring Developer', company: 'CyberTech Global', location: 'Hyderabad, TS', salary: '₹ 12 – 16 LPA', appliedDate: '02 Aug 2026', status: 'Offered', statusClass: 'sa-status-pill-green' },
-    { id: 8, jobTitle: 'Software Engineer II', company: 'DataVault Technologies', location: 'Remote', salary: '₹ 14 – 18 LPA', appliedDate: '25 Jul 2026', status: 'Under Review', statusClass: 'sa-status-pill-blue' },
-    { id: 9, jobTitle: 'Full Stack Consultant', company: 'Apex Enterprise Solutions', location: 'Bengaluru, KA', salary: '₹ 10 – 14 LPA', appliedDate: '18 Jul 2026', status: 'Applied', statusClass: 'sa-status-pill-blue' },
-    { id: 10, jobTitle: 'Microservices Engineer', company: 'FinTech Innovation Hub', location: 'Mumbai, MH', salary: '₹ 15 – 20 LPA', appliedDate: '10 Jul 2026', status: 'Shortlisted', statusClass: 'sa-status-pill-green' },
-    { id: 11, jobTitle: 'API Integration Developer', company: 'CoreSoft Labs', location: 'Hyderabad, TS', salary: '₹ 9 – 12 LPA', appliedDate: '01 Jul 2026', status: 'Completed', statusClass: 'sa-status-pill-green' },
-    { id: 12, jobTitle: 'Platform Software Engineer', company: 'ByteWorks Inc', location: 'Remote', salary: '₹ 12 – 15 LPA', appliedDate: '20 Jun 2026', status: 'Closed', statusClass: 'sa-status-pill-gray' }
-];
-
-const mockUserInterviews = [
-    { id: 1, jobTitle: 'Backend Developer', company: 'InnovateLabs', round: 'Technical Round 1', interviewer: 'Arjun Nair (Lead Architect)', time: '30 Sep 2026, 03:00 PM', format: 'Google Meet Video Call', status: 'Scheduled', statusClass: 'sa-status-pill-orange' },
-    { id: 2, jobTitle: 'Full Stack Engineer', company: 'NextGen Solutions', round: 'HR Culture Screening', interviewer: 'Pooja Verma (HR Lead)', time: '22 Sep 2026, 11:00 AM', format: 'Zoom Meeting', status: 'Completed', statusClass: 'sa-status-pill-green' },
-    { id: 3, jobTitle: 'Senior Java Developer', company: 'TechCorp Solutions', round: 'System Architecture & Live Code', interviewer: 'Devansh Kulkarni (VP Tech)', time: '15 Sep 2026, 02:00 PM', format: 'In-Office Discussion', status: 'Completed', statusClass: 'sa-status-pill-green' }
-];
-
-const mockUserSavedJobs = [
-    { id: 1, title: 'Java Backend Architect', company: 'TechSphere Solutions', location: 'Hyderabad, TS', salary: '₹ 12 – 18 LPA', postedDate: '01 Sep 2026', savedDate: '08 Sep 2026' },
-    { id: 2, title: 'Lead Software Engineer', company: 'Global Dynamics', location: 'Remote', salary: '₹ 15 – 22 LPA', postedDate: '28 Aug 2026', savedDate: '04 Sep 2026' },
-    { id: 3, title: 'Senior Full Stack Developer', company: 'InnoTech Labs', location: 'Bengaluru, KA', salary: '₹ 14 – 20 LPA', postedDate: '20 Aug 2026', savedDate: '28 Aug 2026' },
-    { id: 4, title: 'DevOps & Cloud Specialist', company: 'SkyNet Cloud Systems', location: 'Remote', salary: '₹ 16 – 24 LPA', postedDate: '15 Aug 2026', savedDate: '20 Aug 2026' },
-    { id: 5, title: 'Backend Microservices Lead', company: 'FinTech Corp', location: 'Mumbai, MH', salary: '₹ 18 – 25 LPA', postedDate: '10 Aug 2026', savedDate: '15 Aug 2026' },
-    { id: 6, title: 'AI Platform Engineer', company: 'DataMind AI Labs', location: 'Hyderabad, TS', salary: '₹ 20 – 30 LPA', postedDate: '05 Aug 2026', savedDate: '10 Aug 2026' },
-    { id: 7, title: 'API Integration Specialist', company: 'ConnectWorks', location: 'Remote', salary: '₹ 10 – 14 LPA', postedDate: '28 Jul 2026', savedDate: '02 Aug 2026' },
-    { id: 8, title: 'Software Engineering Manager', company: 'EnterpriseSoft', location: 'Pune, MH', salary: '₹ 25 – 35 LPA', postedDate: '20 Jul 2026', savedDate: '25 Jul 2026' }
-];
-
-const mockUserEducation = [
-    { id: 1, degree: 'B.Sc Computer Science and Engineering', college: 'Loyola Academy Degree and PG College', duration: '2020 – 2024', passYear: '2024', score: '8.3 / 10.0 CGPA', field: 'Software Engineering, Object-Oriented Programming, Data Structures, Relational Databases, Web Technologies', location: 'Hyderabad, Telangana, India' },
-    { id: 2, degree: 'Intermediate Class XII — MPC (Maths, Physics, Chemistry)', college: 'Sri Chaitanya Junior College', duration: '2018 – 2020', passYear: '2020', score: '94.5% Score', field: 'Higher Mathematics, Physics, Chemistry & Computer Fundamentals (TSBIE Board)', location: 'Hyderabad, Telangana, India' }
-];
-
-const mockUserExperience = [
-    { id: 1, title: 'Senior Java Developer', company: 'TechCorp Solutions Pvt Ltd', employmentType: 'Full-time', duration: 'Jan 2024 – Present (1 yr 9 mos)', location: 'Hyderabad, TS, India', summary: 'Architected high-throughput RESTful microservices backend using Spring Boot, Java 17, and PostgreSQL. Spearheaded AWS EC2/S3 deployment automation and reduced database query response times by 35%.' },
-    { id: 2, title: 'Backend Engineering Intern', company: 'NextGen Systems', employmentType: 'Internship', duration: 'May 2023 – Dec 2023 (8 mos)', location: 'Remote / Hybrid', summary: 'Developed database schema migration scripts and optimized SQL queries for resume text parsing pipelines. Wrote unit and integration test suites boosting code coverage to 88%.' },
-    { id: 3, title: 'Open Source Software Contributor', company: 'Hyrr Open Source Community', employmentType: 'Volunteer / Part-time', duration: 'Jun 2022 – Apr 2023 (11 mos)', location: 'Hyderabad, TS, India', summary: 'Contributed modular UI components, auth defense scripts, and candidate profile parsing pipelines to Hyrr platform open source repository modules.' }
-];
-
-const mockUserDocuments = [
-    { id: 1, name: 'Resume.pdf', sub: 'Uploaded on 12 Sep 2026', size: '1.4 MB', iconClass: 'red', status: 'Verified' },
-    { id: 2, name: 'Cover_Letter.pdf', sub: 'Uploaded on 12 Sep 2026', size: '650 KB', iconClass: 'purple', status: 'Verified' },
-    { id: 3, name: 'Certificates.pdf', sub: 'Uploaded on 10 Sep 2026', size: '2.8 MB', iconClass: 'red', status: 'Verified' },
-    { id: 4, name: 'Projects.pdf', sub: 'Uploaded on 08 Sep 2026', size: '3.1 MB', iconClass: 'orange', status: 'Verified' },
-    { id: 5, name: 'Degree_Certificate.pdf', sub: 'Uploaded on 05 Sep 2026', size: '1.9 MB', iconClass: 'orange', status: 'Verified' }
-];
-
-const mockUserActivityLogs = [
-    { id: 1, title: 'User logged in to platform', sub: '10 days ago • 16 Sep 2026, 09:15 AM', meta: 'IP: 182.74.55.10 • Device: Chrome Windows', iconClass: 'green' },
-    { id: 2, title: 'Updated profile details & phone number', sub: '12 days ago • 14 Sep 2026, 04:20 PM', meta: 'Action by Koram Yashwanth', iconClass: 'blue' },
-    { id: 3, title: 'Applied for Senior Java Developer at TechCorp', sub: '15 days ago • 11 Sep 2026, 11:30 AM', meta: 'App ID: APP-9021', iconClass: 'purple' },
-    { id: 4, title: 'Saved job: Backend Developer at NextGen', sub: '18 days ago • 08 Sep 2026, 06:15 PM', meta: 'Job ID: JOB-4410', iconClass: 'yellow' },
-    { id: 5, title: 'Password changed successfully', sub: '25 days ago • 01 Sep 2026, 10:10 AM', meta: 'Security Event', iconClass: 'gray' },
-    { id: 6, title: 'Two-Factor Authentication enabled', sub: '30 days ago • 27 Aug 2026, 02:45 PM', meta: 'Security Event', iconClass: 'green' }
-];
-
-const mockUserNotes = [
-    { id: 1, author: 'System Super Admin', date: '16 Sep 2026, 10:30 AM', text: 'Candidate verified successfully with clean background check and complete degree certificate submission.' },
-    { id: 2, author: 'Pooja Verma (HR Manager)', date: '12 Sep 2026, 03:15 PM', text: 'Candidate demonstrated excellent Java and Spring Boot technical skills during preliminary technical screening.' }
-];
+const mockUserApplications = [];
+const mockUserInterviews = [];
+const mockUserSavedJobs = [];
+const mockUserEducation = [];
+const mockUserExperience = [];
+const mockUserDocuments = [];
+const mockUserActivityLogs = [];
+const mockUserNotes = [];
 
 // Subtab Renderers
 // Subtab Renderers

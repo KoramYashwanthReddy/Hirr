@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messaging Reliability & Dead-Letter Control | HirrApp Super Admin</title>
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/app/superadmin/messaging/messaging.css">
+</head>
+<body>
+    <div class="messaging-container">
+        <!-- Header -->
+        <header class="page-header">
+            <div>
+                <h1>
+                    <span>Message Broker Reliability & DLQ</span>
+                    <span id="brokerStatusBadge" class="badge badge-success">UP</span>
+                </h1>
+                <div class="page-subtitle">Dead-Letter Queues, Safe Replay Studio, Backpressure Throttling & Cross-Layer Event Reconciliation</div>
+            </div>
+            <div>
+                <button id="refreshSummaryBtn" class="btn btn-secondary">Refresh Status</button>
+                <button id="triggerReconBtn" class="btn btn-primary">Run Reconciliation</button>
+            </div>
+        </header>
+
+        <!-- Stat Cards -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-card-title">Outbox Backlog</div>
+                <div id="outboxPendingCount" class="stat-card-value">0</div>
+                <div class="stat-card-desc">Pending outbox events</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title">Dead-Letter Messages</div>
+                <div id="dlqActiveCount" class="stat-card-value text-danger">0</div>
+                <div class="stat-card-desc">Active in DLQ</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title">Backpressure Mode</div>
+                <div id="backpressureStatusText" class="stat-card-value text-success">HEALTHY</div>
+                <div class="stat-card-desc">Adaptive consumption status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title">Latest Reconciliation</div>
+                <div id="reconciliationStatusText" class="stat-card-value">NONE</div>
+                <div class="stat-card-desc">State consistency alignment</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-nav">
+            <button class="tab-btn active" data-target="tab-dlq">Dead-Letter Queue (DLQ)</button>
+            <button class="tab-btn" data-target="tab-backpressure">Backpressure & Consumers</button>
+            <button class="tab-btn" data-target="tab-reconciliation">Event Reconciliation</button>
+        </div>
+
+        <!-- Tab 1: DLQ Explorer -->
+        <div id="tab-dlq" class="tab-content active">
+            <div class="table-card">
+                <div class="table-toolbar">
+                    <div class="filter-group">
+                        <select id="dlqStatusFilter" class="select-filter">
+                            <option value="">All Statuses</option>
+                            <option value="DEAD_LETTERED">DEAD_LETTERED</option>
+                            <option value="QUARANTINED">QUARANTINED</option>
+                            <option value="REPLAY_PENDING">REPLAY_PENDING</option>
+                            <option value="REPLAYED">REPLAYED</option>
+                            <option value="DISCARDED">DISCARDED</option>
+                        </select>
+                        <select id="dlqCategoryFilter" class="select-filter">
+                            <option value="">All Failure Categories</option>
+                            <option value="TRANSIENT">Transient</option>
+                            <option value="PERMANENT_SCHEMA_VIOLATION">Schema Violation</option>
+                            <option value="PERMANENT_PAYLOAD_CORRUPT">Payload Corrupt</option>
+                            <option value="BUSINESS_RULE_VIOLATION">Business Rule Violation</option>
+                            <option value="DEPENDENCY_OUTAGE">Dependency Outage</option>
+                            <option value="SECURITY_VIOLATION">Security Violation</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>DLQ ID</th>
+                            <th>Event Type</th>
+                            <th>Failure Category</th>
+                            <th>Status</th>
+                            <th>Attempts / Replays</th>
+                            <th>Quarantined At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dlqTableBody">
+                        <tr><td colspan="7" class="text-center">Loading DLQ messages...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Backpressure & Consumer Control -->
+        <div id="tab-backpressure" class="tab-content">
+            <div class="stat-grid" style="margin-bottom: 20px;">
+                <div class="stat-card">
+                    <div class="stat-card-title">In-Flight Messages</div>
+                    <div id="activeInFlightCount" class="stat-card-value">0</div>
+                    <div class="stat-card-desc">Active concurrent worker threads</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">Concurrency Limit</div>
+                    <div id="maxConcurrencyLimit" class="stat-card-value">200</div>
+                    <div class="stat-card-desc">Dynamic saturation threshold</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">Load Factor</div>
+                    <div id="loadFactorGauge" class="stat-card-value">0.0%</div>
+                    <div class="stat-card-desc">Saturation ratio</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">Database Pool Health</div>
+                    <div><span id="dbHealthBadge" class="badge badge-success">HEALTHY</span></div>
+                    <div class="stat-card-desc">PostgreSQL connection probe</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">Redis Health</div>
+                    <div><span id="redisHealthBadge" class="badge badge-success">HEALTHY</span></div>
+                    <div class="stat-card-desc">Redis connectivity probe</div>
+                </div>
+            </div>
+
+            <div class="table-card" style="padding: 20px;">
+                <h3 style="margin-top: 0; margin-bottom: 16px;">Consumer Groups Control</h3>
+                <div id="consumerControlsContainer">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Event Reconciliation -->
+        <div id="tab-reconciliation" class="tab-content">
+            <div class="table-card">
+                <div class="table-toolbar">
+                    <div style="font-weight: 600; font-size: 15px;">Historical Reconciliation Runs</div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Run ID</th>
+                            <th>Status</th>
+                            <th>Inspected</th>
+                            <th>Inconsistent</th>
+                            <th>Repaired</th>
+                            <th>Started At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reconRunsTableBody">
+                        <tr><td colspan="7" class="text-center">Loading runs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- DLQ Detail Modal -->
+    <div id="dlqDetailsModal" class="modal-backdrop">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Dead-Letter Message Inspection</h3>
+                <button class="btn btn-secondary btn-sm" onclick="closeModal('dlqDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Event ID</label>
+                    <div id="dlqDetailEventId" style="font-family: monospace;">-</div>
+                </div>
+                <div class="form-group">
+                    <label>Event Type</label>
+                    <div id="dlqDetailType" style="font-weight: 600;">-</div>
+                </div>
+                <div class="form-group">
+                    <label>Failure Category</label>
+                    <div id="dlqDetailCategory">-</div>
+                </div>
+                <div class="form-group">
+                    <label>Failure Reason</label>
+                    <div id="dlqDetailReason" class="side-effect-banner" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #f87171;">-</div>
+                </div>
+                <div class="form-group">
+                    <label>Payload (Redacted PII)</label>
+                    <pre id="dlqDetailPayload" class="code-box">{}</pre>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('dlqDetailsModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Safe Replay Modal -->
+    <div id="replayModal" class="modal-backdrop">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Safe Message Replay Studio</h3>
+                <button class="btn btn-secondary btn-sm" onclick="closeModal('replayModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Re-enqueue dead-letter item <code id="replayDlqId">-</code> into the transactional outbox pipeline.</p>
+
+                <div id="sideEffectsContainer" class="side-effect-banner" style="display: none;">
+                    <strong>Warning: Potential Side Effects Detected!</strong>
+                    <ul id="sideEffectsList" style="margin-top: 6px; padding-left: 20px;"></ul>
+                </div>
+
+                <div class="form-group">
+                    <label>Operational Justification (Mandatory for Audit Trail)</label>
+                    <textarea id="replayReasonInput" class="form-control" rows="3" placeholder="Provide justification for replaying this message..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="previewReplayBtn" class="btn btn-secondary">Dry-Run Preview</button>
+                <button id="confirmReplayBtn" class="btn btn-primary">Execute Live Replay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trigger Reconciliation Modal -->
+    <div id="triggerReconModal" class="modal-backdrop">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Trigger Event Reconciliation</h3>
+                <button class="btn btn-secondary btn-sm" onclick="closeModal('triggerReconModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Scan Scope</label>
+                    <select id="reconScopeSelect" class="form-control">
+                        <option value="GLOBAL">GLOBAL (Outbox, Inbox & DLQ)</option>
+                        <option value="OUTBOX">OUTBOX Only</option>
+                        <option value="INBOX">INBOX Only</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Lookback Window (Minutes)</label>
+                    <input id="reconLookbackInput" type="number" class="form-control" value="1440" min="5" max="10080">
+                </div>
+                <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                    <input id="reconAutoRepairCheck" type="checkbox" checked>
+                    <label for="reconAutoRepairCheck" style="margin: 0;">Auto-Repair Safe Inconsistencies (Reclaim leases, re-enqueue stuck events)</label>
+                </div>
+                <div class="form-group">
+                    <label>Operational Justification (Mandatory)</label>
+                    <textarea id="reconJustificationInput" class="form-control" rows="2" placeholder="Reason for running reconciliation..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('triggerReconModal')">Cancel</button>
+                <button id="confirmReconBtn" class="btn btn-primary">Start Reconciliation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reconciliation Details Modal -->
+    <div id="reconDetailsModal" class="modal-backdrop">
+        <div class="modal-dialog" style="max-width: 850px;">
+            <div class="modal-header">
+                <h3>Reconciliation Run Inconsistencies</h3>
+                <button class="btn btn-secondary btn-sm" onclick="closeModal('reconDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="reconItemsList"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('reconDetailsModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app/superadmin/messaging/messaging.api.js"></script>
+    <script src="/app/superadmin/messaging/messaging.js"></script>
+</body>
+</html>
+

@@ -109,6 +109,16 @@ class GatewayRouteInventoryAndCompatibilityTest {
         assertThat(subPluralV1).isPresent();
         assertThat(subPluralV1.get().getTarget()).isEqualTo("billing");
 
+        Optional<GatewayRouteDefinition> webhookV1 = routeRegistry.matchRoute("/api/v1/billing/webhook/razorpay");
+        assertThat(webhookV1).isPresent();
+        assertThat(webhookV1.get().getTarget()).isEqualTo("billing");
+        assertThat(webhookV1.get().isAuthRequired()).isFalse();
+
+        Optional<GatewayRouteDefinition> webhookLegacy = routeRegistry.matchRoute("/api/billing/webhook/razorpay");
+        assertThat(webhookLegacy).isPresent();
+        assertThat(webhookLegacy.get().getTarget()).isEqualTo("billing");
+        assertThat(webhookLegacy.get().isAuthRequired()).isFalse();
+
         // Notification routes
         Optional<GatewayRouteDefinition> notifV1 = routeRegistry.matchRoute("/api/v1/notifications/user/10");
         assertThat(notifV1).isPresent();
@@ -162,6 +172,27 @@ class GatewayRouteInventoryAndCompatibilityTest {
         Optional<GatewayRouteDefinition> webhookRoute = routeRegistry.matchRoute("/api/v1/webhooks/deliveries");
         assertThat(webhookRoute).isPresent();
         assertThat(webhookRoute.get().getTarget()).isEqualTo("core");
+
+        // Canonical Monolith Customer Billing & Invoice Routes
+        Optional<GatewayRouteDefinition> customerInvoices = routeRegistry.matchRoute("/api/v1/billing/customer/invoices");
+        assertThat(customerInvoices).isPresent();
+        assertThat(customerInvoices.get().getTarget()).isEqualTo("core");
+
+        Optional<GatewayRouteDefinition> checkouts = routeRegistry.matchRoute("/api/v1/billing/checkouts/preview");
+        assertThat(checkouts).isPresent();
+        assertThat(checkouts.get().getTarget()).isEqualTo("core");
+
+        Optional<GatewayRouteDefinition> lifecycle = routeRegistry.matchRoute("/api/v1/billing/subscriptions/lifecycle/current");
+        assertThat(lifecycle).isPresent();
+        assertThat(lifecycle.get().getTarget()).isEqualTo("core");
+
+        Optional<GatewayRouteDefinition> planChange = routeRegistry.matchRoute("/api/v1/billing/subscriptions/501/plan-change/preview");
+        assertThat(planChange).isPresent();
+        assertThat(planChange.get().getTarget()).isEqualTo("core");
+
+        Optional<GatewayRouteDefinition> accountOptions = routeRegistry.matchRoute("/api/v1/billing/account/options");
+        assertThat(accountOptions).isPresent();
+        assertThat(accountOptions.get().getTarget()).isEqualTo("core");
     }
 
     // =========================================================================
@@ -210,6 +241,10 @@ class GatewayRouteInventoryAndCompatibilityTest {
 
         GatewayRouteDefinition searchDef = routeRegistry.findRoute("search-v1").orElseThrow();
         assertThat(searchDef.isAuthRequired()).isFalse();
+
+        GatewayRouteDefinition webhookDef = routeRegistry.findRoute("billing-webhooks-v1").orElseThrow();
+        assertThat(webhookDef.isAuthRequired()).isFalse();
+        assertThat(webhookDef.getTimeoutProfile()).isEqualTo("WEBHOOK");
 
         // Protected endpoints
         GatewayRouteDefinition jobsDef = routeRegistry.findRoute("jobs-v1").orElseThrow();

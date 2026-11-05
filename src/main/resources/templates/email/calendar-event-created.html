@@ -1,28 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
     <meta charset="UTF-8">
-    <title>Calendar Event Scheduled</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Event Scheduled — HirrApp</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
+    <style type="text/css">
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8FAFC; }
+        a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
+        @media screen and (max-width: 600px) {
+            .email-outer { padding: 16px 8px !important; }
+            .card-padding { padding: 24px 20px !important; }
+            .header-padding { padding: 18px 20px !important; }
+        }
+    </style>
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background-color: #2563eb; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 24px;">Calendar Event Scheduled</h1>
+<body style="margin: 0; padding: 0; width: 100%; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased;">
+    <!-- Hidden Preheader -->
+    <div style="display:none; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F8FAFC;">
+        {{eventTitle}} has been scheduled for {{startTime}}.
     </div>
-    <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px; background-color: #ffffff;">
-        <p>Hi <strong>{{name}}</strong>,</p>
-        <p>A new event has been scheduled in your calendar:</p>
-        <div style="background-color: #f3f4f6; padding: 16px; border-radius: 6px; margin: 20px 0;">
-            <p style="margin: 4px 0;"><strong>Title:</strong> {{eventTitle}}</p>
-            <p style="margin: 4px 0;"><strong>Start Time:</strong> {{startTime}}</p>
-            <p style="margin: 4px 0;"><strong>End Time:</strong> {{endTime}}</p>
-            <p style="margin: 4px 0;"><strong>Time Zone:</strong> {{timeZone}}</p>
-            <p style="margin: 4px 0;"><strong>Organizer:</strong> {{organizerName}}</p>
-            <p style="margin: 4px 0;"><strong>Location / Link:</strong> {{location}}</p>
-            <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-                {{htmlMessage}}
-            </div>
-        </div>
-        <p style="margin-top: 24px;">Best regards,<br>The Hyrr Calendar Team</p>
-    </div>
+
+    <!-- Outer Canvas -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8FAFC" style="background-color: #F8FAFC; padding: 32px 16px;" class="email-outer">
+        <tr>
+            <td align="center">
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+                    <!-- Brand Header -->
+                    <tr>
+                        <td style="padding: 22px 32px; border-bottom: 1px solid #F1F5F9;" class="header-padding">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td align="left" valign="middle">
+                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #0F172A;">HirrApp</span>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="font-size: 11px; font-weight: 600; color: #166534; background-color: #F0FDF4; border: 1px solid #BBF7D0; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;">Calendar Event</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <!-- Main Body -->
+                    <tr>
+                        <td style="padding: 32px;" class="card-padding">
+                            <h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 28px; font-weight: 700; color: #0F172A;">Calendar Event Scheduled</h1>
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #1E293B;">Hi <strong>{{name}}</strong>,</p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 24px; color: #334155;">A new event has been scheduled in your calendar. Please review the details below:</p>
+
+                            <!-- Event Details Panel -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em;">Event Details</p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; width: 35%; vertical-align: top;">Event</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 700; color: #0F172A; vertical-align: top;">{{eventTitle}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Start Time</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 600; color: #1D4ED8; vertical-align: top;">{{startTime}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">End Time</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{endTime}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Time Zone</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{timeZone}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Organizer</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{organizerName}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Location / Link</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{location}}</td>
+                                            </tr>
+                                        </table>
+                                        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #E2E8F0; font-size: 13px; line-height: 20px; color: #475569;">
+                                            {{htmlMessage}}
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Divider & Footer -->
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 28px 0 16px 0;">
+                            <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                This calendar notification was sent to you via HirrApp.
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 16px; color: #94A3B8;">&copy; 2026 HirrApp, Inc. All rights reserved.</p>
+                        </td>
+                    </tr>
+                </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td></tr></table>
+                <![endif]-->
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

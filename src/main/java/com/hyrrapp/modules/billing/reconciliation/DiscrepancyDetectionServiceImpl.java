@@ -59,6 +59,31 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.repository.RevenueMetricSnapshotRepository revenueSnapshotRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.ledger.service.FinancialReconciliationService financialReconciliationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.payment.PaymentProviderRegistry providerRegistry;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.PaymentAllocationRepository paymentAllocationRepository;
+
+    public void setFinancialReconciliationService(com.hyrrapp.modules.billing.ledger.service.FinancialReconciliationService svc) {
+        this.financialReconciliationService = svc;
+    }
+
+    public void setPaymentProviderRegistry(com.hyrrapp.modules.billing.payment.PaymentProviderRegistry reg) {
+        this.providerRegistry = reg;
+    }
+
+    public void setPaymentAllocationRepository(com.hyrrapp.modules.billing.repository.PaymentAllocationRepository repo) {
+        this.paymentAllocationRepository = repo;
+    }
+
+    public void setRefundRepository(com.hyrrapp.modules.billing.repository.RefundRepository repo) {
+        this.refundRepository = repo;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<ReconciliationDiscrepancyEntity> detectDiscrepancies(ReconciliationScope scope, Long scopeTargetId) {
@@ -104,6 +129,12 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
 
         if (scope == ReconciliationScope.GLOBAL || scope == ReconciliationScope.ANALYTICS) {
             discrepancies.addAll(detectAnalyticsDiscrepancies(now));
+        }
+
+        if (scope == ReconciliationScope.GLOBAL || scope == ReconciliationScope.LEDGER) {
+            if (financialReconciliationService != null) {
+                discrepancies.addAll(financialReconciliationService.scanFinancialDiscrepancies(scopeTargetId));
+            }
         }
 
         log.info("Discrepancy detection completed. Total detected: {}", discrepancies.size());
@@ -282,6 +313,91 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
                         first.getCurrency(),
                         first.getAmount()
                 ));
+            }
+        }
+
+        // Rule 4d: Razorpay Provider Active Status & Amount Comparison
+        for (PaymentTransactionEntity tx : transactions) {
+            if (providerRegistry != null && tx.getProviderOrderId() != null && !tx.getProviderOrderId().isBlank()) {
+                try {
+                    com.hyrrapp.modules.billing.payment.PaymentProviderAdapter adapter = providerRegistry.getAdapter(tx.getProvider());
+                    if (adapter != null) {
+                        com.hyrrapp.modules.billing.payment.PaymentStatusResult providerStatus = adapter.getPaymentStatus(tx.getProviderOrderId(), tx.getProviderPaymentId());
+                        if (providerStatus != null) {
+                            if (tx.getStatus() == TransactionStatus.SUCCEEDED && providerStatus.getStatus() == com.hyrrapp.modules.billing.payment.PaymentNormalizedStatus.FAILED) {
+                                result.add(buildDiscrepancy(
+                                        DiscrepancyCategory.PAYMENT_PROVIDER,
+                                        DiscrepancySeverity.CRITICAL,
+                                        "PAYMENT_TRANSACTION",
+                                        tx.getId(),
+                                        tx.getBillingAccountId(),
+                                        "RULE_PAYMENT_STATUS_MISMATCH_FAILED_ON_GATEWAY",
+                                        "Transaction " + tx.getTransactionNo() + " is SUCCEEDED internally but FAILED on Razorpay.",
+                                        "{\"internalStatus\":\"" + tx.getStatus() + "\",\"providerStatus\":\"" + providerStatus.getStatus() + "\"}",
+                                        "Conduct immediate financial review. Verify gateway webhooks and dispute status.",
+                                        false,
+                                        tx.getCurrency(),
+                                        tx.getAmount()
+                                ));
+                            } else if (tx.getStatus() == TransactionStatus.FAILED && providerStatus.getStatus() == com.hyrrapp.modules.billing.payment.PaymentNormalizedStatus.SUCCEEDED) {
+                                result.add(buildDiscrepancy(
+                                        DiscrepancyCategory.PAYMENT_PROVIDER,
+                                        DiscrepancySeverity.CRITICAL,
+                                        "PAYMENT_TRANSACTION",
+                                        tx.getId(),
+                                        tx.getBillingAccountId(),
+                                        "RULE_PAYMENT_STATUS_MISMATCH_SUCCEEDED_ON_GATEWAY",
+                                        "Transaction " + tx.getTransactionNo() + " is FAILED internally but CAPTURED/SUCCEEDED on Razorpay.",
+                                        "{\"internalStatus\":\"" + tx.getStatus() + "\",\"providerStatus\":\"" + providerStatus.getStatus() + "\"}",
+                                        "Verify payment settlement and activate subscription if authorized.",
+                                        false,
+                                        tx.getCurrency(),
+                                        tx.getAmount()
+                                ));
+                            }
+
+                            if (tx.getAmount() != null && providerStatus.getAmount() != null && tx.getAmount().compareTo(providerStatus.getAmount()) != 0) {
+                                result.add(buildDiscrepancy(
+                                        DiscrepancyCategory.PAYMENT_PROVIDER,
+                                        DiscrepancySeverity.CRITICAL,
+                                        "PAYMENT_TRANSACTION",
+                                        tx.getId(),
+                                        tx.getBillingAccountId(),
+                                        "RULE_PAYMENT_GATEWAY_AMOUNT_MISMATCH",
+                                        "Transaction " + tx.getTransactionNo() + " amount (" + tx.getAmount() + ") does not match provider captured amount (" + providerStatus.getAmount() + ").",
+                                        "{\"internalAmount\":" + tx.getAmount() + ",\"providerAmount\":" + providerStatus.getAmount() + "}",
+                                        "Investigate pricing discrepancies or fee deductions.",
+                                        false,
+                                        tx.getCurrency(),
+                                        tx.getAmount().subtract(providerStatus.getAmount()).abs()
+                                ));
+                            }
+                        }
+                    }
+                } catch (com.hyrrapp.modules.billing.payment.PaymentProviderException ppe) {
+                    if (ppe.getCategory() == com.hyrrapp.modules.billing.payment.PaymentErrorCategory.PROVIDER_UNAVAILABLE ||
+                        ppe.getCategory() == com.hyrrapp.modules.billing.payment.PaymentErrorCategory.TIMEOUT ||
+                        ppe.getCategory() == com.hyrrapp.modules.billing.payment.PaymentErrorCategory.RATE_LIMIT_EXCEEDED) {
+                        log.warn("Payment provider temporarily unavailable during reconciliation check for tx {}: {}", tx.getTransactionNo(), ppe.getMessage());
+                    } else if (ppe.getCategory() == com.hyrrapp.modules.billing.payment.PaymentErrorCategory.INVALID_REQUEST) {
+                        result.add(buildDiscrepancy(
+                                DiscrepancyCategory.PAYMENT_PROVIDER,
+                                DiscrepancySeverity.HIGH,
+                                "PAYMENT_TRANSACTION",
+                                tx.getId(),
+                                tx.getBillingAccountId(),
+                                "RULE_PROVIDER_ORDER_NOT_FOUND",
+                                "Provider order " + tx.getProviderOrderId() + " not found or invalid on gateway: " + ppe.getMessage(),
+                                "{\"providerOrderId\":\"" + tx.getProviderOrderId() + "\"}",
+                                "Investigate synthetic order ID or gateway environment mismatch.",
+                                false,
+                                tx.getCurrency(),
+                                tx.getAmount()
+                        ));
+                    }
+                } catch (Exception ex) {
+                    log.warn("Error checking provider status for transaction {}: {}", tx.getTransactionNo(), ex.getMessage());
+                }
             }
         }
 
@@ -654,6 +770,47 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
             BigDecimal credits = inv.getCreditsApplied() != null ? inv.getCreditsApplied() : BigDecimal.ZERO;
 
             BigDecimal expectedTotal = subtotal.subtract(discount).add(tax).subtract(credits);
+
+            if (paymentAllocationRepository != null) {
+                BigDecimal allocated = paymentAllocationRepository.sumAllocatedAmountByInvoiceId(inv.getId());
+                if (inv.getStatus() == InvoiceStatus.PAID && allocated.compareTo(total) < 0) {
+                    result.add(buildDiscrepancy(
+                            DiscrepancyCategory.INVOICE_BILLING,
+                            DiscrepancySeverity.HIGH,
+                            "INVOICE",
+                            inv.getId(),
+                            inv.getBillingAccountId(),
+                            "RULE_INVOICE_PAYMENT_ALLOCATION_MISMATCH",
+                            "Invoice " + inv.getInvoiceNumber() + " is marked PAID but allocated payment total (" + allocated + ") is less than invoice total (" + total + ").",
+                            "{\"invoiceNumber\":\"" + inv.getInvoiceNumber() + "\",\"total\":" + total + ",\"allocated\":" + allocated + "}",
+                            "Investigate missing payment allocation records.",
+                            false,
+                            inv.getCurrency() != null ? inv.getCurrency() : "INR",
+                            total.subtract(allocated)
+                    ));
+                }
+
+                if (inv.getAmountDue() != null) {
+                    BigDecimal expectedBal = total.subtract(allocated).subtract(credits);
+                    if (expectedBal.compareTo(BigDecimal.ZERO) < 0) expectedBal = BigDecimal.ZERO;
+                    if (inv.getAmountDue().subtract(expectedBal).abs().compareTo(new BigDecimal("0.05")) > 0) {
+                        result.add(buildDiscrepancy(
+                                DiscrepancyCategory.INVOICE_BILLING,
+                                DiscrepancySeverity.MEDIUM,
+                                "INVOICE",
+                                inv.getId(),
+                                inv.getBillingAccountId(),
+                                "RULE_INVOICE_OUTSTANDING_BALANCE_MISMATCH",
+                                "Invoice " + inv.getInvoiceNumber() + " recorded outstanding balance (" + inv.getAmountDue() + ") does not match computed balance (" + expectedBal + ").",
+                                "{\"recordedBalance\":" + inv.getAmountDue() + ",\"computedBalance\":" + expectedBal + "}",
+                                "Recalculate invoice settlement balance.",
+                                true,
+                                inv.getCurrency() != null ? inv.getCurrency() : "INR",
+                                inv.getAmountDue().subtract(expectedBal).abs()
+                        ));
+                    }
+                }
+            }
 
             if (total.subtract(expectedTotal).abs().compareTo(new BigDecimal("0.05")) > 0) {
                 result.add(buildDiscrepancy(

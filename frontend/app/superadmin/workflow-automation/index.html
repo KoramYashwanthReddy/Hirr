@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflow Automation & Emergency Controls | HirrApp Super Admin</title>
+    <link rel="stylesheet" href="workflow-automation.css">
+</head>
+<body>
+    <div class="wf-container">
+        <!-- Header -->
+        <div class="wf-header">
+            <div>
+                <h1>
+                    Workflow Automation &amp; Rule Builder
+                    <span class="badge-version">Module 33</span>
+                </h1>
+                <p>Event-driven recruitment automation, declarative rule authoring, dry-run sandbox, and multi-tier emergency kill switches.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div id="globalSwitchIndicator" class="kill-switch-indicator indicator-safe">
+                    <span class="indicator-dot"></span>
+                    <span id="globalSwitchText">Automation Operational</span>
+                </div>
+                <button class="btn btn-outline" id="btnQuickDryRun">Dry-Run Sandbox</button>
+                <button class="btn btn-primary" id="btnNewWorkflow">+ Create Workflow</button>
+            </div>
+        </div>
+
+        <!-- Metrics Overview Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="title">Global Kill Switch</span>
+                <span class="value" id="metricGlobalSwitch">DISENGAGED</span>
+                <span class="subtext" id="metricGlobalSub">Normal event processing</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Published Workflows</span>
+                <span class="value" id="metricPublishedCount">0</span>
+                <span class="subtext">Actively evaluating triggers</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Workflows in Approval</span>
+                <span class="value" id="metricApprovalCount">0</span>
+                <span class="subtext">Awaiting governance review</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Disabled Action Types</span>
+                <span class="value" id="metricDisabledActionsCount">0</span>
+                <span class="subtext">Targeted safety overrides</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Paused Workflows</span>
+                <span class="value" id="metricPausedCount">0</span>
+                <span class="subtext">Temporarily suspended</span>
+            </div>
+            <div class="metric-card">
+                <span class="title">Side-Effect Isolation</span>
+                <span class="value" style="color: #059669;">100%</span>
+                <span class="subtext">Zero mutation guarantee</span>
+            </div>
+        </div>
+
+        <!-- Global Emergency Banner (Hidden by default, shown when kill switch active) -->
+        <div id="emergencyBanner" class="emergency-banner" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 1.5rem;">⚠️</span>
+                <div>
+                    <strong>CRITICAL: Global Automation Kill Switch is ACTIVE</strong>
+                    <div id="emergencyBannerReason" style="font-size: 0.85rem; margin-top: 2px;">All event handlers, background retries, and automated actions are halted.</div>
+                </div>
+            </div>
+            <button class="btn btn-sm btn-danger" id="btnDeactivateGlobal">Disengage Kill Switch</button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-nav">
+            <button class="tab-btn active" data-tab="tab-workflows">Workflow Directory</button>
+            <button class="tab-btn" data-tab="tab-builder">Rule Builder</button>
+            <button class="tab-btn" data-tab="tab-dryrun">Dry Run Sandbox</button>
+            <button class="tab-btn" data-tab="tab-emergency">Emergency Controls</button>
+            <button class="tab-btn" data-tab="tab-audit">Emergency Audit Trail</button>
+        </div>
+
+        <!-- TAB 1: WORKFLOW DIRECTORY -->
+        <div id="tab-workflows" class="tab-pane active">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Configured Automation Workflows</h2>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="filterWorkflowSearch" placeholder="Filter by name or event..." class="form-input" style="width: 240px;">
+                        <select id="filterWorkflowStatus" class="form-input" style="width: 160px;">
+                            <option value="">All Statuses</option>
+                            <option value="PUBLISHED">Published</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="READY_FOR_APPROVAL">In Approval</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="PAUSED">Paused</option>
+                            <option value="RETIRED">Retired</option>
+                        </select>
+                        <button class="btn btn-outline" id="btnRefreshWorkflows">Refresh</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Workflow Name</th>
+                                <th>Version</th>
+                                <th>Trigger Event</th>
+                                <th>Target Action</th>
+                                <th>Priority / Delay</th>
+                                <th>Lifecycle Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workflowTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 24px;">Loading workflows...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: RULE BUILDER -->
+        <div id="tab-builder" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="builderCardTitle">Create Automation Rule</h2>
+                    <span id="builderVersionBadge" class="badge badge-info" style="display: none;">v1 (Draft)</span>
+                </div>
+                <form id="workflowForm">
+                    <input type="hidden" id="workflowId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="ruleName">Workflow Name *</label>
+                            <input type="text" id="ruleName" class="form-input" required placeholder="e.g. Notify Recruiter on High-Fit Application">
+                        </div>
+                        <div class="form-group">
+                            <label for="rulePriority">Priority (0-1000) *</label>
+                            <input type="number" id="rulePriority" class="form-input" required min="0" max="1000" value="100">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="ruleDescription">Description</label>
+                            <textarea id="ruleDescription" class="form-input" rows="2" placeholder="Explain the business purpose and trigger criteria..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="ruleEventType">Trigger Event Type *</label>
+                            <select id="ruleEventType" class="form-input" required>
+                                <option value="">Select Trigger Event...</option>
+                                <option value="APPLICATION_CREATED">APPLICATION_CREATED</option>
+                                <option value="APPLICATION_STATUS_CHANGED">APPLICATION_STATUS_CHANGED</option>
+                                <option value="INTERVIEW_SCHEDULED">INTERVIEW_SCHEDULED</option>
+                                <option value="INTERVIEW_COMPLETED">INTERVIEW_COMPLETED</option>
+                                <option value="INTERVIEW_EVALUATION_SUBMITTED">INTERVIEW_EVALUATION_SUBMITTED</option>
+                                <option value="OFFER_STATUS_CHANGED">OFFER_STATUS_CHANGED</option>
+                                <option value="RECOMMENDATION_GENERATED">RECOMMENDATION_GENERATED</option>
+                                <option value="GOVERNANCE_FINDING_CREATED">GOVERNANCE_FINDING_CREATED</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ruleActionType">Target Action Type *</label>
+                            <select id="ruleActionType" class="form-input" required>
+                                <option value="">Select Action Type...</option>
+                                <option value="CREATE_NOTIFICATION">CREATE_NOTIFICATION</option>
+                                <option value="SEND_EMAIL">SEND_EMAIL</option>
+                                <option value="UPDATE_APPLICATION_STATUS">UPDATE_APPLICATION_STATUS</option>
+                                <option value="ASSIGN_TASK">ASSIGN_TASK</option>
+                                <option value="REQUEST_RECOMMENDATION">REQUEST_RECOMMENDATION</option>
+                                <option value="RECORD_GOVERNANCE_TASK">RECORD_GOVERNANCE_TASK</option>
+                                <option value="SCHEDULE_INTERVIEW_REMINDER">SCHEDULE_INTERVIEW_REMINDER</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ruleDelayMinutes">Delay Minutes (Optional)</label>
+                            <input type="number" id="ruleDelayMinutes" class="form-input" min="0" placeholder="0 (Immediate)">
+                        </div>
+                        <div class="form-group">
+                            <label for="ruleCompanyId">Company Scope (Optional)</label>
+                            <input type="number" id="ruleCompanyId" class="form-input" placeholder="Leave blank for global/all">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="ruleConditions">Conditions JSON (DSL) *</label>
+                            <textarea id="ruleConditions" class="form-input code-input" rows="4" placeholder='{"operator": "AND", "clauses": [{"field": "matchScore", "operator": "GREATER_THAN", "value": 85}]}'></textarea>
+                            <span class="subtext">Must evaluate safely without arbitrary script execution. Supported operators: EQUALS, NOT_EQUALS, GREATER_THAN, LESS_THAN, CONTAINS, IN, IS_NULL, IS_NOT_NULL.</span>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="ruleActionConfig">Action Configuration JSON (Non-sensitive)</label>
+                            <textarea id="ruleActionConfig" class="form-input code-input" rows="3" placeholder='{"channel": "IN_APP", "template": "HIGH_FIT_ALERT"}'></textarea>
+                            <span class="subtext">Target parameters. API keys, passwords, and tokens are strictly forbidden.</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary" id="btnSaveWorkflow">Save Workflow</button>
+                        <button type="button" class="btn btn-outline" id="btnTestInSandbox">Test in Sandbox</button>
+                        <button type="button" class="btn btn-outline" id="btnResetBuilder">Reset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 3: DRY RUN SANDBOX -->
+        <div id="tab-dryrun" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Dry-Run Simulation Sandbox</h2>
+                    <span class="badge badge-success">Side-Effect Isolation Active</span>
+                </div>
+                <p style="margin-bottom: 16px;">Simulate trigger matching, condition evaluation, and action configuration with zero side-effects. No notifications sent, no state mutations, no quota consumption.</p>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="dryRunWorkflowSelect">Select Workflow to Simulate</label>
+                        <select id="dryRunWorkflowSelect" class="form-input">
+                            <option value="">-- Choose Existing Workflow --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dryRunEventType">Event Type</label>
+                        <select id="dryRunEventType" class="form-input">
+                            <option value="APPLICATION_CREATED">APPLICATION_CREATED</option>
+                            <option value="APPLICATION_STATUS_CHANGED">APPLICATION_STATUS_CHANGED</option>
+                            <option value="INTERVIEW_SCHEDULED">INTERVIEW_SCHEDULED</option>
+                            <option value="INTERVIEW_COMPLETED">INTERVIEW_COMPLETED</option>
+                            <option value="INTERVIEW_EVALUATION_SUBMITTED">INTERVIEW_EVALUATION_SUBMITTED</option>
+                            <option value="OFFER_STATUS_CHANGED">OFFER_STATUS_CHANGED</option>
+                            <option value="RECOMMENDATION_GENERATED">RECOMMENDATION_GENERATED</option>
+                            <option value="GOVERNANCE_FINDING_CREATED">GOVERNANCE_FINDING_CREATED</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="dryRunPayload">Simulated Event Payload (JSON)</label>
+                        <textarea id="dryRunPayload" class="form-input code-input" rows="6">{
+  "applicationId": 1024,
+  "candidateId": 501,
+  "matchScore": 92,
+  "stage": "TECHNICAL_REVIEW",
+  "status": "SUBMITTED",
+  "companyId": 1
+}</textarea>
+                    </div>
+                </div>
+
+                <div style="margin-top: 16px;">
+                    <button class="btn btn-primary" id="btnExecuteDryRun">Execute Dry Run</button>
+                </div>
+
+                <!-- Dry Run Results View -->
+                <div id="dryRunResultContainer" style="display: none; margin-top: 24px;">
+                    <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 20px 0;">
+                    <h3>Dry-Run Results</h3>
+                    <div class="dryrun-summary-grid">
+                        <div class="dryrun-badge-card" id="dryRunOutcomeCard">
+                            <span class="label">Matched &amp; Executable</span>
+                            <span class="status-text" id="dryRunMatchedText">YES</span>
+                        </div>
+                        <div class="dryrun-badge-card">
+                            <span class="label">Trigger Evaluation</span>
+                            <span class="status-text" id="dryRunTriggerMatch">MATCHED</span>
+                        </div>
+                        <div class="dryrun-badge-card">
+                            <span class="label">Conditions Result</span>
+                            <span class="status-text" id="dryRunConditionsMatch">PASSED</span>
+                        </div>
+                        <div class="dryrun-badge-card">
+                            <span class="label">Side Effects Prevented</span>
+                            <span class="status-text" style="color: #059669;">CONFIRMED (100%)</span>
+                        </div>
+                    </div>
+
+                    <h4 style="margin: 16px 0 8px;">Condition Clause Breakdown</h4>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Field</th>
+                                    <th>Operator</th>
+                                    <th>Target Value</th>
+                                    <th>Actual Value</th>
+                                    <th>Result</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dryRunConditionsTable">
+                                <tr>
+                                    <td colspan="5" style="text-align: center;">No condition clauses evaluated</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="margin: 16px 0 8px;">Simulated Side-Effects (Zero Real Mutations)</h4>
+                    <pre id="dryRunSimulatedEffects" class="code-box">{}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: EMERGENCY CONTROLS -->
+        <div id="tab-emergency" class="tab-pane">
+            <div class="card" style="border-left: 4px solid #DC2626;">
+                <div class="card-header">
+                    <h2>Tier 1: Global Automation Kill Switch</h2>
+                    <span class="badge badge-danger">Immediate Global Halting</span>
+                </div>
+                <p>When engaged, immediately halts all automation event processing across all tenants, cancels pending executions, and blocks retry queues.</p>
+                <div style="margin: 16px 0; display: flex; align-items: center; gap: 16px;">
+                    <label class="switch">
+                        <input type="checkbox" id="toggleGlobalKillSwitch">
+                        <span class="slider round"></span>
+                    </label>
+                    <span id="globalToggleStatus" style="font-weight: 600;">DISENGAGED (Operational)</span>
+                </div>
+                <div id="globalKillReasonBox" style="display: none; margin-top: 12px;">
+                    <label for="globalKillReason">Activation / Deactivation Reason (Audited) *</label>
+                    <input type="text" id="globalKillReason" class="form-input" placeholder="Provide reason for this emergency intervention...">
+                    <button class="btn btn-danger" id="btnConfirmGlobalKill" style="margin-top: 10px;">Apply Global Kill Switch</button>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-header">
+                    <h2>Tier 2: Action-Type Safety Controls</h2>
+                    <span class="badge badge-info">Targeted Disablements</span>
+                </div>
+                <p>Disable individual automation action categories globally (e.g. halt emails while preserving task assignments).</p>
+                <div class="action-switches-grid" id="actionSwitchesContainer">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: EMERGENCY AUDIT TRAIL -->
+        <div id="tab-audit" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Emergency Control Audit Log</h2>
+                    <button class="btn btn-outline" id="btnRefreshAudit">Refresh Logs</button>
+                </div>
+                <p>Immutable record of all emergency interventions, kill switch toggles, actor IDs, and IP addresses.</p>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Control Type</th>
+                                <th>Action</th>
+                                <th>Target ID</th>
+                                <th>Actor Email (ID)</th>
+                                <th>Reason</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody id="emergencyAuditTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 24px;">Loading emergency audit logs...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <h3 id="modalTitle">Confirm Emergency Action</h3>
+            <p id="modalMessage">Are you sure you want to proceed?</p>
+            <div class="form-group" id="modalReasonGroup" style="margin: 16px 0;">
+                <label for="modalReasonInput">Audit Reason *</label>
+                <input type="text" id="modalReasonInput" class="form-input" placeholder="Required explanation...">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-outline" id="btnModalCancel">Cancel</button>
+                <button class="btn btn-danger" id="btnModalConfirm">Confirm Action</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="workflow-automation.api.js"></script>
+    <script src="workflow-automation.js"></script>
+</body>
+</html>
+

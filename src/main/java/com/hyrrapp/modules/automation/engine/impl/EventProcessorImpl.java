@@ -14,6 +14,7 @@ import com.hyrrapp.modules.automation.repository.AutomationExecutionRepository;
 import com.hyrrapp.modules.automation.repository.AutomationRuleRepository;
 import com.hyrrapp.modules.automation.repository.OutboxEventRepository;
 import com.hyrrapp.modules.automation.service.AutomationDeliveryClaimService;
+import com.hyrrapp.modules.automation.service.WorkflowEmergencyControlService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -38,18 +39,27 @@ public class EventProcessorImpl implements EventProcessor {
     private final AutomationProperties automationProperties;
     private final ObjectMapper objectMapper;
     private final AutomationDeliveryClaimService claimService;
+    private final WorkflowEmergencyControlService emergencyControlService;
 
     public EventProcessorImpl(OutboxEventRepository outboxEventRepository, AutomationRuleRepository automationRuleRepository,
                               AutomationExecutionRepository automationExecutionRepository, AutomationActionRegistry actionRegistry,
                               ConditionEvaluator conditionEvaluator, AutomationProperties automationProperties, ObjectMapper objectMapper) {
-        this(outboxEventRepository, automationRuleRepository, automationExecutionRepository, actionRegistry, conditionEvaluator, automationProperties, objectMapper, null);
+        this(outboxEventRepository, automationRuleRepository, automationExecutionRepository, actionRegistry, conditionEvaluator, automationProperties, objectMapper, null, null);
+    }
+
+    public EventProcessorImpl(OutboxEventRepository outboxEventRepository, AutomationRuleRepository automationRuleRepository,
+                              AutomationExecutionRepository automationExecutionRepository, AutomationActionRegistry actionRegistry,
+                              ConditionEvaluator conditionEvaluator, AutomationProperties automationProperties, ObjectMapper objectMapper,
+                              AutomationDeliveryClaimService claimService) {
+        this(outboxEventRepository, automationRuleRepository, automationExecutionRepository, actionRegistry, conditionEvaluator, automationProperties, objectMapper, claimService, null);
     }
 
     @Autowired
     public EventProcessorImpl(OutboxEventRepository outboxEventRepository, AutomationRuleRepository automationRuleRepository,
                               AutomationExecutionRepository automationExecutionRepository, AutomationActionRegistry actionRegistry,
                               ConditionEvaluator conditionEvaluator, AutomationProperties automationProperties, ObjectMapper objectMapper,
-                              AutomationDeliveryClaimService claimService) {
+                              @Autowired(required = false) AutomationDeliveryClaimService claimService,
+                              @Autowired(required = false) WorkflowEmergencyControlService emergencyControlService) {
         this.outboxEventRepository = outboxEventRepository;
         this.automationRuleRepository = automationRuleRepository;
         this.automationExecutionRepository = automationExecutionRepository;
@@ -58,11 +68,17 @@ public class EventProcessorImpl implements EventProcessor {
         this.automationProperties = automationProperties;
         this.objectMapper = objectMapper;
         this.claimService = claimService;
+        this.emergencyControlService = emergencyControlService;
     }
 
     @Override
     public int processPendingEvents() {
         if (!automationProperties.isEnabled()) {
+            return 0;
+        }
+
+        if (emergencyControlService != null && emergencyControlService.isGlobalKillSwitchActive()) {
+            log.warn("Global automation kill switch is ACTIVE. Skipping pending event processing.");
             return 0;
         }
 
@@ -93,6 +109,11 @@ public class EventProcessorImpl implements EventProcessor {
             return 0;
         }
 
+        if (emergencyControlService != null && emergencyControlService.isGlobalKillSwitchActive()) {
+            log.warn("Global automation kill switch is ACTIVE. Skipping retry processing.");
+            return 0;
+        }
+
         if (claimService != null) return processRetryableExecutionsReliably();
 
         List<AutomationExecution> retryableList = automationExecutionRepository
@@ -108,6 +129,14 @@ public class EventProcessorImpl implements EventProcessor {
             if (event != null) {
                 AutomationRule rule = automationRuleRepository.findById(execution.getRuleId()).orElse(null);
                 if (rule != null && rule.isEnabled() && isActiveOwnedWorkflow(rule, event)) {
+                    if (emergencyControlService != null && emergencyControlService.isActionTypeDisabled(rule.getActionType())) {
+                        log.warn("ActionType '{}' is disabled by emergency control. Marking retrying execution BLOCKED.", rule.getActionType());
+                        execution.setStatus(ExecutionStatus.BLOCKED);
+                        execution.setFailureReason("Action type " + rule.getActionType() + " is disabled by emergency kill switch");
+                        execution.setNextAttemptAt(null);
+                        automationExecutionRepository.save(execution);
+                        continue;
+                    }
                     executeAction(event, rule, execution, parsePayload(event.getPayload()));
                     retryCount++;
                 }
@@ -137,6 +166,33 @@ public class EventProcessorImpl implements EventProcessor {
                 continue;
             }
 
+            if (emergencyControlService != null && emergencyControlService.isActionTypeDisabled(rule.getActionType())) {
+                log.warn("ActionType '{}' is disabled by emergency control. Marking execution BLOCKED.", rule.getActionType());
+                AutomationExecution execution = automationExecutionRepository
+                        .findByEventIdAndRuleIdAndActionType(event.getEventId(), rule.getId(), rule.getActionType())
+                        .orElseGet(() -> {
+                            Long compId = rule.getCompanyId();
+                            if (compId == null && payload.get("companyId") != null) {
+                                try { compId = Long.valueOf(payload.get("companyId").toString()); } catch (Exception ignored) {}
+                            }
+                            return AutomationExecution.builder()
+                                    .eventId(event.getEventId())
+                                    .ruleId(rule.getId())
+                                    .companyId(compId)
+                                    .actionType(rule.getActionType())
+                                    .workflowVersion(rule.getWorkflowVersion())
+                                    .userId(event.getUserId())
+                                    .status(ExecutionStatus.BLOCKED)
+                                    .attemptCount(0)
+                                    .failureReason("Action type " + rule.getActionType() + " is disabled by emergency kill switch")
+                                    .build();
+                        });
+                execution.setStatus(ExecutionStatus.BLOCKED);
+                execution.setFailureReason("Action type " + rule.getActionType() + " is disabled by emergency kill switch");
+                automationExecutionRepository.save(execution);
+                continue;
+            }
+
             AutomationExecution execution = automationExecutionRepository
                     .findByEventIdAndRuleIdAndActionType(event.getEventId(), rule.getId(), rule.getActionType())
                     .orElseGet(() -> {
@@ -156,7 +212,7 @@ public class EventProcessorImpl implements EventProcessor {
                                 .build();
                     });
 
-            if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED || execution.getStatus() == ExecutionStatus.CANCELLED) {
+            if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED || execution.getStatus() == ExecutionStatus.CANCELLED || execution.getStatus() == ExecutionStatus.BLOCKED) {
                 // Idempotent skip
                 continue;
             }
@@ -194,6 +250,13 @@ public class EventProcessorImpl implements EventProcessor {
         if (rule.getStatus() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
             return false;
         }
+        if (rule.getLifecycleStatus() != null && !rule.getLifecycleStatus().isExecutable()) {
+            return false;
+        }
+        if (emergencyControlService != null && rule.getId() != null && emergencyControlService.isWorkflowPaused(rule.getId())) {
+            log.warn("Workflow ID {} is paused by emergency kill switch. Skipping.", rule.getId());
+            return false;
+        }
         if (rule.getCompanyId() != null) {
             Object eventCompId = payload.get("companyId");
             if (eventCompId == null || !rule.getCompanyId().toString().equals(eventCompId.toString())) {
@@ -208,6 +271,8 @@ public class EventProcessorImpl implements EventProcessor {
     private boolean isActiveOwnedWorkflow(AutomationRule rule, OutboxEvent event) {
         if (!rule.isEnabled()) return false;
         if (rule.getStatus() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) return false;
+        if (rule.getLifecycleStatus() != null && !rule.getLifecycleStatus().isExecutable()) return false;
+        if (emergencyControlService != null && rule.getId() != null && emergencyControlService.isWorkflowPaused(rule.getId())) return false;
         if (rule.getCompanyId() != null) return true;
         return rule.getOwnerUserId() == null || rule.getOwnerUserId().equals(event.getUserId());
     }
@@ -286,6 +351,16 @@ public class EventProcessorImpl implements EventProcessor {
         for (AutomationRule rule : rules) {
             if (!isRuleEligibleForEvent(rule, event, payload)) continue;
             if (!conditionEvaluator.evaluate(rule.getConditions(), payload)) continue;
+
+            if (emergencyControlService != null && emergencyControlService.isActionTypeDisabled(rule.getActionType())) {
+                log.warn("ActionType '{}' is disabled by emergency control. Marking claimed execution BLOCKED.", rule.getActionType());
+                var claim = claimService.claimExecution(event, rule, LocalDateTime.now());
+                if (claim.isPresent()) {
+                    claimService.completeExecutionBlocked(claim.get().id(), claim.get().token(), "Action type " + rule.getActionType() + " is disabled by emergency kill switch");
+                }
+                continue;
+            }
+
             var claim = claimService.claimExecution(event, rule, LocalDateTime.now());
             if (claim.isEmpty()) continue;
             boolean success = false;
@@ -294,7 +369,6 @@ public class EventProcessorImpl implements EventProcessor {
             AutomationActionHandler handler = actionRegistry.getHandler(rule.getActionType());
             try {
                 if (handler == null) throw new IllegalStateException("No handler found for actionType: " + rule.getActionType());
-                // The claim transaction has completed before this external call begins.
                 handler.execute(event, rule, claim.get().execution(), payload);
                 success = true;
             } catch (Exception ex) {
@@ -320,13 +394,35 @@ public class EventProcessorImpl implements EventProcessor {
         for (AutomationExecution existing : retryable) {
             OutboxEvent event = outboxEventRepository.findByEventId(existing.getEventId()).orElse(null);
             AutomationRule rule = event == null ? null : automationRuleRepository.findById(existing.getRuleId()).orElse(null);
-            if (event == null || rule == null || !rule.isEnabled() || (rule.getOwnerUserId() != null && (!rule.getOwnerUserId().equals(event.getUserId()) || !"ACTIVE".equalsIgnoreCase(rule.getStatus())))) continue;
+            if (event == null || rule == null || !rule.isEnabled() || !isActiveOwnedWorkflow(rule, event)) continue;
+
+            if (emergencyControlService != null && emergencyControlService.isActionTypeDisabled(rule.getActionType())) {
+                existing.setStatus(ExecutionStatus.BLOCKED);
+                existing.setFailureReason("Action type " + rule.getActionType() + " is disabled by emergency kill switch");
+                existing.setNextAttemptAt(null);
+                automationExecutionRepository.save(existing);
+                continue;
+            }
+
             var claim = claimService.claimExecution(event, rule, now);
             if (claim.isEmpty()) continue;
             boolean success = false; String failure = null; LocalDateTime nextAttempt = null;
-            try { AutomationActionHandler handler = actionRegistry.getHandler(rule.getActionType()); if (handler == null) throw new IllegalStateException("No handler found for actionType: " + rule.getActionType()); handler.execute(event, rule, claim.get().execution(), parsePayload(event.getPayload())); success = true; }
-            catch (Exception ex) { failure = ex.getMessage(); int attempts = claim.get().execution().getAttemptCount(); if (attempts < automationProperties.getMaxAttempts()) { long delay = Math.min((long) (automationProperties.getRetryDelaySeconds() * Math.pow(2, attempts - 1)), automationProperties.getMaxRetryDelaySeconds()); nextAttempt = LocalDateTime.now().plusSeconds(delay); } }
-            claimService.completeExecution(claim.get().id(), claim.get().token(), success, failure, nextAttempt); retried++;
+            try {
+                AutomationActionHandler handler = actionRegistry.getHandler(rule.getActionType());
+                if (handler == null) throw new IllegalStateException("No handler found for actionType: " + rule.getActionType());
+                handler.execute(event, rule, claim.get().execution(), parsePayload(event.getPayload()));
+                success = true;
+            }
+            catch (Exception ex) {
+                failure = ex.getMessage();
+                int attempts = claim.get().execution().getAttemptCount();
+                if (attempts < automationProperties.getMaxAttempts()) {
+                    long delay = Math.min((long) (automationProperties.getRetryDelaySeconds() * Math.pow(2, attempts - 1)), automationProperties.getMaxRetryDelaySeconds());
+                    nextAttempt = LocalDateTime.now().plusSeconds(delay);
+                }
+            }
+            claimService.completeExecution(claim.get().id(), claim.get().token(), success, failure, nextAttempt);
+            retried++;
         }
         return retried;
     }

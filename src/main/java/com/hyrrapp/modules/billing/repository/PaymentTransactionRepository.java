@@ -26,10 +26,21 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.providerPaymentId = :providerPaymentId")
     Optional<PaymentTransactionEntity> findByProviderPaymentIdForUpdate(@Param("providerPaymentId") String providerPaymentId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.providerOrderId = :providerOrderId")
+    Optional<PaymentTransactionEntity> findByProviderOrderIdForUpdate(@Param("providerOrderId") String providerOrderId);
+
     Optional<PaymentTransactionEntity> findByTransactionNo(String transactionNo);
     Optional<PaymentTransactionEntity> findByProviderOrderId(String providerOrderId);
     Optional<PaymentTransactionEntity> findByProviderPaymentId(String providerPaymentId);
+    List<PaymentTransactionEntity> findByProviderPaymentIdOrderByCreatedAtDesc(String providerPaymentId);
     Optional<PaymentTransactionEntity> findByProviderAndProviderOrderId(PaymentProviderType provider, String providerOrderId);
+
+    @Query("SELECT t.providerPaymentId FROM PaymentTransactionEntity t WHERE t.providerPaymentId IS NOT NULL GROUP BY t.providerPaymentId HAVING COUNT(t) > 1")
+    List<String> findDuplicateProviderPaymentIds();
+
+    @Query("SELECT t.idempotencyKey FROM PaymentTransactionEntity t WHERE t.idempotencyKey IS NOT NULL GROUP BY t.idempotencyKey HAVING COUNT(t) > 1")
+    List<String> findDuplicateIdempotencyKeys();
     List<PaymentTransactionEntity> findByBillingAccountId(Long billingAccountId);
     List<PaymentTransactionEntity> findByBillingAccountIdOrderByCreatedAtDesc(Long billingAccountId);
     Optional<PaymentTransactionEntity> findByIdempotencyKeyAndBillingAccountId(String idempotencyKey, Long billingAccountId);

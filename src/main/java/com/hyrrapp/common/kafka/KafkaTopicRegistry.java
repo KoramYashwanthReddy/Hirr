@@ -127,7 +127,13 @@ public class KafkaTopicRegistry {
                 DEFAULT_PARTITIONS, PROD_REPLICATION_FACTOR, PROD_MIN_IN_SYNC_REPLICAS,
                 DEFAULT_RETENTION_MS, "delete", "interviewId",
                 List.of("interview.calendar.sync.requested", "interview.calendar.sync.completed",
-                        "interview.calendar.sync.failed", "interview.availability.changed")
+                        "interview.calendar.sync.failed", "interview.availability.changed",
+                        "calendar_event_created", "calendar_event_updated", "calendar_event_rescheduled",
+                        "calendar_event_cancelled", "calendar_event_deleted",
+                        "calendar_participant_added", "calendar_participant_removed",
+                        "calendar_invitation_accepted", "calendar_invitation_declined",
+                        "calendar_reminder_due", "calendar_followup_due",
+                        "calendar_sync_failed", "calendar_sync_conflict_detected")
         );
     }
 

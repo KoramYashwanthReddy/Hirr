@@ -35,7 +35,12 @@ public class DynamicPlanBuilderServiceImpl implements DynamicPlanBuilderService 
     private final SubscriptionPlanRepository planRepository;
     private final PlanCapabilityRepository capabilityRepository;
     private final SubscriptionFeatureCatalogService catalogService;
+    private final FeatureDependencyValidationEngine dependencyEngine;
     private final ObjectMapper objectMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.hyrrapp.modules.billing.service.SuperAdminBillingService billingService;
 
     @Override
     @Transactional(readOnly = true)
@@ -126,6 +131,7 @@ public class DynamicPlanBuilderServiceImpl implements DynamicPlanBuilderService 
                     .configSchemaJson(feat.getConfigSchemaJson())
                     .defaultConfigJson(feat.getDefaultConfigJson())
                     .dependencies(feat.getDependencies())
+                    .incompatibilities(feat.getIncompatibilities())
                     .usageMetricKey(feat.getUsageMetricKey())
                     .usageMetricUnit(feat.getUsageMetricUnit())
                     .build());
@@ -201,12 +207,20 @@ public class DynamicPlanBuilderServiceImpl implements DynamicPlanBuilderService 
                 validateProposedSchema(proposed, validationErrors);
             }
 
-            // Dependency satisfaction check
+            // Dependency & Incompatibility checks via FeatureDependencyValidationEngine
             if (Boolean.TRUE.equals(proposed.getEnabled()) && curr.getDependencies() != null) {
                 for (String dep : curr.getDependencies()) {
                     Boolean depEnabled = proposedEnabledMap.get(dep);
                     if (depEnabled == null || !depEnabled) {
                         validationErrors.add("Feature '" + curr.getDisplayName() + "' requires dependency '" + dep + "' to be enabled.");
+                    }
+                }
+            }
+            if (Boolean.TRUE.equals(proposed.getEnabled()) && curr.getIncompatibilities() != null) {
+                for (String inc : curr.getIncompatibilities()) {
+                    Boolean incEnabled = proposedEnabledMap.get(inc);
+                    if (Boolean.TRUE.equals(incEnabled)) {
+                        validationErrors.add("Feature '" + curr.getDisplayName() + "' is incompatible with enabled feature '" + inc + "'.");
                     }
                 }
             }
@@ -559,6 +573,36 @@ public class DynamicPlanBuilderServiceImpl implements DynamicPlanBuilderService 
             if (node.has("isUnlimited")) return node.get("isUnlimited").asBoolean();
         } catch (Exception ignored) {}
         return false;
+    }
+
+    @Override
+    @Transactional
+    public void deletePlanPermanently(Long planId, String actor) {
+        deletePlanPermanently(String.valueOf(planId), actor);
+    }
+
+    @Override
+    @Transactional
+    public void deletePlanPermanently(String planIdOrCode, String actor) {
+        if (billingService != null) {
+            billingService.deletePlanPermanently(planIdOrCode, actor);
+            return;
+        }
+        SubscriptionPlanEntity plan = null;
+        try {
+            Long numericId = Long.parseLong(planIdOrCode.trim());
+            plan = planRepository.findById(numericId).orElse(null);
+        } catch (NumberFormatException ignored) {}
+        if (plan == null) {
+            plan = planRepository.findByCode(planIdOrCode.trim()).orElse(null);
+        }
+        if (plan == null) {
+            throw new ResourceNotFoundException("Subscription plan not found: " + planIdOrCode);
+        }
+        Long id = plan.getId();
+        capabilityRepository.deleteAll(capabilityRepository.findByPlanId(id));
+        planRepository.delete(plan);
+        planRepository.flush();
     }
 
     private PlanSummaryDto mapToSummaryDto(SubscriptionPlanEntity plan) {

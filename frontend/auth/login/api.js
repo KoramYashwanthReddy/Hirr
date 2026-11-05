@@ -13,15 +13,26 @@ export const loginApi = {
                 return response;
             }
             const { accessToken, refreshToken, user } = response.data;
-            if (accessToken) storage.setToken(accessToken);
-            if (refreshToken) storage.setRefreshToken(refreshToken);
-            if (user) storage.setUser(user);
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (refreshToken) {
+                storage.setRefreshToken(refreshToken);
+                localStorage.setItem('hyrr_refresh_token', refreshToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     },
 
     async refreshToken() {
-        const token = storage.getRefreshToken();
+        const token = storage.getRefreshToken() || localStorage.getItem('hyrr_refresh_token');
         if (!token) throw new Error('No refresh token available');
         const response = await apiClient.request('/api/auth/refresh', {
             method: 'POST',
@@ -29,9 +40,20 @@ export const loginApi = {
         });
         if (response && response.success && response.data) {
             const { accessToken, refreshToken, user } = response.data;
-            if (accessToken) storage.setToken(accessToken);
-            if (refreshToken) storage.setRefreshToken(refreshToken);
-            if (user) storage.setUser(user);
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (refreshToken) {
+                storage.setRefreshToken(refreshToken);
+                localStorage.setItem('hyrr_refresh_token', refreshToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     },
@@ -50,12 +72,20 @@ export const loginApi = {
     async verifyOtp(email, otp) {
         const response = await apiClient.request('/api/auth/verify-otp', {
             method: 'POST',
-            body: { email, otp }
+            body: { email, otpCode: otp, otp }
         });
         if (response && response.success && response.data) {
             const { accessToken, user } = response.data;
-            storage.setToken(accessToken);
-            storage.setUser(user);
+            if (accessToken) {
+                storage.setToken(accessToken);
+                localStorage.setItem('hyrr_access_token', accessToken);
+                localStorage.setItem('token', accessToken);
+            }
+            if (user) {
+                storage.setUser(user);
+                localStorage.setItem('hyrr_user_data', JSON.stringify(user));
+                localStorage.setItem('user', JSON.stringify(user));
+            }
         }
         return response;
     },
@@ -66,7 +96,11 @@ export const loginApi = {
 
     async getCurrentUser() {
         const response = await apiClient.request('/api/auth/me', { method: 'GET' });
-        if (response && response.success && response.data) storage.setUser(response.data);
+        if (response && response.success && response.data) {
+            storage.setUser(response.data);
+            localStorage.setItem('hyrr_user_data', JSON.stringify(response.data));
+            localStorage.setItem('user', JSON.stringify(response.data));
+        }
         return response;
     },
 
@@ -79,6 +113,11 @@ export const loginApi = {
             console.warn('Server logout did not complete; local credentials will still be cleared.');
         } finally {
             storage.clearAuth();
+            localStorage.removeItem('hyrr_access_token');
+            localStorage.removeItem('token');
+            localStorage.removeItem('hyrr_refresh_token');
+            localStorage.removeItem('hyrr_user_data');
+            localStorage.removeItem('user');
             window.location.replace('/auth/login/');
         }
     }

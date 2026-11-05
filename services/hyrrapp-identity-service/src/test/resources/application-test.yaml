@@ -1,0 +1,28 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: hyrrapp-identity-service-test
+  datasource:
+    url: jdbc:h2:mem:identity_db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+hyrrapp:
+  jwt:
+    secret: c3VwZXItc2VjdXJlLWVudGVycHJpc2Utand0LXNpZ25pbmcta2V5LWZvci1oaXJyYXBwLTIwMjY=
+    expiration-ms: 3600000
+    refresh-expiration-ms: 7200000
+  services:
+    local-service-name: hirrapp-identity-service-test
+    internal-service-key: internal-service-secret-key-min-32-chars-long

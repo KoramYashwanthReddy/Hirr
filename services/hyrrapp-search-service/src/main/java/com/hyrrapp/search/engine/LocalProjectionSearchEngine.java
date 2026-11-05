@@ -117,7 +117,8 @@ public class LocalProjectionSearchEngine implements SearchEngine {
                 .filter(c -> matchesFilter(c.getLocation(), location))
                 .map(c -> new ScoredCompany(c, calculateCompanyRelevance(c, query)))
                 .filter(scored -> scored.score >= 0.0)
-                .sorted(Comparator.comparingDouble((ScoredCompany sc) -> sc.score).reversed())
+                .sorted(Comparator.comparingDouble((ScoredCompany sc) -> sc.score).reversed()
+                        .thenComparing(sc -> sc.company.getId() != null ? sc.company.getId() : Long.MAX_VALUE))
                 .collect(Collectors.toList());
 
         int fromIndex = Math.min(page * size, filtered.size());
@@ -155,7 +156,8 @@ public class LocalProjectionSearchEngine implements SearchEngine {
                 .filter(c -> minExperience == null || (c.getExperienceYears() != null && c.getExperienceYears() >= minExperience))
                 .map(c -> new ScoredCandidate(c, calculateCandidateRelevance(c, query)))
                 .filter(scored -> scored.score >= 0.0)
-                .sorted(Comparator.comparingDouble((ScoredCandidate sc) -> sc.score).reversed())
+                .sorted(Comparator.comparingDouble((ScoredCandidate sc) -> sc.score).reversed()
+                        .thenComparing(sc -> sc.candidate.getId() != null ? sc.candidate.getId() : Long.MAX_VALUE))
                 .collect(Collectors.toList());
 
         int fromIndex = Math.min(page * size, filtered.size());
@@ -445,21 +447,42 @@ public class LocalProjectionSearchEngine implements SearchEngine {
     }
 
     private Comparator<ScoredJob> getJobComparator(String sort) {
-        if ("DATE".equalsIgnoreCase(sort) || "NEWEST".equalsIgnoreCase(sort)) {
+        Comparator<ScoredJob> tieBreaker = Comparator.comparing(
+                (ScoredJob sj) -> sj.job.getId() != null ? sj.job.getId() : Long.MAX_VALUE
+        );
+        if ("DATE".equalsIgnoreCase(sort) || "NEWEST".equalsIgnoreCase(sort)
+                || "date_desc".equalsIgnoreCase(sort) || "recent".equalsIgnoreCase(sort)
+                || "createdat".equalsIgnoreCase(sort) || "updatedat".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
                     (ScoredJob sj) -> sj.job.getPostedAt() != null ? sj.job.getPostedAt() : LocalDateTime.MIN
-            ).reversed();
-        } else if ("SALARY_HIGH".equalsIgnoreCase(sort)) {
+            ).reversed().thenComparing(tieBreaker);
+        } else if ("date_asc".equalsIgnoreCase(sort) || "oldest".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
-                    (ScoredJob sj) -> sj.job.getSalaryMax() != null ? sj.job.getSalaryMax() : 0
-            ).reversed();
-        } else if ("SALARY_LOW".equalsIgnoreCase(sort)) {
+                    (ScoredJob sj) -> sj.job.getPostedAt() != null ? sj.job.getPostedAt() : LocalDateTime.MAX
+            ).thenComparing(tieBreaker);
+        } else if ("SALARY_HIGH".equalsIgnoreCase(sort) || "salary_desc".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getSalaryMax() != null ? sj.job.getSalaryMax() : Integer.MIN_VALUE
+            ).reversed().thenComparing(tieBreaker);
+        } else if ("SALARY_LOW".equalsIgnoreCase(sort) || "salary_asc".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
                     (ScoredJob sj) -> sj.job.getSalaryMin() != null ? sj.job.getSalaryMin() : Integer.MAX_VALUE
-            );
+            ).thenComparing(tieBreaker);
+        } else if ("title_asc".equalsIgnoreCase(sort) || "name".equalsIgnoreCase(sort) || "name_asc".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getTitle() != null ? sj.job.getTitle().toLowerCase(Locale.ROOT) : "\uffff"
+            ).thenComparing(tieBreaker);
+        } else if ("title_desc".equalsIgnoreCase(sort) || "name_desc".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getTitle() != null ? sj.job.getTitle().toLowerCase(Locale.ROOT) : ""
+            ).reversed().thenComparing(tieBreaker);
+        } else if ("applicants_desc".equalsIgnoreCase(sort) || "applicantcount".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getApplicantCount() != null ? sj.job.getApplicantCount() : Integer.MIN_VALUE
+            ).reversed().thenComparing(tieBreaker);
         } else {
-            // Default RELEVANCE
-            return Comparator.comparingDouble((ScoredJob sj) -> sj.score).reversed();
+            // Default RELEVANCE with deterministic id ASC tie-breaker
+            return Comparator.comparingDouble((ScoredJob sj) -> sj.score).reversed().thenComparing(tieBreaker);
         }
     }
 
@@ -510,6 +533,7 @@ public class LocalProjectionSearchEngine implements SearchEngine {
                 .logoUrl(c.getLogoUrl())
                 .activeJobsCount(c.getActiveJobsCount())
                 .verified(c.getVerified())
+                .status(c.getStatus())
                 .score(score)
                 .build();
     }

@@ -101,5 +101,8 @@ public class ConsumerInboxEntity {
         if (this.status == null) {
             this.status = "PROCESSED";
         }
+        if ("PROCESSED".equalsIgnoreCase(this.status) && this.processedAt == null) {
+            this.processedAt = LocalDateTime.now();
+        }
     }
 }

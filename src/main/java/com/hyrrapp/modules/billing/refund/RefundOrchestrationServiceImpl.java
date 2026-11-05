@@ -35,6 +35,16 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
     private final BillingNotificationService notificationService;
     private final IdempotencyService idempotencyService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.ledger.service.FinancialLedgerPostingService financialLedgerPostingService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService billingOutboxService;
+
+    public void setBillingTransactionalOutboxService(com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService s) {
+        this.billingOutboxService = s;
+    }
+
     @Override
     public RefundEligibilityResponseDto evaluateEligibility(Long transactionId, Long billingAccountId, BigDecimal requestedAmount) {
         return eligibilityService.evaluateEligibility(transactionId, billingAccountId, requestedAmount);
@@ -46,6 +56,24 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
             throw new IllegalArgumentException("Refund request body cannot be null");
         }
 
+        String idemKey = request.getIdempotencyKey();
+        if (idemKey != null && !idemKey.isBlank() && idempotencyService != null) {
+            String scope = "REFUND:TX:" + request.getTransactionId();
+            return idempotencyService.execute(
+                    idemKey,
+                    scope,
+                    request.getBillingAccountId(),
+                    com.hyrrapp.modules.billing.idempotency.IdempotencyOperationType.REFUND_PROCESS,
+                    request,
+                    RefundResponseDto.class,
+                    () -> doRequestRefund(request, actorUserId, actorEmail, ipAddress)
+            );
+        }
+
+        return doRequestRefund(request, actorUserId, actorEmail, ipAddress);
+    }
+
+    private RefundResponseDto doRequestRefund(RefundRequestDto request, Long actorUserId, String actorEmail, String ipAddress) {
         String idemKey = request.getIdempotencyKey();
         if (idemKey != null && !idemKey.isBlank()) {
             Optional<RefundEntity> existingOpt = refundRepository.findByIdempotencyKey(idemKey);
@@ -102,8 +130,9 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
                                               Long actorUserId,
                                               String actorEmail,
                                               String ipAddress) {
-        PaymentTransactionEntity tx = transactionRepository.findById(request.getTransactionId())
-                .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + request.getTransactionId()));
+        PaymentTransactionEntity tx = transactionRepository.findByIdForUpdate(request.getTransactionId())
+                .orElseGet(() -> transactionRepository.findById(request.getTransactionId())
+                        .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + request.getTransactionId())));
 
         // Atomic re-check of remaining balance under lock
         BigDecimal currentRemaining = eligibilityService.getRemainingRefundableAmount(tx.getId());
@@ -151,6 +180,14 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
                 .build();
 
         RefundEntity saved = refundRepository.save(entity);
+
+        if (billingOutboxService != null) {
+            try {
+                billingOutboxService.publishRefundInitiated(saved, actorEmail);
+            } catch (Exception ex) {
+                log.warn("Failed to publish refund initiated outbox event: {}", ex.getMessage());
+            }
+        }
 
         auditLogRepository.save(BillingAuditLogEntity.builder()
                 .actorId(actorUserId)
@@ -264,6 +301,14 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
 
         RefundEntity savedRefund = refundRepository.saveAndFlush(refund);
 
+        if (billingOutboxService != null) {
+            try {
+                billingOutboxService.publishRefundCompleted(savedRefund, actorEmail);
+            } catch (Exception ex) {
+                log.warn("Failed to publish refund completed outbox event: {}", ex.getMessage());
+            }
+        }
+
         // Update Payment Transaction
         PaymentTransactionEntity tx = transactionRepository.findById(refund.getTransactionId()).orElse(null);
         if (tx != null) {
@@ -280,9 +325,17 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
             transactionRepository.save(tx);
         }
 
-        // Update Invoice Payment Status
+        // Update Invoice Payment Status and Balances
         if (tx != null) {
             invoiceRepository.findByTransactionId(tx.getId()).ifPresent(inv -> {
+                BigDecimal currentRefunded = inv.getAmountRefunded() != null ? inv.getAmountRefunded() : BigDecimal.ZERO;
+                BigDecimal newRefunded = currentRefunded.add(savedRefund.getAmount()).setScale(2, RoundingMode.HALF_UP);
+                inv.setAmountRefunded(newRefunded);
+
+                BigDecimal paid = inv.getAmountPaid() != null ? inv.getAmountPaid() : BigDecimal.ZERO;
+                BigDecimal due = inv.getTotalAmount().subtract(paid).add(newRefunded).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+                inv.setAmountDue(due);
+
                 if (tx.getStatus() == TransactionStatus.REFUNDED) {
                     inv.setPaymentStatus("REFUNDED");
                 } else if (tx.getStatus() == TransactionStatus.PARTIALLY_REFUNDED) {
@@ -290,6 +343,15 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
                 }
                 invoiceRepository.save(inv);
             });
+        }
+
+        // Post confirmed refund to financial ledger
+        if (financialLedgerPostingService != null && savedRefund.getBillingAccountId() != null) {
+            try {
+                financialLedgerPostingService.recordRefundConfirmed(savedRefund, "REF-POST-" + savedRefund.getRefundNo(), savedRefund.getProcessedBy());
+            } catch (Exception ex) {
+                log.warn("Non-blocking error posting financial ledger entry for refund {}: {}", savedRefund.getRefundNo(), ex.getMessage());
+            }
         }
 
         // Subscription lifecycle coordination if full cancellation policy applies

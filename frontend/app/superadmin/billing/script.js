@@ -3287,6 +3287,7 @@ function initArchitectureListeners() {
 // ==========================================
 let currentCouponFilterStatus = '';
 let currentCouponSearchQuery = '';
+let cachedCouponsMap = new Map();
 
 async function loadCouponsManagement() {
     await Promise.all([
@@ -3323,28 +3324,54 @@ async function loadCouponsList() {
     const tbody = document.getElementById('coupons-table-body');
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #64748B;">Loading coupons...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 36px; color: #64748B;"><div style="display:inline-block; animation: spin 1s linear infinite; margin-right: 8px;">⏳</div>Loading coupons catalog...</td></tr>`;
 
     try {
         const result = await BillingAPI.fetchCoupons(currentCouponFilterStatus, currentCouponSearchQuery, 0, 50);
         const coupons = result.content || result || [];
 
+        cachedCouponsMap.clear();
+        coupons.forEach(c => cachedCouponsMap.set(c.id, c));
+
         if (coupons.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: #64748B;">No coupons found matching criteria.</td></tr>`;
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 48px 20px; color: #64748B;">
+                        <div style="font-size: 2.2rem; margin-bottom: 8px;">🏷️</div>
+                        <div style="font-size: 1rem; font-weight: 600; color: #1E293B; margin-bottom: 4px;">No coupons found matching criteria</div>
+                        <div style="font-size: 0.8125rem; color: #64748B; margin-bottom: 16px;">Create your first promotional discount coupon or seed ready-to-test enterprise coupons.</div>
+                        <div style="display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                            <button class="sa-btn-primary" onclick="openCreateCouponModal()" style="font-size: 0.8125rem; padding: 7px 16px;">+ Create New Coupon</button>
+                            <button class="sa-btn-secondary" onclick="seedDemoMncCoupons()" style="font-size: 0.8125rem; padding: 7px 16px; background: #EEF2FF; color: #4F46E5; border: 1px solid #C7D2FE;">⚡ Seed Demo Enterprise Coupons</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
             return;
         }
 
         tbody.innerHTML = coupons.map(c => {
             const isPct = c.discountType === 'PERCENTAGE';
             const discountBadge = isPct 
-                ? `<span style="font-weight: 700; color: #2563EB;">${c.discountValue}% OFF</span>${c.maxDiscountAmount ? `<span style="font-size:0.75rem; color:#64748B; display:block;">Cap: ₹${c.maxDiscountAmount}</span>` : ''}`
-                : `<span style="font-weight: 700; color: #059669;">₹${c.discountValue} OFF</span>`;
+                ? `<span style="font-weight: 700; color: #2563EB; font-size: 0.875rem;">${c.discountValue}% OFF</span>${c.maxDiscountAmount ? `<span style="font-size:0.75rem; color:#64748B; display:block; margin-top: 2px;">Cap: ₹${parseFloat(c.maxDiscountAmount).toLocaleString('en-IN')}</span>` : ''}`
+                : `<span style="font-weight: 700; color: #059669; font-size: 0.875rem;">₹${parseFloat(c.discountValue).toLocaleString('en-IN')} OFF</span>`;
 
             let statusColor = '#64748B';
             let statusBg = '#F1F5F9';
-            if (c.status === 'PUBLISHED') { statusColor = '#16A34A'; statusBg = '#DCFCE7'; }
-            else if (c.status === 'DRAFT') { statusColor = '#D97706'; statusBg = '#FEF3C7'; }
-            else if (c.status === 'DISABLED') { statusColor = '#DC2626'; statusBg = '#FEE2E2'; }
+            let statusBorder = '#E2E8F0';
+            if (c.status === 'PUBLISHED') { 
+                statusColor = '#16A34A'; 
+                statusBg = '#DCFCE7'; 
+                statusBorder = '#86EFAC'; 
+            } else if (c.status === 'DRAFT') { 
+                statusColor = '#D97706'; 
+                statusBg = '#FEF3C7'; 
+                statusBorder = '#FDE68A'; 
+            } else if (c.status === 'DISABLED') { 
+                statusColor = '#DC2626'; 
+                statusBg = '#FEE2E2'; 
+                statusBorder = '#FECACA'; 
+            }
 
             const limitText = c.globalRedemptionLimit != null ? `${c.redemptionCount} / ${c.globalRedemptionLimit}` : `${c.redemptionCount} / &infin;`;
             const durationText = c.duration === 'RECURRING' ? `Recurring (${c.durationInMonths || 1} mo)` : c.duration;
@@ -3353,42 +3380,231 @@ async function loadCouponsList() {
             if (c.applicableAudience) restrictions.push(`Audience: ${c.applicableAudience}`);
             if (c.applicableInterval) restrictions.push(`Interval: ${c.applicableInterval}`);
             if (c.firstTimeCustomerOnly) restrictions.push('First-time only');
-            if (c.minPurchaseAmount && parseFloat(c.minPurchaseAmount) > 0) restrictions.push(`Min: ₹${c.minPurchaseAmount}`);
+            if (c.minPurchaseAmount && parseFloat(c.minPurchaseAmount) > 0) restrictions.push(`Min: ₹${parseFloat(c.minPurchaseAmount).toLocaleString('en-IN')}`);
+            if (c.validUntil) restrictions.push(`Expires: ${new Date(c.validUntil).toLocaleDateString()}`);
             const restrictionsHtml = restrictions.length > 0 ? restrictions.join('<br>') : '<span style="color:#94A3B8;">None</span>';
 
-            let actionButtons = `
-                <button class="sa-btn-table-action" onclick="viewCouponRedemptions(${c.id})" title="View Redemptions" style="padding: 4px 8px; font-size: 0.75rem; background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 4px; margin-right: 4px;">Redemptions</button>
-            `;
-
+            let togglePublishBtn = '';
             if (c.status === 'DRAFT' || c.status === 'DISABLED') {
-                actionButtons += `
-                    <button class="sa-btn-table-action" onclick="publishCouponAction(${c.id})" title="Publish Coupon" style="padding: 4px 8px; font-size: 0.75rem; background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; border-radius: 4px;">Publish</button>
+                togglePublishBtn = `
+                    <button class="sa-btn-table-action" onclick="publishCouponAction(${c.id})" title="Publish Live" style="padding: 4px 8px; font-size: 0.75rem; background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; border-radius: 4px; cursor: pointer;">🚀 Publish</button>
                 `;
             } else if (c.status === 'PUBLISHED') {
-                actionButtons += `
-                    <button class="sa-btn-table-action" onclick="disableCouponAction(${c.id})" title="Disable Coupon" style="padding: 4px 8px; font-size: 0.75rem; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; border-radius: 4px;">Disable</button>
+                togglePublishBtn = `
+                    <button class="sa-btn-table-action" onclick="disableCouponAction(${c.id})" title="Disable Coupon" style="padding: 4px 8px; font-size: 0.75rem; background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; border-radius: 4px; cursor: pointer;">⏸️ Disable</button>
                 `;
             }
 
             return `
                 <tr>
-                    <td><strong style="font-family: monospace; font-size: 0.875rem; background: #F1F5F9; padding: 3px 6px; border-radius: 4px;">${c.code}</strong></td>
                     <td>
-                        <div style="font-weight: 600; color: #0F172A;">${c.name}</div>
-                        <div style="font-size: 0.75rem; color: #64748B;">${c.description || 'No description'}</div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <code style="font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace; font-size: 0.85rem; font-weight: 700; background: #F1F5F9; color: #0F172A; padding: 3px 8px; border-radius: 6px; border: 1px solid #CBD5E1; letter-spacing: 0.5px;">${c.code}</code>
+                            <button onclick="copyCouponCode('${c.code}', this)" title="Copy Code" style="background: none; border: none; cursor: pointer; color: #64748B; padding: 2px 4px; border-radius: 4px; font-size: 0.85rem; transition: color 0.15s;" onmouseover="this.style.color='#2563EB'" onmouseout="this.style.color='#64748B'">📋</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600; color: #0F172A; font-size: 0.875rem;">${c.name}</div>
+                        <div style="font-size: 0.75rem; color: #64748B; margin-top: 2px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${c.description || ''}">${c.description || 'No description provided'}</div>
                     </td>
                     <td>${discountBadge}</td>
-                    <td><span style="font-size: 0.8125rem;">${durationText}</span></td>
-                    <td style="font-size: 0.75rem; color: #475569;">${restrictionsHtml}</td>
-                    <td><span style="font-weight: 600;">${limitText}</span></td>
-                    <td><span style="display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; color: ${statusColor}; background: ${statusBg};">${c.status}</span></td>
-                    <td style="text-align: right;">${actionButtons}</td>
+                    <td><span style="font-size: 0.8125rem; font-weight: 500; color: #334155;">${durationText}</span></td>
+                    <td style="font-size: 0.75rem; color: #475569; line-height: 1.4;">${restrictionsHtml}</td>
+                    <td>
+                        <div style="font-size: 0.8125rem; font-weight: 600; color: #1E293B;">${limitText}</div>
+                        <div style="font-size: 0.7rem; color: #64748B; margin-top: 1px;">Per user: ${c.perCustomerRedemptionLimit ?? 1}</div>
+                    </td>
+                    <td>
+                        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: ${statusColor}; background: ${statusBg}; border: 1px solid ${statusBorder};">
+                            <span style="width: 5px; height: 5px; border-radius: 50%; background: ${statusColor};"></span>
+                            ${c.status}
+                        </span>
+                    </td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <div style="display: inline-flex; align-items: center; gap: 4px;">
+                            <button class="sa-btn-table-action" onclick="editCouponAction(${c.id})" title="Edit Coupon" style="padding: 4px 8px; font-size: 0.75rem; background: #F8FAFC; color: #334155; border: 1px solid #CBD5E1; border-radius: 4px; cursor: pointer;">✏️ Edit</button>
+                            <button class="sa-btn-table-action" onclick="viewCouponRedemptions(${c.id})" title="View Redemptions" style="padding: 4px 8px; font-size: 0.75rem; background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 4px; cursor: pointer;">👥 Redemptions</button>
+                            ${togglePublishBtn}
+                            <button class="sa-btn-table-action" onclick="deleteCouponAction(${c.id}, '${c.code}')" title="Delete Coupon" style="padding: 4px 8px; font-size: 0.75rem; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; border-radius: 4px; cursor: pointer;">🗑️</button>
+                        </div>
+                    </td>
                 </tr>
             `;
         }).join('');
     } catch (err) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #DC2626;">Failed to load coupons: ${err.message}</td></tr>`;
     }
+}
+
+function openCreateCouponModal() {
+    const modal = document.getElementById('modal-create-coupon');
+    const form = document.getElementById('form-create-coupon');
+    if (form) form.reset();
+
+    const idInput = document.getElementById('c-input-id');
+    if (idInput) idInput.value = '';
+
+    const codeInput = document.getElementById('c-input-code');
+    if (codeInput) {
+        codeInput.value = '';
+        codeInput.disabled = false;
+        codeInput.style.backgroundColor = '';
+        codeInput.style.cursor = '';
+    }
+
+    const titleEl = document.getElementById('coupon-modal-title');
+    const subEl = document.getElementById('coupon-modal-subtitle');
+    if (titleEl) titleEl.textContent = 'Create Promotional Coupon';
+    if (subEl) subEl.textContent = 'Configure discount rules, redemption ceilings, and eligibility criteria.';
+
+    const draftBtn = document.getElementById('btn-submit-create-coupon');
+    if (draftBtn) draftBtn.textContent = 'Save as Draft';
+
+    const publishBtn = document.getElementById('btn-submit-publish-coupon');
+    if (publishBtn) {
+        publishBtn.textContent = 'Publish Coupon';
+        publishBtn.style.display = 'inline-block';
+    }
+
+    updateLiveDiscountPreview();
+    modal?.classList.add('active');
+}
+
+async function editCouponAction(id) {
+    let c = cachedCouponsMap.get(id);
+    if (!c) {
+        try {
+            c = await BillingAPI.fetchCouponById(id);
+        } catch (err) {
+            alert('Failed to load coupon details: ' + err.message);
+            return;
+        }
+    }
+    if (!c) return;
+
+    const modal = document.getElementById('modal-create-coupon');
+    const idInput = document.getElementById('c-input-id');
+    if (idInput) idInput.value = c.id;
+
+    const codeInput = document.getElementById('c-input-code');
+    if (codeInput) {
+        codeInput.value = c.code || '';
+        codeInput.disabled = true;
+        codeInput.style.backgroundColor = '#F1F5F9';
+        codeInput.style.cursor = 'not-allowed';
+    }
+
+    const nameInput = document.getElementById('c-input-name');
+    if (nameInput) nameInput.value = c.name || '';
+
+    const descInput = document.getElementById('c-input-desc');
+    if (descInput) descInput.value = c.description || '';
+
+    const typeSelect = document.getElementById('c-select-type');
+    if (typeSelect) typeSelect.value = c.discountType || 'PERCENTAGE';
+
+    const valInput = document.getElementById('c-input-value');
+    if (valInput) valInput.value = c.discountValue ?? '';
+
+    const maxDiscInput = document.getElementById('c-input-max-discount');
+    if (maxDiscInput) maxDiscInput.value = c.maxDiscountAmount ?? '';
+
+    const minPurchInput = document.getElementById('c-input-min-purchase');
+    if (minPurchInput) minPurchInput.value = c.minPurchaseAmount ?? '0.00';
+
+    const durationSelect = document.getElementById('c-select-duration');
+    if (durationSelect) durationSelect.value = c.duration || 'ONCE';
+
+    const durationMoInput = document.getElementById('c-input-duration-months');
+    if (durationMoInput) durationMoInput.value = c.durationInMonths ?? '';
+
+    const globalLimitInput = document.getElementById('c-input-global-limit');
+    if (globalLimitInput) globalLimitInput.value = c.globalRedemptionLimit ?? '';
+
+    const perCustInput = document.getElementById('c-input-per-cust-limit');
+    if (perCustInput) perCustInput.value = c.perCustomerRedemptionLimit ?? 1;
+
+    const audienceSelect = document.getElementById('c-select-audience');
+    if (audienceSelect) audienceSelect.value = c.applicableAudience || '';
+
+    const intervalSelect = document.getElementById('c-select-interval');
+    if (intervalSelect) intervalSelect.value = c.applicableInterval || '';
+
+    const firstTimeCheck = document.getElementById('c-check-first-time');
+    if (firstTimeCheck) firstTimeCheck.checked = Boolean(c.firstTimeCustomerOnly);
+
+    const validFromInput = document.getElementById('c-input-valid-from');
+    if (validFromInput) validFromInput.value = c.validFrom ? c.validFrom.substring(0, 16) : '';
+
+    const validUntilInput = document.getElementById('c-input-valid-until');
+    if (validUntilInput) validUntilInput.value = c.validUntil ? c.validUntil.substring(0, 16) : '';
+
+    const titleEl = document.getElementById('coupon-modal-title');
+    const subEl = document.getElementById('coupon-modal-subtitle');
+    if (titleEl) titleEl.textContent = `Edit Coupon: ${c.code}`;
+    if (subEl) subEl.textContent = 'Update discount rates, usage ceilings, eligibility rules, or lifecycle parameters.';
+
+    const draftBtn = document.getElementById('btn-submit-create-coupon');
+    if (draftBtn) draftBtn.textContent = 'Save Changes';
+
+    const publishBtn = document.getElementById('btn-submit-publish-coupon');
+    if (publishBtn) {
+        if (c.status === 'PUBLISHED') {
+            publishBtn.textContent = 'Update & Keep Live';
+        } else {
+            publishBtn.textContent = 'Save & Publish Live';
+        }
+        publishBtn.style.display = 'inline-block';
+    }
+
+    updateLiveDiscountPreview();
+    modal?.classList.add('active');
+}
+
+function updateLiveDiscountPreview() {
+    const typeSelect = document.getElementById('c-select-type');
+    const valInput = document.getElementById('c-input-value');
+    const maxDiscInput = document.getElementById('c-input-max-discount');
+    const discountEl = document.getElementById('preview-discount-val');
+    const finalEl = document.getElementById('preview-final-val');
+    if (!discountEl || !finalEl) return;
+
+    const type = typeSelect ? typeSelect.value : 'PERCENTAGE';
+    const val = valInput && valInput.value ? parseFloat(valInput.value) : 0;
+    const maxCap = maxDiscInput && maxDiscInput.value ? parseFloat(maxDiscInput.value) : null;
+
+    const sampleOrderAmount = 4999.00;
+    let discount = 0;
+
+    if (val > 0) {
+        if (type === 'PERCENTAGE') {
+            discount = (sampleOrderAmount * val) / 100.0;
+            if (maxCap != null && maxCap > 0 && discount > maxCap) {
+                discount = maxCap;
+            }
+        } else {
+            discount = Math.min(val, sampleOrderAmount);
+        }
+    }
+
+    discount = Math.min(discount, sampleOrderAmount);
+    const finalAmount = Math.max(0, sampleOrderAmount - discount);
+
+    discountEl.textContent = `-₹${discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    finalEl.textContent = `₹${finalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function copyCouponCode(code, btn) {
+    if (!code) return;
+    navigator.clipboard.writeText(code).then(() => {
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<span style="color:#16A34A; font-weight:700; font-size:0.75rem;">✓ Copied</span>`;
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+        }, 1500);
+    }).catch(() => {
+        prompt('Copy coupon code:', code);
+    });
 }
 
 async function publishCouponAction(id) {
@@ -3413,6 +3629,95 @@ async function disableCouponAction(id) {
     }
 }
 
+async function deleteCouponAction(id, code) {
+    if (!confirm(`Are you sure you want to delete coupon "${code}"?
+
+- If this coupon has 0 customer redemptions, it will be permanently deleted.
+- If it has historical redemptions, it will be securely disabled and archived to preserve financial audit trails.`)) {
+        return;
+    }
+
+    try {
+        await BillingAPI.deleteCoupon(id);
+        alert(`Coupon "${code}" processed successfully.`);
+        loadCouponsManagement();
+    } catch (err) {
+        alert('Failed to delete coupon: ' + err.message);
+    }
+}
+
+async function seedDemoMncCoupons() {
+    if (!confirm(`Would you like to seed 3 MNC-grade demo promotional coupons (e.g. WELCOME20, STARTUP50, ANNUALPRO)?
+
+These represent standard enterprise SaaS promotions.`)) {
+        return;
+    }
+
+    const demoCoupons = [
+        {
+            code: 'WELCOME20',
+            name: 'New Subscriber Welcome Discount',
+            description: '20% off first month subscription for new customers',
+            discountType: 'PERCENTAGE',
+            discountValue: 20,
+            currency: 'INR',
+            maxDiscountAmount: 1000.00,
+            minPurchaseAmount: 0.00,
+            duration: 'ONCE',
+            globalRedemptionLimit: 500,
+            perCustomerRedemptionLimit: 1,
+            firstTimeCustomerOnly: true
+        },
+        {
+            code: 'STARTUP50',
+            name: 'Startup Growth Incentive',
+            description: '50% off for 3 consecutive months on company plans',
+            discountType: 'PERCENTAGE',
+            discountValue: 50,
+            currency: 'INR',
+            maxDiscountAmount: 3000.00,
+            minPurchaseAmount: 2000.00,
+            duration: 'RECURRING',
+            durationInMonths: 3,
+            globalRedemptionLimit: 100,
+            perCustomerRedemptionLimit: 1,
+            applicableAudience: 'COMPANY'
+        },
+        {
+            code: 'ANNUALPRO',
+            name: 'Annual Subscription Milestone Off',
+            description: 'Flat ₹2,000 instant savings on annual tier commitments',
+            discountType: 'FIXED_AMOUNT',
+            discountValue: 2000.00,
+            currency: 'INR',
+            minPurchaseAmount: 4999.00,
+            duration: 'ONCE',
+            globalRedemptionLimit: 250,
+            perCustomerRedemptionLimit: 1,
+            applicableInterval: 'ANNUAL'
+        }
+    ];
+
+    try {
+        let createdCount = 0;
+        for (const c of demoCoupons) {
+            try {
+                const created = await BillingAPI.createCoupon(c);
+                if (created && created.id) {
+                    await BillingAPI.publishCoupon(created.id);
+                    createdCount++;
+                }
+            } catch (err) {
+                console.warn(`Demo coupon ${c.code} skipped or already exists:`, err.message);
+            }
+        }
+        alert(`Successfully initialized ${createdCount} MNC enterprise demo coupons!`);
+        loadCouponsManagement();
+    } catch (err) {
+        alert('Failed to seed demo coupons: ' + err.message);
+    }
+}
+
 async function viewCouponRedemptions(id) {
     const modal = document.getElementById('modal-coupon-redemptions');
     const tbody = document.getElementById('coupon-redemptions-tbody');
@@ -3432,14 +3737,101 @@ async function viewCouponRedemptions(id) {
             <tr>
                 <td><code style="font-size: 0.75rem;">${r.redemptionKey}</code></td>
                 <td>User #${r.userId || '—'} / Company #${r.companyId || '—'}</td>
-                <td>₹${r.originalAmount}</td>
-                <td style="color: #16A34A; font-weight: 600;">-₹${r.discountAmount}</td>
-                <td style="font-weight: 700;">₹${r.finalAmount}</td>
+                <td>₹${parseFloat(r.originalAmount).toLocaleString('en-IN')}</td>
+                <td style="color: #16A34A; font-weight: 600;">-₹${parseFloat(r.discountAmount).toLocaleString('en-IN')}</td>
+                <td style="font-weight: 700;">₹${parseFloat(r.finalAmount).toLocaleString('en-IN')}</td>
                 <td><span style="font-size: 0.75rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #EFF6FF; color: #2563EB;">${r.status}</span></td>
             </tr>
         `).join('');
     } catch (err) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px; color: #DC2626;">Error: ${err.message}</td></tr>`;
+    }
+}
+
+async function submitCouponForm(shouldPublish) {
+    const form = document.getElementById('form-create-coupon');
+    if (!form) return;
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const idInput = document.getElementById('c-input-id');
+    const isEdit = idInput && idInput.value;
+    const couponId = isEdit ? parseInt(idInput.value) : null;
+
+    const code = document.getElementById('c-input-code')?.value.trim();
+    const name = document.getElementById('c-input-name')?.value.trim();
+    const desc = document.getElementById('c-input-desc')?.value.trim();
+    const type = document.getElementById('c-select-type')?.value;
+    const value = document.getElementById('c-input-value')?.value;
+    const currency = document.getElementById('c-input-currency')?.value || 'INR';
+    const maxDisc = document.getElementById('c-input-max-discount')?.value;
+    const minPurch = document.getElementById('c-input-min-purchase')?.value;
+    const duration = document.getElementById('c-select-duration')?.value;
+    const durationMo = document.getElementById('c-input-duration-months')?.value;
+    const globalLimit = document.getElementById('c-input-global-limit')?.value;
+    const perCustLimit = document.getElementById('c-input-per-cust-limit')?.value;
+    const audience = document.getElementById('c-select-audience')?.value;
+    const interval = document.getElementById('c-select-interval')?.value;
+    const firstTime = document.getElementById('c-check-first-time')?.checked || false;
+    const validFrom = document.getElementById('c-input-valid-from')?.value;
+    const validUntil = document.getElementById('c-input-valid-until')?.value;
+
+    const payload = {
+        code,
+        name,
+        description: desc,
+        discountType: type,
+        discountValue: parseFloat(value),
+        currency,
+        maxDiscountAmount: maxDisc ? parseFloat(maxDisc) : null,
+        minPurchaseAmount: minPurch ? parseFloat(minPurch) : 0,
+        duration,
+        durationInMonths: durationMo ? parseInt(durationMo) : null,
+        globalRedemptionLimit: globalLimit ? parseInt(globalLimit) : null,
+        perCustomerRedemptionLimit: perCustLimit ? parseInt(perCustLimit) : 1,
+        applicableAudience: audience || null,
+        applicableInterval: interval || null,
+        firstTimeCustomerOnly: firstTime,
+        validFrom: validFrom ? (validFrom.length === 16 ? validFrom + ':00' : validFrom) : null,
+        validUntil: validUntil ? (validUntil.length === 16 ? validUntil + ':00' : validUntil) : null
+    };
+
+    const draftBtn = document.getElementById('btn-submit-create-coupon');
+    const pubBtn = document.getElementById('btn-submit-publish-coupon');
+    if (draftBtn) draftBtn.disabled = true;
+    if (pubBtn) pubBtn.disabled = true;
+
+    try {
+        let result;
+        if (isEdit) {
+            result = await BillingAPI.updateCoupon(couponId, payload);
+            if (shouldPublish) {
+                const currentStatus = cachedCouponsMap.get(couponId)?.status;
+                if (currentStatus !== 'PUBLISHED') {
+                    await BillingAPI.publishCoupon(couponId);
+                }
+            }
+            alert(`Coupon "${code || (result && result.code)}" updated successfully!`);
+        } else {
+            result = await BillingAPI.createCoupon(payload);
+            if (shouldPublish && result && result.id) {
+                await BillingAPI.publishCoupon(result.id);
+                alert(`Coupon "${payload.code}" created and published live!`);
+            } else {
+                alert(`Coupon "${payload.code}" saved as DRAFT.`);
+            }
+        }
+
+        document.getElementById('modal-create-coupon')?.classList.remove('active');
+        form.reset();
+        loadCouponsManagement();
+    } catch (err) {
+        alert('Error saving coupon: ' + err.message);
+    } finally {
+        if (draftBtn) draftBtn.disabled = false;
+        if (pubBtn) pubBtn.disabled = false;
     }
 }
 
@@ -3450,7 +3842,17 @@ function initCouponListeners() {
     const closeCreateBtn = document.getElementById('btn-close-create-coupon-modal');
     const cancelCreateBtn = document.getElementById('btn-cancel-create-coupon');
     const createForm = document.getElementById('form-create-coupon');
+    const publishBtn = document.getElementById('btn-submit-publish-coupon');
     const closeRedemptionsBtn = document.getElementById('btn-close-redemptions-modal');
+
+    // Live calculation triggers
+    ['c-select-type', 'c-input-value', 'c-input-max-discount', 'c-input-min-purchase'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', updateLiveDiscountPreview);
+            el.addEventListener('change', updateLiveDiscountPreview);
+        }
+    });
 
     if (searchInput) {
         let timer;
@@ -3471,9 +3873,7 @@ function initCouponListeners() {
     }
 
     if (openCreateBtn) {
-        openCreateBtn.addEventListener('click', () => {
-            document.getElementById('modal-create-coupon')?.classList.add('active');
-        });
+        openCreateBtn.addEventListener('click', openCreateCouponModal);
     }
 
     if (closeCreateBtn) {
@@ -3495,59 +3895,30 @@ function initCouponListeners() {
     }
 
     if (createForm) {
-        createForm.addEventListener('submit', async (e) => {
+        createForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const btn = document.getElementById('btn-submit-create-coupon');
-            if (btn) btn.disabled = true;
+            submitCouponForm(false);
+        });
+    }
 
-            try {
-                const code = document.getElementById('c-input-code')?.value.trim();
-                const name = document.getElementById('c-input-name')?.value.trim();
-                const desc = document.getElementById('c-input-desc')?.value.trim();
-                const type = document.getElementById('c-select-type')?.value;
-                const value = document.getElementById('c-input-value')?.value;
-                const currency = document.getElementById('c-input-currency')?.value || 'INR';
-                const maxDisc = document.getElementById('c-input-max-discount')?.value;
-                const minPurch = document.getElementById('c-input-min-purchase')?.value;
-                const duration = document.getElementById('c-select-duration')?.value;
-                const durationMo = document.getElementById('c-input-duration-months')?.value;
-                const globalLimit = document.getElementById('c-input-global-limit')?.value;
-                const perCustLimit = document.getElementById('c-input-per-cust-limit')?.value;
-                const audience = document.getElementById('c-select-audience')?.value;
-                const interval = document.getElementById('c-select-interval')?.value;
-                const firstTime = document.getElementById('c-check-first-time')?.checked || false;
-
-                const payload = {
-                    code,
-                    name,
-                    description: desc,
-                    discountType: type,
-                    discountValue: parseFloat(value),
-                    currency,
-                    maxDiscountAmount: maxDisc ? parseFloat(maxDisc) : null,
-                    minPurchaseAmount: minPurch ? parseFloat(minPurch) : 0,
-                    duration,
-                    durationInMonths: durationMo ? parseInt(durationMo) : null,
-                    globalRedemptionLimit: globalLimit ? parseInt(globalLimit) : null,
-                    perCustomerRedemptionLimit: perCustLimit ? parseInt(perCustLimit) : 1,
-                    applicableAudience: audience || null,
-                    applicableInterval: interval || null,
-                    firstTimeCustomerOnly: firstTime
-                };
-
-                await BillingAPI.createCoupon(payload);
-                alert('Coupon created successfully in DRAFT mode!');
-                document.getElementById('modal-create-coupon')?.classList.remove('active');
-                createForm.reset();
-                loadCouponsManagement();
-            } catch (err) {
-                alert('Failed to create coupon: ' + err.message);
-            } finally {
-                if (btn) btn.disabled = false;
-            }
+    if (publishBtn) {
+        publishBtn.addEventListener('click', () => {
+            submitCouponForm(true);
         });
     }
 }
+
+// Window exports
+window.openCreateCouponModal = openCreateCouponModal;
+window.editCouponAction = editCouponAction;
+window.deleteCouponAction = deleteCouponAction;
+window.copyCouponCode = copyCouponCode;
+window.seedDemoMncCoupons = seedDemoMncCoupons;
+window.publishCouponAction = publishCouponAction;
+window.disableCouponAction = disableCouponAction;
+window.viewCouponRedemptions = viewCouponRedemptions;
+window.updateLiveDiscountPreview = updateLiveDiscountPreview;
+window.loadCouponsManagement = loadCouponsManagement;
 
 // Attach listener on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {

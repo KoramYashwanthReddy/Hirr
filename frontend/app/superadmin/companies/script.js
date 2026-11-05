@@ -2470,22 +2470,20 @@ function renderCompanyDetailActivity(company) {
     const timeline = document.getElementById('cd-activity-timeline');
     if (!timeline) return;
 
-    const mockActivities = [
-        { title: 'New job posted: UI/UX Designer', sub: '2 hours ago', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>', bg: '#EFF6FF', color: '#2563EB' },
-        { title: '50 new applications received', sub: '5 hours ago', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>', bg: '#F0FDF4', color: '#16A34A' },
-        { title: 'New employee added: Sneha Reddy', sub: '1 day ago', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>', bg: '#F5F3FF', color: '#7C3AED' },
-        { title: 'Company profile updated', sub: '2 days ago', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>', bg: '#FFFBEB', color: '#D97706' },
-        { title: 'Verification documents approved', sub: '3 days ago', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>', bg: '#ECFDF5', color: '#059669' }
-    ];
+    const activities = (company && Array.isArray(company.activities)) ? company.activities : [];
+    if (activities.length === 0) {
+        timeline.innerHTML = '<div style="padding:16px; text-align:center; color:#94A3B8; font-size:0.8125rem;">No recent activity recorded for this company.</div>';
+        return;
+    }
 
-    timeline.innerHTML = mockActivities.map(act => `
+    timeline.innerHTML = activities.map(act => `
         <div class="sa-company-activity-item">
-            <div style="width:32px; height:32px; border-radius:8px; background:${act.bg}; color:${act.color}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">${act.icon}</svg>
+            <div style="width:32px; height:32px; border-radius:8px; background:${act.bg || '#EFF6FF'}; color:${act.color || '#2563EB'}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">${act.icon || ''}</svg>
             </div>
             <div class="sa-company-activity-meta">
-                <span class="sa-company-activity-title" style="font-size:0.8125rem;">${escapeHtml(act.title)}</span>
-                <span class="sa-company-activity-sub">${escapeHtml(act.sub)}</span>
+                <span class="sa-company-activity-title" style="font-size:0.8125rem;">${escapeHtml(act.title || 'Activity')}</span>
+                <span class="sa-company-activity-sub">${escapeHtml(act.sub || '')}</span>
             </div>
         </div>
     `).join('');
@@ -2507,54 +2505,9 @@ let subtabActivityPageSize = 5;
 let subtabActivitySearchQuery = '';
 let subtabActivityCategoryFilter = '';
 
-const mockCompanyActivityDataset = [
-    { id: 1, title: 'New job posted: Senior Java Developer', actor: 'Rohan Mehta', role: 'Company Owner', sub: '2 hours ago', bg: '#EFF6FF', color: '#2563EB', category: 'Jobs' },
-    { id: 2, title: '50 new candidate applications received', actor: 'System Auto-Parser', role: 'System Daemon', sub: '5 hours ago', bg: '#F0FDF4', color: '#16A34A', category: 'Applications' },
-    { id: 3, title: 'Team member added: Sneha Reddy (Product)', actor: 'Pooja Verma', role: 'HR Manager', sub: '1 day ago', bg: '#F5F3FF', color: '#7C3AED', category: 'Team' },
-    { id: 4, title: 'Company profile description updated', actor: 'System Admin', role: 'Super Admin', sub: '2 days ago', bg: '#FFFBEB', color: '#D97706', category: 'Profile' },
-    { id: 5, title: 'Verification documents approved', actor: 'System Super Admin', role: 'Super Admin', sub: '3 days ago', bg: '#ECFDF5', color: '#059669', category: 'Compliance' },
-    { id: 6, title: 'Subscription plan renewed for $299', actor: 'Stripe Gateway', role: 'Payment Gateway', sub: '5 days ago', bg: '#EFF6FF', color: '#2563EB', category: 'Billing' },
-    { id: 7, title: 'Interview scheduled: Rahul Kumar (Java Dev)', actor: 'Devansh Kulkarni', role: 'VP Tech', sub: '6 days ago', bg: '#ECFEFF', color: '#0891B2', category: 'Interviews' },
-    { id: 8, title: 'GST Registration Certificate uploaded', actor: 'Rohan Mehta', role: 'Company Owner', sub: '1 week ago', bg: '#EFF6FF', color: '#2563EB', category: 'Compliance' },
-    { id: 9, title: 'New job posted: Frontend Developer (React)', actor: 'Rohan Mehta', role: 'Company Owner', sub: '1 week ago', bg: '#EFF6FF', color: '#2563EB', category: 'Jobs' },
-    { id: 10, title: 'Candidate Shortlisted: Vikram Singh', actor: 'Pooja Verma', role: 'HR Manager', sub: '1 week ago', bg: '#F0FDF4', color: '#16A34A', category: 'Applications' },
-    { id: 11, title: 'Team member added: Arjun Nair (Lead Architect)', actor: 'Rohan Mehta', role: 'Company Owner', sub: '2 weeks ago', bg: '#F5F3FF', color: '#7C3AED', category: 'Team' },
-    { id: 12, title: 'API Access Token regenerated', actor: 'Devansh Kulkarni', role: 'VP Tech', sub: '2 weeks ago', bg: '#FEF2F2', color: '#DC2626', category: 'Security' },
-    { id: 13, title: 'Job status updated: Data Engineer (Closed)', actor: 'Rohan Mehta', role: 'Company Owner', sub: '3 weeks ago', bg: '#FFFBEB', color: '#D97706', category: 'Jobs' },
-    { id: 14, title: 'Bulk export requested: 230 Applications CSV', actor: 'Pooja Verma', role: 'HR Manager', sub: '3 weeks ago', bg: '#EFF6FF', color: '#2563EB', category: 'Applications' },
-    { id: 15, title: 'Subscription upgraded from Basic to Pro Plan', actor: 'System Super Admin', role: 'Super Admin', sub: '1 month ago', bg: '#FAF5FF', color: '#9333EA', category: 'Billing' },
-    { id: 16, title: 'Company account created on Hyrr Platform', actor: 'System Auto-Register', role: 'Platform System', sub: '12 Sep 2026', bg: '#ECFDF5', color: '#059669', category: 'Profile' }
-];
-
-const mockCompanyJobsDataset = [
-    { id: 101, title: 'Senior Java Developer', dept: 'Engineering', type: 'Full-time', location: 'Hyderabad', apps: 36, posted: '22 Sep 2026', status: 'Active' },
-    { id: 102, title: 'Frontend Developer (React)', dept: 'Engineering', type: 'Full-time', location: 'Bengaluru', apps: 28, posted: '20 Sep 2026', status: 'Active' },
-    { id: 103, title: 'DevOps Engineer', dept: 'Infrastructure', type: 'Full-time', location: 'Hyderabad', apps: 18, posted: '18 Sep 2026', status: 'Active' },
-    { id: 104, title: 'Product Manager - Core Platform', dept: 'Product', type: 'Full-time', location: 'Remote', apps: 12, posted: '15 Sep 2026', status: 'Active' },
-    { id: 105, title: 'UI/UX Designer', dept: 'Design', type: 'Full-time', location: 'Hyderabad', apps: 10, posted: '12 Sep 2026', status: 'Active' },
-    { id: 106, title: 'QA Automation Engineer', dept: 'Quality Assurance', type: 'Full-time', location: 'Hyderabad', apps: 22, posted: '10 Sep 2026', status: 'Active' },
-    { id: 107, title: 'Data Engineer (Python/Spark)', dept: 'Data Science', type: 'Full-time', location: 'Remote', apps: 15, posted: '08 Sep 2026', status: 'Closed' },
-    { id: 108, title: 'HR Generalist', dept: 'Human Resources', type: 'Full-time', location: 'Hyderabad', apps: 41, posted: '05 Sep 2026', status: 'Closed' },
-    { id: 109, title: 'Backend Software Engineer', dept: 'Engineering', type: 'Full-time', location: 'Bengaluru', apps: 24, posted: '03 Sep 2026', status: 'Active' },
-    { id: 110, title: 'Cloud Infrastructure Architect', dept: 'Infrastructure', type: 'Full-time', location: 'Remote', apps: 19, posted: '01 Sep 2026', status: 'Active' },
-    { id: 111, title: 'iOS Application Developer', dept: 'Mobile', type: 'Full-time', location: 'Hyderabad', apps: 14, posted: '28 Aug 2026', status: 'Active' },
-    { id: 112, title: 'Cybersecurity Analyst', dept: 'Security', type: 'Full-time', location: 'Hyderabad', apps: 16, posted: '25 Aug 2026', status: 'Draft' }
-];
-
-const mockCompanyAppsDataset = [
-    { id: 1, candidate: 'Rahul Kumar', initial: 'RK', color: '#2563EB', job: 'Senior Java Developer', exp: '5.5 Yrs', date: '22 Sep 2026', stage: 'Shortlisted', stageClass: 'sa-status-pill-active' },
-    { id: 2, candidate: 'Priya Sharma', initial: 'PS', color: '#7C3AED', job: 'Frontend Developer', exp: '4.0 Yrs', date: '21 Sep 2026', stage: 'Applied', stageClass: 'sa-verif-pill-verified' },
-    { id: 3, candidate: 'Amit Kumar', initial: 'AK', color: '#059669', job: 'DevOps Engineer', exp: '6.2 Yrs', date: '20 Sep 2026', stage: 'Under Review', stageClass: 'sa-status-pill-under-review' },
-    { id: 4, candidate: 'Sneha Nair', initial: 'SN', color: '#D97706', job: 'Product Manager', exp: '7.0 Yrs', date: '20 Sep 2026', stage: 'Interview', stageClass: 'sa-verif-pill-pending' },
-    { id: 5, candidate: 'Vikram Singh', initial: 'VK', color: '#DC2626', job: 'UI/UX Designer', exp: '3.5 Yrs', date: '19 Sep 2026', stage: 'Shortlisted', stageClass: 'sa-status-pill-active' },
-    { id: 6, candidate: 'Ananya Roy', initial: 'AR', color: '#2563EB', job: 'Senior Java Developer', exp: '4.8 Yrs', date: '18 Sep 2026', stage: 'Offered', stageClass: 'sa-verif-pill-verified' },
-    { id: 7, candidate: 'Karan Patel', initial: 'KP', color: '#475569', job: 'QA Automation Engineer', exp: '3.0 Yrs', date: '17 Sep 2026', stage: 'Rejected', stageClass: 'sa-verif-pill-rejected' },
-    { id: 8, candidate: 'Divya Teja', initial: 'DT', color: '#059669', job: 'Backend Software Engineer', exp: '5.0 Yrs', date: '16 Sep 2026', stage: 'Applied', stageClass: 'sa-verif-pill-verified' },
-    { id: 9, candidate: 'Rajesh Rao', initial: 'RR', color: '#2563EB', job: 'Cloud Infrastructure Architect', exp: '8.0 Yrs', date: '15 Sep 2026', stage: 'Interview', stageClass: 'sa-verif-pill-pending' },
-    { id: 10, candidate: 'Meera Joshi', initial: 'MJ', color: '#7C3AED', job: 'iOS Application Developer', exp: '4.2 Yrs', date: '14 Sep 2026', stage: 'Shortlisted', stageClass: 'sa-status-pill-active' },
-    { id: 11, candidate: 'Tarun Verma', initial: 'TV', color: '#D97706', job: 'Senior Java Developer', exp: '6.0 Yrs', date: '13 Sep 2026', stage: 'Under Review', stageClass: 'sa-status-pill-under-review' },
-    { id: 12, candidate: 'Harini Reddy', initial: 'HR', color: '#059669', job: 'Frontend Developer', exp: '3.8 Yrs', date: '12 Sep 2026', stage: 'Offered', stageClass: 'sa-verif-pill-verified' }
-];
+const mockCompanyActivityDataset = [];
+const mockCompanyJobsDataset = [];
+const mockCompanyAppsDataset = [];
 
 window.switchCompanySubTab = async function(tabName, btn) {
     const tabs = document.querySelectorAll('.sa-cd-tab');

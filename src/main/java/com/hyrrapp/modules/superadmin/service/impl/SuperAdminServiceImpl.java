@@ -1635,13 +1635,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
                 .toList();
 
-        if (list.isEmpty()) {
-            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
-            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
-            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
-            list = List.of(u1, u2, u3);
-        }
-
         DateTimeFormatter dtFmtHeader = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
         DateTimeFormatter dtFmtData = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a");
         String exportTimeStr = LocalDateTime.now().format(dtFmtHeader);
@@ -1732,13 +1725,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         List<User> list = userRepository.findAll().stream()
                 .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
                 .toList();
-
-        if (list.isEmpty()) {
-            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
-            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
-            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
-            list = List.of(u1, u2, u3);
-        }
 
         String isoNow = LocalDateTime.now().toString();
         String dateStamp = LocalDate.now().toString();
@@ -1842,13 +1828,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         List<User> list = userRepository.findAll().stream()
                 .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
                 .toList();
-
-        if (list.isEmpty()) {
-            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
-            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
-            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
-            list = List.of(u1, u2, u3);
-        }
 
         DateTimeFormatter dtFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
         String exportTimeStr = LocalDateTime.now().format(dtFmt);

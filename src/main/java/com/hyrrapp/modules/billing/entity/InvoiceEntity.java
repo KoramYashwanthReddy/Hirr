@@ -57,10 +57,12 @@ public class InvoiceEntity {
     @Column(name = "customer_email", nullable = false, length = 150)
     private String customerEmail;
 
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
     @Column(name = "billing_address", length = 500)
     private String billingAddress;
 
-    @Column(name = "customer_tax_id", length = 100)
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
+    @Column(name = "customer_tax_id", length = 255)
     private String customerTaxId;
 
     @Column(name = "customer_tax_status", length = 50)

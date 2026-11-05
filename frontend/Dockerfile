@@ -1,7 +1,25 @@
 # ==============================================================================
-# HirrApp Frontend Production Dockerfile (Vanilla JS / Nginx Alpine)
+# HirrApp Frontend Production Dockerfile (React SPA / Nginx Alpine Multi-Stage)
 # ==============================================================================
 
+# ------------------------------------------------------------------------------
+# Stage 1: Build React Landing Experience Bundle
+# ------------------------------------------------------------------------------
+FROM node:20-alpine AS build-stage
+
+WORKDIR /app
+COPY package*.json tsconfig*.json vite.config.ts ./
+RUN npm ci
+
+COPY src ./src
+COPY css ./css
+COPY assets ./assets
+COPY index.html ./
+RUN npm run build
+
+# ------------------------------------------------------------------------------
+# Stage 2: Production Nginx Runtime & Hybrid Asset Server
+# ------------------------------------------------------------------------------
 FROM nginx:1.27-alpine
 
 LABEL maintainer="HirrApp Platform Engineering" \
@@ -14,14 +32,16 @@ RUN rm -rf /usr/share/nginx/html/*
 # Copy production nginx configuration
 COPY nginx.conf /etc/nginx/nginx.conf
 
-# Copy frontend static application assets
+# Copy compiled React application distribution
+COPY --from=build-stage /app/dist /usr/share/nginx/html
+
+# Copy unmigrated legacy workspaces & assets to maintain 100% backward compatibility
 COPY app /usr/share/nginx/html/app
 COPY assets /usr/share/nginx/html/assets
 COPY auth /usr/share/nginx/html/auth
 COPY css /usr/share/nginx/html/css
 COPY js /usr/share/nginx/html/js
-COPY landing /usr/share/nginx/html/landing
-COPY *.html /usr/share/nginx/html/
+COPY 401.html 404.html 500.html oauth-callback.html /usr/share/nginx/html/
 
 # Create non-root permissions and required cache directories
 RUN touch /var/run/nginx.pid && \

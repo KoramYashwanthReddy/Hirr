@@ -90,6 +90,16 @@ function populateUserInfo() {
     if (emailEl) emailEl.textContent = email;
 }
 
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 function setupEventListeners() {
     const searchInput = document.getElementById('rc-global-search');
     const searchDropdown = document.getElementById('rc-search-dropdown');
@@ -99,6 +109,21 @@ function setupEventListeners() {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
                 searchInput.focus();
+                searchInput.select();
+            }
+        });
+
+        // Redirect to unified search results on Enter
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const query = searchInput.value.trim();
+                if (query) {
+                    if (searchDropdown) searchDropdown.style.display = 'none';
+                    window.location.href = `/app/user/search/search.html?q=${encodeURIComponent(query)}`;
+                }
+            } else if (e.key === 'Escape') {
+                if (searchDropdown) searchDropdown.style.display = 'none';
             }
         });
 
@@ -113,8 +138,16 @@ function setupEventListeners() {
 
             timer = setTimeout(async () => {
                 const results = await topbarApi.globalSearch(query);
-                renderSearchDropdown(results);
+                renderSearchDropdown(results, query);
             }, 200);
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const container = document.querySelector('.rc-search-container');
+            if (container && !container.contains(e.target)) {
+                if (searchDropdown) searchDropdown.style.display = 'none';
+            }
         });
     }
 
@@ -149,46 +182,84 @@ function setupEventListeners() {
     }
 }
 
-function renderSearchDropdown(results) {
+function renderSearchDropdown(results, query) {
     const dropdown = document.getElementById('rc-search-dropdown');
     if (!dropdown) return;
 
     let html = '';
-    if (results.candidates && results.candidates.length) {
+    const hasCandidates = results.candidates && results.candidates.length > 0;
+    const hasJobs = results.jobs && results.jobs.length > 0;
+    const hasCompanies = results.companies && results.companies.length > 0;
+    const hasDocuments = results.documents && results.documents.length > 0;
+    const hasApps = results.applications && results.applications.length > 0;
+
+    if (hasCandidates) {
         html += `<div class="rc-search-group"><div class="rc-search-group-title">Candidates</div>`;
-        results.candidates.forEach(c => {
-            html += `<a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${c.id}" class="rc-search-item">
-                <span><strong>${c.name}</strong> (${c.role})</span>
-                <span style="font-size:0.75rem; color:#64748B;">${c.exp}</span>
+        results.candidates.slice(0, 4).forEach(c => {
+            html += `<a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${encodeURIComponent(c.id)}" class="rc-search-item">
+                <span><strong>${escapeHtml(c.name)}</strong> (${escapeHtml(c.role)})</span>
+                <span style="font-size:0.75rem; color:#64748B;">${escapeHtml(c.exp)}</span>
             </a>`;
         });
         html += `</div>`;
     }
 
-    if (results.jobs && results.jobs.length) {
-        html += `<div class="rc-search-group"><div class="rc-search-group-title">Jobs</div>`;
-        results.jobs.forEach(j => {
-            html += `<a href="/app/recruiter/job-details/job-details.html?id=${j.id}" class="rc-search-item">
-                <span><strong>${j.title}</strong> — ${j.dept}</span>
-                <span style="font-size:0.75rem; color:#64748B;">${j.loc}</span>
+    if (hasJobs) {
+        html += `<div class="rc-search-group"><div class="rc-search-group-title">Jobs &amp; Requisitions</div>`;
+        results.jobs.slice(0, 3).forEach(j => {
+            html += `<a href="/app/recruiter/job-details/job-details.html?id=${encodeURIComponent(j.id)}" class="rc-search-item">
+                <span><strong>${escapeHtml(j.title)}</strong> ${j.dept ? `— ${escapeHtml(j.dept)}` : ''}</span>
+                <span style="font-size:0.75rem; color:#64748B;">${escapeHtml(j.loc)}</span>
             </a>`;
         });
         html += `</div>`;
     }
 
-    if (results.applications && results.applications.length) {
+    if (hasCompanies) {
+        html += `<div class="rc-search-group"><div class="rc-search-group-title">Companies</div>`;
+        results.companies.slice(0, 2).forEach(co => {
+            html += `<a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(co.name)}${co.id ? `&companyId=${encodeURIComponent(co.id)}` : ''}" class="rc-search-item">
+                <span><strong>${escapeHtml(co.name)}</strong></span>
+                <span style="font-size:0.75rem; color:#64748B;">${escapeHtml(co.industry)}</span>
+            </a>`;
+        });
+        html += `</div>`;
+    }
+
+    if (hasDocuments) {
+        html += `<div class="rc-search-group"><div class="rc-search-group-title">Recruitment Content</div>`;
+        results.documents.slice(0, 2).forEach(d => {
+            html += `<a href="/app/user/search/search.html?q=${encodeURIComponent(d.title)}&type=DOCUMENT" class="rc-search-item">
+                <span><strong>${escapeHtml(d.title)}</strong></span>
+                <span style="font-size:0.75rem; color:#64748B;">${escapeHtml(d.category)}</span>
+            </a>`;
+        });
+        html += `</div>`;
+    }
+
+    if (hasApps) {
         html += `<div class="rc-search-group"><div class="rc-search-group-title">Applications</div>`;
-        results.applications.forEach(a => {
-            html += `<a href="/app/recruiter/application-details/application-details.html?id=${a.id}" class="rc-search-item">
-                <span><strong>${a.id}</strong> — ${a.name}</span>
-                <span style="font-size:0.75rem; color:#2563EB;">${a.stage}</span>
+        results.applications.slice(0, 2).forEach(a => {
+            html += `<a href="/app/recruiter/application-details/application-details.html?id=${encodeURIComponent(a.id)}" class="rc-search-item">
+                <span><strong>${escapeHtml(a.id)}</strong> — ${escapeHtml(a.name)}</span>
+                <span style="font-size:0.75rem; color:#2563EB;">${escapeHtml(a.stage)}</span>
             </a>`;
         });
         html += `</div>`;
     }
 
     if (!html) {
-        html = `<div style="padding:12px; text-align:center; color:#64748B; font-size:0.85rem;">No results found.</div>`;
+        html = `<div style="padding:12px; text-align:center; color:#64748B; font-size:0.85rem;">No direct matches found.</div>`;
+    }
+
+    if (query) {
+        html += `
+            <div style="border-top: 1px solid #E2E8F0; padding: 8px 12px; background: #F8FAFC; text-align: center;">
+                <a href="/app/user/search/search.html?q=${encodeURIComponent(query)}" style="font-size: 0.82rem; font-weight: 600; color: #0A66C2; text-decoration: none;">
+                    View all unified results for &ldquo;${escapeHtml(query)}&rdquo; &rarr;
+                </a>
+            </div>
+        `;
     }
 
     dropdown.innerHTML = html;

@@ -17,12 +17,27 @@ public class SanitizedHeaderHttpServletRequestWrapper extends HttpServletRequest
             "x-internal-key",
             "x-caller-service",
             "x-tenant-id",
+            "x-company-id",
+            "x-company-roles",
+            "x-company-role",
+            "x-tenant-roles",
+            "x-tenant-role",
+            "x-organization-id",
             "x-user-id",
             "x-user-roles",
-            "x-gateway-route",
-            "x-gateway-authenticated",
+            "x-user-role",
+            "x-user-email",
+            "x-caller-identity",
+            "x-caller-tenant",
+            "x-authenticated-user",
+            "x-auth-user",
+            "x-auth-subject",
+            "x-authenticated-role",
+            "x-authenticated-roles",
             "x-forwarded-user",
-            "x-auth-user"
+            "x-workspace-id",
+            "x-gateway-route",
+            "x-gateway-authenticated"
     );
 
     public static boolean isUntrustedHeader(String name) {
@@ -32,7 +47,8 @@ public class SanitizedHeaderHttpServletRequestWrapper extends HttpServletRequest
         String lower = name.toLowerCase(Locale.ROOT);
         return UNTRUSTED_EXTERNAL_HEADERS.contains(lower)
                 || lower.startsWith("x-internal-")
-                || lower.startsWith("x-gateway-");
+                || lower.startsWith("x-gateway-")
+                || lower.startsWith("x-hyrr-");
     }
 
     public SanitizedHeaderHttpServletRequestWrapper(HttpServletRequest request) {

@@ -12,7 +12,7 @@
                                 </div>
                                 <div class="ss-last-updated-meta">
                                     <span class="ss-last-updated-title">Last Updated</span>
-                                    <span class="ss-last-updated-sub" id="ss-last-updated-text">4 September 2026, 10:24 PM (IST) by Koram Charanya</span>
+                                    <span class="ss-last-updated-sub" id="ss-last-updated-text">4 September 2026, 10:24 PM (IST) by System Admin</span>
                                 </div>
                             </div>
                             <button type="button" class="ss-save-btn" onclick="window.saveSystemSettings()">
@@ -285,7 +285,7 @@
                                     <div class="ss-info-grid">
                                         <div class="ss-info-item"><span class="ss-info-label">Google OAuth 2.0</span><span class="ss-info-value" id="ss-info-oauth-google">Enabled</span></div>
                                         <div class="ss-info-item"><span class="ss-info-label">Google Client ID</span><span class="ss-info-value" id="ss-info-google-client-id">Configured in .env</span></div>
-                                        <div class="ss-info-item full-width"><span class="ss-info-label">Redirect URI</span><span class="ss-info-value" id="ss-info-google-redirect-uri">http://localhost:8080/oauth-callback.html?provider=google</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Redirect URI</span><span class="ss-info-value" id="ss-info-google-redirect-uri">/oauth-callback.html?provider=google</span></div>
                                     </div>
                                 </div>
                             </div>
@@ -308,7 +308,7 @@
                                     <div class="ss-info-grid">
                                         <div class="ss-info-item"><span class="ss-info-label">SMTP Host</span><span class="ss-info-value" id="ss-info-smtp-host">smtp.gmail.com</span></div>
                                         <div class="ss-info-item"><span class="ss-info-label">SMTP Port</span><span class="ss-info-value" id="ss-info-smtp-port">587</span></div>
-                                        <div class="ss-info-item"><span class="ss-info-label">SMTP Username</span><span class="ss-info-value" id="ss-info-smtp-username">koramyashwanthr@gmail.com</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">SMTP Username</span><span class="ss-info-value" id="ss-info-smtp-username">noreply@hyrrapp.com</span></div>
                                         <div class="ss-info-item"><span class="ss-info-label">STARTTLS Security</span><span class="ss-info-value" id="ss-info-smtp-tls">Enabled (STARTTLS)</span></div>
                                     </div>
                                 </div>
@@ -327,7 +327,7 @@
                                         </button>
                                     </div>
                                     <div class="ss-info-grid">
-                                        <div class="ss-info-item"><span class="ss-info-label">Sender Email Address</span><span class="ss-info-value" id="ss-info-sender-email">koramyashwanthr@gmail.com</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Sender Email Address</span><span class="ss-info-value" id="ss-info-sender-email">noreply@hyrrapp.com</span></div>
                                         <div class="ss-info-item"><span class="ss-info-label">Sender Display Name</span><span class="ss-info-value" id="ss-info-sender-name">Hyrr System Admin</span></div>
                                         <div class="ss-info-item full-width"><span class="ss-info-label">Reply-To Address</span><span class="ss-info-value" id="ss-info-reply-to">support@hyrrapp.com</span></div>
                                     </div>
@@ -1024,7 +1024,7 @@
                                 </div>
                                 <div class="ss-form-group">
                                     <label class="ss-form-label">Google Redirect URI</label>
-                                    <input type="text" class="ss-input-text" id="ss-google-redirect-uri" value="http://localhost:8080/oauth-callback.html?provider=google">
+                                    <input type="text" class="ss-input-text" id="ss-google-redirect-uri" value="/oauth-callback.html?provider=google">
                                 </div>
                             </div>
                         </div>
@@ -1054,11 +1054,11 @@
                                 </div>
                                 <div class="ss-form-group">
                                     <label class="ss-form-label">SMTP Username Account</label>
-                                    <input type="email" class="ss-input-text" id="ss-smtp-username" value="koramyashwanthr@gmail.com">
+                                    <input type="email" class="ss-input-text" id="ss-smtp-username" value="noreply@hyrrapp.com">
                                 </div>
                                 <div class="ss-form-group">
                                     <label class="ss-form-label">SMTP Password / App Password</label>
-                                    <input type="password" class="ss-input-text" id="ss-smtp-password" value="rgrvioeuxvhlejxb">
+                                    <input type="password" class="ss-input-text" id="ss-smtp-password" placeholder="••••••••••••••••">
                                 </div>
                                 <div class="ss-form-group" style="grid-column:1/-1;">
                                     <div class="ss-toggle-wrapper">
@@ -1086,7 +1086,7 @@
                             <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                                 <div class="ss-form-group">
                                     <label class="ss-form-label">Sender Email Address</label>
-                                    <input type="email" class="ss-input-text" id="ss-sender-email" value="koramyashwanthr@gmail.com">
+                                    <input type="email" class="ss-input-text" id="ss-sender-email" value="noreply@hyrrapp.com">
                                 </div>
                                 <div class="ss-form-group">
                                     <label class="ss-form-label">Sender Display Name</label>

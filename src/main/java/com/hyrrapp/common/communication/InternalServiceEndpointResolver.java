@@ -25,7 +25,7 @@ public class InternalServiceEndpointResolver {
     private static final Pattern SAFE_SERVICE_NAME = Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
 
     private static final Set<String> ALLOWED_CANONICAL_SERVICES = Set.of(
-            "auth", "company", "jobs", "billing", "notification", "monolith", "gateway", "user", "profile"
+            "auth", "identity", "company", "jobs", "billing", "notification", "monolith", "gateway", "user", "profile"
     );
 
     private static final Map<String, String> SERVICE_ALIAS_MAP = Map.ofEntries(
@@ -35,6 +35,14 @@ public class InternalServiceEndpointResolver {
             Map.entry("hyrrapp-notification", "notification"),
             Map.entry("hirrapp-auth", "auth"),
             Map.entry("hyrrapp-auth", "auth"),
+            Map.entry("hirrapp-identity", "identity"),
+            Map.entry("hyrrapp-identity", "identity"),
+            Map.entry("hirrapp-identity-service", "identity"),
+            Map.entry("hyrrapp-identity-service", "identity"),
+            Map.entry("hirrapp-profile", "profile"),
+            Map.entry("hyrrapp-profile", "profile"),
+            Map.entry("hirrapp-profile-service", "profile"),
+            Map.entry("hyrrapp-profile-service", "profile"),
             Map.entry("hirrapp-company", "company"),
             Map.entry("hyrrapp-company", "company"),
             Map.entry("hirrapp-jobs", "jobs"),

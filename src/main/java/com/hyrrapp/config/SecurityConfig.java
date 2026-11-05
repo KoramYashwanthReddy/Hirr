@@ -47,6 +47,7 @@ public class SecurityConfig {
     private final com.hyrrapp.gateway.GatewayHeaderSanitizationFilter gatewayHeaderSanitizationFilter;
     private final com.hyrrapp.common.tenant.TenantContextFilter tenantContextFilter;
     private final com.hyrrapp.modules.superadmin.security.PlatformMaintenanceFilter platformMaintenanceFilter;
+    private final com.hyrrapp.common.cutover.LegacyMonolithDeprecationFilter legacyMonolithDeprecationFilter;
 
     @Value("${hyrrapp.security.cors.allowed-origins:}")
     private String allowedOriginsConfig;
@@ -90,6 +91,50 @@ public class SecurityConfig {
                                 "/views/**",
                                 "/admin/**",
                                 "/favicon.ico",
+                                "/login",
+                                "/login/**",
+                                "/register",
+                                "/register/**",
+                                "/forgot-password",
+                                "/forgot-password/**",
+                                "/reset-password",
+                                "/reset-password/**",
+                                "/device-trust",
+                                "/device-trust/**",
+                                "/2fa",
+                                "/2fa/**",
+                                "/onboarding",
+                                "/onboarding/**",
+                                "/pricing",
+                                "/pricing/**",
+                                "/about",
+                                "/about/**",
+                                "/contact",
+                                "/contact/**",
+                                "/careers",
+                                "/careers/**",
+                                "/blog",
+                                "/blog/**",
+                                "/company-register",
+                                "/company-register/**",
+                                "/terms",
+                                "/terms/**",
+                                "/privacy",
+                                "/privacy/**",
+                                "/help-center",
+                                "/help-center/**",
+                                "/guides",
+                                "/guides/**",
+                                "/templates",
+                                "/templates/**",
+                                "/trust-center",
+                                "/trust-center/**",
+                                "/system-status",
+                                "/system-status/**",
+                                "/data-policy",
+                                "/data-policy/**",
+                                "/organization",
+                                "/organization/**",
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/refresh",
@@ -127,18 +172,23 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/api/v1/webhooks/payments/**",
                                 "/api/webhooks/payments/**",
+                                "/api/v1/billing/webhooks/**",
+                                "/api/v1/billing/webhooks/payments/**",
                                 "/api/v1/integrations/webhooks/inbound/*",
                                 "/api/v1/integrations/webhooks/inbound/instances/*",
                                 "/api/v1/subscription/catalog/**",
                                 "/api/subscription/catalog/**",
                                 "/api/v1/plans/**",
                                 "/api/plans/**",
+                                "/api/v1/billing/plans/**",
                                 "/api/companies/public/**",
                                 "/api/company/public/**",
                                 "/api/v1/gateway/info"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
+                                "/api/notifications/stream",
+                                "/api/v1/notifications/stream",
                                 "/api/v1/network/profiles/**",
                                 "/api/v1/network/follows/**",
                                 "/api/v1/network/recommendations/**",
@@ -170,10 +220,14 @@ public class SecurityConfig {
                                 "/robots.txt"
                         ).permitAll()
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
+                        .requestMatchers("/api/v1/billing/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/billing/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/gateway/routes").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
                         .requestMatchers("/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
@@ -215,7 +269,8 @@ public class SecurityConfig {
                 .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(tenantContextFilter, JwtAuthenticationFilter.class)
-                .addFilterAfter(platformMaintenanceFilter, com.hyrrapp.common.tenant.TenantContextFilter.class);
+                .addFilterAfter(platformMaintenanceFilter, com.hyrrapp.common.tenant.TenantContextFilter.class)
+                .addFilterAfter(legacyMonolithDeprecationFilter, com.hyrrapp.modules.superadmin.security.PlatformMaintenanceFilter.class);
 
         return http.build();
     }

@@ -27,13 +27,13 @@ export const contactInfoModalApi = {
         return {
             status: 'success',
             data: {
-                profileUrl: 'hirrapp.com/in/koram-yashwanth-reddy',
-                email: 'koramyashwanthr@gmail.com',
-                phone: '9876543210',
+                profileUrl: '',
+                email: '',
+                phone: '',
                 phoneType: 'Mobile',
                 address: '',
-                birthdayMonth: 'August',
-                birthdayDay: '3'
+                birthdayMonth: '',
+                birthdayDay: ''
             }
         };
     }

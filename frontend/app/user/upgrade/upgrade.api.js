@@ -3,7 +3,7 @@ import { fetchWithAuth } from '/js/core/api.js';
 export const upgradeApi = {
     async getSubscriptionStatus() {
         try {
-            const res = await fetchWithAuth('/api/v1/subscription/status');
+            const res = await fetchWithAuth('/api/v1/subscriptions/current');
             if (res.ok) {
                 return await res.json();
             }
@@ -31,7 +31,7 @@ export const upgradeApi = {
 
     async getAvailablePlans(audience = 'INDIVIDUAL_USER') {
         try {
-            const cleanAud = audience === 'COMPANY' ? 'ORGANIZATION' : 'INDIVIDUAL_USER';
+            const cleanAud = audience === 'COMPANY' ? 'COMPANY' : 'INDIVIDUAL_USER';
             const res = await fetchWithAuth(`/api/v1/plans?audience=${encodeURIComponent(cleanAud)}`);
             if (res && res.ok) {
                 const json = await res.json();
@@ -42,89 +42,7 @@ export const upgradeApi = {
         } catch (e) {
             console.warn('[UpgradeApi] Get available plans fetch error:', e);
         }
-        return this.getDefaultFallbackPlans(audience);
-    },
-
-    getDefaultFallbackPlans(audience = 'INDIVIDUAL_USER') {
-        if (audience === 'COMPANY') {
-            return [
-                {
-                    id: 21,
-                    code: 'TEAM-STANDARD',
-                    name: 'Hiring Team Pro',
-                    description: 'Accelerate team recruiting with pooled candidate sourcing and pipeline collaboration.',
-                    price: 4999.00,
-                    numericPrice: 4999.00,
-                    billingCycle: 'MONTHLY',
-                    audience: 'ORGANIZATION',
-                    badge: 'TEAM CHOICE',
-                    features: [
-                        'Up to 5 Recruiting Seats included',
-                        'Shared ATS Candidate Pipeline & Notes',
-                        '100 Verified Direct Candidate Outreach / mo',
-                        'Team Activity & Sourcing Analytics',
-                        'Dedicated Company Branded Career Page'
-                    ]
-                },
-                {
-                    id: 22,
-                    code: 'ENTERPRISE-UNLIMITED',
-                    name: 'Enterprise Scale',
-                    description: 'Full custom workflow automation, unlimited seat scaling, and dedicated SLA.',
-                    price: 9999.00,
-                    numericPrice: 9999.00,
-                    billingCycle: 'MONTHLY',
-                    audience: 'ORGANIZATION',
-                    badge: 'ENTERPRISE',
-                    features: [
-                        'Unlimited Recruiter & Hiring Manager Seats',
-                        'Advanced Custom Screening Assessment Pipelines',
-                        'Custom ATS Webhook & HRIS Integrations',
-                        'SOC-2 Compliant Security & Audit Logs',
-                        'Dedicated Account Manager & 99.99% SLA'
-                    ]
-                }
-            ];
-        }
-
-        return [
-            {
-                id: 11,
-                code: 'PRO-413',
-                name: 'Career Pro',
-                description: 'Supercharge your job search with unlimited messaging, AI profile intelligence, and recruiter reach.',
-                price: 1876.20,
-                numericPrice: 1876.20,
-                billingCycle: 'MONTHLY',
-                audience: 'INDIVIDUAL_USER',
-                badge: 'RECOMMENDED',
-                features: [
-                    'Unlimited Recruiter InMail messaging',
-                    'See who viewed your profile in last 90 days',
-                    'AI-powered ATS Resume score & suggestions',
-                    'Applicant Insights & salary benchmark comparisons',
-                    'Instant verification badge on applicant list'
-                ]
-            },
-            {
-                id: 12,
-                code: 'EXECUTIVE-500',
-                name: 'Executive Elite',
-                description: 'Full-spectrum career dominance for executives, leaders, and high-impact specialists.',
-                price: 3499.00,
-                numericPrice: 3499.00,
-                billingCycle: 'MONTHLY',
-                audience: 'INDIVIDUAL_USER',
-                badge: 'ELITE',
-                features: [
-                    'All Career Pro privileges included',
-                    'Direct 1:1 Executive Talent Matchmaking',
-                    'Priority Applicant Placement on Top 1% Jobs',
-                    'Private salary negotiation advisory reports',
-                    'Dedicated VIP Concierge Support'
-                ]
-            }
-        ];
+        return [];
     },
 
     async getBillingAccountOptions() {
@@ -404,7 +322,7 @@ export const upgradeApi = {
                 const filtered = audience ? parsed.filter(p => (p.audience === audience || (audience === 'INDIVIDUAL_USER' && p.planType === 'user') || (audience === 'COMPANY' && p.planType === 'company'))) : parsed;
                 if (filtered.length > 0) return filtered;
             }
-        } catch (e) {}
+        } catch (e) { }
 
         return null;
     },

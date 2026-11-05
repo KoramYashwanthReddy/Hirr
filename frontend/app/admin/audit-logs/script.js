@@ -12,7 +12,7 @@ export const alFallbackLogs = [
     {
         id: 1,
         timestamp: '4 Sept 2026 10:24 PM',
-        user: { name: 'Koram Charanya', initials: 'KC', role: 'Super Admin', email: 'koramcharanya@gmail.com', avatarBg: 'blue' },
+        user: { name: 'System Admin', initials: 'SA', role: 'Super Admin', email: 'admin@hyrrapp.com', avatarBg: 'blue' },
         eventType: 'USER',
         action: 'Login',
         resource: '-',
@@ -72,7 +72,7 @@ export const alFallbackLogs = [
     {
         id: 5,
         timestamp: '4 Sept 2026 06:20 PM',
-        user: { name: 'Koram Charanya', initials: 'KC', role: 'Super Admin', email: 'koramcharanya@gmail.com', avatarBg: 'blue' },
+        user: { name: 'System Admin', initials: 'SA', role: 'Super Admin', email: 'admin@hyrrapp.com', avatarBg: 'blue' },
         eventType: 'INTERVIEW',
         action: 'Schedule',
         resource: 'Interview #55',
@@ -966,7 +966,7 @@ window.selectAlLog = function(id, openModal = false) {
     // User details
     const detUser = document.getElementById('al-det-user');
     if (detUser) {
-        const u = log.user || { name: 'Koram Charanya', initials: 'KC', email: 'koramcharanya@gmail.com' };
+        const u = log.user || { name: 'System Admin', initials: 'SA', email: 'admin@hyrrapp.com' };
         detUser.innerHTML = `<strong>${u.name} (${u.initials || 'U'})</strong><span style="display:block; font-size:0.72rem; color:#64748B;">${u.email}</span>`;
     }
 

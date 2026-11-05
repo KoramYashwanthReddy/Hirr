@@ -605,155 +605,11 @@ const EMBEDDED_FM_HTML = `<div class="fm-view-wrapper">
     </div>
 </div>`;
 
-export const sampleFmFeatures = [
-    {
-        id: "FEAT-001",
-        name: "AI Interview Assistant",
-        iconClass: "purple",
-        iconSymbol: "AI",
-        description: "AI-powered interview assistant for automated screening and evaluation.",
-        category: "AI & Automation",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Sep 10, 2024",
-        createdOn: "Jan 15, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-002",
-        name: "Resume Parsing",
-        iconClass: "blue",
-        iconSymbol: "RP",
-        description: "Automated candidate resume parsing and skill extraction engine.",
-        category: "Core Platform",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Sep 08, 2024",
-        createdOn: "Jan 18, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-003",
-        name: "Auto-Scheduling",
-        iconClass: "orange",
-        iconSymbol: "AS",
-        description: "Smart calendar sync for candidate and interviewer availability matching.",
-        category: "AI & Automation",
-        status: "Beta",
-        env: "Staging",
-        lastUpdated: "Sep 05, 2024",
-        createdOn: "Feb 02, 2024",
-        createdBy: "Admin User",
-        toggleState: true
-    },
-    {
-        id: "FEAT-004",
-        name: "Email Notifications",
-        iconClass: "red",
-        iconSymbol: "EM",
-        description: "Transactional email alerts for interview updates and reminders.",
-        category: "Communication",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Aug 28, 2024",
-        createdOn: "Feb 10, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-005",
-        name: "SMS Notifications",
-        iconClass: "green",
-        iconSymbol: "SM",
-        description: "Instant SMS candidate alerts and reminder messaging service.",
-        category: "Communication",
-        status: "Disabled",
-        env: "Production",
-        lastUpdated: "Aug 20, 2024",
-        createdOn: "Mar 01, 2024",
-        createdBy: "Admin User",
-        toggleState: false
-    },
-    {
-        id: "FEAT-006",
-        name: "Video Interviewing",
-        iconClass: "purple",
-        iconSymbol: "VI",
-        description: "Embedded HD video interview room with real-time transcription.",
-        category: "Core Platform",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Aug 18, 2024",
-        createdOn: "Mar 12, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-007",
-        name: "Advanced Analytics",
-        iconClass: "blue",
-        iconSymbol: "AA",
-        description: "Hiring velocity, pipeline conversion, and ROI reporting suite.",
-        category: "Reports & Analytics",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Aug 12, 2024",
-        createdOn: "Apr 05, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-008",
-        name: "SSO (SAML/OAuth)",
-        iconClass: "orange",
-        iconSymbol: "SS",
-        description: "Enterprise Single Sign-On integration supporting Okta and Azure AD.",
-        category: "Security",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Aug 05, 2024",
-        createdOn: "May 10, 2024",
-        createdBy: "Super Admin",
-        toggleState: true
-    },
-    {
-        id: "FEAT-009",
-        name: "API Access",
-        iconClass: "teal",
-        iconSymbol: "AP",
-        description: "RESTful API endpoints and webhook subscriptions for ATS integration.",
-        category: "Integrations",
-        status: "Enabled",
-        env: "Production",
-        lastUpdated: "Aug 01, 2024",
-        createdOn: "Jun 01, 2024",
-        createdBy: "System",
-        toggleState: true
-    },
-    {
-        id: "FEAT-010",
-        name: "White Label Portal",
-        iconClass: "purple",
-        iconSymbol: "WP",
-        description: "Custom branding, custom domains, and logo portal customization.",
-        category: "Core Platform",
-        status: "Disabled",
-        env: "Staging",
-        lastUpdated: "Jul 28, 2024",
-        createdOn: "Jan 15, 2024",
-        createdBy: "Admin User",
-        toggleState: false
-    }
-];
+export const sampleFmFeatures = [];
 
-let selectedFmFeatureId = "FEAT-001";
-let isFmSelectionModeActive = false;
-let fmSelectedFeatureIds = new Set();
 let fmCurrentData = [...sampleFmFeatures];
 
-export async function loadFeaturesView() {
+export async async function loadFeaturesView() {
     const viewContainer = document.getElementById('view-features');
     if (!viewContainer) return;
 
@@ -779,9 +635,37 @@ export async function loadFeaturesView() {
         }
     }
 
+    try {
+        if (typeof adminFeaturesApi !== 'undefined' && adminFeaturesApi.getFeatures) {
+            const resp = await adminFeaturesApi.getFeatures();
+            const items = resp?.data?.content || (Array.isArray(resp?.data) ? resp.data : []);
+            if (items && items.length > 0) {
+                sampleFmFeatures.length = 0;
+                items.forEach((flag, idx) => {
+                    sampleFmFeatures.push({
+                        id: String(flag.id || `ff-${idx+1}`),
+                        key: flag.flagKey || flag.key || `feature_${idx+1}`,
+                        name: flag.name || flag.flagKey || 'Feature',
+                        description: flag.description || '',
+                        category: flag.category || 'General',
+                        status: flag.enabled ? 'Enabled' : (flag.status || 'Disabled'),
+                        rolloutPercentage: flag.rolloutPercentage ?? 100,
+                        tags: flag.tags || [],
+                        updatedAt: flag.updatedAt || new Date().toISOString()
+                    });
+                });
+                fmCurrentData = [...sampleFmFeatures];
+            }
+        }
+    } catch (err) {
+        console.warn('Could not load live feature flags:', err);
+    }
+
     renderFmTable(sampleFmFeatures);
     updateFmKpis();
-    selectFmRow(selectedFmFeatureId);
+    if (sampleFmFeatures.length > 0) {
+        selectFmRow(selectedFmFeatureId || sampleFmFeatures[0].id);
+    }
 }
 
 export function renderFmTable(items) {

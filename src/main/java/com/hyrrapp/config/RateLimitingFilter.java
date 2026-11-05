@@ -33,6 +33,20 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private final RateLimitService rateLimitService;
     private final ObjectProvider<JwtTokenProvider> tokenProviderSupplier;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingRestrictionService restrictionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingSecurityIncidentService incidentService;
+
+    public void setRestrictionService(com.hyrrapp.modules.billing.security.abuse.BillingRestrictionService restrictionService) {
+        this.restrictionService = restrictionService;
+    }
+
+    public void setIncidentService(com.hyrrapp.modules.billing.security.abuse.BillingSecurityIncidentService incidentService) {
+        this.incidentService = incidentService;
+    }
+
     public RateLimitingFilter(RateLimiterProperties properties, ObjectMapper objectMapper, RateLimitService rateLimitService) {
         this(properties, objectMapper, rateLimitService, new ObjectProvider<>() {
             @Override
@@ -84,10 +98,67 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // Determine tiered rate limit policy based on endpoint sensitivity
         String rateType;
         int maxAllowed;
+        String scope = "ALL_BILLING";
+        boolean isBilling = path.contains("/billing") || path.contains("/checkout") || path.contains("/subscription");
+
+        // Module 19: Request Body Size Exhaustion Protection on Billing Endpoints
+        if (isBilling && request.getContentLengthLong() > properties.getBillingMaxRequestBodyBytes()) {
+            log.warn("Rejected oversized billing request [size={}] on path {}", request.getContentLengthLong(), path);
+            response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            com.hyrrapp.common.api.ErrorResponse errorResponse = com.hyrrapp.common.api.ErrorResponse.of(
+                    HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                    "Payload Too Large",
+                    com.hyrrapp.common.exception.ErrorCode.BAD_REQUEST,
+                    "Billing request payload exceeds maximum allowable limit of " + properties.getBillingMaxRequestBodyBytes() + " bytes.",
+                    path
+            );
+            objectMapper.writeValue(response.getWriter(), errorResponse);
+            return;
+        }
 
         if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register")) {
             rateType = "auth";
             maxAllowed = properties.getAuthRequestsPerMinute();
+        } else if (path.equals("/api/v1/customer/checkout/order") || path.startsWith("/api/v1/customer/checkout/order")
+                || path.startsWith("/api/v1/billing/checkout")) {
+            rateType = "billing_checkout_order";
+            scope = "CHECKOUT";
+            maxAllowed = properties.getBillingCheckoutInitiationPerMinute();
+        } else if (path.equals("/api/v1/billing/payments/verify") || path.equals("/api/v1/customer/checkout/verify")
+                || path.contains("/checkout/verify")) {
+            rateType = "billing_payment_verify";
+            scope = "PAYMENT_VERIFY";
+            maxAllowed = properties.getBillingPaymentVerificationPerMinute();
+        } else if (path.startsWith("/api/v1/billing/refunds") || path.startsWith("/api/v1/billing/admin/refunds")) {
+            rateType = "billing_refund";
+            scope = "ALL_BILLING";
+            maxAllowed = properties.getBillingRefundInitiationPerMinute();
+        } else if (path.contains("/billing/") && (path.contains("/export") || path.endsWith("/csv"))) {
+            rateType = "billing_export";
+            scope = "EXPORTS";
+            maxAllowed = properties.getBillingExportRequestsPerMinute();
+        } else if (path.contains("/billing/invoices/") && (path.endsWith("/download") || path.endsWith("/pdf"))) {
+            rateType = "billing_invoice_download";
+            scope = "ALL_BILLING";
+            maxAllowed = properties.getBillingInvoiceDownloadPerMinute();
+        } else if (path.startsWith("/api/v1/billing/invoices") || path.startsWith("/api/v1/billing/transactions")
+                || path.startsWith("/api/v1/billing/accounts")) {
+            rateType = "billing_history";
+            scope = "ALL_BILLING";
+            maxAllowed = properties.getBillingHistoryPerMinute();
+        } else if (path.startsWith("/api/v1/billing/admin") || path.startsWith("/api/super-admin/billing")) {
+            rateType = "billing_admin";
+            scope = "ADMIN_OPERATIONS";
+            maxAllowed = properties.getBillingAdminOperationsPerMinute();
+        } else if (path.startsWith("/api/v1/billing/plans") || path.startsWith("/api/v1/billing/catalog")) {
+            rateType = "billing_public_catalog";
+            scope = "ALL_BILLING";
+            maxAllowed = properties.getBillingPublicCatalogPerMinute();
+        } else if (path.startsWith("/api/v1/billing/webhooks")) {
+            rateType = "billing_webhook";
+            scope = "ALL_BILLING";
+            maxAllowed = properties.getBillingWebhookIngressPerMinute();
         } else if (path.startsWith("/api/v1/jobs/bulk") || path.startsWith("/api/v1/bulk-jobs") || path.contains("/jobs/bulk")) {
             rateType = "job_bulk";
             maxAllowed = properties.getJobBulkRequestsPerMinute();
@@ -151,7 +222,41 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
         // Derive rate limit key (prefer authenticated user identity to prevent shared-IP lockout)
         String userIdentifier = extractUserIdentifier(request);
-        String rateKey = (userIdentifier != null) ? "user:" + userIdentifier : clientIp;
+        Long tenantIdLong = com.hyrrapp.common.tenant.TenantContextHolder.getTenantId();
+        String tenantId = tenantIdLong != null ? String.valueOf(tenantIdLong) : null;
+
+        // Module 19: Check Active Temporary Abuse Restrictions
+        if (isBilling && restrictionService != null) {
+            long remainingCooldown = restrictionService.getSecondsRemaining(userIdentifier, clientIp, tenantId, scope);
+            if (remainingCooldown > 0) {
+                log.warn("Blocked request to [{}] due to active temporary billing restriction: user={}, ip={}, tenant={}, scope={}, remaining={}s",
+                        path, userIdentifier, clientIp, tenantId, scope, remainingCooldown);
+                response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setHeader("X-Restriction-Active", "true");
+                response.setHeader("Retry-After", String.valueOf(remainingCooldown));
+
+                com.hyrrapp.common.api.ErrorResponse errorResponse = com.hyrrapp.common.api.ErrorResponse.of(
+                        HttpStatus.TOO_MANY_REQUESTS.value(),
+                        "Too Many Requests",
+                        com.hyrrapp.common.exception.ErrorCode.RATE_LIMIT_EXCEEDED,
+                        "Temporary billing abuse cooling-off restriction is active. Please retry in " + remainingCooldown + " seconds.",
+                        path
+                );
+                objectMapper.writeValue(response.getWriter(), errorResponse);
+                return;
+            }
+        }
+
+        // Derive composite tenant-safe rate limit key
+        String rateKey;
+        if (tenantId != null && !tenantId.isBlank()) {
+            rateKey = "tenant:" + tenantId + ":" + (userIdentifier != null ? "user:" + userIdentifier : clientIp);
+        } else if (userIdentifier != null) {
+            rateKey = "user:" + userIdentifier;
+        } else {
+            rateKey = clientIp;
+        }
 
         RateLimitService.RateLimitResult result = rateLimitService.checkLimit(rateType, rateKey, maxAllowed);
         if (result == null) {
@@ -167,6 +272,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setHeader("Retry-After", String.valueOf(result.resetSeconds()));
+
+            if (isBilling && incidentService != null && (rateType.startsWith("billing_checkout") || rateType.startsWith("billing_payment") || rateType.startsWith("billing_refund") || rateType.startsWith("billing_export"))) {
+                try {
+                    incidentService.recordIncident(com.hyrrapp.modules.billing.security.abuse.dto.BillingAbuseDtos.BillingSecurityIncidentDto.builder()
+                            .incidentType(com.hyrrapp.modules.billing.security.abuse.dto.BillingAbuseDtos.BillingIncidentType.PAYMENT_VERIFICATION_ABUSE.name())
+                            .severity(com.hyrrapp.modules.billing.security.abuse.dto.BillingAbuseDtos.BillingIncidentSeverity.MEDIUM.name())
+                            .actorId(userIdentifier)
+                            .tenantId(tenantId)
+                            .clientIp(clientIp)
+                            .endpoint(path)
+                            .summary("Rate limit exceeded on sensitive billing endpoint: " + rateType)
+                            .detailsJson(String.format("{\"rateType\":\"%s\",\"limit\":%d}", rateType, result.limit()))
+                            .build());
+                } catch (Exception ignored) {}
+            }
 
             com.hyrrapp.common.api.ErrorResponse errorResponse = com.hyrrapp.common.api.ErrorResponse.of(
                     HttpStatus.TOO_MANY_REQUESTS.value(),

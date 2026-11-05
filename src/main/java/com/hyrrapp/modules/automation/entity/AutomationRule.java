@@ -114,6 +114,23 @@ public class AutomationRule {
     @Builder.Default
     private String status = "Active";
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "lifecycle_status", length = 50)
+    @Builder.Default
+    private com.hyrrapp.modules.automation.enums.WorkflowLifecycleStatus lifecycleStatus = com.hyrrapp.modules.automation.enums.WorkflowLifecycleStatus.DRAFT;
+
+    @Column(name = "approved_by", length = 100)
+    private String approvedBy;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    @Column(name = "approval_notes", length = 1000)
+    private String approvalNotes;
+
     @Column(name = "executions")
     @Builder.Default
     private Integer executions = 0;

@@ -449,6 +449,29 @@ public class CouponServiceImpl implements CouponService {
     }
 
     @Override
+    @Transactional
+    public void deleteCoupon(Long couponId, String actorEmail) {
+        CouponEntity coupon = couponRepository.findById(couponId)
+                .orElseThrow(() -> new CouponNotFoundException("Coupon not found with ID: " + couponId));
+
+        var redemptions = couponRedemptionRepository.findByCouponIdOrderByCreatedAtDesc(couponId);
+        log.info("Deleting coupon id={}, code='{}', redemptions={}, requested by {}",
+                couponId, coupon.getCode(), redemptions != null ? redemptions.size() : 0, actorEmail);
+
+        if (redemptions != null && !redemptions.isEmpty()) {
+            coupon.setStatus(CouponStatus.DISABLED);
+            coupon.setUpdatedBy(actorEmail);
+            couponRepository.save(coupon);
+            logAudit(actorEmail, "ARCHIVE_COUPON", "Coupon", coupon.getId().toString(),
+                    "Archived coupon " + coupon.getCode() + " with active redemptions");
+        } else {
+            couponRepository.delete(coupon);
+            logAudit(actorEmail, "DELETE_COUPON", "Coupon", String.valueOf(couponId),
+                    "Permanently deleted coupon " + coupon.getCode());
+        }
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public CouponDto getCouponById(Long couponId) {
         CouponEntity coupon = couponRepository.findById(couponId)

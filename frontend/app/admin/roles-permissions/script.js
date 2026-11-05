@@ -373,7 +373,7 @@ const EMBEDDED_RP_HTML = `<div class="rp-view-wrapper">
                         </thead>
                         <tbody>
                             <tr>
-                                <td><div style="font-weight:700; color:#0F172A;">Koram Charanya (KC)</div></td>
+                                <td><div style="font-weight:700; color:#0F172A;">Administrator (KC)</div></td>
                                 <td><code>admin@hyrr.com</code></td>
                                 <td><span class="rp-type-badge system">Super Admin</span></td>
                                 <td>Billing Manager</td>
@@ -556,7 +556,7 @@ const EMBEDDED_RP_HTML = `<div class="rp-view-wrapper">
                         <tbody>
                             <tr>
                                 <td>Oct 26, 2024 10:42 AM</td>
-                                <td><span style="font-weight:700; color:#0F172A;">Koram Charanya</span> (Admin)</td>
+                                <td><span style="font-weight:700; color:#0F172A;">Administrator</span> (Admin)</td>
                                 <td><span style="font-weight:600; color:#2563EB;">Role Created: Recruiter</span></td>
                                 <td>Recruiter (RECRUITER)</td>
                                 <td><code>192.168.1.1</code></td>
@@ -580,7 +580,7 @@ const EMBEDDED_RP_HTML = `<div class="rp-view-wrapper">
                             </tr>
                             <tr>
                                 <td>Oct 22, 2024 09:10 AM</td>
-                                <td><span style="font-weight:700; color:#0F172A;">Koram Charanya</span> (Admin)</td>
+                                <td><span style="font-weight:700; color:#0F172A;">Administrator</span> (Admin)</td>
                                 <td><span style="font-weight:600; color:#2563EB;">Access Request Approved: REQ-1041</span></td>
                                 <td>Priya Sharma</td>
                                 <td><code>192.168.1.1</code></td>
@@ -730,191 +730,47 @@ const EMBEDDED_RP_HTML = `<div class="rp-view-wrapper">
     </div>
 </div>`;
 
-export const sampleRpRoles = [
-    {
-        id: "ROLE-001",
-        name: "Super Admin",
-        iconClass: "red",
-        iconSymbol: "SA",
-        description: "Full access to all system features and settings",
-        users: 4,
-        permissions: 148,
-        type: "System",
-        status: "Active",
-        roleType: "System Role",
-        createdOn: "Jan 15, 2024",
-        lastUpdated: "Sep 10, 2024",
-        createdBy: "System",
-        modules: 32,
-        apiAccess: 12
-    },
-    {
-        id: "ROLE-002",
-        name: "Admin",
-        iconClass: "blue",
-        iconSymbol: "AD",
-        description: "Administrative access to most features",
-        users: 18,
-        permissions: 120,
-        type: "System",
-        status: "Active",
-        roleType: "System Role",
-        createdOn: "Jan 18, 2024",
-        lastUpdated: "Sep 08, 2024",
-        createdBy: "System",
-        modules: 28,
-        apiAccess: 10
-    },
-    {
-        id: "ROLE-003",
-        name: "HR Manager",
-        iconClass: "purple",
-        iconSymbol: "HR",
-        description: "Manage recruitment, candidates and interviews",
-        users: 24,
-        permissions: 86,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "Feb 02, 2024",
-        lastUpdated: "Sep 01, 2024",
-        createdBy: "Admin User",
-        modules: 18,
-        apiAccess: 6
-    },
-    {
-        id: "ROLE-004",
-        name: "Interviewer",
-        iconClass: "green",
-        iconSymbol: "IN",
-        description: "Conduct and manage interviews",
-        users: 56,
-        permissions: 42,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "Feb 10, 2024",
-        lastUpdated: "Aug 25, 2024",
-        createdBy: "HR Manager",
-        modules: 12,
-        apiAccess: 4
-    },
-    {
-        id: "ROLE-005",
-        name: "Analyst",
-        iconClass: "orange",
-        iconSymbol: "AN",
-        description: "View reports and analytics",
-        users: 32,
-        permissions: 38,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "Mar 01, 2024",
-        lastUpdated: "Aug 15, 2024",
-        createdBy: "Admin User",
-        modules: 10,
-        apiAccess: 4
-    },
-    {
-        id: "ROLE-006",
-        name: "Billing Manager",
-        iconClass: "pink",
-        iconSymbol: "BM",
-        description: "Manage subscriptions and billing",
-        users: 8,
-        permissions: 54,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "Mar 12, 2024",
-        lastUpdated: "Sep 05, 2024",
-        createdBy: "Super Admin",
-        modules: 14,
-        apiAccess: 8
-    },
-    {
-        id: "ROLE-007",
-        name: "System Operator",
-        iconClass: "dark",
-        iconSymbol: "SO",
-        description: "Monitor system health and operations",
-        users: 12,
-        permissions: 46,
-        type: "System",
-        status: "Active",
-        roleType: "System Role",
-        createdOn: "Apr 05, 2024",
-        lastUpdated: "Aug 30, 2024",
-        createdBy: "System",
-        modules: 16,
-        apiAccess: 12
-    },
-    {
-        id: "ROLE-008",
-        name: "Security Auditor",
-        iconClass: "teal",
-        iconSymbol: "SE",
-        description: "Access audit logs and security information",
-        users: 6,
-        permissions: 40,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "May 10, 2024",
-        lastUpdated: "Aug 20, 2024",
-        createdBy: "Super Admin",
-        modules: 14,
-        apiAccess: 6
-    },
-    {
-        id: "ROLE-009",
-        name: "Support Agent",
-        iconClass: "yellow",
-        iconSymbol: "SU",
-        description: "Handle support tickets and feedback",
-        users: 14,
-        permissions: 28,
-        type: "Custom",
-        status: "Active",
-        roleType: "Custom Role",
-        createdOn: "Jun 01, 2024",
-        lastUpdated: "Jul 18, 2024",
-        createdBy: "HR Manager",
-        modules: 8,
-        apiAccess: 2
-    },
-    {
-        id: "ROLE-010",
-        name: "Read Only",
-        iconClass: "lightblue",
-        iconSymbol: "RO",
-        description: "View-only access to basic information",
-        users: 28,
-        permissions: 12,
-        type: "System",
-        status: "Active",
-        roleType: "System Role",
-        createdOn: "Jan 15, 2024",
-        lastUpdated: "Jun 10, 2024",
-        createdBy: "System",
-        modules: 6,
-        apiAccess: 1
-    }
-];
+export const sampleRpRoles = [];
 
 let selectedRpRoleId = "ROLE-001";
 let isBulkSelectActive = false;
 let selectedRoleIds = new Set();
 
-export function loadRolesPermissionsView() {
+export async function loadRolesPermissionsView() {
     const viewContainer = document.getElementById('view-roles-permissions');
     if (viewContainer && (!viewContainer.children || viewContainer.children.length === 0)) {
         viewContainer.innerHTML = EMBEDDED_RP_HTML;
     }
 
+    try {
+        if (typeof adminRolesPermissionsApi !== 'undefined' && adminRolesPermissionsApi.getRoles) {
+            const resp = await adminRolesPermissionsApi.getRoles();
+            const items = resp?.data?.content || (Array.isArray(resp?.data) ? resp.data : []);
+            if (items && items.length > 0) {
+                sampleRpRoles.length = 0;
+                items.forEach((r, idx) => {
+                    sampleRpRoles.push({
+                        id: String(r.id || `ROLE-${String(idx+1).padStart(3, '0')}`),
+                        name: r.name || r.roleName || 'Role',
+                        iconClass: r.iconClass || 'blue',
+                        iconSymbol: (r.name || 'R').substring(0, 2).toUpperCase(),
+                        description: r.description || '',
+                        users: r.usersCount || r.users || 0,
+                        permissions: r.permissionsCount || (Array.isArray(r.permissions) ? r.permissions.length : 0),
+                        type: r.type || 'Custom',
+                        status: r.status || 'Active'
+                    });
+                });
+            }
+        }
+    } catch (err) {
+        console.warn('Could not load live roles:', err);
+    }
+
     renderRpTable(sampleRpRoles);
-    selectRpRow(selectedRpRoleId);
+    if (sampleRpRoles.length > 0) {
+        selectRpRow(selectedRpRoleId || sampleRpRoles[0].id);
+    }
 }
 
 export function toggleRpBulkSelectMode() {

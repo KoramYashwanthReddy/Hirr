@@ -46,7 +46,7 @@ management:
 hyrrapp:
   services:
     local-service-name: hirrapp-messaging-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
     default-connect-timeout-ms: 3000
     default-read-timeout-ms: 5000
     endpoints:
@@ -78,5 +78,5 @@ hyrrapp:
     default-expiry-days: 14
 
   jwt:
-    secret: ${JWT_SECRET:HIRRAPP_IDENTITY_SUPER_SECRET_SIGNING_KEY_MINIMUM_256_BITS_LONG_VALUE}
+    secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:hyrrapp-identity-service}

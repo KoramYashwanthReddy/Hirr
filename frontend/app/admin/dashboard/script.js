@@ -259,6 +259,11 @@ function renderRecentUsersTable(users) {
     const tbody = document.getElementById('tbl-recent-users');
     if (!tbody) return;
 
+    if (!users || users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94A3B8; padding:24px;">No recent user registrations found.</td></tr>';
+        return;
+    }
+
     const colors = ['#2563EB', '#DC2626', '#7C3AED', '#D97706', '#059669', '#4F46E5'];
 
     tbody.innerHTML = users.map((u, i) => {

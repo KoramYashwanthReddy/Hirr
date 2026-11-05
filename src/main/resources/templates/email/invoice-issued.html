@@ -1,115 +1,134 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Official Invoice {{invoice_number}} — HirrApp</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Invoice {{invoice_number}} — HirrApp</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
+    <style type="text/css">
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8FAFC; }
+        a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
+        @media screen and (max-width: 600px) {
+            .email-outer { padding: 16px 8px !important; }
+            .card-padding { padding: 24px 20px !important; }
+            .header-padding { padding: 18px 20px !important; }
+            .btn-table { width: 100% !important; }
+            .btn-link { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+        }
+    </style>
 </head>
-<body style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 680px; margin: 0 auto; padding: 24px 16px; background-color: #0f172a;">
-    
-    <!-- Verified Delivery Header Bar -->
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 16px;">
-        <tr>
-            <td align="left" style="font-size: 12px; color: #94a3b8;">
-                <span style="display: inline-block; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-weight: 700; padding: 2px 10px; border-radius: 12px; font-size: 11px; margin-right: 8px;">
-                    &bull; Official Billing Document
-                </span>
-                <span style="color: #cbd5e1;">Invoice Reference: <strong>{{invoice_number}}</strong></span>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Main Card Wrapper -->
-    <div style="background-color: #1e293b; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); padding: 36px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);">
-        
-        <!-- Header Row (Logo, Title & Badge) -->
-        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
-            <tr>
-                <td align="left" valign="middle">
-                    <table border="0" cellspacing="0" cellpadding="0">
-                        <tr>
-                            <td valign="middle" style="padding-right: 12px;">
-                                <div style="width: 42px; height: 42px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius: 10px; color: #ffffff; text-align: center; line-height: 42px; font-weight: 900; font-size: 22px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);">📄</div>
-                            </td>
-                            <td valign="middle">
-                                <div style="font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; margin-bottom: 2px;">HirrApp Billing</div>
-                                <div style="font-size: 11px; font-weight: 700; color: #818cf8; letter-spacing: 0.06em; text-transform: uppercase;">TAX INVOICE &amp; PAYMENT STATEMENT</div>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-                <td align="right" valign="middle">
-                    <span style="border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.15); color: #34d399; font-weight: 800; font-size: 11px; padding: 6px 14px; border-radius: 100px; letter-spacing: 0.05em;">{{payment_status}}</span>
-                </td>
-            </tr>
-        </table>
-
-        <!-- Summary Banner -->
-        <div style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 12px; padding: 20px 24px; margin-bottom: 28px;">
-            <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                <tr>
-                    <td>
-                        <div style="font-size: 12px; font-weight: 700; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Total Amount</div>
-                        <div style="font-size: 28px; font-weight: 900; color: #ffffff; letter-spacing: -0.03em;">{{currency}} {{amount}}</div>
-                    </td>
-                    <td align="right" valign="middle">
-                        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 2px;">Invoice Number: <strong style="color: #f1f5f9;">{{invoice_number}}</strong></div>
-                        <div style="font-size: 12px; color: #94a3b8;">Issued Date: <strong style="color: #cbd5e1;">{{invoice_date}}</strong></div>
-                    </td>
-                </tr>
-            </table>
-        </div>
-
-        <p style="font-size: 14.5px; color: #94a3b8; line-height: 1.7; margin: 0 0 20px 0;">
-            Dear <strong style="color: #f1f5f9;">{{customer_name}}</strong>,<br>
-            Thank you for your business. Your official tax invoice for <strong style="color: #f1f5f9;">{{plan_name}}</strong> has been generated and is ready for your records.
-        </p>
-
-        <!-- Itemized Breakdown Box -->
-        <div style="background: #0f172a; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); padding: 18px 20px; margin-bottom: 28px;">
-            <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 12px;">Billing Details</div>
-            <table width="100%" style="font-size: 13.5px; color: #cbd5e1;">
-                <tr>
-                    <td style="padding: 6px 0; color: #94a3b8;">Service Description:</td>
-                    <td align="right" style="padding: 6px 0; font-weight: 600; color: #ffffff;">{{plan_name}}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #94a3b8;">Invoice Status:</td>
-                    <td align="right" style="padding: 6px 0; font-weight: 600; color: #34d399;">{{payment_status}}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #94a3b8;">Payment Due Date:</td>
-                    <td align="right" style="padding: 6px 0; font-weight: 600; color: #ffffff;">{{due_date}}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Action Button -->
-        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
-            <tr>
-                <td align="center">
-                    <a href="{{download_url}}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: #ffffff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 14px 36px; border-radius: 10px; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.4); letter-spacing: 0.02em;">
-                        Download Official Invoice PDF &rarr;
-                    </a>
-                </td>
-            </tr>
-        </table>
-
-        <!-- Security and Support Notice -->
-        <p style="font-size: 12.5px; color: #64748b; line-height: 1.6; margin: 0 0 12px 0;">
-            This invoice is backed by an immutable cryptographic snapshot sealed at issuance. You can also view and download all past invoices anytime from your <a href="{{download_url}}" style="color: #818cf8; text-decoration: none;">Customer Invoice Center</a>.
-        </p>
-
-        <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin: 0;">
-            Questions about this billing statement? Contact our financial support desk at <a href="mailto:{{support_email}}" style="color: #818cf8; text-decoration: none;">{{support_email}}</a>.
-        </p>
+<body style="margin: 0; padding: 0; width: 100%; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased;">
+    <!-- Hidden Preheader -->
+    <div style="display:none; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F8FAFC;">
+        Invoice {{invoice_number}} for {{plan_name}} has been issued. Total: {{currency}} {{amount}}.
     </div>
 
-    <!-- Sub-footer -->
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 16px;">
+    <!-- Outer Canvas -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8FAFC" style="background-color: #F8FAFC; padding: 32px 16px;" class="email-outer">
         <tr>
-            <td align="center" style="font-size: 11.5px; color: #64748b;">
-                &copy; HirrApp Technologies Inc. &bull; Enterprise Job Management Platform &bull; Automated Document Delivery
+            <td align="center">
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td>
+                <![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+                    <!-- Brand Header -->
+                    <tr>
+                        <td style="padding: 22px 32px; border-bottom: 1px solid #F1F5F9;" class="header-padding">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td align="left" valign="middle">
+                                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #0F172A;">HirrApp</span>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="font-size: 11px; font-weight: 600; color: #166534; background-color: #F0FDF4; border: 1px solid #BBF7D0; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em;">{{payment_status}}</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <!-- Main Body -->
+                    <tr>
+                        <td style="padding: 32px;" class="card-padding">
+                            <h1 style="margin: 0 0 16px 0; font-size: 20px; line-height: 28px; font-weight: 700; color: #0F172A;">Invoice Issued</h1>
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #1E293B;">Hi <strong>{{customer_name}}</strong>,</p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 24px; color: #334155;">An invoice has been generated for your HirrApp subscription. Thank you for your business!</p>
+
+                            <!-- Invoice Details Panel -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em;">Invoice Summary</p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; width: 35%; vertical-align: top;">Invoice Number</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 600; color: #0F172A; vertical-align: top;">{{invoice_number}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Plan</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{plan_name}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Invoice Date</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{invoice_date}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Due Date</td>
+                                                <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: #0F172A; vertical-align: top;">{{due_date}}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 12px 4px 0; font-size: 13px; font-weight: 600; color: #64748B; vertical-align: top;">Amount</td>
+                                                <td style="padding: 4px 0; font-size: 15px; font-weight: 700; color: #0F172A; vertical-align: top;">{{currency}} {{amount}}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Primary Action Button -->
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 20px 0;" class="btn-table">
+                                <tr>
+                                    <td align="center" bgcolor="#2563EB" style="border-radius: 6px; background-color: #2563EB;">
+                                        <a href="{{download_url}}" target="_blank" rel="noopener noreferrer" class="btn-link" style="display: inline-block; padding: 12px 28px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; line-height: 20px; color: #FFFFFF; text-decoration: none; border-radius: 6px;">
+                                            Download Invoice PDF
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Fallback Link -->
+                            <p style="margin: 0 0 24px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                If the button above does not open, copy and paste this link into your browser:<br>
+                                <a href="{{download_url}}" style="color: #2563EB; text-decoration: underline; word-break: break-all;">{{download_url}}</a>
+                            </p>
+
+                            <!-- Divider & Footer -->
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 28px 0 16px 0;">
+                            <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 18px; color: #64748B;">
+                                Questions regarding billing? Contact <a href="mailto:{{support_email}}" style="color: #2563EB; text-decoration: underline;">{{support_email}}</a>.
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 16px; color: #94A3B8;">&copy; 2026 HirrApp, Inc. All rights reserved.</p>
+                        </td>
+                    </tr>
+                </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td></tr></table>
+                <![endif]-->
             </td>
         </tr>
     </table>

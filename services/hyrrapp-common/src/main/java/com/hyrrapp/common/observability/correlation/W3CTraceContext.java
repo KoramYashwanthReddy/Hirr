@@ -77,6 +77,14 @@ public class W3CTraceContext {
     }
 
     /**
+     * Creates a child trace context keeping the same traceId and flags with a new spanId.
+     */
+    public W3CTraceContext createChildSpan() {
+        String childSpanId = generateHex(16);
+        return new W3CTraceContext(this.traceId, this.spanId, childSpanId, this.traceFlags, true);
+    }
+
+    /**
      * Formats the context into standard W3C traceparent header value.
      */
     public String toTraceparentHeader() {

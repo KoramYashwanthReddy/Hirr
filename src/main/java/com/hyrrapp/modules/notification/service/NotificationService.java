@@ -20,6 +20,8 @@ public interface NotificationService {
 
     NotificationResponse markAsRead(Long id, String userEmail);
 
+    NotificationResponse markAsUnread(Long id, String userEmail);
+
     int markAllAsRead(String userEmail);
 
     void deleteNotification(Long id, String userEmail);

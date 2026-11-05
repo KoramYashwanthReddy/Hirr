@@ -971,6 +971,28 @@ function attachEventListeners() {
             }
         });
     }
+
+    // Global Topbar Search Navigation (Module 39)
+    const hmGlobalSearch = document.getElementById('hm-global-search');
+    if (hmGlobalSearch) {
+        hmGlobalSearch.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const q = hmGlobalSearch.value.trim();
+                if (q) {
+                    window.location.href = `/app/user/search/search.html?q=${encodeURIComponent(q)}`;
+                }
+            }
+        });
+
+        // Global Ctrl+K / Cmd+K shortcut
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                hmGlobalSearch.focus();
+                hmGlobalSearch.select();
+            }
+        });
+    }
 }
 
 /**

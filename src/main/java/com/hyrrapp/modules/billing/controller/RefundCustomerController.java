@@ -55,9 +55,14 @@ public class RefundCustomerController {
     @PostMapping("/request")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<RefundResponseDto>> requestRefund(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
             @Valid @RequestBody RefundRequestDto requestDto,
             Authentication auth,
             HttpServletRequest request) {
+        if (requestDto.getIdempotencyKey() == null && idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            requestDto.setIdempotencyKey(idempotencyKeyHeader.trim());
+        }
+
         User user = billingOwnershipGuard.resolvePrincipal(auth);
         PaymentTransactionEntity tx = transactionRepository.findById(requestDto.getTransactionId())
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + requestDto.getTransactionId()));
@@ -69,6 +74,13 @@ public class RefundCustomerController {
 
         RefundResponseDto response = refundService.requestRefund(requestDto, user.getId(), user.getEmail(), clientIp);
         return ResponseEntity.ok(ApiResponse.success("Refund operation created", response));
+    }
+
+    public ResponseEntity<ApiResponse<RefundResponseDto>> requestRefund(
+            RefundRequestDto requestDto,
+            Authentication auth,
+            HttpServletRequest request) {
+        return requestRefund(null, requestDto, auth, request);
     }
 
     @GetMapping("/{refundNo}")
@@ -92,11 +104,17 @@ public class RefundCustomerController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<List<RefundResponseDto>>> getRefundHistory(
             @RequestParam(required = false) Long billingAccountId,
+            @RequestParam(required = false) Long companyId,
             Authentication auth) {
         User user = billingOwnershipGuard.resolvePrincipal(auth);
 
         Long effectiveAccountId = billingAccountId;
-        if (effectiveAccountId == null) {
+        if (effectiveAccountId == null && companyId != null) {
+            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            effectiveAccountId = billingAccountRepository.findByCompanyId(companyId)
+                    .map(BillingAccountEntity::getId)
+                    .orElse(null);
+        } else if (effectiveAccountId == null) {
             effectiveAccountId = billingAccountRepository.findByUserIdAndAccountType(user.getId(), BillingAccountType.INDIVIDUAL)
                     .map(BillingAccountEntity::getId)
                     .orElse(null);
@@ -104,8 +122,18 @@ public class RefundCustomerController {
             billingOwnershipGuard.assertCanAccessBillingAccount(auth, effectiveAccountId);
         }
 
+        if (effectiveAccountId == null) {
+            return ResponseEntity.ok(ApiResponse.success("Customer refund history retrieved", List.of()));
+        }
+
         List<RefundResponseDto> history = refundService.getRefundsByBillingAccount(effectiveAccountId);
         return ResponseEntity.ok(ApiResponse.success("Customer refund history retrieved", history));
+    }
+
+    public ResponseEntity<ApiResponse<List<RefundResponseDto>>> getRefundHistory(
+            Long billingAccountId,
+            Authentication auth) {
+        return getRefundHistory(billingAccountId, null, auth);
     }
 
     private void validateTransactionAccess(PaymentTransactionEntity tx, Authentication auth, User user) {

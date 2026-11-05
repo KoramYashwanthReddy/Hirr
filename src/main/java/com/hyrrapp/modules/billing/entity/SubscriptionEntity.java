@@ -142,6 +142,9 @@ public class SubscriptionEntity {
     @Column(name = "stored_payment_method_id", length = 128)
     private String storedPaymentMethodId;
 
+    @Column(name = "provider_subscription_id", length = 128)
+    private String providerSubscriptionId;
+
     @Version
     @Column(name = "version", nullable = false)
     @Builder.Default

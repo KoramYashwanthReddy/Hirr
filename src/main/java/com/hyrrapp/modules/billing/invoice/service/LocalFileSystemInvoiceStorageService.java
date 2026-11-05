@@ -64,17 +64,29 @@ public class LocalFileSystemInvoiceStorageService implements InvoiceStorageServi
                 Files.createDirectories(parentDir);
             }
 
-            Path tempFile = Files.createTempFile(parentDir, "inv-write-", ".tmp");
-            Files.write(tempFile, content, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
-
+            Path tempFile = null;
             try {
-                Files.move(tempFile, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tempFile, targetPath, StandardCopyOption.REPLACE_EXISTING);
-            }
+                tempFile = Files.createTempFile(parentDir, "inv-write-", ".tmp");
+                Files.write(tempFile, content, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
 
-            log.info("Stored invoice document {} at: {}", invoiceNumber, relativePath);
-            return relativePath;
+                try {
+                    Files.move(tempFile, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(tempFile, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                }
+
+                tempFile = null; // Successfully transferred, no cleanup needed
+                log.info("Stored invoice document {} at: {}", invoiceNumber, relativePath);
+                return relativePath;
+            } finally {
+                if (tempFile != null) {
+                    try {
+                        Files.deleteIfExists(tempFile);
+                    } catch (IOException ignored) {
+                        // Suppress cleanup error to preserve primary flow
+                    }
+                }
+            }
         } catch (IOException e) {
             log.error("I/O error storing invoice document {} at {}", invoiceNumber, targetPath, e);
             throw new RuntimeException("Failed to persist invoice document to storage: " + e.getMessage(), e);

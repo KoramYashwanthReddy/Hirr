@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: hyrrapp-billing-service-test
+  datasource:
+    url: jdbc:h2:mem:billing_test_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-billing-service
+    internal-service-key: internal-service-secret-key-min-32-chars-long
+  jwt:
+    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  billing:
+    webhook-secret: billing_webhook_signing_secret_dev_safe_2026
+

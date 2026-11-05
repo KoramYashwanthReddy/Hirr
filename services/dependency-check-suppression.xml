@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      HirrApp Software Supply-Chain Security & Vulnerability Exceptions Register (Module 47)
+      All suppressions must include:
+        1. CVE or vulnerability identifier
+        2. Affected component and resolved version
+        3. Expiration / review date
+        4. Technical justification & compensating control
+        5. Documented risk assessment
+    -->
+
+    <!-- Example time-bound exception template:
+    <suppress until="2027-01-01Z">
+        <notes><![CDATA[
+            CVE-YYYY-XXXXX: Detailed technical justification, compensating control, and approval.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.example/example@.*$</packageUrl>
+        <cve>CVE-YYYY-XXXXX</cve>
+    </suppress>
+    -->
+</suppressions>
+

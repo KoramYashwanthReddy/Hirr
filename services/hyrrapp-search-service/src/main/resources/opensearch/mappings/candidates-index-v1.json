@@ -1,0 +1,147 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "analysis": {
+        "normalizer": {
+          "candidate_keyword_normalizer": {
+            "type": "custom",
+            "char_filter": [],
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        },
+        "analyzer": {
+          "candidate_text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding",
+              "stop"
+            ]
+          },
+          "candidate_name_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "entityType": {
+        "type": "keyword"
+      },
+      "sourceId": {
+        "type": "long"
+      },
+      "schemaVersion": {
+        "type": "integer"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "candidate_name_analyzer",
+        "fields": {
+          "raw": {
+            "type": "keyword",
+            "normalizer": "candidate_keyword_normalizer"
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "candidate_text_analyzer"
+      },
+      "visibility": {
+        "type": "keyword"
+      },
+      "tenantId": {
+        "type": "keyword"
+      },
+      "companyId": {
+        "type": "keyword"
+      },
+      "sourceUpdatedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "indexedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "attributes": {
+        "type": "object",
+        "dynamic": "strict",
+        "properties": {
+          "userId": {
+            "type": "long"
+          },
+          "headline": {
+            "type": "text",
+            "analyzer": "candidate_text_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "candidate_keyword_normalizer"
+              }
+            }
+          },
+          "location": {
+            "type": "text",
+            "analyzer": "candidate_name_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "candidate_keyword_normalizer"
+              }
+            }
+          },
+          "skills": {
+            "type": "keyword",
+            "normalizer": "candidate_keyword_normalizer"
+          },
+          "skillsText": {
+            "type": "text",
+            "analyzer": "candidate_text_analyzer"
+          },
+          "experienceYears": {
+            "type": "integer"
+          },
+          "currentCompany": {
+            "type": "text",
+            "analyzer": "candidate_name_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "candidate_keyword_normalizer"
+              }
+            }
+          },
+          "avatarUrl": {
+            "type": "keyword",
+            "index": false
+          },
+          "publicProfile": {
+            "type": "boolean"
+          },
+          "searchable": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

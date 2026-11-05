@@ -56,16 +56,119 @@ async function loadSubscriptionData() {
         const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
         let companyId = null;
         if (userStr) {
-            const user = JSON.parse(userStr);
-            companyId = user.companyId || user.company_id;
+            try {
+                const user = JSON.parse(userStr);
+                companyId = user.companyId || user.company_id;
+            } catch (ignored) {}
         }
 
-        const res = await subscriptionBillingApi.getSubscription(companyId || 1);
+        if (!companyId) {
+            console.warn('No active company associated with current account session.');
+            currentActiveSubscription = null;
+            renderNoCompanyState();
+            return;
+        }
+
+        const res = await subscriptionBillingApi.getSubscription(companyId);
         currentActiveSubscription = res.data || res;
+        renderSubscriptionCard(currentActiveSubscription);
     } catch (e) {
-        console.warn('No active subscription found.');
+        if (e && (e.status === 401 || e.code === 'UNAUTHORIZED')) {
+            window.location.replace('/auth/login/');
+            return;
+        }
+        if (e && (e.status === 403 || e.code === 'FORBIDDEN')) {
+            renderAccessDeniedState();
+            return;
+        }
+        console.warn('No active subscription found or error fetching subscription.');
         currentActiveSubscription = null;
     }
+}
+
+function renderSubscriptionCard(sub) {
+    if (!sub) return;
+
+    const planBadge = document.querySelector('.co-badge-plan');
+    if (planBadge) planBadge.textContent = (sub.planName || sub.planCode || 'PRO').toUpperCase();
+
+    const statusBadge = document.querySelector('.co-badge-status');
+    if (statusBadge) {
+        if (sub.status === 'ACTIVE') {
+            statusBadge.className = 'co-badge-status green';
+            statusBadge.textContent = 'Active Subscription';
+        } else if (sub.status === 'IN_GRACE_PERIOD') {
+            statusBadge.className = 'co-badge-status amber';
+            statusBadge.textContent = 'Grace Period (Payment Retry)';
+        } else if (sub.status === 'PAST_DUE' || sub.status === 'PAYMENT_REQUIRED') {
+            statusBadge.className = 'co-badge-status red';
+            statusBadge.textContent = 'Payment Required';
+        } else {
+            statusBadge.className = 'co-badge-status';
+            statusBadge.textContent = sub.status || 'Active';
+        }
+    }
+
+    const planNameEl = document.querySelector('.co-plan-name');
+    if (planNameEl) planNameEl.textContent = sub.planName || (sub.planCode ? sub.planCode.toUpperCase() : 'Active Organization Plan');
+
+    const metaContainer = document.querySelector('.co-plan-meta');
+    if (metaContainer) {
+        const renewDateStr = sub.nextBillingDate ? new Date(sub.nextBillingDate).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A';
+        const intervalStr = sub.billingInterval ? `Billed ${sub.billingInterval.toLowerCase()}` : 'Monthly';
+        const mandateStatus = (sub.recurringConsentStatus === 'REVOKED')
+            ? '<span style="color: #DC2626; margin-left: 8px;">(Consent Revoked)</span>'
+            : (sub.recurringMandateId ? '<span style="color: #16A34A; margin-left: 8px;">(Mandate Active)</span>' : '');
+
+        metaContainer.innerHTML = `
+            <span>Renews on: <strong>${renewDateStr}</strong> ${mandateStatus}</span>
+            <span>Billing Cycle: <strong>${intervalStr}</strong></span>
+        `;
+    }
+
+    const priceVal = document.querySelector('.co-price-val');
+    if (priceVal && sub.currentPrice != null) {
+        const curr = sub.currency === 'INR' ? '₹' : (sub.currency || '₹');
+        priceVal.textContent = `${curr}${Number(sub.currentPrice).toLocaleString()}`;
+    }
+
+    // Customer Recovery / Dunning Alert Banner
+    const existingBanner = document.getElementById('co-dunning-alert-banner');
+    if (existingBanner) existingBanner.remove();
+
+    if (sub.status === 'IN_GRACE_PERIOD' || sub.status === 'PAYMENT_REQUIRED' || sub.recurringConsentStatus === 'REVOKED') {
+        const alertBanner = document.createElement('div');
+        alertBanner.id = 'co-dunning-alert-banner';
+        alertBanner.style.cssText = 'background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;';
+        
+        const graceEnd = sub.gracePeriodEndDate ? new Date(sub.gracePeriodEndDate).toLocaleDateString() : 'soon';
+        alertBanner.innerHTML = `
+            <div>
+                <strong>⚠️ Immediate Action Required:</strong> Your automated renewal payment could not be processed. 
+                Grace period active until <strong>${graceEnd}</strong>. Please update your payment method to ensure uninterrupted recruiting services.
+            </div>
+            <a href="/app/user/upgrade/upgrade.html" style="background: #DC2626; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 600; white-space: nowrap; margin-left: 16px;">Update Payment</a>
+        `;
+
+        const currentCard = document.querySelector('.co-current-plan-card');
+        if (currentCard && currentCard.parentNode) {
+            currentCard.parentNode.insertBefore(alertBanner, currentCard);
+        }
+    }
+}
+
+function renderNoCompanyState() {
+    const title = document.querySelector('.co-plan-title') || document.getElementById('co-current-plan-name');
+    if (title) title.textContent = 'No Active Company';
+    const desc = document.querySelector('.co-plan-desc') || document.getElementById('co-current-plan-desc');
+    if (desc) desc.textContent = 'Please register an organization or select an active company to manage subscriptions.';
+}
+
+function renderAccessDeniedState() {
+    const title = document.querySelector('.co-plan-title') || document.getElementById('co-current-plan-name');
+    if (title) title.textContent = 'Access Restricted';
+    const desc = document.querySelector('.co-plan-desc') || document.getElementById('co-current-plan-desc');
+    if (desc) desc.textContent = 'You do not have administrative permissions to view or manage subscription billing for this company.';
 }
 
 async function loadAvailablePlans() {

@@ -389,7 +389,7 @@ function initModalActionButtons() {
             if (!item) return;
 
             const token = localStorage.getItem('hyrr_access_token') || 'token';
-            let targetUrl = `http://localhost:8080${item.path}`;
+            let targetUrl = `${window.location.origin}${item.path}`;
             let curlCmd = `curl -X ${item.method || 'GET'} "${targetUrl}" \\\n  -H "Authorization: Bearer ${token}" \\\n  -H "Content-Type: application/json"`;
 
             if ((item.method === 'POST' || item.method === 'PUT' || item.method === 'PATCH') && item.reqBody) {

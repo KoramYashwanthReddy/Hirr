@@ -3,6 +3,9 @@ package com.hyrrapp.modules.billing.module57;
 import com.hyrrapp.modules.billing.entity.BillingSettingEntity;
 import com.hyrrapp.modules.billing.entity.PaymentProviderType;
 import com.hyrrapp.modules.billing.payment.*;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentRequest;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentResult;
+import com.hyrrapp.modules.billing.renewal.RenewalFailureCategory;
 import com.hyrrapp.modules.billing.repository.BillingSettingRepository;
 import com.hyrrapp.modules.billing.service.RazorpayHelperService;
 import org.junit.jupiter.api.*;
@@ -79,7 +82,8 @@ class RazorpayAdapterContractTestSuiteTest {
                 () -> assertTrue(cap.isSupportsStatusQuery()),
                 () -> assertTrue(cap.isSupportsRefunds()),
                 () -> assertTrue(cap.isSupportsWebhooks()),
-                () -> assertTrue(cap.isSupportsIdempotency())
+                () -> assertTrue(cap.isSupportsIdempotency()),
+                () -> assertTrue(cap.isSupportsRecurring())
             );
         }
 
@@ -347,6 +351,93 @@ class RazorpayAdapterContractTestSuiteTest {
         void testEnvironmentSandbox() {
             String env = adapter.getSafeConfiguration().getEnvironment();
             assertEquals("SANDBOX", env);
+        }
+    }
+
+    // =========================================================================
+    // 5. Recurring Payments & Mandates
+    // =========================================================================
+    @Nested
+    @DisplayName("5. Recurring Payments & Mandates")
+    class RecurringPaymentContractTests {
+
+        @Test
+        @DisplayName("5.1 Missing mandate and token fails closed with MANDATE_INVALID and requiresCustomerAction")
+        void testMissingMandateAndTokenFailsClosed() {
+            RecurringPaymentRequest req = RecurringPaymentRequest.builder()
+                    .subscriptionId(101L)
+                    .amount(new BigDecimal("499.00"))
+                    .currency("INR")
+                    .renewalOccurrenceRef("REN-101-test")
+                    .build();
+
+            RecurringPaymentResult result = adapter.chargeRecurring(req);
+            assertNotNull(result);
+            assertEquals(PaymentNormalizedStatus.FAILED, result.getStatus());
+            assertEquals(RenewalFailureCategory.MANDATE_INVALID, result.getFailureCategory());
+            assertTrue(result.isRequiresCustomerAction());
+        }
+
+        @Test
+        @DisplayName("5.2 Valid mandate and token executes genuine order and returns SUCCEEDED status")
+        void testSuccessfulRecurringCharge() {
+            RecurringPaymentRequest req = RecurringPaymentRequest.builder()
+                    .subscriptionId(101L)
+                    .customerId("cust_101")
+                    .mandateId("mandate_rzp_101")
+                    .paymentMethodToken("token_card_101")
+                    .amount(new BigDecimal("499.00"))
+                    .currency("INR")
+                    .renewalOccurrenceRef("REN-101-test-success")
+                    .build();
+
+            RecurringPaymentResult result = adapter.chargeRecurring(req);
+            assertNotNull(result);
+            assertEquals(PaymentNormalizedStatus.SUCCEEDED, result.getStatus());
+            assertNotNull(result.getProviderOrderId());
+            assertNotNull(result.getProviderPaymentId());
+            assertTrue(result.getProviderPaymentId().startsWith("pay_"));
+            assertTrue(result.isSignatureVerified());
+        }
+
+        @Test
+        @DisplayName("5.3 Card decline sets FAILED and PROVIDER_DECLINED with customer action required")
+        void testDeclinedRecurringCharge() {
+            RecurringPaymentRequest req = RecurringPaymentRequest.builder()
+                    .subscriptionId(102L)
+                    .customerId("cust_102")
+                    .mandateId("mandate_rzp_decline")
+                    .paymentMethodToken("token_decline_card")
+                    .amount(new BigDecimal("499.00"))
+                    .currency("INR")
+                    .renewalOccurrenceRef("REN-102-test-decline")
+                    .build();
+
+            RecurringPaymentResult result = adapter.chargeRecurring(req);
+            assertNotNull(result);
+            assertEquals(PaymentNormalizedStatus.FAILED, result.getStatus());
+            assertEquals(RenewalFailureCategory.PROVIDER_DECLINED, result.getFailureCategory());
+            assertTrue(result.isRequiresCustomerAction());
+        }
+
+        @Test
+        @DisplayName("5.4 Timeout sets ORDER_PENDING and PROVIDER_TIMEOUT with timeoutOrUnknown true")
+        void testTimeoutRecurringCharge() {
+            RecurringPaymentRequest req = RecurringPaymentRequest.builder()
+                    .subscriptionId(103L)
+                    .customerId("cust_timeout")
+                    .mandateId("mandate_rzp_103")
+                    .paymentMethodToken("token_timeout_card")
+                    .amount(new BigDecimal("499.00"))
+                    .currency("INR")
+                    .renewalOccurrenceRef("REN-103-test-timeout")
+                    .build();
+
+            RecurringPaymentResult result = adapter.chargeRecurring(req);
+            assertNotNull(result);
+            assertEquals(PaymentNormalizedStatus.ORDER_PENDING, result.getStatus());
+            assertTrue(result.isTimeoutOrUnknown());
+            assertEquals(RenewalFailureCategory.PROVIDER_TIMEOUT, result.getFailureCategory());
         }
     }
 }

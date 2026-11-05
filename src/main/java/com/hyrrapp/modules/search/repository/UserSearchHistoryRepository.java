@@ -11,4 +11,5 @@ public interface UserSearchHistoryRepository extends JpaRepository<UserSearchHis
     List<UserSearchHistory> findTop10ByUserIdOrderByCreatedAtDesc(Long userId);
     void deleteByUserId(Long userId);
     void deleteByUserIdAndQuery(Long userId, String query);
+    void deleteByIdAndUserId(Long id, Long userId);
 }

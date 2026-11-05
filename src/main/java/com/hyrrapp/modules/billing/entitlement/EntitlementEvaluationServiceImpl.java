@@ -236,11 +236,14 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
                         if (Boolean.TRUE.equals(cap.getIsUnlimited()) || cap.getValueType() == EntitlementValueType.UNLIMITED) {
                             return recordEntitlementCache(billingAccountId, rawCode, true);
                         }
-                        if (cap.getValueType() == EntitlementValueType.BOOLEAN) {
+                        if (cap.getValueType() == EntitlementValueType.BOOLEAN
+                                || cap.getValueType() == EntitlementValueType.STRUCTURED_CONFIG
+                                || cap.getValueType() == EntitlementValueType.STRUCTURED) {
                             boolean allowed = Boolean.TRUE.equals(cap.getBooleanValue()) || Boolean.TRUE.equals(cap.getIsIncluded());
                             return recordEntitlementCache(billingAccountId, rawCode, allowed);
                         }
-                        if (cap.getValueType() == EntitlementValueType.NUMERIC) {
+                        if (cap.getValueType() == EntitlementValueType.NUMERIC
+                                || cap.getValueType() == EntitlementValueType.NUMERIC_LIMIT) {
                             boolean allowed = cap.getNumericLimit() != null && (cap.getNumericLimit() > 0 || cap.getNumericLimit() == -1L);
                             return recordEntitlementCache(billingAccountId, rawCode, allowed);
                         }

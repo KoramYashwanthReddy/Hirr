@@ -456,10 +456,11 @@ public class BillingAuditTrailServiceImpl implements BillingAuditTrailService {
         if (text == null) return null;
         String redacted = text;
         redacted = redacted.replaceAll(
-                "(?i)(\"?\\b[a-z0-9_]*(?:password|secret|key|cvv|token|credential|card_number|pan)\\b\"?\\s*[:=]\\s*\"?)([^\"\\s,;\\}]+)(\"?)",
-                "$1••••••••$3"
+                "(?i)(\"?\\b[a-z0-9_]*(?:password|secret|key|cvv|token|credential|card_number|cardnumber|card|pan)\\b\"?\\s*[:=]\\s*\"?)([^\"\\s,;\\}]+)(\"?)",
+                "$1\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022$3"
         );
-        redacted = redacted.replaceAll("(?i)(bearer\\s+)[a-zA-Z0-9_\\-\\.]+", "$1••••••••");
+        redacted = redacted.replaceAll("(?i)(bearer\\s+)[a-zA-Z0-9_\\-\\.]+", "$1\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
+        redacted = redacted.replaceAll("\\b(?:\\d[ -]*?){13,16}\\b", "[CARD_REDACTED]");
         return redacted;
     }
 

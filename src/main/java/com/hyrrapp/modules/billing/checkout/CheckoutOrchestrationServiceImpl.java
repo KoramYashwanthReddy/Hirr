@@ -613,7 +613,8 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     @Override
     @Transactional(readOnly = true)
     public CheckoutSessionDto getCheckoutSession(String checkoutReference, Authentication auth) {
-        CheckoutSessionEntity session = findSessionByRef(checkoutReference);
+        CheckoutSessionEntity session = checkoutSessionRepository.findByCheckoutReferenceForUpdate(checkoutReference)
+                .orElseGet(() -> findSessionByRef(checkoutReference));
         billingOwnershipGuard.assertCanManageBillingAccount(auth, session.getBillingAccountId());
         return mapToDto(session);
     }
@@ -847,6 +848,11 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
                     .build();
         }
 
+        // Terminal state check: cancelled or expired sessions cannot be completed
+        if (session.getStatus() == CheckoutStatus.CANCELLED || session.getStatus() == CheckoutStatus.EXPIRED) {
+            throw new IllegalStateException("Cannot complete checkout session in terminal status: " + session.getStatus());
+        }
+
         // Expiration check
         if (session.getExpiresAt().isBefore(LocalDateTime.now())) {
             session.setStatus(CheckoutStatus.EXPIRED);
@@ -865,6 +871,7 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
                         .expectedAmount(session.getPayableAmount())
                         .expectedCurrency(session.getCurrency())
                         .billingAccountId(session.getBillingAccountId())
+                        .verifyProviderStatus(request != null && request.isVerifyProviderStatus())
                         .build();
 
         com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult verifyResult;
@@ -890,8 +897,9 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
             );
         }
 
-        PaymentTransactionEntity savedTx = paymentTransactionRepository.findByProviderOrderId(request.getProviderOrderId())
-                .orElseThrow(() -> new IllegalStateException("Transaction not found for provider order: " + request.getProviderOrderId()));
+        PaymentTransactionEntity savedTx = paymentTransactionRepository.findByProviderOrderIdForUpdate(request.getProviderOrderId())
+                .orElseGet(() -> paymentTransactionRepository.findByProviderOrderId(request.getProviderOrderId())
+                        .orElseThrow(() -> new IllegalStateException("Transaction not found for provider order: " + request.getProviderOrderId())));
 
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
 
@@ -951,6 +959,17 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
         session.setStatus(CheckoutStatus.CANCELLED);
         session.setCancelledAt(LocalDateTime.now());
         session.setFailureReason(reason);
+
+        // Cancel linked pending transaction to prevent fraudulent revival
+        if (session.getPaymentTransactionId() != null) {
+            paymentTransactionRepository.findById(session.getPaymentTransactionId()).ifPresent(tx -> {
+                if (tx.getStatus() == TransactionStatus.PENDING) {
+                    tx.setStatus(TransactionStatus.CANCELED);
+                    tx.setFailureReason(reason);
+                    paymentTransactionRepository.save(tx);
+                }
+            });
+        }
 
         releaseCouponIfReserved(session, reason, auth);
 

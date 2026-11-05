@@ -92,6 +92,26 @@ public enum FeedbackType {
             "Explicit high-affinity endorsement of recommendation quality.",
             true, false
     ),
+    HELPFUL(
+            "Helpful",
+            "Recommendation was helpful and actionable.",
+            true, false
+    ),
+    NOT_HELPFUL(
+            "Not Helpful",
+            "Recommendation was unneeded, unhelpful, or ineffective.",
+            false, true
+    ),
+    INCORRECT_DATA(
+            "Incorrect Data",
+            "Recommendation was based on outdated or incorrect candidate/job data.",
+            false, true
+    ),
+    OUTCOME_ACTIONED(
+            "Outcome Actioned",
+            "User explicitly completed the recommended next step or action.",
+            true, false
+    ),
     OTHER(
             "Other",
             "User-specified feedback reason.",

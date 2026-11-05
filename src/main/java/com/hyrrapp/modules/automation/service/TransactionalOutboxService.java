@@ -112,6 +112,10 @@ public class TransactionalOutboxService {
             if (normalized.equals("JOB_CREATED")) return EventType.JOB_POSTING_CREATED;
             if (normalized.equals("JOB_UPDATED")) return EventType.JOB_POSTING_UPDATED;
             if (normalized.equals("JOB_CLOSED")) return EventType.JOB_POSTING_CLOSED;
+            if (normalized.equals("JOB_APPLICATION_SUBMITTED")) return EventType.APPLICATION_SUBMITTED;
+            if (normalized.equals("JOB_APPLICATION_STATUS_CHANGED")) return EventType.APPLICATION_STATUS_CHANGED;
+            if (normalized.equals("JOB_APPLICATION_WITHDRAWN")) return EventType.APPLICATION_WITHDRAWN;
+            if (normalized.equals("APPLICATION_STAGE_CHANGED")) return EventType.STAGE_CHANGED;
             return EventType.SCHEDULED;
         }
     }

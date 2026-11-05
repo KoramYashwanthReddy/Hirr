@@ -14,6 +14,7 @@ import com.hyrrapp.search.repository.JobSearchProjectionRepository;
 import com.hyrrapp.search.repository.SearchInboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +22,6 @@ import java.time.LocalDateTime;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SearchIndexingServiceImpl implements SearchIndexingService {
 
     private final SearchEngine searchEngine;
@@ -30,6 +30,35 @@ public class SearchIndexingServiceImpl implements SearchIndexingService {
     private final CandidateSearchProjectionRepository candidateRepository;
     private final SearchInboxEventRepository inboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final ObjectProvider<com.hyrrapp.search.privacy.SearchDataDeletionService> deletionServiceProvider;
+
+    public SearchIndexingServiceImpl(
+            SearchEngine searchEngine,
+            JobSearchProjectionRepository jobRepository,
+            CompanySearchProjectionRepository companyRepository,
+            CandidateSearchProjectionRepository candidateRepository,
+            SearchInboxEventRepository inboxEventRepository,
+            ObjectMapper objectMapper) {
+        this(searchEngine, jobRepository, companyRepository, candidateRepository, inboxEventRepository, objectMapper, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SearchIndexingServiceImpl(
+            SearchEngine searchEngine,
+            JobSearchProjectionRepository jobRepository,
+            CompanySearchProjectionRepository companyRepository,
+            CandidateSearchProjectionRepository candidateRepository,
+            SearchInboxEventRepository inboxEventRepository,
+            ObjectMapper objectMapper,
+            ObjectProvider<com.hyrrapp.search.privacy.SearchDataDeletionService> deletionServiceProvider) {
+        this.searchEngine = searchEngine;
+        this.jobRepository = jobRepository;
+        this.companyRepository = companyRepository;
+        this.candidateRepository = candidateRepository;
+        this.inboxEventRepository = inboxEventRepository;
+        this.objectMapper = objectMapper;
+        this.deletionServiceProvider = deletionServiceProvider;
+    }
 
     @Override
     @Transactional
@@ -41,6 +70,12 @@ public class SearchIndexingServiceImpl implements SearchIndexingService {
     @Transactional
     public void deleteJob(Long jobId) {
         searchEngine.deleteJob(jobId);
+        if (deletionServiceProvider != null) {
+            com.hyrrapp.search.privacy.SearchDataDeletionService ds = deletionServiceProvider.getIfAvailable();
+            if (ds != null) {
+                ds.deleteEntity(com.hyrrapp.search.document.SearchEntityType.JOB, jobId, null, 0L, "INTERNAL_DELETE_JOB");
+            }
+        }
     }
 
     @Override
@@ -53,6 +88,12 @@ public class SearchIndexingServiceImpl implements SearchIndexingService {
     @Transactional
     public void deleteCompany(Long companyId) {
         searchEngine.deleteCompany(companyId);
+        if (deletionServiceProvider != null) {
+            com.hyrrapp.search.privacy.SearchDataDeletionService ds = deletionServiceProvider.getIfAvailable();
+            if (ds != null) {
+                ds.deleteEntity(com.hyrrapp.search.document.SearchEntityType.COMPANY, companyId, companyId, 0L, "INTERNAL_DELETE_COMPANY");
+            }
+        }
     }
 
     @Override
@@ -65,6 +106,12 @@ public class SearchIndexingServiceImpl implements SearchIndexingService {
     @Transactional
     public void deleteCandidate(Long candidateId) {
         searchEngine.deleteCandidate(candidateId);
+        if (deletionServiceProvider != null) {
+            com.hyrrapp.search.privacy.SearchDataDeletionService ds = deletionServiceProvider.getIfAvailable();
+            if (ds != null) {
+                ds.deleteEntity(com.hyrrapp.search.document.SearchEntityType.CANDIDATE, candidateId, null, 0L, "INTERNAL_DELETE_CANDIDATE");
+            }
+        }
     }
 
     @Override
@@ -181,14 +228,24 @@ public class SearchIndexingServiceImpl implements SearchIndexingService {
                             .build();
                     indexCandidate(candidate);
                 }
+                case "UserDeletedEvent", "AccountDeletedEvent" -> {
+                    Long userId = Long.parseLong(aggregateId);
+                    if (deletionServiceProvider != null) {
+                        com.hyrrapp.search.privacy.SearchDataDeletionService ds = deletionServiceProvider.getIfAvailable();
+                        if (ds != null) {
+                            ds.purgeUserData(userId, "INBOX_USER_DELETED");
+                        }
+                    }
+                }
                 default -> log.warn("Unhandled search inbox event type: {}", eventType);
             }
 
+            String safePayload = com.hyrrapp.search.privacy.SearchPrivacySanitizer.maskSensitiveText(payload);
             SearchInboxEvent record = SearchInboxEvent.builder()
                     .id(eventId)
                     .eventType(eventType)
                     .aggregateId(aggregateId)
-                    .payload(payload)
+                    .payload(safePayload != null && safePayload.length() > 2000 ? safePayload.substring(0, 2000) : safePayload)
                     .processedAt(LocalDateTime.now())
                     .status("PROCESSED")
                     .build();

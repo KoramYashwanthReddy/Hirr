@@ -31,7 +31,11 @@ public class GatewayForwardingService {
     private final ResilientInternalExecutor resilientExecutor;
 
     private static final List<String> FORWARDED_REQUEST_HEADERS = List.of(
-            "Authorization", "Content-Type", "Accept", "X-Requested-With", "User-Agent"
+            "Authorization", "Content-Type", "Accept", "X-Requested-With", "User-Agent",
+            "X-Razorpay-Signature", "X-Razorpay-Event-Id", "X-Razorpay-Event",
+            "X-Signature", "X-Event-Id", "X-Webhook-Signature", "X-Hub-Signature-256",
+            "X-Idempotency-Key", "Idempotency-Key",
+            "X-Correlation-ID", "X-Request-ID"
     );
 
     private static final Set<String> HOP_BY_HOP_HEADERS = Set.of(

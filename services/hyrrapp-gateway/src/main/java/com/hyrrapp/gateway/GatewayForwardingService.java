@@ -32,7 +32,11 @@ public class GatewayForwardingService {
     private final GatewayPolicyResolver policyResolver;
 
     private static final List<String> FORWARDED_REQUEST_HEADERS = List.of(
-            "Authorization", "Content-Type", "Accept", "X-Requested-With", "User-Agent"
+            "Authorization", "Content-Type", "Accept", "X-Requested-With", "User-Agent",
+            "X-Razorpay-Signature", "X-Razorpay-Event-Id", "X-Razorpay-Event",
+            "X-Webhook-Signature", "X-Webhook-Timestamp",
+            "X-Signature", "X-Event-Id",
+            "X-Idempotency-Key", "Idempotency-Key"
     );
 
     private static final Set<String> HOP_BY_HOP_HEADERS = Set.of(

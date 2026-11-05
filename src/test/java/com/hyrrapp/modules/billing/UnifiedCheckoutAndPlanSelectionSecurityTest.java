@@ -788,4 +788,76 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
             assertEquals(new BigDecimal("15264.00"), recovered.getPayableAmount());
         }
     }
+
+    // =========================================================================
+    // Scenario I: Module 05 Terminal State Machine & Cancellation Safeguards
+    // =========================================================================
+    @Nested
+    @DisplayName("Scenario I: Module 05 Terminal State Machine & Cancellation Safeguards")
+    class ScenarioITerminalStateTransitions {
+
+        @Test
+        @DisplayName("Should reject completing checkout session in terminal status (CANCELLED / EXPIRED)")
+        void shouldRejectCompletingTerminalSession() {
+            CheckoutSessionEntity cancelledSession = CheckoutSessionEntity.builder()
+                    .id(301L)
+                    .checkoutReference("chk_cancelled_999")
+                    .billingAccountId(candidatePersonalAccount.getId())
+                    .status(CheckoutStatus.CANCELLED)
+                    .payableAmount(new BigDecimal("1590.00"))
+                    .currency("INR")
+                    .build();
+
+            when(checkoutSessionRepository.findByCheckoutReference("chk_cancelled_999"))
+                    .thenReturn(Optional.of(cancelledSession));
+
+            CompleteCheckoutRequest req = CompleteCheckoutRequest.builder()
+                    .providerOrderId("order_fake")
+                    .providerPaymentId("pay_fake")
+                    .providerSignature("sig_fake")
+                    .build();
+
+            IllegalStateException ex = assertThrows(IllegalStateException.class,
+                    () -> checkoutService.completeCheckout("chk_cancelled_999", req, candidateAuth));
+            assertTrue(ex.getMessage().contains("terminal status"));
+        }
+
+        @Test
+        @DisplayName("Cancelling checkout should automatically cancel linked pending payment transaction")
+        void shouldCancelLinkedPendingPaymentTransaction() {
+            PaymentTransactionEntity pendingTx = PaymentTransactionEntity.builder()
+                    .id(401L)
+                    .transactionNo("TXN-PENDING-401")
+                    .billingAccountId(candidatePersonalAccount.getId())
+                    .status(TransactionStatus.PENDING)
+                    .amount(new BigDecimal("1590.00"))
+                    .build();
+
+            CheckoutSessionEntity activeSession = CheckoutSessionEntity.builder()
+                    .id(302L)
+                    .checkoutReference("chk_to_cancel_101")
+                    .billingAccountId(candidatePersonalAccount.getId())
+                    .paymentTransactionId(401L)
+                    .status(CheckoutStatus.PAYMENT_PENDING)
+                    .payableAmount(new BigDecimal("1590.00"))
+                    .currency("INR")
+                    .build();
+
+            when(checkoutSessionRepository.findByCheckoutReference("chk_to_cancel_101"))
+                    .thenReturn(Optional.of(activeSession));
+            when(checkoutSessionRepository.save(any(CheckoutSessionEntity.class))).thenAnswer(i -> i.getArgument(0));
+            when(paymentTransactionRepository.findById(401L)).thenReturn(Optional.of(pendingTx));
+            when(paymentTransactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+            CancelCheckoutRequest cancelReq = CancelCheckoutRequest.builder()
+                    .reason("Customer changed mind")
+                    .build();
+
+            CheckoutSessionDto cancelledDto = checkoutService.cancelCheckout("chk_to_cancel_101", cancelReq, candidateAuth);
+
+            assertEquals(CheckoutStatus.CANCELLED, cancelledDto.getStatus());
+            assertEquals(TransactionStatus.CANCELED, pendingTx.getStatus());
+            assertEquals("Customer changed mind", pendingTx.getFailureReason());
+        }
+    }
 }

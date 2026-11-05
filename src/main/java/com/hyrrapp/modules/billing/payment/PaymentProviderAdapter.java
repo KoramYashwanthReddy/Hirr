@@ -1,6 +1,9 @@
 package com.hyrrapp.modules.billing.payment;
 
 import com.hyrrapp.modules.billing.entity.PaymentProviderType;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentRequest;
+import com.hyrrapp.modules.billing.renewal.RecurringPaymentResult;
+import com.hyrrapp.modules.billing.renewal.RenewalFailureCategory;
 
 /**
  * Universal contract for Payment Provider Adapters in HirrApp.
@@ -39,6 +42,18 @@ public interface PaymentProviderAdapter {
      */
     default PaymentRefundResult getRefundStatus(String providerPaymentId, String providerRefundId) {
         return null;
+    }
+
+    /**
+     * Executes an automated recurring charge against a stored customer token or mandate.
+     */
+    default RecurringPaymentResult chargeRecurring(RecurringPaymentRequest request) {
+        return RecurringPaymentResult.builder()
+                .provider(getProviderType())
+                .status(PaymentNormalizedStatus.FAILED)
+                .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                .failureReason("Provider " + getProviderType() + " does not support recurring charges")
+                .build();
     }
 
     /**

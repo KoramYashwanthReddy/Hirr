@@ -19,12 +19,15 @@ import java.util.Map;
  * deduplicates event IDs, and ensures durable persistence before sending HTTP 200 OK.
  */
 @RestController
-@RequestMapping({"/api/v1/webhooks/payments", "/api/webhooks/payments"})
+@RequestMapping({"/api/v1/webhooks/payments", "/api/webhooks/payments", "/api/v1/billing/webhooks", "/api/v1/billing/webhooks/payments"})
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentWebhookController {
 
     private final WebhookIngestionService webhookIngestionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.abuse.BillingAbuseDetectionEngine abuseDetectionEngine;
 
     @PostMapping("/razorpay")
     public ResponseEntity<ApiResponse<Map<String, Object>>> handleRazorpayWebhook(
@@ -46,6 +49,9 @@ public class PaymentWebhookController {
         responseData.put("message", result.getMessage());
 
         if (!result.isAccepted()) {
+            if (abuseDetectionEngine != null) {
+                abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
+            }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(result.getMessage()));
         }
@@ -76,6 +82,9 @@ public class PaymentWebhookController {
         responseData.put("message", result.getMessage());
 
         if (!result.isAccepted()) {
+            if (abuseDetectionEngine != null) {
+                abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
+            }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(result.getMessage()));
         }

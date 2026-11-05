@@ -9,6 +9,8 @@ volumes:
     name: hyrrapp_services_pgdata
   hyrrapp_services_redisdata:
     name: hyrrapp_services_redisdata
+  hyrrapp_services_osdata:
+    name: hyrrapp_services_osdata
 
 services:
   # Isolated database container on port 5433 (strictly protects developer host port 5432)
@@ -20,7 +22,7 @@ services:
     environment:
       POSTGRES_DB: hyrrapp_services
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
@@ -82,6 +84,38 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # OpenSearch 2.x Search Infrastructure (Isolated Local Port 9200)
+  opensearch-services:
+    image: opensearchproject/opensearch:2.13.0
+    container_name: hyrrapp-services-opensearch
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:9200:9200"
+      - "127.0.0.1:9600:9600"
+    environment:
+      discovery.type: single-node
+      plugins.security.disabled: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      bootstrap.memory_lock: "true"
+      cluster.name: hyrrapp-search-cluster
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - hyrrapp_services_osdata:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
   # Edge API Gateway (Public Ingress Port 8080)
   hyrrapp-gateway:
     build:
@@ -97,10 +131,13 @@ services:
       HYRRAPP_SERVICES_NOTIFICATION_URL: http://hyrrapp-notification-service:8082
       HYRRAPP_SERVICES_BILLING_URL: http://hyrrapp-billing-service:8083
       HYRRAPP_SERVICES_CORE_URL: http://hyrrapp-core-backend:8081
-      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+      HYRRAPP_SERVICES_SEARCH_URL: http://hyrrapp-search-service:8088
+      SEARCH_SERVICE_URL: http://hyrrapp-search-service:8088
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
     depends_on:
       - hyrrapp-notification-service
       - hyrrapp-billing-service
+      - hyrrapp-search-service
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
       interval: 15s
@@ -124,12 +161,12 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
       SPRING_DATA_REDIS_HOST: redis-services
       SPRING_DATA_REDIS_PORT: 6379
       REDIS_ENABLED: "true"
-      JWT_SECRET: ${JWT_SECRET:-dGVzdC1qd3Qtc2VjcmV0LWtleS1leGFtcGxlLTI1Ni1iaXQtaHlycmFwcC1zZWN1cmU=}
-      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
     depends_on:
       postgres-services:
         condition: service_healthy
@@ -152,8 +189,8 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
-      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
     depends_on:
       postgres-services:
         condition: service_healthy
@@ -180,13 +217,49 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
-      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
     depends_on:
       postgres-services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # HirrApp Unified Search Service (HUSP Microservice Port 8088)
+  hyrrapp-search-service:
+    build:
+      context: ./services/hyrrapp-search-service
+      dockerfile: Dockerfile
+    container_name: hyrrapp-search-service
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      SERVER_PORT: 8088
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      OPENSEARCH_ENABLED: "true"
+      OPENSEARCH_HOSTS: http://opensearch-services:9200
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-services:9092
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+      opensearch-services:
+        condition: service_healthy
+      kafka-services:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8088/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 5

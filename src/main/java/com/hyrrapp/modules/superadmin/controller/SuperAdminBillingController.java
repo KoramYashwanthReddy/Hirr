@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
-@RequestMapping("/api/super-admin/billing")
+@RequestMapping({"/api/super-admin/billing", "/api/admin/billing", "/api/app/admin/billing"})
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminBillingController {
@@ -50,6 +50,17 @@ public class SuperAdminBillingController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.audit.BillingAuditTrailService billingAuditTrailService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.monitoring.FinancialMonitoringService financialMonitoringService;
+
+    @GetMapping("/monitoring/metrics")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.monitoring.dto.FinancialMonitoringDashboardDto>> getMonitoringMetrics() {
+        if (financialMonitoringService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Monitoring service initialized", new com.hyrrapp.modules.billing.monitoring.dto.FinancialMonitoringDashboardDto()));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Financial monitoring metrics retrieved", financialMonitoringService.getFinancialMonitoringDashboard()));
+    }
+
     // 0. Architecture & Reconciliation Status (Module 01)
     @GetMapping("/architecture-status")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.SubscriptionArchitectureStatusDto>> getArchitectureStatus() {
@@ -57,7 +68,7 @@ public class SuperAdminBillingController {
     }
 
     // 1. Overview Dashboard
-    @GetMapping("/overview")
+    @GetMapping({"/overview", "/stats"})
     public ResponseEntity<ApiResponse<Map<String, Object>>> getBillingOverview() {
         return ResponseEntity.ok(ApiResponse.success("Overview retrieved", billingService.getOverviewData()));
     }
@@ -83,11 +94,11 @@ public class SuperAdminBillingController {
 
     @DeleteMapping("/plans/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteSubscriptionPlan(
-            @PathVariable Long id,
+            @PathVariable String id,
             Authentication auth) {
         String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
-        billingService.deletePlan(id, actor);
-        return ResponseEntity.ok(ApiResponse.success("Plan deleted successfully", null));
+        billingService.deletePlanPermanently(id, actor);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan permanently deleted successfully", null));
     }
 
     @PatchMapping("/plans/{id}/status")
@@ -290,6 +301,14 @@ public class SuperAdminBillingController {
     }
 
     // 4. Subscriptions
+    @GetMapping({"/subscriptions", "/subscriptions/all"})
+    public ResponseEntity<ApiResponse<List<SubscriptionEntity>>> getAllSubscriptions() {
+        List<SubscriptionEntity> all = new ArrayList<>();
+        all.addAll(billingService.getCompanySubscriptions());
+        all.addAll(billingService.getIndividualSubscriptions());
+        return ResponseEntity.ok(ApiResponse.success("All subscriptions retrieved", all));
+    }
+
     @GetMapping("/subscriptions/company")
     public ResponseEntity<ApiResponse<List<SubscriptionEntity>>> getCompanySubscriptions() {
         return ResponseEntity.ok(ApiResponse.success("Company subscriptions retrieved", billingService.getCompanySubscriptions()));
@@ -818,6 +837,15 @@ public class SuperAdminBillingController {
         String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
         return ResponseEntity.ok(ApiResponse.success("Coupon disabled successfully",
                 couponService.disableCoupon(id, actor)));
+    }
+
+    @DeleteMapping("/coupons/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteCoupon(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        couponService.deleteCoupon(id, actor);
+        return ResponseEntity.ok(ApiResponse.success("Coupon deleted successfully", null));
     }
 
     @GetMapping("/coupons/{id}/redemptions")

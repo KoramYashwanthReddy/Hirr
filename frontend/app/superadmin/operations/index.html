@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Operations &amp; Platform Governance | HirrApp</title>
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="operations.css">
+</head>
+<body>
+    <div class="sa-app-layout">
+        <!-- Shared Super Admin Sidebar Container -->
+        <div class="sa-sidebar-container" id="sidebar-container"></div>
+
+        <!-- Main Content Area -->
+        <div class="sa-main-content">
+            <div class="ops-container">
+                <!-- Header -->
+                <div class="ops-header">
+                    <div>
+                        <h1>
+                            Operations &amp; Platform Governance
+                            <span class="badge-version">Module 35</span>
+                        </h1>
+                        <p>Enterprise incident lifecycle, configuration change governance, privileged access management, and emergency kill-switch controls.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn btn-danger" id="btnOpenEmergencyModal">Emergency Controls</button>
+                        <button class="btn btn-outline" id="btnRefreshNow">Refresh</button>
+                        <button class="btn btn-primary" id="btnAutoRefresh">Auto-Refresh: ON (10s)</button>
+                    </div>
+                </div>
+
+                <!-- System Health & Maintenance Banner -->
+                <div class="health-banner" id="healthBanner">
+                    <span class="status-dot healthy" id="healthDot"></span>
+                    <span id="healthText">Loading platform operational state...</span>
+                </div>
+
+                <!-- Action Toolbar -->
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 20px;">
+                    <button class="btn btn-outline" id="btnOpenProposeModal">+ Propose Configuration Change</button>
+                    <button class="btn btn-primary" id="btnOpenDeclareModal">+ Declare New Incident</button>
+                </div>
+
+                <!-- Operations Metrics Overview Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="title">Active Incidents</span>
+                        <span class="value" id="metricActiveIncidents">0</span>
+                        <span class="subtext">Open, Investigating &amp; Mitigated</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Critical / High (Sev 1-2)</span>
+                        <span class="value" id="metricSev12Incidents" style="color: #ef4444;">0</span>
+                        <span class="subtext">Priority response required</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Pending Config Changes</span>
+                        <span class="value" id="metricPendingConfigs" style="color: #f59e0b;">0</span>
+                        <span class="subtext">Awaiting two-person review</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Maintenance Mode</span>
+                        <span class="value" id="metricMaintenanceMode" style="color: #10b981;">OFF</span>
+                        <span class="subtext">Global platform access</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Workflow Automations</span>
+                        <span class="value" id="metricWorkflowKillSwitch" style="color: #10b981;">ACTIVE</span>
+                        <span class="subtext">Module 33 Rule Engine status</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Privileged Roles</span>
+                        <span class="value" id="metricPrivilegedRoles">4</span>
+                        <span class="subtext">Least-privilege RBAC</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="tabs-container">
+                    <div class="nav-tabs">
+                        <button class="tab-btn active" data-tab="tabIncidents">Incident Management</button>
+                        <button class="tab-btn" data-tab="tabConfigs">Configuration Governance</button>
+                        <button class="tab-btn" data-tab="tabPrivileged">Privileged Access &amp; RBAC</button>
+                        <button class="tab-btn" data-tab="tabEmergency">Emergency Runbooks &amp; Recovery</button>
+                    </div>
+
+                    <!-- TAB 1: INCIDENT MANAGEMENT -->
+                    <div class="tab-content active" id="tabIncidents">
+                        <div class="filter-bar">
+                            <input type="text" id="incidentSearchInput" placeholder="Search incidents by title, description or service..." style="flex: 1;">
+                            <select id="incidentStatusFilter">
+                                <option value="">All Statuses</option>
+                                <option value="OPEN">OPEN</option>
+                                <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+                                <option value="INVESTIGATING">INVESTIGATING</option>
+                                <option value="MITIGATED">MITIGATED</option>
+                                <option value="RESOLVED">RESOLVED</option>
+                                <option value="CLOSED">CLOSED</option>
+                            </select>
+                            <select id="incidentSeverityFilter">
+                                <option value="">All Severities</option>
+                                <option value="SEV_1_CRITICAL">SEV-1 (Critical)</option>
+                                <option value="SEV_2_HIGH">SEV-2 (High)</option>
+                                <option value="SEV_3_MODERATE">SEV-3 (Moderate)</option>
+                                <option value="SEV_4_LOW">SEV-4 (Low)</option>
+                            </select>
+                        </div>
+
+                        <div class="table-card">
+                            <table class="data-table" id="incidentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Incident</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>Impacted Services</th>
+                                        <th>Commander / Lead</th>
+                                        <th>Created</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="7" style="text-align: center; color: var(--ops-text-muted); padding: 30px;">Loading incidents...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: CONFIGURATION GOVERNANCE -->
+                    <div class="tab-content" id="tabConfigs">
+                        <div style="background: rgba(59, 130, 246, 0.08); border-left: 4px solid #3b82f6; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 0.85rem; color: #94a3b8;">
+                            <strong>Separation of Duties (SoD) Enforced:</strong> Changes to production configurations require two distinct administrative identities. The requester of a configuration change cannot approve or publish their own change.
+                        </div>
+
+                        <div class="filter-bar">
+                            <input type="text" id="configSearchInput" placeholder="Search configuration by key or description..." style="flex: 1;">
+                            <select id="configCategoryFilter">
+                                <option value="">All Categories</option>
+                                <option value="OBSERVABILITY">OBSERVABILITY</option>
+                                <option value="RATE_LIMITING">RATE_LIMITING</option>
+                                <option value="SECURITY">SECURITY</option>
+                                <option value="EVENT_BUS">EVENT_BUS</option>
+                                <option value="MAINTENANCE">MAINTENANCE</option>
+                                <option value="RECOMMENDATION">RECOMMENDATION</option>
+                                <option value="NOTIFICATION">NOTIFICATION</option>
+                                <option value="GENERAL">GENERAL</option>
+                            </select>
+                        </div>
+
+                        <div class="table-card">
+                            <table class="data-table" id="configsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Key &amp; Category</th>
+                                        <th>Version</th>
+                                        <th>Status</th>
+                                        <th>Proposed Value</th>
+                                        <th>Requested By</th>
+                                        <th>Reviewed By</th>
+                                        <th style="text-align: right;">Governance Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="7" style="text-align: center; color: var(--ops-text-muted); padding: 30px;">Loading configurations...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: PRIVILEGED ACCESS & RBAC -->
+                    <div class="tab-content" id="tabPrivileged">
+                        <div class="table-card">
+                            <table class="data-table" id="privilegedRolesTable">
+                                <thead>
+                                    <tr>
+                                        <th>Administrative Role</th>
+                                        <th>Privilege Level</th>
+                                        <th>Assigned Capabilities</th>
+                                        <th>Active Accounts</th>
+                                        <th>Governance Baseline</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>SUPER_ADMIN</strong></td>
+                                        <td><span class="badge badge-sev-1">PLATFORM_ROOT</span></td>
+                                        <td>Full system control, emergency kill-switches, maintenance mode, approval authority.</td>
+                                        <td><span id="roleSuperAdminCount">1</span> active</td>
+                                        <td>MFA required, strictly auditable, two-person rule for configs</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>TECH_ADMIN</strong></td>
+                                        <td><span class="badge badge-sev-2">INFRASTRUCTURE</span></td>
+                                        <td>Incident declaration &amp; mitigation, observability inspection, config proposals.</td>
+                                        <td><span id="roleTechAdminCount">3</span> active</td>
+                                        <td>Can propose changes; cannot self-approve production values</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>SECURITY_ADMIN</strong></td>
+                                        <td><span class="badge badge-sev-2">SECURITY_OFFICER</span></td>
+                                        <td>Audit log review, vulnerability assessment, key rotation, token invalidation.</td>
+                                        <td><span id="roleSecurityAdminCount">2</span> active</td>
+                                        <td>Read-only on candidate PII; full access to security logs</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>AUDIT_OFFICER</strong></td>
+                                        <td><span class="badge badge-sev-3">COMPLIANCE</span></td>
+                                        <td>Immutable audit trail verification, compliance exports, review logs.</td>
+                                        <td><span id="roleAuditOfficerCount">2</span> active</td>
+                                        <td>Read-only privileged access; zero mutation capabilities</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: EMERGENCY RUNBOOKS & KILL SWITCHES -->
+                    <div class="tab-content" id="tabEmergency">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+                            <div class="metric-card" style="align-items: flex-start; text-align: left;">
+                                <span class="title" style="color: #ef4444; font-weight: 700;">Global Workflow Kill-Switch (Module 33)</span>
+                                <p style="font-size: 0.85rem; color: #94a3b8; margin: 8px 0 16px;">Instantly suspends all event-driven automation rules across all tenants. Use during cascade failures or runaway automated actions.</p>
+                                <button class="btn btn-danger" onclick="document.getElementById('btnOpenEmergencyModal').click()">Toggle Workflow Kill Switch</button>
+                            </div>
+                            <div class="metric-card" style="align-items: flex-start; text-align: left;">
+                                <span class="title" style="color: #f59e0b; font-weight: 700;">Platform Maintenance Mode (Module 30)</span>
+                                <p style="font-size: 0.85rem; color: #94a3b8; margin: 8px 0 16px;">Restricts tenant and candidate traffic, serving 503 Maintenance page with bypass for Super Admin users during schema or core service migrations.</p>
+                                <button class="btn btn-primary" onclick="document.getElementById('btnOpenEmergencyModal').click()">Toggle Maintenance Mode</button>
+                            </div>
+                            <div class="metric-card" style="align-items: flex-start; text-align: left;">
+                                <span class="title" style="color: #3b82f6; font-weight: 700;">Critical Incident SLA Standards</span>
+                                <p style="font-size: 0.85rem; color: #94a3b8; margin: 8px 0;"><strong>SEV-1 (Critical):</strong> MTTA &lt; 5m, Update freq: 15m. Requires executive escalation.</p>
+                                <p style="font-size: 0.85rem; color: #94a3b8; margin: 0 0 16px;"><strong>SEV-2 (High):</strong> MTTA &lt; 15m, Update freq: 30m. Team escalation.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DECLARE INCIDENT -->
+    <div class="modal-overlay" id="modalDeclareIncident">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Declare Operational Incident</h3>
+                <button class="modal-close" data-close="modalDeclareIncident">&times;</button>
+            </div>
+            <form id="formDeclareIncident">
+                <div class="form-group">
+                    <label>Incident Title *</label>
+                    <input type="text" id="incTitle" placeholder="e.g., Elevated API 500 Error Rates on Recommendation Service" required>
+                </div>
+                <div class="form-group">
+                    <label>Description &amp; Observed Symptoms *</label>
+                    <textarea id="incDescription" rows="3" placeholder="Provide details of symptoms, impact, and initial findings..." required></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Severity *</label>
+                        <select id="incSeverity" required>
+                            <option value="SEV_1_CRITICAL">SEV-1 (Critical)</option>
+                            <option value="SEV_2_HIGH" selected>SEV-2 (High)</option>
+                            <option value="SEV_3_MODERATE">SEV-3 (Moderate)</option>
+                            <option value="SEV_4_LOW">SEV-4 (Low)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Category *</label>
+                        <select id="incCategory" required>
+                            <option value="AVAILABILITY">AVAILABILITY</option>
+                            <option value="LATENCY">LATENCY</option>
+                            <option value="SECURITY">SECURITY</option>
+                            <option value="DATA_INTEGRITY">DATA_INTEGRITY</option>
+                            <option value="INFRASTRUCTURE">INFRASTRUCTURE</option>
+                            <option value="THIRD_PARTY">THIRD_PARTY</option>
+                            <option value="CONFIGURATION">CONFIGURATION</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Impacted Services (comma-separated)</label>
+                    <input type="text" id="incImpactedServices" placeholder="e.g., recommendation-service, api-gateway">
+                </div>
+                <div class="form-group">
+                    <label>Incident Commander / Lead Email</label>
+                    <input type="email" id="incLead" placeholder="e.g., lead.sre@hyrrapp.com">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="modalDeclareIncident">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Declare Incident</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: INCIDENT DETAIL & TIMELINE -->
+    <div class="modal-overlay" id="modalIncidentDetail">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h3 id="incDetailTitle">Incident Details</h3>
+                <button class="modal-close" data-close="modalIncidentDetail">&times;</button>
+            </div>
+            <div id="incDetailBody" style="font-size: 0.9rem; margin-bottom: 20px;">
+                <!-- Populated dynamically -->
+            </div>
+            
+            <div style="border-top: 1px solid var(--ops-border); padding-top: 16px; margin-bottom: 16px;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 10px;">Update Incident Status</h4>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select id="incNewStatus" style="flex: 1;">
+                        <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+                        <option value="INVESTIGATING">INVESTIGATING</option>
+                        <option value="MITIGATED">MITIGATED</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="CLOSED">CLOSED</option>
+                    </select>
+                    <input type="text" id="incStatusNotes" placeholder="Reason / transition notes..." style="flex: 2;">
+                    <button class="btn btn-primary" id="btnUpdateIncidentStatus">Update</button>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--ops-border); padding-top: 16px;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 10px;">Timeline &amp; Notes</h4>
+                <div class="timeline-container" id="incTimelineList">
+                    <!-- Populated dynamically -->
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 12px;">
+                    <input type="text" id="incNewTimelineNote" placeholder="Add operational note or mitigation update..." style="flex: 1;">
+                    <button class="btn btn-outline" id="btnAddTimelineNote">Add Note</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PROPOSE CONFIGURATION CHANGE -->
+    <div class="modal-overlay" id="modalProposeConfig">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Propose Configuration Change</h3>
+                <button class="modal-close" data-close="modalProposeConfig">&times;</button>
+            </div>
+            <form id="formProposeConfig">
+                <div class="form-group">
+                    <label>Configuration Key *</label>
+                    <input type="text" id="propConfigKey" placeholder="e.g., hyrrapp.ratelimit.requests-per-minute" required>
+                </div>
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select id="propCategory" required>
+                        <option value="OBSERVABILITY">OBSERVABILITY</option>
+                        <option value="RATE_LIMITING" selected>RATE_LIMITING</option>
+                        <option value="SECURITY">SECURITY</option>
+                        <option value="EVENT_BUS">EVENT_BUS</option>
+                        <option value="MAINTENANCE">MAINTENANCE</option>
+                        <option value="RECOMMENDATION">RECOMMENDATION</option>
+                        <option value="NOTIFICATION">NOTIFICATION</option>
+                        <option value="GENERAL">GENERAL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Proposed Value *</label>
+                    <textarea id="propConfigValue" rows="3" placeholder="Configuration value (must not contain plaintext passwords or secrets)" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Business / Operational Justification *</label>
+                    <input type="text" id="propJustification" placeholder="Reason for change, ticket reference or RFC..." required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="modalProposeConfig">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit for Approval</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REVIEW CONFIGURATION CHANGE -->
+    <div class="modal-overlay" id="modalConfigReview">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Review Configuration Change</h3>
+                <button class="modal-close" data-close="modalConfigReview">&times;</button>
+            </div>
+            <div id="configReviewBody" style="font-size: 0.9rem; margin-bottom: 20px;">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="form-group">
+                <label>Review Notes / Decision Justification</label>
+                <input type="text" id="configReviewNotes" placeholder="Reason for approval or rejection...">
+            </div>
+            <div class="modal-footer" id="configReviewFooter">
+                <button type="button" class="btn btn-outline" data-close="modalConfigReview">Close</button>
+                <button type="button" class="btn btn-danger" id="btnRejectConfig">Reject</button>
+                <button type="button" class="btn btn-primary" id="btnApproveConfig">Approve</button>
+                <button type="button" class="btn btn-primary" id="btnPublishConfig" style="display: none;">Publish to Production</button>
+                <button type="button" class="btn btn-danger" id="btnRollbackConfig" style="display: none;">Rollback</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EMERGENCY CONTROLS -->
+    <div class="modal-overlay" id="modalEmergencyControls">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="color: #ef4444;">Emergency Platform Operations</h3>
+                <button class="modal-close" data-close="modalEmergencyControls">&times;</button>
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px;">
+                High-impact privileged action. Toggling emergency controls immediately modifies operational behavior across all platform services and is immutably logged to the administrative security audit trail.
+            </p>
+            <div class="form-group">
+                <label>Emergency Control Action *</label>
+                <select id="emergencyActionSelect">
+                    <option value="WORKFLOW_KILL_SWITCH">Toggle Workflow Automation Kill-Switch</option>
+                    <option value="MAINTENANCE_MODE">Toggle Platform Maintenance Mode</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Target State *</label>
+                <select id="emergencyTargetState">
+                    <option value="true">ENABLE / ACTIVATE</option>
+                    <option value="false">DISABLE / DEACTIVATE</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Mandatory Emergency Justification *</label>
+                <textarea id="emergencyJustification" rows="3" placeholder="Provide incident ID, operational justification, and authorizing lead..." required></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close="modalEmergencyControls">Cancel</button>
+                <button type="button" class="btn btn-danger" id="btnExecuteEmergencyAction">Execute Emergency Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="operations.api.js"></script>
+    <script src="operations.js"></script>
+</body>
+</html>
+

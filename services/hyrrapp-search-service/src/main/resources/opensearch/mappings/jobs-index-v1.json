@@ -1,0 +1,163 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "analysis": {
+        "normalizer": {
+          "job_keyword_normalizer": {
+            "type": "custom",
+            "char_filter": [],
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        },
+        "analyzer": {
+          "job_text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding",
+              "stop"
+            ]
+          },
+          "job_title_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "entityType": {
+        "type": "keyword"
+      },
+      "sourceId": {
+        "type": "long"
+      },
+      "schemaVersion": {
+        "type": "integer"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "job_title_analyzer",
+        "fields": {
+          "raw": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "job_text_analyzer"
+      },
+      "visibility": {
+        "type": "keyword"
+      },
+      "tenantId": {
+        "type": "keyword"
+      },
+      "companyId": {
+        "type": "keyword"
+      },
+      "sourceUpdatedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "indexedAt": {
+        "type": "date",
+        "format": "strict_date_optional_time||epoch_millis"
+      },
+      "attributes": {
+        "type": "object",
+        "dynamic": "strict",
+        "properties": {
+          "companyName": {
+            "type": "text",
+            "analyzer": "job_title_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "job_keyword_normalizer"
+              }
+            }
+          },
+          "workMode": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          },
+          "employmentType": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          },
+          "experienceLevel": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          },
+          "department": {
+            "type": "text",
+            "analyzer": "job_title_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "job_keyword_normalizer"
+              }
+            }
+          },
+          "location": {
+            "type": "text",
+            "analyzer": "job_title_analyzer",
+            "fields": {
+              "raw": {
+                "type": "keyword",
+                "normalizer": "job_keyword_normalizer"
+              }
+            }
+          },
+          "skills": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          },
+          "skillsText": {
+            "type": "text",
+            "analyzer": "job_text_analyzer"
+          },
+          "salaryMin": {
+            "type": "integer"
+          },
+          "salaryMax": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "keyword"
+          },
+          "easyApply": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "keyword",
+            "normalizer": "job_keyword_normalizer"
+          },
+          "applicantCount": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}
+

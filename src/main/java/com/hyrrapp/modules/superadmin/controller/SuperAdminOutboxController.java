@@ -6,8 +6,10 @@ import com.hyrrapp.modules.automation.enums.EventType;
 import com.hyrrapp.modules.automation.enums.OutboxStatus;
 import com.hyrrapp.modules.automation.repository.OutboxEventRepository;
 import com.hyrrapp.modules.automation.service.ReliableOutboxEventPublisher;
+import com.hyrrapp.modules.billing.scheduler.BillingDistributedJobCoordinator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -24,16 +26,31 @@ import java.util.Map;
 
 /**
  * Super Admin Operational Controller for Transactional Outbox & Domain Event Publishing.
+ * Supports /api/v1/billing/admin/outbox, /api/billing/admin/outbox, and /api/v1/admin/outbox routes.
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/admin/outbox", "/api/super-admin/outbox"})
-@RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/billing/admin/outbox", "/api/billing/admin/outbox", "/api/v1/admin/outbox", "/api/super-admin/outbox"})
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 public class SuperAdminOutboxController {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ReliableOutboxEventPublisher outboxPublisher;
+    private final ObjectProvider<BillingDistributedJobCoordinator> jobCoordinatorProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SuperAdminOutboxController(OutboxEventRepository outboxEventRepository,
+                                      ReliableOutboxEventPublisher outboxPublisher,
+                                      ObjectProvider<BillingDistributedJobCoordinator> jobCoordinatorProvider) {
+        this.outboxEventRepository = outboxEventRepository;
+        this.outboxPublisher = outboxPublisher;
+        this.jobCoordinatorProvider = jobCoordinatorProvider;
+    }
+
+    public SuperAdminOutboxController(OutboxEventRepository outboxEventRepository,
+                                      ReliableOutboxEventPublisher outboxPublisher) {
+        this(outboxEventRepository, outboxPublisher, null);
+    }
 
     @GetMapping("/metrics")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getOutboxMetrics() {
@@ -138,5 +155,18 @@ public class SuperAdminOutboxController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> forcePublishPending() {
         int processed = outboxPublisher.publishPendingEvents();
         return ResponseEntity.ok(ApiResponse.success("Outbox publication sweep completed", Map.of("processedEvents", processed)));
+    }
+
+    @PostMapping("/recover-stale-leases")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> recoverStaleLeases() {
+        int recovered = outboxPublisher.recoverExpiredClaims();
+        return ResponseEntity.ok(ApiResponse.success("Stale worker lease recovery completed", Map.of("recoveredLeases", recovered)));
+    }
+
+    @GetMapping("/jobs")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getJobExecutionStats() {
+        BillingDistributedJobCoordinator coordinator = jobCoordinatorProvider != null ? jobCoordinatorProvider.getIfAvailable() : null;
+        Map<String, Object> stats = coordinator != null ? new HashMap<>(coordinator.getJobExecutionStats()) : Map.of();
+        return ResponseEntity.ok(ApiResponse.success("Billing background job stats retrieved", stats));
     }
 }

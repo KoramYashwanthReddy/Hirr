@@ -14,4 +14,6 @@ public interface NotificationPreferenceRepository extends JpaRepository<Notifica
     boolean existsByUserId(Long userId);
 
     Optional<NotificationPreference> findByUserEmail(String userEmail);
+
+    java.util.List<NotificationPreference> findByDigestEnabledTrue();
 }

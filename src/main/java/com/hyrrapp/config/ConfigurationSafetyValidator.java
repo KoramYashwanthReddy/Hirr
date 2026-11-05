@@ -30,6 +30,13 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
             "your_redis_password_here",
             "your_internal_service_key_here",
             "internal-service-secret-key-min-32-chars-long",
+            "your_razorpay_key_id_here",
+            "your_razorpay_key_secret_here",
+            "your_razorpay_webhook_secret_here",
+            "rzp_test_mockkey12345",
+            "mock_secret_key_rzp_12345",
+            "your_gmail_app_password_here",
+            "your_google_oauth_client_secret_here",
             "secret",
             "password",
             "change-me",
@@ -114,6 +121,85 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                     );
                 }
             }
+
+            // 3. Production Payment & Razorpay Invariants
+            String razorpayKeyId = environment.getProperty("hyrrapp.payment.razorpay.key-id",
+                    environment.getProperty("RAZORPAY_KEY_ID"));
+            boolean razorpayRequired = Boolean.parseBoolean(environment.getProperty("hyrrapp.payment.razorpay.required", "false"));
+            if (razorpayRequired && !StringUtils.hasText(razorpayKeyId)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [RAZORPAY_KEY_ID]: Missing mandatory Razorpay Key ID in production environment."
+                );
+            }
+            if (StringUtils.hasText(razorpayKeyId)) {
+                String normalizedRzpKey = razorpayKeyId.trim();
+                if (isProhibitedSecret(normalizedRzpKey) || normalizedRzpKey.toLowerCase().contains("mock")) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [RAZORPAY_KEY_ID]: Production environment cannot use mock or insecure Razorpay credentials."
+                    );
+                }
+            }
+
+            String razorpayKeySecret = environment.getProperty("hyrrapp.payment.razorpay.key-secret",
+                    environment.getProperty("RAZORPAY_KEY_SECRET"));
+            if (razorpayRequired && !StringUtils.hasText(razorpayKeySecret)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [RAZORPAY_KEY_SECRET]: Missing mandatory Razorpay Key Secret in production environment."
+                );
+            }
+            if (StringUtils.hasText(razorpayKeySecret)) {
+                String normalizedSecret = razorpayKeySecret.trim();
+                if (isProhibitedSecret(normalizedSecret) || normalizedSecret.toLowerCase().contains("mock")) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [RAZORPAY_KEY_SECRET]: Production environment cannot use mock or insecure Razorpay secrets."
+                    );
+                }
+            }
+
+            String razorpayWebhookSecret = environment.getProperty("hyrrapp.payment.razorpay.webhook-secret",
+                    environment.getProperty("RAZORPAY_WEBHOOK_SECRET"));
+            if (razorpayRequired && !StringUtils.hasText(razorpayWebhookSecret)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [RAZORPAY_WEBHOOK_SECRET]: Missing mandatory Razorpay Webhook Secret in production environment."
+                );
+            }
+            if (StringUtils.hasText(razorpayWebhookSecret)) {
+                String normalizedWebhookSecret = razorpayWebhookSecret.trim();
+                if (isProhibitedSecret(normalizedWebhookSecret)) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [RAZORPAY_WEBHOOK_SECRET]: Production environment cannot use placeholder or insecure webhook secrets."
+                    );
+                }
+            }
+
+            // 4. Production CORS Safety Invariants
+            String corsOrigins = environment.getProperty("hyrrapp.security.cors.allowed-origins",
+                    environment.getProperty("CORS_ALLOWED_ORIGINS"));
+            if (StringUtils.hasText(corsOrigins)) {
+                for (String origin : corsOrigins.split(",")) {
+                    String trimmed = origin.trim();
+                    if ("*".equals(trimmed)) {
+                        throw new IllegalStateException(
+                                "CONFIGURATION REJECTED [hyrrapp.security.cors.allowed-origins]: Wildcard CORS origin '*' is strictly prohibited in production."
+                        );
+                    }
+                }
+            }
+
+            // 5. Production Actuator Management Exposure Invariants
+            String exposedActuator = environment.getProperty("management.endpoints.web.exposure.include");
+            if (StringUtils.hasText(exposedActuator)) {
+                Set<String> prohibitedActuators = Set.of("*", "env", "heapdump", "beans", "configprops", "threaddump");
+                for (String ep : exposedActuator.split(",")) {
+                    String trimmed = ep.trim().toLowerCase();
+                    if (prohibitedActuators.contains(trimmed)) {
+                        throw new IllegalStateException(
+                                "CONFIGURATION REJECTED [management.endpoints.web.exposure.include]: Sensitive actuator endpoint '" + ep.trim() + "' cannot be exposed in production."
+                        );
+                    }
+                }
+            }
+
             log.info("Production configuration safety invariants successfully verified.");
         }
     }

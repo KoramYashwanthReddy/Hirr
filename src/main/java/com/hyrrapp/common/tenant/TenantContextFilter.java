@@ -1,5 +1,6 @@
 package com.hyrrapp.common.tenant;
 
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -60,12 +62,15 @@ public class TenantContextFilter extends OncePerRequestFilter {
                     MDC.put("tenantId", String.valueOf(descriptor.getTenantId()));
                 }
             } catch (Exception ex) {
-                // If the request was explicitly targeted at a tenant-scoped endpoint and failed authorization,
+                // If the request was explicitly targeted at a tenant-scoped endpoint or explicitly supplied a tenant and failed authorization,
                 // reject immediately to prevent cross-tenant data leakage or spoofing.
-                if (isStrictTenantScopedPath(request.getRequestURI())) {
+                if (isStrictTenantScopedRequest(request)) {
                     log.warn("Blocked unauthorized tenant request for URI: {} by user: {} - {}",
                             request.getRequestURI(), principal.getUsername(), ex.getMessage());
-                    response.setStatus(HttpStatus.FORBIDDEN.value());
+                    int status = (ex instanceof BadRequestException)
+                            ? HttpStatus.BAD_REQUEST.value()
+                            : HttpStatus.FORBIDDEN.value();
+                    response.setStatus(status);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     response.getWriter().write("{\"success\":false,\"message\":\"" + ex.getMessage().replace("\"", "\\\"") + "\"}");
                     return;
@@ -79,6 +84,17 @@ public class TenantContextFilter extends OncePerRequestFilter {
             TenantContextHolder.clear();
             MDC.remove("tenantId");
         }
+    }
+
+    private boolean isStrictTenantScopedRequest(HttpServletRequest request) {
+        if (request == null) return false;
+        if (StringUtils.hasText(request.getParameter("companyId")) ||
+                StringUtils.hasText(request.getParameter("tenantId")) ||
+                StringUtils.hasText(request.getHeader("X-Company-ID")) ||
+                StringUtils.hasText(request.getHeader("X-Tenant-ID"))) {
+            return true;
+        }
+        return isStrictTenantScopedPath(request.getRequestURI());
     }
 
     private boolean isStrictTenantScopedPath(String uri) {
@@ -95,6 +111,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
                uri.startsWith("/api/company/") ||
                uri.startsWith("/api/v1/company/") ||
                uri.startsWith("/api/company-verification/") ||
-               uri.startsWith("/api/v1/company-verification/");
+               uri.startsWith("/api/v1/company-verification/") ||
+               uri.startsWith("/api/v1/billing/company/") ||
+               uri.startsWith("/api/billing/company/");
     }
 }

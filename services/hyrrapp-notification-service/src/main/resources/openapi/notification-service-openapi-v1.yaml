@@ -1,0 +1,1028 @@
+openapi: 3.0.3
+info:
+  title: HirrApp Notification Service API Contract
+  version: 1.0.0
+  description: >
+    Canonical REST API and internal service-to-service (S2S) contract specification for the HirrApp
+    Notification Service (`hyrrapp-notification-service`). Supports canonical `/api/v1/**` and
+    `/internal/v1/**` routes alongside backward-compatible unversioned `/api/notifications/**`,
+    `/api/notification-preferences/**`, `/api/admin/notification-deliveries/**`, and
+    `/internal/notifications/**` aliases.
+servers:
+  - url: http://localhost:8086
+    description: Standalone Notification Microservice Runtime
+  - url: http://localhost:8080
+    description: API Gateway / Edge Proxy
+tags:
+  - name: UserNotifications
+    description: Authenticated user notification inbox, unread counters, read/dismiss lifecycle
+  - name: NotificationPreferences
+    description: Per-user global, category, and channel notification preferences
+  - name: AdminDeliveryDiagnostics
+    description: Administrative notification delivery audit logs and aggregated statistics
+  - name: InternalServiceToService
+    description: Internal service-to-service notification creation, dispatch, and webhook endpoints
+
+paths:
+  /api/v1/notifications:
+    get:
+      tags: [UserNotifications]
+      operationId: getNotificationsV1
+      summary: List paginated notifications for the authenticated user (or legacy email lookup)
+      description: >
+        Also mapped at `/api/notifications` for backward compatibility with existing frontend clients.
+        Enforces strict user and tenant isolation (`userId` extracted from JWT or gateway headers).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+        - name: sortDirection
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: email
+          in: query
+          deprecated: true
+          description: Legacy compatibility filter for email-based event queries.
+          schema:
+            type: string
+            format: email
+      responses:
+        '200':
+          description: Paginated notification inbox retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageNotificationResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/notifications/unread:
+    get:
+      tags: [UserNotifications]
+      operationId: getUnreadNotificationsV1
+      summary: List paginated unread notifications for the authenticated user
+      description: Also mapped at `/api/notifications/unread`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+        - name: sortDirection
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: Paginated unread notifications retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageNotificationResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/notifications/unread-count:
+    get:
+      tags: [UserNotifications]
+      operationId: getUnreadNotificationCountV1
+      summary: Retrieve unread notification badge count for the authenticated user
+      description: Also mapped at `/api/notifications/unread-count`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Unread notification count retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUnreadCount'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/notifications/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [UserNotifications]
+      operationId: getNotificationByIdV1
+      summary: Retrieve a single notification owned by the authenticated user
+      description: Also mapped at `/api/notifications/{id}`. Returns 404 if owned by another user or tenant.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      tags: [UserNotifications]
+      operationId: deleteNotificationV1
+      summary: Delete a notification owned by the authenticated user
+      description: Also mapped at `/api/notifications/{id}`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    patch:
+      tags: [UserNotifications]
+      operationId: markNotificationAsReadPatchV1
+      summary: Idempotently mark a notification as read (PATCH)
+      description: Also mapped at `/api/notifications/{id}/read` via PATCH, POST, and PUT.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      tags: [UserNotifications]
+      operationId: markNotificationAsReadPostV1
+      summary: Idempotently mark a notification as read (POST alias)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+    put:
+      tags: [UserNotifications]
+      operationId: markNotificationAsReadPutV1
+      summary: Idempotently mark a notification as read (PUT legacy alias)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+
+  /api/v1/notifications/read-all:
+    patch:
+      tags: [UserNotifications]
+      operationId: markAllNotificationsAsReadPatchV1
+      summary: Mark all unread notifications for the authenticated user as read
+      description: Also mapped at `/api/notifications/read-all` via PATCH and POST.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All unread notifications marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMarkedCount'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      tags: [UserNotifications]
+      operationId: markAllNotificationsAsReadPostV1
+      summary: Mark all unread notifications for the authenticated user as read (POST alias)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All unread notifications marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMarkedCount'
+
+  /api/v1/notifications/{id}/dismiss:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    post:
+      tags: [UserNotifications]
+      operationId: dismissNotificationPostV1
+      summary: Dismiss a notification owned by the authenticated user
+      description: Also mapped at `/api/notifications/{id}/dismiss` via POST and DELETE.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification dismissed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/notification-preferences:
+    get:
+      tags: [NotificationPreferences]
+      operationId: getNotificationPreferencesV1
+      summary: Retrieve notification preferences for the authenticated user
+      description: >
+        Also mapped at `/api/notification-preferences` and `/api/notifications/preferences`
+        (and `/api/v1/notifications/preferences`).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Notification preferences retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationPreferenceResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    put:
+      tags: [NotificationPreferences]
+      operationId: updateNotificationPreferencesV1
+      summary: Update notification preferences for the authenticated user
+      description: >
+        Also mapped at `/api/notification-preferences` and `/api/notifications/preferences`
+        (and `/api/v1/notifications/preferences`).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationPreferenceRequest'
+      responses:
+        '200':
+          description: Notification preferences updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationPreferenceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/admin/notification-deliveries:
+    get:
+      tags: [AdminDeliveryDiagnostics]
+      operationId: getAdminDeliveriesV1
+      summary: List paginated notification delivery audit records (Admin only)
+      description: Also mapped at `/api/admin/notification-deliveries`. Requires `ROLE_ADMIN`, `ROLE_SUPERADMIN`, or `ROLE_INTERNAL_SERVICE`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, DELIVERED, FAILED, SUPPRESSED]
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Paginated delivery records retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageNotificationDeliveryResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/notification-deliveries/stats:
+    get:
+      tags: [AdminDeliveryDiagnostics]
+      operationId: getAdminDeliveryStatsV1
+      summary: Retrieve aggregated delivery counts by status (Admin only)
+      description: Also mapped at `/api/admin/notification-deliveries/stats`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Delivery statistics retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseDeliveryStats'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/notification-deliveries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [AdminDeliveryDiagnostics]
+      operationId: getAdminDeliveryByIdV1
+      summary: Retrieve a single delivery audit record by ID (Admin only)
+      description: Also mapped at `/api/admin/notification-deliveries/{id}`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Delivery record retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationDeliveryResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /internal/v1/notifications/create:
+    post:
+      tags: [InternalServiceToService]
+      operationId: createInternalNotificationV1
+      summary: Create an idempotent multi-channel notification from an authorized internal service
+      description: >
+        Also mapped at `/internal/notifications/create`. Requires `X-Internal-Service-Key`
+        header and supports `Idempotency-Key` / `X-Idempotency-Key` and `X-Correlation-ID` headers.
+      security:
+        - internalServiceKey: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - name: X-Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: X-Caller-Service
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-Tenant-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationCommand'
+      responses:
+        '200':
+          description: Notification created or existing idempotent record returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /internal/v1/notifications/dispatch:
+    post:
+      tags: [InternalServiceToService]
+      operationId: dispatchInternalNotificationV1
+      summary: Dispatch a direct notification event from an authorized internal service
+      description: Also mapped at `/internal/notifications/dispatch`.
+      security:
+        - internalServiceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationDispatchRequest'
+      responses:
+        '200':
+          description: Notification event dispatched
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /internal/v1/notifications/webhook:
+    post:
+      tags: [InternalServiceToService]
+      operationId: dispatchInternalWebhookV1
+      summary: Dispatch an outbound tenant webhook from an authorized internal service
+      description: Also mapped at `/internal/notifications/webhook`.
+      security:
+        - internalServiceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookDispatchRequest'
+      responses:
+        '200':
+          description: Webhook delivery recorded
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalServiceKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Service-Key
+
+  responses:
+    BadRequestError:
+      description: Validation or malformed request error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+    UnauthorizedError:
+      description: Missing or invalid authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+    ForbiddenError:
+      description: Insufficient permissions or invalid internal service key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+    NotFoundError:
+      description: Requested notification resource does not exist or is not owned by the caller
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+
+  schemas:
+    NotificationType:
+      type: string
+      enum:
+        - APPLICATION_CREATED
+        - APPLICATION_STATUS_CHANGED
+        - INTERVIEW_CREATED
+        - INTERVIEW_UPDATED
+        - INTERVIEW_CANCELLED
+        - INTERVIEW_REMINDER
+        - JOB_DEADLINE_REMINDER
+        - VERIFICATION_OTP
+        - VERIFICATION_APPROVED
+        - VERIFICATION_REJECTED
+        - COMPANY_APPROVED
+        - COMPANY_SUSPENDED
+        - CALENDAR_EVENT_CREATED
+        - CALENDAR_EVENT_UPDATED
+        - CALENDAR_EVENT_CANCELLED
+        - CALENDAR_REMINDER
+        - GENERAL
+
+    NotificationChannel:
+      type: string
+      enum: [IN_APP, EMAIL, BOTH]
+
+    NotificationStatus:
+      type: string
+      enum: [UNREAD, READ]
+
+    RelatedResourceType:
+      type: string
+      enum: [APPLICATION, INTERVIEW, JOB, GENERAL]
+
+    NotificationResponse:
+      type: object
+      required: [id, type, channel, title, message, status, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
+        title:
+          type: string
+        message:
+          type: string
+        status:
+          $ref: '#/components/schemas/NotificationStatus'
+        relatedResourceType:
+          $ref: '#/components/schemas/RelatedResourceType'
+        relatedResourceId:
+          type: integer
+          format: int64
+        sourceEventId:
+          type: string
+        correlationId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
+    CreateNotificationCommand:
+      type: object
+      required: [userId, type, title, message]
+      properties:
+        tenantId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        userEmail:
+          type: string
+          maxLength: 255
+        recipientEmail:
+          type: string
+          maxLength: 255
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
+        title:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+          maxLength: 2000
+        relatedResourceType:
+          $ref: '#/components/schemas/RelatedResourceType'
+        relatedResourceId:
+          type: integer
+          format: int64
+        idempotencyKey:
+          type: string
+          maxLength: 255
+        sourceEventId:
+          type: string
+          maxLength: 120
+        correlationId:
+          type: string
+          maxLength: 120
+        expiresAt:
+          type: string
+          format: date-time
+
+    NotificationPreferenceResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        emailNotificationsEnabled:
+          type: boolean
+        inAppNotificationsEnabled:
+          type: boolean
+        applicationNotificationsEnabled:
+          type: boolean
+        applicationStatusNotificationsEnabled:
+          type: boolean
+        interviewNotificationsEnabled:
+          type: boolean
+        interviewReminderNotificationsEnabled:
+          type: boolean
+        verificationNotificationsEnabled:
+          type: boolean
+        deadlineReminderNotificationsEnabled:
+          type: boolean
+        calendarEventNotificationsEnabled:
+          type: boolean
+        calendarReminderNotificationsEnabled:
+          type: boolean
+        calendarReminderLeadTimeMinutes:
+          type: integer
+        generalNotificationsEnabled:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdateNotificationPreferenceRequest:
+      type: object
+      required:
+        - enabled
+        - applicationNotificationsEnabled
+        - applicationStatusNotificationsEnabled
+        - interviewNotificationsEnabled
+        - interviewReminderNotificationsEnabled
+        - generalNotificationsEnabled
+      properties:
+        enabled:
+          type: boolean
+        applicationNotificationsEnabled:
+          type: boolean
+        applicationStatusNotificationsEnabled:
+          type: boolean
+        interviewNotificationsEnabled:
+          type: boolean
+        interviewReminderNotificationsEnabled:
+          type: boolean
+        generalNotificationsEnabled:
+          type: boolean
+        emailNotificationsEnabled:
+          type: boolean
+        inAppNotificationsEnabled:
+          type: boolean
+        verificationNotificationsEnabled:
+          type: boolean
+        deadlineReminderNotificationsEnabled:
+          type: boolean
+        calendarEventNotificationsEnabled:
+          type: boolean
+        calendarReminderNotificationsEnabled:
+          type: boolean
+        calendarReminderLeadTimeMinutes:
+          type: integer
+          minimum: 1
+          maximum: 10080
+
+    UnreadNotificationCountResponse:
+      type: object
+      required: [unreadCount, count]
+      properties:
+        unreadCount:
+          type: integer
+          format: int64
+        count:
+          type: integer
+          format: int64
+
+    NotificationDeliveryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        notificationId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        recipientEmail:
+          type: string
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
+        status:
+          type: string
+          enum: [PENDING, DELIVERED, FAILED, SUPPRESSED]
+        subject:
+          type: string
+        providerMessageId:
+          type: string
+        failureReason:
+          type: string
+        attemptCount:
+          type: integer
+        idempotencyKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+        lastAttemptAt:
+          type: string
+          format: date-time
+
+    NotificationDispatchRequest:
+      type: object
+      required: [recipientEmail, title, message]
+      properties:
+        recipientEmail:
+          type: string
+          format: email
+          maxLength: 255
+        userId:
+          type: integer
+          format: int64
+        tenantId:
+          type: integer
+          format: int64
+        title:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+          maxLength: 4000
+        channel:
+          type: string
+          enum: [EMAIL, IN_APP, SMS, WEBHOOK]
+
+    WebhookDispatchRequest:
+      type: object
+      required: [destinationUrl, eventType, payload]
+      properties:
+        tenantId:
+          type: integer
+          format: int64
+        destinationUrl:
+          type: string
+          maxLength: 1024
+        eventType:
+          type: string
+          maxLength: 128
+        payload:
+          type: string
+          maxLength: 16384
+
+    ApiResponseNotificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationResponse'
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponsePageNotificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/NotificationResponse'
+            page:
+              type: integer
+            size:
+              type: integer
+            totalElements:
+              type: integer
+              format: int64
+            totalPages:
+              type: integer
+            last:
+              type: boolean
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseUnreadCount:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/UnreadNotificationCountResponse'
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseMarkedCount:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            markedCount:
+              type: integer
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseNotificationPreferenceResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationPreferenceResponse'
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponsePageNotificationDeliveryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/NotificationDeliveryResponse'
+            page:
+              type: integer
+            size:
+              type: integer
+            totalElements:
+              type: integer
+              format: int64
+            totalPages:
+              type: integer
+            last:
+              type: boolean
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseNotificationDeliveryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationDeliveryResponse'
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseDeliveryStats:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            delivered:
+              type: integer
+              format: int64
+            failed:
+              type: integer
+              format: int64
+            pending:
+              type: integer
+              format: int64
+            suppressed:
+              type: integer
+              format: int64
+            totalTracked:
+              type: integer
+              format: int64
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseVoid:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorApiResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          example: false
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties:
+            type: string
+        timestamp:
+          type: string
+          format: date-time
+

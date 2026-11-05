@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centralized Observability &amp; Distributed Tracing | HirrApp Super Admin</title>
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="observability.css">
+</head>
+<body>
+    <div class="sa-app-layout">
+        <!-- Shared Super Admin Sidebar Container -->
+        <div class="sa-sidebar-container" id="sidebar-container"></div>
+
+        <!-- Main Content Area -->
+        <div class="sa-main-content">
+            <div class="obs-container">
+                <!-- Header -->
+                <div class="obs-header">
+                    <div>
+                        <h1>
+                            Centralized Observability &amp; Tracing
+                            <span class="badge-version">Module 34</span>
+                        </h1>
+                        <p>Enterprise telemetry, distributed trace inspection, real-time metrics, low-cardinality monitoring, and alert management.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-outline" id="btnRefreshNow">Refresh Now</button>
+                        <button class="btn btn-primary" id="btnAutoRefresh">Auto-Refresh: ON (10s)</button>
+                    </div>
+                </div>
+
+                <!-- Aggregated Health Banner -->
+                <div class="health-banner" id="healthBanner">
+                    <span class="status-dot" id="healthBadge"></span>
+                    <span id="healthText">Loading system telemetry...</span>
+                </div>
+
+                <!-- Metrics Overview Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="title">Total HTTP Requests</span>
+                        <span class="value" id="metricReqCount">0</span>
+                        <span class="subtext">Normalized route patterns</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Error Rate</span>
+                        <span class="value" id="metricErrRate">0.0%</span>
+                        <span class="subtext">4xx &amp; 5xx responses</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">P95 HTTP Latency</span>
+                        <span class="value" id="metricP95">0 ms</span>
+                        <span class="subtext">Target: &lt; 500ms</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">JVM Heap Memory</span>
+                        <span class="value" id="metricJvmHeap">0%</span>
+                        <span class="subtext">Active memory footprint</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">HikariCP Pool</span>
+                        <span class="value" id="metricDbPool">0%</span>
+                        <span class="subtext">Active DB connections</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="title">Firing Alerts</span>
+                        <span class="value" id="metricActiveAlerts" style="color: #10b981;">0</span>
+                        <span class="subtext">SLO breaches &amp; anomalies</span>
+                    </div>
+                </div>
+
+                <!-- Tabbed Sections -->
+                <div class="tabs-container">
+                    <div class="nav-tabs">
+                        <button class="tab-btn active" data-tab="tabTraces">Live Distributed Traces</button>
+                        <button class="tab-btn" data-tab="tabAlerts">Alert Rules &amp; Active Alerts</button>
+                        <button class="tab-btn" data-tab="tabRedaction">Sensitive Data Redaction</button>
+                        <button class="tab-btn" data-tab="tabSlo">SLO &amp; Prometheus Pipeline</button>
+                    </div>
+
+                    <!-- Tab 1: Live Traces -->
+                    <div id="tabTraces" class="tab-content active">
+                        <div class="filter-bar">
+                            <input type="text" class="filter-input" id="filterTraceId" placeholder="Filter by Trace ID..." style="min-width: 250px;">
+                            <input type="text" class="filter-input" id="filterSpanName" placeholder="Span Name (e.g. GET /api/v1/jobs)..." style="min-width: 250px;">
+                            <select class="filter-input" id="filterSpanStatus">
+                                <option value="">All Statuses</option>
+                                <option value="OK">OK</option>
+                                <option value="ERROR">ERROR</option>
+                            </select>
+                            <button class="btn btn-primary" id="btnFilterTraces">Apply Filter</button>
+                        </div>
+                        <table class="data-table" id="tracesTable">
+                            <thead>
+                                <tr>
+                                    <th>Trace ID</th>
+                                    <th>Span ID</th>
+                                    <th>Operation Name</th>
+                                    <th>Kind</th>
+                                    <th>Status</th>
+                                    <th>Duration</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="7" style="text-align: center; color: var(--obs-text-muted);">Loading traces...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Tab 2: Alerts -->
+                    <div id="tabAlerts" class="tab-content">
+                        <h3 style="margin-top: 0;">Currently Firing Alerts</h3>
+                        <table class="data-table" id="alertsTable" style="margin-bottom: 24px;">
+                            <thead>
+                                <tr>
+                                    <th>Rule Name</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Metric / Value</th>
+                                    <th>Triggered At</th>
+                                    <th>Runbook</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6" style="text-align: center; color: var(--obs-text-muted);">Loading active alerts...</td></tr>
+                            </tbody>
+                        </table>
+
+                        <h3>Alert Evaluation Simulator</h3>
+                        <div class="filter-bar" style="margin-bottom: 24px;">
+                            <label style="font-size: 0.9rem; color: var(--obs-text-secondary);">Metric:</label>
+                            <select class="filter-input" id="simMetricSelect">
+                                <option value="hyrrapp_slo_error_budget_burn_rate">hyrrapp_slo_error_budget_burn_rate (Threshold: 14.4)</option>
+                                <option value="hyrrapp_db_pool_utilization_percent">hyrrapp_db_pool_utilization_percent (Threshold: 85%)</option>
+                                <option value="hyrrapp_http_p95_latency_ms">hyrrapp_http_p95_latency_ms (Threshold: 500ms)</option>
+                                <option value="hirr_billing_redis_fallback_active">hirr_billing_redis_fallback_active (Threshold: 0)</option>
+                            </select>
+                            <label style="font-size: 0.9rem; color: var(--obs-text-secondary);">Simulated Value:</label>
+                            <input type="number" class="filter-input" id="simMetricValue" value="92.5" step="0.1" style="width: 100px;">
+                            <button class="btn btn-primary" id="btnSimulateAlert">Trigger Evaluation</button>
+                        </div>
+
+                        <h3>Alert History (Recent Events)</h3>
+                        <table class="data-table" id="alertHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Rule Name</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Triggered At</th>
+                                    <th>Resolved At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="5" style="text-align: center; color: var(--obs-text-muted);">Loading alert history...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Tab 3: Sensitive Data Redaction Sandbox -->
+                    <div id="tabRedaction" class="tab-content">
+                        <p style="color: var(--obs-text-secondary); margin-top: 0;">
+                            Enterprise redaction engine prevents credentials, JWTs, Bearer tokens, OTPs, CVVs, credit cards, and customer PII from leaking into logs, spans, or external APMs.
+                        </p>
+                        <div class="redaction-grid">
+                            <div>
+                                <h4 style="margin: 0 0 8px 0;">Test Diagnostic Input:</h4>
+                                <textarea class="redact-input" id="redactInput" placeholder="Paste sample log, JSON, or SQL with credentials...">{
+  "user": "candidate@example.com",
+  "password": "SuperSecretPassword123!",
+  "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.doNotLeakThisSignature",
+  "creditCard": "4532015897451234",
+  "cvv": "892",
+  "otp": "654321"
+}</textarea>
+                                <button class="btn btn-primary" id="btnRunRedact" style="margin-top: 10px;">Run Redaction Filter</button>
+                            </div>
+                            <div>
+                                <h4 style="margin: 0 0 8px 0;">Sanitized Output:</h4>
+                                <div class="code-box" id="redactOutput">Click 'Run Redaction Filter' to test sanitization.</div>
+                                <div id="redactNotice" style="margin-top: 10px; font-size: 0.9rem;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: SLO & Prometheus Pipeline -->
+                    <div id="tabSlo" class="tab-content">
+                        <div class="metric-card" style="margin-bottom: 20px;">
+                            <span class="title">Standard Scrape Target</span>
+                            <div style="margin-top: 8px;">
+                                <code>GET /actuator/prometheus</code>
+                            </div>
+                            <span class="subtext" style="margin-top: 6px;">Exposes OpenMetrics &amp; Prometheus format metrics for Grafana / VictoriaMetrics.</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="title">Enterprise Service Level Objectives (SLOs)</span>
+                            <table class="data-table" style="margin-top: 12px;">
+                                <thead>
+                                    <tr>
+                                        <th>Journey / Capability</th>
+                                        <th>Target SLO</th>
+                                        <th>SLI Metric</th>
+                                        <th>Alert Threshold</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Core Candidate &amp; Job API</strong></td>
+                                        <td>99.9% Availability</td>
+                                        <td><code>hyrrapp.http.requests.total{status_class="2xx"}</code></td>
+                                        <td>Error rate &gt; 1% for 5m</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Application P95 Latency</strong></td>
+                                        <td>P95 &lt; 500ms</td>
+                                        <td><code>hyrrapp.http.requests.duration</code></td>
+                                        <td>P95 &gt; 500ms for 5m</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Database Connection Health</strong></td>
+                                        <td>&lt; 85% Pool Utilization</td>
+                                        <td><code>hyrrapp_db_pool_utilization_percent</code></td>
+                                        <td>&gt; 85% for 2m (Sev 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Workflow &amp; Outbox Pipeline</strong></td>
+                                        <td>&lt; 1000 Pending Events</td>
+                                        <td><code>hyrrapp_outbox_events_lag</code></td>
+                                        <td>Lag &gt; 1000 for 10m</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="observability.api.js"></script>
+    <script src="observability.js"></script>
+</body>
+</html>
+

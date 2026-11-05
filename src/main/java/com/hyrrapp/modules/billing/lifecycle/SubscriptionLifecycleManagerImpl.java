@@ -49,6 +49,20 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private BillingNotificationService notificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService billingOutboxService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.audit.BillingAuditTrailService billingAuditTrailService;
+
+    public void setBillingTransactionalOutboxService(com.hyrrapp.modules.billing.outbox.BillingTransactionalOutboxService s) {
+        this.billingOutboxService = s;
+    }
+
+    public void setBillingAuditTrailService(com.hyrrapp.modules.billing.audit.BillingAuditTrailService s) {
+        this.billingAuditTrailService = s;
+    }
+
     // =========================================================================
     // Customer Operations
     // =========================================================================
@@ -424,6 +438,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
             try {
                 log.info("Finalizing scheduled cancellation for subscription ID: {}", sub.getId());
                 SubscriptionStatus previousStatus = sub.getStatus();
+                transitionPolicy.assertTransitionPermitted(sub.getId(), previousStatus, SubscriptionStatus.CANCELED);
 
                 sub.setStatus(SubscriptionStatus.CANCELED);
                 sub.setCanceledAt(now);
@@ -485,6 +500,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
             try {
                 log.info("Expiring subscription past grace period ID: {}", sub.getId());
                 SubscriptionStatus previousStatus = sub.getStatus();
+                transitionPolicy.assertTransitionPermitted(sub.getId(), previousStatus, SubscriptionStatus.EXPIRED);
 
                 sub.setStatus(SubscriptionStatus.EXPIRED);
                 sub.setPaymentStatus("EXPIRED");
@@ -534,6 +550,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
             try {
                 log.info("Expiring non-renewing subscription ID: {}", sub.getId());
                 SubscriptionStatus previousStatus = sub.getStatus();
+                transitionPolicy.assertTransitionPermitted(sub.getId(), previousStatus, SubscriptionStatus.EXPIRED);
 
                 sub.setStatus(SubscriptionStatus.EXPIRED);
                 sub.setPaymentStatus("EXPIRED");
@@ -581,12 +598,8 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
             SubscriptionEntity sub, boolean immediate, String reason, String feedback, String actor) {
 
         SubscriptionStatus previousStatus = sub.getStatus();
-        if (previousStatus == SubscriptionStatus.CANCELED) {
-            throw new IllegalStateException("Subscription is already canceled.");
-        }
-        if (previousStatus == SubscriptionStatus.EXPIRED) {
-            throw new IllegalStateException("Subscription is already expired.");
-        }
+        SubscriptionStatus targetStatus = immediate ? SubscriptionStatus.CANCELED : SubscriptionStatus.CANCEL_SCHEDULED;
+        transitionPolicy.assertTransitionPermitted(sub.getId(), previousStatus, targetStatus);
 
         LocalDateTime now = LocalDateTime.now();
         String safeReason = (reason != null && !reason.isBlank()) ? reason.trim() : "Customer requested cancellation";
@@ -726,12 +739,14 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
     }
 
     private CancellationReversalResponseDto executeCancellationReversal(SubscriptionEntity sub, String actor) {
+        SubscriptionStatus previousStatus = sub.getStatus();
+        transitionPolicy.assertTransitionPermitted(sub.getId(), previousStatus, SubscriptionStatus.ACTIVE);
+
         if (sub.getStatus() != SubscriptionStatus.CANCEL_SCHEDULED) {
             throw new IllegalStateException("Cannot reverse cancellation: subscription is in state " + sub.getStatus() + ", expected CANCEL_SCHEDULED.");
         }
 
         LocalDateTime now = LocalDateTime.now();
-        SubscriptionStatus previousStatus = sub.getStatus();
 
         sub.setStatus(SubscriptionStatus.ACTIVE);
         sub.setAutoRenew(true);
@@ -827,6 +842,34 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
                     .metadataJson(metadataJson)
                     .build();
             eventRepository.save(event);
+
+            if (billingOutboxService != null) {
+                if (eventType == LifecycleEventType.SUBSCRIPTION_ACTIVATED) {
+                    billingOutboxService.publishSubscriptionActivated(sub, actor);
+                } else if (eventType == LifecycleEventType.SUBSCRIPTION_RENEWED) {
+                    billingOutboxService.publishSubscriptionRenewed(sub, null, actor);
+                } else if (eventType == LifecycleEventType.CANCELLATION_REQUESTED
+                        || eventType == LifecycleEventType.CANCELLATION_CONFIRMED
+                        || eventType == LifecycleEventType.IMMEDIATE_CANCELLATION) {
+                    billingOutboxService.publishSubscriptionCancelled(sub, reason, actor);
+                } else if (eventType == LifecycleEventType.EXPIRATION_PROCESSED
+                        || eventType == LifecycleEventType.GRACE_PERIOD_EXPIRED) {
+                    billingOutboxService.publishSubscriptionExpired(sub, reason, actor);
+                }
+            }
+
+            if (billingAuditTrailService != null) {
+                String diffJson = String.format("{\"fromStatus\":\"%s\",\"toStatus\":\"%s\",\"effectiveDate\":\"%s\"}",
+                        fromStatus, toStatus, effectiveDate);
+                billingAuditTrailService.recordSubscriptionEvent(
+                        "SUBSCRIPTION_" + eventType.name(),
+                        String.valueOf(sub.getId()),
+                        sub.getBillingAccountId() != null ? sub.getBillingAccountId() : 0L,
+                        "Subscription " + eventType.name() + " processed: " + (reason != null ? reason : ""),
+                        diffJson,
+                        "CORR-" + sub.getId() + "-" + System.currentTimeMillis()
+                );
+            }
         } catch (Exception ex) {
             log.warn("Failed to persist lifecycle event: {}", ex.getMessage());
         }

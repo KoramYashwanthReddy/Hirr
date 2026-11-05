@@ -14,6 +14,8 @@ spring:
       idle-timeout: ${HIKARI_IDLE_TIMEOUT_MS:300000}
       connection-timeout: ${HIKARI_CONN_TIMEOUT_MS:30000}
       max-lifetime: ${HIKARI_MAX_LIFETIME_MS:1800000}
+      connection-test-query: SELECT 1
+      leak-detection-threshold: 30000
   jpa:
     hibernate:
       ddl-auto: validate
@@ -33,6 +35,17 @@ app:
 hyrrapp:
   redis:
     enabled: true
+  security:
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:https://hyrrapp.com,https://app.hyrrapp.com}
+  payment:
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID}
+      key-secret: ${RAZORPAY_KEY_SECRET}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}
+      base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
+      connect-timeout-seconds: ${RAZORPAY_CONNECT_TIMEOUT_SECONDS:10}
+      request-timeout-seconds: ${RAZORPAY_REQUEST_TIMEOUT_SECONDS:15}
   jwt:
     secret: ${JWT_SECRET}
   services:

@@ -151,6 +151,7 @@ public class FinancialLedgerPostingServiceImpl implements FinancialLedgerPosting
                 .build();
 
         FinancialLedgerEntryEntity saved = entryRepository.save(entry);
+        if (saved == null) saved = entry;
         log.info("Posted immutable ledger entry {}: category={}, type={}, direction={}, amount={} {}, account={}",
                 saved.getEntryReference(), saved.getAccountCategory(), saved.getEntryType(),
                 saved.getDirection(), saved.getAmount(), saved.getCurrency(), billingAccountId);

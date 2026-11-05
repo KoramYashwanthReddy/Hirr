@@ -231,12 +231,12 @@
                     <div class="st-row-list">
                         <div class="st-setting-row" data-action="edit-email">
                             <span class="st-row-label">Email addresses</span>
-                            <span class="st-row-val" id="val-email">koramyashwanthr@gmail.com</span>
+                            <span class="st-row-val" id="val-email">—</span>
                             <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                         </div>
                         <div class="st-setting-row" data-action="edit-phone">
                             <span class="st-row-label">Phone numbers</span>
-                            <span class="st-row-val" id="val-phone">+91 90320 44158</span>
+                            <span class="st-row-val" id="val-phone">—</span>
                             <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                         </div>
                         <div class="st-setting-row" data-action="change-password">
@@ -641,6 +641,74 @@
                             <span class="st-row-label">Advertising your business</span>
                             <span class="st-row-val"></span>
                             <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card" style="margin-top: 16px;">
+                    <h3 class="st-card-heading">Delivery, Quiet Hours &amp; Digest</h3>
+                    <div class="st-row-list" style="padding: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <div>
+                                <label for="st-pref-email-toggle" style="font-weight: 600; color: #1E293B; font-size: 14px; display: block;">Email Notifications</label>
+                                <span style="font-size: 12px; color: #64748B;">Receive transactional and activity notifications via email</span>
+                            </div>
+                            <input type="checkbox" id="st-pref-email-toggle" checked style="width: 18px; height: 18px; cursor: pointer;">
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-top: 1px solid #F1F5F9; padding-top: 14px;">
+                            <div>
+                                <label for="st-pref-digest-toggle" style="font-weight: 600; color: #1E293B; font-size: 14px; display: block;">Email Digest</label>
+                                <span style="font-size: 12px; color: #64748B;">Receive a periodic digest of unread activity</span>
+                            </div>
+                            <input type="checkbox" id="st-pref-digest-toggle" style="width: 18px; height: 18px; cursor: pointer;">
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                            <label for="st-pref-digest-frequency" style="font-size: 13px; color: #475569;">Digest Frequency</label>
+                            <select id="st-pref-digest-frequency" style="padding: 4px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px;">
+                                <option value="DAILY">Daily</option>
+                                <option value="WEEKLY">Weekly</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-top: 1px solid #F1F5F9; padding-top: 14px;">
+                            <div>
+                                <label for="st-pref-quiet-toggle" style="font-weight: 600; color: #1E293B; font-size: 14px; display: block;">Quiet Hours</label>
+                                <span style="font-size: 12px; color: #64748B;">Defer non-urgent alerts during your chosen window</span>
+                            </div>
+                            <input type="checkbox" id="st-pref-quiet-toggle" style="width: 18px; height: 18px; cursor: pointer;">
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 14px;">
+                            <div style="flex: 1;">
+                                <label for="st-pref-quiet-start" style="font-size: 12px; color: #64748B; display: block; margin-bottom: 4px;">Quiet Hours Start</label>
+                                <input type="time" id="st-pref-quiet-start" value="22:00" style="width: 100%; padding: 4px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px;">
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="st-pref-quiet-end" style="font-size: 12px; color: #64748B; display: block; margin-bottom: 4px;">Quiet Hours End</label>
+                                <input type="time" id="st-pref-quiet-end" value="08:00" style="width: 100%; padding: 4px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px;">
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 16px;">
+                            <label for="st-pref-timezone" style="font-size: 12px; color: #64748B; display: block; margin-bottom: 4px;">Timezone (IANA)</label>
+                            <select id="st-pref-timezone" style="width: 100%; padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px;">
+                                <option value="UTC">UTC</option>
+                                <option value="America/New_York">America/New_York</option>
+                                <option value="America/Chicago">America/Chicago</option>
+                                <option value="America/Los_Angeles">America/Los_Angeles</option>
+                                <option value="Europe/London">Europe/London</option>
+                                <option value="Europe/Paris">Europe/Paris</option>
+                                <option value="Asia/Kolkata">Asia/Kolkata</option>
+                                <option value="Asia/Tokyo">Asia/Tokyo</option>
+                                <option value="Australia/Sydney">Australia/Sydney</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <button type="button" id="st-btn-save-notification-prefs" style="background: #0A66C2; color: #FFFFFF; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer;">Save Notification Preferences</button>
+                            <span id="st-notif-pref-msg" style="margin-left: 10px; font-size: 13px; display: none;"></span>
                         </div>
                     </div>
                 </div>
@@ -1560,7 +1628,7 @@
 
                     <div class="st-email-item-group">
                         <label class="st-form-sec-label">Primary email</label>
-                        <div class="st-email-value-text" id="sec-user-primary-email">koramyashwanthr@gmail.com</div>
+                        <div class="st-email-value-text" id="sec-user-primary-email">—</div>
                     </div>
 
                     <div style="margin-top: 24px; margin-bottom: 20px;">

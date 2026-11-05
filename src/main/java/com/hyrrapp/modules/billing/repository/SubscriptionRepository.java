@@ -25,6 +25,22 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
     @Query("SELECT s FROM SubscriptionEntity s WHERE s.companyId = :companyId AND s.status = 'ACTIVE'")
     Optional<SubscriptionEntity> findActiveByCompanyIdForUpdate(@Param("companyId") Long companyId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.userId = :userId AND s.status = 'ACTIVE'")
+    Optional<SubscriptionEntity> findActiveByUserIdForUpdate(@Param("userId") Long userId);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.companyId = :companyId AND s.status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD') ORDER BY s.updatedAt DESC, s.id DESC")
+    List<SubscriptionEntity> findActiveSubscriptionsByCompanyId(@Param("companyId") Long companyId);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.userId = :userId AND s.status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD') ORDER BY s.updatedAt DESC, s.id DESC")
+    List<SubscriptionEntity> findActiveSubscriptionsByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT s.companyId FROM SubscriptionEntity s WHERE s.companyId IS NOT NULL AND s.status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD') GROUP BY s.companyId HAVING COUNT(s) > 1")
+    List<Long> findCompanyIdsWithDuplicateActiveSubscriptions();
+
+    @Query("SELECT s.userId FROM SubscriptionEntity s WHERE s.userId IS NOT NULL AND s.status IN ('ACTIVE', 'TRIALING', 'CANCEL_SCHEDULED', 'IN_GRACE_PERIOD') GROUP BY s.userId HAVING COUNT(s) > 1")
+    List<Long> findUserIdsWithDuplicateActiveSubscriptions();
+
     List<SubscriptionEntity> findBySubscriberType(PlanAudience subscriberType);
     List<SubscriptionEntity> findByStatus(SubscriptionStatus status);
     List<SubscriptionEntity> findByStatusIn(List<SubscriptionStatus> statuses);
@@ -38,6 +54,8 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
 
     Optional<SubscriptionEntity> findByCompanyIdAndStatus(Long companyId, SubscriptionStatus status);
     Optional<SubscriptionEntity> findByUserIdAndStatus(Long userId, SubscriptionStatus status);
+    Optional<SubscriptionEntity> findByProviderSubscriptionId(String providerSubscriptionId);
+    Optional<SubscriptionEntity> findByRecurringMandateId(String recurringMandateId);
     long countByStatus(SubscriptionStatus status);
 
     List<SubscriptionEntity> findByNextBillingDateBeforeAndStatusIn(java.time.LocalDateTime cutoff, List<SubscriptionStatus> statuses);

@@ -50,13 +50,16 @@ public class BillingAccountEntity {
     @Column(name = "billing_email", nullable = false, length = 150)
     private String billingEmail;
 
-    @Column(name = "billing_phone", length = 30)
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
+    @Column(name = "billing_phone", length = 255)
     private String billingPhone;
 
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
     @Column(name = "billing_address", length = 500)
     private String billingAddress;
 
-    @Column(name = "tax_id", length = 50)
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
+    @Column(name = "tax_id", length = 255)
     private String taxId;
 
     @Column(nullable = false, length = 10)
