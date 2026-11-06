@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Duplicate Detection & Candidate Record Reconciliation (Module 23)</title>
+    <link rel="stylesheet" href="/app/admin/duplicate-reconciliation/duplicate-reconciliation.css">
+</head>
+<body>
+    <div class="dr-wrapper">
+        <!-- HEADER -->
+        <header class="dr-header">
+            <div class="dr-header-content">
+                <div class="dr-title-row">
+                    <h1>
+                        Resume Duplicate Detection &amp; Candidate Record Reconciliation
+                        <span class="dr-pill pill-module">Module 23</span>
+                        <span class="dr-pill pill-security">Safe Non-Destructive Merging</span>
+                    </h1>
+                </div>
+                <p class="dr-subtitle">
+                    Deterministic cryptographic document fingerprinting, normalized resume content matching, cross-candidate identity relationship analysis, and transactionally safe candidate record reconciliation with immutable audit history.
+                </p>
+                <div class="dr-meta-strip">
+                    <span>Multi-Tier Evidence: SHA-256 Checksums • Extracted Contact Matching • Token Jaccard Similarity</span>
+                    <span>|</span>
+                    <span>Access Scope: Platform Administrators &amp; Authorized Recruitment Officers</span>
+                </div>
+            </div>
+            <div class="dr-header-actions">
+                <button id="btn-refresh-queue" class="btn btn-secondary">
+                    <span class="btn-icon">↻</span> Refresh Queue
+                </button>
+                <a href="/app/admin/resume-intelligence/resume-intelligence.html" class="btn btn-outline">
+                    ← Architecture Dashboard
+                </a>
+            </div>
+        </header>
+
+        <!-- KPI SUMMARY METRICS -->
+        <section class="dr-kpi-grid" aria-label="Duplicate Review Summary Metrics">
+            <div class="dr-kpi-card pending">
+                <span class="kpi-label">Pending Review</span>
+                <span id="kpi-pending-cases" class="kpi-value">0</span>
+                <span class="kpi-sub">Cases awaiting inspection</span>
+            </div>
+            <div class="dr-kpi-card confirmed">
+                <span class="kpi-label">Confirmed Duplicates</span>
+                <span id="kpi-confirmed-duplicates" class="kpi-value">0</span>
+                <span class="kpi-sub">Verified duplicate records</span>
+            </div>
+            <div class="dr-kpi-card reconciled">
+                <span class="kpi-label">Reconciled Accounts</span>
+                <span id="kpi-reconciled-accounts" class="kpi-value">0</span>
+                <span class="kpi-sub">Safely consolidated profiles</span>
+            </div>
+            <div class="dr-kpi-card dismissed">
+                <span class="kpi-label">Resolved / Distinct</span>
+                <span id="kpi-dismissed-cases" class="kpi-value">0</span>
+                <span class="kpi-sub">Dismissed as non-duplicates</span>
+            </div>
+        </section>
+
+        <!-- FILTER & CONTROLS TOOLBAR -->
+        <section class="dr-controls-bar">
+            <div class="search-box">
+                <input type="text" id="input-case-search" placeholder="Search by candidate name, email, filename, or rationale..." aria-label="Search duplicate cases">
+            </div>
+            <div class="filter-group">
+                <label for="select-status-filter" class="filter-label">Status:</label>
+                <select id="select-status-filter" class="dr-select">
+                    <option value="">All Review Statuses</option>
+                    <option value="PENDING_REVIEW" selected>Pending Review</option>
+                    <option value="CONFIRMED_DUPLICATE">Confirmed Duplicate</option>
+                    <option value="RESOLVED_NOT_DUPLICATE">Resolved (Not Duplicate)</option>
+                    <option value="DEFERRED">Deferred</option>
+                    <option value="RECONCILED">Reconciled</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="select-category-filter" class="filter-label">Category:</label>
+                <select id="select-category-filter" class="dr-select">
+                    <option value="">All Duplicate Categories</option>
+                    <option value="EXACT_DOCUMENT">Exact Document (SHA-256)</option>
+                    <option value="NORMALIZED_CONTENT">Normalized Content</option>
+                    <option value="POTENTIAL_CANDIDATE">Potential Candidate Identity</option>
+                    <option value="RELATED_RESUME_VERSION">Related Resume Version</option>
+                    <option value="UNCERTAIN_MATCH">Uncertain Match</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- MAIN CASES TABLE -->
+        <main class="dr-table-container">
+            <table class="dr-table" id="cases-table">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">Case #</th>
+                        <th style="width: 140px;">Category</th>
+                        <th style="width: 120px;">Confidence</th>
+                        <th>Source Candidate</th>
+                        <th>Target Candidate</th>
+                        <th>Match Rationale</th>
+                        <th style="width: 130px;">Status</th>
+                        <th style="width: 110px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="cases-tbody">
+                    <tr>
+                        <td colspan="8" class="dr-empty-state">Loading duplicate review queue...</td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- PAGINATION -->
+            <div class="dr-pagination" id="cases-pagination" style="display: none;">
+                <span id="pagination-info" class="pagination-text">Showing 0 of 0 cases</span>
+                <div class="pagination-controls">
+                    <button id="btn-prev-page" class="btn btn-sm btn-secondary" disabled>← Previous</button>
+                    <span id="current-page-num" class="page-indicator">Page 1</span>
+                    <button id="btn-next-page" class="btn btn-sm btn-secondary" disabled>Next →</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: CASE DETAIL & CANDIDATE COMPARISON -->
+    <div id="modal-case-detail" class="dr-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+        <div class="dr-modal-box modal-lg">
+            <div class="dr-modal-header">
+                <div>
+                    <h2 id="detail-modal-title">Duplicate Case Inspection <span id="detail-case-badge" class="dr-pill">#0</span></h2>
+                    <p id="detail-case-meta" class="dr-modal-subtitle">Loading relationship signals...</p>
+                </div>
+                <button class="dr-modal-close" id="btn-close-detail" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="dr-modal-body" id="detail-modal-body">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="dr-modal-footer" id="detail-modal-footer">
+                <button class="btn btn-secondary" id="btn-modal-dismiss-case">Mark Not Duplicate</button>
+                <button class="btn btn-secondary" id="btn-modal-defer-case">Defer Review</button>
+                <button class="btn btn-primary" id="btn-modal-confirm-case">Confirm Duplicate</button>
+                <button class="btn btn-accent" id="btn-modal-open-reconciliation">Reconcile Candidate Records →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SAFE CANDIDATE RECONCILIATION -->
+    <div id="modal-reconciliation" class="dr-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="recon-modal-title">
+        <div class="dr-modal-box">
+            <div class="dr-modal-header">
+                <div>
+                    <h2 id="recon-modal-title">Safe Candidate Record Reconciliation</h2>
+                    <p class="dr-modal-subtitle">Consolidate duplicate accounts while preserving recruitment history.</p>
+                </div>
+                <button class="dr-modal-close" id="btn-close-recon" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="dr-modal-body">
+                <div class="dr-alert alert-warning">
+                    <strong>⚠️ Irreversible Non-Destructive Merging:</strong>
+                    The source account will be retired and marked merged into the canonical account. All resumes, applications, and unique profile items will be transactionally reassigned without losing historical audit logs.
+                </div>
+
+                <div class="recon-roles-box">
+                    <div class="recon-role-card">
+                        <span class="role-badge primary">Canonical Target Candidate</span>
+                        <h4 id="recon-canonical-name">—</h4>
+                        <p id="recon-canonical-email" class="text-muted">—</p>
+                        <small class="text-help">This account will remain active and absorb all history.</small>
+                    </div>
+                    <div class="recon-arrow">➔</div>
+                    <div class="recon-role-card">
+                        <span class="role-badge secondary">Merged Source Candidate</span>
+                        <h4 id="recon-merged-name">—</h4>
+                        <p id="recon-merged-email" class="text-muted">—</p>
+                        <small class="text-help">This account will be retired (deactivated &amp; merged).</small>
+                    </div>
+                </div>
+
+                <div class="recon-options">
+                    <label class="dr-checkbox-label">
+                        <input type="checkbox" id="chk-reconcile-docs" checked>
+                        <span>Reassign all resume documents and versions</span>
+                    </label>
+                    <label class="dr-checkbox-label">
+                        <input type="checkbox" id="chk-reconcile-apps" checked>
+                        <span>Reassign job applications and recruitment status</span>
+                    </label>
+                    <label class="dr-checkbox-label">
+                        <input type="checkbox" id="chk-reconcile-profile" checked>
+                        <span>Migrate unique skills, experience tenure, and education</span>
+                    </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 14px;">
+                    <label for="recon-notes">Reconciliation Justification / Notes:</label>
+                    <textarea id="recon-notes" class="dr-textarea" rows="2" placeholder="Explain the rationale for consolidating these two candidate profiles..."></textarea>
+                </div>
+
+                <div class="dr-confirm-box" style="margin-top: 14px;">
+                    <label class="dr-checkbox-label" style="font-weight: 600; color: #b91c1c;">
+                        <input type="checkbox" id="chk-recon-confirm">
+                        <span>I confirm that verified evidence demonstrates these candidate records represent the same individual and authorize this reconciliation.</span>
+                    </label>
+                </div>
+            </div>
+            <div class="dr-modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-recon">Cancel</button>
+                <button class="btn btn-danger" id="btn-execute-recon" disabled>
+                    <span class="recon-spinner" style="display: none;"></span>
+                    Execute Safe Reconciliation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AUDIT TRAIL VIEWER -->
+    <div id="modal-audit" class="dr-modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+        <div class="dr-modal-box">
+            <div class="dr-modal-header">
+                <h2>Reconciliation Audit Trail</h2>
+                <button class="dr-modal-close" id="btn-close-audit">&times;</button>
+            </div>
+            <div class="dr-modal-body" id="audit-modal-body">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="dr-modal-footer">
+                <button class="btn btn-secondary" id="btn-dismiss-audit">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="/app/admin/duplicate-reconciliation/duplicate-reconciliation.api.js"></script>
+    <script src="/app/admin/duplicate-reconciliation/duplicate-reconciliation.js"></script>
+</body>
+</html>
+

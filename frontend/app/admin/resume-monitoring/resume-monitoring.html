@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Resume Processing Operations, Monitoring &amp; Observability (Module 24)</title>
+    <link rel="stylesheet" href="/app/admin/resume-monitoring/resume-monitoring.css">
+</head>
+<body>
+    <div class="rm-wrapper">
+        <!-- HEADER -->
+        <header class="rm-header">
+            <div class="rm-header-content">
+                <div class="rm-title-row">
+                    <h1>
+                        Resume Processing Operations &amp; Observability
+                        <span class="rm-pill pill-module">Module 24</span>
+                        <span class="rm-pill pill-security">Administrative SRE Console</span>
+                    </h1>
+                </div>
+                <p class="rm-subtitle">
+                    Centralized operations dashboard for asynchronous resume-processing pipelines, stage-level progress tracking, diagnostic failure investigation, and safe administrative retries.
+                </p>
+                <div class="rm-meta-strip">
+                    <span>Scope: System Administrators &amp; Operations Officers</span>
+                    <span>•</span>
+                    <span>Privacy Defense: Masked Candidate Identities • Sanitized Diagnostics • Zero PII Leakage</span>
+                </div>
+            </div>
+            <div class="rm-header-actions">
+                <button id="btn-refresh-dashboard" class="btn btn-secondary">
+                    <span class="btn-icon">↻</span> Refresh Metrics
+                </button>
+                <button id="btn-open-failure-queue" class="btn btn-danger-outline">
+                    <span class="btn-icon">⚠️</span> Failure Queue (<span id="failure-queue-count">0</span>)
+                </button>
+                <a href="/app/admin/resume-intelligence/resume-intelligence.html" class="btn btn-outline">
+                    ← Architecture Dashboard
+                </a>
+            </div>
+        </header>
+
+        <!-- SUBSYSTEM HEALTH BANNER -->
+        <section class="rm-health-strip" id="rm-health-strip">
+            <div class="health-indicator-group">
+                <span class="health-label">Subsystem Status:</span>
+                <span id="health-status-badge" class="health-badge health-up">UP</span>
+            </div>
+            <div class="health-metric">
+                <span class="health-key">Database:</span>
+                <span id="health-db-status" class="health-val text-success">CONNECTED</span>
+            </div>
+            <div class="health-metric">
+                <span class="health-key">Active Workers:</span>
+                <span id="health-active-workers" class="health-val">0 running</span>
+            </div>
+            <div class="health-metric">
+                <span class="health-key">Queue Backlog:</span>
+                <span id="health-queued-backlog" class="health-val">0 queued</span>
+            </div>
+            <div class="health-metric">
+                <span class="health-key">Stale Leases:</span>
+                <span id="health-stale-leases" class="health-val">0</span>
+            </div>
+            <div class="health-metric">
+                <span class="health-key">Last Completed:</span>
+                <span id="health-last-completed" class="health-val">—</span>
+            </div>
+        </section>
+
+        <!-- WARNINGS ALERT (If any) -->
+        <div id="health-warnings-box" class="rm-alert alert-warning" style="display: none;">
+            <strong>⚠️ Subsystem Notice:</strong>
+            <ul id="health-warnings-list" style="margin: 4px 0 0 16px; padding: 0;"></ul>
+        </div>
+
+        <!-- KPI OVERVIEW METRICS -->
+        <section class="rm-kpi-grid" aria-label="Processing Lifecycle Metrics">
+            <div class="rm-kpi-card total">
+                <span class="kpi-label">Total Jobs</span>
+                <span id="kpi-total-jobs" class="kpi-value">0</span>
+                <span class="kpi-sub">Total asynchronous pipeline jobs</span>
+            </div>
+            <div class="rm-kpi-card running">
+                <span class="kpi-label">Active / Running</span>
+                <span id="kpi-running-jobs" class="kpi-value">0</span>
+                <span class="kpi-sub">Currently leased by worker threads</span>
+            </div>
+            <div class="rm-kpi-card queued">
+                <span class="kpi-label">Queued Backlog</span>
+                <span id="kpi-queued-jobs" class="kpi-value">0</span>
+                <span class="kpi-sub">Awaiting worker dispatch</span>
+            </div>
+            <div class="rm-kpi-card success">
+                <span class="kpi-label">Completed Jobs</span>
+                <span id="kpi-completed-jobs" class="kpi-value">0</span>
+                <span class="kpi-sub" id="kpi-success-rate">100.0% Success Rate</span>
+            </div>
+            <div class="rm-kpi-card failed">
+                <span class="kpi-label">Failed Jobs</span>
+                <span id="kpi-failed-jobs" class="kpi-value">0</span>
+                <span class="kpi-sub" id="kpi-failure-rate">0.0% Failure Rate</span>
+            </div>
+            <div class="rm-kpi-card duration">
+                <span class="kpi-label">Average Duration</span>
+                <span id="kpi-avg-duration" class="kpi-value">0s</span>
+                <span class="kpi-sub">Mean end-to-end processing time</span>
+            </div>
+        </section>
+
+        <!-- FILTERS & CONTROLS TOOLBAR -->
+        <section class="rm-controls-bar">
+            <div class="search-box">
+                <input type="text" id="input-job-search" placeholder="Search by job key, correlation ID, or error snippet..." aria-label="Search processing jobs">
+            </div>
+            <div class="filter-group">
+                <label for="select-status-filter" class="filter-label">Status:</label>
+                <select id="select-status-filter" class="rm-select">
+                    <option value="">All Job Statuses</option>
+                    <option value="QUEUED">Queued</option>
+                    <option value="RUNNING">Running</option>
+                    <option value="RETRY_WAIT">Retry Wait</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="FAILED">Failed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="select-stage-filter" class="filter-label">Stage:</label>
+                <select id="select-stage-filter" class="rm-select">
+                    <option value="">All Pipeline Stages</option>
+                    <option value="INGESTION_VALIDATION">1. Ingestion &amp; Validation</option>
+                    <option value="TEXT_EXTRACTION">2. Text Extraction</option>
+                    <option value="LAYOUT_ADAPTATION">3. Layout Adaptation</option>
+                    <option value="SECTION_RECOGNITION">4. Section Recognition</option>
+                    <option value="CONTACT_EXTRACTION">5. Contact Extraction</option>
+                    <option value="EXPERIENCE_EXTRACTION">6. Experience Extraction</option>
+                    <option value="QUALIFICATIONS_EXTRACTION">7. Qualifications Extraction</option>
+                    <option value="SKILL_CANONICALIZATION">8. Skill Matching</option>
+                    <option value="TIMELINE_INTELLIGENCE">9. Timeline Intelligence</option>
+                    <option value="QUALITY_ASSESSMENT">10. Quality Assessment</option>
+                    <option value="PROVENANCE_INTEGRATION">11. Provenance Integration</option>
+                    <option value="FINALIZATION">12. Finalization</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="select-error-filter" class="filter-label">Error Category:</label>
+                <select id="select-error-filter" class="rm-select">
+                    <option value="">All Error Categories</option>
+                    <option value="TRANSIENT_INFRASTRUCTURE">Transient Infrastructure</option>
+                    <option value="DATABASE_CONNECTIVITY">Database Connectivity</option>
+                    <option value="RESOURCE_EXHAUSTION">Resource Exhaustion</option>
+                    <option value="INVALID_DOCUMENT">Invalid Document</option>
+                    <option value="UNSUPPORTED_FORMAT">Unsupported Format</option>
+                    <option value="SECURITY_SCAN_REJECTION">Security Scan Rejection</option>
+                    <option value="AUTHORIZATION_FAILURE">Authorization Failure</option>
+                    <option value="INTERNAL_PROCESSING_DEFECT">Internal Processing Defect</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- MAIN JOBS TABLE -->
+        <main class="rm-table-container">
+            <table class="rm-table" id="jobs-table">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">Job ID</th>
+                        <th style="width: 170px;">Job Key &amp; Correlation</th>
+                        <th style="width: 130px;">Candidate</th>
+                        <th style="width: 110px;">Status</th>
+                        <th>Current Stage &amp; Progress</th>
+                        <th style="width: 80px;">Retries</th>
+                        <th style="width: 90px;">Duration</th>
+                        <th style="width: 140px;">Timestamps</th>
+                        <th style="width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="jobs-tbody">
+                    <tr>
+                        <td colspan="9" class="rm-empty-state">Loading processing jobs...</td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- PAGINATION -->
+            <div class="rm-pagination" id="jobs-pagination" style="display: none;">
+                <span id="pagination-info" class="pagination-text">Showing 0 of 0 jobs</span>
+                <div class="pagination-controls">
+                    <button id="btn-prev-page" class="btn btn-sm btn-secondary" disabled>← Previous</button>
+                    <span id="current-page-num" class="page-indicator">Page 1</span>
+                    <button id="btn-next-page" class="btn btn-sm btn-secondary" disabled>Next →</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: JOB INSPECTION & 12-STAGE TIMELINE -->
+    <div id="modal-job-detail" class="rm-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+        <div class="rm-modal-box modal-lg">
+            <div class="rm-modal-header">
+                <div>
+                    <h2 id="detail-modal-title">Job Execution Inspection <span id="detail-job-badge" class="rm-pill">#0</span></h2>
+                    <p id="detail-job-meta" class="rm-modal-subtitle">Loading operational telemetry...</p>
+                </div>
+                <button class="rm-modal-close" id="btn-close-detail" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="rm-modal-body" id="detail-modal-body">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="rm-modal-footer">
+                <button class="btn btn-secondary" id="btn-modal-close-detail">Close</button>
+                <button class="btn btn-primary" id="btn-modal-open-retry" style="display: none;">
+                    Initiate Administrative Retry →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: FAILURE QUEUE & DIAGNOSTIC ANALYSIS -->
+    <div id="modal-failure-queue" class="rm-modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+        <div class="rm-modal-box modal-lg">
+            <div class="rm-modal-header">
+                <div>
+                    <h2>Failure Investigation &amp; Root Cause Analysis</h2>
+                    <p class="rm-modal-subtitle">Diagnostic breakdown of processing exceptions across pipeline stages.</p>
+                </div>
+                <button class="rm-modal-close" id="btn-close-failures">&times;</button>
+            </div>
+            <div class="rm-modal-body" id="failure-modal-body">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="rm-modal-footer">
+                <button class="btn btn-secondary" id="btn-dismiss-failures">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADMINISTRATIVE RETRY CONFIRMATION -->
+    <div id="modal-retry-confirm" class="rm-modal-overlay" style="display: none;" role="dialog" aria-modal="true">
+        <div class="rm-modal-box">
+            <div class="rm-modal-header">
+                <div>
+                    <h2>Authorized Administrative Processing Retry</h2>
+                    <p class="rm-modal-subtitle">Requeue failed job with audited operator justification.</p>
+                </div>
+                <button class="rm-modal-close" id="btn-close-retry">&times;</button>
+            </div>
+            <div class="rm-modal-body">
+                <div class="rm-alert alert-warning">
+                    <strong>⚠️ Safe Re-execution Guardrails:</strong>
+                    This operation resets failed stages and requeues the job on the background worker pool. Existing resume documents, subscription quota allocations, and completed stages will be preserved.
+                </div>
+
+                <div class="retry-target-card">
+                    <h4 id="retry-target-job-key">Job: #0</h4>
+                    <p class="text-muted" id="retry-target-meta">Previous Failure: Unknown</p>
+                </div>
+
+                <div class="form-group" style="margin-top: 14px;">
+                    <label for="retry-reason">Administrative Rationale / Reason (Required):</label>
+                    <textarea id="retry-reason" class="rm-textarea" rows="2" placeholder="e.g. SRE verified storage network partition resolved; requeueing for text extraction..."></textarea>
+                </div>
+
+                <div class="retry-options" style="margin-top: 12px;">
+                    <label class="rm-checkbox-label">
+                        <input type="checkbox" id="chk-reset-failed-only" checked>
+                        <span>Reset failed/uncompleted stages only (preserve completed stages)</span>
+                    </label>
+                </div>
+
+                <div class="rm-confirm-box" style="margin-top: 14px;">
+                    <label class="rm-checkbox-label" style="font-weight: 600; color: #1e3a8a;">
+                        <input type="checkbox" id="chk-retry-confirm">
+                        <span>I confirm that I have reviewed the error diagnostics and authorize requeuing this processing job.</span>
+                    </label>
+                </div>
+            </div>
+            <div class="rm-modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-retry">Cancel</button>
+                <button class="btn btn-primary" id="btn-execute-retry" disabled>
+                    <span class="rm-spinner" style="display: none;"></span>
+                    Execute Safe Retry
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="/app/admin/resume-monitoring/resume-monitoring.api.js"></script>
+    <script src="/app/admin/resume-monitoring/resume-monitoring.js"></script>
+</body>
+</html>
+

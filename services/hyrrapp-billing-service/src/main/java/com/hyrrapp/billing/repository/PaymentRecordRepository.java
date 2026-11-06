@@ -12,4 +12,6 @@ public interface PaymentRecordRepository extends JpaRepository<PaymentRecord, Lo
     Optional<PaymentRecord> findByIdempotencyKey(String idempotencyKey);
 
     Optional<PaymentRecord> findByTransactionId(String transactionId);
+
+    Optional<PaymentRecord> findByGatewayProviderAndTransactionId(String gatewayProvider, String transactionId);
 }

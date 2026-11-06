@@ -42,17 +42,6 @@ public class AutomationAdminServiceImpl implements AutomationAdminService {
     @Transactional
     public void initDefaultData() {
         try {
-            if (jdbcTemplate != null) {
-                try {
-                    jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_action_type_check");
-                    jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_status_check");
-                    jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_action_type_check");
-                    jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_event_type_check");
-                } catch (Exception ex) {
-                    log.debug("Could not drop automation enum check constraints: {}", ex.getMessage());
-                }
-            }
-
             // Do not seed fictional global automations. Workflows are created explicitly
             // through the authenticated /api/v1/workflows API.
             if (automationRuleRepository.count() == 0 && isDefaultDataSeedingEnabled()) {

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="upgrade.css?v=20261020_10">
     <link rel="stylesheet" href="faq/faq.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body class="upg-body">
 
@@ -428,21 +429,6 @@
     <div id="user-footer"></div>
 
     <!-- Scripts -->
-    <script type="module">
-        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
-        import { initFooter } from '/app/user/layout/footer/footer.js';
-
-        function renderHeaderAndFooter() {
-            try { initTopbar(); } catch (e) { console.warn('Topbar init error:', e); }
-            try { initFooter(); } catch (e) { console.warn('Footer init error:', e); }
-        }
-
-        renderHeaderAndFooter();
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', renderHeaderAndFooter);
-        }
-        window.addEventListener('load', renderHeaderAndFooter);
-    </script>
-    <script type="module" src="upgrade.js?v=20261020_10"></script>
+    <script type="module" src="upgrade.js?v=20261020_11"></script>
 </body>
 </html>

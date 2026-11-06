@@ -14,7 +14,11 @@ let savedCandidatesCount = 0;
 let activeJobs = [];
 let requestSequence = 0;
 let searchDebounceTimeout = null;
+let skillDebounceTimeout = null;
 let currentFeedbackCandidate = null;
+let currentDetailCandidate = null;
+let selectedSkills = []; // [{ id: number|null, name: string, category?: string, isRequired?: boolean }]
+let skillMatchingMode = 'ANY'; // 'ANY' | 'ALL' | 'REQUIRED_AND_OPTIONAL'
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -223,6 +227,7 @@ function buildFilterParams() {
     const locFilter = document.getElementById('cands-loc-filter');
     const workModeFilter = document.getElementById('cands-workmode-filter');
     const expFilter = document.getElementById('cands-exp-filter');
+    const eduFilter = document.getElementById('cands-edu-filter');
     const scoreFilter = document.getElementById('cands-score-filter');
     const appliedFilter = document.getElementById('cands-applied-filter');
     const sortFilter = document.getElementById('cands-sort-filter');
@@ -249,6 +254,9 @@ function buildFilterParams() {
         if (min) params.minExperience = Number(min);
         if (max) params.maxExperience = Number(max);
     }
+    if (eduFilter && eduFilter.value) {
+        params.educationLevel = eduFilter.value;
+    }
     if (scoreFilter && scoreFilter.value) {
         params.minScore = Number(scoreFilter.value);
     }
@@ -259,6 +267,26 @@ function buildFilterParams() {
         const [sortBy, sortDirection] = sortFilter.value.split(':');
         if (sortBy) params.sortBy = sortBy;
         if (sortDirection) params.sortDirection = sortDirection;
+    }
+
+    if (selectedSkills.length > 0) {
+        const canonicalIds = selectedSkills.filter(s => s.id).map(s => s.id);
+        if (canonicalIds.length > 0) {
+            params.canonicalSkillIds = canonicalIds;
+        }
+        params.skills = selectedSkills.map(s => s.name);
+        params.skillMatchingMode = skillMatchingMode;
+        if (skillMatchingMode === 'REQUIRED_AND_OPTIONAL') {
+            const req = selectedSkills.filter(s => s.isRequired).map(s => s.name);
+            const opt = selectedSkills.filter(s => !s.isRequired).map(s => s.name);
+            if (req.length > 0) {
+                params.requiredSkills = req;
+                params.optionalSkills = opt;
+            } else {
+                params.requiredSkills = [selectedSkills[0].name];
+                params.optionalSkills = selectedSkills.slice(1).map(s => s.name);
+            }
+        }
     }
 
     return params;
@@ -346,7 +374,7 @@ function renderCandidates(candidates) {
                             `<div class="rc-candidate-avatar">${initials}</div>`
                         }
                         <div class="rc-candidate-meta">
-                            <a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${candidateId}" class="rc-candidate-name">
+                            <a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${candidateId}" class="rc-candidate-name" data-candidate-id="${candidateId}" title="Click to view candidate intelligence preview">
                                 ${candidateName}
                             </a>
                             <div class="rc-candidate-headline">${headline}</div>
@@ -373,6 +401,12 @@ function renderCandidates(candidates) {
                             data-candidate-name="${candidateName}"
                             data-is-saved="${isSaved}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </button>
+
+                        <button type="button" class="rc-btn-sm rc-btn-secondary rc-btn-preview"
+                            title="Preview candidate intelligence and explainable match breakdown"
+                            data-candidate-id="${candidateId}">
+                            Preview
                         </button>
 
                         <a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${candidateId}" class="rc-btn-sm rc-btn-secondary" title="View candidate profile">
@@ -408,6 +442,18 @@ function renderCandidates(candidates) {
  * Attaches interactive listeners to row buttons (Save, Dismiss, Feedback).
  */
 function attachRowActionListeners(container) {
+    // Candidate In-Depth Preview listeners (Module 20)
+    container.querySelectorAll('.rc-btn-preview').forEach(btn => {
+        btn.addEventListener('click', () => openCandidateDetailModal(btn.dataset.candidateId));
+    });
+
+    container.querySelectorAll('.rc-candidate-name').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            openCandidateDetailModal(link.dataset.candidateId);
+        });
+    });
+
     // Save / Bookmark listeners
     container.querySelectorAll('.rc-btn-save').forEach(btn => {
         btn.addEventListener('click', () => handleToggleSaveCandidate(btn));
@@ -784,18 +830,36 @@ function resetAllFilters() {
     const locFilter = document.getElementById('cands-loc-filter');
     const workModeFilter = document.getElementById('cands-workmode-filter');
     const expFilter = document.getElementById('cands-exp-filter');
+    const eduFilter = document.getElementById('cands-edu-filter');
     const scoreFilter = document.getElementById('cands-score-filter');
     const appliedFilter = document.getElementById('cands-applied-filter');
     const sortFilter = document.getElementById('cands-sort-filter');
+    const skillInput = document.getElementById('cands-skill-input');
+    const suggestionsDropdown = document.getElementById('cands-skill-suggestions');
 
     if (searchInput) searchInput.value = '';
     if (clearBtn) clearBtn.style.display = 'none';
     if (locFilter) locFilter.value = '';
     if (workModeFilter) workModeFilter.value = '';
     if (expFilter) expFilter.value = '';
+    if (eduFilter) eduFilter.value = '';
     if (scoreFilter) scoreFilter.value = '';
     if (appliedFilter) appliedFilter.value = '';
     if (sortFilter) sortFilter.value = 'COMPATIBILITY:DESC';
+    if (skillInput) skillInput.value = '';
+    if (suggestionsDropdown) {
+        suggestionsDropdown.style.display = 'none';
+        suggestionsDropdown.innerHTML = '';
+    }
+
+    selectedSkills = [];
+    skillMatchingMode = 'ANY';
+    const anyBtn = document.getElementById('skill-mode-any-btn');
+    const allBtn = document.getElementById('skill-mode-all-btn');
+    const reqBtn = document.getElementById('skill-mode-req-btn');
+    [anyBtn, allBtn, reqBtn].forEach(b => b?.classList.remove('active'));
+    anyBtn?.classList.add('active');
+    renderSelectedSkillChips();
 
     loadCandidates(0);
 }
@@ -810,6 +874,7 @@ function setupEventListeners() {
     const locFilter = document.getElementById('cands-loc-filter');
     const workModeFilter = document.getElementById('cands-workmode-filter');
     const expFilter = document.getElementById('cands-exp-filter');
+    const eduFilter = document.getElementById('cands-edu-filter');
     const scoreFilter = document.getElementById('cands-score-filter');
     const appliedFilter = document.getElementById('cands-applied-filter');
     const sortFilter = document.getElementById('cands-sort-filter');
@@ -871,6 +936,7 @@ function setupEventListeners() {
     locFilter?.addEventListener('change', () => loadCandidates(0));
     workModeFilter?.addEventListener('change', () => loadCandidates(0));
     expFilter?.addEventListener('change', () => loadCandidates(0));
+    eduFilter?.addEventListener('change', () => loadCandidates(0));
     scoreFilter?.addEventListener('change', () => loadCandidates(0));
     appliedFilter?.addEventListener('change', () => loadCandidates(0));
     sortFilter?.addEventListener('change', () => loadCandidates(0));
@@ -889,6 +955,387 @@ function setupEventListeners() {
     document.getElementById('rc-feedback-close-btn')?.addEventListener('click', closeFeedbackModal);
     document.getElementById('rc-feedback-cancel-btn')?.addEventListener('click', closeFeedbackModal);
     document.getElementById('rc-feedback-submit-btn')?.addEventListener('click', submitFeedback);
+
+    // Candidate Detail Modal buttons (Module 20)
+    document.getElementById('rc-detail-close-btn')?.addEventListener('click', closeCandidateDetailModal);
+    document.getElementById('rc-detail-close-footer-btn')?.addEventListener('click', closeCandidateDetailModal);
+    const detailModal = document.getElementById('rc-candidate-detail-modal');
+    detailModal?.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeCandidateDetailModal();
+    });
+
+    // Setup Canonical Skill Autocomplete
+    setupSkillAutocomplete();
+}
+
+/**
+ * Sets up Canonical Skill Autocomplete, Tag Management, and Matching Modes (Module 10 / Module 20).
+ */
+function setupSkillAutocomplete() {
+    const skillInput = document.getElementById('cands-skill-input');
+    const suggestionsDropdown = document.getElementById('cands-skill-suggestions');
+    const clearSkillsBtn = document.getElementById('cands-clear-skills-btn');
+
+    const anyBtn = document.getElementById('skill-mode-any-btn');
+    const allBtn = document.getElementById('skill-mode-all-btn');
+    const reqBtn = document.getElementById('skill-mode-req-btn');
+
+    // Matching mode toggles
+    [anyBtn, allBtn, reqBtn].forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            [anyBtn, allBtn, reqBtn].forEach(b => b?.classList.remove('active'));
+            btn.classList.add('active');
+            skillMatchingMode = btn.dataset.mode;
+            renderSelectedSkillChips();
+            loadCandidates(0);
+        });
+    });
+
+    // Clear all skills
+    clearSkillsBtn?.addEventListener('click', () => {
+        selectedSkills = [];
+        renderSelectedSkillChips();
+        loadCandidates(0);
+    });
+
+    // Input autocomplete
+    if (skillInput && suggestionsDropdown) {
+        skillInput.addEventListener('input', () => {
+            const query = skillInput.value.trim();
+            clearTimeout(skillDebounceTimeout);
+            if (!query) {
+                suggestionsDropdown.style.display = 'none';
+                suggestionsDropdown.innerHTML = '';
+                return;
+            }
+
+            skillDebounceTimeout = setTimeout(async () => {
+                try {
+                    const results = await candidatesApi.searchCanonicalSkills(query, 8);
+                    if (Array.isArray(results) && results.length > 0) {
+                        suggestionsDropdown.innerHTML = results.map(s => {
+                            const isAlreadySelected = selectedSkills.some(sel => sel.name.toLowerCase() === (s.name || s.label || '').toLowerCase());
+                            return `
+                                <div class="rc-skill-suggestion-item" data-id="${s.id || ''}" data-name="${escapeHtml(s.name || s.label || '')}" data-category="${escapeHtml(s.category || 'Skill')}">
+                                    <span>${escapeHtml(s.name || s.label || '')} ${isAlreadySelected ? '✓' : ''}</span>
+                                    <span class="rc-suggestion-category">${escapeHtml(s.category || 'Skill')}</span>
+                                </div>
+                            `;
+                        }).join('');
+                        suggestionsDropdown.style.display = 'block';
+
+                        suggestionsDropdown.querySelectorAll('.rc-skill-suggestion-item').forEach(item => {
+                            item.addEventListener('click', () => {
+                                const skillId = item.dataset.id ? Number(item.dataset.id) : null;
+                                const skillName = item.dataset.name;
+                                const category = item.dataset.category;
+                                addSelectedSkill(skillId, skillName, category);
+                                skillInput.value = '';
+                                suggestionsDropdown.style.display = 'none';
+                                suggestionsDropdown.innerHTML = '';
+                            });
+                        });
+                    } else {
+                        // Allow adding custom skill
+                        suggestionsDropdown.innerHTML = `
+                            <div class="rc-skill-suggestion-item" data-id="" data-name="${escapeHtml(query)}" data-category="Custom">
+                                <span>Add "<strong>${escapeHtml(query)}</strong>"</span>
+                                <span class="rc-suggestion-category">Enter</span>
+                            </div>
+                        `;
+                        suggestionsDropdown.style.display = 'block';
+                        suggestionsDropdown.querySelector('.rc-skill-suggestion-item')?.addEventListener('click', () => {
+                            addSelectedSkill(null, query, 'Custom');
+                            skillInput.value = '';
+                            suggestionsDropdown.style.display = 'none';
+                        });
+                    }
+                } catch (e) {
+                    console.error('Skill search error:', e);
+                }
+            }, 250);
+        });
+
+        skillInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const firstItem = suggestionsDropdown.querySelector('.rc-skill-suggestion-item');
+                if (firstItem && suggestionsDropdown.style.display !== 'none') {
+                    firstItem.click();
+                } else if (skillInput.value.trim()) {
+                    addSelectedSkill(null, skillInput.value.trim(), 'Custom');
+                    skillInput.value = '';
+                    suggestionsDropdown.style.display = 'none';
+                }
+            } else if (e.key === 'Escape') {
+                suggestionsDropdown.style.display = 'none';
+            }
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!skillInput.contains(e.target) && !suggestionsDropdown.contains(e.target)) {
+                suggestionsDropdown.style.display = 'none';
+            }
+        });
+    }
+}
+
+function addSelectedSkill(id, name, category) {
+    if (!name) return;
+    const cleanName = name.trim();
+    if (selectedSkills.some(s => s.name.toLowerCase() === cleanName.toLowerCase())) {
+        return; // already selected
+    }
+    const isRequired = (skillMatchingMode === 'REQUIRED_AND_OPTIONAL') && (selectedSkills.length === 0);
+    selectedSkills.push({ id, name: cleanName, category, isRequired });
+    renderSelectedSkillChips();
+    loadCandidates(0);
+}
+
+function removeSelectedSkill(index) {
+    selectedSkills.splice(index, 1);
+    renderSelectedSkillChips();
+    loadCandidates(0);
+}
+
+function toggleSkillRequired(index) {
+    if (skillMatchingMode !== 'REQUIRED_AND_OPTIONAL') return;
+    selectedSkills[index].isRequired = !selectedSkills[index].isRequired;
+    renderSelectedSkillChips();
+    loadCandidates(0);
+}
+
+function renderSelectedSkillChips() {
+    const chipsBar = document.getElementById('cands-selected-skills-bar');
+    const chipsContainer = document.getElementById('cands-selected-skills-chips');
+    if (!chipsBar || !chipsContainer) return;
+
+    if (selectedSkills.length === 0) {
+        chipsBar.style.display = 'none';
+        chipsContainer.innerHTML = '';
+        return;
+    }
+
+    chipsBar.style.display = 'flex';
+    chipsContainer.innerHTML = selectedSkills.map((s, idx) => {
+        const isReq = Boolean(s.isRequired);
+        const reqClass = (skillMatchingMode === 'REQUIRED_AND_OPTIONAL' && isReq) ? 'required' : '';
+        const reqBadge = (skillMatchingMode === 'REQUIRED_AND_OPTIONAL')
+            ? `<span style="cursor:pointer; font-size:0.65rem; padding:1px 4px; border-radius:3px; background:${isReq ? '#B45309' : '#94A3B8'}; color:#FFF; margin-right:4px;" title="Click to toggle Required / Optional">${isReq ? 'REQ' : 'OPT'}</span>`
+            : '';
+
+        return `
+            <span class="rc-selected-skill-chip ${reqClass}" data-index="${idx}">
+                ${reqBadge}
+                <span>${escapeHtml(s.name)}</span>
+                <button type="button" class="chip-remove-btn" data-index="${idx}" title="Remove skill filter" aria-label="Remove ${escapeHtml(s.name)}">×</button>
+            </span>
+        `;
+    }).join('');
+
+    chipsContainer.querySelectorAll('.chip-remove-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeSelectedSkill(Number(btn.dataset.index));
+        });
+    });
+
+    if (skillMatchingMode === 'REQUIRED_AND_OPTIONAL') {
+        chipsContainer.querySelectorAll('.rc-selected-skill-chip').forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                if (e.target.closest('.chip-remove-btn')) return;
+                toggleSkillRequired(Number(chip.dataset.index));
+            });
+        });
+    }
+}
+
+/**
+ * Opens Candidate In-Depth Profile & Explainable Match Modal (Module 18, 20).
+ */
+async function openCandidateDetailModal(candidateId) {
+    const modal = document.getElementById('rc-candidate-detail-modal');
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+
+    const nameEl = document.getElementById('rc-cand-detail-title');
+    const headlineEl = document.getElementById('rc-cand-detail-headline');
+    const matchBadge = document.getElementById('rc-detail-match-badge');
+    const locEl = document.getElementById('rc-detail-location');
+    const expEl = document.getElementById('rc-detail-exp');
+    const eduEl = document.getElementById('rc-detail-education');
+    const avatarEl = document.getElementById('rc-detail-avatar');
+    const explanationText = document.getElementById('rc-detail-explanation-text');
+    const matchedFactorsList = document.getElementById('rc-detail-matched-factors');
+    const missingFactorsList = document.getElementById('rc-detail-missing-factors');
+    const skillsList = document.getElementById('rc-detail-skills-list');
+    const timelineList = document.getElementById('rc-detail-timeline-list');
+    const eduList = document.getElementById('rc-detail-education-list');
+    const scheduleLink = document.getElementById('rc-detail-schedule-link');
+    const saveBtn = document.getElementById('rc-detail-save-btn');
+    const dismissBtn = document.getElementById('rc-detail-dismiss-btn');
+
+    if (nameEl) nameEl.textContent = 'Loading Candidate Profile...';
+    if (headlineEl) headlineEl.textContent = 'Retrieving verified intelligence data...';
+    if (explanationText) explanationText.textContent = 'Evaluating match compatibility...';
+    if (matchedFactorsList) matchedFactorsList.innerHTML = '<li>Evaluating...</li>';
+    if (missingFactorsList) missingFactorsList.innerHTML = '<li>Evaluating...</li>';
+    if (skillsList) skillsList.innerHTML = '<span class="rc-skill-chip">Loading skills...</span>';
+    if (timelineList) timelineList.innerHTML = '<div class="rc-timeline-item">Loading timeline...</div>';
+    if (eduList) eduList.innerHTML = '<div class="rc-education-item">Loading credentials...</div>';
+
+    try {
+        const detail = await candidatesApi.getCandidateDetail(candidateId, currentJobId);
+        currentDetailCandidate = detail;
+
+        const candidateName = detail.fullName || 'Candidate';
+        const headline = detail.headline || 'Software Professional';
+        const location = detail.location || 'Remote / Flexible';
+        const yearsOfExp = detail.yearsOfExperience != null ? Number(detail.yearsOfExperience).toFixed(1) : '2.0';
+        const highestEdu = detail.education || detail.highestDegree || 'Higher Education';
+        const initials = getInitials(candidateName);
+
+        if (nameEl) nameEl.textContent = candidateName;
+        if (headlineEl) headlineEl.textContent = headline;
+        if (locEl) locEl.textContent = `📍 ${location}`;
+        if (expEl) expEl.textContent = `⏱️ ${yearsOfExp} yrs verified tenure`;
+        if (eduEl) eduEl.textContent = `🎓 ${highestEdu}`;
+        if (avatarEl) avatarEl.textContent = initials;
+
+        const score = Math.round(detail.compatibilityScore ?? detail.relevanceScore ?? detail.matchScore ?? 0);
+        const level = detail.compatibilityLevel || (score >= 80 ? 'EXCELLENT_MATCH' : (score >= 65 ? 'STRONG_MATCH' : 'MODERATE_MATCH'));
+        if (matchBadge) {
+            matchBadge.textContent = `${score}% ${formatLevel(level)}`;
+            matchBadge.className = `rc-match-badge ${score >= 80 ? 'rc-match-excellent' : (score >= 65 ? 'rc-match-strong' : 'rc-match-moderate')}`;
+        }
+
+        const explanation = detail.matchExplanation || detail.explanation || detail.relevanceExplanation ||
+            `Candidate profile exhibits strong alignment with ${score}% overall evaluated compatibility score.`;
+        if (explanationText) explanationText.textContent = explanation;
+
+        const matchedSkills = Array.isArray(detail.matchedSkills) ? detail.matchedSkills : [];
+        const missingSkills = Array.isArray(detail.missingSkills) ? detail.missingSkills : [];
+        const verifiedSkills = Array.isArray(detail.verifiedSkills) ? detail.verifiedSkills : [];
+
+        if (matchedFactorsList) {
+            if (matchedSkills.length > 0) {
+                matchedFactorsList.innerHTML = matchedSkills.map(s => `<li>✓ Verified alignment in ${escapeHtml(s)}</li>`).join('');
+            } else {
+                matchedFactorsList.innerHTML = '<li>✓ General profile and career alignment</li>';
+            }
+        }
+
+        if (missingFactorsList) {
+            if (missingSkills.length > 0) {
+                missingFactorsList.innerHTML = missingSkills.map(s => `<li>✕ Gap identified in requirement: ${escapeHtml(s)}</li>`).join('');
+            } else {
+                missingFactorsList.innerHTML = '<li>✓ No critical skill gaps identified</li>';
+            }
+        }
+
+        if (skillsList) {
+            if (verifiedSkills.length > 0) {
+                skillsList.innerHTML = verifiedSkills.map(s => {
+                    const isMatched = matchedSkills.includes(s);
+                    return `<span class="rc-skill-chip ${isMatched ? 'matched' : ''}" title="${isMatched ? 'Matching Requisition' : 'Verified Canonical Skill'}">${isMatched ? '✓ ' : ''}${escapeHtml(s)}</span>`;
+                }).join('');
+            } else {
+                skillsList.innerHTML = '<span style="font-size:0.8rem; color:#64748B;">No verified canonical skills recorded.</span>';
+            }
+        }
+
+        if (timelineList) {
+            const experiences = Array.isArray(detail.experiences) ? detail.experiences : [];
+            if (experiences.length > 0) {
+                timelineList.innerHTML = experiences.map(exp => `
+                    <div class="rc-timeline-item">
+                        <div>
+                            <div class="rc-timeline-role">${escapeHtml(exp.title || 'Role')}</div>
+                            <div class="rc-timeline-company">${escapeHtml(exp.company || 'Company')}</div>
+                        </div>
+                        <div class="rc-timeline-duration">
+                            ${escapeHtml(exp.startDate || '')} – ${exp.isCurrent ? 'Present' : escapeHtml(exp.endDate || '')}
+                            ${exp.durationYears ? ` (${exp.durationYears} yrs)` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                timelineList.innerHTML = `
+                    <div class="rc-timeline-item">
+                        <div>
+                            <div class="rc-timeline-role">${headline}</div>
+                            <div class="rc-timeline-company">Verified Career History</div>
+                        </div>
+                        <div class="rc-timeline-duration">${yearsOfExp} years total</div>
+                    </div>
+                `;
+            }
+        }
+
+        if (eduList) {
+            const educations = Array.isArray(detail.educations) ? detail.educations : [];
+            if (educations.length > 0) {
+                eduList.innerHTML = educations.map(edu => `
+                    <div class="rc-education-item">
+                        <div>
+                            <div class="rc-timeline-role">${escapeHtml(edu.degree || highestEdu)}</div>
+                            <div class="rc-timeline-company">${escapeHtml(edu.institution || 'Accredited Institution')}</div>
+                        </div>
+                        <div class="rc-timeline-duration">${escapeHtml(edu.endYear || edu.graduationYear || '')}</div>
+                    </div>
+                `).join('');
+            } else {
+                eduList.innerHTML = `
+                    <div class="rc-education-item">
+                        <div>
+                            <div class="rc-timeline-role">${escapeHtml(highestEdu)}</div>
+                            <div class="rc-timeline-company">Accredited Academic Institution</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        if (scheduleLink) {
+            scheduleLink.href = `/app/recruiter/interview-scheduling/interview-scheduling.html?candidateId=${candidateId}${currentJobId ? `&jobId=${currentJobId}` : ''}`;
+        }
+        if (saveBtn) {
+            const isSaved = Boolean(detail.isSaved);
+            saveBtn.textContent = isSaved ? 'Saved in Shortlist' : 'Save to Shortlist';
+            saveBtn.onclick = async () => {
+                await candidatesApi.saveCandidate(candidateId, currentJobId);
+                saveBtn.textContent = 'Saved in Shortlist';
+                showToast(`Saved ${candidateName} to shortlist`);
+                await updateSavedCount();
+            };
+        }
+        if (dismissBtn) {
+            dismissBtn.onclick = async () => {
+                await handleDismissCandidate(candidateId, candidateName);
+                closeCandidateDetailModal();
+            };
+        }
+
+    } catch (e) {
+        console.error('Failed to load candidate detail modal:', e);
+        if (nameEl) nameEl.textContent = 'Candidate Profile';
+        if (headlineEl) headlineEl.textContent = 'Could not load in-depth profile details';
+        showToast('Failed to load candidate detail breakdown.');
+    }
+}
+
+function closeCandidateDetailModal() {
+    const modal = document.getElementById('rc-candidate-detail-modal');
+    if (modal) modal.style.display = 'none';
+    currentDetailCandidate = null;
+}
+
+function formatLevel(lvl) {
+    if (!lvl) return 'Fit';
+    return String(lvl).replace(/_/g, ' ');
 }
 
 function showToast(message) {

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Resume Ingestion & Validation — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="resume-upload.css">
+</head>
+<body class="lk-jobs-body">
+
+    <!-- Top Navigation -->
+    <div id="user-topbar"></div>
+
+    <main class="ru-page-container">
+        <!-- Banner -->
+        <header class="ru-header-banner">
+            <div class="ru-header-text">
+                <h1>Resume Document Ingestion & Validation</h1>
+                <p>Upload, manage, and verify your resumes with enterprise-grade multi-layer validation, format signature verification, SHA-256 deduplication, and fail-closed malware security.</p>
+            </div>
+            <div class="ru-security-badge">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                Fail-Closed Malware Protection Active
+            </div>
+        </header>
+
+        <!-- Security & Ingestion Specs -->
+        <section class="ru-specs-bar" id="ru-specs-bar">
+            <div class="ru-spec-card">
+                <div class="ru-spec-icon">📄</div>
+                <div>
+                    <div class="ru-spec-title">Allowed Formats</div>
+                    <div class="ru-spec-value" id="spec-formats">PDF, DOCX, TXT</div>
+                </div>
+            </div>
+            <div class="ru-spec-card">
+                <div class="ru-spec-icon">⚖️</div>
+                <div>
+                    <div class="ru-spec-title">Max File Size</div>
+                    <div class="ru-spec-value" id="spec-max-size">10.0 MB</div>
+                </div>
+            </div>
+            <div class="ru-spec-card">
+                <div class="ru-spec-icon">🛡️</div>
+                <div>
+                    <div class="ru-spec-title">Malware Policy</div>
+                    <div class="ru-spec-value" id="spec-scanner">Fail-Closed Scanning</div>
+                </div>
+            </div>
+            <div class="ru-spec-card">
+                <div class="ru-spec-icon">🔍</div>
+                <div>
+                    <div class="ru-spec-title">Deduplication</div>
+                    <div class="ru-spec-value" id="spec-dedup">SHA-256 Hash Matching</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Resume Parsing Quota Bar -->
+        <section class="ru-quota-bar" id="ru-quota-bar">
+            <div class="ru-quota-info">
+                <span class="ru-quota-badge" id="ru-quota-tier">Candidate Free</span>
+                <span class="ru-quota-count" id="ru-quota-count">Monthly Parsing Quota: <strong id="ru-quota-num">Loading...</strong></span>
+            </div>
+            <div class="ru-quota-actions">
+                <a href="/app/user/resume-parsing-quota/resume-parsing-quota.html" class="ru-quota-link">View Quota &amp; Usage Details &rarr;</a>
+                <a href="/app/user/upgrade/upgrade.html" class="ru-quota-upgrade-btn" id="ru-quota-upgrade-btn">Upgrade Plan</a>
+            </div>
+        </section>
+
+        <!-- Ingestion Upload Card -->
+        <section class="ru-upload-card">
+            <div class="ru-card-header">
+                <h2>Upload New Resume</h2>
+                <p>Drag and drop your document below or browse your system. Content headers and OpenXML structures are verified inline.</p>
+            </div>
+
+            <!-- Dropzone -->
+            <div class="ru-dropzone" id="ru-dropzone">
+                <input type="file" id="ru-file-input" accept=".pdf,.docx,.txt">
+                <div class="ru-dropzone-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <div class="ru-dropzone-prompt">Choose a resume file or drag & drop here</div>
+                <div class="ru-dropzone-sub">Supported formats: PDF (%PDF header), Microsoft Word DOCX (OpenXML container), Plain Text (UTF-8)</div>
+                <div class="ru-format-pills">
+                    <span class="ru-pill active">.PDF</span>
+                    <span class="ru-pill active">.DOCX</span>
+                    <span class="ru-pill active">.TXT</span>
+                    <span class="ru-pill">Max 10MB</span>
+                </div>
+            </div>
+
+            <!-- Staged File Box (Hidden initially) -->
+            <div class="ru-staging-box" id="ru-staging-box" style="display: none;">
+                <div class="ru-staging-file-info">
+                    <span class="ru-staging-icon" id="ru-staged-icon">📄</span>
+                    <div>
+                        <div class="ru-staging-name" id="ru-staged-filename">resume.pdf</div>
+                        <div class="ru-staging-meta" id="ru-staged-meta">PDF • 1.2 MB</div>
+                    </div>
+                </div>
+                <div class="ru-staging-actions">
+                    <button type="button" class="ru-btn ru-btn-secondary ru-btn-sm" id="ru-remove-staged-btn">Change File</button>
+                </div>
+            </div>
+
+            <!-- Upload Options Form -->
+            <div class="ru-upload-options" id="ru-upload-options" style="display: none;">
+                <div class="ru-input-group">
+                    <label for="ru-description-input">Description / Target Role (Optional)</label>
+                    <input type="text" id="ru-description-input" placeholder="e.g. Senior Backend Engineer Resume (2026)">
+                </div>
+                <div>
+                    <label class="ru-checkbox-label">
+                        <input type="checkbox" id="ru-primary-checkbox">
+                        Set as primary resume
+                    </label>
+                </div>
+                <div>
+                    <button type="button" class="ru-btn ru-btn-primary" id="ru-upload-btn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        Upload & Verify
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Progress Bar (Hidden initially) -->
+            <div class="ru-progress-container" id="ru-progress-container" style="display: none;">
+                <div class="ru-progress-header">
+                    <span id="ru-progress-status-text">Uploading document...</span>
+                    <span id="ru-progress-percent">0%</span>
+                </div>
+                <div class="ru-progress-track">
+                    <div class="ru-progress-bar" id="ru-progress-bar"></div>
+                </div>
+                <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="ru-btn ru-btn-secondary ru-btn-sm" id="ru-cancel-upload-btn">Cancel Upload</button>
+                </div>
+            </div>
+
+            <!-- Alert Container -->
+            <div id="ru-alert-container"></div>
+        </section>
+
+        <!-- Managed Resumes Section -->
+        <section class="ru-resumes-card">
+            <div class="ru-list-header">
+                <div>
+                    <h2>Your Uploaded Resumes</h2>
+                    <p style="font-size: 0.85rem; color: var(--ru-text-muted); margin: 4px 0 0 0;">Manage versions, review malware verification status, or generate secure time-bound links.</p>
+                </div>
+                <div class="ru-quota-pill" id="ru-quota-pill">0 / 10 Resumes</div>
+            </div>
+
+            <div class="ru-table-wrap">
+                <table class="ru-table" id="ru-resumes-table">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Status / Version</th>
+                            <th>Security Scan</th>
+                            <th>Text Extraction</th>
+                            <th>Layout Profile</th>
+                            <th>Uploaded</th>
+                            <th>Size</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ru-resumes-tbody">
+                        <!-- Rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div class="ru-empty-state" id="ru-empty-state" style="display: none;">
+                <div class="ru-empty-icon">📁</div>
+                <div class="ru-empty-title">No Resumes Uploaded Yet</div>
+                <p>Upload your first resume using the box above to get started with job applications and ATS matching.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Upload Version Modal -->
+    <div class="ru-modal-overlay" id="ru-version-modal" style="display: none;">
+        <div class="ru-modal">
+            <div class="ru-modal-header">
+                <h3>Upload New Version</h3>
+                <button type="button" class="ru-modal-close" id="ru-version-modal-close">&times;</button>
+            </div>
+            <div class="ru-modal-body">
+                <p style="font-size: 0.88rem; color: var(--ru-text-muted); margin-bottom: 16px;">
+                    Uploading a new version replaces the current active version while safely archiving older versions for job application history.
+                </p>
+                <div class="ru-input-group" style="margin-bottom: 14px;">
+                    <label>Select Replacement File (PDF, DOCX, TXT)</label>
+                    <input type="file" id="ru-version-file-input" accept=".pdf,.docx,.txt" class="ru-btn ru-btn-secondary" style="width: 100%;">
+                </div>
+                <div class="ru-input-group">
+                    <label for="ru-version-desc-input">Version Note / Description (Optional)</label>
+                    <input type="text" id="ru-version-desc-input" placeholder="e.g. Updated skills & recent certification">
+                </div>
+                <div class="ru-progress-container" id="ru-version-progress-container" style="display: none; margin-top: 14px;">
+                    <div class="ru-progress-header">
+                        <span id="ru-version-progress-text">Uploading version...</span>
+                        <span id="ru-version-progress-percent">0%</span>
+                    </div>
+                    <div class="ru-progress-track">
+                        <div class="ru-progress-bar" id="ru-version-progress-bar"></div>
+                    </div>
+                </div>
+                <div id="ru-version-alert" style="margin-top: 12px;"></div>
+            </div>
+            <div class="ru-modal-footer">
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-version-cancel-btn">Cancel</button>
+                <button type="button" class="ru-btn ru-btn-primary" id="ru-version-submit-btn">Upload Version</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Link Modal -->
+    <div class="ru-modal-overlay" id="ru-share-modal" style="display: none;">
+        <div class="ru-modal">
+            <div class="ru-modal-header">
+                <h3>Generate Secure Share Link</h3>
+                <button type="button" class="ru-modal-close" id="ru-share-modal-close">&times;</button>
+            </div>
+            <div class="ru-modal-body">
+                <p style="font-size: 0.88rem; color: var(--ru-text-muted); margin-bottom: 14px;">
+                    Create a time-bound preview link for recruiters or mentors. The link automatically expires and can be revoked at any time.
+                </p>
+                <div class="ru-input-group" style="margin-bottom: 14px;">
+                    <label for="ru-share-duration-select">Link Expiration</label>
+                    <select id="ru-share-duration-select" class="ru-btn ru-btn-secondary" style="width: 100%; padding: 8px 12px;">
+                        <option value="60">1 Hour</option>
+                        <option value="360">6 Hours</option>
+                        <option value="1440">24 Hours</option>
+                    </select>
+                </div>
+                <div id="ru-share-result-container" style="display: none;">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Shareable Link</label>
+                    <div style="display: flex; gap: 8px; margin-top: 6px;">
+                        <input type="text" id="ru-share-link-input" readonly style="flex: 1; padding: 8px 12px; border: 1px solid var(--ru-border); border-radius: 6px; font-size: 0.85rem;">
+                        <button type="button" class="ru-btn ru-btn-primary ru-btn-sm" id="ru-copy-share-btn">Copy</button>
+                    </div>
+                </div>
+                <div id="ru-share-alert" style="margin-top: 12px;"></div>
+            </div>
+            <div class="ru-modal-footer">
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-share-cancel-btn">Close</button>
+                <button type="button" class="ru-btn ru-btn-primary" id="ru-generate-share-btn">Generate Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="ru-modal-overlay" id="ru-delete-modal" style="display: none;">
+        <div class="ru-modal">
+            <div class="ru-modal-header">
+                <h3>Confirm Resume Deactivation</h3>
+                <button type="button" class="ru-modal-close" id="ru-delete-modal-close">&times;</button>
+            </div>
+            <div class="ru-modal-body">
+                <p style="font-size: 0.9rem; color: var(--ru-text); line-height: 1.5;">
+                    Are you sure you want to deactivate <strong id="ru-delete-filename">resume.pdf</strong>?
+                </p>
+                <p style="font-size: 0.82rem; color: var(--ru-text-muted); line-height: 1.4;">
+                    Note: Your document will be removed from your active list, but preserved in read-only form for any previously submitted job applications.
+                </p>
+                <div id="ru-delete-alert" style="margin-top: 12px;"></div>
+            </div>
+            <div class="ru-modal-footer">
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-delete-cancel-btn">Cancel</button>
+                <button type="button" class="ru-btn ru-btn-danger" id="ru-delete-confirm-btn">Deactivate Resume</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Text Extraction & Normalization Modal (Module 03) -->
+    <div class="ru-modal-overlay" id="ru-extraction-modal" style="display: none;">
+        <div class="ru-modal" style="max-width: 760px; width: 95%;">
+            <div class="ru-modal-header">
+                <div>
+                    <h3 id="ru-extraction-title">Extracted Document Text</h3>
+                    <div style="font-size: 0.8rem; color: var(--ru-text-muted);" id="ru-extraction-subtitle">Normalized representation for resume intelligence parsing</div>
+                </div>
+                <button type="button" class="ru-modal-close" id="ru-extraction-modal-close">&times;</button>
+            </div>
+            <div class="ru-modal-body">
+                <!-- KPI metrics chip bar -->
+                <div class="ru-kpi-grid">
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Status</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-status">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Pages</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-pages">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Lines</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-lines">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Words</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-words">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Characters</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-chars">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Engine</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-engine" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Layout Profile</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-layout-profile" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Blocks</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-blocks">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Sections</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-sections">0</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Contact Info</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-contact-status" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Experience</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-experience-count" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Qualifications</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-qualifications-count" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Skills</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-skills-count" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Distinct Exp</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-distinct-exp" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Timeline Gaps</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-timeline-gaps" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Quality Score</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-quality-score" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Quality Issues</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-quality-issues" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Provenance Coverage</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-provenance-coverage" style="font-size: 0.78rem;">—</div>
+                    </div>
+                    <div class="ru-kpi-chip">
+                        <div class="ru-kpi-chip-label">Provenance Conf</div>
+                        <div class="ru-kpi-chip-val" id="ru-kpi-provenance-confidence" style="font-size: 0.78rem;">—</div>
+                    </div>
+                </div>
+
+                <!-- Diagnostic alerts / warnings container -->
+                <div id="ru-extraction-alerts"></div>
+
+                <!-- View switch tabs -->
+                <div class="ru-tab-group">
+                    <button type="button" class="ru-tab-btn active" id="ru-tab-normalized">Normalized Clean Text</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-raw">Raw Extracted Text</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-layout">Adapted Layout & Blocks</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-sections">Recognized Sections (FSM)</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-contact">Extracted Contact Info</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-experience">Work Experience</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-education">🎓 Education</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-certifications">📜 Certifications</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-projects">🚀 Projects</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-languages">🌐 Languages</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-skills">⚡ Skills & Taxonomies</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-timeline">📅 Timeline & Duration</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-quality">📊 Quality & Completeness</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-provenance">🔍 Evidence & Provenance</button>
+                    <button type="button" class="ru-tab-btn" id="ru-tab-orchestration">⚡ Async Pipeline</button>
+                </div>
+
+                <!-- Monospace Text Viewer Box -->
+                <div class="ru-extraction-text-box" id="ru-extraction-text-box">Loading extracted document text...</div>
+                <!-- Structural Blocks Viewer Container -->
+                <div class="ru-layout-blocks-box" id="ru-layout-blocks-box" style="display: none;"></div>
+                <!-- Recognized Sections (FSM) Viewer Container -->
+                <div class="ru-sections-box" id="ru-sections-box" style="display: none;"></div>
+                <!-- Extracted Contact & Personal Info Viewer Container -->
+                <div class="ru-contact-box" id="ru-contact-box" style="display: none;"></div>
+                <!-- Extracted Employment & Experience Viewer Container -->
+                <div class="ru-experience-box" id="ru-experience-box" style="display: none;"></div>
+                <!-- Extracted Education Viewer Container -->
+                <div class="ru-education-box" id="ru-education-box" style="display: none;"></div>
+                <!-- Extracted Certifications Viewer Container -->
+                <div class="ru-certifications-box" id="ru-certifications-box" style="display: none;"></div>
+                <!-- Extracted Projects Viewer Container -->
+                <div class="ru-projects-box" id="ru-projects-box" style="display: none;"></div>
+                <!-- Extracted Languages Viewer Container -->
+                <div class="ru-languages-box" id="ru-languages-box" style="display: none;"></div>
+                <!-- Extracted & Canonicalized Skills Viewer Container (Module 10) -->
+                <div class="ru-skills-box" id="ru-skills-box" style="display: none;"></div>
+                <!-- Employment Timeline, Duration & Experience Viewer Container (Module 11) -->
+                <div class="ru-timeline-box" id="ru-timeline-box" style="display: none;"></div>
+                <!-- Resume Quality & Completeness Viewer Container (Module 12) -->
+                <div class="ru-quality-box" id="ru-quality-box" style="display: none;"></div>
+                <!-- Extraction Evidence & Data Provenance Viewer Container (Module 13) -->
+                <div class="ru-provenance-box" id="ru-provenance-box" style="display: none;"></div>
+                <!-- Asynchronous Pipeline & Orchestration Viewer Container (Module 14) -->
+                <div class="ru-orchestration-box" id="ru-orchestration-box" style="display: none;"></div>
+            </div>
+            <div class="ru-modal-footer">
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-extraction-close-btn">Close</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-adapt-layout-btn">🔄 Adapt Layout</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-recognize-sections-btn">🔍 Recognize Sections</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-extract-contact-btn">📇 Extract Contact</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-extract-experience-btn">💼 Extract Experience</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-extract-qualifications-btn">🎓 Extract Qualifications</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-canonicalize-skills-btn">⚡ Canonicalize Skills</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-calculate-timeline-btn">📅 Calculate Timeline</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-assess-quality-btn">📊 Assess Quality</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-trace-provenance-btn">🔍 Trace Provenance</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-run-orchestration-btn">⚡ Run Pipeline</button>
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-download-txt-btn">📥 Download .txt</button>
+                <button type="button" class="ru-btn ru-btn-primary" id="ru-copy-text-btn">📋 Copy Text</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Version History & Parsing Modal (Module 04) -->
+    <div class="ru-modal-overlay" id="ru-versions-modal" style="display: none;">
+        <div class="ru-modal" style="max-width: 780px;">
+            <div class="ru-modal-header">
+                <div>
+                    <h3 id="ru-versions-title">Resume Version History</h3>
+                    <div style="font-size: 0.8rem; color: var(--ru-text-muted);" id="ru-versions-subtitle">Immutable version lineage, extraction states, and parsing contracts</div>
+                </div>
+                <button type="button" class="ru-modal-close" id="ru-versions-modal-close">&times;</button>
+            </div>
+            <div class="ru-modal-body">
+                <div id="ru-versions-alert"></div>
+                <div class="ru-versions-timeline" id="ru-versions-list">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+            <div class="ru-modal-footer">
+                <button type="button" class="ru-btn ru-btn-secondary" id="ru-versions-close-btn">Close</button>
+                <button type="button" class="ru-btn ru-btn-primary" id="ru-replace-trigger-btn">Upload Replacement Version</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Module JavaScript -->
+    <script type="module" src="resume-upload.js"></script>
+</body>
+</html>
+

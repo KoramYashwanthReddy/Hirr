@@ -197,6 +197,14 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
                 log.warn("Renewal occurrence {} is currently locked by worker: {}", occurrenceRef, existing.getLockedBy());
                 return existing;
             }
+            if (existing.getStatus() == RenewalStatus.PAYMENT_PENDING
+                    || existing.getStatus() == RenewalStatus.OUTCOME_UNKNOWN
+                    || existing.getStatus() == RenewalStatus.RECONCILIATION_REQUIRED
+                    || existing.getStatus() == RenewalStatus.PAYMENT_REQUIRED) {
+                log.warn("Renewal occurrence {} has an unresolved provider/customer outcome ({}); refusing another charge",
+                        occurrenceRef, existing.getStatus());
+                return existing;
+            }
             if (existing.getStatus() == RenewalStatus.FAILED_FINAL || existing.getStatus() == RenewalStatus.CANCELLED) {
                 log.warn("Renewal occurrence {} is in terminal non-payable status: {}", occurrenceRef, existing.getStatus());
                 return existing;
@@ -283,6 +291,13 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
             renewal.setFailureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT);
             renewal.setFailureReason("Provider timeout before authoritative confirmation");
             renewal.setLockedUntil(null);
+            if (payResult.getProviderOrderId() != null && !payResult.getProviderOrderId().isBlank()) {
+                PaymentTransactionEntity pendingTx = createPendingRenewalTransaction(renewal, sub, payResult,
+                        "PROVIDER_OUTCOME_UNKNOWN", "PROVIDER_API");
+                renewal.setPaymentTransactionId(pendingTx.getId());
+                renewal.setProviderOrderId(payResult.getProviderOrderId());
+                renewal.setProviderPaymentId(payResult.getProviderPaymentId());
+            }
             renewal = renewalRepository.save(renewal);
             handleFailedPaymentGracePeriod(sub, "Payment provider timeout");
             if (paymentRecoveryService != null) {
@@ -319,8 +334,33 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
             return renewal;
         }
 
-        if (payResult.getStatus() != PaymentNormalizedStatus.AUTHORIZED &&
-            payResult.getStatus() != PaymentNormalizedStatus.SUCCEEDED) {
+        if (payResult.getStatus() == PaymentNormalizedStatus.AUTHORIZED) {
+            if (!isValidProviderPaymentResult(payResult, renewal)) {
+                renewal.setStatus(RenewalStatus.RECONCILIATION_REQUIRED);
+                renewal.setReconciliationStatus("PROVIDER_AUTHORIZATION_INVALID");
+                renewal.setFailureCategory(RenewalFailureCategory.UNVERIFIED_PAYMENT);
+                renewal.setFailureReason("Provider authorization did not include complete matching payment evidence");
+                renewal.setLockedBy(null);
+                renewal.setLockedUntil(null);
+                return renewalRepository.save(renewal);
+            }
+            // Authorization is not collection. Keep the renewal and subscription
+            // period unchanged until a captured-payment webhook confirms settlement.
+            PaymentTransactionEntity pendingTx = createPendingRenewalTransaction(renewal, sub, payResult,
+                    "PROVIDER_AUTHORIZED_PENDING_CAPTURE", "PROVIDER_API");
+            renewal.setStatus(RenewalStatus.PAYMENT_PENDING);
+            renewal.setPaymentTransactionId(pendingTx.getId());
+            renewal.setProviderOrderId(payResult.getProviderOrderId());
+            renewal.setProviderPaymentId(payResult.getProviderPaymentId());
+            renewal.setFailureReason("Payment is authorized and awaiting provider capture confirmation");
+            renewal.setLockedBy(null);
+            renewal.setLockedUntil(null);
+            renewal = renewalRepository.save(renewal);
+            handleFailedPaymentGracePeriod(sub, "Recurring payment authorization is awaiting capture confirmation");
+            return renewal;
+        }
+
+        if (payResult.getStatus() != PaymentNormalizedStatus.SUCCEEDED) {
             log.warn("Recurring payment failed for renewal: {} (category: {})", occurrenceRef, payResult.getFailureCategory());
             renewal.setFailureCategory(payResult.getFailureCategory() != null ? payResult.getFailureCategory() : RenewalFailureCategory.PROVIDER_DECLINED);
             renewal.setFailureReason(payResult.getFailureReason() != null ? payResult.getFailureReason() : "Payment charge declined");
@@ -348,29 +388,138 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
             return renewal;
         }
 
-        // 9. Payment Succeeded & Verified -> Finalize Renewal
-        log.info("Recurring payment verified successfully for renewal: {}. Finalizing period advancement.", occurrenceRef);
+        if (!isValidProviderPaymentResult(payResult, renewal)) {
+            renewal.setStatus(RenewalStatus.RECONCILIATION_REQUIRED);
+            renewal.setReconciliationStatus("PROVIDER_RESULT_INVALID");
+            renewal.setFailureCategory(RenewalFailureCategory.UNVERIFIED_PAYMENT);
+            renewal.setFailureReason("Provider did not return a complete, matching captured payment result");
+            renewal.setLockedBy(null);
+            renewal.setLockedUntil(null);
+            return renewalRepository.save(renewal);
+        }
 
+        return finalizeSuccessfulRenewal(renewal, sub, payResult, periodStart, periodEnd, occurrenceRef, now, null);
+    }
+
+    @Override
+    @Transactional
+    public boolean confirmCapturedRenewalPayment(Long paymentTransactionId, String eventId) {
+        if (paymentTransactionId == null || eventId == null || eventId.isBlank()) return false;
+        // Lock in the same order as webhook processing (transaction, then renewal)
+        // so concurrent webhook and recovery work cannot deadlock.
+        PaymentTransactionEntity tx = transactionRepository.findByIdForUpdate(paymentTransactionId)
+                .orElseThrow(() -> new IllegalStateException("Renewal payment transaction disappeared: " + paymentTransactionId));
+        SubscriptionRenewalEntity renewal = renewalRepository.findByPaymentTransactionIdForUpdate(paymentTransactionId).orElse(null);
+        if (renewal == null) return false;
+        if (renewal.getStatus() == RenewalStatus.COMPLETED) return true;
+        if (renewal.getStatus() != RenewalStatus.PAYMENT_PENDING
+                && renewal.getStatus() != RenewalStatus.OUTCOME_UNKNOWN
+                && renewal.getStatus() != RenewalStatus.RECONCILIATION_REQUIRED) {
+            log.warn("Captured payment {} is linked to renewal {} in unexpected state {}", paymentTransactionId,
+                    renewal.getId(), renewal.getStatus());
+            return false;
+        }
+
+        if (tx.getStatus() != TransactionStatus.SUCCEEDED
+                || tx.getTransactionType() != TransactionType.SUBSCRIPTION_RENEWAL
+                || !isMatchingCapturedTransaction(tx, renewal)) {
+            throw new IllegalStateException("Renewal transaction must be provider-confirmed and match the pending renewal before period advancement");
+        }
+        SubscriptionEntity sub = subscriptionRepository.findByIdForUpdate(renewal.getSubscriptionId())
+                .orElseThrow(() -> new IllegalStateException("Subscription not found for renewal " + renewal.getId()));
+        LocalDateTime now = LocalDateTime.now();
+        RecurringPaymentResult captured = RecurringPaymentResult.builder()
+                .provider(tx.getProvider())
+                .providerOrderId(tx.getProviderOrderId())
+                .providerPaymentId(tx.getProviderPaymentId())
+                .amount(tx.getAmount())
+                .currency(tx.getCurrency())
+                .status(PaymentNormalizedStatus.SUCCEEDED)
+                .signatureVerified(true)
+                .build();
+        finalizeSuccessfulRenewal(renewal, sub, captured, renewal.getPeriodStart(), renewal.getPeriodEnd(),
+                renewal.getRenewalOccurrenceRef(), now, tx);
+        return true;
+    }
+
+    private boolean isValidProviderPaymentResult(RecurringPaymentResult result, SubscriptionRenewalEntity renewal) {
+        return result != null
+                && (result.getStatus() == PaymentNormalizedStatus.SUCCEEDED
+                    || result.getStatus() == PaymentNormalizedStatus.AUTHORIZED)
+                && result.isSignatureVerified()
+                && result.getProvider() == renewal.getProvider()
+                && result.getProviderOrderId() != null && !result.getProviderOrderId().isBlank()
+                && result.getProviderPaymentId() != null && !result.getProviderPaymentId().isBlank()
+                && result.getAmount() != null && result.getAmount().compareTo(renewal.getAmount()) == 0
+                && result.getCurrency() != null && result.getCurrency().equalsIgnoreCase(renewal.getCurrency());
+    }
+
+    private boolean isMatchingCapturedTransaction(PaymentTransactionEntity tx, SubscriptionRenewalEntity renewal) {
+        return tx.getSubscriptionId() != null && tx.getSubscriptionId().equals(renewal.getSubscriptionId())
+                && tx.getProvider() == renewal.getProvider()
+                && tx.getBillingAccountId() != null && tx.getBillingAccountId().equals(renewal.getBillingAccountId())
+                && tx.getAmount() != null && tx.getAmount().compareTo(renewal.getAmount()) == 0
+                && tx.getCurrency() != null && tx.getCurrency().equalsIgnoreCase(renewal.getCurrency())
+                && tx.getProviderOrderId() != null && tx.getProviderOrderId().equals(renewal.getProviderOrderId())
+                && tx.getProviderPaymentId() != null
+                && (renewal.getProviderPaymentId() == null || tx.getProviderPaymentId().equals(renewal.getProviderPaymentId()))
+                && "VERIFIED_SUCCESS".equals(tx.getVerificationOutcome());
+    }
+
+    private PaymentTransactionEntity createPendingRenewalTransaction(SubscriptionRenewalEntity renewal, SubscriptionEntity sub,
+            RecurringPaymentResult result, String verificationOutcome, String verificationMethod) {
+        Long customerId = sub.getCompanyId() != null ? sub.getCompanyId()
+                : (sub.getUserId() != null ? sub.getUserId() : renewal.getBillingAccountId());
         PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
-                .transactionNo("TXN-REN-" + System.currentTimeMillis())
-                .billingAccountId(sub.getBillingAccountId())
-                .subscriptionId(sub.getId())
-                .customerId(sub.getCompanyId() != null ? sub.getCompanyId() : (sub.getUserId() != null ? sub.getUserId() : 1L))
+                .transactionNo("TXN-REN-" + java.util.UUID.randomUUID())
+                .billingAccountId(renewal.getBillingAccountId())
+                .subscriptionId(renewal.getSubscriptionId())
+                .customerId(customerId)
                 .customerType(sub.getSubscriberType() != null ? sub.getSubscriberType() : PlanAudience.COMPANY)
                 .transactionType(TransactionType.SUBSCRIPTION_RENEWAL)
                 .planId(renewal.getPlanId())
                 .amount(renewal.getAmount())
                 .currency(renewal.getCurrency())
-                .provider(PaymentProviderType.RAZORPAY)
-                .providerOrderId(payResult.getProviderOrderId())
-                .providerPaymentId(payResult.getProviderPaymentId())
-                .status(TransactionStatus.SUCCEEDED)
-                .verificationOutcome("VERIFIED_SUCCESS")
-                .verificationMethod("HMAC_SHA256")
-                .createdAt(now)
+                .provider(result.getProvider() != null ? result.getProvider() : renewal.getProvider())
+                .providerOrderId(result.getProviderOrderId())
+                .providerPaymentId(result.getProviderPaymentId())
+                .status(TransactionStatus.PENDING)
+                .verificationOutcome(verificationOutcome)
+                .verificationMethod(verificationMethod)
+                .createdAt(LocalDateTime.now())
                 .build();
+        return transactionRepository.save(tx);
+    }
 
-        PaymentTransactionEntity savedTx = transactionRepository.save(tx);
+    private SubscriptionRenewalEntity finalizeSuccessfulRenewal(SubscriptionRenewalEntity renewal,
+            SubscriptionEntity sub, RecurringPaymentResult payResult, LocalDateTime periodStart,
+            LocalDateTime periodEnd, String occurrenceRef, LocalDateTime now, PaymentTransactionEntity existingTx) {
+        log.info("Provider-confirmed payment for renewal {}. Finalizing billing period.", occurrenceRef);
+        PaymentTransactionEntity tx = existingTx;
+        if (tx == null) {
+            tx = PaymentTransactionEntity.builder()
+                    .transactionNo("TXN-REN-" + java.util.UUID.randomUUID())
+                    .billingAccountId(sub.getBillingAccountId())
+                    .subscriptionId(sub.getId())
+                    .customerId(sub.getCompanyId() != null ? sub.getCompanyId() : sub.getUserId())
+                    .customerType(sub.getSubscriberType() != null ? sub.getSubscriberType() : PlanAudience.COMPANY)
+                    .transactionType(TransactionType.SUBSCRIPTION_RENEWAL)
+                    .planId(renewal.getPlanId())
+                    .amount(renewal.getAmount())
+                    .currency(renewal.getCurrency())
+                    .provider(payResult.getProvider())
+                    .providerOrderId(payResult.getProviderOrderId())
+                    .providerPaymentId(payResult.getProviderPaymentId())
+                    .status(TransactionStatus.SUCCEEDED)
+                    .verificationOutcome("VERIFIED_SUCCESS")
+                    .verificationMethod("PROVIDER_CAPTURE")
+                    .verifiedAt(now)
+                    .verifiedBy("recurring-provider-api")
+                    .createdAt(now)
+                    .build();
+            tx = transactionRepository.save(tx);
+        }
+        final PaymentTransactionEntity savedTx = tx;
 
         // Handle scheduled plan change
         if (sub.getPendingPlanId() != null) {
@@ -448,22 +597,59 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     @Override
     @Transactional
     public SubscriptionRenewalEntity retryFailedRenewal(Long renewalId, String actorEmail) {
-        SubscriptionRenewalEntity renewal = renewalRepository.findById(renewalId)
+        SubscriptionRenewalEntity observed = renewalRepository.findById(renewalId)
                 .orElseThrow(() -> new IllegalArgumentException("Renewal record not found: " + renewalId));
-
-        if (renewal.getStatus() == RenewalStatus.COMPLETED) {
-            return renewal;
+        PaymentTransactionEntity linkedTransaction = null;
+        if (observed.getPaymentTransactionId() != null) {
+            linkedTransaction = transactionRepository.findByIdForUpdate(observed.getPaymentTransactionId())
+                    .orElseThrow(() -> new IllegalStateException("Linked renewal payment transaction was not found"));
         }
 
+        // Preserve the global webhook lock order: payment transaction, renewal, then subscription.
+        SubscriptionRenewalEntity renewal = renewalRepository.findByIdForUpdate(renewalId)
+                .orElseThrow(() -> new IllegalArgumentException("Renewal record not found: " + renewalId));
+        if (!java.util.Objects.equals(observed.getPaymentTransactionId(), renewal.getPaymentTransactionId())) {
+            throw new IllegalStateException("Renewal payment evidence changed while retry was being claimed; reload and reconcile first");
+        }
+        if (renewal.getStatus() != RenewalStatus.FAILED_RETRYABLE) {
+            throw new IllegalStateException("Only a confirmed retryable renewal failure can be retried; current status is " + renewal.getStatus());
+        }
+        if (linkedTransaction != null && (linkedTransaction.getStatus() != TransactionStatus.FAILED
+                || linkedTransaction.getTransactionType() != TransactionType.SUBSCRIPTION_RENEWAL
+                || linkedTransaction.getProvider() != renewal.getProvider()
+                || !java.util.Objects.equals(linkedTransaction.getSubscriptionId(), renewal.getSubscriptionId())
+                || !java.util.Objects.equals(linkedTransaction.getBillingAccountId(), renewal.getBillingAccountId())
+                || linkedTransaction.getAmount() == null || linkedTransaction.getAmount().compareTo(renewal.getAmount()) != 0
+                || linkedTransaction.getCurrency() == null || !linkedTransaction.getCurrency().equalsIgnoreCase(renewal.getCurrency()))) {
+            throw new IllegalStateException("Retry is blocked because linked provider transaction is not a matching confirmed failure");
+        }
+
+        SubscriptionEntity sub = subscriptionRepository.findByIdForUpdate(renewal.getSubscriptionId())
+                .orElseThrow(() -> new IllegalArgumentException("Subscription not found: " + renewal.getSubscriptionId()));
+        LocalDateTime anchoredPeriodStart = sub.getEffectiveCurrentPeriodEnd();
+        if (anchoredPeriodStart == null || renewal.getPeriodStart() == null || renewal.getPeriodEnd() == null
+                || !anchoredPeriodStart.isEqual(renewal.getPeriodStart())) {
+            throw new IllegalStateException("Retry is blocked because the subscription no longer has the failed renewal's billing-period anchor");
+        }
+        LocalDateTime expectedPeriodEnd = scheduleCalculator.calculateNextPeriodEnd(
+                anchoredPeriodStart, sub.getEffectiveAnchorDay(), sub.getEffectiveIntervalUnit(), sub.getEffectiveIntervalCount());
+        String expectedOccurrenceRef = "REN-" + sub.getId() + "-" + anchoredPeriodStart.toLocalDate()
+                + "-" + expectedPeriodEnd.toLocalDate();
+        if (!expectedPeriodEnd.isEqual(renewal.getPeriodEnd())
+                || !expectedOccurrenceRef.equals(renewal.getRenewalOccurrenceRef())) {
+            throw new IllegalStateException("Retry is blocked because this failed renewal no longer matches the subscription's current billing period");
+        }
         renewal.setStatus(RenewalStatus.SCHEDULED);
+        renewal.setNextRetryAt(null);
         renewal.setLockedBy(null);
         renewal.setLockedUntil(null);
         renewalRepository.save(renewal);
 
-        SubscriptionEntity sub = subscriptionRepository.findById(renewal.getSubscriptionId())
-                .orElseThrow(() -> new IllegalArgumentException("Subscription not found: " + renewal.getSubscriptionId()));
-
-        return processSingleRenewal(sub, actorEmail);
+        SubscriptionRenewalEntity retried = processSingleRenewal(sub, actorEmail);
+        if (retried == null || !java.util.Objects.equals(retried.getId(), renewal.getId())) {
+            throw new IllegalStateException("Retry did not claim the expected renewal occurrence");
+        }
+        return retried;
     }
 
     @Override
@@ -478,6 +664,17 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         LocalDateTime now = LocalDateTime.now();
 
         if ("ALLOW_RETRY".equals(action)) {
+            if (renewal.getStatus() != RenewalStatus.FAILED_RETRYABLE
+                    && renewal.getStatus() != RenewalStatus.FAILED_FINAL) {
+                throw new IllegalStateException("Retry is allowed only after a confirmed provider failure; unknown or pending outcomes must be reconciled first");
+            }
+            if (renewal.getPaymentTransactionId() != null) {
+                PaymentTransactionEntity tx = transactionRepository.findByIdForUpdate(renewal.getPaymentTransactionId())
+                        .orElseThrow(() -> new IllegalStateException("Linked renewal payment transaction was not found"));
+                if (tx.getStatus() != TransactionStatus.FAILED) {
+                    throw new IllegalStateException("Retry is blocked until the linked provider transaction is confirmed failed");
+                }
+            }
             renewal.setStatus(RenewalStatus.FAILED_RETRYABLE);
             renewal.setNextRetryAt(now);
             renewal.setReconciliationStatus("RETRY_AUTHORIZED");
@@ -488,38 +685,49 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         }
 
         if ("RESOLVE_SUCCESS".equals(action)) {
-            String payId = request.getProviderPaymentId() != null ? request.getProviderPaymentId() : "pay_manual_rec_" + System.currentTimeMillis();
-            renewal.setProviderPaymentId(payId);
-            renewal.setStatus(RenewalStatus.COMPLETED);
-            renewal.setCompletedAt(now);
-            renewal.setReconciliationStatus("RESOLVED_MANUAL_SUCCESS");
-            renewal.setReconciliationNotes("Marked verified success by " + actorEmail + ": " + request.getNotes());
+            if (request.getProviderPaymentId() == null || request.getProviderPaymentId().isBlank()) {
+                throw new IllegalArgumentException("Provider payment ID is required; manual success cannot synthesize payment evidence");
+            }
+            PaymentTransactionEntity tx = transactionRepository.findByProviderPaymentIdForUpdate(request.getProviderPaymentId())
+                    .orElseThrow(() -> new IllegalStateException("No provider transaction exists for the supplied payment ID"));
+            if (tx.getStatus() != TransactionStatus.SUCCEEDED
+                    || tx.getTransactionType() != TransactionType.SUBSCRIPTION_RENEWAL
+                    || tx.getSubscriptionId() == null || !tx.getSubscriptionId().equals(renewal.getSubscriptionId())
+                    || tx.getAmount() == null || tx.getAmount().compareTo(renewal.getAmount()) != 0
+                    || tx.getCurrency() == null || !tx.getCurrency().equalsIgnoreCase(renewal.getCurrency())
+                    || tx.getBillingAccountId() == null || !tx.getBillingAccountId().equals(renewal.getBillingAccountId())
+                    || !"VERIFIED_SUCCESS".equals(tx.getVerificationOutcome())) {
+                throw new IllegalStateException("Existing successful provider transaction does not match this renewal");
+            }
+            renewal.setStatus(RenewalStatus.PAYMENT_PENDING);
+            renewal.setPaymentTransactionId(tx.getId());
+            renewal.setProvider(tx.getProvider());
+            renewal.setProviderOrderId(tx.getProviderOrderId());
+            renewal.setProviderPaymentId(tx.getProviderPaymentId());
+            renewal.setReconciliationStatus("VERIFIED_PROVIDER_PAYMENT");
+            renewal.setReconciliationNotes("Provider transaction verified by " + actorEmail + ": " + request.getNotes());
             renewal.setLockedBy(null);
             renewal.setLockedUntil(null);
-
-            // Advance subscription
-            SubscriptionEntity sub = subscriptionRepository.findById(renewal.getSubscriptionId()).orElse(null);
-            if (sub != null) {
-                sub.setCurrentPeriodStart(renewal.getPeriodStart());
-                sub.setCurrentPeriodEnd(renewal.getPeriodEnd());
-                sub.setRenewalDate(now);
-                sub.setNextBillingDate(renewal.getPeriodEnd());
-                sub.setStatus(SubscriptionStatus.ACTIVE);
-                sub.setPaymentStatus("PAID");
-                sub.setGracePeriodEndDate(null);
-                subscriptionRepository.save(sub);
-
-                if (entitlementProvisioningService != null) {
-                    try {
-                        entitlementProvisioningService.onSubscriptionRenewed(sub, renewal.getPeriodEnd(), renewal.getRenewalOccurrenceRef());
-                    } catch (Exception ignored) {}
-                }
+            renewalRepository.save(renewal);
+            if (!confirmCapturedRenewalPayment(tx.getId(), "manual-reconcile-" + java.util.UUID.randomUUID())) {
+                throw new IllegalStateException("Verified provider transaction could not be applied to renewal");
             }
-
-            return renewalRepository.save(renewal);
+            return renewalRepository.findById(renewal.getId()).orElseThrow();
         }
 
         if ("TERMINATE_FAILURE".equals(action)) {
+            if (renewal.getStatus() != RenewalStatus.FAILED_RETRYABLE
+                    && renewal.getStatus() != RenewalStatus.FAILED_FINAL
+                    && renewal.getStatus() != RenewalStatus.PAYMENT_REQUIRED) {
+                throw new IllegalStateException("An unknown or pending provider outcome cannot be terminated as a confirmed payment failure");
+            }
+            if (renewal.getPaymentTransactionId() != null) {
+                PaymentTransactionEntity tx = transactionRepository.findByIdForUpdate(renewal.getPaymentTransactionId())
+                        .orElseThrow(() -> new IllegalStateException("Linked renewal payment transaction was not found"));
+                if (tx.getStatus() != TransactionStatus.FAILED) {
+                    throw new IllegalStateException("Termination is blocked until the linked provider transaction is confirmed failed");
+                }
+            }
             renewal.setStatus(RenewalStatus.FAILED_FINAL);
             renewal.setReconciliationStatus("TERMINATED_FAILURE");
             renewal.setReconciliationNotes("Terminated as failure by " + actorEmail + ": " + request.getNotes());
@@ -598,8 +806,12 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         for (SubscriptionRenewalEntity r : abandoned) {
             log.warn("Reclaiming abandoned renewal lease for occurrence: {} (stale lockedBy: {})",
                     r.getRenewalOccurrenceRef(), r.getLockedBy());
-            r.setStatus(RenewalStatus.FAILED_RETRYABLE);
-            r.setNextRetryAt(now);
+            // The worker may have reached the provider before it died. A blind
+            // retry could debit the customer twice, so reconcile the outcome first.
+            r.setStatus(RenewalStatus.OUTCOME_UNKNOWN);
+            r.setReconciliationStatus("RECONCILIATION_REQUIRED");
+            r.setFailureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT);
+            r.setFailureReason("Renewal worker lease expired during provider processing; automatic retry is blocked until payment status is reconciled");
             r.setLockedBy(null);
             r.setLockedUntil(null);
             renewalRepository.save(r);

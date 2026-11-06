@@ -17,6 +17,7 @@ import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.billing.security.verification.PaymentVerificationOutcome;
 import com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard;
 import com.hyrrapp.modules.billing.service.SuperAdminBillingService;
+import com.hyrrapp.modules.billing.observability.logging.BillingSensitiveDataRedactor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -60,9 +61,16 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.refund.RefundOrchestrationService refundOrchestrationService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService subscriptionRenewalService;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService subscriptionReconciliationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private WebhookEventProcessingService processingServiceProxy;
 
     public void setSubscriptionReconciliationService(com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService subscriptionReconciliationService) {
         this.subscriptionReconciliationService = subscriptionReconciliationService;
@@ -79,7 +87,7 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     @Override
     @Transactional
     public BillingWebhookEventEntity processEvent(String eventId) {
-        BillingWebhookEventEntity event = webhookEventRepository.findByEventId(eventId)
+        BillingWebhookEventEntity event = webhookEventRepository.findByEventIdForUpdate(eventId)
                 .orElseThrow(() -> new IllegalArgumentException("Webhook event not found: " + eventId));
 
         // Skip if already in terminal processed state
@@ -131,7 +139,7 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             log.warn("Non-retryable error during webhook processing for event {}: {}", eventId, nrEx.getMessage());
             event.setStatus(WebhookProcessingStatus.FAILED);
             event.setFailureCategory(nrEx.getCategory());
-            event.setFailureReason(nrEx.getMessage());
+            event.setFailureReason(safeFailureReason(nrEx));
             return webhookEventRepository.saveAndFlush(event);
 
         } catch (Exception ex) {
@@ -139,6 +147,12 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             scheduleRetryOrDeadLetter(event, ex);
             return webhookEventRepository.saveAndFlush(event);
         }
+    }
+
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public BillingWebhookEventEntity processEventAfterCommit(String eventId) {
+        return processEvent(eventId);
     }
 
     private void handlePaymentCaptured(BillingWebhookEventEntity event, JsonNode root) {
@@ -152,6 +166,10 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         long amountPaise = paymentEntity.path("amount").asLong(0);
         String currency = paymentEntity.path("currency").asText("INR");
 
+        if (!StringUtils.hasText(providerPaymentId)) {
+            throw new NonRetryableWebhookException("MISSING_PAYMENT_ID", "Captured payment webhook is missing the provider payment ID");
+        }
+
         event.setProviderPaymentId(providerPaymentId);
         event.setProviderOrderId(providerOrderId);
 
@@ -164,10 +182,10 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         // Find internal transaction
         Optional<PaymentTransactionEntity> txOpt = Optional.empty();
         if (StringUtils.hasText(providerOrderId)) {
-            txOpt = paymentTransactionRepository.findByProviderOrderId(providerOrderId);
+            txOpt = paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(event.getProvider(), providerOrderId);
         }
         if (txOpt.isEmpty() && StringUtils.hasText(providerPaymentId)) {
-            txOpt = paymentTransactionRepository.findByProviderPaymentId(providerPaymentId);
+            txOpt = paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(event.getProvider(), providerPaymentId);
         }
 
         // Check if checkout session exists
@@ -195,15 +213,15 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             }
         }
 
+        if (event.getProvider() != tx.getProvider()) {
+            throw new NonRetryableWebhookException("PROVIDER_MISMATCH", "Webhook provider does not match the provider transaction");
+        }
+        if (StringUtils.hasText(tx.getProviderPaymentId()) && !tx.getProviderPaymentId().equals(providerPaymentId)) {
+            throw new NonRetryableWebhookException("PAYMENT_ID_MISMATCH", "Webhook payment ID does not match the provider transaction");
+        }
+
         event.setPaymentTransactionId(tx.getId());
         event.setBillingAccountId(tx.getBillingAccountId());
-
-        // Stale event check: If transaction is already succeeded, do not duplicate
-        if (tx.getStatus() == TransactionStatus.SUCCEEDED) {
-            log.info("Transaction {} already SUCCEEDED. Idempotently completing webhook event without repeating activation.", tx.getTransactionNo());
-            event.setStatus(WebhookProcessingStatus.PROCESSED);
-            return;
-        }
 
         // Stale event check: If transaction was cancelled or refunded, do not revive
         if (tx.getStatus() == TransactionStatus.REFUNDED) {
@@ -247,6 +265,15 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             }
         }
 
+        // Already-settled transactions are idempotent, but a renewal may still be
+        // awaiting its subscription-period transition after a prior partial attempt.
+        if (tx.getStatus() == TransactionStatus.SUCCEEDED) {
+            confirmCapturedRenewal(tx, event);
+            log.info("Transaction {} already SUCCEEDED; webhook side effects are idempotent.", tx.getTransactionNo());
+            event.setStatus(WebhookProcessingStatus.PROCESSED);
+            return;
+        }
+
         // Update transaction to verified success
         tx.setStatus(TransactionStatus.SUCCEEDED);
         if (StringUtils.hasText(providerPaymentId)) {
@@ -257,6 +284,8 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         tx.setVerifiedAt(LocalDateTime.now());
         tx.setVerifiedBy("webhook-" + event.getProvider().name().toLowerCase());
         paymentTransactionRepository.save(tx);
+
+        confirmCapturedRenewal(tx, event);
 
         // Reconcile and fulfill subscription via CheckoutSession if present
         if (checkoutOpt.isPresent()) {
@@ -291,7 +320,8 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
                 }
                 checkoutSessionRepository.save(session);
             }
-        } else if (tx.getSubscriptionId() != null) {
+        } else if (tx.getSubscriptionId() != null
+                && tx.getTransactionType() != com.hyrrapp.modules.billing.entity.TransactionType.SUBSCRIPTION_RENEWAL) {
             subscriptionRepository.findById(tx.getSubscriptionId()).ifPresent(sub -> {
                 subscriptionActivationGuard.assertPaymentVerifiedBeforeActivation(tx);
                 sub.setStatus(SubscriptionStatus.ACTIVE);
@@ -346,6 +376,15 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
                 "Payment " + providerPaymentId + " verified and transaction marked SUCCEEDED via webhook", null);
     }
 
+    private void confirmCapturedRenewal(PaymentTransactionEntity tx, BillingWebhookEventEntity event) {
+        if (tx.getTransactionType() == com.hyrrapp.modules.billing.entity.TransactionType.SUBSCRIPTION_RENEWAL
+                && (subscriptionRenewalService == null
+                || !subscriptionRenewalService.confirmCapturedRenewalPayment(tx.getId(), event.getEventId()))) {
+            throw new NonRetryableWebhookException("RENEWAL_NOT_RECONCILED",
+                    "Captured renewal transaction could not be matched to a pending renewal");
+        }
+    }
+
     private void handlePaymentFailed(BillingWebhookEventEntity event, JsonNode root) {
         JsonNode paymentEntity = extractPaymentEntity(root);
         if (paymentEntity == null) {
@@ -362,10 +401,10 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
 
         Optional<PaymentTransactionEntity> txOpt = Optional.empty();
         if (StringUtils.hasText(providerOrderId)) {
-            txOpt = paymentTransactionRepository.findByProviderOrderId(providerOrderId);
+            txOpt = paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(event.getProvider(), providerOrderId);
         }
         if (txOpt.isEmpty() && StringUtils.hasText(providerPaymentId)) {
-            txOpt = paymentTransactionRepository.findByProviderPaymentId(providerPaymentId);
+            txOpt = paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(event.getProvider(), providerPaymentId);
         }
 
         if (txOpt.isPresent()) {
@@ -400,24 +439,44 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         if (refundEntity.isMissingNode()) {
             refundEntity = payload.path("payment").path("entity");
         }
+        if (refundEntity.isMissingNode() || refundEntity.isNull()) {
+            throw new NonRetryableWebhookException("MALFORMED_REFUND_EVENT", "Refund webhook is missing its provider entity");
+        }
 
         String providerRefundId = refundEntity.path("id").asText(null);
         String providerPaymentId = refundEntity.path("payment_id").asText(null);
         long amountPaise = refundEntity.path("amount").asLong(0);
         BigDecimal amount = (amountPaise > 0) ? BigDecimal.valueOf(amountPaise).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP) : null;
+        String currency = refundEntity.path("currency").asText(null);
+        if (!StringUtils.hasText(providerPaymentId) || !StringUtils.hasText(providerRefundId)) {
+            throw new NonRetryableWebhookException("REFUND_IDENTIFIERS_MISSING", "Refund webhook is missing provider payment or refund ID");
+        }
+        if (!"refund.created".equalsIgnoreCase(event.getEventType()) && (amount == null || amount.signum() <= 0)) {
+            throw new NonRetryableWebhookException("REFUND_AMOUNT_MISSING", "Refund completion webhook must include a positive amount");
+        }
 
         event.setProviderPaymentId(providerPaymentId);
 
-        if (refundOrchestrationService != null) {
-            refundOrchestrationService.processWebhookRefund(providerPaymentId, providerRefundId, event.getEventType(), amount, null);
-        } else if (StringUtils.hasText(providerPaymentId)) {
-            paymentTransactionRepository.findByProviderPaymentId(providerPaymentId).ifPresent(tx -> {
-                event.setPaymentTransactionId(tx.getId());
-                event.setBillingAccountId(tx.getBillingAccountId());
-                tx.setStatus(TransactionStatus.REFUNDED);
-                paymentTransactionRepository.save(tx);
-                log.info("Transaction {} marked REFUNDED via webhook fallback", tx.getTransactionNo());
-            });
+        Optional<PaymentTransactionEntity> providerTransaction = StringUtils.hasText(providerPaymentId)
+                ? paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(event.getProvider(), providerPaymentId)
+                : Optional.empty();
+        if (providerTransaction.isEmpty()) {
+            throw new NonRetryableWebhookException("REFUND_TRANSACTION_NOT_FOUND",
+                    "Refund webhook payment does not match a transaction for the authenticated provider");
+        }
+        event.setPaymentTransactionId(providerTransaction.get().getId());
+        event.setBillingAccountId(providerTransaction.get().getBillingAccountId());
+
+        if (refundOrchestrationService == null) {
+            throw new IllegalStateException("Refund orchestration service is unavailable for refund webhook processing");
+        }
+        boolean reconciled = refundOrchestrationService.processWebhookRefund(
+                event.getProvider(), providerTransaction.get().getId(), providerPaymentId,
+                providerRefundId, event.getEventType(), amount, currency, null);
+        if (!reconciled) {
+            event.setStatus(WebhookProcessingStatus.RECONCILIATION_REQUIRED);
+            event.setFailureCategory("REFUND_RECONCILIATION_REQUIRED");
+            event.setFailureReason("Provider refund could not be matched safely to a local refund and transaction");
         }
     }
 
@@ -427,15 +486,40 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         if (refundEntity.isMissingNode()) {
             refundEntity = payload.path("payment").path("entity");
         }
+        if (refundEntity.isMissingNode() || refundEntity.isNull()) {
+            throw new NonRetryableWebhookException("MALFORMED_REFUND_EVENT", "Refund failure webhook is missing its provider entity");
+        }
 
         String providerRefundId = refundEntity.path("id").asText(null);
         String providerPaymentId = refundEntity.path("payment_id").asText(null);
         String failureReason = refundEntity.path("error_description").asText("Refund failed at payment provider");
 
+        if (!StringUtils.hasText(providerRefundId) || !StringUtils.hasText(providerPaymentId)) {
+            throw new NonRetryableWebhookException("REFUND_IDENTIFIERS_MISSING", "Refund failure webhook is missing provider payment or refund ID");
+        }
+
         event.setProviderPaymentId(providerPaymentId);
 
-        if (refundOrchestrationService != null) {
-            refundOrchestrationService.processWebhookRefund(providerPaymentId, providerRefundId, "refund.failed", null, failureReason);
+        Optional<PaymentTransactionEntity> providerTransaction = StringUtils.hasText(providerPaymentId)
+                ? paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(event.getProvider(), providerPaymentId)
+                : Optional.empty();
+        if (providerTransaction.isEmpty()) {
+            throw new NonRetryableWebhookException("REFUND_TRANSACTION_NOT_FOUND",
+                    "Refund failure webhook payment does not match a transaction for the authenticated provider");
+        }
+        event.setPaymentTransactionId(providerTransaction.get().getId());
+        event.setBillingAccountId(providerTransaction.get().getBillingAccountId());
+
+        if (refundOrchestrationService == null) {
+            throw new IllegalStateException("Refund orchestration service is unavailable for refund failure processing");
+        }
+        boolean reconciled = refundOrchestrationService.processWebhookRefund(
+                event.getProvider(), providerTransaction.get().getId(), providerPaymentId,
+                providerRefundId, "refund.failed", null, refundEntity.path("currency").asText(null), failureReason);
+        if (!reconciled) {
+            event.setStatus(WebhookProcessingStatus.RECONCILIATION_REQUIRED);
+            event.setFailureCategory("REFUND_RECONCILIATION_REQUIRED");
+            event.setFailureReason("Provider refund failure could not be matched safely to a local refund");
         }
     }
 
@@ -463,58 +547,44 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
         JsonNode paymentEntity = extractPaymentEntity(root);
         String providerPaymentId = paymentEntity != null ? paymentEntity.path("id").asText(null) : null;
-
-        Long companyId = extractCompanyIdFromPayload(subEntity, root);
-        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
-
-        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
-            SubscriptionEntity sub = subOpt.get();
-            LocalDateTime periodEnd = null;
-            if (subEntity != null && subEntity.has("current_end")) {
-                long epochSec = subEntity.path("current_end").asLong(0);
-                if (epochSec > 0) {
-                    periodEnd = LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(epochSec), java.time.ZoneOffset.UTC);
-                }
+        SubscriptionEntity sub = requireProviderSubscription(providerSubId);
+        requireReconciliationService();
+        LocalDateTime periodEnd = null;
+        if (subEntity != null && subEntity.has("current_end")) {
+            long epochSec = subEntity.path("current_end").asLong(0);
+            if (epochSec > 0) {
+                periodEnd = LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(epochSec), java.time.ZoneOffset.UTC);
             }
-            subscriptionReconciliationService.processSubscriptionRenewal(sub.getId(), providerPaymentId, periodEnd, event.getEventId());
         }
+        subscriptionReconciliationService.processSubscriptionRenewal(sub.getId(), providerPaymentId, periodEnd, event.getEventId());
     }
 
     private void handleSubscriptionUpdated(BillingWebhookEventEntity event, JsonNode root) {
         JsonNode subEntity = extractSubscriptionEntity(root);
         String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
-        Long companyId = extractCompanyIdFromPayload(subEntity, root);
-        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
-
-        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
-            SubscriptionEntity sub = subOpt.get();
-            Long targetPlanId = sub.getPendingPlanId() != null ? sub.getPendingPlanId() : sub.getPlanId();
-            subscriptionReconciliationService.processSubscriptionUpgrade(sub.getId(), targetPlanId, 1, true, "WEBHOOK", event.getEventId());
-        }
+        SubscriptionEntity sub = requireProviderSubscription(providerSubId);
+        requireReconciliationService();
+        Long targetPlanId = sub.getPendingPlanId() != null ? sub.getPendingPlanId() : sub.getPlanId();
+        Long targetPlanVersionId = sub.getPendingPlanVersionId() != null
+                ? sub.getPendingPlanVersionId() : sub.getPlanVersionId();
+        subscriptionReconciliationService.processSubscriptionUpgrade(
+                sub.getId(), targetPlanId, targetPlanVersionId, true, "WEBHOOK", event.getEventId());
     }
 
     private void handleSubscriptionCancelled(BillingWebhookEventEntity event, JsonNode root) {
         JsonNode subEntity = extractSubscriptionEntity(root);
         String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
-        Long companyId = extractCompanyIdFromPayload(subEntity, root);
-        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
-
-        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
-            SubscriptionEntity sub = subOpt.get();
-            subscriptionReconciliationService.processSubscriptionCancellation(sub.getId(), false, "Provider cancellation webhook", "WEBHOOK", event.getEventId());
-        }
+        SubscriptionEntity sub = requireProviderSubscription(providerSubId);
+        requireReconciliationService();
+        subscriptionReconciliationService.processSubscriptionCancellation(sub.getId(), false, "Provider cancellation webhook", "WEBHOOK", event.getEventId());
     }
 
     private void handleSubscriptionExpired(BillingWebhookEventEntity event, JsonNode root) {
         JsonNode subEntity = extractSubscriptionEntity(root);
         String providerSubId = subEntity != null ? subEntity.path("id").asText(null) : null;
-        Long companyId = extractCompanyIdFromPayload(subEntity, root);
-        Optional<SubscriptionEntity> subOpt = resolveSubscription(providerSubId, companyId);
-
-        if (subOpt.isPresent() && subscriptionReconciliationService != null) {
-            SubscriptionEntity sub = subOpt.get();
-            subscriptionReconciliationService.processSubscriptionExpiry(sub.getId(), "Provider expired/halted webhook", "WEBHOOK", event.getEventId());
-        }
+        SubscriptionEntity sub = requireProviderSubscription(providerSubId);
+        requireReconciliationService();
+        subscriptionReconciliationService.processSubscriptionExpiry(sub.getId(), "Provider expired/halted webhook", "WEBHOOK", event.getEventId());
     }
 
     private void handleDisputeEvent(BillingWebhookEventEntity event, JsonNode root) {
@@ -525,36 +595,142 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     }
 
     private void handleInvoicePaid(BillingWebhookEventEntity event, JsonNode root) {
-        log.info("Invoice paid webhook event received for eventId {}", event.getEventId());
+        JsonNode invoiceEntity = root.path("payload").path("invoice").path("entity");
+        if (invoiceEntity.isMissingNode() || invoiceEntity.isNull()) {
+            throw new NonRetryableWebhookException("MALFORMED_INVOICE_EVENT", "Invoice paid webhook is missing its invoice entity");
+        }
+
+        String providerInvoiceId = invoiceEntity.path("id").asText(null);
+        String providerPaymentId = invoiceEntity.path("payment_id").asText(null);
+        String providerOrderId = invoiceEntity.path("order_id").asText(null);
+        String currency = invoiceEntity.path("currency").asText(null);
+        long amountPaidMinor = invoiceEntity.path("amount_paid").asLong(0);
+        if (amountPaidMinor <= 0 || !StringUtils.hasText(currency)
+                || (!StringUtils.hasText(providerPaymentId) && !StringUtils.hasText(providerOrderId))) {
+            throw new NonRetryableWebhookException("INCOMPLETE_INVOICE_EVENT",
+                    "Invoice paid webhook is missing payment identity, amount, or currency");
+        }
+
+        event.setProviderPaymentId(providerPaymentId);
+        event.setProviderOrderId(providerOrderId);
+
+        Optional<PaymentTransactionEntity> txOpt = StringUtils.hasText(providerPaymentId)
+                ? paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(event.getProvider(), providerPaymentId)
+                : Optional.empty();
+        if (txOpt.isEmpty() && StringUtils.hasText(providerOrderId)) {
+            txOpt = paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(event.getProvider(), providerOrderId);
+        }
+        if (txOpt.isEmpty()) {
+            markReconciliationRequired(event, "INVOICE_PAYMENT_UNMATCHED",
+                    "Provider invoice " + safeIdentifier(providerInvoiceId) + " has no matching payment transaction");
+            return;
+        }
+
+        PaymentTransactionEntity tx = txOpt.get();
+        event.setPaymentTransactionId(tx.getId());
+        event.setBillingAccountId(tx.getBillingAccountId());
+        if (tx.getProvider() != event.getProvider()
+                || (StringUtils.hasText(providerPaymentId) && StringUtils.hasText(tx.getProviderPaymentId())
+                && !providerPaymentId.equals(tx.getProviderPaymentId()))
+                || (StringUtils.hasText(providerOrderId) && StringUtils.hasText(tx.getProviderOrderId())
+                && !providerOrderId.equals(tx.getProviderOrderId()))) {
+            throw new NonRetryableWebhookException("INVOICE_PAYMENT_ID_MISMATCH",
+                    "Invoice paid webhook identifiers do not match the provider transaction");
+        }
+
+        if (tx.getStatus() != TransactionStatus.SUCCEEDED) {
+            markReconciliationRequired(event, "INVOICE_PAYMENT_NOT_VERIFIED",
+                    "Provider invoice reports payment before the transaction reached verified success");
+            return;
+        }
+
+        if (invoiceRepository == null) {
+            throw new IllegalStateException("Invoice repository is unavailable for invoice paid processing");
+        }
+        com.hyrrapp.modules.billing.entity.InvoiceEntity invoice = invoiceRepository.findByTransactionId(tx.getId())
+                .orElse(null);
+        if (invoice == null) {
+            markReconciliationRequired(event, "INVOICE_NOT_FOUND",
+                    "Verified payment has no linked local invoice");
+            return;
+        }
+
+        if (!java.util.Objects.equals(invoice.getBillingAccountId(), tx.getBillingAccountId())) {
+            throw new NonRetryableWebhookException("INVOICE_TENANT_MISMATCH",
+                    "Invoice and payment transaction belong to different billing accounts");
+        }
+        if (!StringUtils.hasText(invoice.getCurrency()) || !invoice.getCurrency().equalsIgnoreCase(currency)) {
+            throw new NonRetryableWebhookException("INVOICE_CURRENCY_MISMATCH",
+                    "Invoice currency does not match the provider paid event");
+        }
+
+        BigDecimal paidAmount = BigDecimal.valueOf(amountPaidMinor, 2).setScale(2, RoundingMode.UNNECESSARY);
+        if (!StringUtils.hasText(tx.getCurrency()) || !tx.getCurrency().equalsIgnoreCase(currency)) {
+            throw new NonRetryableWebhookException("INVOICE_TRANSACTION_CURRENCY_MISMATCH",
+                    "Verified payment transaction currency does not match the provider paid event");
+        }
+        if (tx.getAmount() == null || tx.getAmount().compareTo(paidAmount) != 0) {
+            throw new NonRetryableWebhookException("INVOICE_TRANSACTION_AMOUNT_MISMATCH",
+                    "Provider paid amount does not match the verified payment transaction amount");
+        }
+        BigDecimal due = invoice.getAmountDue() != null ? invoice.getAmountDue() : BigDecimal.ZERO;
+        BigDecimal alreadyPaid = invoice.getAmountPaid() != null ? invoice.getAmountPaid() : BigDecimal.ZERO;
+        if (invoice.getStatus() == com.hyrrapp.modules.billing.entity.InvoiceStatus.PAID && due.signum() == 0) {
+            if (paidAmount.compareTo(alreadyPaid) == 0) {
+                log.info("Invoice {} already settled; invoice.paid webhook is an idempotent confirmation", invoice.getInvoiceNumber());
+                return;
+            }
+            markReconciliationRequired(event, "INVOICE_SETTLEMENT_CONFLICT",
+                    "Provider paid amount conflicts with the already-settled local invoice");
+            return;
+        }
+        if (due.signum() <= 0 || paidAmount.compareTo(due) != 0) {
+            throw new NonRetryableWebhookException("INVOICE_AMOUNT_MISMATCH",
+                    "Provider paid amount does not exactly match the invoice outstanding balance");
+        }
+        if (paymentAllocationService == null) {
+            throw new IllegalStateException("Payment allocation service is unavailable for invoice settlement");
+        }
+
+        paymentAllocationService.allocatePayment(
+                tx.getId(), invoice.getId(), paidAmount,
+                "ALC-INVOICE-WH-" + event.getEventId(),
+                "webhook-" + event.getProvider().name().toLowerCase());
+        log.info("Invoice {} settled from verified provider invoice {} via transaction {}",
+                invoice.getInvoiceNumber(), safeIdentifier(providerInvoiceId), tx.getTransactionNo());
     }
 
-    private Long extractCompanyIdFromPayload(JsonNode subEntity, JsonNode root) {
-        if (subEntity != null && subEntity.has("notes") && subEntity.path("notes").has("company_id")) {
-            return subEntity.path("notes").path("company_id").asLong(0);
-        }
-        if (root.has("notes") && root.path("notes").has("company_id")) {
-            return root.path("notes").path("company_id").asLong(0);
-        }
-        return null;
+    private void markReconciliationRequired(BillingWebhookEventEntity event, String category, String reason) {
+        event.setStatus(WebhookProcessingStatus.RECONCILIATION_REQUIRED);
+        event.setFailureCategory(category);
+        event.setFailureReason(reason);
     }
 
-    private Optional<SubscriptionEntity> resolveSubscription(String providerSubId, Long companyId) {
-        if (StringUtils.hasText(providerSubId)) {
-            Optional<SubscriptionEntity> opt = subscriptionRepository.findByProviderSubscriptionId(providerSubId);
-            if (opt.isPresent()) return opt;
+    private String safeIdentifier(String identifier) {
+        return StringUtils.hasText(identifier) ? identifier : "unknown";
+    }
+
+    private SubscriptionEntity requireProviderSubscription(String providerSubId) {
+        if (!StringUtils.hasText(providerSubId)) {
+            throw new NonRetryableWebhookException("MISSING_PROVIDER_SUBSCRIPTION_ID",
+                    "Subscription webhook is missing the provider subscription ID");
         }
-        if (companyId != null && companyId > 0) {
-            List<SubscriptionEntity> list = subscriptionRepository.findByCompanyId(companyId);
-            if (!list.isEmpty()) return Optional.of(list.get(0));
+        return subscriptionRepository.findByProviderSubscriptionId(providerSubId)
+                .orElseThrow(() -> new NonRetryableWebhookException("SUBSCRIPTION_NOT_FOUND",
+                        "Provider subscription ID does not match a local subscription"));
+    }
+
+    private void requireReconciliationService() {
+        if (subscriptionReconciliationService == null) {
+            throw new IllegalStateException("Subscription reconciliation service is unavailable");
         }
-        return Optional.empty();
     }
 
     private void scheduleRetryOrDeadLetter(BillingWebhookEventEntity event, Exception ex) {
         if (event.getAttemptCount() >= event.getMaxAttempts()) {
             event.setStatus(WebhookProcessingStatus.DEAD_LETTERED);
             event.setFailureCategory("MAX_RETRIES_EXHAUSTED");
-            event.setFailureReason("Retry attempts exhausted: " + ex.getMessage());
+            event.setFailureReason(safeFailureReason(ex));
             log.error("Webhook event {} transitioned to DEAD_LETTERED after {} attempts", event.getEventId(), event.getAttemptCount());
             logAudit("webhook-system", "WEBHOOK_DEAD_LETTERED", "BillingWebhookEvent", event.getId().toString(),
                     "Webhook event exhausted max retry attempts: " + ex.getMessage(), null);
@@ -564,13 +740,18 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             event.setStatus(WebhookProcessingStatus.RETRY_SCHEDULED);
             event.setNextRetryAt(LocalDateTime.now().plusSeconds(delaySeconds));
             event.setFailureCategory("TRANSIENT_PROCESSING_ERROR");
-            event.setFailureReason(ex.getMessage());
+            event.setFailureReason(safeFailureReason(ex));
             log.warn("Webhook event {} scheduled for retry #{} in {} seconds", event.getEventId(), event.getAttemptCount() + 1, delaySeconds);
         }
     }
 
+    private String safeFailureReason(Throwable throwable) {
+        String safe = BillingSensitiveDataRedactor.sanitizeExceptionMessage(throwable);
+        if (safe == null || safe.isBlank()) safe = "Webhook processing failed";
+        return safe.length() <= 500 ? safe : safe.substring(0, 497) + "...";
+    }
+
     @Override
-    @Transactional
     public BillingWebhookEventEntity retryEventManually(String eventId, String actor) {
         BillingWebhookEventEntity event = webhookEventRepository.findByEventId(eventId)
                 .orElseThrow(() -> new IllegalArgumentException("Webhook event not found: " + eventId));
@@ -583,20 +764,19 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         logAudit(actor, "WEBHOOK_MANUAL_RETRY_INITIATED", "BillingWebhookEvent", event.getId().toString(),
                 "Manual re-processing initiated by " + actor, null);
 
-        return processEvent(eventId);
+        return processThroughProxy(eventId);
     }
 
     @Override
-    @Transactional
     public int processEligibleRetries() {
         LocalDateTime now = LocalDateTime.now();
-        List<BillingWebhookEventEntity> retryEvents = webhookEventRepository
-                .findByStatusAndNextRetryAtLessThanEqual(WebhookProcessingStatus.RETRY_SCHEDULED, now, PageRequest.of(0, 50));
+        List<BillingWebhookEventEntity> retryEvents = webhookEventRepository.findDispatchableEvents(
+                List.of(WebhookProcessingStatus.ACCEPTED, WebhookProcessingStatus.RETRY_SCHEDULED), now, PageRequest.of(0, 50));
 
         int processedCount = 0;
         for (BillingWebhookEventEntity evt : retryEvents) {
             try {
-                processEvent(evt.getEventId());
+                processThroughProxy(evt.getEventId());
                 processedCount++;
             } catch (Exception e) {
                 log.error("Error executing scheduled retry for event {}: {}", evt.getEventId(), e.getMessage());
@@ -610,7 +790,7 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         for (BillingWebhookEventEntity stale : staleEvents) {
             log.warn("Reclaiming stale webhook processing lease for event {}", stale.getEventId());
             try {
-                processEvent(stale.getEventId());
+                processThroughProxy(stale.getEventId());
                 processedCount++;
             } catch (Exception e) {
                 log.error("Error reclaiming stale event {}: {}", stale.getEventId(), e.getMessage());
@@ -618,6 +798,10 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         }
 
         return processedCount;
+    }
+
+    private BillingWebhookEventEntity processThroughProxy(String eventId) {
+        return processingServiceProxy != null ? processingServiceProxy.processEvent(eventId) : processEvent(eventId);
     }
 
     private void logAudit(String actor, String action, String targetEntity, String targetId, String summary, String reason) {

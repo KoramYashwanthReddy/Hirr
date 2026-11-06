@@ -159,6 +159,41 @@
                             <option value="5-8">5–8 Years (Senior)</option>
                             <option value="8-100">8+ Years (Lead / Principal)</option>
                         </select>
+
+                        <select class="rc-filter-select" id="cands-edu-filter" aria-label="Filter by Education Level">
+                            <option value="">All Education Levels</option>
+                            <option value="BACHELORS">Bachelor's Degree</option>
+                            <option value="MASTERS">Master's Degree</option>
+                            <option value="DOCTORATE">Doctorate / Ph.D.</option>
+                            <option value="ASSOCIATES">Associate Degree</option>
+                        </select>
+                    </div>
+
+                    <!-- Module 20: Canonical Skills Search & Taxonomy Matching Mode -->
+                    <div class="rc-filter-row-skills">
+                        <div class="rc-skill-search-container">
+                            <div class="rc-skill-search-wrapper">
+                                <span class="rc-skill-search-icon" aria-hidden="true">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                </span>
+                                <input type="text" class="rc-skill-search-input" id="cands-skill-input" placeholder="Type to add canonical skills (e.g. Java, React, Spring Boot, PostgreSQL)..." autocomplete="off" aria-label="Add canonical skill filter">
+                                <div class="rc-skill-suggestions-dropdown" id="cands-skill-suggestions" style="display:none;" role="listbox"></div>
+                            </div>
+
+                            <div class="rc-skill-mode-toggle" role="group" aria-label="Skill Matching Mode">
+                                <span class="rc-skill-mode-label">Mode:</span>
+                                <button type="button" class="rc-mode-pill active" id="skill-mode-any-btn" data-mode="ANY" title="Match candidates having any of the selected skills (OR)">Any (OR)</button>
+                                <button type="button" class="rc-mode-pill" id="skill-mode-all-btn" data-mode="ALL" title="Match candidates having all selected skills (AND)">All (AND)</button>
+                                <button type="button" class="rc-mode-pill" id="skill-mode-req-btn" data-mode="REQUIRED_AND_OPTIONAL" title="Match candidates with required core skills and optional boosters">Req &amp; Opt</button>
+                            </div>
+                        </div>
+
+                        <!-- Selected Canonical Skill Chips Bar -->
+                        <div class="rc-selected-skills-bar" id="cands-selected-skills-bar" style="display:none;" aria-label="Selected skills filter">
+                            <span class="rc-selected-skills-label">Active Skills:</span>
+                            <div class="rc-selected-skills-chips" id="cands-selected-skills-chips"></div>
+                            <button type="button" class="rc-clear-skills-btn" id="cands-clear-skills-btn" title="Clear all selected skill filters">Clear All</button>
+                        </div>
                     </div>
 
                     <div class="rc-filter-row-secondary">
@@ -290,6 +325,97 @@
             <div class="rc-modal-footer">
                 <button type="button" class="rc-btn-sm rc-btn-secondary" id="rc-feedback-cancel-btn">Cancel</button>
                 <button type="button" class="rc-btn-sm rc-btn-primary" id="rc-feedback-submit-btn">Submit Feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Module 20: Candidate In-Depth Profile & Explainable Match Modal -->
+    <div class="rc-modal-backdrop" id="rc-candidate-detail-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="rc-cand-detail-title">
+        <div class="rc-modal-dialog rc-detail-modal-dialog">
+            <div class="rc-modal-header rc-detail-modal-header">
+                <div class="rc-detail-header-left">
+                    <div class="rc-detail-avatar" id="rc-detail-avatar">C</div>
+                    <div class="rc-detail-title-box">
+                        <div class="rc-detail-name-row">
+                            <h2 class="rc-modal-title" id="rc-cand-detail-title">Candidate Profile</h2>
+                            <span class="rc-match-badge" id="rc-detail-match-badge">--% Match</span>
+                        </div>
+                        <p class="rc-modal-subtitle" id="rc-cand-detail-headline">Headline</p>
+                        <div class="rc-detail-meta-row">
+                            <span id="rc-detail-location">📍 Location</span>
+                            <span class="rc-bullet">•</span>
+                            <span id="rc-detail-exp">0 yrs experience</span>
+                            <span class="rc-bullet">•</span>
+                            <span id="rc-detail-education">Education</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="rc-modal-close-btn" id="rc-detail-close-btn" aria-label="Close modal">✕</button>
+            </div>
+
+            <!-- Candidate Privacy Shield Notice -->
+            <div class="rc-privacy-shield-banner">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Candidate Privacy Shield:</strong> Direct contact details (email/phone) are shielded. Contact can be initiated via HirrApp interview invitations.</span>
+            </div>
+
+            <div class="rc-modal-body rc-detail-modal-body">
+                <!-- Module 18: Explainable Match Scoring Breakdown -->
+                <section class="rc-detail-section" id="rc-detail-match-section">
+                    <div class="rc-detail-section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>Match Intelligence &amp; Explainability</span>
+                    </div>
+                    <div class="rc-detail-card" id="rc-detail-explanation-card">
+                        <p class="rc-explanation-quote" id="rc-detail-explanation-text">Target requisition matching explanation will appear here.</p>
+                        <div class="rc-match-factors-grid" id="rc-detail-factors-grid">
+                            <div class="rc-factor-col positive">
+                                <strong>Matching Strengths</strong>
+                                <ul id="rc-detail-matched-factors" class="rc-factor-list"></ul>
+                            </div>
+                            <div class="rc-factor-col gap">
+                                <strong>Skill / Experience Gaps</strong>
+                                <ul id="rc-detail-missing-factors" class="rc-factor-list"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Module 10 & 16: Canonical Skills -->
+                <section class="rc-detail-section">
+                    <div class="rc-detail-section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                        <span>Verified Canonical Skills</span>
+                    </div>
+                    <div class="rc-skills-chip-group" id="rc-detail-skills-list"></div>
+                </section>
+
+                <!-- Module 11: Career Timeline & Aggregate Experience -->
+                <section class="rc-detail-section">
+                    <div class="rc-detail-section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        <span>Experience &amp; Career History</span>
+                    </div>
+                    <div class="rc-timeline-list" id="rc-detail-timeline-list"></div>
+                </section>
+
+                <!-- Education & Qualifications -->
+                <section class="rc-detail-section">
+                    <div class="rc-detail-section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                        <span>Education &amp; Credentials</span>
+                    </div>
+                    <div class="rc-education-list" id="rc-detail-education-list"></div>
+                </section>
+            </div>
+
+            <div class="rc-modal-footer rc-detail-modal-footer">
+                <div class="rc-detail-footer-actions">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="rc-detail-dismiss-btn">Dismiss</button>
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="rc-detail-save-btn">Save to Shortlist</button>
+                    <a href="#" class="rc-btn-sm rc-btn-primary" id="rc-detail-schedule-link">Schedule Interview</a>
+                </div>
+                <button type="button" class="rc-btn-sm rc-btn-secondary" id="rc-detail-close-footer-btn">Close</button>
             </div>
         </div>
     </div>

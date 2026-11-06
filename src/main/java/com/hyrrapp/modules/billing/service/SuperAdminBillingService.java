@@ -1843,8 +1843,13 @@ public class SuperAdminBillingService {
 
             // Attempt renewal payment execution
             try {
-                processSingleRenewal(sub, "SYSTEM_SCHEDULER");
-                renewedCount++;
+                com.hyrrapp.modules.billing.renewal.SubscriptionRenewalEntity renewal =
+                        subscriptionRenewalService.processSingleRenewal(sub, "SYSTEM_SCHEDULER");
+                if (renewal != null && renewal.getStatus() == com.hyrrapp.modules.billing.renewal.RenewalStatus.COMPLETED) {
+                    renewedCount++;
+                } else {
+                    graceCount++;
+                }
             } catch (Exception e) {
                 log.warn("Renewal payment failed for sub ID: {}", sub.getId(), e);
                 processFailedPaymentRenewal(sub.getId(), e.getMessage());
@@ -1871,68 +1876,11 @@ public class SuperAdminBillingService {
 
     @Transactional
     public SubscriptionEntity processSingleRenewal(SubscriptionEntity sub, String actorEmail) {
-        if (subscriptionRenewalService != null) {
-            com.hyrrapp.modules.billing.renewal.SubscriptionRenewalEntity renewal =
-                    subscriptionRenewalService.processSingleRenewal(sub, actorEmail);
-            if (renewal != null) {
-                return subscriptionRepository.findById(sub.getId()).orElse(sub);
-            }
+        if (subscriptionRenewalService == null) {
+            throw new IllegalStateException("Subscription renewal service is required; refusing to synthesize a successful payment");
         }
-
-        LocalDateTime now = LocalDateTime.now();
-
-        BigDecimal price = sub.getCurrentPrice() != null ? sub.getCurrentPrice() : new BigDecimal("2499.00");
-        String txNo = "TXN-" + System.currentTimeMillis();
-
-        PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
-                .transactionNo(txNo)
-                .customerId(sub.getCompanyId() != null ? sub.getCompanyId() : (sub.getUserId() != null ? sub.getUserId() : 1L))
-                .customerType(sub.getSubscriberType() != null ? sub.getSubscriberType() : PlanAudience.COMPANY)
-                .transactionType(TransactionType.SUBSCRIPTION_RENEWAL)
-                .amount(price)
-                .currency(sub.getCurrency() != null ? sub.getCurrency() : "INR")
-                .provider(PaymentProviderType.RAZORPAY)
-                .providerOrderId("order_renew_" + sub.getId() + "_" + System.currentTimeMillis())
-                .providerPaymentId("pay_renew_" + sub.getId() + "_" + System.currentTimeMillis())
-                .status(TransactionStatus.SUCCEEDED)
-                .createdAt(now)
-                .build();
-
-        PaymentTransactionEntity savedTx = transactionRepository.save(tx);
-        generateInvoice(savedTx);
-
-        LocalDateTime nextBilling;
-        if (sub.getIntervalUnit() != null && sub.getIntervalCount() != null && sub.getIntervalCount() > 0) {
-            nextBilling = (new com.hyrrapp.modules.billing.domain.service.BillingScheduleCalculator())
-                    .calculateNextPeriodEnd(now, sub.getEffectiveAnchorDay(), sub.getIntervalUnit(), sub.getIntervalCount());
-        } else if (sub.getBillingInterval() == BillingInterval.ANNUAL) {
-            nextBilling = now.plusYears(1);
-        } else {
-            nextBilling = now.plusMonths(1);
-        }
-
-        sub.setRenewalDate(now);
-        sub.setNextBillingDate(nextBilling);
-        sub.setCurrentPeriodStart(now);
-        sub.setCurrentPeriodEnd(nextBilling);
-        sub.setLastSuccessfulRenewalDate(now);
-        sub.setStatus(SubscriptionStatus.ACTIVE);
-        sub.setPaymentStatus("PAID");
-        sub.setGracePeriodEndDate(null);
-        sub.setRetryCount(0);
-
-        SubscriptionEntity updated = subscriptionRepository.save(sub);
-
-        try {
-            billingNotificationService.sendRenewalConfirmationNotification(updated, savedTx);
-        } catch (Exception ex) {
-            log.warn("Failed to dispatch renewal confirmation notification: {}", ex.getMessage());
-        }
-
-        logAudit(actorEmail, "RENEW_SUBSCRIPTION", "Subscription", sub.getId().toString(),
-                 "Subscription renewed successfully until " + nextBilling.toLocalDate() + ". Transaction: " + txNo, null);
-
-        return updated;
+        subscriptionRenewalService.processSingleRenewal(sub, actorEmail);
+        return subscriptionRepository.findById(sub.getId()).orElse(sub);
     }
 
     @Transactional

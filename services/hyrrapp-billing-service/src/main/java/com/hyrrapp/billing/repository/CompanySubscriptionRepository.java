@@ -28,4 +28,8 @@ public interface CompanySubscriptionRepository extends JpaRepository<CompanySubs
     List<CompanySubscription> findDueForExpiration(@Param("now") LocalDateTime now);
 
     Optional<CompanySubscription> findByProviderSubscriptionId(String providerSubscriptionId);
+
+    Optional<CompanySubscription> findByProviderCheckoutSessionId(String providerCheckoutSessionId);
+
+    List<CompanySubscription> findByCompanyIdAndPlanCodeAndStatus(Long companyId, String planCode, CompanySubscription.Status status);
 }

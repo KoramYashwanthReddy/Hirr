@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS company_subscriptions (
     billing_provider VARCHAR(64) DEFAULT 'MOCK',
     provider_customer_id VARCHAR(128),
     provider_subscription_id VARCHAR(128),
+    provider_checkout_session_id VARCHAR(255),
+    provider_checkout_url VARCHAR(1024),
     auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
     version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -46,6 +48,8 @@ ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS cancellation_reason V
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS billing_provider VARCHAR(64) DEFAULT 'MOCK';
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_customer_id VARCHAR(128);
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_subscription_id VARCHAR(128);
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_checkout_session_id VARCHAR(255);
+ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS provider_checkout_url VARCHAR(1024);
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS auto_renew BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE company_subscriptions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP;
@@ -55,6 +59,7 @@ CREATE INDEX IF NOT EXISTS idx_subscription_company ON company_subscriptions(com
 CREATE INDEX IF NOT EXISTS idx_subscription_status ON company_subscriptions(status);
 CREATE INDEX IF NOT EXISTS idx_subscription_period_end ON company_subscriptions(current_period_end);
 CREATE INDEX IF NOT EXISTS idx_subscription_provider ON company_subscriptions(billing_provider, provider_subscription_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_checkout_session ON company_subscriptions(provider_checkout_session_id) WHERE provider_checkout_session_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS subscription_lifecycle_history (
     id BIGSERIAL PRIMARY KEY,
@@ -75,6 +80,7 @@ CREATE TABLE IF NOT EXISTS billing_invoices (
     id BIGSERIAL PRIMARY KEY,
     invoice_number VARCHAR(128) NOT NULL UNIQUE,
     company_id BIGINT NOT NULL,
+    subscription_id BIGINT,
     amount_inr INT NOT NULL,
     status VARCHAR(50) NOT NULL,
     paid_at TIMESTAMP WITHOUT TIME ZONE,
@@ -82,6 +88,8 @@ CREATE TABLE IF NOT EXISTS billing_invoices (
 );
 
 CREATE INDEX IF NOT EXISTS idx_invoice_company ON billing_invoices(company_id);
+ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS subscription_id BIGINT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_subscription ON billing_invoices(subscription_id) WHERE subscription_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS payment_records (
     id BIGSERIAL PRIMARY KEY,
@@ -96,6 +104,7 @@ CREATE TABLE IF NOT EXISTS payment_records (
 
 CREATE INDEX IF NOT EXISTS idx_payment_company ON payment_records(company_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_idempotency ON payment_records(idempotency_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_provider_transaction ON payment_records(gateway_provider, transaction_id);
 
 CREATE TABLE IF NOT EXISTS billing_outbox_events (
     id BIGSERIAL PRIMARY KEY,

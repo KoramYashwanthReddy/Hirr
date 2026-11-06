@@ -84,8 +84,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/2fa.html", "/auth/2fa/index.html");
 
         // ── Landing Pages Mappings ──
-        addRoute(registry, "/", "/landing/home/index.html");
-        addRoute(registry, "/index.html", "/landing/home/index.html");
+        addRoute(registry, "/", "/dist/index.html");
+        addRoute(registry, "/index.html", "/dist/index.html");
 
         String[] landingModules = {
             "about", "blog", "careers", "company-register", "contact",
@@ -93,7 +93,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
             "pricing", "privacy", "system-status", "templates", "terms", "trust-center"
         };
         for (String module : landingModules) {
-            String targetView = "/landing/" + module + "/index.html";
+            String targetView = "/dist/index.html";
             addRoute(registry, "/landing/" + module, targetView);
             addRoute(registry, "/landing/" + module + "/", targetView);
             addRoute(registry, "/landing/" + module + ".html", targetView);

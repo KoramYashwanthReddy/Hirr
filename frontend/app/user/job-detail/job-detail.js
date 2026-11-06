@@ -1125,10 +1125,16 @@ async function loadJobCompatibility(jobId) {
                 pillsHtml += `</div>`;
             }
 
-            // Profile update link
+            // Profile update, Explainable Match, and Module 22 Resume Alignment links
             pillsHtml += `
-                <div style="margin-top:12px; display:flex; gap:8px;">
-                    <button class="jd-match-pill" style="background:#0A66C2; color:#fff; border:none; font-weight:600;" onclick="window.location.href='/app/user/profile/profile.html'">+ Edit Skills in Profile</button>
+                <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="/app/user/match-explanation/match-explanation.html?jobId=${jobId}" class="jd-match-pill" style="background:#0A66C2; color:#fff; border:none; font-weight:600; text-decoration:none; display:inline-flex; align-items:center;">
+                        ★ Inspect Explainable Match Breakdown &rarr;
+                    </a>
+                    <a href="/app/user/resume-intelligence/resume-intelligence.html?jobId=${jobId}&tab=alignment" class="jd-match-pill" style="background:#0d9488; color:#fff; border:none; font-weight:600; text-decoration:none; display:inline-flex; align-items:center;">
+                        🎯 Analyze Resume Alignment &amp; Skills Gap &rarr;
+                    </a>
+                    <button class="jd-match-pill" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; font-weight:600;" onclick="window.location.href='/app/user/profile/profile.html'">+ Edit Skills in Profile</button>
                 </div>
             `;
             pillsWrap.innerHTML = pillsHtml;

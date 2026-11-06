@@ -19,7 +19,7 @@ import java.util.Map;
  * deduplicates event IDs, and ensures durable persistence before sending HTTP 200 OK.
  */
 @RestController
-@RequestMapping({"/api/v1/webhooks/payments", "/api/webhooks/payments", "/api/v1/billing/webhooks", "/api/v1/billing/webhooks/payments"})
+@RequestMapping({"/api/v1/webhooks/payments", "/api/webhooks/payments", "/api/v1/billing/webhooks", "/api/v1/billing/webhooks/payments", "/api/v1/billing/webhook", "/api/billing/webhook"})
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentWebhookController {
@@ -31,11 +31,19 @@ public class PaymentWebhookController {
 
     @PostMapping("/razorpay")
     public ResponseEntity<ApiResponse<Map<String, Object>>> handleRazorpayWebhook(
-            @RequestBody(required = false) String rawBody,
+            @RequestBody(required = false) byte[] rawBodyBytes,
             @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature,
             @RequestHeader(value = "X-Razorpay-Event-Id", required = false) String headerEventId,
             @RequestHeader(value = "X-Razorpay-Event", required = false) String eventType) {
 
+        if (rawBodyBytes == null || rawBodyBytes.length == 0) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Webhook payload is missing or empty"));
+        }
+        if (rawBodyBytes.length > 262144) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Payload exceeds maximum size limit of 256KB"));
+        }
+
+        String rawBody = new String(rawBodyBytes, java.nio.charset.StandardCharsets.UTF_8);
         log.info("Received Razorpay Webhook Event: {} (signaturePresent: {})", eventType, signature != null);
 
         WebhookIngestionResult result = webhookIngestionService.ingestWebhook(
@@ -52,11 +60,19 @@ public class PaymentWebhookController {
             if (abuseDetectionEngine != null) {
                 abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
             }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            return ResponseEntity.status(result.getHttpStatusCode())
                     .body(ApiResponse.error(result.getMessage()));
         }
 
         return ResponseEntity.ok(ApiResponse.success(result.getMessage(), responseData));
+    }
+
+    /** Direct-call compatibility for focused controller tests and existing in-process callers. */
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handleRazorpayWebhook(
+            String rawBody, String signature, String headerEventId, String eventType) {
+        return handleRazorpayWebhook(
+                rawBody == null ? null : rawBody.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                signature, headerEventId, eventType);
     }
 
     @PostMapping("/{provider}")
@@ -65,6 +81,13 @@ public class PaymentWebhookController {
             @RequestBody(required = false) String rawBody,
             @RequestHeader(value = "X-Signature", required = false) String signature,
             @RequestHeader(value = "X-Event-Id", required = false) String headerEventId) {
+
+        if (rawBody == null || rawBody.isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Webhook payload is missing or empty"));
+        }
+        if (rawBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 262144) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Payload exceeds maximum size limit of 256KB"));
+        }
 
         PaymentProviderType provider;
         try {
@@ -85,7 +108,7 @@ public class PaymentWebhookController {
             if (abuseDetectionEngine != null) {
                 abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
             }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            return ResponseEntity.status(result.getHttpStatusCode())
                     .body(ApiResponse.error(result.getMessage()));
         }
 

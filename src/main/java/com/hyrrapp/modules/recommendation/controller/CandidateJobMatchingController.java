@@ -5,9 +5,12 @@ import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.recommendation.dto.CandidateRecommendationDto;
 import com.hyrrapp.modules.recommendation.dto.response.JobCompatibilityResponseDto;
+import com.hyrrapp.modules.recommendation.explainability.dto.ExplainableMatchResultDto;
+import com.hyrrapp.modules.recommendation.explainability.service.ExplainableMatchScoringService;
 import com.hyrrapp.modules.recommendation.service.CandidateJobMatchingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -16,16 +19,28 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST Controller exposing Candidate-to-Job Matching & Compatibility Scoring endpoints (Module 16).
+ * REST Controller exposing Candidate-to-Job Matching, Compatibility Scoring, and Explainable Matching (Module 18).
  * Supports both candidate self-assessment for job postings and authorized recruiter candidate discovery.
  */
 @RestController
-@RequestMapping("/api/v1/recommendations")
-@RequiredArgsConstructor
+@RequestMapping({"/api/v1/recommendations", "/api/recommendations"})
 @Slf4j
 public class CandidateJobMatchingController {
 
     private final CandidateJobMatchingService matchingService;
+    private final ExplainableMatchScoringService explainableMatchScoringService;
+
+    public CandidateJobMatchingController(CandidateJobMatchingService matchingService) {
+        this(matchingService, null);
+    }
+
+    @Autowired
+    public CandidateJobMatchingController(
+            CandidateJobMatchingService matchingService,
+            ExplainableMatchScoringService explainableMatchScoringService) {
+        this.matchingService = matchingService;
+        this.explainableMatchScoringService = explainableMatchScoringService;
+    }
 
     /**
      * Evaluates compatibility of the authenticated candidate against a target job posting.
@@ -98,5 +113,49 @@ public class CandidateJobMatchingController {
     ) {
         CandidateRecommendationDto response = matchingService.evaluateCandidateForJob(principal, jobId, candidateId);
         return ResponseEntity.ok(ApiResponse.success("Candidate compatibility analysis retrieved successfully", response));
+    }
+
+    /**
+     * Module 18: Retrieves deterministic, explainable match scoring breakdown for the authenticated candidate.
+     */
+    @GetMapping({"/match/jobs/{jobId}/explanation", "/jobs/{jobId}/match/explanation"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ExplainableMatchResultDto>> getExplainableMatch(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId
+    ) {
+        log.info("Retrieving explainable match for candidate {} against job {}", principal.getId(), jobId);
+        ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, null, false);
+        return ResponseEntity.ok(ApiResponse.success("Explainable match breakdown retrieved successfully", result));
+    }
+
+    /**
+     * Module 18: Retrieves deterministic, explainable match scoring breakdown for a specific candidate (Recruiter caller).
+     */
+    @GetMapping("/match/jobs/{jobId}/candidates/{candidateId}/explanation")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ExplainableMatchResultDto>> getExplainableCandidateMatch(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId,
+            @PathVariable Long candidateId
+    ) {
+        log.info("Recruiter {} retrieving explainable match for candidate {} against job {}", principal.getId(), candidateId, jobId);
+        ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, candidateId, false);
+        return ResponseEntity.ok(ApiResponse.success("Candidate explainable match breakdown retrieved successfully", result));
+    }
+
+    /**
+     * Module 18: Forces recalculation of explainable match scoring when underlying candidate or job data changes.
+     */
+    @PostMapping({"/match/jobs/{jobId}/recompute", "/jobs/{jobId}/match/recompute"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ExplainableMatchResultDto>> recomputeMatch(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId,
+            @RequestParam(required = false) Long candidateId
+    ) {
+        log.info("Recomputing explainable match for job {} (caller: {})", jobId, principal.getId());
+        ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, candidateId, true);
+        return ResponseEntity.ok(ApiResponse.success("Match score and explanation recomputed successfully", result));
     }
 }

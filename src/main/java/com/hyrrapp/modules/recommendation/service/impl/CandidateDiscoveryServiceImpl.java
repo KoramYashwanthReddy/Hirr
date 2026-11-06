@@ -93,6 +93,24 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
     private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
     @Autowired(required = false)
     private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.billing.policy.service.SubscriptionAwarePolicyService> policyServiceProvider;
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.taxonomy.service.JobTaxonomyService taxonomyService;
+    @Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.SkillRepository skillRepository;
+    @Autowired(required = false)
+    private com.hyrrapp.modules.recommendation.explainability.service.ExplainableMatchScoringService explainableMatchScoringService;
+
+    public void setTaxonomyService(com.hyrrapp.modules.jobs.taxonomy.service.JobTaxonomyService taxonomyService) {
+        this.taxonomyService = taxonomyService;
+    }
+
+    public void setSkillRepository(com.hyrrapp.modules.user.repository.SkillRepository skillRepository) {
+        this.skillRepository = skillRepository;
+    }
+
+    public void setExplainableMatchScoringService(com.hyrrapp.modules.recommendation.explainability.service.ExplainableMatchScoringService service) {
+        this.explainableMatchScoringService = service;
+    }
 
     public CandidateDiscoveryServiceImpl(
             RecommendationSecurityValidator securityValidator,
@@ -373,6 +391,21 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
                         // Fallback to individual evaluation if batch repos not wired
                         candidateDto = matchingService.evaluateCandidateForJob(principal, targetJob.getId(), cId);
                     }
+                    if (explainableMatchScoringService != null && candidateDto != null) {
+                        try {
+                            com.hyrrapp.modules.recommendation.explainability.dto.ExplainableMatchResultDto emr =
+                                    explainableMatchScoringService.evaluateExplainableMatch(principal, targetJob.getId(), cId, false);
+                            if (emr != null) {
+                                candidateDto.setCompatibilityScore(emr.getScore());
+                                if (emr.getCompatibilityLevel() != null) {
+                                    candidateDto.setCompatibilityLevel(emr.getCompatibilityLevel());
+                                }
+                                if (emr.getSummaryExplanation() != null && !emr.getSummaryExplanation().isBlank()) {
+                                    candidateDto.setMatchExplanation(emr.getSummaryExplanation());
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                    }
                 } catch (Exception ex) {
                     log.debug("Skipping candidate #{} due to matching evaluation: {}", cId, ex.getMessage());
                     continue;
@@ -385,7 +418,7 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
             candidateDto.setIsSaved(savedCandidateIds.contains(candidateDto.getCandidateId()));
 
             // 8. Multi-Factor Candidate Discovery Filtering
-            if (!matchesFilters(candidateDto, activeFilter)) {
+            if (!matchesFilters(candidateDto, activeFilter, eduMap)) {
                 continue;
             }
 
@@ -437,6 +470,21 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
         CandidateRecommendationDto dto = null;
         if (jobId != null) {
             dto = matchingService.evaluateCandidateForJob(principal, jobId, candidateId);
+            if (explainableMatchScoringService != null && dto != null) {
+                try {
+                    com.hyrrapp.modules.recommendation.explainability.dto.ExplainableMatchResultDto emr =
+                            explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, candidateId, false);
+                    if (emr != null) {
+                        dto.setCompatibilityScore(emr.getScore());
+                        if (emr.getCompatibilityLevel() != null) {
+                            dto.setCompatibilityLevel(emr.getCompatibilityLevel());
+                        }
+                        if (emr.getSummaryExplanation() != null && !emr.getSummaryExplanation().isBlank()) {
+                            dto.setMatchExplanation(emr.getSummaryExplanation());
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
         } else {
             // When no job specified, pick the recruiter's primary active company job
             List<CompanyMember> memberships = companyMemberRepository.findByUserId(principal.getId()).stream()
@@ -759,27 +807,91 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
                 .build();
     }
 
-    private boolean matchesFilters(CandidateRecommendationDto candidate, CandidateDiscoveryFilterRequest filter) {
+    private String canonicalizeSkill(String skillName) {
+        if (skillName == null || skillName.isBlank()) return "";
+        String trimmed = skillName.trim();
+        if (taxonomyService != null) {
+            try {
+                String canonical = taxonomyService.resolveSkillAlias(trimmed);
+                if (canonical != null && !canonical.isBlank()) {
+                    return canonical.trim().toLowerCase();
+                }
+            } catch (Exception ignored) {}
+        }
+        return trimmed.toLowerCase();
+    }
+
+    private boolean matchesFilters(
+            CandidateRecommendationDto candidate,
+            CandidateDiscoveryFilterRequest filter,
+            Map<Long, List<UserEducation>> eduMap
+    ) {
         if (candidate == null) return false;
 
-        // 1. Skill filter
-        if (filter.getSkills() != null && !filter.getSkills().isEmpty()) {
+        // 1. Canonical Skill Filter with Matching Modes (Module 10 / Module 20)
+        List<String> targetFilterSkills = new ArrayList<>();
+        if (filter.getSkills() != null) {
+            targetFilterSkills.addAll(filter.getSkills());
+        }
+        if (filter.getCanonicalSkillIds() != null && !filter.getCanonicalSkillIds().isEmpty() && skillRepository != null) {
+            try {
+                List<com.hyrrapp.modules.user.entity.Skill> cSkills = skillRepository.findAllById(filter.getCanonicalSkillIds());
+                cSkills.forEach(s -> targetFilterSkills.add(s.getName()));
+            } catch (Exception ignored) {}
+        }
+
+        String mode = (filter.getSkillMatchingMode() != null) ? filter.getSkillMatchingMode().trim().toUpperCase() : "ANY";
+
+        if (!targetFilterSkills.isEmpty() || (filter.getRequiredSkills() != null && !filter.getRequiredSkills().isEmpty())) {
             Set<String> candidateSkills = new HashSet<>();
             if (candidate.getVerifiedSkills() != null) {
-                candidate.getVerifiedSkills().forEach(s -> candidateSkills.add(s.toLowerCase()));
+                candidate.getVerifiedSkills().forEach(s -> candidateSkills.add(canonicalizeSkill(s)));
             }
             if (candidate.getMatchedSkills() != null) {
-                candidate.getMatchedSkills().forEach(s -> candidateSkills.add(s.toLowerCase()));
+                candidate.getMatchedSkills().forEach(s -> candidateSkills.add(canonicalizeSkill(s)));
             }
 
-            boolean hasSkillMatch = filter.getSkills().stream()
-                    .filter(Objects::nonNull)
-                    .map(String::trim)
-                    .map(String::toLowerCase)
-                    .filter(s -> !s.isEmpty())
-                    .anyMatch(candidateSkills::contains);
+            if ("ALL".equals(mode)) {
+                boolean allMatch = targetFilterSkills.stream()
+                        .filter(Objects::nonNull)
+                        .map(this::canonicalizeSkill)
+                        .filter(s -> !s.isEmpty())
+                        .allMatch(candidateSkills::contains);
+                if (!allMatch) return false;
+            } else if ("REQUIRED_AND_OPTIONAL".equals(mode)) {
+                if (filter.getRequiredSkills() != null && !filter.getRequiredSkills().isEmpty()) {
+                    boolean reqMatch = filter.getRequiredSkills().stream()
+                            .filter(Objects::nonNull)
+                            .map(this::canonicalizeSkill)
+                            .filter(s -> !s.isEmpty())
+                            .allMatch(candidateSkills::contains);
+                    if (!reqMatch) return false;
+                }
+            } else { // "ANY"
+                boolean anyMatch = targetFilterSkills.stream()
+                        .filter(Objects::nonNull)
+                        .map(this::canonicalizeSkill)
+                        .filter(s -> !s.isEmpty())
+                        .anyMatch(candidateSkills::contains);
+                if (!anyMatch) return false;
+            }
+        }
 
-            if (!hasSkillMatch) return false;
+        // Education level filter
+        if (filter.getEducationLevel() != null && !filter.getEducationLevel().isBlank()) {
+            String targetLevel = filter.getEducationLevel().trim().toLowerCase();
+            boolean eduMatch = false;
+            if (candidate.getQualificationSummary() != null && candidate.getQualificationSummary().toLowerCase().contains(targetLevel)) {
+                eduMatch = true;
+            }
+            if (!eduMatch && eduMap != null && candidate.getCandidateId() != null) {
+                List<UserEducation> edus = eduMap.getOrDefault(candidate.getCandidateId(), Collections.emptyList());
+                eduMatch = edus.stream().anyMatch(e ->
+                        (e.getDegree() != null && e.getDegree().toLowerCase().contains(targetLevel)) ||
+                        (e.getFieldOfStudy() != null && e.getFieldOfStudy().toLowerCase().contains(targetLevel))
+                );
+            }
+            if (!eduMatch) return false;
         }
 
         // 2. Minimum experience tenure filter

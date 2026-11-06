@@ -109,18 +109,19 @@ class WebhookSignatureAndIngestionTestSuiteTest {
         }
 
         @Test
-        @DisplayName("1.3 Header event ID takes priority over body id field")
-        void testHeaderEventIdTakesPriority() {
+        @DisplayName("1.3 Conflicting unsigned header event ID is rejected")
+        void testConflictingHeaderEventIdRejected() {
             String payload = buildPaymentCapturedPayload(
                     "evt_body_id", "order_m57_03", "pay_m57_03", 100000L, "INR");
             String sig = hmac(payload, WEBHOOK_SECRET);
 
-            ingestionService.ingestWebhook(
+            WebhookIngestionResult result = ingestionService.ingestWebhook(
                     PaymentProviderType.RAZORPAY, payload, sig, "evt_HEADER_ID");
 
-            // Deduplication lookup must use the header event ID
-            verify(webhookEventRepo).findByProviderAndProviderEventId(
-                    PaymentProviderType.RAZORPAY, "evt_HEADER_ID");
+            assertFalse(result.isAccepted());
+            assertEquals(400, result.getHttpStatusCode());
+            assertThat(result.getMessage()).contains("does not match signed payload");
+            verify(webhookEventRepo, never()).saveAndFlush(any());
         }
 
         @Test

@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -480,57 +481,122 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
 
     @Override
     @Transactional
-    public void processWebhookRefund(String providerPaymentId, String providerRefundId, String eventType, BigDecimal amount, String failureReason) {
+    public boolean processWebhookRefund(PaymentProviderType provider, Long paymentTransactionId, String providerPaymentId,
+                                        String providerRefundId, String eventType, BigDecimal amount,
+                                        String currency, String failureReason) {
         log.info("Processing webhook refund event {} for payment {} / refund {}", eventType, providerPaymentId, providerRefundId);
+        if (paymentTransactionId == null || provider == null || providerPaymentId == null || providerPaymentId.isBlank()) {
+            throw new IllegalArgumentException("Refund webhook requires a resolved provider transaction");
+        }
+
+        PaymentTransactionEntity tx = transactionRepository.findByIdForUpdate(paymentTransactionId)
+                .orElseGet(() -> transactionRepository.findById(paymentTransactionId)
+                        .orElseThrow(() -> new IllegalStateException("Refund webhook transaction no longer exists")));
+        if (tx.getProvider() != provider || !providerPaymentId.equals(tx.getProviderPaymentId())) {
+            throw new IllegalArgumentException("Refund webhook provider identity does not match the resolved transaction");
+        }
+        if (currency != null && !currency.isBlank()
+                && (tx.getCurrency() == null || !tx.getCurrency().equalsIgnoreCase(currency))) {
+            throw new IllegalArgumentException("Refund webhook currency does not match the payment transaction");
+        }
 
         Optional<RefundEntity> refundOpt = Optional.empty();
         if (providerRefundId != null && !providerRefundId.isBlank()) {
-            refundOpt = refundRepository.findByProviderRefundId(providerRefundId);
-        }
-
-        if (refundOpt.isEmpty() && providerPaymentId != null && !providerPaymentId.isBlank()) {
-            List<RefundEntity> byTx = transactionRepository.findByProviderPaymentId(providerPaymentId)
-                    .map(tx -> refundRepository.findByTransactionId(tx.getId()))
-                    .orElse(Collections.emptyList());
-
-            refundOpt = byTx.stream()
-                    .filter(r -> r.getStatus() != RefundStatus.SUCCEEDED && r.getStatus() != RefundStatus.FAILED)
+            refundOpt = refundRepository.findByProviderRefundIdForUpdate(providerRefundId);
+            if (refundOpt.isPresent() && !Objects.equals(refundOpt.get().getTransactionId(), tx.getId())) {
+                markRequiresReconciliation(refundOpt.get().getId(), "PROVIDER_REFUND_TRANSACTION_MISMATCH",
+                        "Provider refund ID was reported against a different payment transaction");
+                return false;
+            }
+            if (refundOpt.isEmpty()) {
+                List<RefundEntity> unboundInFlight = refundRepository.findByTransactionId(tx.getId()).stream()
+                        .filter(r -> r.getProviderRefundId() == null || r.getProviderRefundId().isBlank())
+                        .filter(r -> r.getStatus() != RefundStatus.SUCCEEDED && r.getStatus() != RefundStatus.FAILED
+                                && r.getStatus() != RefundStatus.CANCELLED && r.getStatus() != RefundStatus.REJECTED)
+                        .toList();
+                if (unboundInFlight.size() == 1) refundOpt = Optional.of(unboundInFlight.get(0));
+            }
+        } else if (!"refund.processed".equalsIgnoreCase(eventType) && !"refund.succeeded".equalsIgnoreCase(eventType)) {
+            refundOpt = refundRepository.findByTransactionId(tx.getId()).stream()
+                    .filter(r -> r.getStatus() != RefundStatus.SUCCEEDED && r.getStatus() != RefundStatus.FAILED
+                            && r.getStatus() != RefundStatus.CANCELLED && r.getStatus() != RefundStatus.REJECTED)
                     .findFirst();
         }
 
-        if ("refund.processed".equalsIgnoreCase(eventType) || "refund.succeeded".equalsIgnoreCase(eventType)) {
-            if (refundOpt.isPresent()) {
-                finalizeSuccessfulRefund(refundOpt.get().getId(), providerRefundId, "{\"webhook\":true}", "WEBHOOK_PROVIDER");
-            } else if (providerPaymentId != null) {
-                // Out-of-band refund executed at provider console
-                transactionRepository.findByProviderPaymentId(providerPaymentId).ifPresent(tx -> {
-                    BigDecimal refundAmt = amount != null ? amount : tx.getAmount();
-                    RefundEntity externalRefund = RefundEntity.builder()
-                            .refundNo("REF-EXT-" + System.currentTimeMillis())
-                            .transactionId(tx.getId())
-                            .transactionNo(tx.getTransactionNo())
-                            .billingAccountId(tx.getBillingAccountId())
-                            .subscriptionId(tx.getSubscriptionId())
-                            .invoiceId(invoiceRepository.findByTransactionId(tx.getId()).map(InvoiceEntity::getId).orElse(null))
-                            .customerId(tx.getCustomerId())
-                            .customerType(tx.getCustomerType())
-                            .customerName(tx.getCustomerName())
-                            .customerEmail(tx.getCustomerEmail())
-                            .amount(refundAmt)
-                            .requestedAmount(refundAmt)
-                            .currency(tx.getCurrency() != null ? tx.getCurrency() : "INR")
-                            .providerRefundId(providerRefundId)
-                            .reason("External provider refund reconciled via webhook")
-                            .status(RefundStatus.PROCESSING)
-                            .initiatedBy("WEBHOOK")
-                            .build();
-                    RefundEntity saved = refundRepository.save(externalRefund);
-                    finalizeSuccessfulRefund(saved.getId(), providerRefundId, "{\"webhook_out_of_band\":true}", "WEBHOOK_PROVIDER");
-                });
+        boolean completed = "refund.processed".equalsIgnoreCase(eventType)
+                || "refund.succeeded".equalsIgnoreCase(eventType);
+        if (completed) {
+            if (amount == null || amount.signum() <= 0) {
+                if (refundOpt.isPresent()) {
+                    markRequiresReconciliation(refundOpt.get().getId(), "PROVIDER_REFUND_AMOUNT_MISSING",
+                            "Provider completion event omitted a positive refund amount");
+                }
+                return false;
             }
+            if (refundOpt.isPresent()) {
+                RefundEntity refund = refundOpt.get();
+                if (!Objects.equals(refund.getTransactionId(), tx.getId())
+                        || refund.getCurrency() == null || !refund.getCurrency().equalsIgnoreCase(tx.getCurrency())
+                        || refund.getAmount() == null || refund.getAmount().compareTo(amount) != 0) {
+                    markRequiresReconciliation(refund.getId(), "PROVIDER_REFUND_DETAILS_MISMATCH",
+                            "Provider refund amount, currency, or transaction does not match the reserved refund");
+                    return false;
+                }
+                if (StringUtils.hasText(providerRefundId)) refund.setProviderRefundId(providerRefundId);
+                finalizeSuccessfulRefund(refund.getId(), providerRefundId, "{\"webhook\":true}", "WEBHOOK_PROVIDER");
+                return true;
+            }
+
+            // A provider-side refund has no local request. Record it only when it fits the remaining captured balance.
+            BigDecimal reservedOrRefunded = refundRepository.findByTransactionId(tx.getId()).stream()
+                    .filter(r -> r.getStatus() != RefundStatus.FAILED && r.getStatus() != RefundStatus.CANCELLED
+                            && r.getStatus() != RefundStatus.REJECTED)
+                    .map(r -> r.getAmount() != null ? r.getAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal remaining = tx.getAmount().subtract(reservedOrRefunded).max(BigDecimal.ZERO);
+            if ((tx.getStatus() != TransactionStatus.SUCCEEDED && tx.getStatus() != TransactionStatus.PARTIALLY_REFUNDED)
+                    || amount.compareTo(remaining) > 0 || !StringUtils.hasText(providerRefundId)) {
+                log.error("Unmatched provider refund requires investigation for transaction {} and refund {}",
+                        tx.getId(), providerRefundId);
+                return false;
+            }
+            RefundEntity externalRefund = RefundEntity.builder()
+                    .refundNo("REF-EXT-" + UUID.randomUUID())
+                    .transactionId(tx.getId())
+                    .transactionNo(tx.getTransactionNo())
+                    .billingAccountId(tx.getBillingAccountId())
+                    .subscriptionId(tx.getSubscriptionId())
+                    .invoiceId(invoiceRepository.findByTransactionId(tx.getId()).map(InvoiceEntity::getId).orElse(null))
+                    .customerId(tx.getCustomerId())
+                    .customerType(tx.getCustomerType())
+                    .customerName(tx.getCustomerName())
+                    .customerEmail(tx.getCustomerEmail())
+                    .amount(amount)
+                    .requestedAmount(amount)
+                    .currency(tx.getCurrency())
+                    .providerRefundId(providerRefundId)
+                    .reason("External provider refund reconciled via webhook")
+                    .status(RefundStatus.PROCESSING)
+                    .initiatedBy("WEBHOOK")
+                    .build();
+            RefundEntity saved = refundRepository.saveAndFlush(externalRefund);
+            finalizeSuccessfulRefund(saved.getId(), providerRefundId, "{\"webhook_out_of_band\":true}", "WEBHOOK_PROVIDER");
+            return true;
+        } else if ("refund.created".equalsIgnoreCase(eventType)) {
+            if (refundOpt.isEmpty()) return false;
+            refundOpt.ifPresent(refund -> {
+                if (refund.getStatus() == RefundStatus.SUCCEEDED) return;
+                if (providerRefundId != null && !providerRefundId.isBlank()) refund.setProviderRefundId(providerRefundId);
+                refund.setStatus(RefundStatus.PROCESSING);
+                refundRepository.save(refund);
+            });
+            return true;
         } else if ("refund.failed".equalsIgnoreCase(eventType)) {
+            if (refundOpt.isEmpty()) return false;
             refundOpt.ifPresent(r -> markFailed(r.getId(), "WEBHOOK_PROVIDER_FAILURE", failureReason));
+            return true;
         }
+        return false;
     }
 
     @Override

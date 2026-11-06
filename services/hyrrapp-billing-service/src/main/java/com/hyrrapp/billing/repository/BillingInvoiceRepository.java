@@ -13,4 +13,6 @@ public interface BillingInvoiceRepository extends JpaRepository<BillingInvoice, 
     List<BillingInvoice> findByCompanyIdOrderByPaidAtDesc(Long companyId);
 
     Optional<BillingInvoice> findByInvoiceNumber(String invoiceNumber);
+
+    Optional<BillingInvoice> findBySubscriptionId(Long subscriptionId);
 }

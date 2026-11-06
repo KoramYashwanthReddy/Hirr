@@ -49,6 +49,11 @@ public class CandidateDiscoveryController {
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long jobId,
             @RequestParam(required = false) List<String> skills,
+            @RequestParam(required = false) List<Long> canonicalSkillIds,
+            @RequestParam(required = false, defaultValue = "ANY") String skillMatchingMode,
+            @RequestParam(required = false) List<String> requiredSkills,
+            @RequestParam(required = false) List<String> optionalSkills,
+            @RequestParam(required = false) String educationLevel,
             @RequestParam(required = false) Double minExperience,
             @RequestParam(required = false) Double maxExperience,
             @RequestParam(required = false) String location,
@@ -73,6 +78,11 @@ public class CandidateDiscoveryController {
         CandidateDiscoveryFilterRequest filter = CandidateDiscoveryFilterRequest.builder()
                 .jobId(jobId)
                 .skills(skills)
+                .canonicalSkillIds(canonicalSkillIds)
+                .skillMatchingMode(skillMatchingMode)
+                .requiredSkills(requiredSkills)
+                .optionalSkills(optionalSkills)
+                .educationLevel(educationLevel)
                 .minExperience(minExperience)
                 .maxExperience(maxExperience)
                 .location(location)
@@ -87,6 +97,31 @@ public class CandidateDiscoveryController {
 
         PageResponse<CandidateRecommendationDto> response = discoveryService.discoverCandidates(principal, filter, pageable);
         return ResponseEntity.ok(ApiResponse.success("Candidate recommendations retrieved successfully", response));
+    }
+
+    /**
+     * Backward-compatible overload for existing programmatic invocations and unit tests.
+     */
+    public ResponseEntity<ApiResponse<PageResponse<CandidateRecommendationDto>>> discoverCandidates(
+            UserPrincipal principal,
+            Long jobId,
+            List<String> skills,
+            Double minExperience,
+            Double maxExperience,
+            String location,
+            String workMode,
+            Double minScore,
+            String compatibilityLevel,
+            Boolean hasApplied,
+            String query,
+            String sortBy,
+            String sortDirection,
+            int page,
+            int size
+    ) {
+        return discoverCandidates(principal, jobId, skills, null, "ANY", null, null, null,
+                minExperience, maxExperience, location, workMode, minScore, compatibilityLevel,
+                hasApplied, query, sortBy, sortDirection, page, size);
     }
 
     /**

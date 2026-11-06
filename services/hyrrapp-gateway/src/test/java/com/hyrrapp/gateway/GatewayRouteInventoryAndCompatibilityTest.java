@@ -94,30 +94,45 @@ class GatewayRouteInventoryAndCompatibilityTest {
     // =========================================================================
 
     @Test
-    @DisplayName("Extracted services resolve to correct targets (billing and notification)")
+    @DisplayName("Billing remains on the canonical core owner while notifications use the extracted service")
     void testExtractedServicesRouteResolution() {
-        // Billing routes (both singular and plural, canonical v1 and legacy)
+        // Billing routes stay on the canonical system of record.
         Optional<GatewayRouteDefinition> billingV1 = routeRegistry.matchRoute("/api/v1/billing/plans");
         assertThat(billingV1).isPresent();
-        assertThat(billingV1.get().getTarget()).isEqualTo("billing");
+        assertThat(billingV1.get().getTarget()).isEqualTo("core");
+        assertThat(billingV1.get().isAuthRequired()).isFalse();
 
         Optional<GatewayRouteDefinition> subSingular = routeRegistry.matchRoute("/api/subscription/status");
         assertThat(subSingular).isPresent();
-        assertThat(subSingular.get().getTarget()).isEqualTo("billing");
+        assertThat(subSingular.get().getTarget()).isEqualTo("core");
 
         Optional<GatewayRouteDefinition> subPluralV1 = routeRegistry.matchRoute("/api/v1/subscriptions/current");
         assertThat(subPluralV1).isPresent();
-        assertThat(subPluralV1.get().getTarget()).isEqualTo("billing");
+        assertThat(subPluralV1.get().getTarget()).isEqualTo("core");
 
         Optional<GatewayRouteDefinition> webhookV1 = routeRegistry.matchRoute("/api/v1/billing/webhook/razorpay");
         assertThat(webhookV1).isPresent();
-        assertThat(webhookV1.get().getTarget()).isEqualTo("billing");
+        assertThat(webhookV1.get().getTarget()).isEqualTo("core");
         assertThat(webhookV1.get().isAuthRequired()).isFalse();
 
         Optional<GatewayRouteDefinition> webhookLegacy = routeRegistry.matchRoute("/api/billing/webhook/razorpay");
         assertThat(webhookLegacy).isPresent();
-        assertThat(webhookLegacy.get().getTarget()).isEqualTo("billing");
+        assertThat(webhookLegacy.get().getTarget()).isEqualTo("core");
         assertThat(webhookLegacy.get().isAuthRequired()).isFalse();
+
+        Optional<GatewayRouteDefinition> webhookLegacyBase = routeRegistry.matchRoute("/api/billing/webhook/razorpay");
+        assertThat(webhookLegacyBase).isPresent();
+        assertThat(webhookLegacyBase.get().getTarget()).isEqualTo("core");
+        assertThat(webhookLegacyBase.get().isAuthRequired()).isFalse();
+
+        Optional<GatewayRouteDefinition> genericBilling = routeRegistry.matchRoute("/api/v1/billing/admin/usage/metrics");
+        assertThat(genericBilling).isPresent();
+        assertThat(genericBilling.get().getTarget()).isEqualTo("core");
+
+        Optional<GatewayRouteDefinition> legacyPlans = routeRegistry.matchRoute("/api/billing/plans");
+        assertThat(legacyPlans).isPresent();
+        assertThat(legacyPlans.get().getTarget()).isEqualTo("core");
+        assertThat(legacyPlans.get().isAuthRequired()).isFalse();
 
         // Notification routes
         Optional<GatewayRouteDefinition> notifV1 = routeRegistry.matchRoute("/api/v1/notifications/user/10");

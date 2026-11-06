@@ -253,7 +253,7 @@ public class SubscriptionReconciliationServiceImpl implements SubscriptionReconc
 
     @Override
     @Transactional
-    public void processSubscriptionUpgrade(Long subscriptionId, Long newPlanId, Integer newVersion, boolean immediate, String actor, String correlationId) {
+    public void processSubscriptionUpgrade(Long subscriptionId, Long newPlanId, Long newPlanVersionId, boolean immediate, String actor, String correlationId) {
         SubscriptionEntity subscription = subscriptionRepository.findByIdForUpdate(subscriptionId)
                 .orElseThrow(() -> new IllegalArgumentException("Subscription not found: " + subscriptionId));
 
@@ -264,7 +264,7 @@ public class SubscriptionReconciliationServiceImpl implements SubscriptionReconc
 
         if (immediate) {
             subscription.setPlanId(newPlanId);
-            subscription.setPlanVersionId(newVersion != null ? newVersion.longValue() : 1L);
+            subscription.setPlanVersionId(newPlanVersionId != null ? newPlanVersionId : 1L);
             subscription.setStatus(SubscriptionStatus.ACTIVE);
             subscription.setPendingPlanId(null);
             subscription.setPendingPlanVersionId(null);
@@ -279,7 +279,7 @@ public class SubscriptionReconciliationServiceImpl implements SubscriptionReconc
                     "IMMEDIATE_UPGRADE", "UPGRADE_ACTIVATED", "Upgraded to plan " + newPlan.getCode(), correlationId);
         } else {
             subscription.setPendingPlanId(newPlanId);
-            subscription.setPendingPlanVersionId(newVersion != null ? newVersion.longValue() : 1L);
+            subscription.setPendingPlanVersionId(newPlanVersionId != null ? newPlanVersionId : 1L);
             subscription.setPendingPlanEffectiveDate(subscription.getCurrentPeriodEnd());
 
             subscriptionRepository.save(subscription);

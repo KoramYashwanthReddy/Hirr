@@ -4,7 +4,8 @@ import { storage } from '/js/core/storage.js';
 export const oauthCallbackApi = {
     async completeOAuth(provider, code, state) {
         const response = await apiClient.request(`/api/auth/oauth/${provider}/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`, {
-            method: 'GET'
+            method: 'GET',
+            timeout: 30000
         });
         if (response && response.success && response.data) {
             const { accessToken, user } = response.data;
@@ -17,6 +18,7 @@ export const oauthCallbackApi = {
     async processOAuth(code, provider = 'google') {
         const response = await apiClient.request(`/api/auth/oauth/${provider}/callback`, {
             method: 'POST',
+            timeout: 30000,
             body: { code }
         });
         if (response && response.success && response.data) {

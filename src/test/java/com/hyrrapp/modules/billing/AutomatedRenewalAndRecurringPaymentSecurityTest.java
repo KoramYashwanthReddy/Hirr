@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -122,7 +123,7 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
                     .providerPaymentId(paymentId)
                     .amount(req.getAmount())
                     .currency(req.getCurrency())
-                    .status(PaymentNormalizedStatus.AUTHORIZED)
+                    .status(PaymentNormalizedStatus.SUCCEEDED)
                     .signatureVerified(true)
                     .rawResponse("{\"order_id\":\"" + orderId + "\",\"payment_id\":\"" + paymentId + "\",\"status\":\"authorized\",\"recurring\":true}")
                     .build();
@@ -361,6 +362,66 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
         }
 
         @Test
+        @DisplayName("Provider authorization stays pending until capture is confirmed")
+        void testAuthorizedRecurringPaymentDoesNotAdvancePeriod() {
+            LocalDateTime originalPeriodEnd = testSub.getCurrentPeriodEnd();
+            when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenReturn(
+                    RecurringPaymentResult.builder()
+                            .provider(PaymentProviderType.RAZORPAY)
+                            .providerOrderId("order_authorized_801")
+                            .providerPaymentId("pay_authorized_801")
+                            .amount(new BigDecimal("4999.00"))
+                            .currency("INR")
+                            .status(PaymentNormalizedStatus.AUTHORIZED)
+                            .signatureVerified(true)
+                            .build());
+
+            SubscriptionRenewalEntity result = renewalService.processSingleRenewal(testSub, "TEST_WORKER");
+
+            assertEquals(RenewalStatus.PAYMENT_PENDING, result.getStatus());
+            assertEquals(originalPeriodEnd, testSub.getCurrentPeriodEnd());
+            assertEquals(SubscriptionStatus.IN_GRACE_PERIOD, testSub.getStatus());
+            assertEquals("order_authorized_801", result.getProviderOrderId());
+            assertNotNull(result.getPaymentTransactionId());
+            verify(transactionRepository).save(argThat(tx -> tx.getStatus() == TransactionStatus.PENDING));
+            verify(superAdminBillingService, never()).generateInvoice(any(PaymentTransactionEntity.class));
+            verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Captured webhook completes a previously authorized renewal once")
+        void testCapturedWebhookCompletesPendingRenewal() {
+            when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenReturn(
+                    RecurringPaymentResult.builder()
+                            .provider(PaymentProviderType.RAZORPAY)
+                            .providerOrderId("order_capture_801")
+                            .providerPaymentId("pay_capture_801")
+                            .amount(new BigDecimal("4999.00"))
+                            .currency("INR")
+                            .status(PaymentNormalizedStatus.AUTHORIZED)
+                            .signatureVerified(true)
+                            .build());
+
+            SubscriptionRenewalEntity pending = renewalService.processSingleRenewal(testSub, "TEST_WORKER");
+            ArgumentCaptor<PaymentTransactionEntity> txCaptor = ArgumentCaptor.forClass(PaymentTransactionEntity.class);
+            verify(transactionRepository).save(txCaptor.capture());
+            PaymentTransactionEntity tx = txCaptor.getValue();
+            tx.setStatus(TransactionStatus.SUCCEEDED); // webhook processor validates and persists this first
+            tx.setVerificationOutcome("VERIFIED_SUCCESS");
+
+            when(transactionRepository.findByIdForUpdate(tx.getId())).thenReturn(Optional.of(tx));
+            when(renewalRepository.findByPaymentTransactionIdForUpdate(tx.getId())).thenReturn(Optional.of(pending));
+            when(subscriptionRepository.findByIdForUpdate(testSub.getId())).thenReturn(Optional.of(testSub));
+
+            assertTrue(renewalService.confirmCapturedRenewalPayment(tx.getId(), "wh_evt_capture_801"));
+            assertEquals(RenewalStatus.COMPLETED, pending.getStatus());
+            assertTrue(testSub.getCurrentPeriodEnd().isAfter(LocalDateTime.now()));
+            verify(superAdminBillingService).generateInvoice(tx);
+            assertTrue(renewalService.confirmCapturedRenewalPayment(tx.getId(), "wh_evt_capture_801-replay"));
+            verify(superAdminBillingService, times(1)).generateInvoice(tx);
+        }
+
+        @Test
         @DisplayName("Revoked recurring consent fails renewal with PAYMENT_REQUIRED and enters grace period")
         void testRevokedConsentTriggersPaymentRequiredAndGracePeriod() {
             testSub.setRecurringConsentStatus("REVOKED");
@@ -409,6 +470,7 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
             when(razorpayAdapter.chargeRecurring(any(RecurringPaymentRequest.class))).thenReturn(
                     RecurringPaymentResult.builder()
                             .provider(PaymentProviderType.RAZORPAY)
+                            .providerOrderId("order_unknown_801")
                             .status(PaymentNormalizedStatus.ORDER_PENDING)
                             .timeoutOrUnknown(true)
                             .failureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT)
@@ -422,10 +484,12 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
             assertEquals(RenewalStatus.OUTCOME_UNKNOWN, result.getStatus());
             assertEquals("RECONCILIATION_REQUIRED", result.getReconciliationStatus());
             assertEquals(RenewalFailureCategory.PROVIDER_TIMEOUT, result.getFailureCategory());
+            assertNotNull(result.getPaymentTransactionId(), "Uncertain provider outcomes must retain a durable transaction for webhook reconciliation");
+            assertEquals("order_unknown_801", result.getProviderOrderId());
 
             // Period must NOT advance
             verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
-            verify(transactionRepository, never()).save(any());
+            verify(transactionRepository).save(argThat(tx -> tx.getStatus() == TransactionStatus.PENDING));
         }
 
         @Test
@@ -537,7 +601,7 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
         }
 
         @Test
-        @DisplayName("Abandoned worker leases are reclaimed cleanly")
+        @DisplayName("Abandoned worker leases are quarantined for reconciliation instead of risking a duplicate debit")
         void testReclaimAbandonedLeases() {
             SubscriptionRenewalEntity stale = SubscriptionRenewalEntity.builder()
                     .id(303L)
@@ -553,7 +617,8 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
 
             int reclaimed = renewalService.reclaimAbandonedLeases();
             assertEquals(1, reclaimed);
-            assertEquals(RenewalStatus.FAILED_RETRYABLE, stale.getStatus());
+            assertEquals(RenewalStatus.OUTCOME_UNKNOWN, stale.getStatus());
+            assertEquals("RECONCILIATION_REQUIRED", stale.getReconciliationStatus());
             assertNull(stale.getLockedBy());
             assertNull(stale.getLockedUntil());
         }
@@ -567,13 +632,68 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
     class FailureRecoveryAndReconciliationTests {
 
         @Test
+        @DisplayName("Manual retry rejects unknown provider outcomes without submitting another charge")
+        void testRetryRejectsUnknownOutcome() {
+            SubscriptionRenewalEntity unknown = SubscriptionRenewalEntity.builder()
+                    .id(407L).subscriptionId(801L).billingAccountId(101L)
+                    .renewalOccurrenceRef("REN-801-unknown-retry")
+                    .status(RenewalStatus.OUTCOME_UNKNOWN)
+                    .paymentTransactionId(7001L)
+                    .build();
+            when(renewalRepository.findById(407L)).thenReturn(Optional.of(unknown));
+            when(transactionRepository.findByIdForUpdate(7001L)).thenReturn(Optional.of(PaymentTransactionEntity.builder()
+                    .id(7001L).status(TransactionStatus.PENDING)
+                    .transactionType(TransactionType.SUBSCRIPTION_RENEWAL).build()));
+            when(renewalRepository.findByIdForUpdate(407L)).thenReturn(Optional.of(unknown));
+
+            assertThrows(IllegalStateException.class,
+                    () -> renewalService.retryFailedRenewal(407L, "admin@hyrrapp.com"));
+
+            assertEquals(RenewalStatus.OUTCOME_UNKNOWN, unknown.getStatus());
+            verify(renewalRepository, never()).save(any(SubscriptionRenewalEntity.class));
+            verify(razorpayAdapter, never()).chargeRecurring(any(RecurringPaymentRequest.class));
+        }
+
+        @Test
+        @DisplayName("Retry reuses the same failed renewal occurrence and charges once")
+        void testConfirmedFailureRetryReusesOccurrence() {
+            LocalDateTime periodStart = testSub.getCurrentPeriodEnd();
+            LocalDateTime periodEnd = scheduleCalculator.calculateNextPeriodEnd(
+                    periodStart, testSub.getEffectiveAnchorDay(), testSub.getEffectiveIntervalUnit(), testSub.getEffectiveIntervalCount());
+            String occurrenceRef = "REN-801-" + periodStart.toLocalDate() + "-" + periodEnd.toLocalDate();
+            SubscriptionRenewalEntity failed = SubscriptionRenewalEntity.builder()
+                    .id(408L).subscriptionId(801L).billingAccountId(101L)
+                    .renewalOccurrenceRef(occurrenceRef).periodStart(periodStart).periodEnd(periodEnd)
+                    .scheduledRenewalTime(testSub.getNextBillingDate()).status(RenewalStatus.FAILED_RETRYABLE)
+                    .paymentTransactionId(9001L)
+                    .planId(1L).planVersionId(10L).planCode("pro").billingInterval(BillingInterval.MONTHLY)
+                    .amount(new BigDecimal("4999.00")).currency("INR").provider(PaymentProviderType.RAZORPAY)
+                    .attemptCount(1).nextRetryAt(LocalDateTime.now().minusMinutes(1)).build();
+            when(renewalRepository.findById(408L)).thenReturn(Optional.of(failed));
+            when(renewalRepository.findByIdForUpdate(408L)).thenReturn(Optional.of(failed));
+            when(renewalRepository.findByRenewalOccurrenceRef(occurrenceRef)).thenReturn(Optional.of(failed));
+            when(subscriptionRepository.findByIdForUpdate(801L)).thenReturn(Optional.of(testSub));
+            when(transactionRepository.findByIdForUpdate(9001L)).thenReturn(Optional.of(PaymentTransactionEntity.builder()
+                    .id(9001L).status(TransactionStatus.FAILED).transactionType(TransactionType.SUBSCRIPTION_RENEWAL)
+                    .provider(PaymentProviderType.RAZORPAY).subscriptionId(801L).billingAccountId(101L)
+                    .amount(new BigDecimal("4999.00")).currency("INR").build()));
+
+            SubscriptionRenewalEntity retried = renewalService.retryFailedRenewal(408L, "admin@hyrrapp.com");
+
+            assertSame(failed, retried);
+            assertEquals(RenewalStatus.COMPLETED, retried.getStatus());
+            assertEquals(2, retried.getAttemptCount());
+            verify(razorpayAdapter, times(1)).chargeRecurring(any(RecurringPaymentRequest.class));
+        }
+
+        @Test
         @DisplayName("Super Admin manual reconcile with ALLOW_RETRY resets status to FAILED_RETRYABLE")
         void testSuperAdminManualReconcileAllowRetry() {
             SubscriptionRenewalEntity ambiguous = SubscriptionRenewalEntity.builder()
                     .id(404L)
                     .subscriptionId(801L)
                     .renewalOccurrenceRef("REN-801-ambig")
-                    .status(RenewalStatus.OUTCOME_UNKNOWN)
+                    .status(RenewalStatus.FAILED_RETRYABLE)
                     .reconciliationStatus("RECONCILIATION_REQUIRED")
                     .build();
 
@@ -591,8 +711,8 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
         }
 
         @Test
-        @DisplayName("Super Admin manual reconcile with RESOLVE_SUCCESS finalizes renewal and advances subscription")
-        void testSuperAdminManualReconcileResolveSuccess() {
+        @DisplayName("Manual reconcile cannot declare renewal paid without an existing verified provider transaction")
+        void testSuperAdminManualReconcileRejectsUnsubstantiatedSuccess() {
             SubscriptionRenewalEntity ambiguous = SubscriptionRenewalEntity.builder()
                     .id(405L)
                     .subscriptionId(801L)
@@ -611,21 +731,16 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
                     .notes("Bank confirmed receipt of recurring mandate payment.")
                     .build();
 
-            SubscriptionRenewalEntity reconciled = renewalService.manualReconcile(405L, req, "admin@hyrrapp.com");
-            assertNotNull(reconciled);
-            assertEquals(RenewalStatus.COMPLETED, reconciled.getStatus());
-            assertEquals("RESOLVED_MANUAL_SUCCESS", reconciled.getReconciliationStatus());
-            assertEquals("pay_bank_verified_123", reconciled.getProviderPaymentId());
-
-            assertEquals(SubscriptionStatus.ACTIVE, testSub.getStatus());
-            verify(entitlementProvisioningService, times(1)).onSubscriptionRenewed(
-                    eq(testSub), eq(ambiguous.getPeriodEnd()), eq(ambiguous.getRenewalOccurrenceRef())
-            );
+            assertThrows(IllegalStateException.class,
+                    () -> renewalService.manualReconcile(405L, req, "admin@hyrrapp.com"));
+            assertEquals(RenewalStatus.OUTCOME_UNKNOWN, ambiguous.getStatus());
+            verify(subscriptionRepository, never()).save(any(SubscriptionEntity.class));
+            verify(entitlementProvisioningService, never()).onSubscriptionRenewed(any(), any(), any());
         }
 
         @Test
-        @DisplayName("Super Admin manual reconcile with TERMINATE_FAILURE sets FAILED_FINAL and PAST_DUE")
-        void testSuperAdminManualReconcileTerminateFailure() {
+        @DisplayName("Manual reconcile cannot terminate an unknown provider outcome as a payment failure")
+        void testSuperAdminManualReconcileRejectsUnresolvedFailure() {
             SubscriptionRenewalEntity ambiguous = SubscriptionRenewalEntity.builder()
                     .id(406L)
                     .subscriptionId(801L)
@@ -640,11 +755,10 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
                     .notes("Customer bank account closed permanently.")
                     .build();
 
-            SubscriptionRenewalEntity reconciled = renewalService.manualReconcile(406L, req, "admin@hyrrapp.com");
-            assertNotNull(reconciled);
-            assertEquals(RenewalStatus.FAILED_FINAL, reconciled.getStatus());
-            assertEquals("TERMINATED_FAILURE", reconciled.getReconciliationStatus());
-            assertEquals(SubscriptionStatus.PAST_DUE, testSub.getStatus());
+            assertThrows(IllegalStateException.class,
+                    () -> renewalService.manualReconcile(406L, req, "admin@hyrrapp.com"));
+            assertEquals(RenewalStatus.OUTCOME_UNKNOWN, ambiguous.getStatus());
+            verify(subscriptionRepository, never()).save(any(SubscriptionEntity.class));
         }
     }
 }

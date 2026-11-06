@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Resume Extraction Review & Approval</title>
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="./resume-review.css">
+</head>
+<body class="resume-review-body">
+    <!-- Main App Container -->
+    <div class="review-page-container">
+        <!-- Top Navigation / Breadcrumbs -->
+        <header class="review-header">
+            <div class="header-left">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a href="/app/user/dashboard/dashboard.html" class="breadcrumb-link">Dashboard</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="/app/user/resume-upload/resume-upload.html" class="breadcrumb-link">Resumes</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Extraction Review &amp; Approval</span>
+                </nav>
+                <h1 class="page-title">Resume Extraction Review Workspace</h1>
+                <p class="page-subtitle">Inspect, refine, and approve extracted data before publishing to your authoritative candidate profile.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/app/user/profile-enrichment/profile-enrichment.html" class="btn btn-secondary">
+                    <span class="btn-icon">&#9881;</span> Profile Auto-Enrichment
+                </a>
+                <button type="button" id="btn-toggle-view" class="btn btn-secondary">
+                    <span class="btn-icon">&#128196;</span> <span id="toggle-view-text">All Staged Reviews</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Staging Boundary Notice -->
+        <div class="staging-notice-banner" role="alert">
+            <div class="notice-icon">&#128737;</div>
+            <div class="notice-content">
+                <strong>Staging &amp; Verification Boundary:</strong>
+                Extracted resume details are staged in an isolated verification layer. Your candidate profile data will remain untouched until you explicitly click <strong>Approve &amp; Publish to Profile</strong>.
+            </div>
+            <div id="autosave-status" class="autosave-indicator" aria-live="polite">
+                <span class="indicator-dot synced"></span> All changes saved
+            </div>
+        </div>
+
+        <!-- Global Toast / Alert -->
+        <div id="review-alert-box" class="review-alert-box d-none" role="alert"></div>
+
+        <!-- VIEW 1: All Reviews List (Dashboard) -->
+        <section id="reviews-list-section" class="reviews-list-section d-none">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">My Staged Resume Reviews</h2>
+                    <span class="card-subtitle">Active and historical review workflows for your uploaded resumes</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table reviews-table" id="table-my-reviews">
+                            <thead>
+                                <tr>
+                                    <th>Document</th>
+                                    <th>Version</th>
+                                    <th>Workflow Status</th>
+                                    <th>Revision</th>
+                                    <th>Created At</th>
+                                    <th>Last Updated</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviews-table-body">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">Loading your review records...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: Active Review Workspace -->
+        <main id="active-review-workspace" class="review-workspace">
+            <!-- Review Document Summary Card -->
+            <div class="document-summary-card">
+                <div class="doc-meta-row">
+                    <div class="meta-item">
+                        <span class="meta-label">Resume Document</span>
+                        <span class="meta-value" id="lbl-document-name">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Version</span>
+                        <span class="meta-value badge badge-version" id="lbl-version-number">v1</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Status</span>
+                        <span class="status-badge status-pending" id="lbl-review-status">PENDING_REVIEW</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Draft Revision</span>
+                        <span class="meta-value badge badge-revision" id="lbl-revision-number">Rev #1</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Staging ID</span>
+                        <span class="meta-value meta-code" id="lbl-staging-key">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conflicts Alert Banner (Dynamic) -->
+            <div id="conflicts-alert-banner" class="conflicts-alert-banner d-none">
+                <span class="alert-icon">&#9888;</span>
+                <span id="conflicts-alert-text">Profile discrepancies detected with existing profile entries.</span>
+                <button type="button" class="btn btn-sm btn-outline-warning" id="btn-jump-conflicts">Review Discrepancies</button>
+            </div>
+
+            <!-- Workspace Tabs -->
+            <div class="workspace-tabs-container">
+                <ul class="nav-tabs" role="tablist" id="review-tabs">
+                    <li class="tab-item"><button class="tab-btn active" data-tab="tab-personal">Personal Details</button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-experience">Work Experience <span class="tab-count" id="count-experience">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-education">Education <span class="tab-count" id="count-education">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-skills">Skills <span class="tab-count" id="count-skills">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-certifications">Certifications <span class="tab-count" id="count-certifications">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-projects">Projects <span class="tab-count" id="count-projects">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-languages">Languages <span class="tab-count" id="count-languages">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-conflicts">Profile Conflicts <span class="tab-count badge-danger" id="count-conflicts">0</span></button></li>
+                    <li class="tab-item"><button class="tab-btn" data-tab="tab-audit">Audit Trail</button></li>
+                </ul>
+
+                <!-- TAB 1: Personal Details -->
+                <div class="tab-pane active" id="tab-personal">
+                    <div class="pane-header">
+                        <h3>Candidate Personal Information</h3>
+                        <p class="pane-desc">Verify contact coordinates, professional headline, and web profile links.</p>
+                    </div>
+                    <form id="form-personal-info" class="review-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="pi-full-name" class="form-label required">Full Name</label>
+                                <input type="text" id="pi-full-name" class="form-control" required maxlength="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-email" class="form-label required">Email Address</label>
+                                <input type="email" id="pi-email" class="form-control" required maxlength="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-phone" class="form-label">Phone Number</label>
+                                <input type="tel" id="pi-phone" class="form-control" maxlength="25">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-city" class="form-label">Location / City</label>
+                                <input type="text" id="pi-city" class="form-control" maxlength="100">
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="pi-headline" class="form-label">Professional Headline</label>
+                                <input type="text" id="pi-headline" class="form-control" maxlength="120" placeholder="e.g. Senior Full-Stack Cloud Architect">
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="pi-summary" class="form-label">Executive Summary / Bio</label>
+                                <textarea id="pi-summary" class="form-control" rows="4" maxlength="4000" placeholder="Candidate professional profile summary..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-linkedin" class="form-label">LinkedIn URL</label>
+                                <input type="url" id="pi-linkedin" class="form-control" maxlength="255" placeholder="https://linkedin.com/in/username">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-github" class="form-label">GitHub URL</label>
+                                <input type="url" id="pi-github" class="form-control" maxlength="255" placeholder="https://github.com/username">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-portfolio" class="form-label">Portfolio URL</label>
+                                <input type="url" id="pi-portfolio" class="form-control" maxlength="255" placeholder="https://portfolio.example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="pi-website" class="form-label">Website URL</label>
+                                <input type="url" id="pi-website" class="form-control" maxlength="255" placeholder="https://example.com">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: Work Experience -->
+                <div class="tab-pane" id="tab-experience">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Employment &amp; Career History</h3>
+                            <p class="pane-desc">Review career timeline positions, organizations, dates, and responsibilities.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-experience">+ Add Position</button>
+                    </div>
+                    <div id="experience-list-container" class="card-list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 3: Education -->
+                <div class="tab-pane" id="tab-education">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Education &amp; Academic Qualifications</h3>
+                            <p class="pane-desc">Institutions, degree levels, fields of study, and graduation years.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-education">+ Add Education</button>
+                    </div>
+                    <div id="education-list-container" class="card-list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 4: Skills -->
+                <div class="tab-pane" id="tab-skills">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Enterprise Skills &amp; Canonical Matches</h3>
+                            <p class="pane-desc">Matched against enterprise skill ontology with canonical normalization.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-skill">+ Add Skill</button>
+                    </div>
+                    <div id="skills-list-container" class="skills-grid-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 5: Certifications -->
+                <div class="tab-pane" id="tab-certifications">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Professional Certifications &amp; Licenses</h3>
+                            <p class="pane-desc">Verified credentials, issuing authorities, and validity dates.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-certification">+ Add Certification</button>
+                    </div>
+                    <div id="certifications-list-container" class="card-list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 6: Projects -->
+                <div class="tab-pane" id="tab-projects">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Portfolio Projects</h3>
+                            <p class="pane-desc">Key initiatives, architectures, roles, and open-source contributions.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-project">+ Add Project</button>
+                    </div>
+                    <div id="projects-list-container" class="card-list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 7: Languages -->
+                <div class="tab-pane" id="tab-languages">
+                    <div class="pane-header flex-between">
+                        <div>
+                            <h3>Language Proficiencies</h3>
+                            <p class="pane-desc">Spoken and written language proficiencies.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-add-language">+ Add Language</button>
+                    </div>
+                    <div id="languages-list-container" class="languages-grid-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 8: Profile Conflicts & Diff -->
+                <div class="tab-pane" id="tab-conflicts">
+                    <div class="pane-header">
+                        <h3>Profile Discrepancies &amp; Impact Analysis</h3>
+                        <p class="pane-desc">Comparison between your current authoritative profile and proposed staging values.</p>
+                    </div>
+                    <div id="conflicts-table-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 9: Review Audit Trail -->
+                <div class="tab-pane" id="tab-audit">
+                    <div class="pane-header">
+                        <h3>Immutable Review Audit Events</h3>
+                        <p class="pane-desc">Complete cryptographic and chronological log of all edits, draft saves, and approvals.</p>
+                    </div>
+                    <div id="audit-trail-container" class="audit-timeline">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Action Bar -->
+            <footer class="review-action-bar">
+                <div class="action-bar-left">
+                    <button type="button" class="btn btn-outline-secondary" id="btn-back-to-upload">
+                        &larr; Back to Resumes
+                    </button>
+                    <button type="button" class="btn btn-outline-warning" id="btn-request-changes">
+                        Request Changes
+                    </button>
+                </div>
+                <div class="action-bar-right">
+                    <button type="button" class="btn btn-outline-primary" id="btn-save-draft">
+                        <span class="btn-icon">&#128190;</span> Save Review Draft
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btn-submit-review">
+                        Submit Review
+                    </button>
+                    <button type="button" class="btn btn-success btn-lg" id="btn-approve-publish">
+                        <span class="btn-icon">&#10003;</span> Approve &amp; Publish to Profile
+                    </button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Modal: Request Changes Dialog -->
+    <div id="modal-request-changes" class="modal-overlay d-none" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Request Corrections / Clarifications</h3>
+                <button type="button" class="btn-close" id="btn-close-changes-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Provide detailed notes explaining what corrections or updates are requested on this staged resume.</p>
+                <div class="form-group">
+                    <label for="changes-reason-input" class="form-label required">Reason / Guidance</label>
+                    <textarea id="changes-reason-input" class="form-control" rows="4" placeholder="Detail any missing roles, incorrect dates, or invalid entries..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-changes">Cancel</button>
+                <button type="button" class="btn btn-warning" id="btn-confirm-changes">Confirm Changes Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Approve & Publish Confirmation -->
+    <div id="modal-approve-publish" class="modal-overlay d-none" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Confirm Profile Publication</h3>
+                <button type="button" class="btn-close" id="btn-close-approve-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <strong>Atomic Profile Update:</strong>
+                    Approving this review will atomically update your live candidate profile with all approved personal coordinates, employment positions, education degrees, verified skills, certifications, and projects.
+                </div>
+                <div class="form-group">
+                    <label for="approve-notes-input" class="form-label">Approval Notes (Optional)</label>
+                    <input type="text" id="approve-notes-input" class="form-control" placeholder="e.g. Verified against official experience letters">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-approve">Cancel</button>
+                <button type="button" class="btn btn-success" id="btn-confirm-approve">Confirm &amp; Publish</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./resume-review.js"></script>
+</body>
+</html>
+

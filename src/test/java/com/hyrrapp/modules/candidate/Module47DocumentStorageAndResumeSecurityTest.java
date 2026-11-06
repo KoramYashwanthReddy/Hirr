@@ -459,7 +459,7 @@ public class Module47DocumentStorageAndResumeSecurityTest {
 
             assertThatThrownBy(() -> resumeService.downloadApplicationResume(otherCandidatePrincipal, 777L, 501L))
                     .isInstanceOf(AccessDeniedException.class)
-                    .hasMessageContaining("Only authorized recruiters and hiring managers can access candidate application resumes");
+                    .hasMessageContaining("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
         }
     }
 

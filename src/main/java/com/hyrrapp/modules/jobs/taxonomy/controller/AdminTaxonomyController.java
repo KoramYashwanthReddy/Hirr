@@ -20,6 +20,13 @@ public class AdminTaxonomyController {
 
     private final JobTaxonomyService taxonomyService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.skills.service.TaxonomyAdministrationService taxonomyAdminService;
+
+    public void setTaxonomyAdminService(com.hyrrapp.modules.resumeintelligence.skills.service.TaxonomyAdministrationService taxonomyAdminService) {
+        this.taxonomyAdminService = taxonomyAdminService;
+    }
+
     // Categories Management
     @PostMapping("/categories")
     public ResponseEntity<ApiResponse<JobCategoryDto>> createCategory(
@@ -78,6 +85,109 @@ public class AdminTaxonomyController {
         String actor = principal != null ? principal.getName() : "superadmin";
         taxonomyService.setSkillActive(id, active, actor);
         return ResponseEntity.ok(ApiResponse.success("Skill status updated to " + (active ? "ACTIVE" : "INACTIVE"), null));
+    }
+
+    @GetMapping("/skills")
+    public ResponseEntity<ApiResponse<com.hyrrapp.common.api.PageResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.SkillTaxonomyAdminDto>>> getSkillsAdmin(
+            @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "categoryId", required = false) Long categoryId,
+            @RequestParam(value = "activeOnly", required = false) Boolean activeOnly,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        var results = taxonomyAdminService.getSkillsAdmin(query, categoryId, activeOnly, page, size);
+        return ResponseEntity.ok(ApiResponse.success("Taxonomy skills retrieved successfully", results));
+    }
+
+    @GetMapping("/skills/{id}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.SkillTaxonomyAdminDto>> getSkillDetail(
+            @PathVariable("id") Long id) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        var skill = taxonomyAdminService.getSkillById(id);
+        return ResponseEntity.ok(ApiResponse.success("Skill details retrieved successfully", skill));
+    }
+
+    @PatchMapping("/skills/{id}/deprecate")
+    public ResponseEntity<ApiResponse<Void>> deprecateSkill(
+            @PathVariable("id") Long id,
+            @RequestParam("deprecated") boolean deprecated,
+            @RequestParam(value = "replacementSkillId", required = false) Long replacementSkillId,
+            Principal principal) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        String actor = principal != null ? principal.getName() : "superadmin";
+        taxonomyAdminService.deprecateSkill(id, deprecated, replacementSkillId, actor);
+        return ResponseEntity.ok(ApiResponse.success("Skill deprecation status updated successfully", null));
+    }
+
+    @PostMapping("/skills/{id}/aliases")
+    public ResponseEntity<ApiResponse<Void>> addSkillAlias(
+            @PathVariable("id") Long id,
+            @RequestParam("alias") String alias,
+            Principal principal) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        String actor = principal != null ? principal.getName() : "superadmin";
+        taxonomyAdminService.addAlias(id, alias, actor);
+        return ResponseEntity.ok(ApiResponse.success("Skill alias added successfully", null));
+    }
+
+    @DeleteMapping("/skills/{id}/aliases/{aliasId}")
+    public ResponseEntity<ApiResponse<Void>> removeSkillAlias(
+            @PathVariable("id") Long id,
+            @PathVariable("aliasId") Long aliasId,
+            Principal principal) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        String actor = principal != null ? principal.getName() : "superadmin";
+        taxonomyAdminService.removeAlias(id, aliasId, actor);
+        return ResponseEntity.ok(ApiResponse.success("Skill alias removed successfully", null));
+    }
+
+    @GetMapping("/review-items")
+    public ResponseEntity<ApiResponse<com.hyrrapp.common.api.PageResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.SkillReviewItemDto>>> getReviewItems(
+            @RequestParam(value = "status", required = false) com.hyrrapp.modules.resumeintelligence.skills.enums.SkillReviewStatus status,
+            @RequestParam(value = "type", required = false) com.hyrrapp.modules.resumeintelligence.skills.enums.SkillReviewType type,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        var results = taxonomyAdminService.getReviewItems(status, type, page, size);
+        return ResponseEntity.ok(ApiResponse.success("Taxonomy review items retrieved successfully", results));
+    }
+
+    @PostMapping("/review-items/{id}/resolve")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.SkillReviewItemDto>> resolveReviewItem(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody com.hyrrapp.modules.resumeintelligence.skills.dto.SkillReviewResolveRequest request,
+            Principal principal) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        String actor = principal != null ? principal.getName() : "superadmin";
+        var resolved = taxonomyAdminService.resolveReviewItem(id, request, actor);
+        return ResponseEntity.ok(ApiResponse.success("Review item resolved successfully", resolved));
+    }
+
+    @PostMapping("/review-items/{id}/reject")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.SkillReviewItemDto>> rejectReviewItem(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) com.hyrrapp.modules.resumeintelligence.skills.dto.SkillReviewRejectRequest request,
+            Principal principal) {
+        if (taxonomyAdminService == null) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Taxonomy admin service is not configured");
+        }
+        String actor = principal != null ? principal.getName() : "superadmin";
+        var rejected = taxonomyAdminService.rejectReviewItem(id, request, actor);
+        return ResponseEntity.ok(ApiResponse.success("Review item rejected successfully", rejected));
     }
 
     // Locations Management

@@ -34,7 +34,7 @@ public interface SubscriptionReconciliationService {
     /**
      * Confirms and activates a subscription plan upgrade following verified payment evidence.
      */
-    void processSubscriptionUpgrade(Long subscriptionId, Long newPlanId, Integer newVersion, boolean immediate, String actor, String correlationId);
+    void processSubscriptionUpgrade(Long subscriptionId, Long newPlanId, Long newPlanVersionId, boolean immediate, String actor, String correlationId);
 
     /**
      * Confirms and schedules or applies a subscription plan downgrade.

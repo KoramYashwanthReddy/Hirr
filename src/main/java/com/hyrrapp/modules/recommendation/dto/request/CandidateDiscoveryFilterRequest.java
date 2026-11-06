@@ -33,6 +33,32 @@ public class CandidateDiscoveryFilterRequest {
     private List<String> skills;
 
     /**
+     * Canonical skill taxonomy identifiers (Module 10 / Module 20).
+     */
+    private List<Long> canonicalSkillIds;
+
+    /**
+     * Skill matching mode: ANY (OR), ALL (AND), or REQUIRED_AND_OPTIONAL.
+     */
+    @Builder.Default
+    private String skillMatchingMode = "ANY";
+
+    /**
+     * Explicit required skills when using REQUIRED_AND_OPTIONAL mode.
+     */
+    private List<String> requiredSkills;
+
+    /**
+     * Optional / preferred skills when using REQUIRED_AND_OPTIONAL mode.
+     */
+    private List<String> optionalSkills;
+
+    /**
+     * Education level or qualification filter (e.g. BACHELORS, MASTERS, DOCTORATE).
+     */
+    private String educationLevel;
+
+    /**
      * Minimum verified career experience in years.
      */
     private Double minExperience;
@@ -98,6 +124,28 @@ public class CandidateDiscoveryFilterRequest {
                     .sorted()
                     .collect(Collectors.joining(","));
             sb.append("sk:").append(sortedSkills).append(";");
+        }
+        if (canonicalSkillIds != null && !canonicalSkillIds.isEmpty()) {
+            String sortedIds = canonicalSkillIds.stream()
+                    .filter(Objects::nonNull)
+                    .sorted()
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(","));
+            sb.append("cskIds:").append(sortedIds).append(";");
+        }
+        if (skillMatchingMode != null) {
+            sb.append("smMode:").append(skillMatchingMode.trim().toUpperCase()).append(";");
+        }
+        if (requiredSkills != null && !requiredSkills.isEmpty()) {
+            String sortedReq = requiredSkills.stream().filter(Objects::nonNull).map(String::trim).map(String::toLowerCase).sorted().collect(Collectors.joining(","));
+            sb.append("reqSk:").append(sortedReq).append(";");
+        }
+        if (optionalSkills != null && !optionalSkills.isEmpty()) {
+            String sortedOpt = optionalSkills.stream().filter(Objects::nonNull).map(String::trim).map(String::toLowerCase).sorted().collect(Collectors.joining(","));
+            sb.append("optSk:").append(sortedOpt).append(";");
+        }
+        if (educationLevel != null && !educationLevel.isBlank()) {
+            sb.append("edu:").append(educationLevel.trim().toUpperCase()).append(";");
         }
         if (minExperience != null) sb.append("minE:").append(minExperience).append(";");
         if (maxExperience != null) sb.append("maxE:").append(maxExperience).append(";");

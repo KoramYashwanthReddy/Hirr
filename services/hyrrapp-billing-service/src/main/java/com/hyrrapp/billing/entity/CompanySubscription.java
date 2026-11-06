@@ -70,6 +70,12 @@ public class CompanySubscription {
     @Column(name = "provider_subscription_id")
     private String providerSubscriptionId;
 
+    @Column(name = "provider_checkout_session_id")
+    private String providerCheckoutSessionId;
+
+    @Column(name = "provider_checkout_url", length = 1024)
+    private String providerCheckoutUrl;
+
     @Builder.Default
     @Column(name = "auto_renew", nullable = false)
     private Boolean autoRenew = true;

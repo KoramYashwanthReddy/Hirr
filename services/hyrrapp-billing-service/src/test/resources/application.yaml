@@ -22,5 +22,6 @@ hyrrapp:
   jwt:
     secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
   billing:
+    provider: MOCK
     webhook-secret: billing_webhook_signing_secret_dev_safe_2026
 

@@ -51,6 +51,9 @@ hyrrapp:
   jwt:
     secret: ${JWT_SECRET:}
   billing:
+    # No payment provider is selected implicitly. Configure a real gateway
+    # implementation explicitly; MOCK is only for local/test environments.
+    provider: ${BILLING_PROVIDER:}
     webhook-secret: ${BILLING_WEBHOOK_SECRET:}
     scheduling:
       enabled: ${BILLING_SCHEDULING_ENABLED:false}

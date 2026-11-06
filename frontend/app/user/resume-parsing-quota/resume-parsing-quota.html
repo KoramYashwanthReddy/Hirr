@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Resume Parsing Quota &amp; Usage Accounting</title>
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="./resume-parsing-quota.css">
+</head>
+
+<body class="quota-page-body">
+    <div class="quota-container">
+        <!-- Header & Breadcrumbs -->
+        <header class="quota-header">
+            <div class="header-left">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a href="/app/user/dashboard/dashboard.html" class="breadcrumb-link">Dashboard</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="/app/user/resume-upload/resume-upload.html" class="breadcrumb-link">Resumes</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Parsing Quota &amp; Usage</span>
+                </nav>
+                <h1 class="page-title">Resume Parsing Quota &amp; Usage</h1>
+                <p class="page-subtitle">Track your subscription entitlement, real-time consumption, active
+                    reservations, and full usage audit history.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/app/user/resume-upload/resume-upload.html" class="btn btn-secondary">
+                    <span>&#8592; Back to Uploads</span>
+                </a>
+                <a href="/app/user/upgrade/upgrade.html" class="btn btn-upgrade" id="btn-upgrade-plan">
+                    <span class="btn-icon">&#11088;</span> Upgrade Plan
+                </a>
+                <button type="button" id="btn-refresh" class="btn btn-primary">
+                    <span class="btn-icon">&#128257;</span> Refresh
+                </button>
+            </div>
+        </header>
+
+        <!-- Subscription & Quota Status Banner -->
+        <div class="status-banner" id="quota-status-banner" role="alert">
+            <div class="banner-icon" id="banner-icon">&#9432;</div>
+            <div class="banner-content">
+                <strong id="banner-plan-title">Subscription Entitlement:</strong>
+                <span id="banner-plan-desc">Loading your active subscription tier and parsing limits...</span>
+            </div>
+            <div id="plan-badge-container">
+                <span class="plan-badge badge-tier-free" id="badge-subscription-tier">FREE</span>
+            </div>
+        </div>
+
+        <!-- Global Alert Box -->
+        <div id="quota-alert-box" class="quota-alert-box d-none" role="alert"></div>
+
+        <!-- Metric Stat Cards -->
+        <section class="stat-cards-grid" aria-label="Parsing Quota Statistics">
+            <div class="stat-card">
+                <div class="stat-label">Allocated Quota</div>
+                <div class="stat-value" id="stat-allocated">-</div>
+                <div class="stat-desc" id="stat-allocated-desc">Per monthly billing cycle</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Consumed This Period</div>
+                <div class="stat-value" id="stat-consumed">-</div>
+                <div class="stat-desc">Successfully completed parses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Reservations</div>
+                <div class="stat-value" id="stat-reserved">-</div>
+                <div class="stat-desc">In-flight background parsing jobs</div>
+            </div>
+            <div class="stat-card highlight-card">
+                <div class="stat-label">Remaining Available</div>
+                <div class="stat-value" id="stat-remaining">-</div>
+                <div class="stat-desc" id="stat-remaining-desc">Available for immediate parsing</div>
+            </div>
+        </section>
+
+        <!-- Quota Progress Meter Card -->
+        <section class="card meter-card">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <h2 class="card-title">Cycle Usage Meter</h2>
+                    <span class="card-subtitle" id="meter-period-label">Period: Current Cycle</span>
+                </div>
+                <div class="meter-percentage" id="meter-percentage-text">0% Used</div>
+            </div>
+            <div class="meter-wrapper">
+                <div class="meter-bar-container" role="progressbar" aria-valuenow="0" aria-valuemin="0"
+                    aria-valuemax="100">
+                    <div class="meter-bar-fill" id="meter-bar-fill" style="width: 0%;"></div>
+                </div>
+                <div class="meter-labels">
+                    <span id="meter-used-count">0 used</span>
+                    <span id="meter-reset-date">Resets: --</span>
+                </div>
+            </div>
+            <div class="quota-warning-banner d-none" id="quota-warning-banner">
+                <span class="warning-icon">&#9888;</span>
+                <span class="warning-text" id="quota-warning-text">You have exhausted your parsing quota for this
+                    period.</span>
+                <a href="/app/user/upgrade/upgrade.html" class="warning-link">Upgrade to Increase Quota &rarr;</a>
+            </div>
+        </section>
+
+        <!-- Entitlement Details Section -->
+        <section class="card entitlement-card">
+            <div class="card-header">
+                <h2 class="card-title">Plan Entitlement Policy</h2>
+            </div>
+            <div class="entitlement-details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Subscription Tier</span>
+                    <span class="detail-value" id="entitlement-tier">Candidate Free</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Feature Code</span>
+                    <span class="detail-value"><code>RESUME_PARSING</code></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Metric Key</span>
+                    <span class="detail-value"><code>resume_parses</code></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Cycle Start</span>
+                    <span class="detail-value" id="entitlement-period-start">--</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Cycle Renewal</span>
+                    <span class="detail-value" id="entitlement-period-end">--</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Reservation Guarantee</span>
+                    <span class="detail-value">Concurrency-Safe Pessimistic Lock</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Usage Audit History Table -->
+        <section class="card usage-history-card">
+            <div class="card-header history-header">
+                <div class="card-title-group">
+                    <h2 class="card-title">Usage &amp; Accounting Audit History</h2>
+                    <span class="card-subtitle">Real-time immutable ledger of reservations, settlements, and
+                        releases.</span>
+                </div>
+                <div class="table-actions">
+                    <select id="filter-status-select" class="form-select form-select-sm" aria-label="Filter by Status">
+                        <option value="ALL">All Statuses</option>
+                        <option value="CONSUMED">Consumed</option>
+                        <option value="RESERVED">Reserved</option>
+                        <option value="RELEASED">Released</option>
+                        <option value="REVERSED">Reversed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table usage-table" id="usage-history-table">
+                    <thead>
+                        <tr>
+                            <th>Operation ID</th>
+                            <th>Timestamp</th>
+                            <th>Operation Type</th>
+                            <th>Status</th>
+                            <th>Quantity</th>
+                            <th>Job Key / Reference</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usage-history-tbody">
+                        <tr class="table-loading-row">
+                            <td colspan="7" class="text-center py-4">Loading usage operations...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Controls -->
+            <div class="pagination-container" id="pagination-container">
+                <div class="pagination-info" id="pagination-info">Showing 0 of 0 entries</div>
+                <div class="pagination-buttons">
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-prev-page" disabled>&larr;
+                        Previous</button>
+                    <span class="page-indicator" id="page-indicator">Page 1</span>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-next-page" disabled>Next
+                        &rarr;</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Script imports -->
+    <script type="module" src="./resume-parsing-quota.js"></script>
+</body>
+
+</html>

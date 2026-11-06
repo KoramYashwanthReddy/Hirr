@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Profile Auto-Enrichment &amp; Conflict Resolution</title>
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="./profile-enrichment.css">
+</head>
+<body class="enrichment-page-body">
+    <div class="enrichment-container">
+        <!-- Header & Breadcrumbs -->
+        <header class="enrichment-header">
+            <div class="header-left">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a href="/app/user/dashboard/dashboard.html" class="breadcrumb-link">Dashboard</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="/app/user/resume-upload/resume-upload.html" class="breadcrumb-link">Resumes</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="/app/user/resume-review/resume-review.html" class="breadcrumb-link">Review &amp; Approval</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Profile Auto-Enrichment</span>
+                </nav>
+                <h1 class="page-title">Profile Auto-Enrichment &amp; Conflict Resolution</h1>
+                <p class="page-subtitle">Deterministic reconciliation of approved resume data with your authoritative candidate profile.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/app/user/resume-review/resume-review.html" class="btn btn-secondary">
+                    <span>&#8592; Back to Review</span>
+                </a>
+                <button type="button" id="btn-refresh" class="btn btn-primary">
+                    <span class="btn-icon">&#128257;</span> Refresh Status
+                </button>
+            </div>
+        </header>
+
+        <!-- Safety & Verification Banner -->
+        <div class="safety-banner" role="alert">
+            <div class="safety-icon">&#128737;</div>
+            <div class="safety-content">
+                <strong>Deterministic Profile Protection:</strong>
+                Auto-enrichment only applies verified additions (<code>FILL_IF_EMPTY</code>) and avoids overwriting existing values without your explicit choice. Duplicate skills, employments, and educations are automatically recognized and deduplicated.
+            </div>
+            <div id="status-badge-container"></div>
+        </div>
+
+        <!-- Global Alert Box -->
+        <div id="enrichment-alert-box" class="enrichment-alert-box d-none" role="alert"></div>
+
+        <!-- Metric Stat Cards -->
+        <section class="stat-cards-grid" aria-label="Enrichment Metrics">
+            <div class="stat-card">
+                <div class="stat-label">Total Enrichments</div>
+                <div class="stat-value" id="stat-total-enrichments">-</div>
+                <div class="stat-desc">Approved ingestions executed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Fields Examined</div>
+                <div class="stat-value" id="stat-fields-examined">-</div>
+                <div class="stat-desc">Field-level comparison checks</div>
+            </div>
+            <div class="stat-card stat-card-success">
+                <div class="stat-label">Fields Added</div>
+                <div class="stat-value" id="stat-fields-added">-</div>
+                <div class="stat-desc">Missing data automatically populated</div>
+            </div>
+            <div class="stat-card stat-card-warning">
+                <div class="stat-label">Unresolved Conflicts</div>
+                <div class="stat-value" id="stat-unresolved-conflicts">-</div>
+                <div class="stat-desc">Discrepancies needing decision</div>
+            </div>
+            <div class="stat-card stat-card-info">
+                <div class="stat-label">Duplicates Skipped</div>
+                <div class="stat-value" id="stat-duplicates-skipped">-</div>
+                <div class="stat-desc">Equivalent records preserved</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="enrichment-tabs" role="tablist">
+            <button type="button" role="tab" id="tab-changes" class="tab-btn active" aria-selected="true" aria-controls="view-changes">
+                Field Changes &amp; Diffs (<span id="count-changes">0</span>)
+            </button>
+            <button type="button" role="tab" id="tab-conflicts" class="tab-btn" aria-selected="false" aria-controls="view-conflicts">
+                Conflict Resolution Center (<span id="count-conflicts">0</span>)
+            </button>
+            <button type="button" role="tab" id="tab-history" class="tab-btn" aria-selected="false" aria-controls="view-history">
+                Enrichment History
+            </button>
+        </nav>
+
+        <!-- Main Workspace -->
+        <main class="enrichment-workspace">
+            <!-- TAB 1: Field Changes View -->
+            <section id="view-changes" class="tab-pane active" role="tabpanel" aria-labelledby="tab-changes">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Enrichment Field Comparison &amp; Audit</h2>
+                            <p class="card-subtitle">Granular report of all fields examined, values mapped, and policy decisions applied.</p>
+                        </div>
+                        <div class="filter-controls">
+                            <label for="filter-change-type" class="filter-label">Filter Action:</label>
+                            <select id="filter-change-type" class="filter-select">
+                                <option value="ALL">All Actions</option>
+                                <option value="FIELD_ADDED">Field Added</option>
+                                <option value="RECORD_ADDED">Record Added</option>
+                                <option value="EQUIVALENT_SKIPPED">Duplicate Skipped</option>
+                                <option value="PRESERVED_EXISTING">Preserved Existing</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table changes-table" id="table-field-changes">
+                                <thead>
+                                    <tr>
+                                        <th>Section</th>
+                                        <th>Field / Identifier</th>
+                                        <th>Previous Profile Value</th>
+                                        <th>Resume Proposed Value</th>
+                                        <th>Applied Result</th>
+                                        <th>Policy Outcome</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-field-changes">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Loading field changes...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: Conflict Resolution Center -->
+            <section id="view-conflicts" class="tab-pane d-none" role="tabpanel" aria-labelledby="tab-conflicts">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Unresolved Profile Conflicts</h2>
+                            <p class="card-subtitle">Values in your approved resume differ from your current candidate profile. Choose how to resolve each discrepancy.</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="conflicts-container" class="conflicts-list">
+                            <div class="text-center text-muted py-4">Checking for conflicts...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: History View -->
+            <section id="view-history" class="tab-pane d-none" role="tabpanel" aria-labelledby="tab-history">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Enrichment Audit Operations Log</h2>
+                        <p class="card-subtitle">Immutable timeline of auto-enrichments run across your resume versions.</p>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table history-table" id="table-enrichment-history">
+                                <thead>
+                                    <tr>
+                                        <th>Enrichment Key</th>
+                                        <th>Staging Ref</th>
+                                        <th>Status</th>
+                                        <th>Examined</th>
+                                        <th>Added</th>
+                                        <th>Conflicts</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-enrichment-history">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-4">Loading history...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Conflict Resolution Modal -->
+    <div id="conflict-modal" class="modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title">Resolve Profile Conflict</h3>
+                <button type="button" class="btn-close" id="btn-close-modal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="conflict-meta-box">
+                    <div><strong>Section:</strong> <span id="modal-section">-</span></div>
+                    <div><strong>Field:</strong> <span id="modal-field">-</span></div>
+                    <div><strong>Category:</strong> <span id="modal-category" class="badge badge-warning">-</span></div>
+                </div>
+
+                <div class="comparison-grid">
+                    <div class="comparison-card existing-card">
+                        <div class="comparison-card-title">&#128100; Current Profile Value</div>
+                        <div class="comparison-card-val" id="modal-existing-val">-</div>
+                    </div>
+                    <div class="comparison-card proposed-card">
+                        <div class="comparison-card-title">&#128196; Approved Resume Value</div>
+                        <div class="comparison-card-val" id="modal-proposed-val">-</div>
+                    </div>
+                </div>
+
+                <div class="resolution-options">
+                    <div class="option-title">Select Resolution Strategy:</div>
+                    <label class="radio-label">
+                        <input type="radio" name="res-action" value="KEEP_EXISTING" checked>
+                        <span><strong>Keep Profile Value</strong> (Preserve current candidate profile without changes)</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="res-action" value="ACCEPT_PROPOSED">
+                        <span><strong>Accept Resume Value</strong> (Overwrite profile with approved resume data)</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="res-action" value="EDIT_AND_APPLY">
+                        <span><strong>Custom Edit</strong> (Specify a tailored value to apply to your profile)</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="res-action" value="DEFER">
+                        <span><strong>Defer Decision</strong> (Leave unresolved for later review)</span>
+                    </label>
+                </div>
+
+                <div id="custom-val-container" class="form-group d-none">
+                    <label for="custom-edit-val" class="form-label">Custom Value to Apply:</label>
+                    <input type="text" id="custom-edit-val" class="form-input" placeholder="Enter updated value...">
+                </div>
+
+                <div class="form-group">
+                    <label for="modal-notes" class="form-label">Audit / Resolution Notes (Optional):</label>
+                    <textarea id="modal-notes" class="form-textarea" rows="2" placeholder="Explain the rationale for this resolution..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-cancel-modal" class="btn btn-secondary">Cancel</button>
+                <button type="button" id="btn-confirm-resolve" class="btn btn-primary">Apply Resolution</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="./profile-enrichment.js"></script>
+</body>
+</html>
+

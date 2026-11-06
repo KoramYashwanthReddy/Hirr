@@ -4,6 +4,9 @@ import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.repository.*;
 import com.hyrrapp.modules.billing.service.RazorpayHelperService;
 import com.hyrrapp.modules.billing.service.SuperAdminBillingService;
+import com.hyrrapp.modules.billing.renewal.RenewalStatus;
+import com.hyrrapp.modules.billing.renewal.SubscriptionRenewalEntity;
+import com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +60,9 @@ public class SubscriptionRenewalsTest {
 
     @Mock
     private RazorpayHelperService razorpayHelper;
+
+    @Mock
+    private SubscriptionRenewalService subscriptionRenewalService;
 
     @InjectMocks
     private SuperAdminBillingService billingService;
@@ -130,9 +136,8 @@ public class SubscriptionRenewalsTest {
     void testProcessScheduledRenewals() {
         when(subscriptionRepository.findByNextBillingDateBeforeAndStatusIn(any(), any()))
                 .thenReturn(List.of(activeSub, cancelScheduledSub));
-        when(transactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(invoiceRepository.save(any(InvoiceEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(subscriptionRepository.save(any(SubscriptionEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(subscriptionRenewalService.processSingleRenewal(activeSub, "SYSTEM_SCHEDULER"))
+                .thenReturn(SubscriptionRenewalEntity.builder().status(RenewalStatus.COMPLETED).build());
 
         Map<String, Object> summary = billingService.processScheduledRenewals();
 
@@ -143,20 +148,19 @@ public class SubscriptionRenewalsTest {
     }
 
     @Test
-    @DisplayName("Test processSingleRenewal advances next billing date and records transaction")
+    @DisplayName("Test processSingleRenewal delegates to the verified renewal flow without fabricating payment")
     void testProcessSingleRenewal() {
         when(subscriptionRepository.findById(50L)).thenReturn(Optional.of(activeSub));
-        when(transactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(invoiceRepository.save(any(InvoiceEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(subscriptionRepository.save(any(SubscriptionEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(subscriptionRenewalService.processSingleRenewal(activeSub, "admin@hyrrapp.com"))
+                .thenReturn(SubscriptionRenewalEntity.builder().status(RenewalStatus.COMPLETED).build());
 
         SubscriptionEntity renewed = billingService.processSingleRenewal(50L, "admin@hyrrapp.com");
 
         assertNotNull(renewed);
         assertEquals(SubscriptionStatus.ACTIVE, renewed.getStatus());
-        assertTrue(renewed.getNextBillingDate().isAfter(LocalDateTime.now()));
-        verify(transactionRepository, times(1)).save(any(PaymentTransactionEntity.class));
-        verify(invoiceRepository, times(1)).save(any(InvoiceEntity.class));
+        verify(subscriptionRenewalService).processSingleRenewal(activeSub, "admin@hyrrapp.com");
+        verify(transactionRepository, never()).save(any(PaymentTransactionEntity.class));
+        verify(invoiceRepository, never()).save(any(InvoiceEntity.class));
     }
 
     @Test

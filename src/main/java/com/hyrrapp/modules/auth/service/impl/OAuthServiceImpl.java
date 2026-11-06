@@ -119,7 +119,12 @@ public class OAuthServiceImpl implements OAuthService {
         User user;
 
         if (!email.isBlank() && userRepository.existsByEmail(email)) {
-            throw new BusinessException("This provider identity is not linked. Sign in with your HirrApp account and link it from Identity Settings.");
+            if (userInfo.isEmailVerified()) {
+                user = userRepository.findByEmail(email).orElseThrow();
+                log.info("Linking verified {} identity to existing user [{}]", userInfo.getProvider(), user.getEmail());
+            } else {
+                throw new BusinessException("This provider identity is not linked. Sign in with your HirrApp account and link it from Identity Settings.");
+            }
         } else {
             String fName = userInfo.getFirstName() != null && !userInfo.getFirstName().isBlank()
                     ? userInfo.getFirstName()

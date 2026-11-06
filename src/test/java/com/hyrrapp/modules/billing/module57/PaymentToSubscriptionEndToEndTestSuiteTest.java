@@ -101,6 +101,12 @@ class PaymentToSubscriptionEndToEndTestSuiteTest {
                     if (e.getId() == null) e.setId(1L);
                     return e;
                 });
+        when(webhookEventRepo.findByEventIdForUpdate(anyString()))
+                .thenAnswer(inv -> webhookEventRepo.findByEventId(inv.getArgument(0)));
+        when(paymentTransactionRepo.findByProviderAndProviderOrderIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepo.findByProviderOrderId(inv.getArgument(1)));
+        when(paymentTransactionRepo.findByProviderAndProviderPaymentIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepo.findByProviderPaymentId(inv.getArgument(1)));
         when(paymentTransactionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(subscriptionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -355,7 +361,7 @@ class PaymentToSubscriptionEndToEndTestSuiteTest {
             ResponseEntity<?> response = webhookController.handleRazorpayWebhook(
                     payload, sig, "evt_e2e_D02", "payment.captured");
 
-            assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
             verify(subscriptionRepo, never()).save(any());
         }
     }

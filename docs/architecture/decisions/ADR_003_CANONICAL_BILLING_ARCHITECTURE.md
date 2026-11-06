@@ -77,18 +77,9 @@ HirrApp is an enterprise recruitment and applicant tracking platform built on Ja
   - `account_credit_balances`
 
 ### API Gateway Routing Resolution
-`services/hyrrapp-gateway/src/main/java/com/hyrrapp/gateway/GatewayRouteRegistry.java` is updated with high-priority, specific canonical routes resolving to `core`:
-* `/api/v1/billing/customer/invoices/**` -> `core`
-* `/api/v1/billing/invoices/**` -> `core`
-* `/api/v1/invoices/**` -> `core`
-* `/api/v1/billing/checkouts/**` -> `core`
-* `/api/v1/billing/subscriptions/lifecycle/**` -> `core`
-* `/api/v1/billing/subscriptions/*/plan-change/**` -> `core`
-* `/api/v1/billing/account/**` -> `core`
-* `/api/v1/billing/credits/**` -> `core`
-* `/api/v1/billing/refunds/**` -> `core`
+`services/hyrrapp-gateway/src/main/java/com/hyrrapp/gateway/GatewayRouteRegistry.java` routes the entire public billing and subscription API surface to `core`, including generic and legacy aliases. This keeps plans, customer checkout, admin billing, invoices, lifecycle changes, and entitlements on one owner. The public webhook aliases also route to `core` without JWT authentication; the billing webhook controller validates the provider signature and durably records the event before acknowledging it.
 
-Generic routes `/api/v1/billing/**` and `/api/v1/billing/plans/**` continue routing to `billing` for microservice compatibility.
+The billing microservice remains available for explicitly internal compatibility operations only. Its public subscription API is not an alternate source of truth and must not be reintroduced into gateway routing until it implements the canonical payment, invoicing, and entitlement contracts against the authoritative billing store.
 
 ### Scheduler Deconfliction
 * `services/hyrrapp-billing-service/src/main/java/com/hyrrapp/billing/service/SubscriptionExpiryScheduler.java` is updated to `@ConditionalOnProperty(name = "hyrrapp.billing.scheduling.enabled", havingValue = "true", matchIfMissing = false)`.
@@ -110,6 +101,7 @@ Generic routes `/api/v1/billing/**` and `/api/v1/billing/plans/**` continue rout
   - Guarantees transactional integrity: invoice generation, payment receipt, and quota gating share the same PostgreSQL transactions.
   - Zero scheduler race conditions or duplicate sweeps.
   - Consistent pricing displayed across marketing landing pages and authenticated checkout modals.
+  - No public API route can create or mutate a second subscription record in `company_subscriptions`.
 * **Negative / Trade-offs**:
   - Billing microservice remains a secondary component rather than a standalone standalone autonomous service until full feature parity and database migration are orchestrated in future phases.
 * **Automated Test Verification**:

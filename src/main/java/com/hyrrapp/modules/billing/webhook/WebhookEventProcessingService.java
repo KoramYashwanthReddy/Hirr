@@ -16,6 +16,9 @@ public interface WebhookEventProcessingService {
      */
     BillingWebhookEventEntity processEvent(String eventId);
 
+    /** Starts processing in a committed, isolated transaction after webhook acceptance. */
+    BillingWebhookEventEntity processEventAfterCommit(String eventId);
+
     /**
      * Re-processes a failed or dead-lettered event manually triggered by Super Admin.
      *

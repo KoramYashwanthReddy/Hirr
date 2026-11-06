@@ -37,7 +37,7 @@ public class BillingController {
 
     private final BillingService billingService;
 
-    @Value("${hyrrapp.billing.webhook-secret:billing_webhook_signing_secret_dev_safe_2026}")
+    @Value("${hyrrapp.billing.webhook-secret:}")
     private String webhookSigningSecret;
 
     @GetMapping("/plans")
@@ -205,7 +205,13 @@ public class BillingController {
                     .body(ApiResponse.error("UNAUTHORIZED", "Missing required payment webhook cryptographic signature or timestamp"));
         }
 
-        String payloadToVerify = request.getIdempotencyKey() + ":" + request.getTransactionId() + ":" + request.getAmountInr();
+        String payloadToVerify = String.join("\n",
+                request.getIdempotencyKey(),
+                request.getTransactionId(),
+                request.getCompanyId().toString(),
+                request.getAmountInr().toString(),
+                request.getGatewayProvider(),
+                request.getPlanCode());
         boolean valid = InternalHmacSigner.verify(
                 signature,
                 timestamp,

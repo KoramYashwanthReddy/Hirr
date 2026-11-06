@@ -11,7 +11,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "payment_records", indexes = {
         @Index(name = "idx_payment_company", columnList = "company_id"),
-        @Index(name = "idx_payment_idempotency", columnList = "idempotency_key", unique = true)
+        @Index(name = "idx_payment_idempotency", columnList = "idempotency_key", unique = true),
+        @Index(name = "idx_payment_provider_transaction", columnList = "gateway_provider, transaction_id", unique = true)
 })
 @Data
 @Builder

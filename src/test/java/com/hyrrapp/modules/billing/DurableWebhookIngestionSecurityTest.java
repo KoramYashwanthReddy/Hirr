@@ -50,6 +50,7 @@ class DurableWebhookIngestionSecurityTest {
     private RefundRepository refundRepository;
     private BillingAuditLogRepository auditLogRepository;
     private BillingOwnershipGuard billingOwnershipGuard;
+    private com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService subscriptionRenewalService;
     private ObjectMapper objectMapper;
 
     private WebhookIngestionServiceImpl ingestionService;
@@ -72,7 +73,17 @@ class DurableWebhookIngestionSecurityTest {
         refundRepository = mock(RefundRepository.class);
         auditLogRepository = mock(BillingAuditLogRepository.class);
         billingOwnershipGuard = mock(BillingOwnershipGuard.class);
+        subscriptionRenewalService = mock(com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService.class);
         objectMapper = new ObjectMapper();
+
+        // Production processing uses provider scoped row locks. Delegate those
+        // lookups to the existing test stubs so individual scenarios stay focused.
+        lenient().when(webhookEventRepository.findByEventIdForUpdate(any()))
+                .thenAnswer(inv -> webhookEventRepository.findByEventId(inv.getArgument(0)));
+        lenient().when(paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(any(), any()))
+                .thenAnswer(inv -> paymentTransactionRepository.findByProviderOrderId(inv.getArgument(1)));
+        lenient().when(paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(any(), any()))
+                .thenAnswer(inv -> paymentTransactionRepository.findByProviderPaymentId(inv.getArgument(1)));
 
         when(settingRepository.findBySettingKey("razorpay_webhook_secret"))
                 .thenReturn(Optional.of(BillingSettingEntity.builder()
@@ -97,6 +108,9 @@ class DurableWebhookIngestionSecurityTest {
                 refundRepository,
                 auditLogRepository,
                 objectMapper
+        );
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                processingService, "subscriptionRenewalService", subscriptionRenewalService
         );
 
         // Inject processing service into ingestion service
@@ -241,7 +255,7 @@ class DurableWebhookIngestionSecurityTest {
         }
 
         @Test
-        @DisplayName("1.5 Missing webhook secret strictly fails closed with HTTP 400")
+        @DisplayName("1.5 Missing webhook secret strictly fails closed with HTTP 503")
         void testMissingWebhookSecretFailsClosed() {
             when(settingRepository.findBySettingKey("razorpay_webhook_secret"))
                     .thenReturn(Optional.empty());
@@ -253,7 +267,7 @@ class DurableWebhookIngestionSecurityTest {
                     rawPayload, signature, "evt_no_sec", "payment.captured"
             );
 
-            assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
             assertFalse(response.getBody().isSuccess());
             assertTrue(response.getBody().getMessage().contains("Webhook secret not configured"));
             verify(webhookEventRepository, never()).saveAndFlush(any());
@@ -344,6 +358,47 @@ class DurableWebhookIngestionSecurityTest {
     @Nested
     @DisplayName("3. Event Processing & Financial Invariants Tests")
     class EventProcessingAndFinancialInvariantTests {
+
+        @Test
+        @DisplayName("Captured renewal payment reconciles through renewal service without activation side effects")
+        void testCapturedRenewalPaymentUsesRenewalReconciliation() {
+            String rawPayload = buildRazorpayPayload("evt_renew_01", "payment.captured", "order_renew_01", "pay_renew_01", 499900, "INR");
+            BillingWebhookEventEntity event = BillingWebhookEventEntity.builder()
+                    .id(2L)
+                    .eventId("wh_evt_renew01")
+                    .provider(PaymentProviderType.RAZORPAY)
+                    .providerEventId("evt_renew_01")
+                    .eventType("payment.captured")
+                    .status(WebhookProcessingStatus.ACCEPTED)
+                    .rawPayload(rawPayload)
+                    .build();
+            when(webhookEventRepository.findByEventId("wh_evt_renew01")).thenReturn(Optional.of(event));
+            when(webhookEventRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
+                    .id(901L)
+                    .transactionNo("TXN-REN-901")
+                    .provider(PaymentProviderType.RAZORPAY)
+                    .providerOrderId("order_renew_01")
+                    .amount(new BigDecimal("4999.00"))
+                    .currency("INR")
+                    .status(TransactionStatus.PENDING)
+                    .transactionType(TransactionType.SUBSCRIPTION_RENEWAL)
+                    .subscriptionId(501L)
+                    .billingAccountId(1001L)
+                    .build();
+            when(paymentTransactionRepository.findByProviderOrderId("order_renew_01")).thenReturn(Optional.of(tx));
+            when(subscriptionRepository.findById(501L)).thenReturn(Optional.of(SubscriptionEntity.builder()
+                    .id(501L).billingAccountId(1001L).status(SubscriptionStatus.ACTIVE).build()));
+            when(subscriptionRenewalService.confirmCapturedRenewalPayment(901L, "wh_evt_renew01")).thenReturn(true);
+
+            BillingWebhookEventEntity processed = processingService.processEvent("wh_evt_renew01");
+
+            assertEquals(TransactionStatus.SUCCEEDED, tx.getStatus());
+            assertEquals(WebhookProcessingStatus.PROCESSED, processed.getStatus());
+            verify(subscriptionRenewalService).confirmCapturedRenewalPayment(901L, "wh_evt_renew01");
+            verify(subscriptionRepository, never()).save(any(SubscriptionEntity.class));
+        }
 
         @Test
         @DisplayName("3.1 payment.captured reconciles transaction, validates exact amount/currency, and activates subscription")

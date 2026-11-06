@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Resume Intelligence Architecture & Integration Readiness (Module 01)</title>
+    <link rel="stylesheet" href="/app/admin/resume-intelligence/resume-intelligence.css">
+</head>
+<body>
+    <div class="ri-dashboard-wrapper">
+        <!-- HEADER -->
+        <header class="ri-header">
+            <div class="ri-header-info">
+                <h1>
+                    Resume Intelligence & Existing-System Integration
+                    <span class="ri-badge badge-module">Module 01</span>
+                    <span class="ri-badge badge-zero-ai">Deterministic / Zero AI</span>
+                    <span id="ri-overall-badge" class="ri-badge badge-action-required">Checking...</span>
+                </h1>
+                <p>
+                    Authoritative architecture audit, integration readiness verification, and 25-module dependency roadmap for HirrApp's enterprise profile enrichment platform.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    <span id="ri-env-label">Java 21 LTS / Spring Boot 4.1.1 Modular Monolith</span> | 
+                    Last Verified: <span id="ri-last-verified-label" style="font-weight: 600;">Never</span>
+                </div>
+            </div>
+            <div class="ri-header-actions">
+                <button id="ri-btn-verify" class="ri-btn-primary" aria-label="Run architecture readiness verification sweep">
+                    <span class="ri-spinner" aria-hidden="true"></span>
+                    <span id="ri-btn-text">Run Readiness Sweep</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- METRICS OVERVIEW GRID -->
+        <section class="ri-metrics-grid" aria-label="Architecture readiness metrics">
+            <div class="ri-metric-card verified">
+                <span class="ri-metric-label">Verified Existing</span>
+                <span id="metric-verified" class="ri-metric-val">0</span>
+                <span class="ri-metric-sub">Operational components</span>
+            </div>
+            <div class="ri-metric-card partial">
+                <span class="ri-metric-label">Partially Implemented</span>
+                <span id="metric-partial" class="ri-metric-val">0</span>
+                <span class="ri-metric-sub">Requires extension</span>
+            </div>
+            <div class="ri-metric-card missing">
+                <span class="ri-metric-label">Missing Gaps</span>
+                <span id="metric-missing" class="ri-metric-val">0</span>
+                <span class="ri-metric-sub">Prerequisites to build</span>
+            </div>
+            <div class="ri-metric-card risks">
+                <span class="ri-metric-label">Active Risks</span>
+                <span id="metric-risks" class="ri-metric-val">0</span>
+                <span id="metric-risks-sub" class="ri-metric-sub">0 Critical / 0 High</span>
+            </div>
+            <div class="ri-metric-card modules">
+                <span class="ri-metric-label">Roadmap Modules</span>
+                <span id="metric-modules" class="ri-metric-val">1 / 25</span>
+                <span id="metric-modules-sub" class="ri-metric-sub">Module 01 Complete (1 Ready)</span>
+            </div>
+        </section>
+
+        <!-- TABS NAVIGATION -->
+        <nav class="ri-tabs-nav" role="tablist">
+            <button class="ri-tab-btn active" role="tab" aria-selected="true" data-tab="inventory">
+                Component Inventory <span id="tab-badge-inventory" class="ri-tab-badge">10</span>
+            </button>
+            <button class="ri-tab-btn" role="tab" aria-selected="false" data-tab="modules">
+                25-Module Roadmap <span class="ri-tab-badge">25</span>
+            </button>
+            <button class="ri-tab-btn" role="tab" aria-selected="false" data-tab="risks">
+                Integration Risks <span id="tab-badge-risks" class="ri-tab-badge">0</span>
+            </button>
+            <button class="ri-tab-btn" role="tab" aria-selected="false" data-tab="diagnostics">
+                System Diagnostics
+            </button>
+        </nav>
+
+        <!-- TAB 1: COMPONENT INVENTORY -->
+        <section id="pane-inventory" class="ri-tab-pane active" role="tabpanel">
+            <div class="ri-toolbar">
+                <div class="ri-toolbar-filters">
+                    <input type="text" id="inventory-search" class="ri-search-input" placeholder="Search components, interfaces, files...">
+                    <select id="inventory-status-filter" class="ri-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="VERIFIED_EXISTING">Verified Existing</option>
+                        <option value="PARTIALLY_IMPLEMENTED">Partially Implemented</option>
+                        <option value="MISSING">Missing</option>
+                        <option value="BLOCKED">Blocked</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing <span id="inventory-count" style="font-weight: 600;">0</span> components
+                </div>
+            </div>
+
+            <div class="ri-table-card">
+                <table class="ri-table" id="table-inventory">
+                    <thead>
+                        <tr>
+                            <th>Capability ID</th>
+                            <th>Component Name</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Responsibility & Verification</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-inventory">
+                        <tr><td colspan="6" style="text-align: center; padding: 30px;">Loading component inventory...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: 25-MODULE ROADMAP -->
+        <section id="pane-modules" class="ri-tab-pane" role="tabpanel">
+            <div class="ri-toolbar">
+                <div class="ri-toolbar-filters">
+                    <select id="module-phase-filter" class="ri-select">
+                        <option value="ALL">All Phases (1–5)</option>
+                        <option value="1">Phase 1: Document Processing Foundation (01–05)</option>
+                        <option value="2">Phase 2: Deterministic Resume Intelligence (06–12)</option>
+                        <option value="3">Phase 3: Processing, Review & Profile Enrichment (13–18)</option>
+                        <option value="4">Phase 4: Application Integration & Intelligence (19–23)</option>
+                        <option value="5">Phase 5: Governance, Operations & Production Readiness (24–25)</option>
+                    </select>
+                    <select id="module-readiness-filter" class="ri-select">
+                        <option value="ALL">All Readiness States</option>
+                        <option value="READY">Ready to Implement</option>
+                        <option value="BLOCKED_BY_DEPENDENCY">Blocked by Dependency</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Total: 25 Roadmap Modules
+                </div>
+            </div>
+
+            <div class="ri-table-card">
+                <table class="ri-table" id="table-modules">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;">Module #</th>
+                            <th>Module Name</th>
+                            <th>Phase</th>
+                            <th>Dependencies</th>
+                            <th>Impl. Status</th>
+                            <th>Readiness</th>
+                            <th>Blocking Prerequisites</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-modules">
+                        <tr><td colspan="7" style="text-align: center; padding: 30px;">Loading module roadmap...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 3: INTEGRATION RISKS -->
+        <section id="pane-risks" class="ri-tab-pane" role="tabpanel">
+            <div class="ri-toolbar">
+                <div class="ri-toolbar-filters">
+                    <select id="risk-severity-filter" class="ri-select">
+                        <option value="ALL">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing <span id="risk-count" style="font-weight: 600;">0</span> risks
+                </div>
+            </div>
+
+            <div id="risk-card-container" class="ri-risk-list">
+                <!-- Risk cards rendered dynamically -->
+            </div>
+        </section>
+
+        <!-- TAB 4: SYSTEM DIAGNOSTICS -->
+        <section id="pane-diagnostics" class="ri-tab-pane" role="tabpanel">
+            <div class="ri-diag-grid">
+                <div class="ri-diag-card">
+                    <h3>Runtime & JVM Memory</h3>
+                    <div class="ri-diag-row">
+                        <span>Java Version:</span>
+                        <span id="diag-jvm-version">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>JVM Heap Used:</span>
+                        <span id="diag-heap-used">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>JVM Heap Committed:</span>
+                        <span id="diag-heap-committed">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>JVM Heap Max:</span>
+                        <span id="diag-heap-max">--</span>
+                    </div>
+                </div>
+
+                <div class="ri-diag-card">
+                    <h3>Database & Persistence</h3>
+                    <div class="ri-diag-row">
+                        <span>Database Engine:</span>
+                        <span>PostgreSQL 16</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Connection Status:</span>
+                        <span id="diag-db-connected">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Ping Latency:</span>
+                        <span id="diag-db-ping">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Active Profiles:</span>
+                        <span id="diag-active-profiles">--</span>
+                    </div>
+                </div>
+
+                <div class="ri-diag-card">
+                    <h3>Document Storage & Pipeline</h3>
+                    <div class="ri-diag-row">
+                        <span>Storage Backend:</span>
+                        <span id="diag-storage-backend">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Directory Writable:</span>
+                        <span id="diag-storage-writable">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Transactional Outbox:</span>
+                        <span id="diag-outbox-active">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Tika Libraries in POM:</span>
+                        <span id="diag-tika-present">--</span>
+                    </div>
+                </div>
+
+                <div class="ri-diag-card">
+                    <h3>Skill Taxonomy & Matching</h3>
+                    <div class="ri-diag-row">
+                        <span>Canonical Skills Loaded:</span>
+                        <span id="diag-skills-loaded">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Synonym Mappings:</span>
+                        <span id="diag-synonyms-loaded">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>7-Dimension Matching Engine:</span>
+                        <span id="diag-matching-active">--</span>
+                    </div>
+                    <div class="ri-diag-row">
+                        <span>Entitlement Service:</span>
+                        <span id="diag-entitlement-active">--</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COMPONENT DETAIL MODAL -->
+        <div id="ri-modal-backdrop" class="ri-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-component-title">
+            <div class="ri-modal-box">
+                <div class="ri-modal-header">
+                    <h2 id="modal-component-title">Component Details</h2>
+                    <button id="btn-close-modal" class="ri-modal-close" aria-label="Close dialog">&times;</button>
+                </div>
+                <div class="ri-modal-body">
+                    <div>
+                        <div class="ri-modal-section-title">Status & Category</div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span id="modal-status-pill" class="status-pill status-verified">Verified</span>
+                            <span id="modal-category" class="ri-badge badge-module">CATEGORY</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Source File Reference</div>
+                        <div id="modal-file-path" class="ri-code-snippet">src/...</div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Responsibility</div>
+                        <div id="modal-responsibility">--</div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Dependencies & Interfaces</div>
+                        <div id="modal-dependencies">--</div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Known Limitations & Identified Gaps</div>
+                        <div id="modal-limitations" style="color: #b91c1c;">--</div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Integration Strategy & Required Changes</div>
+                        <div id="modal-changes" style="color: #047857;">--</div>
+                    </div>
+                    <div>
+                        <div class="ri-modal-section-title">Verification Evidence</div>
+                        <div id="modal-evidence" class="ri-code-snippet">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="ri-toast" class="ri-toast" role="alert" aria-live="polite"></div>
+    </div>
+
+    <!-- MAIN DASHBOARD SCRIPT -->
+    <script type="module" src="/app/admin/resume-intelligence/resume-intelligence.js"></script>
+</body>
+</html>
+

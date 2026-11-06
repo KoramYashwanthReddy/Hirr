@@ -15066,3 +15066,961 @@ CREATE INDEX IF NOT EXISTS idx_alloc_inv ON billing_payment_allocations (invoice
 CREATE INDEX IF NOT EXISTS idx_alloc_account ON billing_payment_allocations (billing_account_id)^^^
 CREATE INDEX IF NOT EXISTS idx_alloc_created ON billing_payment_allocations (created_at DESC)^^^
 
+
+-- =========================================================================
+-- RESUME INTELLIGENCE & CANDIDATE PROFILE AUTO-ENRICHMENT (MODULES 01-25)
+-- =========================================================================
+
+-- Source: V147_1__resume_intelligence_parsing_domain_and_versioning.sql
+-- ============================================================
+-- CAREERTRACK / HIRRAPP - MODULE 04 SCHEMA MIGRATION
+-- V147_1: Resume Intelligence Parsing Domain Model, Persistence & Versioning
+-- ============================================================
+
+-- 1. Resume Versions Table
+CREATE TABLE IF NOT EXISTS resume_versions (
+    id BIGSERIAL PRIMARY KEY,
+    candidate_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    root_document_id BIGINT NOT NULL,
+    version_number INT NOT NULL,
+    is_current BOOLEAN NOT NULL DEFAULT FALSE,
+    file_checksum VARCHAR(64),
+    file_name VARCHAR(255) NOT NULL,
+    file_size BIGINT NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    storage_reference VARCHAR(500) NOT NULL,
+    processing_status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    provenance_type VARCHAR(50) NOT NULL DEFAULT 'INITIAL_UPLOAD',
+    parent_version_id BIGINT,
+    change_summary VARCHAR(500),
+    opt_lock_version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_versions_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_versions_document FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_versions_parent FOREIGN KEY (parent_version_id) REFERENCES resume_versions(id) ON DELETE SET NULL,
+    CONSTRAINT uq_resume_versions_root_version UNIQUE (root_document_id, version_number)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_versions_candidate ON resume_versions (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_versions_current ON resume_versions (candidate_id, is_current)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_versions_root ON resume_versions (root_document_id, version_number)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_versions_checksum ON resume_versions (candidate_id, file_checksum)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_versions_doc_id ON resume_versions (document_id)^^^
+
+-- 2. Resume Extraction Results Table (Module 03 Integration)
+CREATE TABLE IF NOT EXISTS resume_extraction_results (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    detected_format VARCHAR(20) NOT NULL,
+    extraction_engine VARCHAR(100) NOT NULL,
+    page_count INT NOT NULL DEFAULT 1,
+    line_count INT NOT NULL DEFAULT 0,
+    word_count INT NOT NULL DEFAULT 0,
+    character_count INT NOT NULL DEFAULT 0,
+    normalized_text TEXT,
+    raw_text TEXT,
+    warnings TEXT,
+    failure_reason VARCHAR(1000),
+    requires_ocr BOOLEAN NOT NULL DEFAULT FALSE,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    extracted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_extraction_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_extraction_document FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_extraction_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_resume_extraction_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_extraction_version ON resume_extraction_results (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_extraction_candidate ON resume_extraction_results (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_extraction_doc ON resume_extraction_results (document_id)^^^
+
+-- 3. Resume Parsing Results Table (Downstream Modules 06-12 Persistence Contract)
+CREATE TABLE IF NOT EXISTS resume_parsing_results (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    parser_version VARCHAR(50) NOT NULL DEFAULT '1.0.0',
+    schema_version VARCHAR(50) NOT NULL DEFAULT 'v1',
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    structured_payload TEXT,
+    sections_detected VARCHAR(500),
+    confidence_score NUMERIC(5,2),
+    failure_reason VARCHAR(1000),
+    parsed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_parsing_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_parsing_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_resume_parsing_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_parsing_version ON resume_parsing_results (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_parsing_candidate ON resume_parsing_results (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_parsing_status ON resume_parsing_results (status)^^^
+
+-- 4. Resume Version Audit History Table
+CREATE TABLE IF NOT EXISTS resume_version_audits (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT,
+    document_id BIGINT,
+    candidate_id BIGINT NOT NULL,
+    actor_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    details VARCHAR(1000),
+    ip_address VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_audits_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_audits_candidate ON resume_version_audits (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_audits_version ON resume_version_audits (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_audits_created ON resume_version_audits (created_at)^^^
+
+
+-- Source: V148_1__resume_intelligence_layout_adaptation.sql
+-- ============================================================
+-- CAREERTRACK / HIRRAPP - MODULE 05 SCHEMA MIGRATION
+-- V148_1: Resume Format Compatibility & Layout Adaptation Engine
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS resume_layout_adaptations (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    layout_profile VARCHAR(50) NOT NULL,
+    compatibility_status VARCHAR(50) NOT NULL,
+    adapted_text TEXT,
+    structural_blocks_json TEXT,
+    stripped_headers_count INT NOT NULL DEFAULT 0,
+    stripped_footers_count INT NOT NULL DEFAULT 0,
+    warnings TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    adapted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_layout_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_layout_document FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_layout_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_resume_layout_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_layout_version ON resume_layout_adaptations (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_layout_candidate ON resume_layout_adaptations (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_layout_doc ON resume_layout_adaptations (document_id)^^^
+
+
+-- Source: V149_1__resume_intelligence_section_recognition.sql
+-- ============================================================
+-- CAREERTRACK / HIRRAPP - MODULE 06 SCHEMA MIGRATION
+-- V149_1: Finite-State-Machine Resume Section Recognition
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS resume_section_recognitions (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    engine_version VARCHAR(50) NOT NULL DEFAULT '1.0.0',
+    status VARCHAR(50) NOT NULL,
+    sections_count INT NOT NULL DEFAULT 0,
+    sections_detected VARCHAR(500),
+    sections_json TEXT,
+    unclassified_content TEXT,
+    warnings TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    recognized_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_section_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_section_document FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_section_user FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_resume_section_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_section_version ON resume_section_recognitions (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_section_candidate ON resume_section_recognitions (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_section_doc ON resume_section_recognitions (document_id)^^^
+
+
+-- Source: V150_1__resume_intelligence_contact_extraction.sql
+-- ==============================================================================
+-- V150_1__resume_intelligence_contact_extraction.sql
+-- Module 07: Candidate Contact & Personal Information Extraction
+-- HirrApp Enterprise Resume Intelligence & Profile Enrichment
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_contact_extractions (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL UNIQUE,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    full_name VARCHAR(150),
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    primary_email VARCHAR(255),
+    additional_emails TEXT,
+    primary_phone VARCHAR(50),
+    phone_country_code VARCHAR(10),
+    additional_phones TEXT,
+    city VARCHAR(100),
+    state_or_region VARCHAR(100),
+    country VARCHAR(100),
+    postal_code VARCHAR(30),
+    formatted_location VARCHAR(255),
+    linkedin_url VARCHAR(255),
+    github_url VARCHAR(255),
+    portfolio_url VARCHAR(255),
+    website_url VARCHAR(255),
+    additional_links TEXT,
+    status VARCHAR(50) NOT NULL,
+    fields_extracted_count INT NOT NULL DEFAULT 0,
+    missing_fields TEXT,
+    ambiguous_fields TEXT,
+    evidence_json TEXT,
+    warnings TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    extracted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_contact_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_contact_doc FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_contact_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_contact_version ON resume_contact_extractions(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_contact_candidate ON resume_contact_extractions(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_contact_doc ON resume_contact_extractions(document_id)^^^
+
+
+-- Source: V151_1__resume_intelligence_experience_extraction.sql
+-- ============================================================================
+-- V151_1: Resume Intelligence Module 08 - Employment History & Career Record Extraction
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_experience_extractions (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(50) NOT NULL,
+    records_count INT NOT NULL DEFAULT 0,
+    complete_records_count INT NOT NULL DEFAULT 0,
+    missing_fields_count INT NOT NULL DEFAULT 0,
+    ambiguous_dates_count INT NOT NULL DEFAULT 0,
+    records_json TEXT,
+    warnings TEXT,
+    duration_ms BIGINT DEFAULT 0,
+    extracted_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_resume_experience_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_experience_candidate ON resume_experience_extractions(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_experience_document ON resume_experience_extractions(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_experience_status ON resume_experience_extractions(status)^^^
+
+
+-- Source: V152_1__resume_intelligence_qualifications_extraction.sql
+-- V152_1__resume_intelligence_qualifications_extraction.sql
+-- Module 09: Education, Certification, Project & Language Extraction Persistence Schema
+
+CREATE TABLE IF NOT EXISTS resume_qualification_extractions (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL UNIQUE,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    status_display VARCHAR(255),
+    education_count INT NOT NULL DEFAULT 0,
+    certifications_count INT NOT NULL DEFAULT 0,
+    projects_count INT NOT NULL DEFAULT 0,
+    languages_count INT NOT NULL DEFAULT 0,
+    education_json TEXT,
+    certifications_json TEXT,
+    projects_json TEXT,
+    languages_json TEXT,
+    warnings TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    extracted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_resume_qualifications_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_qualifications_doc FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_qualifications_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_qualifications_version ON resume_qualification_extractions (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_qualifications_doc ON resume_qualification_extractions (document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_qualifications_candidate ON resume_qualification_extractions (candidate_id)^^^
+
+
+-- Source: V153_1__resume_intelligence_skill_taxonomy_and_canonicalization.sql
+-- ============================================================
+-- V153_1: RESUME INTELLIGENCE MODULE 10: ENTERPRISE SKILL TAXONOMY, CANONICALIZATION & MATCHING
+-- ============================================================
+
+-- 1. Extend Canonical Skills Table
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS parent_skill_id BIGINT^^^
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS is_deprecated BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_skills_parent_skill_id ON skills (parent_skill_id)^^^
+CREATE INDEX IF NOT EXISTS idx_skills_is_deprecated ON skills (is_deprecated)^^^
+
+-- 2. Extend Skill Aliases Table
+ALTER TABLE skill_aliases ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE^^^
+CREATE INDEX IF NOT EXISTS idx_skill_aliases_active ON skill_aliases (is_active)^^^
+
+-- 3. Resume Skill Canonicalizations Table
+CREATE TABLE IF NOT EXISTS resume_skill_canonicalizations (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    status_display VARCHAR(255),
+    canonical_skills_count INT NOT NULL DEFAULT 0,
+    ambiguous_skills_count INT NOT NULL DEFAULT 0,
+    unrecognized_skills_count INT NOT NULL DEFAULT 0,
+    canonicalized_skills_json TEXT,
+    ambiguous_skills_json TEXT,
+    unrecognized_skills_json TEXT,
+    warnings TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    extracted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_resume_skills_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_skills_doc FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE,
+    CONSTRAINT fk_resume_skills_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_resume_skills_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_skills_version ON resume_skill_canonicalizations (resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_skills_doc ON resume_skill_canonicalizations (document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_skills_candidate ON resume_skill_canonicalizations (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_skills_status ON resume_skill_canonicalizations (status)^^^
+
+-- 4. Taxonomy Review Items Table (Ambiguous & Unrecognized Terms)
+CREATE TABLE IF NOT EXISTS skill_review_items (
+    id BIGSERIAL PRIMARY KEY,
+    term VARCHAR(150) NOT NULL,
+    normalized_term VARCHAR(150) NOT NULL,
+    source_type VARCHAR(50) NOT NULL DEFAULT 'RESUME_EXTRACTION',
+    document_id BIGINT,
+    candidate_id BIGINT,
+    review_type VARCHAR(50) NOT NULL,
+    suggested_skill_ids VARCHAR(255),
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    resolved_skill_id BIGINT,
+    resolved_by VARCHAR(100),
+    resolved_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_skill_review_status ON skill_review_items (status)^^^
+CREATE INDEX IF NOT EXISTS idx_skill_review_norm_term ON skill_review_items (normalized_term)^^^
+CREATE INDEX IF NOT EXISTS idx_skill_review_candidate ON skill_review_items (candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_skill_review_doc ON skill_review_items (document_id)^^^
+
+-- 5. Seed Core Skill Aliases
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Core Java', 'core java', TRUE FROM skills s WHERE LOWER(s.name) = 'java'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Java 21', 'java 21', TRUE FROM skills s WHERE LOWER(s.name) = 'java'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Python 3', 'python 3', TRUE FROM skills s WHERE LOWER(s.name) = 'python'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'JS', 'js', TRUE FROM skills s WHERE LOWER(s.name) = 'javascript'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'TS', 'ts', TRUE FROM skills s WHERE LOWER(s.name) = 'typescript'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Golang', 'golang', TRUE FROM skills s WHERE LOWER(s.name) IN ('go', 'golang') LIMIT 1
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'React.js', 'react.js', TRUE FROM skills s WHERE LOWER(s.name) = 'react'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'ReactJS', 'reactjs', TRUE FROM skills s WHERE LOWER(s.name) = 'react'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'SpringBoot', 'springboot', TRUE FROM skills s WHERE LOWER(s.name) = 'spring boot'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Postgres', 'postgres', TRUE FROM skills s WHERE LOWER(s.name) = 'postgresql'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'K8s', 'k8s', TRUE FROM skills s WHERE LOWER(s.name) = 'kubernetes'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias, is_active)
+SELECT s.id, 'Amazon Web Services', 'amazon web services', TRUE FROM skills s WHERE LOWER(s.name) = 'aws'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+
+-- Source: V154_1__resume_intelligence_employment_timeline.sql
+-- ============================================================================
+-- V154_1: Resume Intelligence Module 11 - Employment Timeline, Duration & Experience Intelligence
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_employment_timelines (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(50) NOT NULL,
+    gross_duration_months INT NOT NULL DEFAULT 0,
+    distinct_duration_months INT NOT NULL DEFAULT 0,
+    roles_count INT NOT NULL DEFAULT 0,
+    overlaps_count INT NOT NULL DEFAULT 0,
+    gaps_count INT NOT NULL DEFAULT 0,
+    excluded_roles_count INT NOT NULL DEFAULT 0,
+    roles_timeline_json TEXT,
+    overlaps_json TEXT,
+    gaps_json TEXT,
+    warnings TEXT,
+    duration_ms BIGINT DEFAULT 0,
+    calculated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_resume_timeline_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_timeline_version ON resume_employment_timelines(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_timeline_candidate ON resume_employment_timelines(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_timeline_document ON resume_employment_timelines(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_timeline_status ON resume_employment_timelines(status)^^^
+
+
+-- Source: V155_1__resume_intelligence_quality_assessment.sql
+-- ============================================================================
+-- V155_1: Resume Intelligence Module 12 - Resume Quality Assessment & Completeness Validation
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_quality_assessments (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(50) NOT NULL,
+    overall_score INT NOT NULL DEFAULT 0,
+    rule_set_version VARCHAR(20) NOT NULL DEFAULT 'v1.0',
+    passed_rules_count INT NOT NULL DEFAULT 0,
+    failed_rules_count INT NOT NULL DEFAULT 0,
+    skipped_rules_count INT NOT NULL DEFAULT 0,
+    total_issues_count INT NOT NULL DEFAULT 0,
+    critical_issues_count INT NOT NULL DEFAULT 0,
+    error_issues_count INT NOT NULL DEFAULT 0,
+    warning_issues_count INT NOT NULL DEFAULT 0,
+    info_issues_count INT NOT NULL DEFAULT 0,
+    category_results_json TEXT,
+    issues_json TEXT,
+    recommendations_json TEXT,
+    duration_ms BIGINT DEFAULT 0,
+    calculated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_resume_quality_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_quality_version ON resume_quality_assessments(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_quality_candidate ON resume_quality_assessments(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_quality_document ON resume_quality_assessments(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_quality_status ON resume_quality_assessments(status)^^^
+
+
+-- Source: V156_1__resume_intelligence_extraction_provenance.sql
+-- ============================================================================
+-- V156_1: Resume Intelligence Module 13 - Extraction Evidence, Confidence & Data Provenance
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_extraction_provenances (
+    id BIGSERIAL PRIMARY KEY,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(50) NOT NULL,
+    methodology_version VARCHAR(20) NOT NULL DEFAULT 'v1.0',
+    total_fields_count INT NOT NULL DEFAULT 0,
+    fields_with_evidence_count INT NOT NULL DEFAULT 0,
+    high_confidence_count INT NOT NULL DEFAULT 0,
+    moderate_confidence_count INT NOT NULL DEFAULT 0,
+    low_confidence_count INT NOT NULL DEFAULT 0,
+    unassessed_count INT NOT NULL DEFAULT 0,
+    requires_review_count INT NOT NULL DEFAULT 0,
+    coverage_percentage NUMERIC(5, 2) NOT NULL DEFAULT 0.00,
+    average_confidence_score NUMERIC(5, 2) NOT NULL DEFAULT 0.00,
+    provenance_records_json TEXT,
+    summary_stats_json TEXT,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    extracted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_resume_provenance_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_resume_provenance_version ON resume_extraction_provenances(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_provenance_candidate ON resume_extraction_provenances(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_provenance_document ON resume_extraction_provenances(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_resume_provenance_status ON resume_extraction_provenances(status)^^^
+
+
+-- Source: V157_1__resume_intelligence_async_orchestration.sql
+-- ============================================================================
+-- V157_1: Resume Intelligence Module 14 - Asynchronous Processing, Event Orchestration & Failure Recovery
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_processing_jobs (
+    id BIGSERIAL PRIMARY KEY,
+    job_key VARCHAR(64) NOT NULL UNIQUE,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    workflow_type VARCHAR(50) NOT NULL DEFAULT 'STANDARD_PIPELINE',
+    status VARCHAR(50) NOT NULL DEFAULT 'QUEUED',
+    current_stage VARCHAR(50),
+    progress_percentage INT NOT NULL DEFAULT 0,
+    total_stages_count INT NOT NULL DEFAULT 12,
+    completed_stages_count INT NOT NULL DEFAULT 0,
+    retry_count INT NOT NULL DEFAULT 0,
+    max_retries INT NOT NULL DEFAULT 3,
+    next_retry_at TIMESTAMP WITHOUT TIME ZONE,
+    last_error_category VARCHAR(50),
+    last_error_message VARCHAR(1000),
+    lease_worker_id VARCHAR(100),
+    lease_expires_at TIMESTAMP WITHOUT TIME ZONE,
+    is_cancelled BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_proc_job_status ON resume_processing_jobs(status)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_version ON resume_processing_jobs(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_doc ON resume_processing_jobs(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_candidate ON resume_processing_jobs(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_key ON resume_processing_jobs(job_key)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_retry ON resume_processing_jobs(status, next_retry_at)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_job_lease ON resume_processing_jobs(lease_expires_at)^^^
+
+CREATE TABLE IF NOT EXISTS resume_processing_stages (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL REFERENCES resume_processing_jobs(id) ON DELETE CASCADE,
+    stage_type VARCHAR(50) NOT NULL,
+    sequence_order INT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    retry_count INT NOT NULL DEFAULT 0,
+    duration_ms BIGINT DEFAULT 0,
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    error_message VARCHAR(1000),
+    skip_reason VARCHAR(500),
+    prerequisites_json TEXT,
+    diagnostics_json TEXT,
+    CONSTRAINT uk_proc_job_stage UNIQUE (job_id, stage_type)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_proc_stage_job ON resume_processing_stages(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_stage_type ON resume_processing_stages(stage_type)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_stage_status ON resume_processing_stages(status)^^^
+
+CREATE TABLE IF NOT EXISTS resume_processing_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL REFERENCES resume_processing_jobs(id) ON DELETE CASCADE,
+    stage_type VARCHAR(50),
+    attempt_number INT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    error_category VARCHAR(50),
+    error_message VARCHAR(1000),
+    duration_ms BIGINT DEFAULT 0,
+    worker_id VARCHAR(100),
+    executed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_proc_attempt_job ON resume_processing_attempts(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_attempt_stage ON resume_processing_attempts(stage_type)^^^
+CREATE INDEX IF NOT EXISTS idx_proc_attempt_time ON resume_processing_attempts(executed_at)^^^
+
+
+-- Source: V158_1__resume_intelligence_extraction_review_staging.sql
+-- ============================================================================
+-- V158_1: Resume Intelligence Module 15 - Extraction Staging, Candidate Review & Approval Workflow
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS resume_extraction_stagings (
+    id BIGSERIAL PRIMARY KEY,
+    staging_key VARCHAR(64) NOT NULL UNIQUE,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEW',
+    revision_number INT NOT NULL DEFAULT 1,
+    raw_extracted_json TEXT NOT NULL,
+    candidate_edited_json TEXT,
+    approved_data_json TEXT,
+    conflict_summary_json TEXT,
+    rejection_reason VARCHAR(1000),
+    reviewed_by_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    approved_by_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE,
+    approved_at TIMESTAMP WITHOUT TIME ZONE,
+    superseded_at TIMESTAMP WITHOUT TIME ZONE,
+    CONSTRAINT uk_staging_version UNIQUE (resume_version_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_staging_candidate ON resume_extraction_stagings(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_staging_document ON resume_extraction_stagings(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_staging_version ON resume_extraction_stagings(resume_version_id)^^^
+CREATE INDEX IF NOT EXISTS idx_staging_status ON resume_extraction_stagings(status)^^^
+CREATE INDEX IF NOT EXISTS idx_staging_key ON resume_extraction_stagings(staging_key)^^^
+
+CREATE TABLE IF NOT EXISTS resume_review_audit_events (
+    id BIGSERIAL PRIMARY KEY,
+    staging_id BIGINT NOT NULL REFERENCES resume_extraction_stagings(id) ON DELETE CASCADE,
+    resume_version_id BIGINT NOT NULL REFERENCES resume_versions(id) ON DELETE CASCADE,
+    actor_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action_type VARCHAR(50) NOT NULL,
+    revision_number INT NOT NULL,
+    field_identifier VARCHAR(100),
+    previous_value TEXT,
+    new_value TEXT,
+    notes VARCHAR(1000),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_audit_staging ON resume_review_audit_events(staging_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_actor ON resume_review_audit_events(actor_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_action ON resume_review_audit_events(action_type)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_created ON resume_review_audit_events(created_at)^^^
+
+
+-- Source: V159_1__resume_intelligence_profile_enrichment.sql
+-- ============================================================================
+-- V159_1__resume_intelligence_profile_enrichment.sql
+-- Module 16: Candidate Profile Auto-Enrichment, Conflict Resolution & Audit History
+-- ============================================================================
+
+-- 1. Profile Enrichment Operations Table
+CREATE TABLE IF NOT EXISTS profile_enrichment_operations (
+    id BIGSERIAL PRIMARY KEY,
+    enrichment_key VARCHAR(64) NOT NULL UNIQUE,
+    idempotency_key VARCHAR(100) NOT NULL UNIQUE,
+    candidate_id BIGINT NOT NULL,
+    staging_id BIGINT NOT NULL,
+    resume_version_id BIGINT NOT NULL,
+    document_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    fields_examined_count INT NOT NULL DEFAULT 0,
+    fields_added_count INT NOT NULL DEFAULT 0,
+    fields_updated_count INT NOT NULL DEFAULT 0,
+    conflicts_count INT NOT NULL DEFAULT 0,
+    duplicates_skipped_count INT NOT NULL DEFAULT 0,
+    failures_count INT NOT NULL DEFAULT 0,
+    error_message TEXT,
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_peo_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_peo_staging FOREIGN KEY (staging_id) REFERENCES resume_extraction_stagings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_peo_version FOREIGN KEY (resume_version_id) REFERENCES resume_versions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_peo_document FOREIGN KEY (document_id) REFERENCES user_documents(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_peo_candidate ON profile_enrichment_operations(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_peo_staging ON profile_enrichment_operations(staging_id)^^^
+CREATE INDEX IF NOT EXISTS idx_peo_status ON profile_enrichment_operations(status)^^^
+CREATE INDEX IF NOT EXISTS idx_peo_idempotency ON profile_enrichment_operations(idempotency_key)^^^
+
+-- 2. Profile Enrichment Field Changes Table
+CREATE TABLE IF NOT EXISTS profile_enrichment_field_changes (
+    id BIGSERIAL PRIMARY KEY,
+    enrichment_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    section_name VARCHAR(60) NOT NULL,
+    field_identifier VARCHAR(120) NOT NULL,
+    previous_value TEXT,
+    proposed_value TEXT,
+    applied_value TEXT,
+    change_type VARCHAR(50) NOT NULL,
+    resolution_method VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pefc_enrichment FOREIGN KEY (enrichment_id) REFERENCES profile_enrichment_operations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_pefc_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_pefc_enrichment ON profile_enrichment_field_changes(enrichment_id)^^^
+CREATE INDEX IF NOT EXISTS idx_pefc_candidate ON profile_enrichment_field_changes(candidate_id)^^^
+
+-- 3. Profile Enrichment Conflicts Table
+CREATE TABLE IF NOT EXISTS profile_enrichment_conflicts (
+    id BIGSERIAL PRIMARY KEY,
+    enrichment_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    section_name VARCHAR(60) NOT NULL,
+    field_identifier VARCHAR(120) NOT NULL,
+    existing_value TEXT,
+    proposed_value TEXT,
+    conflict_category VARCHAR(60) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'UNRESOLVED',
+    resolution_strategy VARCHAR(60),
+    resolution_notes TEXT,
+    resolved_by_id BIGINT,
+    resolved_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pec_enrichment FOREIGN KEY (enrichment_id) REFERENCES profile_enrichment_operations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_pec_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_pec_resolver FOREIGN KEY (resolved_by_id) REFERENCES users(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_pec_enrichment ON profile_enrichment_conflicts(enrichment_id)^^^
+CREATE INDEX IF NOT EXISTS idx_pec_candidate ON profile_enrichment_conflicts(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_pec_status ON profile_enrichment_conflicts(status)^^^
+
+-- 4. Profile Enrichment Audit Events Table
+CREATE TABLE IF NOT EXISTS profile_enrichment_audit_events (
+    id BIGSERIAL PRIMARY KEY,
+    enrichment_id BIGINT,
+    candidate_id BIGINT NOT NULL,
+    actor_id BIGINT NOT NULL,
+    action_type VARCHAR(60) NOT NULL,
+    field_identifier VARCHAR(120),
+    details TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_peae_enrichment FOREIGN KEY (enrichment_id) REFERENCES profile_enrichment_operations(id) ON DELETE SET NULL,
+    CONSTRAINT fk_peae_candidate FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_peae_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_peae_candidate ON profile_enrichment_audit_events(candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_peae_enrichment ON profile_enrichment_audit_events(enrichment_id)^^^
+
+
+-- Source: V160_1__resume_intelligence_parsing_quota_and_usage.sql
+-- ====================================================================================
+-- MODULE 17 â€” SUBSCRIPTION ENTITLEMENTS, PARSING QUOTAS & USAGE ACCOUNTING
+-- Migration Script: V160_1__resume_intelligence_parsing_quota_and_usage.sql
+-- ====================================================================================
+
+-- 1. Ensure Default System Quota Policy for Resume Parsing
+INSERT INTO billing_quota_policies (
+    metric_key, feature_key, limit_type, limit_quantity, measurement_unit, 
+    billing_period, enforcement_mode, warning_threshold_percent, status
+)
+SELECT 'resume_parses', 'RESUME_PARSING', 'COUNT', 1.0000, 'parses', 
+       'MONTHLY', 'RESERVATION', 100.00, 'ACTIVE'
+WHERE NOT EXISTS (
+    SELECT 1 FROM billing_quota_policies 
+    WHERE metric_key = 'resume_parses' AND plan_id IS NULL AND billing_account_id IS NULL
+)^^^
+
+-- 2. Resume Parsing Quota Ledgers Table
+CREATE TABLE IF NOT EXISTS resume_parsing_quota_ledgers (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    billing_account_id BIGINT REFERENCES billing_accounts(id) ON DELETE SET NULL,
+    subscription_id BIGINT REFERENCES billing_subscriptions(id) ON DELETE SET NULL,
+    plan_code VARCHAR(100) NOT NULL DEFAULT 'FREE',
+    period_start TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    period_end TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    allocated_quota INTEGER NOT NULL DEFAULT 1,
+    consumed_count INTEGER NOT NULL DEFAULT 0,
+    reserved_count INTEGER NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_resume_parsing_ledger_period UNIQUE (user_id, period_start, period_end)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rp_ledger_user ON resume_parsing_quota_ledgers(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_ledger_period ON resume_parsing_quota_ledgers(period_start, period_end)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_ledger_active ON resume_parsing_quota_ledgers(user_id, is_active)^^^
+
+-- 3. Resume Parsing Usage Operations Ledger Table
+CREATE TABLE IF NOT EXISTS resume_parsing_usage_operations (
+    id BIGSERIAL PRIMARY KEY,
+    ledger_id BIGINT NOT NULL REFERENCES resume_parsing_quota_ledgers(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES user_documents(id) ON DELETE CASCADE,
+    resume_version_id BIGINT REFERENCES resume_versions(id) ON DELETE SET NULL,
+    job_key VARCHAR(64),
+    idempotency_key VARCHAR(120) NOT NULL UNIQUE,
+    status VARCHAR(30) NOT NULL DEFAULT 'RESERVED',
+    quantity INTEGER NOT NULL DEFAULT 1,
+    operation_type VARCHAR(50) NOT NULL DEFAULT 'STANDARD_PARSE',
+    reason VARCHAR(255),
+    reserved_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    settled_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rp_usage_user ON resume_parsing_usage_operations(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_usage_doc ON resume_parsing_usage_operations(document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_usage_status ON resume_parsing_usage_operations(status)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_usage_job_key ON resume_parsing_usage_operations(job_key)^^^
+
+-- 4. Resume Parsing Quota Audit Events Table
+CREATE TABLE IF NOT EXISTS resume_parsing_quota_audit_events (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    actor_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action_type VARCHAR(60) NOT NULL,
+    operation_id BIGINT REFERENCES resume_parsing_usage_operations(id) ON DELETE SET NULL,
+    details TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rp_audit_user ON resume_parsing_quota_audit_events(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rp_audit_created ON resume_parsing_quota_audit_events(created_at DESC)^^^
+
+
+-- Source: V161_1__resume_intelligence_job_matching_and_explainable_scoring.sql
+-- ============================================================
+-- MODULE 18: RESUME INTELLIGENCE JOB MATCHING & EXPLAINABLE SCORING
+-- Version: V161_1
+-- ============================================================
+
+-- 1. Extend candidate_job_matches with explainability and data-completeness metadata
+ALTER TABLE candidate_job_matches ADD COLUMN IF NOT EXISTS scoring_rule_version VARCHAR(32) DEFAULT 'v18.1.0'^^^
+ALTER TABLE candidate_job_matches ADD COLUMN IF NOT EXISTS data_completeness VARCHAR(32) DEFAULT 'COMPLETE'^^^
+ALTER TABLE candidate_job_matches ADD COLUMN IF NOT EXISTS is_provisional BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE candidate_job_matches ADD COLUMN IF NOT EXISTS explanation_json TEXT^^^
+ALTER TABLE candidate_job_matches ADD COLUMN IF NOT EXISTS requirements_breakdown_json TEXT^^^
+
+-- 2. Indexes for efficient lookup and freshness querying
+CREATE INDEX IF NOT EXISTS idx_cjm_completeness ON candidate_job_matches (data_completeness)^^^
+CREATE INDEX IF NOT EXISTS idx_cjm_cand_job_updated ON candidate_job_matches (candidate_id, job_id, updated_at DESC)^^^
+
+
+-- Source: V162_1__resume_duplicate_detection_and_candidate_reconciliation.sql
+-- ====================================================================================
+-- Migration: V162_1__resume_duplicate_detection_and_candidate_reconciliation.sql
+-- Module 23: Resume Duplicate Detection & Candidate Record Reconciliation
+-- ====================================================================================
+
+CREATE TABLE IF NOT EXISTS duplicate_detection_cases (
+    id BIGSERIAL PRIMARY KEY,
+    category VARCHAR(50) NOT NULL,
+    confidence_level VARCHAR(50) NOT NULL,
+    confidence_score DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    source_candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    target_candidate_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    source_document_id BIGINT REFERENCES user_documents(id) ON DELETE SET NULL,
+    target_document_id BIGINT REFERENCES user_documents(id) ON DELETE SET NULL,
+    file_checksum VARCHAR(64),
+    match_rationale TEXT NOT NULL,
+    evidence_summary TEXT,
+    review_status VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEW',
+    reviewed_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMP,
+    review_notes TEXT,
+    reconciliation_status VARCHAR(50) NOT NULL DEFAULT 'NOT_RECONCILED',
+    reconciled_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reconciled_at TIMESTAMP,
+    reconciliation_notes TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dup_cases_source_cand ON duplicate_detection_cases(source_candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_target_cand ON duplicate_detection_cases(target_candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_source_doc ON duplicate_detection_cases(source_document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_target_doc ON duplicate_detection_cases(target_document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_checksum ON duplicate_detection_cases(file_checksum)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_review_status ON duplicate_detection_cases(review_status)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_cases_category ON duplicate_detection_cases(category)^^^
+
+CREATE TABLE IF NOT EXISTS candidate_reconciliation_audits (
+    id BIGSERIAL PRIMARY KEY,
+    case_id BIGINT REFERENCES duplicate_detection_cases(id) ON DELETE SET NULL,
+    canonical_candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    merged_candidate_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    actor_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action VARCHAR(50) NOT NULL,
+    details TEXT,
+    reconciled_entities_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_cand_recon_canonical ON candidate_reconciliation_audits(canonical_candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_cand_recon_merged ON candidate_reconciliation_audits(merged_candidate_id)^^^
+CREATE INDEX IF NOT EXISTS idx_cand_recon_case ON candidate_reconciliation_audits(case_id)^^^
+
+
+-- Source: V163_1__resume_intelligence_admin_operations_and_monitoring.sql
+-- ============================================================================
+-- V163_1: Resume Intelligence Module 24 - Administrative Operations, Monitoring & Observability
+-- ============================================================================
+
+-- Add correlation_id column to resume_processing_jobs if not exists
+ALTER TABLE resume_processing_jobs 
+    ADD COLUMN IF NOT EXISTS correlation_id VARCHAR(100)^^^
+
+-- Index for correlation_id lookups
+CREATE INDEX IF NOT EXISTS idx_proc_job_correlation 
+    ON resume_processing_jobs(correlation_id)^^^
+
+-- Composite index for status and created_at filtering
+CREATE INDEX IF NOT EXISTS idx_proc_job_status_created 
+    ON resume_processing_jobs(status, created_at DESC)^^^
+
+-- Index for error category analysis
+CREATE INDEX IF NOT EXISTS idx_proc_job_error_cat 
+    ON resume_processing_jobs(last_error_category)^^^
+
+-- Index for stage status and duration reporting
+CREATE INDEX IF NOT EXISTS idx_proc_stage_status_duration 
+    ON resume_processing_stages(status, duration_ms)^^^
+
+
+
+
+-- Source: V164_1__referral_architecture_and_integration_readiness.sql
+-- ============================================================================
+-- V164_1: Referral Module 01 - Enterprise Referral Architecture & Existing-System Integration Audit
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS referral_audit_findings (
+    id BIGSERIAL PRIMARY KEY,
+    finding_code VARCHAR(50) NOT NULL UNIQUE,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    severity VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    affected_component VARCHAR(150) NOT NULL,
+    description TEXT NOT NULL,
+    supporting_evidence TEXT,
+    remediation_plan TEXT,
+    assigned_owner VARCHAR(100),
+    verified_by VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    verified_at TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_ref_finding_code ON referral_audit_findings(finding_code)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_finding_status ON referral_audit_findings(status)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_finding_severity ON referral_audit_findings(severity)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_finding_category ON referral_audit_findings(category)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_finding_created ON referral_audit_findings(created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS referral_audit_histories (
+    id BIGSERIAL PRIMARY KEY,
+    finding_id BIGINT NOT NULL REFERENCES referral_audit_findings(id) ON DELETE CASCADE,
+    action VARCHAR(50) NOT NULL,
+    actor_username VARCHAR(100) NOT NULL,
+    details TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_ref_history_finding_id ON referral_audit_histories(finding_id)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_history_created ON referral_audit_histories(created_at DESC)^^^

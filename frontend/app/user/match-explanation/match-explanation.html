@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Explainable Match Scoring &amp; Requirement Breakdown</title>
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="./match-explanation.css">
+</head>
+<body class="match-page-body">
+    <div class="match-container">
+        <!-- Header & Breadcrumbs -->
+        <header class="match-header">
+            <div class="header-left">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a href="/app/user/dashboard/dashboard.html" class="breadcrumb-link">Dashboard</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="/app/user/jobs/jobs.html" class="breadcrumb-link">Jobs</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <a href="#" id="breadcrumb-job-link" class="breadcrumb-link">Job Details</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Explainable Match Breakdown</span>
+                </nav>
+                <h1 class="page-title" id="page-job-title">Explainable Match Scoring</h1>
+                <p class="page-subtitle" id="page-job-company">Traceable, evidence-backed compatibility evaluation against explicit job requirements.</p>
+            </div>
+            <div class="header-actions">
+                <a href="#" id="btn-back-to-job" class="btn btn-secondary">
+                    <span>&#8592; Back to Job</span>
+                </a>
+                <button type="button" id="btn-recompute-match" class="btn btn-primary">
+                    <span class="btn-icon">&#128257;</span> Recompute Match
+                </button>
+            </div>
+        </header>
+
+        <!-- Match Score Summary Hero Banner -->
+        <section class="match-hero-card" id="match-hero-card">
+            <div class="hero-score-column">
+                <div class="score-circle-container">
+                    <span class="score-value" id="hero-score-val">--%</span>
+                    <span class="score-label">MATCH SCORE</span>
+                </div>
+            </div>
+            <div class="hero-meta-column">
+                <div class="hero-badges-row">
+                    <span class="level-badge badge-strong" id="hero-level-badge">EVALUATING</span>
+                    <span class="version-badge" id="hero-rule-version">Rule v18.1.0</span>
+                    <span class="completeness-badge badge-complete" id="hero-completeness-badge">COMPLETE DATA</span>
+                    <span class="provisional-badge d-none" id="hero-provisional-badge">PROVISIONAL</span>
+                </div>
+                <h2 class="hero-summary-title" id="hero-summary-title">Deterministic Match Summary</h2>
+                <p class="hero-summary-text" id="hero-summary-text">Evaluating candidate profile and confirmed resume data against active requisition requirements...</p>
+                <div class="hero-caveat-box">
+                    <span class="caveat-icon">&#9432;</span>
+                    <span class="caveat-text" id="hero-interpretation-text">
+                        This match score is an explainable heuristic derived deterministically from explicit requirements and confirmed candidate data. It is not an automated hiring decision or a guarantee of qualification.
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Warnings & Limitation Notices Container -->
+        <div id="match-warnings-container" class="warnings-wrapper d-none">
+            <!-- Dynamic warning cards inserted here -->
+        </div>
+
+        <!-- Global Alert Box -->
+        <div id="match-alert-box" class="match-alert-box d-none" role="alert"></div>
+
+        <!-- Dimension Contribution Breakdown Grid -->
+        <section class="section-block">
+            <div class="section-header">
+                <h2 class="section-title">7-Factor Scoring Dimensions</h2>
+                <span class="section-subtitle">Every scoring factor has an explicit, documented weight contributing to the final score.</span>
+            </div>
+            <div class="dimensions-grid" id="dimensions-grid">
+                <div class="dimension-loading">Loading scoring dimensions...</div>
+            </div>
+        </section>
+
+        <!-- Detailed Requirement-by-Requirement Evidence Table -->
+        <section class="section-block">
+            <div class="section-header table-section-header">
+                <div>
+                    <h2 class="section-title">Requirement-Level Evidence &amp; Traceability</h2>
+                    <span class="section-subtitle">Each requirement is evaluated individually with confirmed evidence, confidence, and source provenance.</span>
+                </div>
+                <div class="table-filters">
+                    <select id="filter-requirement-status" class="form-select form-select-sm" aria-label="Filter Requirements">
+                        <option value="ALL">All Evaluation Statuses</option>
+                        <option value="MATCHED">Matched</option>
+                        <option value="PARTIALLY_MATCHED">Partially Matched</option>
+                        <option value="UNKNOWN">Unknown / Unstated</option>
+                        <option value="UNMET">Confirmed Unmet</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table requirements-table" id="requirements-table">
+                    <thead>
+                        <tr>
+                            <th>Requirement Category</th>
+                            <th>Canonical Requirement</th>
+                            <th>Evaluation Status</th>
+                            <th>Earned / Weight</th>
+                            <th>Candidate Evidence &amp; Source</th>
+                            <th>Confidence</th>
+                            <th>Rationale</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requirements-tbody">
+                        <tr class="table-loading-row">
+                            <td colspan="7" class="text-center py-4">Evaluating requirement alignment...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Key Strengths & Growth Areas Split Grid -->
+        <section class="insights-grid">
+            <div class="insight-card strengths-card">
+                <div class="insight-header">
+                    <span class="insight-icon">&#10003;</span>
+                    <h3 class="insight-title">Confirmed Strengths</h3>
+                </div>
+                <ul class="insight-list" id="strengths-list">
+                    <li class="text-muted">Evaluating candidate strengths...</li>
+                </ul>
+            </div>
+
+            <div class="insight-card gaps-card">
+                <div class="insight-header">
+                    <span class="insight-icon">&#9888;</span>
+                    <h3 class="insight-title">Growth &amp; Missing Profile Areas</h3>
+                </div>
+                <ul class="insight-list" id="gaps-list">
+                    <li class="text-muted">Analyzing profile gaps...</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <!-- Script imports -->
+    <script type="module" src="./match-explanation.js"></script>
+</body>
+</html>
+

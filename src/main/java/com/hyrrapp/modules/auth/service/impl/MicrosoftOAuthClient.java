@@ -17,12 +17,19 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.Map;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class MicrosoftOAuthClient implements OAuthProviderClient {
 
     private final OAuthProperties oAuthProperties;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+
+    public MicrosoftOAuthClient(OAuthProperties oAuthProperties) {
+        this.oAuthProperties = oAuthProperties;
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(10000);
+        factory.setReadTimeout(10000);
+        this.restTemplate = new RestTemplate(factory);
+    }
 
     @Override
     public OAuthProvider getProvider() {

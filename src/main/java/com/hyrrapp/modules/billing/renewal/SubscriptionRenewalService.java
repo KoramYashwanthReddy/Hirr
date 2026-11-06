@@ -14,6 +14,9 @@ public interface SubscriptionRenewalService {
 
     SubscriptionRenewalEntity processSingleRenewal(SubscriptionEntity subscription, String actorEmail);
 
+    /** Completes a renewal whose provider authorization was later confirmed as captured. */
+    boolean confirmCapturedRenewalPayment(Long paymentTransactionId, String eventId);
+
     SubscriptionRenewalEntity retryFailedRenewal(Long renewalId, String actorEmail);
 
     SubscriptionRenewalEntity manualReconcile(Long renewalId, RenewalManualReconcileRequest request, String actorEmail);

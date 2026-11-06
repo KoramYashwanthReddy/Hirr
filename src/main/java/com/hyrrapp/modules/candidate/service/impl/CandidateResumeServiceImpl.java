@@ -10,8 +10,12 @@ import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.candidate.config.ResumeIngestionProperties;
 import com.hyrrapp.modules.candidate.dto.CandidateResumeDto;
+import com.hyrrapp.modules.candidate.dto.ResumeIngestionConfigDto;
 import com.hyrrapp.modules.candidate.service.CandidateResumeService;
+import com.hyrrapp.modules.candidate.service.ResumeDocumentValidator;
+import com.hyrrapp.modules.candidate.service.ValidatedResumeFile;
 import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
 import com.hyrrapp.modules.user.service.ProfileDocumentStorageService;
@@ -51,10 +55,45 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     private final ObjectProvider<DocumentMalwareScanner> malwareScannerProvider;
 
     @Autowired(required = false)
+    private ResumeDocumentValidator resumeDocumentValidator;
+
+    @Autowired(required = false)
+    private ResumeIngestionProperties ingestionProperties;
+
+    public void setResumeDocumentValidator(ResumeDocumentValidator resumeDocumentValidator) {
+        this.resumeDocumentValidator = resumeDocumentValidator;
+    }
+
+    public void setIngestionProperties(ResumeIngestionProperties ingestionProperties) {
+        this.ingestionProperties = ingestionProperties;
+    }
+
+    private ResumeDocumentValidator getValidator() {
+        if (resumeDocumentValidator == null) {
+            resumeDocumentValidator = new ResumeDocumentValidator(getIngestionProperties());
+        }
+        return resumeDocumentValidator;
+    }
+
+    private ResumeIngestionProperties getIngestionProperties() {
+        if (ingestionProperties == null) {
+            ingestionProperties = new ResumeIngestionProperties();
+        }
+        return ingestionProperties;
+    }
+
+    @Autowired(required = false)
     private com.hyrrapp.modules.interview.repository.InterviewRepository interviewRepository;
 
     @Autowired(required = false)
     private com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.versioning.service.ResumeVersionService resumeVersionService;
+
+    public void setResumeVersionService(com.hyrrapp.modules.resumeintelligence.versioning.service.ResumeVersionService resumeVersionService) {
+        this.resumeVersionService = resumeVersionService;
+    }
 
     public void setFairHiringService(com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService) {
         this.fairHiringService = fairHiringService;
@@ -94,6 +133,25 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     }
 
     @Override
+    public ResumeIngestionConfigDto getIngestionConfig() {
+        ResumeIngestionProperties props = getIngestionProperties();
+        DocumentMalwareScanner scanner = malwareScannerProvider != null ? malwareScannerProvider.getIfAvailable() : null;
+        boolean scannerEnabled = scanner != null && scanner.isAvailable();
+
+        return ResumeIngestionConfigDto.builder()
+                .allowedExtensions(props.getAllowedExtensions())
+                .allowedMimeTypes(props.getAllowedMimeTypes())
+                .supportedFormats(List.of("PDF (.pdf)", "Microsoft Word (.docx)", "Plain Text (.txt)"))
+                .maxFileSizeBytes(props.getMaxFileSizeBytes())
+                .maxFilenameLength(props.getMaxFilenameLength())
+                .maxActiveResumes(props.getMaxActiveResumes())
+                .duplicateDetectionEnabled(props.isDuplicateDetectionEnabled())
+                .malwareScanningEnabled(scannerEnabled)
+                .failClosedPolicy(props.isFailClosedScanning())
+                .build();
+    }
+
+    @Override
     @Transactional
     public CandidateResumeDto uploadResume(UserPrincipal principal, MultipartFile file, String description, Boolean isPrimary) {
         User user = resolveUser(principal);
@@ -103,7 +161,25 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new BadRequestException("Maximum active resume quota (10) reached. Please delete an older resume before uploading a new one.");
         }
 
-        ValidatedFile vf = validateAndReadResumeFile(file);
+        ValidatedResumeFile vf = validateAndReadResumeFile(file);
+
+        // Content hashing duplicate upload protection
+        if (getIngestionProperties().isDuplicateDetectionEnabled() && vf.checksum() != null) {
+            Optional<UserDocument> existingDoc = userDocumentRepository
+                    .findByUserIdAndCategoryAndFileChecksumAndActiveTrue(user.getId(), "RESUME", vf.checksum());
+            if (existingDoc.isPresent()) {
+                log.info("Duplicate resume detected with checksum [{}] for candidate user {}; returning existing active resume ID {}",
+                        vf.checksum(), user.getId(), existingDoc.get().getId());
+                if (resumeVersionService != null) {
+                    try {
+                        resumeVersionService.recordDuplicateUpload(user, existingDoc.get().getId(), vf.checksum());
+                    } catch (Exception ex) {
+                        log.warn("Failed to record duplicate upload audit: {}", ex.getMessage());
+                    }
+                }
+                return mapToDto(existingDoc.get());
+            }
+        }
 
         // Perform inline malware & active content inspection
         String scanStatus = "UNSCANNED";
@@ -118,7 +194,14 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             } else if (scanResult.status() == ScanResult.ScanStatus.PENDING) {
                 scanStatus = "PENDING_SCAN";
             } else {
-                scanStatus = "UNAVAILABLE";
+                boolean failClosed = getIngestionProperties().isFailClosedScanning();
+                if (failClosed) {
+                    log.error("Malware scanner returned failure status [{}] for user {} under fail-closed policy: {}",
+                            scanResult.status(), user.getId(), scanResult.details());
+                    throw new com.hyrrapp.common.exception.ServiceUnavailableException(
+                            "Document malware verification failed or timed out: " + (scanResult.details() != null ? scanResult.details() : "Scanner unavailable"));
+                }
+                scanStatus = "SCAN_FAILED";
             }
         }
 
@@ -147,6 +230,13 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
                 .build();
 
         UserDocument saved = userDocumentRepository.save(doc);
+        if (resumeVersionService != null) {
+            try {
+                resumeVersionService.createInitialVersion(user, saved, vf.checksum(), description);
+            } catch (Exception ex) {
+                log.warn("Failed to create initial ResumeVersion on upload: {}", ex.getMessage());
+            }
+        }
         evictProfileCaches(user.getId());
         publishCandidateEvent("candidate.resume.uploaded", user.getId(), Map.of(
                 "candidateId", user.getId(),
@@ -174,7 +264,25 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new AccessDeniedException("You do not own this resume");
         }
 
-        ValidatedFile vf = validateAndReadResumeFile(file);
+        ValidatedResumeFile vf = validateAndReadResumeFile(file);
+
+        // Content hashing duplicate upload protection
+        if (getIngestionProperties().isDuplicateDetectionEnabled() && vf.checksum() != null) {
+            Optional<UserDocument> existingDoc = userDocumentRepository
+                    .findByUserIdAndCategoryAndFileChecksumAndActiveTrue(user.getId(), "RESUME", vf.checksum());
+            if (existingDoc.isPresent()) {
+                log.info("Duplicate resume version detected with checksum [{}] for candidate user {}; returning existing resume ID {}",
+                        vf.checksum(), user.getId(), existingDoc.get().getId());
+                if (resumeVersionService != null) {
+                    try {
+                        resumeVersionService.recordDuplicateUpload(user, parentDoc.getId(), vf.checksum());
+                    } catch (Exception ex) {
+                        log.warn("Failed to record duplicate upload audit: {}", ex.getMessage());
+                    }
+                }
+                return mapToDto(existingDoc.get());
+            }
+        }
 
         // Perform inline malware & active content inspection
         String scanStatus = "UNSCANNED";
@@ -189,7 +297,14 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             } else if (scanResult.status() == ScanResult.ScanStatus.PENDING) {
                 scanStatus = "PENDING_SCAN";
             } else {
-                scanStatus = "UNAVAILABLE";
+                boolean failClosed = getIngestionProperties().isFailClosedScanning();
+                if (failClosed) {
+                    log.error("Malware scanner returned failure status [{}] for version upload user {} under fail-closed policy: {}",
+                            scanResult.status(), user.getId(), scanResult.details());
+                    throw new com.hyrrapp.common.exception.ServiceUnavailableException(
+                            "Document malware verification failed or timed out: " + (scanResult.details() != null ? scanResult.details() : "Scanner unavailable"));
+                }
+                scanStatus = "SCAN_FAILED";
             }
         }
 
@@ -221,6 +336,14 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
                 .build();
 
         UserDocument saved = userDocumentRepository.save(newVersion);
+        if (resumeVersionService != null) {
+            try {
+                resumeVersionService.createNextVersion(user, parentDoc.getId(), saved, vf.checksum(), description,
+                        com.hyrrapp.modules.resumeintelligence.versioning.enums.ProvenanceType.VERSION_UPLOAD);
+            } catch (Exception ex) {
+                log.warn("Failed to create next ResumeVersion on version upload: {}", ex.getMessage());
+            }
+        }
         evictProfileCaches(user.getId());
         publishCandidateEvent("candidate.resume.version_created", user.getId(), Map.of(
                 "candidateId", user.getId(),
@@ -338,8 +461,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new AccessDeniedException("You do not have permission to download this resume");
         }
 
-        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus())) {
-            throw new AccessDeniedException("This document is quarantined due to detected security risks and cannot be accessed.");
+        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
+            throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
         }
 
         return documentStorageService.retrieveDocument(doc.getStorageReference());
@@ -385,8 +508,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
         UserDocument doc = userDocumentRepository.findById(resumeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found with ID: " + resumeId));
 
-        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus())) {
-            throw new AccessDeniedException("This document is quarantined due to detected security risks and cannot be accessed.");
+        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
+            throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
         }
 
         return documentStorageService.retrieveDocument(doc.getStorageReference());
@@ -435,8 +558,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
         UserDocument doc = userDocumentRepository.findByIdAndUserIdAndActiveTrue(resumeId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Active resume not found with ID: " + resumeId));
 
-        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus())) {
-            throw new AccessDeniedException("Quarantined documents cannot be shared");
+        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
+            throw new AccessDeniedException("Quarantined documents or documents that failed security verification cannot be shared");
         }
 
         int clampedDuration = Math.max(1, Math.min(durationMinutes, 1440)); // 1 min to 24 hours
@@ -463,8 +586,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
         UserDocument doc = userDocumentRepository.findByIdAndUserIdAndActiveTrue(record.resumeId(), record.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Shared resume document is no longer available"));
 
-        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus())) {
-            throw new AccessDeniedException("Shared document is quarantined and cannot be downloaded");
+        if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
+            throw new AccessDeniedException("Shared document is quarantined or failed security verification and cannot be downloaded");
         }
 
         return documentStorageService.retrieveDocument(doc.getStorageReference());
@@ -497,74 +620,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
         });
     }
 
-    private ValidatedFile validateAndReadResumeFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Resume file cannot be empty");
-        }
-
-        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new BadRequestException("Resume file size exceeds maximum permitted limit of 10MB");
-        }
-
-        String rawFilename = file.getOriginalFilename();
-        if (rawFilename == null || rawFilename.isBlank()) {
-            rawFilename = "resume.pdf";
-        }
-
-        // Path traversal and null byte prevention
-        if (rawFilename.contains("..") || rawFilename.contains("/") || rawFilename.contains("\\") || rawFilename.contains("\0")) {
-            throw new BadRequestException("Invalid or unsafe filename");
-        }
-
-        String lowerFilename = rawFilename.toLowerCase().trim();
-        String extension = "";
-        int dotIdx = lowerFilename.lastIndexOf('.');
-        if (dotIdx > 0) {
-            extension = lowerFilename.substring(dotIdx);
-        }
-
-        if (!ALLOWED_EXTENSIONS.contains(extension)) {
-            throw new BadRequestException("Unsupported resume file format: " + extension + ". Allowed formats: PDF (.pdf), Word (.docx)");
-        }
-
-        byte[] bytes;
-        try {
-            bytes = file.getBytes();
-        } catch (IOException ex) {
-            throw new BadRequestException("Failed to read uploaded resume bytes: " + ex.getMessage());
-        }
-
-        if (bytes == null || bytes.length == 0) {
-            throw new BadRequestException("Uploaded file contains zero bytes");
-        }
-
-        // Magic byte checks
-        if (extension.equals(".pdf")) {
-            if (bytes.length < 4 || bytes[0] != 0x25 || bytes[1] != 0x50 || bytes[2] != 0x44 || bytes[3] != 0x46) {
-                throw new BadRequestException("File content does not match genuine PDF magic-byte header (%PDF)");
-            }
-        }
-
-        if (extension.equals(".docx")) {
-            if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) {
-                throw new BadRequestException("File content does not match genuine DOCX document format (PK header)");
-            }
-        }
-
-        // SHA-256 Checksum
-        String checksum;
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            checksum = HexFormat.of().formatHex(md.digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            checksum = null;
-        }
-
-        String mimeType = file.getContentType() != null && !file.getContentType().isBlank()
-                ? file.getContentType()
-                : (extension.equals(".pdf") ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-
-        return new ValidatedFile(rawFilename, bytes, mimeType, checksum);
+    private ValidatedResumeFile validateAndReadResumeFile(MultipartFile file) {
+        return getValidator().validateAndRead(file);
     }
 
     private CandidateResumeDto mapToDto(UserDocument doc) {
@@ -623,6 +680,4 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             log.warn("Failed to publish outbox event {}: {}", eventType, ex.getMessage());
         }
     }
-
-    private record ValidatedFile(String rawFilename, byte[] bytes, String mimeType, String checksum) {}
 }

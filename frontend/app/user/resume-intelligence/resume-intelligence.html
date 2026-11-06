@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Intelligence & Profile Review — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="resume-intelligence.css">
+</head>
+<body class="ri-body">
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
+
+    <div style="display: flex;">
+        <!-- Left Sidebar Navigation -->
+        <div id="user-sidebar"></div>
+
+        <!-- Main Workspace Container -->
+        <main class="ri-container" id="main-content" role="main" style="flex: 1; min-width: 0;">
+            <!-- Header Section -->
+            <div class="ri-header-row">
+                <div class="ri-header-text">
+                    <div class="ri-breadcrumb">
+                        <span>MY CAREER</span>
+                        <span>/</span>
+                        <span style="color: var(--ri-text);">RESUME INTELLIGENCE &amp; PROFILE REVIEW</span>
+                    </div>
+                    <h1 class="ri-page-title">Resume Intelligence &amp; Profile Review</h1>
+                    <p class="ri-page-subtitle">
+                        Inspect deterministic extraction provenance, verify career timelines and canonical skills, and review staged profile auto-enrichments.
+                    </p>
+                </div>
+                <div class="ri-header-actions">
+                    <button type="button" class="btn-ri btn-ri-outline" id="btn-refresh" title="Refresh dashboard data">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        Refresh
+                    </button>
+                    <button type="button" class="btn-ri btn-ri-primary" id="btn-open-upload" title="Upload a new resume">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        + Upload Resume
+                    </button>
+                </div>
+            </div>
+
+            <!-- Entitlement Banner / Engine Status -->
+            <div id="entitlementBanner" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; padding:12px 18px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="ri-badge-tier" style="background:#EFF6FF; color:#2563EB; font-weight:700; font-size:11px; padding:4px 8px; border-radius:6px; letter-spacing:0.04em;">ACTIVE PARSING ENGINE</span>
+                    <span style="font-size:0.86rem; color:#475569;" id="txtEntitlement">Deterministic 12-Stage Pipeline &bull; Quality &amp; ATS Scoring: <strong style="color:#0F172A;">Real-Time Enabled</strong> &bull; Taxonomy: <strong style="color:#0F172A;">Canonical Skills v2</strong></span>
+                </div>
+                <div>
+                    <a href="/app/user/resume-parsing-quota/resume-parsing-quota.html" class="btn-ri btn-ri-outline btn-ri-sm" style="text-decoration:none; font-size:0.8rem; padding:6px 12px;">View Quota &amp; Limits</a>
+                </div>
+            </div>
+
+            <!-- KPI Summary Metric Cards -->
+            <div class="ri-metrics-grid" id="metrics-container">
+                <div class="ri-metric-card">
+                    <div class="ri-metric-top">
+                        <span class="ri-metric-title">Total Resumes</span>
+                        <div class="ri-metric-icon icon-blue">📄</div>
+                    </div>
+                    <div class="ri-metric-value" id="kpi-total-resumes">0</div>
+                    <div class="ri-metric-detail">Uploaded in repository</div>
+                </div>
+
+                <div class="ri-metric-card">
+                    <div class="ri-metric-top">
+                        <span class="ri-metric-title">Processed Successfully</span>
+                        <div class="ri-metric-icon icon-green">✅</div>
+                    </div>
+                    <div class="ri-metric-value" id="kpi-completed-resumes">0</div>
+                    <div class="ri-metric-detail">Deterministic extractions ready</div>
+                </div>
+
+                <div class="ri-metric-card">
+                    <div class="ri-metric-top">
+                        <span class="ri-metric-title">Awaiting Candidate Review</span>
+                        <div class="ri-metric-icon icon-yellow">⏱️</div>
+                    </div>
+                    <div class="ri-metric-value" id="kpi-review-resumes">0</div>
+                    <div class="ri-metric-detail">Staged for candidate confirmation</div>
+                </div>
+
+                <div class="ri-metric-card">
+                    <div class="ri-metric-top">
+                        <span class="ri-metric-title">Currently Processing</span>
+                        <div class="ri-metric-icon icon-purple">⚡</div>
+                    </div>
+                    <div class="ri-metric-value" id="kpi-processing-resumes">0</div>
+                    <div class="ri-metric-detail">Active asynchronous pipeline jobs</div>
+                </div>
+            </div>
+
+                <!-- Global Notification / Alert Banner -->
+                <div class="ri-alert-banner" id="global-alert" style="display: none;" role="alert">
+                    <span class="ri-alert-icon" id="global-alert-icon"></span>
+                    <span class="ri-alert-message" id="global-alert-text"></span>
+                    <button type="button" class="ri-alert-close" id="btn-close-alert" aria-label="Close alert">&times;</button>
+                </div>
+
+                <!-- Main Intelligence Workspace (Two Columns) -->
+                <div class="ri-workspace-grid">
+                    <!-- Left Column: Resume Explorer List -->
+                    <section class="ri-card ri-explorer-card" aria-label="Candidate Resumes">
+                        <div class="ri-explorer-header">
+                            <h2 class="ri-section-title">Uploaded Resumes</h2>
+                            <span class="ri-count-pill" id="resumes-list-count">0</span>
+                        </div>
+
+                        <!-- Search & Filter -->
+                        <div class="ri-filter-box">
+                            <input type="text" class="ri-input" id="search-resumes" placeholder="Search by filename..." aria-label="Search resumes">
+                        </div>
+
+                        <!-- Resumes Scrollable List -->
+                        <div class="ri-resume-list" id="resumes-list-container">
+                            <div class="ri-loading-state" id="resumes-loading">
+                                <div class="ri-spinner"></div>
+                                <p>Loading candidate resumes...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Right Column: Selected Resume Intelligence Details -->
+                    <section class="ri-card ri-detail-card" id="detail-card" aria-label="Resume Intelligence Details">
+                        <!-- Initial / Empty Selection State -->
+                        <div class="ri-empty-state" id="detail-empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <h3>Select a resume to inspect intelligence</h3>
+                            <p>Choose an uploaded resume on the left to inspect its extracted contact, career timeline, canonical skills, and quality score.</p>
+                        </div>
+
+                        <!-- Detail Content Container -->
+                        <div id="detail-content-wrapper" style="display: none;">
+                            <!-- Detail Header & Meta -->
+                            <div class="ri-detail-header">
+                                <div class="ri-detail-title-col">
+                                    <div class="ri-filename-row">
+                                        <h2 class="ri-detail-filename" id="det-filename">resume.pdf</h2>
+                                        <span class="ri-badge badge-primary" id="det-primary-badge" style="display: none;">PRIMARY</span>
+                                        <span class="ri-badge badge-neutral" id="det-version-badge">v1</span>
+                                    </div>
+                                    <div class="ri-meta-row">
+                                        <span id="det-filesize">0 KB</span> &bull;
+                                        <span>Uploaded: <strong id="det-upload-date">-</strong></span> &bull;
+                                        <span id="det-status-badge" class="ri-badge">NOT_STARTED</span>
+                                    </div>
+                                </div>
+                                <div class="ri-detail-actions">
+                                    <button type="button" class="ri-btn ri-btn-secondary" id="btn-retry-job" style="display: none;" title="Retry processing">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        Retry Processing
+                                    </button>
+                                    <a href="#" class="ri-btn ri-btn-secondary" id="btn-download-resume" target="_blank" rel="noopener noreferrer">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                                        Download
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Orchestration Pipeline Stages Progress Bar -->
+                            <div class="ri-pipeline-box" id="pipeline-box">
+                                <div class="ri-pipeline-header">
+                                    <span class="ri-pipeline-title">Extraction Pipeline Stages</span>
+                                    <span class="ri-pipeline-status" id="pipeline-status-text">Completed</span>
+                                </div>
+                                <div class="ri-stages-strip" id="pipeline-stages-strip"></div>
+                            </div>
+
+                            <!-- Quality Score & Diagnostics Hero Card -->
+                            <div class="ri-quality-hero" id="quality-hero-card">
+                                <div class="ri-quality-left">
+                                    <div class="ri-score-circle" id="quality-score-circle">
+                                        <span class="ri-score-number" id="det-quality-score">0</span>
+                                        <span class="ri-score-denom">/100</span>
+                                    </div>
+                                    <div class="ri-quality-label-col">
+                                        <div class="ri-grade-pill" id="det-quality-grade">Grade -</div>
+                                        <span class="ri-quality-headline" id="det-quality-headline">Resume Assessment Diagnostics</span>
+                                        <span class="ri-quality-completeness">Completeness: <strong id="det-completeness-pct">0%</strong></span>
+                                    </div>
+                                </div>
+                                <div class="ri-quality-right" id="quality-recs-box">
+                                    <div class="ri-recs-title">Quality Recommendations:</div>
+                                    <ul class="ri-recs-list" id="quality-recs-list">
+                                        <li>No recommendations available yet.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Navigation Tabs -->
+                            <div class="ri-tabs-nav" role="tablist">
+                                <button type="button" class="ri-tab-btn active" role="tab" id="tab-btn-extracted" aria-selected="true" aria-controls="tab-pane-extracted">
+                                    Extracted Intelligence
+                                </button>
+                                <button type="button" class="ri-tab-btn" role="tab" id="tab-btn-review" aria-selected="false" aria-controls="tab-pane-review">
+                                    Candidate Review & Staging
+                                </button>
+                                <button type="button" class="ri-tab-btn" role="tab" id="tab-btn-versions" aria-selected="false" aria-controls="tab-pane-versions">
+                                    Versions & Provenance
+                                </button>
+                                <button type="button" class="ri-tab-btn" role="tab" id="tab-btn-alignment" aria-selected="false" aria-controls="tab-pane-alignment">
+                                    Job Alignment &amp; Skills Gap
+                                </button>
+                            </div>
+
+                            <!-- Tab 1: Extracted Intelligence View -->
+                            <div class="ri-tab-pane active" id="tab-pane-extracted" role="tabpanel" aria-labelledby="tab-btn-extracted">
+                                <!-- Personal Contact Info -->
+                                <div class="ri-section-block">
+                                    <h3 class="ri-block-title">Candidate Personal & Contact Information</h3>
+                                    <div class="ri-contact-grid" id="contact-fields-grid">
+                                        <div class="ri-field-card">
+                                            <span class="ri-field-label">Full Name</span>
+                                            <span class="ri-field-value" id="val-contact-name">-</span>
+                                        </div>
+                                        <div class="ri-field-card">
+                                            <span class="ri-field-label">Email Address</span>
+                                            <span class="ri-field-value" id="val-contact-email">-</span>
+                                        </div>
+                                        <div class="ri-field-card">
+                                            <span class="ri-field-label">Phone</span>
+                                            <span class="ri-field-value" id="val-contact-phone">-</span>
+                                        </div>
+                                        <div class="ri-field-card">
+                                            <span class="ri-field-label">Location</span>
+                                            <span class="ri-field-value" id="val-contact-location">-</span>
+                                        </div>
+                                        <div class="ri-field-card full-span">
+                                            <span class="ri-field-label">Profiles & Links</span>
+                                            <div class="ri-links-row" id="val-contact-links">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Canonical Skills -->
+                                <div class="ri-section-block">
+                                    <div class="ri-block-header-row">
+                                        <h3 class="ri-block-title">Canonical Skills Taxonomy</h3>
+                                        <span class="ri-count-pill" id="skills-count-pill">0 skills</span>
+                                    </div>
+                                    <div class="ri-skills-container" id="skills-chips-container">
+                                        <p class="ri-text-muted">No canonical skills identified.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Employment History & Career Timeline -->
+                                <div class="ri-section-block">
+                                    <div class="ri-block-header-row">
+                                        <h3 class="ri-block-title">Career Experience & Timeline</h3>
+                                        <span class="ri-tenure-badge" id="tenure-badge">Total Tenure: -</span>
+                                    </div>
+                                    <div class="ri-timeline-list" id="experience-list-container">
+                                        <p class="ri-text-muted">No employment records extracted.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Academic Education -->
+                                <div class="ri-section-block">
+                                    <h3 class="ri-block-title">Education & Degrees</h3>
+                                    <div class="ri-records-list" id="education-list-container">
+                                        <p class="ri-text-muted">No education records extracted.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Certifications & Projects -->
+                                <div class="ri-section-grid">
+                                    <div class="ri-section-block">
+                                        <h3 class="ri-block-title">Certifications</h3>
+                                        <div class="ri-sublist" id="certifications-list-container">
+                                            <p class="ri-text-muted">No certifications extracted.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ri-section-block">
+                                        <h3 class="ri-block-title">Projects</h3>
+                                        <div class="ri-sublist" id="projects-list-container">
+                                            <p class="ri-text-muted">No projects extracted.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Candidate Review & Staging Workflow (Module 15 / 16) -->
+                            <div class="ri-tab-pane" id="tab-pane-review" role="tabpanel" aria-labelledby="tab-btn-review">
+                                <div class="ri-review-banner" id="review-banner">
+                                    <div class="ri-review-banner-text">
+                                        <h4>Staged Extraction Status: <span id="rev-status-text">PENDING_REVIEW</span></h4>
+                                        <p>Inspect extracted fields, make required adjustments, and confirm to enrich your official profile.</p>
+                                    </div>
+                                    <div class="ri-review-actions-bar">
+                                        <button type="button" class="ri-btn ri-btn-secondary" id="btn-save-draft">
+                                            Save Corrections
+                                        </button>
+                                        <button type="button" class="ri-btn ri-btn-primary" id="btn-approve-enrich">
+                                            Approve & Enrich Profile
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Review Form -->
+                                <form id="form-review-corrections" class="ri-review-form">
+                                    <div class="ri-form-section">
+                                        <h4 class="ri-form-section-title">Personal Details</h4>
+                                        <div class="ri-form-row">
+                                            <div class="ri-form-group">
+                                                <label for="rev-input-name" class="ri-label">Full Name</label>
+                                                <input type="text" id="rev-input-name" class="ri-input" required>
+                                            </div>
+                                            <div class="ri-form-group">
+                                                <label for="rev-input-email" class="ri-label">Email</label>
+                                                <input type="email" id="rev-input-email" class="ri-input" required>
+                                            </div>
+                                        </div>
+                                        <div class="ri-form-row">
+                                            <div class="ri-form-group">
+                                                <label for="rev-input-phone" class="ri-label">Phone</label>
+                                                <input type="text" id="rev-input-phone" class="ri-input">
+                                            </div>
+                                            <div class="ri-form-group">
+                                                <label for="rev-input-city" class="ri-label">City / Location</label>
+                                                <input type="text" id="rev-input-city" class="ri-input">
+                                            </div>
+                                        </div>
+                                        <div class="ri-form-group">
+                                            <label for="rev-input-headline" class="ri-label">Professional Headline</label>
+                                            <input type="text" id="rev-input-headline" class="ri-input" placeholder="e.g. Senior Java Backend Architect">
+                                        </div>
+                                    </div>
+
+                                    <div class="ri-form-section">
+                                        <h4 class="ri-form-section-title">Review Notes</h4>
+                                        <div class="ri-form-group">
+                                            <textarea id="rev-input-notes" class="ri-textarea" placeholder="Add optional review or correction notes for audit history..."></textarea>
+                                        </div>
+                                    </div>
+                                </form>
+
+                                <!-- Profile Enrichment Status Card -->
+                                <div class="ri-enrichment-card" id="enrichment-card">
+                                    <h4>Profile Auto-Enrichment Status</h4>
+                                    <p id="enrichment-status-desc">Profile enrichment is pending approval of staged resume information.</p>
+                                </div>
+                            </div>
+
+                            <!-- Tab 3: Versions & Provenance -->
+                            <div class="ri-tab-pane" id="tab-pane-versions" role="tabpanel" aria-labelledby="tab-btn-versions">
+                                <div class="ri-section-block">
+                                    <div class="ri-block-header-row">
+                                        <h3 class="ri-block-title">Resume Document Versions</h3>
+                                        <span class="ri-count-pill" id="versions-count-pill">0 versions</span>
+                                    </div>
+                                    <div class="ri-versions-table-wrap">
+                                        <table class="ri-table" id="versions-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Version</th>
+                                                    <th>Filename</th>
+                                                    <th>Upload Timestamp</th>
+                                                    <th>Status</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="versions-table-body">
+                                                <tr><td colspan="5" class="ri-text-muted">Loading versions...</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- Module 21: Resume Version Comparison & Change Intelligence -->
+                                <div class="ri-section-block ri-compare-block" id="block-version-compare">
+                                    <div class="ri-block-header-row">
+                                        <div>
+                                            <h3 class="ri-block-title">Version Comparison &amp; Change Intelligence</h3>
+                                            <p class="ri-block-subtitle">Select two versions to detect structured field-level changes, canonical skill updates, and quality score deltas.</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Version Selection Controls -->
+                                    <div class="ri-compare-controls-bar">
+                                        <div class="ri-compare-picker-group">
+                                            <div class="ri-picker-col">
+                                                <label for="compare-baseline-select" class="ri-compare-label">Baseline Version (From):</label>
+                                                <select id="compare-baseline-select" class="ri-select" aria-label="Select baseline version"></select>
+                                            </div>
+                                            <div class="ri-compare-arrow-box">
+                                                <button type="button" class="ri-btn-icon" id="btn-swap-versions" title="Swap baseline and comparison directions" aria-label="Swap versions">
+                                                    ⇄
+                                                </button>
+                                                <span class="ri-compare-arrow">&rarr;</span>
+                                            </div>
+                                            <div class="ri-picker-col">
+                                                <label for="compare-comparison-select" class="ri-compare-label">Comparison Version (To):</label>
+                                                <select id="compare-comparison-select" class="ri-select" aria-label="Select comparison version"></select>
+                                            </div>
+                                        </div>
+                                        <div class="ri-compare-action-group">
+                                            <span class="ri-badge badge-neutral" id="compare-direction-badge">v1 &rarr; v2 (Chronological)</span>
+                                            <button type="button" class="ri-btn ri-btn-primary" id="btn-run-compare">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                                                Compare Versions
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Comparison Loading State -->
+                                    <div class="ri-loading-state" id="comparison-loading" style="display: none;">
+                                        <div class="ri-spinner"></div>
+                                        <p>Analyzing structured extraction deltas and canonical skill changes...</p>
+                                    </div>
+
+                                    <!-- Comparison Results View -->
+                                    <div class="ri-comparison-results" id="comparison-results-wrapper" style="display: none;">
+                                        <!-- Summary & KPI Cards -->
+                                        <div class="ri-comp-summary-card">
+                                            <div class="ri-comp-summary-header">
+                                                <div>
+                                                    <h4 class="ri-comp-headline" id="comp-summary-headline">Change Summary</h4>
+                                                    <div class="ri-comp-highlights" id="comp-summary-highlights"></div>
+                                                </div>
+                                                <div class="ri-comp-quality-badge" id="comp-quality-delta-badge" style="display: none;">
+                                                    <span class="ri-quality-delta-label">Quality Delta</span>
+                                                    <strong class="ri-quality-delta-val" id="comp-quality-delta-val">+0 pts</strong>
+                                                </div>
+                                            </div>
+
+                                            <div class="ri-comp-metrics-row">
+                                                <div class="ri-comp-metric">
+                                                    <span class="ri-comp-metric-num" id="comp-metric-total">0</span>
+                                                    <span class="ri-comp-metric-label">Total Changes</span>
+                                                </div>
+                                                <div class="ri-comp-metric added">
+                                                    <span class="ri-comp-metric-num" id="comp-metric-added">0</span>
+                                                    <span class="ri-comp-metric-label">Added</span>
+                                                </div>
+                                                <div class="ri-comp-metric modified">
+                                                    <span class="ri-comp-metric-num" id="comp-metric-modified">0</span>
+                                                    <span class="ri-comp-metric-label">Modified</span>
+                                                </div>
+                                                <div class="ri-comp-metric removed">
+                                                    <span class="ri-comp-metric-num" id="comp-metric-removed">0</span>
+                                                    <span class="ri-comp-metric-label">Removed</span>
+                                                </div>
+                                                <div class="ri-comp-metric extraction">
+                                                    <span class="ri-comp-metric-num" id="comp-metric-extraction">0</span>
+                                                    <span class="ri-comp-metric-label">Extraction Diffs</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Change Filter Tabs -->
+                                            <div class="ri-comp-filter-tabs" role="tablist" aria-label="Change Filters">
+                                                <button type="button" class="ri-comp-filter-btn active" data-filter="ALL">All Changes (<span id="filter-count-all">0</span>)</button>
+                                                <button type="button" class="ri-comp-filter-btn" data-filter="ADDED">Added (<span id="filter-count-added">0</span>)</button>
+                                                <button type="button" class="ri-comp-filter-btn" data-filter="MODIFIED">Modified (<span id="filter-count-modified">0</span>)</button>
+                                                <button type="button" class="ri-comp-filter-btn" data-filter="REMOVED">Removed (<span id="filter-count-removed">0</span>)</button>
+                                                <button type="button" class="ri-comp-filter-btn" data-filter="EXTRACTION_CHANGED">Extraction Differences (<span id="filter-count-extraction">0</span>)</button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Document Diagnostics Diff -->
+                                        <div class="ri-comp-section" id="comp-section-diagnostics">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                                Document File Diagnostics &amp; Cryptographic Checksum
+                                            </h4>
+                                            <div class="ri-diagnostics-diff-box" id="comp-diagnostics-box"></div>
+                                        </div>
+
+                                        <!-- Canonical Skills Changes -->
+                                        <div class="ri-comp-section" id="comp-section-skills">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                                Canonical Skills Differences
+                                            </h4>
+                                            <div class="ri-comp-items-list" id="comp-skills-list"></div>
+                                        </div>
+
+                                        <!-- Career Employment History Changes -->
+                                        <div class="ri-comp-section" id="comp-section-employment">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                                Employment Experience &amp; Career History
+                                            </h4>
+                                            <div class="ri-comp-items-list" id="comp-employment-list"></div>
+                                        </div>
+
+                                        <!-- Academic Education Changes -->
+                                        <div class="ri-comp-section" id="comp-section-education">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                                Academic Education &amp; Degrees
+                                            </h4>
+                                            <div class="ri-comp-items-list" id="comp-education-list"></div>
+                                        </div>
+
+                                        <!-- Certifications Changes -->
+                                        <div class="ri-comp-section" id="comp-section-certifications">
+                                            <h4 class="ri-comp-section-title">Certifications</h4>
+                                            <div class="ri-comp-items-list" id="comp-certifications-list"></div>
+                                        </div>
+
+                                        <!-- Technical Projects Changes -->
+                                        <div class="ri-comp-section" id="comp-section-projects">
+                                            <h4 class="ri-comp-section-title">Technical Projects</h4>
+                                            <div class="ri-comp-items-list" id="comp-projects-list"></div>
+                                        </div>
+
+                                        <!-- Languages Changes -->
+                                        <div class="ri-comp-section" id="comp-section-languages">
+                                            <h4 class="ri-comp-section-title">Languages</h4>
+                                            <div class="ri-comp-items-list" id="comp-languages-list"></div>
+                                        </div>
+
+                                        <!-- Personal & Contact Details Changes -->
+                                        <div class="ri-comp-section" id="comp-section-personal">
+                                            <h4 class="ri-comp-section-title">Personal &amp; Contact Details</h4>
+                                            <div class="ri-comp-items-list" id="comp-personal-list"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 4: Job Alignment & Skills Gap Analysis (Module 22) -->
+                            <div class="ri-tab-pane" id="tab-pane-alignment" role="tabpanel" aria-labelledby="tab-btn-alignment">
+                                <div class="ri-section-block ri-align-block" id="block-job-alignment">
+                                    <div class="ri-block-header-row">
+                                        <div>
+                                            <h3 class="ri-block-title">Resume-to-Job Requirement Alignment &amp; Skills Gap Analysis</h3>
+                                            <p class="ri-block-subtitle">Evaluate your resume or confirmed profile against active job requisitions. Identifies demonstrated competencies, skill gaps, experience tenure, and transparent improvement guidance.</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Job & Resume Selection Bar -->
+                                    <div class="ri-align-controls-bar">
+                                        <div class="ri-align-picker-group">
+                                            <div class="ri-picker-col">
+                                                <label for="align-job-select" class="ri-compare-label">Target Job Requisition:</label>
+                                                <select id="align-job-select" class="ri-select" aria-label="Select target job requisition">
+                                                    <option value="">Loading eligible job requisitions...</option>
+                                                </select>
+                                            </div>
+                                            <div class="ri-picker-col">
+                                                <label for="align-resume-select" class="ri-compare-label">Evidence Source (Resume / Profile):</label>
+                                                <select id="align-resume-select" class="ri-select" aria-label="Select resume document or profile">
+                                                    <option value="">Confirmed Profile Data (Default)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="ri-align-action-group">
+                                            <button type="button" class="ri-btn ri-btn-primary" id="btn-run-alignment">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                                Analyze Alignment
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Alignment Loading State -->
+                                    <div class="ri-loading-state" id="alignment-loading" style="display: none;">
+                                        <div class="ri-spinner"></div>
+                                        <p>Evaluating requirement alignment, canonical skills, and experience tenure against active requisition...</p>
+                                    </div>
+
+                                    <!-- Alignment Empty / Placeholder State -->
+                                    <div class="ri-empty-state" id="alignment-empty-state" style="padding: 40px 20px; text-align: center;">
+                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                                        <h4 style="margin-top: 12px; color: #1E293B;">Select a Requisition to Begin Alignment Analysis</h4>
+                                        <p class="ri-text-muted" style="max-width: 500px; margin: 8px auto 0;">Choose an active job posting and an evidence source above, then click <strong>Analyze Alignment</strong> to compute deterministic requirement coverage and actionable improvement suggestions.</p>
+                                    </div>
+
+                                    <!-- Alignment Results View -->
+                                    <div class="ri-alignment-results" id="alignment-results-wrapper" style="display: none;">
+                                        <!-- Score & Target Summary Banner -->
+                                        <div class="ri-align-hero-banner">
+                                            <div class="ri-align-hero-left">
+                                                <div class="ri-align-score-circle">
+                                                    <span class="ri-align-score-val" id="align-hero-score">--%</span>
+                                                    <span class="ri-align-score-lbl">MATCH SCORE</span>
+                                                </div>
+                                                <div class="ri-align-hero-meta">
+                                                    <div class="ri-align-badge-row">
+                                                        <span class="ri-badge badge-primary" id="align-badge-level">EVALUATING</span>
+                                                        <span class="ri-badge badge-neutral" id="align-badge-rule">Rule v18.1.0</span>
+                                                        <span class="ri-badge badge-info" id="align-badge-source">CONFIRMED PROFILE</span>
+                                                    </div>
+                                                    <h4 class="ri-align-hero-title" id="align-hero-job-title">Job Title</h4>
+                                                    <p class="ri-align-hero-sub" id="align-hero-job-sub">Company &bull; Location</p>
+                                                    <div class="ri-align-summary-text" id="align-summary-text">Summary explanation...</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- KPI Metrics Grid -->
+                                        <div class="ri-align-metrics-grid">
+                                            <div class="ri-comp-metric">
+                                                <span class="ri-comp-metric-num" id="align-metric-req-cov">0%</span>
+                                                <span class="ri-comp-metric-label">Required Skills Coverage</span>
+                                            </div>
+                                            <div class="ri-comp-metric added">
+                                                <span class="ri-comp-metric-num" id="align-metric-req-dem">0</span>
+                                                <span class="ri-comp-metric-label">Required Demonstrated</span>
+                                            </div>
+                                            <div class="ri-comp-metric modified">
+                                                <span class="ri-comp-metric-num" id="align-metric-req-not">0</span>
+                                                <span class="ri-comp-metric-label">Required Not Demonstrated</span>
+                                            </div>
+                                            <div class="ri-comp-metric extraction">
+                                                <span class="ri-comp-metric-num" id="align-metric-pref-dem">0</span>
+                                                <span class="ri-comp-metric-label">Preferred Demonstrated</span>
+                                            </div>
+                                            <div class="ri-comp-metric removed">
+                                                <span class="ri-comp-metric-num" id="align-metric-insufficient">0</span>
+                                                <span class="ri-comp-metric-label">Gaps / Insufficient Data</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Filter Tabs -->
+                                        <div class="ri-comp-filter-tabs" role="tablist" aria-label="Alignment Filters">
+                                            <button type="button" class="ri-align-filter-btn active" data-filter="ALL">All Requirements (<span id="align-count-all">0</span>)</button>
+                                            <button type="button" class="ri-align-filter-btn" data-filter="DEMONSTRATED">Demonstrated (<span id="align-count-dem">0</span>)</button>
+                                            <button type="button" class="ri-align-filter-btn" data-filter="NOT_DEMONSTRATED">Not Demonstrated (<span id="align-count-not">0</span>)</button>
+                                            <button type="button" class="ri-align-filter-btn" data-filter="PARTIALLY_DEMONSTRATED">Adjacent / Partial (<span id="align-count-part">0</span>)</button>
+                                        </div>
+
+                                        <!-- Required Skills Alignment List -->
+                                        <div class="ri-comp-section" id="align-sec-required-skills">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                                Mandatory Required Skills Alignment
+                                            </h4>
+                                            <div class="ri-align-items-list" id="align-required-skills-list"></div>
+                                        </div>
+
+                                        <!-- Preferred Skills Alignment List -->
+                                        <div class="ri-comp-section" id="align-sec-preferred-skills">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                                Preferred &amp; Bonus Skills (Nice-to-Have)
+                                            </h4>
+                                            <div class="ri-align-items-list" id="align-preferred-skills-list"></div>
+                                        </div>
+
+                                        <!-- Experience & Qualifications Grid -->
+                                        <div class="ri-section-grid" style="margin-top: 20px;">
+                                            <div class="ri-comp-section">
+                                                <h4 class="ri-comp-section-title">Career Experience Tenure Alignment</h4>
+                                                <div id="align-experience-box"></div>
+                                            </div>
+                                            <div class="ri-comp-section">
+                                                <h4 class="ri-comp-section-title">Education &amp; Certification Credentials</h4>
+                                                <div id="align-qualifications-box"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Candidate Improvement Guidance -->
+                                        <div class="ri-comp-section" id="align-sec-guidance" style="margin-top: 24px;">
+                                            <h4 class="ri-comp-section-title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                                                Actionable Profile &amp; Resume Improvement Guidance
+                                            </h4>
+                                            <div class="ri-guidance-cards-grid" id="align-guidance-box"></div>
+                                        </div>
+
+                                        <!-- Ethical & Evidence Non-Punitive Disclaimer -->
+                                        <div class="ri-align-disclaimer-box" id="align-disclaimer-box">
+                                            <span class="ri-disclaimer-icon">&#9432;</span>
+                                            <span class="ri-disclaimer-text">
+                                                <strong>Evidence Disclaimer:</strong> Requirements classified as "Not demonstrated" reflect information that was not identified in the selected resume document or profile. This analysis is an informational heuristic to help you align your application and does not constitute a negative evaluation of your overall professional competence. Never fabricate unearned skills or qualifications.
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+        </main>
+    </div>
+
+    <!-- Top-level Footer -->
+    <div id="user-footer"></div>
+
+    <!-- Upload Resume Modal -->
+    <div class="ri-modal-backdrop" id="modal-upload" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-upload-title">
+        <div class="ri-modal-card">
+            <div class="ri-modal-header">
+                <h3 id="modal-upload-title">Upload New Resume</h3>
+                <button type="button" class="ri-modal-close" id="btn-close-upload-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="form-upload-resume" class="ri-modal-body">
+                <div class="ri-form-group">
+                    <label for="input-resume-file" class="ri-label">Select File (PDF, DOCX, TXT - Max 10MB)</label>
+                    <input type="file" id="input-resume-file" class="ri-input" accept=".pdf,.docx,.txt" required>
+                    <small class="ri-field-hint">Your document will be securely scanned and processed asynchronously.</small>
+                </div>
+                <div class="ri-form-group">
+                    <label for="input-resume-desc" class="ri-label">Description / Label (Optional)</label>
+                    <input type="text" id="input-resume-desc" class="ri-input" placeholder="e.g. Updated Backend CV 2026">
+                </div>
+                <div class="ri-form-checkbox">
+                    <input type="checkbox" id="input-resume-primary">
+                    <label for="input-resume-primary">Set as primary active resume</label>
+                </div>
+                <div class="ri-modal-footer">
+                    <button type="button" class="ri-btn ri-btn-secondary" id="btn-cancel-upload">Cancel</button>
+                    <button type="submit" class="ri-btn ri-btn-primary" id="btn-submit-upload">Upload & Process</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Load Shell Components & Application Script -->
+    <script type="module" src="/app/user/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/user/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/user/layout/footer/footer.js"></script>
+    <script type="module">
+        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+        import { initSidebar } from '/app/user/layout/sidebar/sidebar.js';
+        import { initFooter } from '/app/user/layout/footer/footer.js';
+        import { ResumeIntelligenceController } from './resume-intelligence.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTopbar();
+            initSidebar();
+            initFooter();
+            ResumeIntelligenceController.init();
+        });
+    </script>
+</body>
+</html>
+

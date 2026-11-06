@@ -127,6 +127,12 @@ class Module29SubscriptionReconciliationTest {
     void setUp() {
         objectMapper = new ObjectMapper().findAndRegisterModules();
         razorpayHelper = new RazorpayHelperService();
+        when(webhookEventRepository.findByEventIdForUpdate(anyString()))
+                .thenAnswer(inv -> webhookEventRepository.findByEventId(inv.getArgument(0)));
+        when(paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepository.findByProviderOrderId(inv.getArgument(1)));
+        when(paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepository.findByProviderPaymentId(inv.getArgument(1)));
 
         reconciliationService = new SubscriptionReconciliationServiceImpl(
                 subscriptionRepository,
@@ -350,7 +356,7 @@ class Module29SubscriptionReconciliationTest {
         @DisplayName("Case 5: Immediate subscription upgrade activates new plan and invalidates Module 28 caches")
         void case05_immediateSubscriptionUpgrade_activatesNewPlanAndInvalidatesCache() {
             reconciliationService.processSubscriptionUpgrade(
-                    TEST_SUBSCRIPTION_ID, 20L, 2, true, "WEBHOOK", "corr-upg-5"
+                    TEST_SUBSCRIPTION_ID, 20L, 2L, true, "WEBHOOK", "corr-upg-5"
             );
 
             assertThat(activeSubscription.getPlanId()).isEqualTo(20L);
@@ -512,6 +518,7 @@ class Module29SubscriptionReconciliationTest {
                     com.hyrrapp.modules.billing.checkout.CheckoutSessionEntity.builder()
                             .billingAccountId(200L) // Different tenant account!
                             .providerOrderId("order_cross_12")
+                            .paymentTransactionId(103L)
                             .build();
 
             BillingWebhookEventEntity crossTenantEvent = BillingWebhookEventEntity.builder()
@@ -694,7 +701,7 @@ class Module29SubscriptionReconciliationTest {
         @DisplayName("Case 21: Module 28 cache invalidation handshake is invoked on state change")
         void case21_module28CacheInvalidationHandshake_invokedOnStateChange() {
             reconciliationService.processSubscriptionUpgrade(
-                    TEST_SUBSCRIPTION_ID, 20L, 1, true, "OPERATOR", "corr-inv-21"
+                    TEST_SUBSCRIPTION_ID, 20L, 1L, true, "OPERATOR", "corr-inv-21"
             );
 
             verify(entitlementEvaluationService).invalidateTenantCache(TEST_COMPANY_ID);

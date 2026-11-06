@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Skill Taxonomy Console — HirrApp Admin</title>
+    <link rel="stylesheet" href="../../css/main.css">
+    <link rel="stylesheet" href="skill-taxonomy.css">
+</head>
+<body class="admin-body">
+    <div class="st-container">
+        <!-- Header -->
+        <header class="st-header">
+            <div class="st-title-area">
+                <h1>⚡ Enterprise Skill Taxonomy & Canonicalization</h1>
+                <p>Deterministic skill normalization, alias management, homonym disambiguation, and unknown term triage (Module 10)</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="st-btn st-btn-primary" id="st-create-skill-btn">➕ New Canonical Skill</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="st-kpi-bar">
+            <div class="st-kpi-card">
+                <div class="st-kpi-icon" style="background: #eff6ff; color: #2563eb;">📚</div>
+                <div class="st-kpi-info">
+                    <span class="st-kpi-label">Total Skills</span>
+                    <span class="st-kpi-val" id="st-kpi-total">—</span>
+                </div>
+            </div>
+            <div class="st-kpi-card">
+                <div class="st-kpi-icon" style="background: #ecfdf5; color: #059669;">✅</div>
+                <div class="st-kpi-info">
+                    <span class="st-kpi-label">Active Skills</span>
+                    <span class="st-kpi-val" id="st-kpi-active">—</span>
+                </div>
+            </div>
+            <div class="st-kpi-card">
+                <div class="st-kpi-icon" style="background: #fef2f2; color: #dc2626;">🛑</div>
+                <div class="st-kpi-info">
+                    <span class="st-kpi-label">Deprecated</span>
+                    <span class="st-kpi-val" id="st-kpi-deprecated">—</span>
+                </div>
+            </div>
+            <div class="st-kpi-card">
+                <div class="st-kpi-icon" style="background: #fffbeb; color: #d97706;">⚠️</div>
+                <div class="st-kpi-info">
+                    <span class="st-kpi-label">Review Triage Queue</span>
+                    <span class="st-kpi-val" id="st-kpi-reviews">—</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Global Alert Message Box -->
+        <div id="st-global-alert"></div>
+
+        <!-- Navigation Tabs -->
+        <nav class="st-tabs">
+            <button type="button" class="st-tab-btn active" id="st-tab-catalog">
+                <span>Canonical Skills Taxonomy</span>
+                <span class="st-tab-badge" id="st-badge-catalog-count">0</span>
+            </button>
+            <button type="button" class="st-tab-btn" id="st-tab-reviews">
+                <span>Pending Review (Ambiguous / Unknown)</span>
+                <span class="st-tab-badge" id="st-badge-reviews-count" style="background: #fef3c7; color: #92400e;">0</span>
+            </button>
+        </nav>
+
+        <!-- View 1: Taxonomy Catalog Section -->
+        <div id="st-view-catalog">
+            <div class="st-toolbar">
+                <div class="st-filter-inputs">
+                    <input type="text" id="st-search-input" class="st-search-input" placeholder="Search by name or alias (e.g. Java, k8s, Postgres)...">
+                    <select id="st-category-select" class="st-select">
+                        <option value="">All Categories</option>
+                    </select>
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="st-active-only-checkbox"> Active Only
+                    </label>
+                </div>
+                <div>
+                    <button type="button" class="st-btn st-btn-secondary" id="st-refresh-btn">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <div class="st-card" style="margin-top: 16px;">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 22%;">Canonical Skill</th>
+                            <th style="width: 18%;">Category</th>
+                            <th style="width: 32%;">Approved Aliases & Synonyms</th>
+                            <th style="width: 12%;">Status</th>
+                            <th style="width: 16%; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="st-skills-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+                <div class="st-pagination" id="st-pagination-bar" style="display: none;">
+                    <span id="st-pagination-info">Showing page 1 of 1</span>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" class="st-btn st-btn-secondary st-btn-sm" id="st-prev-page-btn">◀ Previous</button>
+                        <button type="button" class="st-btn st-btn-secondary st-btn-sm" id="st-next-page-btn">Next ▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 2: Review Triage Section -->
+        <div id="st-view-reviews" style="display: none;">
+            <div class="st-toolbar">
+                <div class="st-filter-inputs">
+                    <select id="st-review-status-select" class="st-select">
+                        <option value="PENDING">Pending Review</option>
+                        <option value="APPROVED_AS_NEW_SKILL">Approved as New Skill</option>
+                        <option value="MAPPED_AS_ALIAS">Mapped as Alias</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                    <select id="st-review-type-select" class="st-select">
+                        <option value="">All Review Types</option>
+                        <option value="AMBIGUOUS">Ambiguous Matches</option>
+                        <option value="UNRECOGNIZED">Unrecognized Terms</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="button" class="st-btn st-btn-secondary" id="st-refresh-reviews-btn">🔄 Refresh Queue</button>
+                </div>
+            </div>
+
+            <div class="st-card" style="margin-top: 16px;">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 20%;">Extracted Term</th>
+                            <th style="width: 18%;">Triage Type</th>
+                            <th style="width: 20%;">Detected In / Source</th>
+                            <th style="width: 18%;">Suggested Candidates</th>
+                            <th style="width: 12%;">Status</th>
+                            <th style="width: 12%; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="st-reviews-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create/Edit Skill Modal -->
+    <div class="st-modal-overlay" id="st-skill-modal" style="display: none;">
+        <div class="st-modal">
+            <div class="st-modal-header">
+                <h3 id="st-modal-title">Create Canonical Skill</h3>
+                <button type="button" class="st-modal-close" id="st-modal-close">&times;</button>
+            </div>
+            <div class="st-modal-body">
+                <div class="st-form-group">
+                    <label for="st-form-name">Canonical Name *</label>
+                    <input type="text" id="st-form-name" placeholder="e.g. PostgreSQL, React, Spring Boot">
+                </div>
+                <div class="st-form-group">
+                    <label for="st-form-category">Category *</label>
+                    <select id="st-form-category">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="st-form-group">
+                    <label for="st-form-desc">Description (Optional)</label>
+                    <textarea id="st-form-desc" rows="3" placeholder="Brief technical definition or scope"></textarea>
+                </div>
+                <div class="st-form-group">
+                    <label for="st-form-aliases">Initial Aliases (Comma-separated)</label>
+                    <input type="text" id="st-form-aliases" placeholder="e.g. Postgres, pgsql">
+                </div>
+                <div id="st-modal-alert"></div>
+            </div>
+            <div class="st-modal-footer">
+                <button type="button" class="st-btn st-btn-secondary" id="st-modal-cancel">Cancel</button>
+                <button type="button" class="st-btn st-btn-primary" id="st-modal-submit">Save Canonical Skill</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Alias Modal -->
+    <div class="st-modal-overlay" id="st-alias-modal" style="display: none;">
+        <div class="st-modal" style="max-width: 440px;">
+            <div class="st-modal-header">
+                <h3>Add Approved Alias</h3>
+                <button type="button" class="st-modal-close" id="st-alias-modal-close">&times;</button>
+            </div>
+            <div class="st-modal-body">
+                <p id="st-alias-target-name" style="font-weight: 600; font-size: 0.9rem; color: var(--st-primary); margin: 0;"></p>
+                <div class="st-form-group">
+                    <label for="st-alias-input">New Alias / Synonym *</label>
+                    <input type="text" id="st-alias-input" placeholder="e.g. k8s, golang, reactjs">
+                </div>
+                <div id="st-alias-alert"></div>
+            </div>
+            <div class="st-modal-footer">
+                <button type="button" class="st-btn st-btn-secondary" id="st-alias-cancel">Cancel</button>
+                <button type="button" class="st-btn st-btn-primary" id="st-alias-submit">Add Alias</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deprecate Skill Modal -->
+    <div class="st-modal-overlay" id="st-deprecate-modal" style="display: none;">
+        <div class="st-modal" style="max-width: 460px;">
+            <div class="st-modal-header">
+                <h3>Deprecate Skill</h3>
+                <button type="button" class="st-modal-close" id="st-deprecate-modal-close">&times;</button>
+            </div>
+            <div class="st-modal-body">
+                <p id="st-deprecate-skill-name" style="font-weight: 600; margin: 0;"></p>
+                <p style="font-size: 0.85rem; color: var(--st-text-muted); margin: 0;">
+                    Marking this skill as deprecated deactivates it from future resume matching while preserving historical parsing records.
+                </p>
+                <div class="st-form-group">
+                    <label for="st-deprecate-replacement-select">Approved Replacement Skill (Optional)</label>
+                    <select id="st-deprecate-replacement-select">
+                        <option value="">None (No direct successor)</option>
+                    </select>
+                </div>
+                <div id="st-deprecate-alert"></div>
+            </div>
+            <div class="st-modal-footer">
+                <button type="button" class="st-btn st-btn-secondary" id="st-deprecate-cancel">Cancel</button>
+                <button type="button" class="st-btn st-btn-danger" id="st-deprecate-submit">Confirm Deprecation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resolve Review Item Modal -->
+    <div class="st-modal-overlay" id="st-resolve-modal" style="display: none;">
+        <div class="st-modal" style="max-width: 520px;">
+            <div class="st-modal-header">
+                <h3>Resolve Review Item</h3>
+                <button type="button" class="st-modal-close" id="st-resolve-modal-close">&times;</button>
+            </div>
+            <div class="st-modal-body">
+                <p id="st-resolve-term-display" style="font-weight: 700; font-size: 1rem; color: var(--st-text); margin: 0;"></p>
+                <div class="st-form-group">
+                    <label>Resolution Action *</label>
+                    <div style="display: flex; gap: 14px; font-size: 0.88rem;">
+                        <label style="cursor: pointer;"><input type="radio" name="st-resolve-mode" value="MAP_ALIAS" checked> Map as Alias to Existing Skill</label>
+                        <label style="cursor: pointer;"><input type="radio" name="st-resolve-mode" value="CREATE_SKILL"> Create as New Canonical Skill</label>
+                    </div>
+                </div>
+                <div id="st-resolve-alias-group" class="st-form-group">
+                    <label for="st-resolve-target-select">Select Target Canonical Skill *</label>
+                    <select id="st-resolve-target-select">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div id="st-resolve-create-group" style="display: none; display: flex; flex-direction: column; gap: 10px;">
+                    <div class="st-form-group">
+                        <label for="st-resolve-new-name">New Skill Name *</label>
+                        <input type="text" id="st-resolve-new-name">
+                    </div>
+                    <div class="st-form-group">
+                        <label for="st-resolve-new-cat">Category *</label>
+                        <select id="st-resolve-new-cat">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+                <div id="st-resolve-alert"></div>
+            </div>
+            <div class="st-modal-footer">
+                <button type="button" class="st-btn st-btn-secondary" id="st-resolve-cancel">Cancel</button>
+                <button type="button" class="st-btn st-btn-primary" id="st-resolve-submit">Apply Resolution</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Module Script -->
+    <script type="module" src="skill-taxonomy.js"></script>
+</body>
+</html>
+

@@ -13,6 +13,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -38,19 +40,25 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
     @Lazy
     private WebhookEventProcessingService eventProcessingService;
 
+    @Autowired
+    private WebhookEventPersistenceService eventPersistenceService;
+
     @Autowired(required = false)
     private com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionService encryptionService;
 
     @Override
     @Transactional
     public WebhookIngestionResult ingestWebhook(PaymentProviderType provider, String rawPayload, String signature, String headerEventId) {
+        if (provider != PaymentProviderType.RAZORPAY) {
+            return WebhookIngestionResult.rejected("Webhook provider is not supported", 400);
+        }
         // 1. Raw Payload Validation
         if (!StringUtils.hasText(rawPayload)) {
             log.warn("FAIL-CLOSED: Webhook rejected due to empty payload for provider {}", provider);
             return WebhookIngestionResult.rejected("Payload is missing or empty", 400);
         }
 
-        if (rawPayload.length() > MAX_PAYLOAD_SIZE) {
+        if (rawPayload.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_SIZE) {
             log.warn("FAIL-CLOSED: Webhook payload exceeds 256KB size limit ({} bytes) for provider {}", rawPayload.length(), provider);
             return WebhookIngestionResult.rejected("Payload exceeds maximum size limit of 256KB", 400);
         }
@@ -62,10 +70,10 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
         }
 
         // 3. Provider Secret Resolution & Fail-Closed Authentication
-        String secret = resolveWebhookSecret(provider);
-        if (!StringUtils.hasText(secret)) {
+        java.util.List<String> secrets = resolveWebhookSecrets(provider);
+        if (secrets.isEmpty()) {
             log.error("FAIL-CLOSED: Webhook secret not configured for provider {}. Ingestion strictly forbidden.", provider);
-            return WebhookIngestionResult.rejected("Webhook secret not configured", 400);
+            return WebhookIngestionResult.rejected("Webhook secret not configured", 503);
         }
 
         String trimmedSignature = signature.trim();
@@ -76,7 +84,12 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
             }
         }
 
-        boolean validSignature = razorpayHelper.verifyWebhookSignature(rawPayload, signature, secret);
+        // Check all configured keys to support controlled key rotation without
+        // exposing which key matched through an early-return timing difference.
+        boolean validSignature = false;
+        for (String secret : secrets) {
+            validSignature |= razorpayHelper.verifyWebhookSignature(rawPayload, signature, secret);
+        }
         if (!validSignature) {
             log.warn("FAIL-CLOSED: Invalid webhook signature received for provider {}", provider);
             return WebhookIngestionResult.rejected("Invalid webhook signature", 400);
@@ -87,10 +100,14 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
         String eventType = "unknown";
         try {
             JsonNode root = objectMapper.readTree(rawPayload);
-            if (StringUtils.hasText(headerEventId)) {
-                providerEventId = headerEventId.trim();
-            } else if (root.has("id") && StringUtils.hasText(root.get("id").asText())) {
+            // The body is covered by the provider signature; the event-id header is not.
+            // Prefer the authenticated body ID and reject a conflicting unsigned header.
+            if (root.has("id") && StringUtils.hasText(root.get("id").asText())) {
                 providerEventId = root.get("id").asText().trim();
+                if (StringUtils.hasText(headerEventId)
+                        && !providerEventId.equals(headerEventId.trim())) {
+                    return WebhookIngestionResult.rejected("Webhook event ID header does not match signed payload", 400);
+                }
             }
 
             if (root.has("event") && StringUtils.hasText(root.get("event").asText())) {
@@ -104,6 +121,13 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
         // Fallback event identifier if provider did not assign one
         if (!StringUtils.hasText(providerEventId)) {
             providerEventId = "evt_hash_" + calculateSha256(rawPayload);
+        }
+        if (providerEventId.length() > 150) {
+            log.warn("Webhook event ID exceeds supported length for provider {}", provider);
+            return WebhookIngestionResult.rejected("Webhook event ID exceeds maximum supported length", 400);
+        }
+        if (eventType.length() > 100) {
+            return WebhookIngestionResult.rejected("Webhook event type exceeds maximum supported length", 400);
         }
         final String effectiveProviderEventId = providerEventId;
 
@@ -135,7 +159,9 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
                 .build();
 
         try {
-            event = webhookEventRepository.saveAndFlush(event);
+            event = eventPersistenceService != null
+                    ? eventPersistenceService.insert(event)
+                    : webhookEventRepository.saveAndFlush(event);
             log.info("Webhook event {} ({}) durably persisted with status ACCEPTED", internalEventId, eventType);
         } catch (DataIntegrityViolationException ex) {
             // Concurrent duplicate insertion caught by database unique constraint
@@ -145,22 +171,41 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
                     .orElse(WebhookIngestionResult.duplicate(internalEventId, effectiveProviderEventId, WebhookProcessingStatus.ACCEPTED));
         }
 
-        // 7. Dispatch Processing (Synchronous or Asynchronous)
-        try {
-            if (eventProcessingService != null) {
-                eventProcessingService.processEvent(event.getEventId());
+        // 7. Dispatch only after durable acceptance commits. Processing inside this
+        // transaction could mark it rollback-only while the controller still returns 200.
+        if (eventProcessingService != null) {
+            String persistedEventId = event.getEventId();
+            Runnable processAcceptedEvent = () -> {
+                try {
+                    eventProcessingService.processEventAfterCommit(persistedEventId);
+                } catch (Exception ex) {
+                    log.error("Immediate processing of webhook event {} failed; background retry will recover it: {}",
+                            persistedEventId, ex.getMessage(), ex);
+                }
+            };
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        processAcceptedEvent.run();
+                    }
+                });
+            } else {
+                processAcceptedEvent.run();
             }
-        } catch (Exception ex) {
-            log.error("Immediate processing of webhook event {} failed, scheduled for background retry: {}",
-                    event.getEventId(), ex.getMessage());
         }
 
         return WebhookIngestionResult.accepted(event.getEventId(), providerEventId, eventType);
     }
 
-    private String resolveWebhookSecret(PaymentProviderType provider) {
+    private java.util.List<String> resolveWebhookSecrets(PaymentProviderType provider) {
         if (provider == PaymentProviderType.RAZORPAY) {
-            return settingRepository.findBySettingKey("razorpay_webhook_secret")
+            java.util.List<String> secrets = new java.util.ArrayList<>();
+            Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET"))
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
+                    .ifPresent(secrets::add);
+            settingRepository.findBySettingKey("razorpay_webhook_secret")
                     .map(s -> {
                         String val = s.getSettingValue();
                         if (val != null && encryptionService != null && encryptionService.isEncrypted(val)) {
@@ -169,11 +214,12 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
                         return val;
                     })
                     .filter(StringUtils::hasText)
-                    .orElseGet(() -> Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET"))
-                            .filter(StringUtils::hasText)
-                            .orElse(""));
+                    .map(String::trim)
+                    .filter(secret -> !secrets.contains(secret))
+                    .ifPresent(secrets::add);
+            return secrets;
         }
-        return "";
+        return java.util.List.of();
     }
 
     private String calculateSha256(String input) {

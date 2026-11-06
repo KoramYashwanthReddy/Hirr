@@ -39,23 +39,27 @@ public class CanonicalSkillDictionary {
 
     private void initDictionary() {
         // Languages
-        addSkill("Java", "LANGUAGE", List.of("Core Java", "Java 17", "Java 21", "J2EE"), List.of("Spring Boot", "Microservices", "Hibernate", "PostgreSQL", "Docker", "Kafka"));
+        addSkill("Java", "LANGUAGE", List.of("Core Java", "J2EE"), List.of("Spring Boot", "Microservices", "Hibernate", "PostgreSQL", "Docker", "Kafka"));
         addSkill("Python", "LANGUAGE", List.of("Python 3", "Py"), List.of("Django", "FastAPI", "Flask", "Pandas", "PostgreSQL", "Docker", "AWS"));
         addSkill("JavaScript", "LANGUAGE", List.of("JS", "Vanilla JS", "ECMAScript"), List.of("React", "Node.js", "TypeScript", "HTML5", "CSS3"));
         addSkill("TypeScript", "LANGUAGE", List.of("TS"), List.of("React", "Angular", "Node.js", "Next.js", "Express"));
         addSkill("Go", "LANGUAGE", List.of("Golang"), List.of("Kubernetes", "Docker", "Microservices", "gRPC", "PostgreSQL"));
         addSkill("C++", "LANGUAGE", List.of("CPP", "C Plus Plus"), List.of("Data Structures", "Algorithms", "Multithreading", "Linux"));
-        addSkill("C#", "LANGUAGE", List.of("CSharp", "C Sharp", ".NET"), List.of(".NET Core", "ASP.NET Core", "Azure", "SQL Server"));
+        addSkill("C#", "LANGUAGE", List.of("CSharp", "C Sharp"), List.of(".NET Core", "ASP.NET Core", "Azure", "SQL Server"));
         addSkill("Kotlin", "LANGUAGE", List.of("KT"), List.of("Android", "Spring Boot", "Coroutines", "Java"));
         addSkill("Swift", "LANGUAGE", List.of("SwiftUI"), List.of("iOS", "UIKit", "Xcode", "Cocoa"));
         addSkill("Rust", "LANGUAGE", List.of("Rustlang"), List.of("WebAssembly", "Systems Programming", "Concurrency"));
+        addSkill("C", "LANGUAGE", List.of("ANSI C", "C Language"), List.of("C++", "Embedded Systems", "Linux", "Algorithms"));
         addSkill("SQL", "LANGUAGE", List.of("Structured Query Language"), List.of("PostgreSQL", "MySQL", "Database Design", "Indexing"));
         addSkill("HTML5", "LANGUAGE", List.of("HTML"), List.of("CSS3", "JavaScript", "Responsive Design"));
         addSkill("CSS3", "LANGUAGE", List.of("CSS", "SCSS", "Sass"), List.of("HTML5", "Tailwind CSS", "Responsive Design"));
 
         // Frameworks & Libraries
         addSkill("Spring Boot", "FRAMEWORK", List.of("SpringBoot", "Spring Framework", "Spring Data"), List.of("Java", "Microservices", "Docker", "Hibernate", "PostgreSQL"));
+        addSkill("Spring", "FRAMEWORK", List.of("Spring Core"), List.of("Spring Boot", "Java", "Microservices"));
+        addSkill(".NET", "FRAMEWORK", List.of("DotNet", "Microsoft .NET", ".NET Framework"), List.of("C#", "ASP.NET Core", "Azure"));
         addSkill("React", "FRAMEWORK", List.of("React.js", "ReactJS"), List.of("TypeScript", "JavaScript", "Redux", "Next.js", "HTML5"));
+        addSkill("React Native", "FRAMEWORK", List.of("ReactNative"), List.of("React", "Mobile Development", "iOS", "Android", "TypeScript"));
         addSkill("Angular", "FRAMEWORK", List.of("Angular 2+", "AngularJS"), List.of("TypeScript", "RxJS", "HTML5", "CSS3"));
         addSkill("Vue.js", "FRAMEWORK", List.of("Vue", "VueJS", "Nuxt"), List.of("JavaScript", "TypeScript", "HTML5", "CSS3"));
         addSkill("Node.js", "FRAMEWORK", List.of("Node", "NodeJS"), List.of("Express", "JavaScript", "TypeScript", "MongoDB"));

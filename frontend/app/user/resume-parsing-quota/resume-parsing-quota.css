@@ -1,0 +1,510 @@
+/**
+ * HirrApp Resume Intelligence Module 17 — Parsing Quotas & Usage Accounting Stylesheet
+ */
+
+:root {
+    --quota-primary: #2563eb;
+    --quota-primary-hover: #1d4ed8;
+    --quota-success: #16a34a;
+    --quota-warning: #d97706;
+    --quota-danger: #dc2626;
+    --quota-neutral: #64748b;
+    --quota-bg: #f8fafc;
+    --quota-card-bg: #ffffff;
+    --quota-border: #e2e8f0;
+    --quota-text: #1e293b;
+    --quota-text-muted: #64748b;
+    --quota-radius: 8px;
+    --quota-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.quota-page-body {
+    background-color: var(--quota-bg);
+    color: var(--quota-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.quota-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem 1.5rem;
+}
+
+/* Header & Breadcrumbs */
+.quota-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--quota-text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.breadcrumb-link {
+    color: var(--quota-primary);
+    text-decoration: none;
+}
+
+.breadcrumb-link:hover {
+    text-decoration: underline;
+}
+
+.breadcrumb-separator {
+    color: var(--quota-border);
+}
+
+.breadcrumb-current {
+    color: var(--quota-text);
+    font-weight: 500;
+}
+
+.page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem 0;
+    color: var(--quota-text);
+}
+
+.page-subtitle {
+    font-size: 0.95rem;
+    color: var(--quota-text-muted);
+    margin: 0;
+}
+
+.header-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: var(--quota-radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease-in-out;
+}
+
+.btn-primary {
+    background-color: var(--quota-primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: var(--quota-primary-hover);
+}
+
+.btn-secondary {
+    background-color: #ffffff;
+    color: var(--quota-text);
+    border-color: var(--quota-border);
+}
+
+.btn-secondary:hover {
+    background-color: #f1f5f9;
+}
+
+.btn-upgrade {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 2px 4px rgba(217, 119, 6, 0.25);
+}
+
+.btn-upgrade:hover {
+    background: linear-gradient(135deg, #d97706, #b45309);
+}
+
+.btn-outline {
+    background-color: transparent;
+    color: var(--quota-text);
+    border-color: var(--quota-border);
+}
+
+.btn-outline:hover:not(:disabled) {
+    background-color: #f1f5f9;
+}
+
+.btn-outline:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+}
+
+/* Status Banner */
+.status-banner {
+    display: flex;
+    align-items: center;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--quota-radius);
+    padding: 0.875rem 1.25rem;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+}
+
+.banner-icon {
+    font-size: 1.25rem;
+    color: var(--quota-primary);
+}
+
+.banner-content {
+    flex: 1;
+    font-size: 0.9rem;
+    color: #1e3a8a;
+}
+
+.plan-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.badge-tier-free {
+    background-color: #e2e8f0;
+    color: #475569;
+}
+
+.badge-tier-starter {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-tier-pro, .badge-tier-growth, .badge-tier-premium {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.badge-tier-enterprise {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #ffffff;
+}
+
+/* Alert Box */
+.quota-alert-box {
+    padding: 0.75rem 1rem;
+    border-radius: var(--quota-radius);
+    margin-bottom: 1.25rem;
+    font-size: 0.875rem;
+}
+
+.quota-alert-box.alert-error {
+    background-color: #fee2e2;
+    border: 1px solid #f87171;
+    color: #991b1b;
+}
+
+.quota-alert-box.alert-success {
+    background-color: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+
+.d-none {
+    display: none !important;
+}
+
+/* Stat Cards */
+.stat-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.stat-card {
+    background-color: var(--quota-card-bg);
+    border: 1px solid var(--quota-border);
+    border-radius: var(--quota-radius);
+    padding: 1.25rem;
+    box-shadow: var(--quota-shadow);
+}
+
+.stat-card.highlight-card {
+    border-color: #93c5fd;
+    background: linear-gradient(to bottom, #ffffff, #f0f7ff);
+}
+
+.stat-label {
+    font-size: 0.8125rem;
+    color: var(--quota-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    margin-bottom: 0.5rem;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--quota-text);
+    margin-bottom: 0.25rem;
+}
+
+.highlight-card .stat-value {
+    color: var(--quota-primary);
+}
+
+.stat-desc {
+    font-size: 0.75rem;
+    color: var(--quota-text-muted);
+}
+
+/* Card General */
+.card {
+    background-color: var(--quota-card-bg);
+    border: 1px solid var(--quota-border);
+    border-radius: var(--quota-radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--quota-shadow);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.card-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--quota-text);
+}
+
+.card-subtitle {
+    font-size: 0.8125rem;
+    color: var(--quota-text-muted);
+    margin-top: 0.25rem;
+    display: block;
+}
+
+/* Quota Meter */
+.meter-percentage {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--quota-text);
+}
+
+.meter-wrapper {
+    margin-bottom: 1rem;
+}
+
+.meter-bar-container {
+    height: 14px;
+    background-color: #e2e8f0;
+    border-radius: 9999px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 0.5rem;
+}
+
+.meter-bar-fill {
+    height: 100%;
+    background-color: var(--quota-primary);
+    border-radius: 9999px;
+    transition: width 0.5s ease-in-out, background-color 0.3s ease;
+}
+
+.meter-bar-fill.warning {
+    background-color: var(--quota-warning);
+}
+
+.meter-bar-fill.danger {
+    background-color: var(--quota-danger);
+}
+
+.meter-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: var(--quota-text-muted);
+}
+
+.quota-warning-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: var(--quota-radius);
+    padding: 0.75rem 1rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: #991b1b;
+}
+
+.warning-icon {
+    font-size: 1.25rem;
+    color: var(--quota-danger);
+}
+
+.warning-link {
+    margin-left: auto;
+    font-weight: 600;
+    color: #b91c1c;
+    text-decoration: underline;
+}
+
+/* Entitlement Details Grid */
+.entitlement-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
+}
+
+.detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.detail-label {
+    font-size: 0.75rem;
+    color: var(--quota-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.detail-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--quota-text);
+}
+
+/* Usage History Table */
+.table-responsive {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.table th {
+    background-color: #f8fafc;
+    color: var(--quota-text-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--quota-border);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.table td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--quota-text);
+    vertical-align: middle;
+}
+
+.table tr:last-child td {
+    border-bottom: none;
+}
+
+.table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Status Badges */
+.status-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-consumed {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.status-reserved {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.status-released {
+    background-color: #e2e8f0;
+    color: #475569;
+}
+
+.status-reversed {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--quota-border);
+    font-size: 0.875rem;
+    color: var(--quota-text-muted);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.page-indicator {
+    font-weight: 500;
+    color: var(--quota-text);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .quota-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .header-actions {
+        justify-content: flex-start;
+    }
+    .stat-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

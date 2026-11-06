@@ -36,6 +36,16 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     List<PaymentTransactionEntity> findByProviderPaymentIdOrderByCreatedAtDesc(String providerPaymentId);
     Optional<PaymentTransactionEntity> findByProviderAndProviderOrderId(PaymentProviderType provider, String providerOrderId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.provider = :provider AND t.providerOrderId = :providerOrderId")
+    Optional<PaymentTransactionEntity> findByProviderAndProviderOrderIdForUpdate(
+            @Param("provider") PaymentProviderType provider, @Param("providerOrderId") String providerOrderId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.provider = :provider AND t.providerPaymentId = :providerPaymentId")
+    Optional<PaymentTransactionEntity> findByProviderAndProviderPaymentIdForUpdate(
+            @Param("provider") PaymentProviderType provider, @Param("providerPaymentId") String providerPaymentId);
+
     @Query("SELECT t.providerPaymentId FROM PaymentTransactionEntity t WHERE t.providerPaymentId IS NOT NULL GROUP BY t.providerPaymentId HAVING COUNT(t) > 1")
     List<String> findDuplicateProviderPaymentIds();
 

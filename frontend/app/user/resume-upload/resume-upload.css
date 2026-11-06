@@ -1,0 +1,2924 @@
+/* ==========================================================================
+   HirrApp Enterprise Resume Document Ingestion & Validation Styles
+   Module 02 — Document Processing Foundation
+   ========================================================================== */
+
+:root {
+    --ru-primary: #1068eb;
+    --ru-primary-hover: #0a56c7;
+    --ru-primary-light: #e8f1fd;
+    --ru-surface: #ffffff;
+    --ru-bg: #f4f6fa;
+    --ru-text: #1a202c;
+    --ru-text-muted: #64748b;
+    --ru-border: #e2e8f0;
+    --ru-success: #10b981;
+    --ru-success-light: #ecfdf5;
+    --ru-warning: #f59e0b;
+    --ru-warning-light: #fffbeb;
+    --ru-danger: #ef4444;
+    --ru-danger-light: #fef2f2;
+    --ru-info: #0284c7;
+    --ru-info-light: #f0f9ff;
+    --ru-radius: 12px;
+    --ru-shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+    --ru-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    --ru-shadow-lg: 0 12px 28px rgba(0,0,0,0.1);
+}
+
+.ru-page-container {
+    max-width: 1200px;
+    margin: 24px auto 60px auto;
+    padding: 0 20px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--ru-text);
+}
+
+/* Header Section */
+.ru-header-banner {
+    background: linear-gradient(135deg, #1068eb 0%, #1e3a8a 100%);
+    border-radius: var(--ru-radius);
+    padding: 32px 36px;
+    color: #ffffff;
+    margin-bottom: 24px;
+    box-shadow: var(--ru-shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.ru-header-text h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.02em;
+}
+
+.ru-header-text p {
+    font-size: 0.95rem;
+    margin: 0;
+    color: #e0e7ff;
+    max-width: 680px;
+    line-height: 1.5;
+}
+
+.ru-security-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 10px 16px;
+    border-radius: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+/* Security Specs Bar */
+.ru-specs-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ru-spec-card {
+    background: var(--ru-surface);
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--ru-shadow-sm);
+}
+
+.ru-spec-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: var(--ru-primary-light);
+    color: var(--ru-primary);
+}
+
+.ru-spec-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ru-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+}
+
+.ru-spec-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ru-text);
+}
+
+/* Upload Ingestion Card */
+.ru-upload-card {
+    background: var(--ru-surface);
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius);
+    padding: 28px;
+    box-shadow: var(--ru-shadow);
+    margin-bottom: 32px;
+}
+
+.ru-card-header {
+    margin-bottom: 20px;
+}
+
+.ru-card-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+}
+
+.ru-card-header p {
+    font-size: 0.88rem;
+    color: var(--ru-text-muted);
+    margin: 0;
+}
+
+/* Dropzone */
+.ru-dropzone {
+    border: 2px dashed #93c5fd;
+    background: #f8fafc;
+    border-radius: var(--ru-radius);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    position: relative;
+}
+
+.ru-dropzone:hover,
+.ru-dropzone.ru-drag-over {
+    border-color: var(--ru-primary);
+    background: var(--ru-primary-light);
+    transform: translateY(-2px);
+}
+
+.ru-dropzone input[type="file"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.ru-dropzone-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px auto;
+    background: #e0e7ff;
+    color: var(--ru-primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+}
+
+.ru-dropzone-prompt {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ru-text);
+    margin-bottom: 8px;
+}
+
+.ru-dropzone-sub {
+    font-size: 0.85rem;
+    color: var(--ru-text-muted);
+    margin-bottom: 16px;
+}
+
+.ru-format-pills {
+    display: inline-flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.ru-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid var(--ru-border);
+    color: var(--ru-text-muted);
+}
+
+.ru-pill.active {
+    background: var(--ru-primary);
+    color: #ffffff;
+    border-color: var(--ru-primary);
+}
+
+/* File Staging Details */
+.ru-staging-box {
+    margin-top: 20px;
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ru-staging-file-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ru-staging-icon {
+    font-size: 24px;
+    color: var(--ru-primary);
+}
+
+.ru-staging-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ru-text);
+}
+
+.ru-staging-meta {
+    font-size: 0.78rem;
+    color: var(--ru-text-muted);
+}
+
+.ru-staging-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Upload Options */
+.ru-upload-options {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 16px;
+    align-items: center;
+}
+
+@media (max-width: 768px) {
+    .ru-upload-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ru-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ru-input-group label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ru-text);
+}
+
+.ru-input-group input[type="text"] {
+    padding: 10px 14px;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.ru-input-group input[type="text"]:focus {
+    border-color: var(--ru-primary);
+    box-shadow: 0 0 0 3px rgba(16, 104, 235, 0.1);
+}
+
+.ru-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--ru-text);
+    cursor: pointer;
+    user-select: none;
+    margin-top: 24px;
+}
+
+/* Buttons */
+.ru-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 11px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+}
+
+.ru-btn-primary {
+    background: var(--ru-primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(16, 104, 235, 0.3);
+}
+
+.ru-btn-primary:hover:not(:disabled) {
+    background: var(--ru-primary-hover);
+}
+
+.ru-btn-primary:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.ru-btn-secondary {
+    background: #ffffff;
+    color: var(--ru-text);
+    border: 1px solid var(--ru-border);
+}
+
+.ru-btn-secondary:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
+.ru-btn-danger {
+    background: var(--ru-danger);
+    color: #ffffff;
+}
+
+.ru-btn-danger:hover {
+    background: #dc2626;
+}
+
+.ru-btn-sm {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    border-radius: 6px;
+}
+
+/* Progress Bar */
+.ru-progress-container {
+    margin-top: 20px;
+    padding: 14px 18px;
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+}
+
+.ru-progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.ru-progress-track {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.ru-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--ru-primary), #3b82f6);
+    border-radius: 4px;
+    transition: width 0.2s ease;
+}
+
+/* Alert Banners */
+.ru-alert {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-top: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.ru-alert-icon {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.ru-alert-success {
+    background: var(--ru-success-light);
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+.ru-alert-warning {
+    background: var(--ru-warning-light);
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+.ru-alert-danger {
+    background: var(--ru-danger-light);
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+.ru-alert-info {
+    background: var(--ru-info-light);
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+}
+
+/* Resumes Management List */
+.ru-resumes-card {
+    background: var(--ru-surface);
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius);
+    padding: 28px;
+    box-shadow: var(--ru-shadow);
+}
+
+.ru-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ru-list-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.ru-quota-pill {
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: #f1f5f9;
+    color: var(--ru-text-muted);
+}
+
+/* Resume Table / Grid */
+.ru-table-wrap {
+    overflow-x: auto;
+}
+
+.ru-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.ru-table th {
+    background: #f8fafc;
+    color: var(--ru-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--ru-border);
+}
+
+.ru-table td {
+    padding: 16px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid var(--ru-border);
+    vertical-align: middle;
+}
+
+.ru-table tr:hover td {
+    background: #fafafa;
+}
+
+/* Badges */
+.ru-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.ru-badge-primary {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-badge-version {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-badge-clean {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.ru-badge-pending {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-badge-infected,
+.ru-badge-quarantined {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.ru-badge-scan-failed {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+}
+
+/* Action button group */
+.ru-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ru-action-icon-btn {
+    background: transparent;
+    border: 1px solid var(--ru-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--ru-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+}
+
+.ru-action-icon-btn:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.ru-action-icon-btn.danger:hover {
+    background: var(--ru-danger-light);
+    border-color: #fca5a5;
+    color: var(--ru-danger);
+}
+
+/* Modals */
+.ru-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.ru-modal {
+    background: var(--ru-surface);
+    border-radius: var(--ru-radius);
+    width: 90%;
+    max-width: 540px;
+    padding: 24px 28px;
+    box-shadow: var(--ru-shadow-lg);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.ru-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--ru-border);
+    padding-bottom: 12px;
+}
+
+.ru-modal-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.ru-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--ru-text-muted);
+}
+
+.ru-modal-body {
+    margin-bottom: 24px;
+}
+
+.ru-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Empty State */
+.ru-empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--ru-text-muted);
+}
+
+.ru-empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    color: #94a3b8;
+}
+
+.ru-empty-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ru-text);
+    margin-bottom: 6px;
+}
+
+/* Module 03 — Text Extraction & Normalization Styles */
+.ru-badge-extracted {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.ru-badge-ocr-needed {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+}
+
+.ru-badge-insufficient {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-badge-corrupted {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.ru-badge-extracting {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-extraction-text-box {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    padding: 16px;
+    max-height: 380px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ru-text);
+    margin-top: 12px;
+    user-select: text;
+}
+
+.ru-tab-group {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--ru-border);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.ru-tab-btn {
+    background: transparent;
+    border: none;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ru-text-muted);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s;
+}
+
+.ru-tab-btn.active {
+    background: var(--ru-primary-light);
+    color: var(--ru-primary);
+}
+
+.ru-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.ru-kpi-chip {
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.ru-kpi-chip-label {
+    font-size: 0.7rem;
+    color: var(--ru-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ru-kpi-chip-val {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ru-text);
+    margin-top: 2px;
+}
+
+
+
+/* Module 04: Resume Version History & Timeline Styling */
+.ru-versions-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.ru-version-card {
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s;
+}
+
+.ru-version-card.is-current {
+    background: #ffffff;
+    border-color: #93c5fd;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+}
+
+.ru-version-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ru-version-pill-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ru-version-number-pill {
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.ru-badge-current {
+    background: #dcfce7;
+    color: #166534;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ru-badge-historical {
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.ru-version-date {
+    font-size: 0.8rem;
+    color: var(--ru-text-muted);
+}
+
+.ru-version-filename {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ru-text);
+    word-break: break-all;
+}
+
+.ru-version-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.ru-version-chip {
+    font-size: 0.75rem;
+    background: #f1f5f9;
+    color: var(--ru-text-muted);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-version-card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+/* Module 05: Resume Format Compatibility & Layout Adaptation */
+.ru-badge-layout {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.ru-badge-layout-single {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.ru-badge-layout-multi {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-badge-layout-table {
+    background: #f5f3ff;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+}
+
+.ru-badge-layout-raw {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.ru-badge-layout-ocr {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-layout-blocks-box {
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius-sm);
+    padding: 12px;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: inherit;
+}
+
+.ru-block-card {
+    background: #ffffff;
+    border: 1px solid var(--ru-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.ru-block-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.74rem;
+    color: var(--ru-text-muted);
+}
+
+.ru-block-type-pill {
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+}
+
+.ru-block-type-header { background: #fee2e2; color: #991b1b; }
+.ru-block-type-footer { background: #fef3c7; color: #92400e; }
+.ru-block-type-heading { background: #e0e7ff; color: #3730a3; }
+.ru-block-type-column { background: #dbeafe; color: #1e40af; }
+.ru-block-type-paragraph { background: #f1f5f9; color: #334155; }
+.ru-block-type-list { background: #ecfdf5; color: #065f46; }
+.ru-block-type-table { background: #ede9fe; color: #5b21b6; }
+
+.ru-block-role-pill {
+    background: #f1f5f9;
+    color: var(--ru-text-muted);
+    font-size: 0.7rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 6px;
+}
+
+.ru-block-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+    color: var(--ru-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+}
+
+/* Module 06: Finite-State-Machine Resume Section Recognition */
+.ru-sections-box {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius-sm);
+    padding: 12px;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ru-section-card {
+    background: #ffffff;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ru-section-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ru-section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ru-sec-contact { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.ru-sec-summary { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+.ru-sec-objective { background: #fae8ff; color: #86198f; border: 1px solid #f5d0fe; }
+.ru-sec-skills { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.ru-sec-experience { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.ru-sec-education { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.ru-sec-certifications { background: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
+.ru-sec-projects { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.ru-sec-languages { background: #ccfbf1; color: #115e59; border: 1px solid #99f6e4; }
+.ru-sec-achievements { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+.ru-sec-awards { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+.ru-sec-publications { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+.ru-sec-volunteer { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.ru-sec-memberships { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+.ru-sec-references { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.ru-sec-additional { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+.ru-sec-preamble { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.ru-sec-unknown { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+
+.ru-section-heading-orig {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ru-text);
+    margin-left: 8px;
+}
+
+.ru-section-meta-pill {
+    font-size: 0.72rem;
+    background: #f1f5f9;
+    color: var(--ru-text-muted);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-section-body {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ru-text);
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+/* Module 07: Candidate Contact & Personal Information Extraction */
+.ru-contact-box {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid var(--ru-border);
+    border-radius: var(--ru-radius-sm);
+    padding: 14px;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ru-contact-card {
+    background: #ffffff;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ru-contact-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.ru-contact-card-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ru-text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px 18px;
+}
+
+.ru-contact-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ru-contact-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ru-text-muted);
+}
+
+.ru-contact-val {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ru-text);
+    word-break: break-word;
+}
+
+.ru-contact-val-empty {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.ru-contact-link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    color: var(--ru-primary);
+    text-decoration: none;
+    background: #eff6ff;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1px solid #bfdbfe;
+    transition: background 0.15s ease;
+}
+
+.ru-contact-link-pill:hover {
+    background: #dbeafe;
+}
+
+.ru-contact-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.ru-contact-status-extracted { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.ru-contact-status-ambiguous { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.ru-contact-status-partial { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.ru-contact-status-notfound { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+/* ============================================================
+   EMPLOYMENT & EXPERIENCE VIEWER (Module 08)
+   ============================================================ */
+.ru-experience-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    max-height: 480px;
+    overflow-y: auto;
+}
+
+.ru-exp-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ru-exp-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+}
+
+.ru-exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 10px;
+}
+
+.ru-exp-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.ru-exp-company {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ru-primary);
+    margin-top: 2px;
+}
+
+.ru-exp-dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-exp-current-badge {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+}
+
+.ru-exp-meta-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.ru-exp-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+}
+
+.ru-exp-desc {
+    font-size: 0.88rem;
+    color: #334155;
+    line-height: 1.5;
+}
+
+.ru-exp-section-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.ru-exp-bullet-list {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ru-exp-bullet-list li {
+    font-size: 0.85rem;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.ru-exp-achievement-list li {
+    color: #0f766e;
+    font-weight: 500;
+}
+
+.ru-exp-warning {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    color: #92400e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-badge-experience {
+    background: #ede9fe;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+}
+
+/* ============================================================
+   QUALIFICATIONS & CREDENTIALS VIEWER (Module 09)
+   ============================================================ */
+.ru-education-box,
+.ru-certifications-box,
+.ru-projects-box,
+.ru-languages-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid var(--ru-border);
+    border-radius: 8px;
+    max-height: 480px;
+    overflow-y: auto;
+}
+
+.ru-qual-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ru-qual-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+}
+
+.ru-qual-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 10px;
+}
+
+.ru-qual-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.ru-qual-subtitle {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ru-primary);
+    margin-top: 2px;
+}
+
+.ru-qual-dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-degree-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #e0e7ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+}
+
+.ru-grade-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-distinction-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-tech-tags-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.ru-tech-tag {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-proj-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ru-primary);
+    text-decoration: none;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    transition: background 0.15s ease;
+}
+
+.ru-proj-link:hover {
+    background: #dbeafe;
+    text-decoration: underline;
+}
+
+.ru-languages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+
+.ru-lang-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ru-lang-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ru-lang-name {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-lang-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.ru-lang-modalities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.ru-lang-mod-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.ru-badge-qualifications {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+/* ==========================================================================
+   Module 10 — Enterprise Skill Taxonomy & Canonicalization Styles
+   ========================================================================== */
+.ru-skills-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px 0;
+}
+
+.ru-skills-category-group {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.ru-skills-category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.ru-skills-category-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-skills-category-count {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.ru-skills-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ru-skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    color: #0f172a;
+    transition: all 0.15s ease;
+}
+
+.ru-skill-chip:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.ru-skill-method-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.ru-skill-method-canonical {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.ru-skill-method-alias {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-skill-method-rule {
+    background: #fdf4ff;
+    color: #86198f;
+    border: 1px solid #f5d0fe;
+}
+
+.ru-skill-ambiguous-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 8px;
+}
+
+.ru-skill-ambiguous-header {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #92400e;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-skill-unrecognized-box {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 8px;
+}
+
+.ru-skill-unrecognized-header {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-badge-skills {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+/* ==========================================================================
+   Module 11: Employment Timeline, Duration & Experience Intelligence Styles
+   ========================================================================== */
+
+.ru-timeline-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 6px 2px;
+}
+
+.ru-timeline-summary-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.ru-timeline-kpi-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ru-timeline-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.ru-timeline-kpi-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-timeline-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 8px 0 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ru-timeline-role-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #3b82f6;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    transition: box-shadow 0.15s ease;
+}
+
+.ru-timeline-role-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.ru-timeline-role-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+}
+
+.ru-timeline-role-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-timeline-role-company {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.ru-timeline-role-duration-badge {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.ru-timeline-role-meta {
+    font-size: 0.78rem;
+    color: #64748b;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.ru-timeline-overlap-panel {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid #f59e0b;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+}
+
+.ru-timeline-overlap-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #92400e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.ru-timeline-overlap-desc {
+    font-size: 0.8rem;
+    color: #78350f;
+}
+
+.ru-timeline-gap-panel {
+    background: #f1f5f9;
+    border: 1px dashed #94a3b8;
+    border-left: 4px solid #64748b;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin: 8px 0;
+}
+
+.ru-timeline-gap-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.ru-timeline-gap-desc {
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.ru-timeline-methodology-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 0.76rem;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.ru-timeline-badge-calculated {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.ru-timeline-badge-warning {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #ffedd5;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.ru-timeline-badge-excluded {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* ==========================================================================
+   Module 12: Resume Quality Assessment & Completeness Validation UI
+   ========================================================================== */
+.ru-quality-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 6px 2px;
+}
+
+.ru-quality-header-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.ru-quality-score-display {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.ru-quality-score-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.ru-quality-score-circle.score-high {
+    background: #ecfdf5;
+    color: #047857;
+    border: 3px solid #10b981;
+}
+
+.ru-quality-score-circle.score-medium {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 3px solid #3b82f6;
+}
+
+.ru-quality-score-circle.score-review {
+    background: #fffbeb;
+    color: #b45309;
+    border: 3px solid #f59e0b;
+}
+
+.ru-quality-score-circle.score-low {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 3px solid #ef4444;
+}
+
+.ru-quality-score-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ru-quality-score-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-quality-score-subtitle {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.ru-quality-status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ru-quality-status-badge.status-COMPLETE {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+}
+
+.ru-quality-status-badge.status-MOSTLY_COMPLETE {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+}
+
+.ru-quality-status-badge.status-NEEDS_REVIEW {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+}
+
+.ru-quality-status-badge.status-INSUFFICIENT_DATA {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+}
+
+.ru-quality-stats-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.ru-quality-stat-pill {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ru-quality-stat-pill-label {
+    color: #64748b;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.ru-quality-stat-pill-val {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 0.88rem;
+}
+
+.ru-quality-disclaimer {
+    background: #f8fafc;
+    border-left: 4px solid #64748b;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.ru-quality-categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+}
+
+.ru-quality-category-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.ru-quality-category-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.ru-quality-category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ru-quality-category-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-quality-cat-status-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.ru-quality-cat-status-badge.cat-COMPLETE {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.ru-quality-cat-status-badge.cat-PARTIALLY_COMPLETE {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.ru-quality-cat-status-badge.cat-INCOMPLETE {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.ru-quality-cat-status-badge.cat-UNAVAILABLE {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-quality-category-progress {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.ru-quality-category-progress-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.ru-quality-category-meta {
+    font-size: 0.74rem;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+}
+
+.ru-quality-issues-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ru-quality-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ru-quality-issue-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ru-quality-issue-card.sev-CRITICAL {
+    border-left: 4px solid #ef4444;
+}
+
+.ru-quality-issue-card.sev-ERROR {
+    border-left: 4px solid #f97316;
+}
+
+.ru-quality-issue-card.sev-WARNING {
+    border-left: 4px solid #f59e0b;
+}
+
+.ru-quality-issue-card.sev-INFO {
+    border-left: 4px solid #3b82f6;
+}
+
+.ru-quality-issue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.ru-quality-issue-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-quality-severity-pill {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+.ru-quality-severity-pill.sev-CRITICAL {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.ru-quality-severity-pill.sev-ERROR {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #ffedd5;
+}
+
+.ru-quality-severity-pill.sev-WARNING {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.ru-quality-severity-pill.sev-INFO {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-quality-issue-desc {
+    font-size: 0.78rem;
+    color: #334155;
+    line-height: 1.4;
+}
+
+.ru-quality-issue-rec {
+    font-size: 0.76rem;
+    color: #047857;
+    background: #f0fdf4;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid #dcfce7;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ru-quality-recommendation-item {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 4px solid #10b981;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: #166534;
+    line-height: 1.4;
+}
+
+
+
+
+
+
+
+/* ==========================================================================
+   Module 13: Extraction Evidence, Confidence & Data Provenance UI
+   ========================================================================== */
+.ru-provenance-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 6px 2px;
+}
+
+.ru-provenance-header-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.ru-provenance-score-display {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.ru-provenance-score-circle {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-weight: 800;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.ru-provenance-score-circle.conf-high {
+    background: #ecfdf5;
+    color: #047857;
+    border: 3px solid #10b981;
+}
+
+.ru-provenance-score-circle.conf-mod {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 3px solid #3b82f6;
+}
+
+.ru-provenance-score-circle.conf-low {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 3px solid #ef4444;
+}
+
+.ru-provenance-score-num {
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.ru-provenance-score-label {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+}
+
+.ru-provenance-score-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ru-provenance-score-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-provenance-score-subtitle {
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.ru-provenance-metrics-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ru-provenance-metric-pill {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 80px;
+}
+
+.ru-provenance-metric-val {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.ru-provenance-metric-lbl {
+    font-size: 0.68rem;
+    color: #64748b;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.ru-provenance-filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.ru-provenance-filter-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ru-provenance-filter-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.ru-provenance-filter-btn.active {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+}
+
+.ru-provenance-records-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ru-provenance-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s ease;
+}
+
+.ru-provenance-card:hover {
+    border-color: #94a3b8;
+}
+
+.ru-provenance-card.needs-review {
+    border-left: 4px solid #f59e0b;
+}
+
+.ru-provenance-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ru-provenance-field-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ru-provenance-field-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ru-provenance-entity-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #475569;
+    text-transform: uppercase;
+}
+
+.ru-provenance-meta-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ru-provenance-confidence-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ru-provenance-confidence-badge.high {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.ru-provenance-confidence-badge.mod {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ru-provenance-confidence-badge.low {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.ru-provenance-confidence-badge.unassessed {
+    background: #f8fafc;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-provenance-transformation-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #faf5ff;
+    color: #7e22ce;
+    border: 1px solid #e9d5ff;
+}
+
+.ru-provenance-status-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.ru-provenance-status-badge.status-AVAILABLE {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.ru-provenance-status-badge.status-PARTIAL {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
+}
+
+.ru-provenance-status-badge.status-AMBIGUOUS {
+    background: #fff7ed;
+    color: #9a3412;
+    border-color: #fed7aa;
+}
+
+.ru-provenance-status-badge.status-UNAVAILABLE {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.ru-provenance-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+}
+
+.ru-provenance-flow-step {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ru-provenance-flow-lbl {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+}
+
+.ru-provenance-flow-val {
+    font-weight: 600;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.ru-provenance-flow-arrow {
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.ru-provenance-snippet-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #334155;
+    line-height: 1.5;
+    overflow-x: auto;
+}
+
+.ru-provenance-highlight {
+    background: #fef08a;
+    color: #854d0e;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+}
+
+.ru-provenance-loc-info {
+    font-size: 0.72rem;
+    color: #64748b;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ru-provenance-warnings-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.75rem;
+    color: #92400e;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ru-provenance-warning-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ==========================================================================
+   MODULE 14: ASYNCHRONOUS PROCESSING, EVENT ORCHESTRATION & FAILURE RECOVERY
+   ========================================================================== */
+
+.ru-orchestration-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.ru-orch-hero {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ru-orch-hero-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ru-orch-hero-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ru-orch-status-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 9999px;
+}
+
+.ru-orch-status-queued {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.ru-orch-status-running {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    animation: ruPulse 2s infinite;
+}
+
+.ru-orch-status-retry_wait {
+    background: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+.ru-orch-status-completed {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.ru-orch-status-failed {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.ru-orch-status-cancelled {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+@keyframes ruPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.ru-orch-progress-bar-wrap {
+    width: 100%;
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 9999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.ru-orch-progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+    transition: width 0.4s ease;
+    border-radius: 9999px;
+}
+
+.ru-orch-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.ru-orch-meta-item strong {
+    color: #0f172a;
+}
+
+.ru-orch-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.ru-orch-stages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ru-orch-stage-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ru-orch-stage-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ru-orch-stage-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ru-orch-stage-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.75rem;
+}
+
+.ru-orch-stage-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.ru-orch-stage-sub {
+    font-size: 0.73rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.ru-orch-stage-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ru-orch-stage-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.ru-orch-pill-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.ru-orch-pill-running {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.ru-orch-pill-pending {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.ru-orch-pill-failed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.ru-orch-pill-retry_wait {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+.ru-orch-pill-cancelled {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.ru-orch-attempts-box {
+    margin-top: 10px;
+}
+
+.ru-orch-attempts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+}
+
+.ru-orch-attempts-table th,
+.ru-orch-attempts-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.ru-orch-attempts-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+}
+
+/* Module 17: Resume Parsing Quota Bar */
+.ru-quota-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--ru-radius, 8px);
+    padding: 12px 20px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ru-quota-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+    color: #1e3a8a;
+}
+
+.ru-quota-badge {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.ru-quota-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.ru-quota-link {
+    font-size: 0.85rem;
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ru-quota-link:hover {
+    text-decoration: underline;
+}
+
+.ru-quota-upgrade-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #ffffff;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(217, 119, 6, 0.2);
+}
+
+.ru-quota-upgrade-btn:hover {
+    background: linear-gradient(135deg, #d97706, #b45309);
+}
+

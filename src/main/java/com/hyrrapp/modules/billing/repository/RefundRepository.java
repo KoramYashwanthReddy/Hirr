@@ -23,6 +23,9 @@ public interface RefundRepository extends JpaRepository<RefundEntity, Long> {
 
     Optional<RefundEntity> findByRefundNo(String refundNo);
     Optional<RefundEntity> findByProviderRefundId(String providerRefundId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RefundEntity r WHERE r.providerRefundId = :providerRefundId")
+    Optional<RefundEntity> findByProviderRefundIdForUpdate(@Param("providerRefundId") String providerRefundId);
     List<RefundEntity> findByProviderRefundIdOrderByCreatedAtDesc(String providerRefundId);
 
     @Query("SELECT r.providerRefundId FROM RefundEntity r WHERE r.providerRefundId IS NOT NULL GROUP BY r.providerRefundId HAVING COUNT(r) > 1")

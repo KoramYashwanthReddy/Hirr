@@ -32,6 +32,9 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     @Autowired(required = false)
     private com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionService encryptionService;
 
+    @Autowired(required = false)
+    private org.springframework.core.env.Environment springEnv;
+
     private static final Set<String> SUPPORTED_CURRENCIES = Set.of("INR", "USD", "EUR");
     private static final Set<String> SUPPORTED_PAYMENT_METHODS = Set.of("CARD", "UPI", "NETBANKING", "WALLET");
 
@@ -256,6 +259,7 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
         long amountPaise = request.getAmount().multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValue();
         String currency = (request.getCurrency() != null && !request.getCurrency().isBlank()) ? request.getCurrency().toUpperCase() : "INR";
+        String providerOrderId = null;
 
         try {
             // 1. Create a genuine order for this recurring cycle with idempotency
@@ -274,6 +278,7 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
                     keyId, keySecret, amountPaise, currency, receipt, notes
             );
             String orderId = orderResp.getOrderId();
+            providerOrderId = orderId;
 
             // 2. Debit the customer mandate/token via Razorpay recurring API
             String customerId = request.getCustomerId() != null ? request.getCustomerId() : ("cust_sub_" + request.getSubscriptionId());
@@ -285,32 +290,43 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
             PaymentNormalizedStatus status;
             String rawStatus = recResp.getStatus() != null ? recResp.getStatus().toLowerCase() : "unknown";
-            if ("captured".equals(rawStatus)) {
+            boolean responseMatchesOrder = orderId != null && orderId.equals(recResp.getOrderId());
+            boolean hasCompleteEvidence = recResp.getPaymentId() != null && !recResp.getPaymentId().isBlank()
+                    && recResp.getAmountPaise() > 0 && recResp.getCurrency() != null && !recResp.getCurrency().isBlank();
+            if (!responseMatchesOrder || !hasCompleteEvidence || ("captured".equals(rawStatus) != recResp.isCaptured())) {
+                status = PaymentNormalizedStatus.ORDER_PENDING;
+            } else if ("captured".equals(rawStatus) && recResp.isCaptured()) {
                 status = PaymentNormalizedStatus.SUCCEEDED;
-            } else if ("authorized".equals(rawStatus)) {
+            } else if ("authorized".equals(rawStatus) && !recResp.isCaptured()) {
                 status = PaymentNormalizedStatus.AUTHORIZED;
-            } else {
+            } else if ("failed".equals(rawStatus)) {
                 status = PaymentNormalizedStatus.FAILED;
+            } else {
+                status = PaymentNormalizedStatus.ORDER_PENDING;
             }
 
             return RecurringPaymentResult.builder()
                     .provider(getProviderType())
-                    .providerOrderId(orderId)
+                    .providerOrderId(recResp.getOrderId() != null ? recResp.getOrderId() : orderId)
                     .providerPaymentId(recResp.getPaymentId())
-                    .amount(request.getAmount())
-                    .currency(currency)
+                    .amount(BigDecimal.valueOf(recResp.getAmountPaise(), 2))
+                    .currency(recResp.getCurrency())
                     .status(status)
+                    .timeoutOrUnknown(status == PaymentNormalizedStatus.ORDER_PENDING)
                     .signatureVerified(true)
                     .rawResponse(recResp.getRawJson())
                     .build();
 
         } catch (PaymentProviderException ppe) {
             log.error("[RazorpayAdapter] Recurring charge failed for subscription {}: {}", request.getSubscriptionId(), ppe.getMessage());
-            boolean isTimeout = ppe.getCategory() == PaymentErrorCategory.TIMEOUT;
+            boolean isUnknown = ppe.getCategory() == PaymentErrorCategory.TIMEOUT
+                    || ppe.getCategory() == PaymentErrorCategory.PROVIDER_UNAVAILABLE
+                    || ppe.getCategory() == PaymentErrorCategory.MALFORMED_RESPONSE
+                    || ppe.getCategory() == PaymentErrorCategory.STATUS_UNKNOWN;
             RenewalFailureCategory failureCategory;
             boolean requiresCustomer = false;
 
-            if (isTimeout) {
+            if (isUnknown) {
                 failureCategory = RenewalFailureCategory.PROVIDER_TIMEOUT;
             } else if (ppe.getCategory() == PaymentErrorCategory.PAYMENT_DECLINED) {
                 failureCategory = RenewalFailureCategory.PROVIDER_DECLINED;
@@ -324,8 +340,9 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
 
             return RecurringPaymentResult.builder()
                     .provider(getProviderType())
-                    .status(isTimeout ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
-                    .timeoutOrUnknown(isTimeout)
+                    .providerOrderId(providerOrderId)
+                    .status(isUnknown ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
+                    .timeoutOrUnknown(isUnknown)
                     .failureCategory(failureCategory)
                     .failureReason(ppe.getMessage())
                     .requiresCustomerAction(requiresCustomer)
@@ -334,8 +351,10 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
             log.error("[RazorpayAdapter] Unexpected error charging recurring payment: {}", ex.getMessage(), ex);
             return RecurringPaymentResult.builder()
                     .provider(getProviderType())
-                    .status(PaymentNormalizedStatus.FAILED)
-                    .failureCategory(RenewalFailureCategory.INTERNAL_ERROR)
+                    .providerOrderId(providerOrderId)
+                    .status(providerOrderId != null ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
+                    .timeoutOrUnknown(providerOrderId != null)
+                    .failureCategory(providerOrderId != null ? RenewalFailureCategory.PROVIDER_TIMEOUT : RenewalFailureCategory.INTERNAL_ERROR)
                     .failureReason("Internal payment error: " + ex.getMessage())
                     .build();
         }
@@ -450,18 +469,27 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     }
 
     public String resolveKeyId() {
-        Optional<String> dbKey = settingRepository.findBySettingKey("razorpay_key_id")
-                .map(BillingSettingEntity::getSettingValue)
-                .filter(s -> !s.isBlank());
-        if (dbKey.isPresent()) {
-            return dbKey.get();
+        if (springEnv != null) {
+            String val = springEnv.getProperty("RAZORPAY_KEY_ID");
+            if (val == null || val.isBlank()) {
+                val = springEnv.getProperty("hyrrapp.payment.razorpay.key-id");
+            }
+            if (val != null && !val.isBlank()) {
+                return val.trim();
+            }
         }
         String envKey = Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.key-id"))
                 .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_KEY_ID")))
                 .filter(s -> !s.isBlank())
                 .orElse(null);
         if (envKey != null) {
-            return envKey;
+            return envKey.trim();
+        }
+        Optional<String> dbKey = settingRepository.findBySettingKey("razorpay_key_id")
+                .map(BillingSettingEntity::getSettingValue)
+                .filter(s -> !s.isBlank());
+        if (dbKey.isPresent()) {
+            return dbKey.get().trim();
         }
         if (isProductionMode()) {
             return "";
@@ -470,20 +498,29 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     }
 
     public String resolveKeySecret() {
-        Optional<BillingSettingEntity> setting = settingRepository.findBySettingKey("razorpay_key_secret");
-        if (setting.isPresent()) {
-            String val = setting.get().getSettingValue();
-            if (val != null && encryptionService != null && encryptionService.isEncrypted(val)) {
-                return encryptionService.decrypt(val, "razorpay_key_secret");
+        if (springEnv != null) {
+            String val = springEnv.getProperty("RAZORPAY_KEY_SECRET");
+            if (val == null || val.isBlank()) {
+                val = springEnv.getProperty("hyrrapp.payment.razorpay.key-secret");
             }
-            return val != null ? val : "";
+            if (val != null && !val.isBlank()) {
+                return val.trim();
+            }
         }
         String envSecret = Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.key-secret"))
                 .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_KEY_SECRET")))
                 .filter(s -> !s.isBlank())
                 .orElse(null);
         if (envSecret != null) {
-            return envSecret;
+            return envSecret.trim();
+        }
+        Optional<BillingSettingEntity> setting = settingRepository.findBySettingKey("razorpay_key_secret");
+        if (setting.isPresent()) {
+            String val = setting.get().getSettingValue();
+            if (val != null && encryptionService != null && encryptionService.isEncrypted(val)) {
+                return encryptionService.decrypt(val, "razorpay_key_secret").trim();
+            }
+            return val != null ? val.trim() : "";
         }
         if (isProductionMode()) {
             return "";
@@ -496,7 +533,24 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     }
 
     public String resolveWebhookSecret() {
-        return settingRepository.findBySettingKey("razorpay_webhook_secret")
+        if (springEnv != null) {
+            String val = springEnv.getProperty("RAZORPAY_WEBHOOK_SECRET");
+            if (val == null || val.isBlank()) {
+                val = springEnv.getProperty("hyrrapp.payment.razorpay.webhook-secret");
+            }
+            if (val != null && !val.isBlank()) {
+                return val.trim();
+            }
+        }
+        String envWebhook = Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.webhook-secret"))
+                .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET")))
+                .filter(s -> !s.isBlank())
+                .map(String::trim)
+                .orElse(null);
+        if (envWebhook != null) {
+            return envWebhook;
+        }
+        Optional<String> dbVal = settingRepository.findBySettingKey("razorpay_webhook_secret")
                 .map(s -> {
                     String val = s.getSettingValue();
                     if (val != null && encryptionService != null && encryptionService.isEncrypted(val)) {
@@ -504,11 +558,11 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
                     }
                     return val;
                 })
-                .filter(s -> !s.isBlank())
-                .or(() -> Optional.ofNullable(System.getProperty("hyrrapp.payment.razorpay.webhook-secret")))
-                .or(() -> Optional.ofNullable(System.getenv("RAZORPAY_WEBHOOK_SECRET")))
-                .filter(s -> !s.isBlank())
-                .orElse("");
+                .filter(s -> !s.isBlank());
+        if (dbVal.isPresent()) {
+            return dbVal.get().trim();
+        }
+        return "";
     }
 
     private boolean isProductionMode() {

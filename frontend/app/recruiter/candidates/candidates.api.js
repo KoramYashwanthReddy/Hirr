@@ -1,4 +1,4 @@
-import { apiClient } from '/js/core/api-client.js';
+import { apiClient } from '../../../js/core/api-client.js';
 
 /**
  * Recruiter Candidate Discovery & Recommendation Engine API Client (Module 17).
@@ -21,6 +21,7 @@ export const candidatesApi = {
 
     /**
      * Discovers personalized candidate recommendations matching job requirements and discovery filters.
+     * Supports Module 20 canonical skill filtering, matching modes, education levels, and explainable scoring.
      * @param {Object} params - Query and filter criteria
      */
     async discoverCandidates(params = {}) {
@@ -28,7 +29,13 @@ export const candidatesApi = {
             const cleanParams = {};
             for (const [key, value] of Object.entries(params)) {
                 if (value !== undefined && value !== null && value !== '') {
-                    cleanParams[key] = value;
+                    if (Array.isArray(value)) {
+                        if (value.length > 0) {
+                            cleanParams[key] = value.join(',');
+                        }
+                    } else {
+                        cleanParams[key] = value;
+                    }
                 }
             }
             const query = new URLSearchParams(cleanParams).toString();
@@ -41,6 +48,24 @@ export const candidatesApi = {
         } catch (e) {
             console.error('Failed to discover candidates:', e);
             throw e;
+        }
+    },
+
+    /**
+     * Searches canonical skills via taxonomy reference data (Module 10 / Module 20).
+     * @param {string} query - Skill name or prefix
+     * @param {number} limit - Maximum number of suggestions (default 10)
+     */
+    async searchCanonicalSkills(query, limit = 10) {
+        try {
+            if (!query || !query.trim()) return [];
+            const encoded = encodeURIComponent(query.trim());
+            const res = await apiClient.request(`/api/v1/reference-data/skills/search?q=${encoded}&limit=${limit}`);
+            if (res && res.data) return res.data;
+            return res || [];
+        } catch (e) {
+            console.error('Failed to search canonical skills:', e);
+            return [];
         }
     },
 

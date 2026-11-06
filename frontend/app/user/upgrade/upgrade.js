@@ -567,6 +567,12 @@ window.processUnifiedCheckout = async () => {
         if (selectedProvider === 'RAZORPAY') {
             const loaded = await loadRazorpayScript();
             if (loaded && window.Razorpay && payOrder.checkoutKeyId) {
+                let userObj = null;
+                try {
+                    const rawUser = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
+                    if (rawUser) userObj = JSON.parse(rawUser);
+                } catch (e) {}
+
                 const options = {
                     key: payOrder.checkoutKeyId,
                     amount: Math.round(parseFloat(payOrder.payableAmount) * 100),
@@ -574,6 +580,14 @@ window.processUnifiedCheckout = async () => {
                     name: 'HirrApp',
                     description: `Subscription: ${session.planName || 'Career Pro'}`,
                     order_id: payOrder.providerOrderId,
+                    prefill: {
+                        name: (userObj && (userObj.fullName || userObj.name)) || '',
+                        email: (userObj && userObj.email) || '',
+                        contact: (userObj && userObj.phone) || ''
+                    },
+                    theme: {
+                        color: '#0A66C2'
+                    },
                     handler: async function (response) {
                         if (procDesc) procDesc.textContent = 'Cryptographically verifying payment with server...';
                         updateProcessingStep('2', 'done');

@@ -29,6 +29,9 @@ public class BillingInvoice {
     @Column(name = "company_id", nullable = false)
     private Long companyId;
 
+    @Column(name = "subscription_id")
+    private Long subscriptionId;
+
     @Column(name = "amount_inr", nullable = false)
     private int amountInr;
 

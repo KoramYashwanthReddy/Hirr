@@ -1,9 +1,17 @@
 package com.hyrrapp.modules.candidate.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.candidate.dto.CandidateResumeDto;
+import com.hyrrapp.modules.candidate.dto.ResumeIngestionConfigDto;
 import com.hyrrapp.modules.candidate.service.CandidateResumeService;
+import com.hyrrapp.modules.resumeintelligence.extraction.dto.ExtractionResultDto;
+import com.hyrrapp.modules.resumeintelligence.extraction.model.ExtractionResult;
+import com.hyrrapp.modules.resumeintelligence.extraction.service.DocumentTextExtractionService;
+import com.hyrrapp.modules.resumeintelligence.layout.dto.LayoutAdaptationResultDto;
+import com.hyrrapp.modules.resumeintelligence.layout.service.ResumeFormatCompatibilityService;
+import org.springframework.beans.factory.annotation.Autowired;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,10 +25,564 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/candidates")
-@RequiredArgsConstructor
 public class CandidateResumeController {
 
     private final CandidateResumeService resumeService;
+
+    @Autowired(required = false)
+    private DocumentTextExtractionService extractionService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.versioning.service.ResumeVersionService resumeVersionService;
+
+    @Autowired(required = false)
+    private ResumeFormatCompatibilityService formatCompatibilityService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.section.service.ResumeSectionRecognitionService sectionRecognitionService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.contact.service.ResumeContactExtractionService contactExtractionService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.experience.service.ResumeExperienceExtractionService experienceExtractionService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.qualifications.service.ResumeQualificationsExtractionService qualificationsExtractionService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.skills.service.ResumeSkillCanonicalizationService skillCanonicalizationService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.timeline.service.ResumeEmploymentTimelineService timelineService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.quality.service.ResumeQualityAssessmentService qualityAssessmentService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.provenance.service.ResumeExtractionProvenanceService extractionProvenanceService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.resumeintelligence.orchestration.service.ResumeProcessingJobService processingJobService;
+
+    public void setResumeVersionService(com.hyrrapp.modules.resumeintelligence.versioning.service.ResumeVersionService resumeVersionService) {
+        this.resumeVersionService = resumeVersionService;
+    }
+
+    public void setFormatCompatibilityService(ResumeFormatCompatibilityService formatCompatibilityService) {
+        this.formatCompatibilityService = formatCompatibilityService;
+    }
+
+    public void setSectionRecognitionService(com.hyrrapp.modules.resumeintelligence.section.service.ResumeSectionRecognitionService sectionRecognitionService) {
+        this.sectionRecognitionService = sectionRecognitionService;
+    }
+
+    public void setContactExtractionService(com.hyrrapp.modules.resumeintelligence.contact.service.ResumeContactExtractionService contactExtractionService) {
+        this.contactExtractionService = contactExtractionService;
+    }
+
+    public void setExperienceExtractionService(com.hyrrapp.modules.resumeintelligence.experience.service.ResumeExperienceExtractionService experienceExtractionService) {
+        this.experienceExtractionService = experienceExtractionService;
+    }
+
+    public void setQualificationsExtractionService(com.hyrrapp.modules.resumeintelligence.qualifications.service.ResumeQualificationsExtractionService qualificationsExtractionService) {
+        this.qualificationsExtractionService = qualificationsExtractionService;
+    }
+
+    public void setSkillCanonicalizationService(com.hyrrapp.modules.resumeintelligence.skills.service.ResumeSkillCanonicalizationService skillCanonicalizationService) {
+        this.skillCanonicalizationService = skillCanonicalizationService;
+    }
+
+    public void setTimelineService(com.hyrrapp.modules.resumeintelligence.timeline.service.ResumeEmploymentTimelineService timelineService) {
+        this.timelineService = timelineService;
+    }
+
+    public void setQualityAssessmentService(com.hyrrapp.modules.resumeintelligence.quality.service.ResumeQualityAssessmentService qualityAssessmentService) {
+        this.qualityAssessmentService = qualityAssessmentService;
+    }
+
+    public void setExtractionProvenanceService(com.hyrrapp.modules.resumeintelligence.provenance.service.ResumeExtractionProvenanceService extractionProvenanceService) {
+        this.extractionProvenanceService = extractionProvenanceService;
+    }
+
+    public void setProcessingJobService(com.hyrrapp.modules.resumeintelligence.orchestration.service.ResumeProcessingJobService processingJobService) {
+        this.processingJobService = processingJobService;
+    }
+
+    @Autowired
+    public CandidateResumeController(CandidateResumeService resumeService) {
+        this.resumeService = resumeService;
+    }
+
+    public CandidateResumeController(CandidateResumeService resumeService, DocumentTextExtractionService extractionService) {
+        this.resumeService = resumeService;
+        this.extractionService = extractionService;
+    }
+
+    public CandidateResumeController(CandidateResumeService resumeService,
+                                     DocumentTextExtractionService extractionService,
+                                     com.hyrrapp.modules.resumeintelligence.versioning.service.ResumeVersionService resumeVersionService) {
+        this.resumeService = resumeService;
+        this.extractionService = extractionService;
+        this.resumeVersionService = resumeVersionService;
+    }
+
+    @PostMapping("/me/resumes/{id}/extract")
+    public ResponseEntity<ApiResponse<ExtractionResultDto>> extractResumeText(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (extractionService == null) {
+            throw new BadRequestException("Document extraction service is not configured");
+        }
+        ExtractionResult result = extractionService.extractResumeText(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume text extracted and normalized successfully", ExtractionResultDto.fromResult(result)));
+    }
+
+    @GetMapping("/me/resumes/{id}/extraction")
+    public ResponseEntity<ApiResponse<ExtractionResultDto>> getResumeExtraction(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (extractionService == null) {
+            throw new BadRequestException("Document extraction service is not configured");
+        }
+        ExtractionResult result = extractionService.getExtractionResult(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume extraction result retrieved successfully", ExtractionResultDto.fromResult(result)));
+    }
+
+    @GetMapping(value = "/me/resumes/{id}/normalized-text", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> getNormalizedResumeText(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (extractionService == null) {
+            throw new BadRequestException("Document extraction service is not configured");
+        }
+        String text = extractionService.getNormalizedText(userPrincipal, id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/plain; charset=utf-8"))
+                .header("X-Content-Type-Options", "nosniff")
+                .body(text);
+    }
+
+    @GetMapping("/me/resumes/{id}/layout")
+    public ResponseEntity<ApiResponse<LayoutAdaptationResultDto>> getResumeLayout(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (formatCompatibilityService == null) {
+            throw new BadRequestException("Resume layout adaptation service is not configured");
+        }
+        LayoutAdaptationResultDto result = formatCompatibilityService.getLayoutForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume layout adaptation retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/layout")
+    public ResponseEntity<ApiResponse<LayoutAdaptationResultDto>> getResumeVersionLayout(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (formatCompatibilityService == null) {
+            throw new BadRequestException("Resume layout adaptation service is not configured");
+        }
+        LayoutAdaptationResultDto result = formatCompatibilityService.getLayoutForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version layout adaptation retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/adapt-layout")
+    public ResponseEntity<ApiResponse<LayoutAdaptationResultDto>> adaptResumeLayout(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (formatCompatibilityService == null) {
+            throw new BadRequestException("Resume layout adaptation service is not configured");
+        }
+        LayoutAdaptationResultDto result = formatCompatibilityService.adaptLayout(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume layout adapted and linearized successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/sections")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto>> getResumeSections(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (sectionRecognitionService == null) {
+            throw new BadRequestException("Resume section recognition service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto result =
+                sectionRecognitionService.getSectionsForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume sections retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/sections")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto>> getResumeVersionSections(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (sectionRecognitionService == null) {
+            throw new BadRequestException("Resume section recognition service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto result =
+                sectionRecognitionService.getSectionsForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version sections retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/recognize-sections")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto>> recognizeResumeSections(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (sectionRecognitionService == null) {
+            throw new BadRequestException("Resume section recognition service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.section.dto.SectionRecognitionResultDto result =
+                sectionRecognitionService.recognizeSections(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume sections recognized successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/contact")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto>> getResumeContact(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (contactExtractionService == null) {
+            throw new BadRequestException("Resume contact extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto result =
+                contactExtractionService.getContactForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume contact information retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/contact")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto>> getResumeVersionContact(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (contactExtractionService == null) {
+            throw new BadRequestException("Resume contact extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto result =
+                contactExtractionService.getContactForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version contact information retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/extract-contact")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto>> extractResumeContact(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (contactExtractionService == null) {
+            throw new BadRequestException("Resume contact extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.contact.dto.ExtractedContactProfileDto result =
+                contactExtractionService.extractContact(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Candidate contact information extracted successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/experience")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto>> getResumeExperience(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (experienceExtractionService == null) {
+            throw new BadRequestException("Resume employment extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto result =
+                experienceExtractionService.getExperienceForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume employment history retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/experience")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto>> getResumeVersionExperience(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (experienceExtractionService == null) {
+            throw new BadRequestException("Resume employment extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto result =
+                experienceExtractionService.getExperienceForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version employment history retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/extract-experience")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto>> extractResumeExperience(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (experienceExtractionService == null) {
+            throw new BadRequestException("Resume employment extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.experience.dto.ExtractedExperienceProfileDto result =
+                experienceExtractionService.extractExperience(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Candidate employment history extracted successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/qualifications")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto>> getResumeQualifications(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (qualificationsExtractionService == null) {
+            throw new BadRequestException("Resume qualifications extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto result =
+                qualificationsExtractionService.getQualificationsForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume qualifications retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/qualifications")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto>> getResumeVersionQualifications(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (qualificationsExtractionService == null) {
+            throw new BadRequestException("Resume qualifications extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto result =
+                qualificationsExtractionService.getQualificationsForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version qualifications retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/extract-qualifications")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto>> extractResumeQualifications(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (qualificationsExtractionService == null) {
+            throw new BadRequestException("Resume qualifications extraction service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.qualifications.dto.ExtractedQualificationsProfileDto result =
+                qualificationsExtractionService.extractQualifications(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Candidate qualifications extracted successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/skills")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto>> getResumeSkills(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (skillCanonicalizationService == null) {
+            throw new BadRequestException("Resume skill canonicalization service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto result =
+                skillCanonicalizationService.getSkillsForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume skills canonicalized successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/skills")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto>> getResumeVersionSkills(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (skillCanonicalizationService == null) {
+            throw new BadRequestException("Resume skill canonicalization service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto result =
+                skillCanonicalizationService.getSkillsForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version skills retrieved successfully", result));
+    }
+
+    @PostMapping("/me/resumes/{id}/canonicalize-skills")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto>> canonicalizeResumeSkills(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (skillCanonicalizationService == null) {
+            throw new BadRequestException("Resume skill canonicalization service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.skills.dto.ResumeSkillCanonicalizationProfileDto result =
+                skillCanonicalizationService.canonicalizeSkills(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Candidate skills canonicalized successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/timeline")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto>> getResumeTimeline(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (timelineService == null) {
+            throw new BadRequestException("Resume employment timeline service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto result =
+                timelineService.getTimelineForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume employment timeline retrieved successfully", result));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/timeline")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto>> getResumeVersionTimeline(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (timelineService == null) {
+            throw new BadRequestException("Resume employment timeline service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto result =
+                timelineService.getTimelineForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version employment timeline retrieved successfully", result));
+    }
+
+    @PostMapping({"/me/resumes/{id}/timeline/calculate", "/me/resumes/{id}/calculate-timeline"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto>> calculateResumeTimeline(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (timelineService == null) {
+            throw new BadRequestException("Resume employment timeline service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.timeline.dto.ResumeEmploymentTimelineProfileDto result =
+                timelineService.calculateTimeline(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Employment timeline calculated successfully", result));
+    }
+
+    @GetMapping({"/me/resumes/{id}/quality-assessment", "/me/resumes/{id}/quality"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto>> getResumeQualityAssessment(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (qualityAssessmentService == null) {
+            throw new BadRequestException("Resume quality assessment service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto result =
+                qualityAssessmentService.getAssessmentForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume quality assessment retrieved successfully", result));
+    }
+
+    @GetMapping({"/me/resumes/{id}/versions/{versionNumber}/quality-assessment", "/me/resumes/{id}/versions/{versionNumber}/quality"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto>> getResumeVersionQualityAssessment(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (qualityAssessmentService == null) {
+            throw new BadRequestException("Resume quality assessment service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto result =
+                qualityAssessmentService.getAssessmentForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version quality assessment retrieved successfully", result));
+    }
+
+    @PostMapping({"/me/resumes/{id}/quality-assessment/recalculate", "/me/resumes/{id}/assess-quality", "/me/resumes/{id}/calculate-quality"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto>> assessResumeQuality(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (qualityAssessmentService == null) {
+            throw new BadRequestException("Resume quality assessment service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.quality.dto.ResumeQualityAssessmentProfileDto result =
+                qualityAssessmentService.assessQuality(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume quality assessment calculated successfully", result));
+    }
+
+    @GetMapping({"/me/resumes/{id}/provenance", "/me/resumes/{id}/evidence"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto>> getResumeExtractionProvenance(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (extractionProvenanceService == null) {
+            throw new BadRequestException("Resume extraction provenance service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto result =
+                extractionProvenanceService.getProvenanceForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume extraction provenance retrieved successfully", result));
+    }
+
+    @GetMapping({"/me/resumes/{id}/versions/{versionNumber}/provenance", "/me/resumes/{id}/versions/{versionNumber}/evidence"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto>> getResumeVersionExtractionProvenance(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (extractionProvenanceService == null) {
+            throw new BadRequestException("Resume extraction provenance service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto result =
+                extractionProvenanceService.getProvenanceForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version extraction provenance retrieved successfully", result));
+    }
+
+    @PostMapping({"/me/resumes/{id}/provenance/recalculate", "/me/resumes/{id}/trace-provenance", "/me/resumes/{id}/trace-evidence"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto>> traceResumeExtractionProvenance(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (extractionProvenanceService == null) {
+            throw new BadRequestException("Resume extraction provenance service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.provenance.dto.ResumeProvenanceProfileDto result =
+                extractionProvenanceService.traceProvenance(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume extraction provenance traced successfully", result));
+    }
+
+    @PostMapping({"/me/resumes/{id}/processing-jobs", "/me/resumes/{id}/start-processing"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto>> startResumeProcessingJob(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @RequestParam(value = "workflowType", required = false, defaultValue = "STANDARD_PIPELINE") String workflowType) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto result =
+                processingJobService.createOrGetJob(userPrincipal, id, workflowType);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing job initiated successfully", result));
+    }
+
+    @GetMapping({"/me/resumes/{id}/processing-job", "/me/resumes/{id}/latest-processing-job"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto>> getLatestResumeProcessingJob(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto result =
+                processingJobService.getLatestJobForDocument(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Latest resume processing job retrieved successfully", result));
+    }
+
+    @GetMapping("/me/processing-jobs/{jobId}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto>> getResumeProcessingJob(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto result =
+                processingJobService.getJobById(userPrincipal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing job retrieved successfully", result));
+    }
+
+    @GetMapping("/me/processing-jobs/{jobId}/stages")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingStageDto>>> getResumeProcessingStages(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        List<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingStageDto> result =
+                processingJobService.getStagesForJob(userPrincipal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing stages retrieved successfully", result));
+    }
+
+    @GetMapping("/me/processing-jobs/{jobId}/attempts")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingAttemptDto>>> getResumeProcessingAttempts(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        List<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingAttemptDto> result =
+                processingJobService.getAttemptsForJob(userPrincipal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing attempts retrieved successfully", result));
+    }
+
+    @PostMapping("/me/processing-jobs/{jobId}/retry")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto>> retryResumeProcessingJob(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto result =
+                processingJobService.retryJob(userPrincipal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing job retry scheduled successfully", result));
+    }
+
+    @PostMapping("/me/processing-jobs/{jobId}/cancel")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto>> cancelResumeProcessingJob(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long jobId) {
+        if (processingJobService == null) {
+            throw new BadRequestException("Resume processing orchestration service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.orchestration.dto.ResumeProcessingJobDto result =
+                processingJobService.cancelJob(userPrincipal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Resume processing job cancelled successfully", result));
+    }
+
+    @GetMapping("/resumes/config")
+    public ResponseEntity<ApiResponse<ResumeIngestionConfigDto>> getIngestionConfig() {
+        ResumeIngestionConfigDto config = resumeService.getIngestionConfig();
+        return ResponseEntity.ok(ApiResponse.success("Resume ingestion configuration retrieved successfully", config));
+    }
 
     @PostMapping(value = "/me/resumes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<CandidateResumeDto>> uploadResume(
@@ -60,11 +622,80 @@ public class CandidateResumeController {
     }
 
     @GetMapping("/me/resumes/{id}/versions")
-    public ResponseEntity<ApiResponse<List<CandidateResumeDto>>> getResumeVersions(
+    public ResponseEntity<ApiResponse<?>> getResumeVersions(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long id) {
+        if (resumeVersionService != null) {
+            List<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeVersionDto> versions = resumeVersionService.listVersionsForResume(userPrincipal, id);
+            return ResponseEntity.ok(ApiResponse.success("Resume version history retrieved successfully", versions));
+        }
         List<CandidateResumeDto> versions = resumeService.getResumeVersions(userPrincipal, id);
         return ResponseEntity.ok(ApiResponse.success("Resume version history retrieved successfully", versions));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeVersionDto>> getResumeVersionByNumber(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (resumeVersionService == null) {
+            throw new BadRequestException("Resume versioning service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeVersionDto version = resumeVersionService.getVersionByNumber(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Resume version metadata retrieved successfully", version));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/extraction")
+    public ResponseEntity<ApiResponse<ExtractionResultDto>> getExtractionForVersion(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (resumeVersionService == null) {
+            throw new BadRequestException("Resume versioning service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.versioning.entity.ResumeExtractionResultEntity entity =
+                resumeVersionService.getExtractionForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Extraction result retrieved for version " + versionNumber, ExtractionResultDto.fromEntity(entity)));
+    }
+
+    @GetMapping("/me/resumes/{id}/versions/{versionNumber}/parsing-result")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeParsingResultDto>> getParsingResultForVersion(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @PathVariable Integer versionNumber) {
+        if (resumeVersionService == null) {
+            throw new BadRequestException("Resume versioning service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeParsingResultDto parsingDto =
+                resumeVersionService.getParsingResultForVersion(userPrincipal, id, versionNumber);
+        return ResponseEntity.ok(ApiResponse.success("Parsing result retrieved for version " + versionNumber, parsingDto));
+    }
+
+    @PostMapping(value = "/me/resumes/{id}/replace", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeReplacementResponseDto>> replaceResume(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "description", required = false) String description) {
+        if (resumeVersionService == null) {
+            throw new BadRequestException("Resume versioning service is not configured");
+        }
+        com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeReplacementResponseDto result =
+                resumeVersionService.replaceResume(userPrincipal, id, file, description);
+        HttpStatus status = result.isDuplicate() ? HttpStatus.OK : HttpStatus.CREATED;
+        return ResponseEntity.status(status).body(ApiResponse.success(result.getMessage(), result));
+    }
+
+    @GetMapping("/me/resumes/{id}/audits")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeVersionAuditDto>>> getResumeVersionAudits(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Long id) {
+        if (resumeVersionService == null) {
+            throw new BadRequestException("Resume versioning service is not configured");
+        }
+        List<com.hyrrapp.modules.resumeintelligence.versioning.dto.ResumeVersionAuditDto> audits =
+                resumeVersionService.getVersionAudits(userPrincipal, id);
+        return ResponseEntity.ok(ApiResponse.success("Resume version audit trail retrieved successfully", audits));
     }
 
     @PutMapping("/me/resumes/{id}/default")

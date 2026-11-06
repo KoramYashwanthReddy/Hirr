@@ -60,6 +60,24 @@ public class CandidateJobMatch {
     @Column(name = "explanation", columnDefinition = "TEXT")
     private String explanation;
 
+    @Column(name = "scoring_rule_version", length = 32)
+    @Builder.Default
+    private String scoringRuleVersion = "v18.1.0";
+
+    @Column(name = "data_completeness", length = 32)
+    @Builder.Default
+    private String dataCompleteness = "COMPLETE";
+
+    @Column(name = "is_provisional", nullable = false)
+    @Builder.Default
+    private Boolean isProvisional = false;
+
+    @Column(name = "explanation_json", columnDefinition = "TEXT")
+    private String explanationJson;
+
+    @Column(name = "requirements_breakdown_json", columnDefinition = "TEXT")
+    private String requirementsBreakdownJson;
+
     @Column(name = "calculated_at", nullable = false)
     private LocalDateTime calculatedAt;
 

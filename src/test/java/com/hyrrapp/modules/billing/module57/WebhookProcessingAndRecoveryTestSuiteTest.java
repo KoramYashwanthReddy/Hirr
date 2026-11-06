@@ -4,11 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.modules.billing.checkout.CheckoutSessionRepository;
 import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.repository.*;
+import com.hyrrapp.modules.billing.payment.service.PaymentAllocationService;
+import com.hyrrapp.modules.billing.refund.RefundOrchestrationService;
 import com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard;
 import com.hyrrapp.modules.billing.service.SuperAdminBillingService;
 import com.hyrrapp.modules.billing.webhook.*;
 import org.junit.jupiter.api.*;
 import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -51,6 +54,15 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
         activationGuard       = mock(SubscriptionActivationGuard.class);
         auditLogRepo          = mock(BillingAuditLogRepository.class);
         refundRepo            = mock(RefundRepository.class);
+
+        // Production claims events with a pessimistic lock; the test mock delegates
+        // that lookup to the same event fixture used by the unlocked lookup.
+        when(webhookEventRepo.findByEventIdForUpdate(anyString()))
+                .thenAnswer(inv -> webhookEventRepo.findByEventId(inv.getArgument(0)));
+        when(paymentTransactionRepo.findByProviderAndProviderOrderIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepo.findByProviderOrderId(inv.getArgument(1)));
+        when(paymentTransactionRepo.findByProviderAndProviderPaymentIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepo.findByProviderPaymentId(inv.getArgument(1)));
 
         processingService = new WebhookEventProcessingServiceImpl(
                 webhookEventRepo,
@@ -291,6 +303,94 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
         }
     }
 
+    @Nested
+    @DisplayName("Subscription lifecycle webhook correlation")
+    class SubscriptionLifecycleCorrelationTests {
+
+        @Test
+        @DisplayName("Cancellation event targets the exact provider subscription ID")
+        void cancellationTargetsExactProviderSubscription() {
+            String eventId = "wh_evt_sub_cancel_exact";
+            BillingWebhookEventEntity event = acceptedEvent(eventId, "evt_sub_cancel_exact", "subscription.cancelled",
+                    "{\"id\":\"evt_sub_cancel_exact\",\"event\":\"subscription.cancelled\",\"payload\":{\"subscription\":{\"entity\":{\"id\":\"sub_provider_target\",\"notes\":{\"company_id\":55}}}}}");
+            stubEvent(event);
+            when(webhookEventRepo.findByEventIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+            SubscriptionEntity target = SubscriptionEntity.builder()
+                    .id(901L).companyId(55L).providerSubscriptionId("sub_provider_target").build();
+            when(subscriptionRepo.findByProviderSubscriptionId("sub_provider_target")).thenReturn(Optional.of(target));
+            var reconciliation = mock(com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService.class);
+            processingService.setSubscriptionReconciliationService(reconciliation);
+
+            BillingWebhookEventEntity result = processingService.processEvent(eventId);
+
+            assertEquals(WebhookProcessingStatus.PROCESSED, result.getStatus());
+            verify(reconciliation).processSubscriptionCancellation(901L, false,
+                    "Provider cancellation webhook", "WEBHOOK", eventId);
+            verify(subscriptionRepo, never()).findByCompanyId(anyLong());
+        }
+
+        @Test
+        @DisplayName("Subscription update preserves the pending plan-version ID")
+        void subscriptionUpdateUsesPendingPlanVersionId() {
+            String eventId = "wh_evt_sub_update_version";
+            BillingWebhookEventEntity event = acceptedEvent(eventId, "evt_sub_update_version", "subscription.updated",
+                    "{\"id\":\"evt_sub_update_version\",\"event\":\"subscription.updated\",\"payload\":{\"subscription\":{\"entity\":{\"id\":\"sub_provider_versioned\"}}}}");
+            stubEvent(event);
+            when(webhookEventRepo.findByEventIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+            SubscriptionEntity target = SubscriptionEntity.builder()
+                    .id(902L).providerSubscriptionId("sub_provider_versioned")
+                    .planId(100L).planVersionId(300L)
+                    .pendingPlanId(200L).pendingPlanVersionId(900L)
+                    .build();
+            when(subscriptionRepo.findByProviderSubscriptionId("sub_provider_versioned")).thenReturn(Optional.of(target));
+            var reconciliation = mock(com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService.class);
+            processingService.setSubscriptionReconciliationService(reconciliation);
+
+            BillingWebhookEventEntity result = processingService.processEvent(eventId);
+
+            assertEquals(WebhookProcessingStatus.PROCESSED, result.getStatus());
+            verify(reconciliation).processSubscriptionUpgrade(902L, 200L, 900L, true, "WEBHOOK", eventId);
+        }
+
+        @Test
+        @DisplayName("Unknown provider subscription ID fails closed without company-level fallback")
+        void unknownProviderSubscriptionDoesNotFallBackToTenant() {
+            String eventId = "wh_evt_sub_cancel_unknown";
+            BillingWebhookEventEntity event = acceptedEvent(eventId, "evt_sub_cancel_unknown", "subscription.cancelled",
+                    "{\"id\":\"evt_sub_cancel_unknown\",\"event\":\"subscription.cancelled\",\"payload\":{\"subscription\":{\"entity\":{\"id\":\"sub_unknown\",\"notes\":{\"company_id\":55}}}}}");
+            stubEvent(event);
+            when(webhookEventRepo.findByEventIdForUpdate(eventId)).thenReturn(Optional.of(event));
+            when(subscriptionRepo.findByProviderSubscriptionId("sub_unknown")).thenReturn(Optional.empty());
+            var reconciliation = mock(com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService.class);
+            processingService.setSubscriptionReconciliationService(reconciliation);
+
+            BillingWebhookEventEntity result = processingService.processEvent(eventId);
+
+            assertEquals(WebhookProcessingStatus.FAILED, result.getStatus());
+            assertEquals("SUBSCRIPTION_NOT_FOUND", result.getFailureCategory());
+            verify(reconciliation, never()).processSubscriptionCancellation(anyLong(), anyBoolean(), anyString(), anyString(), anyString());
+            verify(subscriptionRepo, never()).findByCompanyId(anyLong());
+        }
+
+        @Test
+        @DisplayName("Missing provider subscription ID fails closed")
+        void missingProviderSubscriptionIdFailsClosed() {
+            String eventId = "wh_evt_sub_cancel_missing";
+            BillingWebhookEventEntity event = acceptedEvent(eventId, "evt_sub_cancel_missing", "subscription.cancelled",
+                    "{\"id\":\"evt_sub_cancel_missing\",\"event\":\"subscription.cancelled\",\"payload\":{\"subscription\":{\"entity\":{\"notes\":{\"company_id\":55}}}}}");
+            stubEvent(event);
+            when(webhookEventRepo.findByEventIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+            BillingWebhookEventEntity result = processingService.processEvent(eventId);
+
+            assertEquals(WebhookProcessingStatus.FAILED, result.getStatus());
+            assertEquals("MISSING_PROVIDER_SUBSCRIPTION_ID", result.getFailureCategory());
+            verify(subscriptionRepo, never()).findByCompanyId(anyLong());
+        }
+    }
+
     // =========================================================================
     // 3. Payment Failed & Out-of-Order Events
     // =========================================================================
@@ -357,8 +457,15 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
     @DisplayName("4. Refund Processing")
     class RefundProcessingTests {
 
+        private final RefundOrchestrationService refundOrchestration = mock(RefundOrchestrationService.class);
+
+        @BeforeEach
+        void wireRefundOrchestration() {
+            ReflectionTestUtils.setField(processingService, "refundOrchestrationService", refundOrchestration);
+        }
+
         @Test
-        @DisplayName("4.1 refund.processed marks transaction REFUNDED via fallback (no RefundOrchestrationService)")
+        @DisplayName("4.1 refund.processed delegates confirmed settlement to refund orchestration")
         void testRefundProcessedMarksRefunded() {
             String paymentId = "pay_m57_refund_01";
             String refundId  = "rfnd_m57_01";
@@ -368,13 +475,57 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
 
             PaymentTransactionEntity tx = succeededTransaction(10L, "order_r01", paymentId, BigDecimal.valueOf(4999), "INR");
             when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(refundOrchestration.processWebhookRefund(any(), any(), anyString(), anyString(), anyString(),
+                    any(), any(), any())).thenReturn(true);
 
-            // No RefundOrchestrationService injected, so fallback path is used
             BillingWebhookEventEntity result = processingService.processEvent("wh_evt_refund_01");
 
             assertEquals(WebhookProcessingStatus.PROCESSED, result.getStatus());
-            assertEquals(TransactionStatus.REFUNDED, tx.getStatus(),
-                    "Refund webhook must mark transaction REFUNDED");
+            assertEquals(TransactionStatus.SUCCEEDED, tx.getStatus(),
+                    "Webhook processor must leave refund financial side effects to orchestration");
+            verify(refundOrchestration).processWebhookRefund(PaymentProviderType.RAZORPAY, 10L, paymentId,
+                    refundId, "refund.processed", new BigDecimal("4999.00"), null, null);
+        }
+
+        @Test
+        @DisplayName("4.2 refund.created never marks the payment refunded")
+        void refundCreatedDoesNotSettlePayment() {
+            String paymentId = "pay_m57_refund_created";
+            String refundId = "rfnd_m57_created";
+            String payload = buildRefundProcessedPayload("evt_refund_created", refundId, paymentId, 499900L)
+                    .replace("refund.processed", "refund.created");
+            BillingWebhookEventEntity event = acceptedEvent("wh_evt_refund_created", "evt_refund_created", "refund.created", payload);
+            stubEvent(event);
+            PaymentTransactionEntity tx = succeededTransaction(12L, "order_r_created", paymentId, BigDecimal.valueOf(4999), "INR");
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(refundOrchestration.processWebhookRefund(any(), any(), anyString(), anyString(), anyString(),
+                    any(), any(), any())).thenReturn(true);
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.PROCESSED, result.getStatus());
+            assertEquals(TransactionStatus.SUCCEEDED, tx.getStatus());
+            verify(refundOrchestration).processWebhookRefund(PaymentProviderType.RAZORPAY, 12L, paymentId,
+                    refundId, "refund.created", new BigDecimal("4999.00"), null, null);
+        }
+
+        @Test
+        @DisplayName("4.3 unsafe refund match is held for reconciliation")
+        void unsafeRefundRequiresReconciliation() {
+            String paymentId = "pay_m57_refund_unmatched";
+            String refundId = "rfnd_m57_unmatched";
+            BillingWebhookEventEntity event = acceptedEvent("wh_evt_refund_unmatched", "evt_refund_unmatched", "refund.processed",
+                    buildRefundProcessedPayload("evt_refund_unmatched", refundId, paymentId, 499900L));
+            stubEvent(event);
+            PaymentTransactionEntity tx = succeededTransaction(13L, "order_r_unmatched", paymentId, BigDecimal.valueOf(4999), "INR");
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(refundOrchestration.processWebhookRefund(any(), any(), anyString(), anyString(), anyString(),
+                    any(), any(), any())).thenReturn(false);
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.RECONCILIATION_REQUIRED, result.getStatus());
+            assertEquals("REFUND_RECONCILIATION_REQUIRED", result.getFailureCategory());
         }
     }
 
@@ -460,8 +611,7 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
             retryEvent.setAttemptCount(1);
             retryEvent.setNextRetryAt(LocalDateTime.now().minusMinutes(1));
 
-            when(webhookEventRepo.findByStatusAndNextRetryAtLessThanEqual(
-                    eq(WebhookProcessingStatus.RETRY_SCHEDULED), any(), any(Pageable.class)))
+            when(webhookEventRepo.findDispatchableEvents(anyList(), any(), any(Pageable.class)))
                     .thenReturn(List.of(retryEvent));
             when(webhookEventRepo.findStaleProcessingEvents(any(), any(), any(Pageable.class)))
                     .thenReturn(List.of());
@@ -473,6 +623,106 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
             int processed = processingService.processEligibleRetries();
 
             assertThat(processed).isGreaterThanOrEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Invoice paid settlement")
+    class InvoicePaidTests {
+
+        private final InvoiceRepository invoiceRepo = mock(InvoiceRepository.class);
+        private final PaymentAllocationService allocationService = mock(PaymentAllocationService.class);
+
+        private BillingWebhookEventEntity invoicePaidEvent(String eventId, String paymentId) {
+            String payload = "{\"id\":\"" + eventId + "\",\"event\":\"invoice.paid\",\"payload\":{\"invoice\":{\"entity\":{\"id\":\"inv_provider_1\",\"payment_id\":\"" + paymentId + "\",\"order_id\":\"order_invoice_1\",\"amount_paid\":5000,\"currency\":\"INR\"}}}}";
+            BillingWebhookEventEntity event = acceptedEvent("wh_" + eventId, eventId, "invoice.paid", payload);
+            stubEvent(event);
+            return event;
+        }
+
+        private InvoiceEntity invoice() {
+            return InvoiceEntity.builder().id(501L).invoiceNumber("INV-501")
+                    .transactionId(601L).billingAccountId(77L).currency("INR")
+                    .status(InvoiceStatus.ISSUED).amountPaid(BigDecimal.ZERO)
+                    .amountDue(new BigDecimal("50.00")).totalAmount(new BigDecimal("50.00")).build();
+        }
+
+        private PaymentTransactionEntity successfulInvoiceTransaction(String paymentId) {
+            PaymentTransactionEntity tx = succeededTransaction(601L, "order_invoice_1", paymentId,
+                    new BigDecimal("50.00"), "INR");
+            tx.setBillingAccountId(77L);
+            return tx;
+        }
+
+        @BeforeEach
+        void wireInvoiceSettlementDependencies() {
+            ReflectionTestUtils.setField(processingService, "invoiceRepository", invoiceRepo);
+            ReflectionTestUtils.setField(processingService, "paymentAllocationService", allocationService);
+        }
+
+        @Test
+        @DisplayName("Settles the exact invoice balance using a stable event idempotency key")
+        void settlesInvoice() {
+            String paymentId = "pay_invoice_paid_1";
+            BillingWebhookEventEntity event = invoicePaidEvent("evt_invoice_paid_1", paymentId);
+            PaymentTransactionEntity tx = successfulInvoiceTransaction(paymentId);
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(invoiceRepo.findByTransactionId(601L)).thenReturn(Optional.of(invoice()));
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.PROCESSED, result.getStatus());
+            verify(allocationService).allocatePayment(601L, 501L, new BigDecimal("50.00"),
+                    "ALC-INVOICE-WH-wh_evt_invoice_paid_1", "webhook-razorpay");
+        }
+
+        @Test
+        @DisplayName("Unmatched provider payment remains visible for reconciliation")
+        void unmatchedPaymentRequiresReconciliation() {
+            String paymentId = "pay_invoice_unknown";
+            BillingWebhookEventEntity event = invoicePaidEvent("evt_invoice_unmatched", paymentId);
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.empty());
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.RECONCILIATION_REQUIRED, result.getStatus());
+            assertEquals("INVOICE_PAYMENT_UNMATCHED", result.getFailureCategory());
+            verifyNoInteractions(allocationService);
+        }
+
+        @Test
+        @DisplayName("Rejects cross-account invoice settlement")
+        void tenantMismatchFailsClosed() {
+            String paymentId = "pay_invoice_tenant_mismatch";
+            BillingWebhookEventEntity event = invoicePaidEvent("evt_invoice_tenant_mismatch", paymentId);
+            PaymentTransactionEntity tx = successfulInvoiceTransaction(paymentId);
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            InvoiceEntity invoice = invoice();
+            invoice.setBillingAccountId(88L);
+            when(invoiceRepo.findByTransactionId(601L)).thenReturn(Optional.of(invoice));
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.FAILED, result.getStatus());
+            assertEquals("INVOICE_TENANT_MISMATCH", result.getFailureCategory());
+            verifyNoInteractions(allocationService);
+        }
+
+        @Test
+        @DisplayName("Rejects provider amount that differs from the verified transaction")
+        void transactionAmountMismatchFailsClosed() {
+            String paymentId = "pay_invoice_amount_mismatch";
+            BillingWebhookEventEntity event = invoicePaidEvent("evt_invoice_amount_mismatch", paymentId);
+            PaymentTransactionEntity tx = successfulInvoiceTransaction(paymentId);
+            tx.setAmount(new BigDecimal("40.00"));
+            when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(invoiceRepo.findByTransactionId(601L)).thenReturn(Optional.of(invoice()));
+
+            BillingWebhookEventEntity result = processingService.processEvent(event.getEventId());
+
+            assertEquals(WebhookProcessingStatus.FAILED, result.getStatus());
+            assertEquals("INVOICE_TRANSACTION_AMOUNT_MISMATCH", result.getFailureCategory());
+            verifyNoInteractions(allocationService);
         }
     }
 }

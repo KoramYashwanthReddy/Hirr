@@ -32,5 +32,13 @@ public interface UserDocumentRepository extends JpaRepository<UserDocument, Long
 
     long countByUserIdAndActiveTrueAndCategory(Long userId, String category);
 
+    Optional<UserDocument> findByUserIdAndCategoryAndFileChecksumAndActiveTrue(Long userId, String category, String fileChecksum);
+
+    Optional<UserDocument> findByUserIdAndFileChecksumAndActiveTrue(Long userId, String fileChecksum);
+
+    List<UserDocument> findByFileChecksumAndActiveTrue(String fileChecksum);
+
+    List<UserDocument> findByFileChecksum(String fileChecksum);
+
     void deleteByUserId(Long userId);
 }

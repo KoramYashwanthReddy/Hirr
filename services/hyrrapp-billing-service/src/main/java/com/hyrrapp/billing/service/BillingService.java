@@ -99,39 +99,43 @@ public class BillingService {
                 .currency("INR")
                 .build());
 
+        if (providerResp == null || !StringUtils.hasText(providerResp.getSessionId())) {
+            throw new IllegalStateException("Payment provider did not return a checkout session");
+        }
+
         CompanySubscription sub = CompanySubscription.builder()
                 .companyId(request.getCompanyId())
                 .planCode(plan.getPlanCode())
                 .planVersion(plan.getVersion())
-                .status(CompanySubscription.Status.ACTIVE)
+                .status(CompanySubscription.Status.PENDING)
                 .currentPeriodStart(now)
                 .currentPeriodEnd(end)
                 .billingProvider(providerResp.getProviderName())
                 .providerCustomerId(providerResp.getProviderCustomerId())
                 .providerSubscriptionId(providerResp.getProviderSubscriptionId())
+                .providerCheckoutSessionId(providerResp.getSessionId())
+                .providerCheckoutUrl(providerResp.getCheckoutUrl())
                 .autoRenew(true)
                 .build();
 
         CompanySubscription saved = subscriptionRepository.save(sub);
 
         // Record Lifecycle History Audit Trail
-        recordHistory(saved.getId(), saved.getCompanyId(), null, CompanySubscription.Status.ACTIVE,
-                "Initial checkout and subscription activation", "SYSTEM", UUID.randomUUID().toString());
+        recordHistory(saved.getId(), saved.getCompanyId(), null, CompanySubscription.Status.PENDING,
+                "Checkout initiated; awaiting verified payment", "SYSTEM", UUID.randomUUID().toString());
 
         // Publish Lifecycle Outbox Events
         SubscriptionLifecycleEventPayload payload = toPayload(saved, null, "Initial checkout");
         eventPublisher.publishSubscriptionEvent("subscription.created", payload, null);
-        eventPublisher.publishSubscriptionEvent("subscription.activated", payload, null);
 
         // Generate invoice
         String invoiceNum = "INV-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         BillingInvoice invoice = BillingInvoice.builder()
                 .invoiceNumber(invoiceNum)
                 .companyId(request.getCompanyId())
+                .subscriptionId(saved.getId())
                 .amountInr(plan.getPriceInr())
-                .status(BillingInvoice.Status.PAID)
-                .paidAt(now)
-                .receiptUrl("https://billing.hyrrapp.com/receipts/" + invoiceNum)
+                .status(BillingInvoice.Status.PENDING)
                 .build();
         invoiceRepository.save(invoice);
 
@@ -298,6 +302,27 @@ public class BillingService {
             return existing.get();
         }
 
+        Optional<PaymentRecord> transactionReplay = paymentRepository.findByGatewayProviderAndTransactionId(
+                request.getGatewayProvider(), request.getTransactionId());
+        if (transactionReplay.isPresent()) {
+            PaymentRecord prior = transactionReplay.get();
+            if (!prior.getCompanyId().equals(request.getCompanyId()) || prior.getAmountInr() != request.getAmountInr()) {
+                throw new IllegalArgumentException("Payment transaction was already recorded with different payment details");
+            }
+            return prior;
+        }
+
+        SubscriptionPlan plan = planRepository.findByPlanCode(request.getPlanCode().toUpperCase())
+                .orElseThrow(() -> new IllegalArgumentException("Unknown plan code: " + request.getPlanCode()));
+        if (request.getAmountInr() == null || request.getAmountInr() != plan.getPriceInr()) {
+            throw new IllegalArgumentException("Payment amount does not match the authoritative plan price");
+        }
+        List<CompanySubscription> pending = subscriptionRepository.findByCompanyIdAndPlanCodeAndStatus(
+                request.getCompanyId(), plan.getPlanCode(), CompanySubscription.Status.PENDING);
+        if (pending.size() != 1) {
+            throw new IllegalArgumentException("Payment does not identify exactly one pending checkout");
+        }
+
         PaymentRecord record = PaymentRecord.builder()
                 .transactionId(request.getTransactionId())
                 .companyId(request.getCompanyId())
@@ -309,11 +334,7 @@ public class BillingService {
 
         PaymentRecord saved = paymentRepository.save(record);
 
-        // Activate or update subscription
-        checkout(CheckoutRequest.builder()
-                .companyId(request.getCompanyId())
-                .planCode(request.getPlanCode())
-                .build());
+        activatePaidCheckout(pending.get(0), saved.getTransactionId(), saved.getIdempotencyKey());
 
         return saved;
     }
@@ -459,9 +480,10 @@ public class BillingService {
         String eventId = null;
         String eventType = eventTypeHeader != null ? eventTypeHeader : "unknown";
         Long companyId = null;
-        String planCode = "PREMIUM";
+        String planCode = null;
         int amountInr = 0;
         String paymentId = "unknown";
+        String providerOrderId = null;
 
         try {
             JsonNode root = objectMapper.readTree(rawPayload);
@@ -479,7 +501,12 @@ public class BillingService {
             if (!paymentEntity.isMissingNode() && !paymentEntity.isNull()) {
                 paymentId = paymentEntity.path("id").asText("unknown");
                 long amountPaise = paymentEntity.path("amount").asLong(0);
-                amountInr = (int) (amountPaise / 100);
+                providerOrderId = paymentEntity.path("order_id").asText(null);
+                if (amountPaise <= 0 || amountPaise % 100 != 0 || amountPaise / 100 > Integer.MAX_VALUE) {
+                    amountInr = 0;
+                } else {
+                    amountInr = (int) (amountPaise / 100);
+                }
                 JsonNode notes = paymentEntity.path("notes");
                 if (notes.has("companyId")) {
                     companyId = notes.get("companyId").asLong();
@@ -487,9 +514,34 @@ public class BillingService {
                     companyId = notes.get("company_id").asLong();
                 }
                 if (notes.has("planCode")) {
-                    planCode = notes.get("planCode").asText("PREMIUM");
+                    planCode = notes.get("planCode").asText(null);
                 } else if (notes.has("plan_code")) {
-                    planCode = notes.get("plan_code").asText("PREMIUM");
+                    planCode = notes.get("plan_code").asText(null);
+                }
+            }
+
+            if ((paymentEntity.isMissingNode() || paymentEntity.isNull()) && "order.paid".equalsIgnoreCase(eventType)) {
+                JsonNode orderEntity = root.path("payload").path("order").path("entity");
+                if (!orderEntity.isMissingNode() && !orderEntity.isNull()) {
+                    providerOrderId = orderEntity.path("id").asText(null);
+                    paymentId = StringUtils.hasText(providerOrderId) ? "order_paid_" + providerOrderId : "unknown";
+                    long amountPaise = orderEntity.path("amount_paid").asLong(0);
+                    if (amountPaise <= 0 || amountPaise % 100 != 0 || amountPaise / 100 > Integer.MAX_VALUE) {
+                        amountInr = 0;
+                    } else {
+                        amountInr = (int) (amountPaise / 100);
+                    }
+                    JsonNode notes = orderEntity.path("notes");
+                    if (notes.has("companyId")) {
+                        companyId = notes.get("companyId").asLong();
+                    } else if (notes.has("company_id")) {
+                        companyId = notes.get("company_id").asLong();
+                    }
+                    if (notes.has("planCode")) {
+                        planCode = notes.get("planCode").asText(null);
+                    } else if (notes.has("plan_code")) {
+                        planCode = notes.get("plan_code").asText(null);
+                    }
                 }
             }
 
@@ -501,7 +553,7 @@ public class BillingService {
                         companyId = notes.get("companyId").asLong();
                     }
                     if (notes.has("planCode")) {
-                        planCode = notes.get("planCode").asText("PREMIUM");
+                        planCode = notes.get("planCode").asText(null);
                     }
                 }
             }
@@ -527,10 +579,40 @@ public class BillingService {
             return result;
         }
 
+        if (("payment.captured".equalsIgnoreCase(eventType) || "order.paid".equalsIgnoreCase(eventType)
+                || "payment.failed".equalsIgnoreCase(eventType))
+                && StringUtils.hasText(paymentId) && !"unknown".equalsIgnoreCase(paymentId)) {
+            Optional<PaymentRecord> transactionReplay = paymentRepository.findByGatewayProviderAndTransactionId("RAZORPAY", paymentId);
+            if (transactionReplay.isPresent()) {
+                PaymentRecord prior = transactionReplay.get();
+                PaymentRecord.Status expectedStatus = "payment.failed".equalsIgnoreCase(eventType)
+                        ? PaymentRecord.Status.FAILED : PaymentRecord.Status.SUCCESS;
+                if (!Objects.equals(prior.getCompanyId(), companyId) || prior.getAmountInr() != amountInr
+                        || prior.getStatus() != expectedStatus) {
+                    throw new IllegalArgumentException("Payment transaction was already recorded with conflicting details");
+                }
+                result.put("status", "duplicate");
+                result.put("message", "Payment transaction already applied");
+                return result;
+            }
+        }
+
         // Apply authoritative business state transitions
-        if ("payment.captured".equalsIgnoreCase(eventType) || "order.paid".equalsIgnoreCase(eventType) || "subscription.activated".equalsIgnoreCase(eventType)) {
-            if (companyId != null) {
-                checkout(CheckoutRequest.builder().companyId(companyId).planCode(planCode).build());
+        if ("payment.captured".equalsIgnoreCase(eventType) || "order.paid".equalsIgnoreCase(eventType)) {
+            if (companyId == null || !StringUtils.hasText(planCode) || !StringUtils.hasText(providerOrderId)
+                    || !StringUtils.hasText(paymentId) || "unknown".equalsIgnoreCase(paymentId)) {
+                throw new IllegalArgumentException("Payment event is missing checkout or payment identity");
+            }
+            SubscriptionPlan plan = planRepository.findByPlanCode(planCode.toUpperCase(Locale.ROOT))
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown plan code in payment event"));
+            if (amountInr != plan.getPriceInr()) {
+                throw new IllegalArgumentException("Captured amount does not match the authoritative plan price");
+            }
+            CompanySubscription pending = subscriptionRepository.findByProviderCheckoutSessionId(providerOrderId)
+                    .orElseThrow(() -> new IllegalArgumentException("Payment does not match a pending checkout"));
+            if (!pending.getCompanyId().equals(companyId) || !pending.getPlanCode().equalsIgnoreCase(plan.getPlanCode())
+                    || pending.getStatus() != CompanySubscription.Status.PENDING) {
+                throw new IllegalArgumentException("Payment checkout metadata does not match the pending subscription");
             }
 
             PaymentRecord record = PaymentRecord.builder()
@@ -542,6 +624,7 @@ public class BillingService {
                     .idempotencyKey(eventId)
                     .build();
             paymentRepository.save(record);
+            activatePaidCheckout(pending, paymentId, eventId);
             result.put("status", "processed");
             result.put("message", "Payment captured and subscription updated");
         } else if ("subscription.cancelled".equalsIgnoreCase(eventType)) {
@@ -568,6 +651,31 @@ public class BillingService {
         }
 
         return result;
+    }
+
+    private void activatePaidCheckout(CompanySubscription subscription, String transactionId, String idempotencyKey) {
+        if (subscription.getStatus() != CompanySubscription.Status.PENDING) {
+            throw new IllegalArgumentException("Only a pending checkout can be activated by payment confirmation");
+        }
+        CompanySubscription.Status previous = subscription.getStatus();
+        LocalDateTime now = LocalDateTime.now();
+        subscription.setStatus(CompanySubscription.Status.ACTIVE);
+        subscription.setCurrentPeriodStart(now);
+        subscription.setCurrentPeriodEnd(now.plusMonths(1));
+        CompanySubscription activated = subscriptionRepository.save(subscription);
+
+        BillingInvoice invoice = invoiceRepository.findBySubscriptionId(activated.getId())
+                .orElseThrow(() -> new IllegalStateException("Pending checkout invoice was not found"));
+        invoice.setStatus(BillingInvoice.Status.PAID);
+        invoice.setPaidAt(now);
+        invoice.setReceiptUrl("https://billing.hyrrapp.com/receipts/" + invoice.getInvoiceNumber());
+        invoiceRepository.save(invoice);
+
+        String reason = "Payment " + transactionId + " confirmed (" + idempotencyKey + ")";
+        recordHistory(activated.getId(), activated.getCompanyId(), previous, CompanySubscription.Status.ACTIVE,
+                reason, "PAYMENT_PROVIDER", idempotencyKey);
+        SubscriptionLifecycleEventPayload payload = toPayload(activated, previous.name(), reason);
+        eventPublisher.publishSubscriptionEvent("subscription.activated", payload, idempotencyKey);
     }
 
 }

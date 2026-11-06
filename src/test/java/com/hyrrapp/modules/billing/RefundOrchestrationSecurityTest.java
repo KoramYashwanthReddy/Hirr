@@ -415,7 +415,7 @@ public class RefundOrchestrationSecurityTest {
                 .build();
 
         when(refundRepository.findById(25L)).thenReturn(Optional.of(inFlightRefund));
-        when(refundRepository.findByProviderRefundId("re_stripe_999")).thenReturn(Optional.of(inFlightRefund));
+        when(refundRepository.findByProviderRefundIdForUpdate("re_stripe_999")).thenReturn(Optional.of(inFlightRefund));
         when(refundRepository.saveAndFlush(any(RefundEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(transactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(invoiceRepository.save(any(InvoiceEntity.class))).thenAnswer(i -> i.getArgument(0));
@@ -429,10 +429,13 @@ public class RefundOrchestrationSecurityTest {
         when(refundRepository.findByTransactionId(100L)).thenReturn(List.of(succeededRef));
 
         orchestrationService.processWebhookRefund(
+                PaymentProviderType.STRIPE,
+                100L,
                 "ch_stripe_test123",
                 "re_stripe_999",
                 "refund.processed",
                 new BigDecimal("10000.00"),
+                "USD",
                 null
         );
 
@@ -464,7 +467,7 @@ public class RefundOrchestrationSecurityTest {
                 .build();
 
         when(refundRepository.findById(26L)).thenReturn(Optional.of(inFlightRefund));
-        when(refundRepository.findByProviderRefundId("re_stripe_partial")).thenReturn(Optional.of(inFlightRefund));
+        when(refundRepository.findByProviderRefundIdForUpdate("re_stripe_partial")).thenReturn(Optional.of(inFlightRefund));
         when(refundRepository.saveAndFlush(any(RefundEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(transactionRepository.save(any(PaymentTransactionEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(invoiceRepository.save(any(InvoiceEntity.class))).thenAnswer(i -> i.getArgument(0));
@@ -478,15 +481,60 @@ public class RefundOrchestrationSecurityTest {
         when(refundRepository.findByTransactionId(100L)).thenReturn(List.of(partialRef));
 
         orchestrationService.processWebhookRefund(
+                PaymentProviderType.STRIPE,
+                100L,
                 "ch_stripe_test123",
                 "re_stripe_partial",
                 "refund.processed",
                 new BigDecimal("4000.00"),
+                "USD",
                 null
         );
 
         assertEquals(RefundStatus.SUCCEEDED, inFlightRefund.getStatus());
         assertEquals(TransactionStatus.PARTIALLY_REFUNDED, sampleTx.getStatus());
         assertEquals("PARTIALLY_REFUNDED", sampleInvoice.getPaymentStatus());
+    }
+
+    @Test
+    @DisplayName("Webhook: refund.created binds provider identity but does not finalize or post the refund")
+    void testRefundCreatedRemainsInFlight() {
+        RefundEntity requested = RefundEntity.builder()
+                .id(27L).refundNo("REF-WH-CREATED").transactionId(100L)
+                .amount(new BigDecimal("4000.00")).currency("USD")
+                .status(RefundStatus.SUBMISSION_PENDING).build();
+        when(refundRepository.findByProviderRefundIdForUpdate("re_stripe_created")).thenReturn(Optional.empty());
+        when(refundRepository.findByTransactionId(100L)).thenReturn(List.of(requested));
+        when(refundRepository.save(any(RefundEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+        boolean handled = orchestrationService.processWebhookRefund(
+                PaymentProviderType.STRIPE, 100L, "ch_stripe_test123", "re_stripe_created",
+                "refund.created", new BigDecimal("4000.00"), "USD", null);
+
+        assertTrue(handled);
+        assertEquals(RefundStatus.PROCESSING, requested.getStatus());
+        assertEquals("re_stripe_created", requested.getProviderRefundId());
+        verify(refundRepository).save(requested);
+        verify(refundRepository, never()).saveAndFlush(any(RefundEntity.class));
+    }
+
+    @Test
+    @DisplayName("Webhook: provider amount mismatch moves reserved refund to reconciliation")
+    void testRefundAmountMismatchRequiresReconciliation() {
+        RefundEntity requested = RefundEntity.builder()
+                .id(28L).refundNo("REF-WH-MISMATCH").transactionId(100L)
+                .amount(new BigDecimal("4000.00")).currency("USD")
+                .status(RefundStatus.PROCESSING).build();
+        when(refundRepository.findByProviderRefundIdForUpdate("re_stripe_mismatch")).thenReturn(Optional.of(requested));
+        when(refundRepository.findById(28L)).thenReturn(Optional.of(requested));
+
+        boolean handled = orchestrationService.processWebhookRefund(
+                PaymentProviderType.STRIPE, 100L, "ch_stripe_test123", "re_stripe_mismatch",
+                "refund.processed", new BigDecimal("3000.00"), "USD", null);
+
+        assertFalse(handled);
+        assertEquals(RefundStatus.REQUIRES_RECONCILIATION, requested.getStatus());
+        assertEquals("PROVIDER_REFUND_DETAILS_MISMATCH", requested.getFailureCategory());
+        verify(refundRepository, never()).saveAndFlush(any(RefundEntity.class));
     }
 }

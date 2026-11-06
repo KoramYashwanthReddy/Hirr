@@ -69,6 +69,8 @@ public class GatewayRouteRegistry {
         addDefault("interviews", "/api/interviews/**", "local", true, List.of(), "api");
         addDefault("recommendations-v1", "/api/v1/recommendations/**", "local", true, List.of(), "premium_insights");
         addDefault("billing", "/api/billing/**", "local", true, List.of(), "api");
+        addDefault("billing-plans-legacy", "/api/billing/plans/**", "local", false, List.of(), "api", 3000);
+        addDefault("billing-webhooks-legacy-singular", "/api/billing/webhook/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("subscription", "/api/subscription/**", "local", true, List.of(), "subscription_lifecycle");
         // Canonical Billing & Subscription Routes (Module 11)
         addDefault("billing-v1-plans", "/api/v1/plans/**", "local", false, List.of(), "api", 3000);
@@ -76,6 +78,7 @@ public class GatewayRouteRegistry {
         addDefault("billing-webhooks", "/api/v1/webhooks/payments/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("billing-webhooks-legacy", "/api/webhooks/payments/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("billing-webhooks-canonical", "/api/v1/billing/webhooks/**", "local", false, List.of(), "webhook_ingress", 5000);
+        addDefault("billing-webhooks-canonical-singular", "/api/v1/billing/webhook/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("billing-admin-v1", "/api/v1/billing/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
         addDefault("billing-superadmin", "/api/super-admin/billing/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
         addDefault("billing-v1-subscriptions", "/api/v1/subscriptions/**", "local", true, List.of(), "subscription_lifecycle", 5000);
@@ -84,8 +87,11 @@ public class GatewayRouteRegistry {
         addDefault("billing-v1-refunds", "/api/v1/refunds/**", "local", true, List.of(), "api", 5000);
         addDefault("billing-v1-entitlements", "/api/v1/entitlements/**", "local", true, List.of(), "api", 3000);
         addDefault("billing-v1", "/api/v1/billing/**", "local", true, List.of(), "api", 5000);
+        addDefault("billing-v1-plans", "/api/v1/billing/plans/**", "local", false, List.of(), "api", 3000);
         addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
         addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
+        addDefault("resume-intelligence-admin-v1", "/api/v1/admin/resume-intelligence/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
+        addDefault("resume-monitoring-admin-v1", "/api/v1/admin/resume-monitoring/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
         addDefault("integrations-v1", "/api/v1/integrations/**", "local", true, List.of(), "api");
         addDefault("search-v1", "/api/v1/search/**", "local", false, List.of(), "api");
         addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api");

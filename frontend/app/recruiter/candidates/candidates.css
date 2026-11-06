@@ -1059,3 +1059,431 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   MODULE 20: CANONICAL SKILL SEARCH, MATCHING MODES & IN-DEPTH DETAIL MODAL
+   ========================================================================== */
+
+/* Canonical Skill Search & Taxonomy Toolbar */
+.rc-filter-row-skills {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #E2E8F0;
+}
+
+.rc-skill-search-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.rc-skill-search-wrapper {
+    flex: 1;
+    min-width: 280px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 0 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rc-skill-search-wrapper:focus-within {
+    border-color: #4F46E5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.rc-skill-search-icon {
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    margin-right: 6px;
+}
+
+.rc-skill-search-input {
+    border: none;
+    outline: none;
+    font-size: 0.85rem;
+    padding: 8px 4px;
+    width: 100%;
+    background: transparent;
+    color: #0F172A;
+}
+
+.rc-skill-suggestions-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    z-index: 60;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.rc-skill-suggestion-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 0.825rem;
+    color: #334155;
+    cursor: pointer;
+    border-bottom: 1px solid #F1F5F9;
+    transition: background 0.12s ease;
+}
+
+.rc-skill-suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.rc-skill-suggestion-item:hover,
+.rc-skill-suggestion-item.active {
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+.rc-suggestion-category {
+    font-size: 0.72rem;
+    background: #F1F5F9;
+    color: #64748B;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+/* Matching Mode Toggle */
+.rc-skill-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #F1F5F9;
+    padding: 3px 6px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+}
+
+.rc-skill-mode-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748B;
+    margin-right: 4px;
+    padding-left: 2px;
+}
+
+.rc-mode-pill {
+    background: transparent;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.rc-mode-pill:hover {
+    color: #0F172A;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.rc-mode-pill.active {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+}
+
+/* Selected Active Skill Chips Bar */
+.rc-selected-skills-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid #E2E8F0;
+    flex-wrap: wrap;
+}
+
+.rc-selected-skills-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.rc-selected-skills-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.rc-selected-skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1E40AF;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.rc-selected-skill-chip.required {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    color: #92400E;
+}
+
+.rc-selected-skill-chip .chip-remove-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0;
+    margin-left: 2px;
+}
+
+.rc-clear-skills-btn {
+    border: none;
+    background: transparent;
+    color: #EF4444;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: auto;
+}
+
+/* Candidate In-Depth Profile Modal */
+.rc-detail-modal-dialog {
+    max-width: 800px;
+    width: 94%;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.rc-detail-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.rc-detail-header-left {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.rc-detail-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4F46E5, #2563EB);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+}
+
+.rc-detail-title-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rc-detail-name-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.rc-detail-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.rc-bullet {
+    color: #94A3B8;
+}
+
+/* Privacy Shield Notice */
+.rc-privacy-shield-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F0FDF4;
+    border-top: 1px solid #BBF7D0;
+    border-bottom: 1px solid #BBF7D0;
+    padding: 10px 24px;
+    font-size: 0.78rem;
+    color: #166534;
+}
+
+.rc-privacy-shield-banner svg {
+    flex-shrink: 0;
+    color: #15803D;
+}
+
+.rc-detail-modal-body {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    background: #FFFFFF;
+}
+
+.rc-detail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rc-detail-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.rc-detail-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.rc-match-factors-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.rc-factor-col {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.rc-factor-col.positive strong {
+    color: #059669;
+    font-size: 0.78rem;
+}
+
+.rc-factor-col.gap strong {
+    color: #D97706;
+    font-size: 0.78rem;
+}
+
+.rc-factor-list {
+    list-style: none;
+    margin: 6px 0 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    color: #334155;
+}
+
+.rc-timeline-list,
+.rc-education-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rc-timeline-item,
+.rc-education-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 14px;
+}
+
+.rc-timeline-role {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.rc-timeline-company {
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.rc-timeline-duration {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748B;
+    text-align: right;
+}
+
+.rc-detail-modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+}
+
+.rc-detail-footer-actions {
+    display: flex;
+    gap: 8px;
+}
+
+@media (max-width: 640px) {
+    .rc-match-factors-grid {
+        grid-template-columns: 1fr;
+    }
+    .rc-detail-header-left {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .rc-timeline-item,
+    .rc-education-item {
+        flex-direction: column;
+        gap: 4px;
+    }
+    .rc-timeline-duration {
+        text-align: left;
+    }
+}

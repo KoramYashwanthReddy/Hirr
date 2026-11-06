@@ -192,11 +192,14 @@ public class GatewayRouteRegistry {
         addDefault("calendars-v1", "/api/v1/calendars/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("availability-v1", "/api/v1/availability/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("recommendations-v1", "/api/v1/recommendations/**", "core", true, List.of(), "premium_insights", "COMPLEX_API", "STANDARD");
-        addDefault("billing", "/api/billing/**", "billing", true, List.of(), "api", "STANDARD_API", "STANDARD");
-        addDefault("billing-v1", "/api/v1/billing/**", "billing", true, List.of(), "api", "STANDARD_API", "STANDARD");
-        addDefault("subscription", "/api/subscription/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
-        addDefault("subscriptions", "/api/subscriptions/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
-        addDefault("subscriptions-v1", "/api/v1/subscriptions/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        // Billing has one system of record: the canonical billing domain in core.
+        // Keep all customer, admin, and subscription API traffic on that owner so
+        // the compatibility microservice cannot create a second subscription state.
+        addDefault("billing", "/api/billing/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("billing-v1", "/api/v1/billing/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("subscription", "/api/subscription/**", "core", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        addDefault("subscriptions", "/api/subscriptions/**", "core", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        addDefault("subscriptions-v1", "/api/v1/subscriptions/**", "core", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
         addDefault("notifications", "/api/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("notifications-v1", "/api/v1/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("notification-preferences", "/api/notification-preferences/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
@@ -233,11 +236,14 @@ public class GatewayRouteRegistry {
         addDefault("superadmin", "/api/super-admin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
         addDefault("superadmin-v1", "/api/v1/superadmin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
         addDefault("admin", "/api/admin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
+        addDefault("resume-intelligence-admin-v1", "/api/v1/admin/resume-intelligence/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
+        addDefault("resume-monitoring-admin-v1", "/api/v1/admin/resume-monitoring/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
         addDefault("webhooks", "/api/webhooks/**", "core", false, List.of(), "api", "WEBHOOK", "STANDARD");
         addDefault("webhooks-v1", "/api/v1/webhooks/**", "core", false, List.of(), "api", "WEBHOOK", "STANDARD");
-        addDefault("billing-webhooks-v1", "/api/v1/billing/webhook/**", "billing", false, List.of(), "api", "WEBHOOK", "STANDARD");
-        addDefault("billing-webhooks", "/api/billing/webhook/**", "billing", false, List.of(), "api", "WEBHOOK", "STANDARD");
-        addDefault("billing-plans-v1", "/api/v1/billing/plans/**", "billing", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("billing-webhooks-v1", "/api/v1/billing/webhook/**", "core", false, List.of(), "api", "WEBHOOK", "STANDARD");
+        addDefault("billing-webhooks", "/api/billing/webhook/**", "core", false, List.of(), "api", "WEBHOOK", "STANDARD");
+        addDefault("billing-plans-v1", "/api/v1/billing/plans/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("billing-plans-legacy", "/api/billing/plans/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("plans-public", "/api/plans/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("plans-v1-public", "/api/v1/plans/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
         // Canonical Monolith Customer Billing & Invoice Routes

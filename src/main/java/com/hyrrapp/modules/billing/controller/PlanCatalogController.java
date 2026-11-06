@@ -17,7 +17,7 @@ import java.util.List;
  * Provides active subscription plans across all user roles (Candidate/User, Company Owner, Recruiter, Admin, etc.)
  */
 @RestController
-@RequestMapping({"/api/v1/plans", "/api/v1/billing/plans", "/api/plans"})
+@RequestMapping({"/api/v1/plans", "/api/v1/billing/plans", "/api/plans", "/api/billing/plans"})
 @RequiredArgsConstructor
 @Slf4j
 public class PlanCatalogController {

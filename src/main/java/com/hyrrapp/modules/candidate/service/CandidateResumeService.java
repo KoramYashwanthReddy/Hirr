@@ -2,11 +2,14 @@ package com.hyrrapp.modules.candidate.service;
 
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.candidate.dto.CandidateResumeDto;
+import com.hyrrapp.modules.candidate.dto.ResumeIngestionConfigDto;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 public interface CandidateResumeService {
+
+    ResumeIngestionConfigDto getIngestionConfig();
 
     CandidateResumeDto uploadResume(UserPrincipal principal, MultipartFile file, String description, Boolean isPrimary);
 

@@ -49,6 +49,9 @@ public class RazorpayApiClient {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.security.abuse.RazorpayCircuitBreakerService circuitBreakerService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.core.env.Environment springEnv;
+
     private static final String DEFAULT_MOCK_KEY = "rzp_test_mockkey12345";
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -87,14 +90,27 @@ public class RazorpayApiClient {
         if (keyId == null || keyId.isBlank()) {
             return true;
         }
-        if ("true".equalsIgnoreCase(System.getProperty("hyrrapp.payment.razorpay.live-api"))
-                || "true".equalsIgnoreCase(System.getenv("RAZORPAY_LIVE_API"))) {
+        String liveFlag = null;
+        if (springEnv != null) {
+            liveFlag = springEnv.getProperty("RAZORPAY_LIVE_API");
+            if (liveFlag == null) {
+                liveFlag = springEnv.getProperty("hyrrapp.payment.razorpay.live-api");
+            }
+        }
+        if (liveFlag == null) {
+            liveFlag = System.getProperty("hyrrapp.payment.razorpay.live-api");
+        }
+        if (liveFlag == null) {
+            liveFlag = System.getenv("RAZORPAY_LIVE_API");
+        }
+        if ("true".equalsIgnoreCase(liveFlag)) {
             return false;
         }
-        if (keyId.startsWith("rzp_live_")) {
-            return false;
+        // Genuine Razorpay keys start with rzp_live_ or rzp_test_
+        if (keyId.startsWith("rzp_live_") || keyId.startsWith("rzp_test_")) {
+            return keyId.equalsIgnoreCase(DEFAULT_MOCK_KEY) || keyId.contains("mockkey") || keyId.contains("mock");
         }
-        return keyId.contains("mock") || keyId.contains("test") || keyId.contains("fixture") || keyId.equalsIgnoreCase(DEFAULT_MOCK_KEY);
+        return keyId.contains("mock") || keyId.contains("fixture");
     }
 
     /**
@@ -413,14 +429,14 @@ public class RazorpayApiClient {
         JsonNode jsonNode = parseJsonResponse(response);
 
         String paymentId = jsonNode.path("id").asText();
-        String status = jsonNode.path("status").asText("captured");
-        boolean captured = jsonNode.path("captured").asBoolean(true);
+        String status = jsonNode.path("status").asText("unknown");
+        boolean captured = jsonNode.path("captured").asBoolean(false);
 
         return RazorpayRecurringResponse.builder()
                 .paymentId(paymentId)
-                .orderId(jsonNode.path("order_id").asText(orderId))
-                .amountPaise(jsonNode.path("amount").asLong(amountPaise))
-                .currency(jsonNode.path("currency").asText("INR"))
+                .orderId(jsonNode.path("order_id").asText(null))
+                .amountPaise(jsonNode.path("amount").asLong(0))
+                .currency(jsonNode.path("currency").asText(""))
                 .status(status)
                 .captured(captured)
                 .rawJson(response.body())

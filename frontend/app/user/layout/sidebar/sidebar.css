@@ -3,9 +3,9 @@
     width: 260px;
     background-color: #0F172A;
     color: #F8FAFC;
-    height: 100vh;
+    height: calc(100vh - 52px);
     position: sticky;
-    top: 0;
+    top: 52px;
     display: flex;
     flex-direction: column;
     z-index: 100;

@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "hyrrapp.billing.provider", havingValue = "MOCK", matchIfMissing = true)
+@ConditionalOnProperty(name = "hyrrapp.billing.provider", havingValue = "MOCK")
 public class MockBillingProviderGateway implements BillingProviderGateway {
 
     @Override

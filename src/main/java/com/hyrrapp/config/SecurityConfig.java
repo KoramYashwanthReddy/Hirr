@@ -174,6 +174,8 @@ public class SecurityConfig {
                                 "/api/webhooks/payments/**",
                                 "/api/v1/billing/webhooks/**",
                                 "/api/v1/billing/webhooks/payments/**",
+                                "/api/v1/billing/webhook/**",
+                                "/api/billing/webhook/**",
                                 "/api/v1/integrations/webhooks/inbound/*",
                                 "/api/v1/integrations/webhooks/inbound/instances/*",
                                 "/api/v1/subscription/catalog/**",
@@ -181,8 +183,11 @@ public class SecurityConfig {
                                 "/api/v1/plans/**",
                                 "/api/plans/**",
                                 "/api/v1/billing/plans/**",
+                                "/api/billing/plans/**",
                                 "/api/companies/public/**",
                                 "/api/company/public/**",
+                                "/api/v1/candidates/resumes/config",
+                                "/api/v1/candidates/resumes/shared/**",
                                 "/api/v1/gateway/info"
                         ).permitAll()
                         .requestMatchers(
@@ -230,7 +235,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
-                        .requestMatchers("/api/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/workflows/**").authenticated()
                         .requestMatchers("/api/v1/eventbus/**").authenticated()
                         .requestMatchers("/api/v1/integrations/health/**").authenticated()

@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.billing.refund;
 
 import com.hyrrapp.modules.billing.entity.RefundEntity;
+import com.hyrrapp.modules.billing.entity.PaymentProviderType;
 import com.hyrrapp.modules.billing.refund.dto.*;
 
 import java.math.BigDecimal;
@@ -16,7 +17,9 @@ public interface RefundOrchestrationService {
 
     RefundResponseDto reconcileRefund(Long refundId, Long actorUserId, String actorEmail);
 
-    void processWebhookRefund(String providerPaymentId, String providerRefundId, String eventType, BigDecimal amount, String failureReason);
+    boolean processWebhookRefund(PaymentProviderType provider, Long paymentTransactionId, String providerPaymentId,
+                                 String providerRefundId, String eventType, BigDecimal amount,
+                                 String currency, String failureReason);
 
     RefundResponseDto getRefundByRefundNo(String refundNo);
 

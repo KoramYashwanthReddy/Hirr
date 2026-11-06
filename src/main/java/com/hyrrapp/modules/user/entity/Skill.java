@@ -42,14 +42,28 @@ public class Skill {
     @Column(name = "category_id")
     private Long categoryId;
 
+    @Column(name = "parent_skill_id")
+    private Long parentSkillId;
+
+    @Column(name = "is_deprecated", nullable = false)
+    @Builder.Default
+    private Boolean isDeprecated = false;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
         if (this.isActive == null) {
             this.isActive = true;
+        }
+        if (this.isDeprecated == null) {
+            this.isDeprecated = false;
         }
         if (this.searchKey == null && this.name != null) {
             this.searchKey = this.name.trim().toLowerCase().replaceAll("\\s+", " ");
@@ -58,8 +72,12 @@ public class Skill {
 
     @PreUpdate
     protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
         if (this.isActive == null) {
             this.isActive = true;
+        }
+        if (this.isDeprecated == null) {
+            this.isDeprecated = false;
         }
         if (this.name != null) {
             this.searchKey = this.name.trim().toLowerCase().replaceAll("\\s+", " ");

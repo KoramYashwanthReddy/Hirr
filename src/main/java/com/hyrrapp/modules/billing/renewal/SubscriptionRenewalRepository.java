@@ -3,16 +3,22 @@ package com.hyrrapp.modules.billing.renewal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface SubscriptionRenewalRepository extends JpaRepository<SubscriptionRenewalEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM SubscriptionRenewalEntity r WHERE r.id = :id")
+    Optional<SubscriptionRenewalEntity> findByIdForUpdate(@Param("id") Long id);
 
     Optional<SubscriptionRenewalEntity> findByRenewalOccurrenceRef(String renewalOccurrenceRef);
 
@@ -21,6 +27,12 @@ public interface SubscriptionRenewalRepository extends JpaRepository<Subscriptio
     );
 
     List<SubscriptionRenewalEntity> findBySubscriptionIdOrderByScheduledRenewalTimeDesc(Long subscriptionId);
+
+    Optional<SubscriptionRenewalEntity> findByPaymentTransactionId(Long paymentTransactionId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM SubscriptionRenewalEntity r WHERE r.paymentTransactionId = :paymentTransactionId")
+    Optional<SubscriptionRenewalEntity> findByPaymentTransactionIdForUpdate(@Param("paymentTransactionId") Long paymentTransactionId);
 
     List<SubscriptionRenewalEntity> findByBillingAccountIdOrderByScheduledRenewalTimeDesc(Long billingAccountId);
 
