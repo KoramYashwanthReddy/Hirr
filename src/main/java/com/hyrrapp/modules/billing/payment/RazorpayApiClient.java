@@ -126,7 +126,7 @@ public class RazorpayApiClient {
         }
 
         if (isMockMode(keyId)) {
-            String mockOrderId = "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+            String mockOrderId = "order_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
             mockOrderAmounts.put(mockOrderId, amountPaise);
             log.info("[RazorpayApiClient] Executed order creation in deterministic mock mode for receipt: {} -> {}",
                     receipt, mockOrderId);

@@ -196,3 +196,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Global search billing results
+
+The global search billing category pages matching plan rows and selects subscription search results through a joined subscription/plan/company projection. This replaces full table materialization and per-subscription plan/company lookups.
+

@@ -17,6 +17,26 @@ import java.util.Optional;
 @Repository
 public interface FollowRepository extends JpaRepository<Follow, Long> {
 
+    interface TargetFollowerCount {
+        Long getTargetId();
+        Long getFollowerCount();
+    }
+
+    @Query(value = "SELECT target_id AS \"targetId\", COUNT(*) AS \"followerCount\" FROM follows " +
+            "WHERE target_type = :targetType AND target_id NOT IN (:excludedIds) " +
+            "AND (:query IS NULL OR LOWER(CONCAT(:labelPrefix, CAST(target_id AS TEXT))) LIKE CONCAT('%', LOWER(:query), '%')) " +
+            "GROUP BY target_id ORDER BY LEAST(COUNT(*) * 5, CASE WHEN :targetType = 'USER' THEN 50 ELSE 40 END) DESC, target_id ASC",
+            countQuery = "SELECT COUNT(DISTINCT target_id) FROM follows " +
+                    "WHERE target_type = :targetType AND target_id NOT IN (:excludedIds) " +
+                    "AND (:query IS NULL OR LOWER(CONCAT(:labelPrefix, CAST(target_id AS TEXT))) LIKE CONCAT('%', LOWER(:query), '%'))",
+            nativeQuery = true)
+    Page<TargetFollowerCount> findRankedTargetFollowerCounts(
+            @org.springframework.data.repository.query.Param("targetType") String targetType,
+            @org.springframework.data.repository.query.Param("excludedIds") java.util.Collection<Long> excludedIds,
+            @org.springframework.data.repository.query.Param("labelPrefix") String labelPrefix,
+            @org.springframework.data.repository.query.Param("query") String query,
+            Pageable pageable);
+
     // ========================================================
     // Canonical Type-Aware Queries
     // ========================================================

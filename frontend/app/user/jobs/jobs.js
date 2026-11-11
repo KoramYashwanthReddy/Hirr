@@ -22,6 +22,21 @@ let activeSelectedJobId = null;
 let currentStreamPage = 0;
 const STREAM_PAGE_SIZE = 8;
 
+function savedJobStorageKey() {
+    const user = storage.getUser() || {};
+    const userKey = user.id || user.userId || user.email || user.username || 'anonymous';
+    return `hyrr_saved_job_ids:${String(userKey).toLowerCase()}`;
+}
+
+function readCachedSavedJobIds() {
+    try {
+        const ids = JSON.parse(localStorage.getItem(savedJobStorageKey()) || '[]');
+        return Array.isArray(ids) ? ids.map(String) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
 function escapeHtml(str) {
     if (!str && str !== 0) return '';
     return String(str)
@@ -262,7 +277,10 @@ function normalizeDbJob(j) {
         matchHighlights: j.matchHighlights || [],
         matchedSkills: j.matchedSkills || [],
         hasApplied: j.hasApplied === true,
-        isSaved: j.isSaved === true,
+        isSaved: j.isSaved === true || j.isStarred === true,
+        isStarred: j.isStarred === true || j.isSaved === true,
+        starCount: Number(j.starCount ?? j.totalStars ?? j.savedCount ?? 0),
+        savedCount: Number(j.savedCount ?? j.starCount ?? j.totalStars ?? 0),
         isFeatured: j.isFeatured === true,
         promotionTier: j.promotionTier || null,
         promotionExpiresAt: j.promotionExpiresAt || null,
@@ -290,9 +308,11 @@ async function loadJobs(query = '', location = '') {
     // Module 05 / 31: Synchronize saved jobs from authoritative backend persistence
     try {
         const savedRes = await jobsApi.getSavedJobs(0, 100);
-        if (savedRes && savedRes.data && savedRes.data.content) {
-            const backendSavedIds = savedRes.data.content.map(j => String(j.jobId || j.id || j.targetId));
-            localStorage.setItem('hyrr_saved_job_ids', JSON.stringify(backendSavedIds));
+        if (savedRes && savedRes.data && Array.isArray(savedRes.data.content)) {
+            const backendSavedIds = savedRes.data.content
+                .filter(j => j && j.isAvailable !== false)
+                .map(j => String(j.jobId || j.targetId || j.id));
+            localStorage.setItem(savedJobStorageKey(), JSON.stringify(backendSavedIds));
             const savedEl = document.getElementById('sidebar-count-saved');
             if (savedEl) savedEl.textContent = backendSavedIds.length;
         }
@@ -590,12 +610,7 @@ function renderJobCard(job, category = 'recommended') {
         logoContent = 'HCLTech';
     }
 
-    let savedIds = [];
-    try {
-        savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
-    } catch (e) {
-        savedIds = [];
-    }
+    let savedIds = readCachedSavedJobIds();
     const isSaved = job.isSaved === true || job.isStarred === true || savedIds.includes(String(job.id));
     const starCount = (job.starCount !== undefined && job.starCount !== null)
         ? Number(job.starCount)
@@ -1527,12 +1542,7 @@ function populateProfileCardInfo() {
 
 async function loadRealSidebarMetrics() {
     try {
-        let savedIds = [];
-        try {
-            savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
-        } catch (e) {
-            savedIds = [];
-        }
+        const savedIds = readCachedSavedJobIds();
         const savedEl = document.getElementById('sidebar-count-saved');
         if (savedEl) savedEl.textContent = savedIds.length;
 
@@ -1544,7 +1554,7 @@ async function loadRealSidebarMetrics() {
 
         if (dashRes.status === 'fulfilled' && dashRes.value && dashRes.value.data) {
             const data = dashRes.value.data;
-            if (savedEl && data.savedJobsCount !== undefined && data.savedJobsCount > savedIds.length) {
+            if (savedEl && data.savedJobsCount !== undefined) {
                 savedEl.textContent = data.savedJobsCount;
             }
         }
@@ -1775,22 +1785,21 @@ async function renderSavedJobsFeed() {
     if (!container) return;
 
     let savedJobs = [];
+    let backendLoaded = false;
     try {
         const res = await jobsApi.getSavedJobs(0, 50);
-        if (res && res.data && res.data.content && res.data.content.length > 0) {
-            savedJobs = res.data.content.map(normalizeDbJob).filter(Boolean);
+        if (res && res.data && Array.isArray(res.data.content)) {
+            backendLoaded = true;
+            savedJobs = res.data.content
+                .filter(job => job && job.isAvailable !== false)
+                .map(normalizeDbJob).filter(Boolean);
         }
     } catch (e) {
         console.warn('[Jobs] Error fetching saved jobs from backend, using cache:', e);
     }
 
-    if (savedJobs.length === 0) {
-        let savedIds = [];
-        try {
-            savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
-        } catch (e) {
-            savedIds = [];
-        }
+    if (!backendLoaded) {
+        const savedIds = readCachedSavedJobIds();
         savedJobs = allDbJobs.filter(j => savedIds.includes(String(j.id)));
     }
 
@@ -1818,6 +1827,14 @@ async function renderSavedJobsFeed() {
 }
 
 function updateSaveButtonState(jobId, isSaved, triggerBtn, explicitCount) {
+    const normalizedCount = explicitCount !== undefined && explicitCount !== null
+        ? Math.max(0, Number(explicitCount) || 0)
+        : null;
+    const matchingJob = allDbJobs.find(job => String(job.id) === String(jobId));
+    if (matchingJob) {
+        matchingJob.isSaved = matchingJob.isStarred = isSaved;
+        if (normalizedCount !== null) matchingJob.starCount = matchingJob.savedCount = normalizedCount;
+    }
     document.querySelectorAll(`.lk-list-action-icon-btn.save-btn[data-job-id="${jobId}"]`).forEach(btn => {
         let count;
         if (explicitCount !== undefined && explicitCount !== null) {
@@ -1975,20 +1992,21 @@ window.saveJob = async function (arg1, arg2) {
     if (btn && btn.disabled) return;
     if (btn) btn.disabled = true;
 
-    let savedIds = [];
-    try {
-        savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
-    } catch (e) {
-        savedIds = [];
-    }
+    let savedIds = readCachedSavedJobIds();
 
     const index = savedIds.indexOf(String(jobId));
-    const isCurrentlySaved = index !== -1;
+    const jobState = allDbJobs.find(job => String(job.id) === String(jobId));
+    const isCurrentlySaved = jobState
+        ? (jobState.isSaved === true || jobState.isStarred === true)
+        : (btn && btn.classList.contains('save-btn')
+            ? btn.classList.contains('saved')
+            : index !== -1);
+    const previousSavedIds = [...savedIds];
 
     try {
         // Optimistic UI updates with rollback on backend failure
         if (!isCurrentlySaved) {
-            savedIds.push(String(jobId));
+            if (!savedIds.includes(String(jobId))) savedIds.push(String(jobId));
             if (typeof recommendationTracker !== 'undefined' && recommendationTracker.trackBusinessAction) {
                 recommendationTracker.trackBusinessAction('JOB_SAVED', 'JOBS', jobId);
             }
@@ -1996,16 +2014,19 @@ window.saveJob = async function (arg1, arg2) {
             showJobToast('Job starred', 'success');
             try {
                 const res = await jobsApi.saveJob(jobId);
-                const total = (res && res.data && res.data.totalStars !== undefined) ? res.data.totalStars : undefined;
+                const result = res && res.data ? res.data : res;
+                const total = result && result.totalStars !== undefined ? result.totalStars : undefined;
                 updateSaveButtonState(jobId, true, btn, total);
+                if (jobState) jobState.isSaved = jobState.isStarred = true;
             } catch (err) {
                 console.error('[Jobs] Backend starJob failed, rolling back:', err);
-                savedIds = savedIds.filter(id => id !== String(jobId));
+                savedIds = previousSavedIds;
                 updateSaveButtonState(jobId, false, btn);
+                if (jobState) jobState.isSaved = jobState.isStarred = false;
                 showJobToast('Could not star job. Please try again.', 'error');
             }
         } else {
-            savedIds.splice(index, 1);
+            savedIds = savedIds.filter(id => id !== String(jobId));
             if (typeof recommendationTracker !== 'undefined' && recommendationTracker.trackBusinessAction) {
                 recommendationTracker.trackBusinessAction('JOB_UNSAVED', 'JOBS', jobId);
             }
@@ -2013,17 +2034,20 @@ window.saveJob = async function (arg1, arg2) {
             showJobToast('Job unstarred', 'info');
             try {
                 const res = await jobsApi.unsaveJob(jobId);
-                const total = (res && res.data && res.data.totalStars !== undefined) ? res.data.totalStars : undefined;
+                const result = res && res.data ? res.data : res;
+                const total = result && result.totalStars !== undefined ? result.totalStars : undefined;
                 updateSaveButtonState(jobId, false, btn, total);
+                if (jobState) jobState.isSaved = jobState.isStarred = false;
             } catch (err) {
                 console.error('[Jobs] Backend unstarJob failed, rolling back:', err);
-                savedIds.push(String(jobId));
+                savedIds = previousSavedIds;
                 updateSaveButtonState(jobId, true, btn);
+                if (jobState) jobState.isSaved = jobState.isStarred = true;
                 showJobToast('Could not unstar job. Please try again.', 'error');
             }
         }
 
-        localStorage.setItem('hyrr_saved_job_ids', JSON.stringify(savedIds));
+        localStorage.setItem(savedJobStorageKey(), JSON.stringify(savedIds));
         const savedEl = document.getElementById('sidebar-count-saved');
         if (savedEl) savedEl.textContent = savedIds.length;
         if (typeof renderSavedJobsFeed === 'function') {

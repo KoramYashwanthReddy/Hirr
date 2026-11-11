@@ -65,3 +65,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Quiet-hours release worker
+
+The notification service releases a recipient's pending quiet-hours notifications with one recipient-and-lifecycle-scoped update. A composite `(user_id, lifecycle_status)` index supports that operation. The update advances `updated_at` and runs in a short repository transaction.
+

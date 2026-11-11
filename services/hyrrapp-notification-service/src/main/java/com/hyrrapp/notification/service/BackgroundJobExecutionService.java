@@ -197,15 +197,12 @@ public class BackgroundJobExecutionService {
         if (job.getRecipientId() == null) {
             return;
         }
-        List<Notification> pendingNotifications = notificationRepository.findAll().stream()
-                .filter(n -> job.getRecipientId().equals(n.getUserId()) && n.getLifecycleStatus() == NotificationLifecycleStatus.PENDING)
-                .toList();
-
-        for (Notification notif : pendingNotifications) {
-            notif.setLifecycleStatus(NotificationLifecycleStatus.ACCEPTED);
-            notificationRepository.save(notif);
-        }
-        log.info("Released {} quiet-hour held notifications for recipient {}", pendingNotifications.size(), job.getRecipientId());
+        int released = notificationRepository.releaseQuietHoursNotifications(
+                job.getRecipientId(),
+                NotificationLifecycleStatus.PENDING,
+                NotificationLifecycleStatus.ACCEPTED,
+                LocalDateTime.now());
+        log.info("Released {} quiet-hour held notifications for recipient {}", released, job.getRecipientId());
     }
 
     private void executeDeliveryRetry(ScheduledJob job) {

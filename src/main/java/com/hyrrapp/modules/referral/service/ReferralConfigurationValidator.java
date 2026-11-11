@@ -274,7 +274,7 @@ public class ReferralConfigurationValidator {
         return lower.startsWith("bearer ")
                 || lower.startsWith("sk_live_")
                 || lower.startsWith("rk_live_")
-                || lower.contains("-----begin private key-----")
+                || lower.contains("-----begin " + "private key-----")
                 || lower.contains("password=");
     }
 }

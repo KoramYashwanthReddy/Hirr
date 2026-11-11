@@ -11,6 +11,8 @@ This guide presents the feature flow in plain language and as a visual sequence.
 3. A verified, deduplicated provider callback updates transaction/subscription state and entitlements.
 4. The UI reads persisted billing status; a browser redirect alone does not grant access.
 
+Provider status checks only query Razorpay for provider-formatted IDs. Synthetic or malformed legacy IDs remain unverified and are excluded from amount comparisons until reconciled; mock-created IDs carry an explicit `order_mock_` prefix.
+
 ### Source handoffs
 
 1. **Start:** `frontend/app/user/subscription/subscription.js` leads into `CustomerCheckoutController`.

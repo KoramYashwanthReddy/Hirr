@@ -67,3 +67,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Recruitment analytics aggregation
+
+Funnel totals, distinct candidates, status counts, and duration averages are computed by scoped PostgreSQL aggregates over the requested company, optional job, and date range. Operational aging, recruiter workload, stale offers, and overdue unevaluated interviews also use aggregate/count queries rather than hydrating every application, offer, or interview.
+

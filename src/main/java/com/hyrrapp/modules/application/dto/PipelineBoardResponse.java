@@ -21,6 +21,10 @@ public class PipelineBoardResponse {
     private Long jobId;
     private String jobTitle;
     private Long totalApplications;
+    private int page;
+    private int pageSize;
+    private int totalPages;
+    private boolean hasNext;
 
     // Direct compatibility fields matching recruiter frontend expectations
     @Builder.Default

@@ -4,6 +4,8 @@
 
 - **SuperAdminJobController.java** — `@RequestMapping({"/api/v1/admin/background-jobs", "/api/super-admin/background-jobs"})`; `@GetMapping("/metrics")`; `@GetMapping`; `@GetMapping("/{jobId}")`; `@PostMapping("/{jobId}/retry")`; `@PostMapping("/{jobId}/cancel")`; `@PostMapping("/dispatch-now")`; `@PostMapping("/definitions/{jobType}/pause")`
 - **JobStarController.java** — `@PutMapping("/api/jobs/{jobId}/star")`; `@DeleteMapping("/api/jobs/{jobId}/star")`; `@GetMapping("/api/jobs/{jobId}/star-status")`; `@PostMapping("/api/jobs/{jobId}/reconcile-stars")`; `@GetMapping("/api/users/me/starred-jobs")`
+
+Star insertion is idempotent at the PostgreSQL unique key (`user_id`, `job_id`); only a newly inserted relationship increments `JobPosting.savedCount`, in the same transaction. This protects star counts when multiple backend instances receive the same user action concurrently.
 - **JobPromotionController.java** — `@RequestMapping({"/api/v1/jobs/manage/{jobId}/promotions", "/api/jobs/manage/{jobId}/promotions"})`; `@GetMapping("/eligibility")`; `@PostMapping`; `@GetMapping`; `@GetMapping("/{promotionId}")`; `@PostMapping("/{promotionId}/cancel")`; `@PostMapping("/{promotionId}/impression")`; `@PostMapping("/{promotionId}/click")`
 - **JobManagementController.java** — `@RequestMapping({"/api/v1/jobs/manage", "/api/jobs/manage"})`; `@PostMapping`; `@PostMapping("/draft")`; `@PutMapping("/draft/{id}")`; `@GetMapping("/drafts")`; `@GetMapping("/form-config")`; `@GetMapping("/{id}")`; `@GetMapping("/{id}/audit")`
 - **JobFeedbackController.java** — `@RequestMapping("/api/jobs/{jobId}/feedback")`; `@PostMapping`; `@GetMapping("/my")`

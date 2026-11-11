@@ -70,6 +70,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Page<User> findByDeletedTrue(Pageable pageable);
 
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE (:query = '' OR " +
+            "LOWER(COALESCE(u.name, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(u.firstName, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(u.lastName, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(u.email, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(CAST(u.role AS string)) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY u.id ASC")
+    java.util.List<User> searchGlobal(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
     Page<User> findByDeletedFalseAndActiveFalse(Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.deleted = false AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")

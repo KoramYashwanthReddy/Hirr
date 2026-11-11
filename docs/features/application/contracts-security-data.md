@@ -43,6 +43,10 @@ Provider/event adapter candidates found in this package:
 
 For inbound webhooks, verify signature and timestamp before persisting event ID and applying the domain transition. For outbound providers, retrieve credentials server-side and never return them to the browser.
 
+### Pipeline board page contract
+
+The board route accepts optional `page` and `size` query parameters. `page` is zero-based; `size` defaults to `50` and is capped at `100`. The response adds `page`, `pageSize`, `totalPages`, and `hasNext`. `candidates` and each column's `applications` contain the requested page, while `totalApplications`, column `count`, and `summary` describe the full filtered result set. Clients should use `hasNext` to request another page and append its cards.
+
 
 ## Request, security, and data flow
 

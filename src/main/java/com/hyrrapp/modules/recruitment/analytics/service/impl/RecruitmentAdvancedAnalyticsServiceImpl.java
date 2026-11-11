@@ -144,53 +144,20 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
-        List<JobApplication> applications = null;
-        if (jobId != null) {
-            try {
-                applications = jobApplicationRepository.findByCompanyIdAndJobIdAndCreatedAtBetween(companyId, jobId, startDt, endDt);
-            } catch (Exception ignored) {}
-            if (applications == null || applications.isEmpty()) {
-                try {
-                    org.springframework.data.domain.Page<JobApplication> page = jobApplicationRepository.findByCompanyId(companyId, org.springframework.data.domain.Pageable.unpaged());
-                    if (page != null && page.hasContent()) {
-                        applications = page.getContent().stream()
-                                .filter(a -> jobId.equals(a.getJobId()))
-                                .collect(Collectors.toList());
-                    }
-                } catch (Exception ignored) {}
-            }
-        } else {
-            try {
-                applications = jobApplicationRepository.findByCompanyIdAndCreatedAtBetween(companyId, startDt, endDt);
-            } catch (Exception ignored) {}
-            if (applications == null || applications.isEmpty()) {
-                try {
-                    org.springframework.data.domain.Page<JobApplication> page = jobApplicationRepository.findByCompanyId(companyId, org.springframework.data.domain.Pageable.unpaged());
-                    if (page != null && page.hasContent()) {
-                        applications = page.getContent().stream()
-                                .collect(Collectors.toList());
-                    }
-                } catch (Exception ignored) {}
-            }
-        }
-        if (applications == null) {
-            applications = Collections.emptyList();
-        }
-
-        int totalApplications = applications.size();
-        Set<Long> distinctCandidateIds = applications.stream()
-                .map(JobApplication::getUserId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        int distinctCandidates = distinctCandidateIds.isEmpty() ? totalApplications : distinctCandidateIds.size();
-
         Map<String, Integer> currentStageCounts = new LinkedHashMap<>();
         for (ApplicationStatus status : ApplicationStatus.values()) {
             currentStageCounts.put(status.name(), 0);
         }
-        for (JobApplication app : applications) {
-            if (app.getStatus() != null) {
-                currentStageCounts.merge(app.getStatus().name(), 1, Integer::sum);
+
+        Object[] aggregate = jobApplicationRepository.summarizeFunnel(companyId, jobId, startDt, endDt);
+        int totalApplications = aggregate != null && aggregate[0] != null ? ((Number) aggregate[0]).intValue() : 0;
+        int distinctCandidates = aggregate != null && aggregate[1] != null ? ((Number) aggregate[1]).intValue() : 0;
+        if (distinctCandidates == 0) distinctCandidates = totalApplications;
+        double avgDaysToScreen = aggregate != null && aggregate[2] != null ? round(((Number) aggregate[2]).doubleValue()) : 0.0;
+        double avgDaysToHire = aggregate != null && aggregate[3] != null ? round(((Number) aggregate[3]).doubleValue()) : 0.0;
+        for (Object[] row : jobApplicationRepository.countFunnelStages(companyId, jobId, startDt, endDt)) {
+            if (row[0] != null && row[1] != null) {
+                currentStageCounts.put(row[0].toString(), ((Number) row[1]).intValue());
             }
         }
 
@@ -242,9 +209,6 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         double dropOffRate = (histReceived > 0) ? round((dropOffCount * 100.0) / histReceived) : 0.0;
 
         // Stage durations
-        double avgDaysToScreen = calculateAvgDaysToScreen(applications);
-        double avgDaysToHire = calculateAvgDaysToHire(applications);
-
         return RecruitmentFunnelAnalyticsDto.builder()
                 .companyId(companyId)
                 .jobId(jobId)
@@ -579,39 +543,13 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         }
         enforceFeatureAccess(companyId, FEATURE_TEAM_PERFORMANCE, "Recruiter & Team Operational Workload Analytics");
 
-        List<JobApplication> allApps = jobApplicationRepository.findByCompanyId(companyId, org.springframework.data.domain.Pageable.unpaged()).getContent();
-
-        int unreviewed = 0;
-        int under7 = 0;
-        int between7And14 = 0;
-        int between14And30 = 0;
-        int over30 = 0;
-
-        Map<Long, List<JobApplication>> recruiterApps = new HashMap<>();
-
         LocalDateTime now = LocalDateTime.now();
-        for (JobApplication app : allApps) {
-            if (app.getStatus() == ApplicationStatus.APPLIED) {
-                unreviewed++;
-            }
-
-            if (app.getStatus() != null && app.getStatus().isActive()) {
-                long days = (app.getCreatedAt() != null) ? ChronoUnit.DAYS.between(app.getCreatedAt(), now) : 0L;
-                if (days < 7) {
-                    under7++;
-                } else if (days <= 14) {
-                    between7And14++;
-                } else if (days <= 30) {
-                    between14And30++;
-                } else {
-                    over30++;
-                }
-            }
-
-            if (app.getAssignedRecruiterId() != null) {
-                recruiterApps.computeIfAbsent(app.getAssignedRecruiterId(), k -> new ArrayList<>()).add(app);
-            }
-        }
+        Object[] aging = jobApplicationRepository.summarizeOperationalAging(companyId, now);
+        int unreviewed = numberAt(aging, 0);
+        int under7 = numberAt(aging, 1);
+        int between7And14 = numberAt(aging, 2);
+        int between14And30 = numberAt(aging, 3);
+        int over30 = numberAt(aging, 4);
 
         Map<String, Integer> pipelineAging = new LinkedHashMap<>();
         pipelineAging.put("under7Days", under7);
@@ -620,54 +558,31 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         pipelineAging.put("over30Days", over30);
 
         // Stale offers
-        List<JobOffer> offers = jobOfferRepository.findByCompanyId(companyId);
-        int staleOffers = (int) offers.stream()
-                .filter(o -> o.getStatus() == OfferStatus.EXTENDED)
-                .filter(o -> o.getCreatedAt() != null && ChronoUnit.DAYS.between(o.getCreatedAt(), now) > 7)
-                .count();
+        int staleOffers = Math.toIntExact(jobOfferRepository.countByCompanyIdAndStatusAndCreatedAtBefore(
+                companyId, OfferStatus.EXTENDED, now.minusDays(8)));
 
         // Overdue evaluations
-        List<Interview> interviews = interviewRepository.findByCompanyId(companyId);
-        List<Interview> completedInterviews = interviews.stream()
-                .filter(i -> i.getStatus() == InterviewStatus.COMPLETED)
-                .filter(i -> i.getScheduledAt() != null && ChronoUnit.HOURS.between(i.getScheduledAt(), now) > 24)
-                .collect(Collectors.toList());
-
-        Set<Long> evaluatedInterviewIds = interviewEvaluationRepository.findByInterviewIdIn(
-                completedInterviews.stream().map(Interview::getId).collect(Collectors.toList())
-        ).stream()
-         .filter(e -> e.getInterview() != null)
-         .map(e -> e.getInterview().getId())
-         .collect(Collectors.toSet());
-
-        int overdueEvals = (int) completedInterviews.stream()
-                .filter(i -> !evaluatedInterviewIds.contains(i.getId()))
-                .count();
+        int overdueEvals = Math.toIntExact(interviewRepository.countOverdueUnevaluatedByCompany(
+                companyId, InterviewStatus.COMPLETED, now.minusHours(25)));
 
         // Recruiter workload items
         List<RecruiterWorkloadItemDto> workloadItems = new ArrayList<>();
-        for (Map.Entry<Long, List<JobApplication>> entry : recruiterApps.entrySet()) {
-            Long recId = entry.getKey();
-            List<JobApplication> apps = entry.getValue();
-
-            long assignedJobs = apps.stream().map(JobApplication::getJobId).filter(Objects::nonNull).distinct().count();
-            int activeApps = (int) apps.stream().filter(a -> a.getStatus() != null && a.getStatus().isActive()).count();
-            int pendingReviews = (int) apps.stream().filter(a -> a.getStatus() == ApplicationStatus.APPLIED).count();
-
+        for (Object[] row : jobApplicationRepository.summarizeRecruiterWorkloads(companyId)) {
+            Long recId = ((Number) row[0]).longValue();
             workloadItems.add(RecruiterWorkloadItemDto.builder()
                     .recruiterId(recId)
                     .recruiterName("Recruiter #" + recId)
                     .recruiterEmail("recruiter" + recId + "@company.com")
-                    .assignedJobsCount((int) assignedJobs)
-                    .activeApplicationsCount(activeApps)
-                    .pendingReviewsCount(pendingReviews)
+                    .assignedJobsCount(numberAt(row, 1))
+                    .activeApplicationsCount(numberAt(row, 2))
+                    .pendingReviewsCount(numberAt(row, 3))
                     .scheduledInterviewsCount(0)
                     .build());
         }
 
         return RecruiterOperationalAnalyticsDto.builder()
                 .companyId(companyId)
-                .totalActiveRecruiters(recruiterApps.size())
+                .totalActiveRecruiters(workloadItems.size())
                 .unreviewedApplicationsCount(unreviewed)
                 .overdueInterviewEvaluationsCount(overdueEvals)
                 .staleOffersCount(staleOffers)
@@ -983,6 +898,12 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
 
     private double round(double value) {
         return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    private int numberAt(Object[] values, int index) {
+        return values != null && index < values.length && values[index] != null
+                ? ((Number) values[index]).intValue()
+                : 0;
     }
 
     private void enforceFeatureAccess(Long companyId, String featureCode, String featureName) {

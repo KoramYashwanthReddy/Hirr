@@ -120,3 +120,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Bounded search reads
+
+Core global search applies category predicates and fetch limits in repository queries, including eager loading of the related application/user records used in results. Billing search uses a joined subscription projection to avoid per-result plan and company lookups. The service-reactor local candidate projection engine filters, scores, orders, and pages candidates in PostgreSQL; OpenSearch remains profile/configuration dependent.
+

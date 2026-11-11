@@ -28,6 +28,8 @@ public interface JobOfferRepository extends JpaRepository<JobOffer, Long> {
 
     long countByCompanyIdAndStatus(Long companyId, OfferStatus status);
 
+    long countByCompanyIdAndStatusAndCreatedAtBefore(Long companyId, OfferStatus status, java.time.LocalDateTime createdAt);
+
     long countByCompanyId(Long companyId);
 
     List<JobOffer> findByCandidateId(Long candidateId);

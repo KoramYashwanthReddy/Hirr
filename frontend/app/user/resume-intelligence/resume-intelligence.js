@@ -11,6 +11,7 @@ export const ResumeIntelligenceController = {
         selectedResumeId: null,
         selectedResumeDetail: null,
         currentStagingId: null,
+        currentStaging: null,
         searchQuery: '',
         activeTab: 'extracted',
         pollingInterval: null,
@@ -403,6 +404,7 @@ export const ResumeIntelligenceController = {
             this.state.selectedResumeDetail = detail;
             const stagingObj = detail.stagingRecord || detail.staging;
             this.state.currentStagingId = stagingObj ? (stagingObj.stagingId || stagingObj.id) : null;
+            this.state.currentStaging = stagingObj || null;
 
             if (emptyState) emptyState.style.display = 'none';
             if (wrapper) wrapper.style.display = 'block';
@@ -814,6 +816,7 @@ export const ResumeIntelligenceController = {
 
         if (staging) {
             this.state.currentStagingId = staging.stagingId || staging.id || null;
+            this.state.currentStaging = staging;
             if (revStatus) revStatus.textContent = staging.status || 'PENDING_REVIEW';
 
             const personal = (staging.editedData && staging.editedData.personalInfo)
@@ -836,6 +839,7 @@ export const ResumeIntelligenceController = {
             }
         } else {
             this.state.currentStagingId = null;
+            this.state.currentStaging = null;
             if (revStatus) revStatus.textContent = 'READY_FOR_STAGING';
             if (inputName && contact) inputName.value = contact.fullName || '';
             if (inputEmail && contact) inputEmail.value = contact.email || '';
@@ -856,10 +860,37 @@ export const ResumeIntelligenceController = {
         try {
             const staging = await ResumeIntelligenceApi.createOrGetStaging(this.state.selectedResumeId);
             this.state.currentStagingId = staging ? (staging.stagingId || staging.id) : null;
+            this.state.currentStaging = staging || null;
             this.renderStagingReview(staging, this.state.selectedResumeDetail ? this.state.selectedResumeDetail.contactInfo : null);
         } catch (err) {
             console.warn('Could not auto-create staging record:', err);
         }
+    },
+
+    buildReviewDraftPayload() {
+        const staging = this.state.currentStaging || {};
+        const baseData = staging.editedData || staging.extractedData || {};
+        const personalInfo = baseData.personalInfo || {};
+        const editedData = {
+            ...baseData,
+            personalInfo: {
+                ...personalInfo,
+                fullName: document.getElementById('rev-input-name')?.value || null,
+                email: document.getElementById('rev-input-email')?.value || null,
+                phone: document.getElementById('rev-input-phone')?.value || null,
+                city: document.getElementById('rev-input-city')?.value || null,
+                headline: document.getElementById('rev-input-headline')?.value || null
+            }
+        };
+        const revisionNumber = Number(staging.revisionNumber);
+
+        return {
+            revisionNumber: Number.isInteger(revisionNumber) && revisionNumber > 0
+                ? revisionNumber
+                : 1,
+            editedData,
+            notes: document.getElementById('rev-input-notes')?.value || null
+        };
     },
 
     /**
@@ -875,6 +906,7 @@ export const ResumeIntelligenceController = {
                 const created = await ResumeIntelligenceApi.createOrGetStaging(docId);
                 stagingId = created ? (created.stagingId || created.id) : null;
                 this.state.currentStagingId = stagingId;
+                this.state.currentStaging = created || null;
             } catch (err) {
                 this.showAlert('danger', `Failed to initialize staging: ${err.message}`);
                 return;
@@ -885,14 +917,7 @@ export const ResumeIntelligenceController = {
             return;
         }
 
-        const payload = {
-            fullName: document.getElementById('rev-input-name')?.value || null,
-            email: document.getElementById('rev-input-email')?.value || null,
-            phoneNumber: document.getElementById('rev-input-phone')?.value || null,
-            city: document.getElementById('rev-input-city')?.value || null,
-            professionalHeadline: document.getElementById('rev-input-headline')?.value || null,
-            reviewNotes: document.getElementById('rev-input-notes')?.value || null
-        };
+        const payload = this.buildReviewDraftPayload();
 
         try {
             const updated = await ResumeIntelligenceApi.saveDraft(stagingId, payload);
@@ -917,6 +942,7 @@ export const ResumeIntelligenceController = {
                 const created = await ResumeIntelligenceApi.createOrGetStaging(docId);
                 stagingId = created ? (created.stagingId || created.id) : null;
                 this.state.currentStagingId = stagingId;
+                this.state.currentStaging = created || null;
             } catch (err) {
                 this.showAlert('danger', `Failed to initialize staging: ${err.message}`);
                 return;
@@ -928,14 +954,7 @@ export const ResumeIntelligenceController = {
         }
 
         // Auto-save edited input fields to draft so profile receives updated fields
-        const draftPayload = {
-            fullName: document.getElementById('rev-input-name')?.value || null,
-            email: document.getElementById('rev-input-email')?.value || null,
-            phoneNumber: document.getElementById('rev-input-phone')?.value || null,
-            city: document.getElementById('rev-input-city')?.value || null,
-            professionalHeadline: document.getElementById('rev-input-headline')?.value || null,
-            reviewNotes: document.getElementById('rev-input-notes')?.value || null
-        };
+        const draftPayload = this.buildReviewDraftPayload();
         try {
             await ResumeIntelligenceApi.saveDraft(stagingId, draftPayload);
         } catch (draftErr) {

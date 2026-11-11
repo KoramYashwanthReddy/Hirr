@@ -19,7 +19,6 @@ flowchart LR
     Candidate --> Discovery[Job discovery and recommendations]
     Candidate --> Apply[Applications and referrals]
     Candidate --> Social[Following and messaging]
-
     Poster([Individual job poster]) --> Jobs[Job creation and management]
     Owner([Company owner or admin]) --> Company[Company verification and governance]
     Owner --> Jobs
@@ -27,7 +26,6 @@ flowchart LR
     Recruiter --> Interview[Interview scheduling and evaluation]
     HiringManager([Hiring manager]) --> Pipeline
     Interviewer([Interviewer]) --> Interview
-
     Operator([Platform admin or superadmin]) --> Operations[Moderation, fraud, and platform governance]
     Operator --> Analytics[Analytics, audit, and observability]
     Owner --> Billing[Plans, billing, and entitlements]
@@ -49,12 +47,10 @@ flowchart TB
       Workspaces --> Shared
       WebApp --> Shared
     end
-
     subgraph Edge[Ingress selection]
       FrontProxy[Frontend static server and reverse proxy]
       ApiGateway[Service reactor API gateway]
     end
-
     subgraph Core[Core Spring Boot application]
       Security[Security, identity, tenant and request context]
       Domains[Domain modules: jobs, company, application, profile, interview, etc.]
@@ -62,7 +58,6 @@ flowchart TB
       Security --> Domains
       Domains --> CrossCutting
     end
-
     subgraph Reactor[Optional domain service reactor]
       IdentitySvc[Identity]
       ProfileSvc[Profile]
@@ -75,7 +70,6 @@ flowchart TB
       OtherSvc[Messaging, social, recommendation, governance]
       Gateway[Gateway routing and access control]
     end
-
     subgraph Data[Data and infrastructure]
       Pg[(PostgreSQL)]
       Redis[(Redis, when enabled)]
@@ -83,7 +77,6 @@ flowchart TB
       OpenSearch[(OpenSearch, reactor profile)]
       Files[(Configured document and invoice storage)]
     end
-
     Providers[External email, OAuth, calendar, payment, ATS providers]
     Client --> FrontProxy
     FrontProxy --> Core
@@ -221,7 +214,6 @@ classDiagram
       String channel
       String deliveryStatus
     }
-
     User "1" --> "0..1" CandidateProfile : owns
     User "1" --> "0..*" CompanyMembership : participates
     Company "1" --> "0..*" CompanyMembership : grants access
@@ -253,7 +245,6 @@ sequenceDiagram
     participant Repo as Repository
     participant DB as PostgreSQL
     participant SideEffect as Event, notification or provider boundary
-
     User->>UI: Submit a workflow action
     UI->>Edge: HTTP request with access token and request context
     Edge->>Filter: Forward request to selected backend
@@ -287,7 +278,6 @@ sequenceDiagram
     participant Pipeline as Recruitment pipeline
     participant DB as PostgreSQL
     participant Events as Configured event/notification path
-
     Candidate->>UI: Sign in and complete profile
     UI->>Identity: Authenticate and save profile/resume metadata
     Identity->>DB: Persist account, profile and document references
@@ -322,7 +312,6 @@ sequenceDiagram
     participant Pipeline as Recruitment pipeline
     participant Interview as Interview and evaluation APIs
     participant DB as PostgreSQL
-
     Employer->>Company: Create company and submit verification evidence
     Company->>DB: Persist tenant, membership and verification case
     Company-->>Employer: Return current verification state
@@ -399,7 +388,6 @@ sequenceDiagram
     participant Notification as Notification service
     participant Provider as Email, calendar, payment or ATS provider
     participant Recovery as Retry/reconciliation path
-
     Domain->>Store: Commit business state and delivery intent where supported
     Store-->>Domain: Commit result
     Domain->>Bus: Publish/submit configured event or task

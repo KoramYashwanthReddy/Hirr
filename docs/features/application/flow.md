@@ -11,6 +11,10 @@ This guide presents the feature flow in plain language and as a visual sequence.
 3. The application service persists the application and initializes pipeline/history where configured.
 4. The client receives the saved state and can follow later status changes.
 
+The candidate apply modal uploads or selects a resume, collects configured form answers, and posts to `/api/jobs/{jobId}/applications` with an idempotency key stable across retries of the same submission. The applications workspace reads the candidate-scoped `/api/applications` page and loads details or withdraws through the corresponding application routes.
+
+For the recruiter board, the client requests a filtered page from `GET /api/recruiter/pipeline/board`; it loads more pages using the returned `hasNext` and page metadata. The server scopes the query to the authorized company or job and computes full stage counts in the database.
+
 ### Source handoffs
 
 1. **Start:** `frontend/app/user/applications/applications.js` leads into `JobApplicationController`.

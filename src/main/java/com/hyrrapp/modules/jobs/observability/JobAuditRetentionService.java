@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,13 @@ import java.util.List;
 @Service
 @Slf4j
 public class JobAuditRetentionService {
+
+    private static final int PURGE_BATCH_SIZE = 500;
+    private static final List<String> PROTECTED_CATEGORIES = List.of(
+            AuditCategory.SECURITY_INCIDENT.name(),
+            AuditCategory.ACCOUNT_SECURITY.name(),
+            AuditCategory.TENANT_GOVERNANCE.name(),
+            AuditCategory.BILLING.name());
 
     private final SuperAdminAuditLogRepository auditLogRepository;
 
@@ -49,16 +57,10 @@ public class JobAuditRetentionService {
     @Transactional(readOnly = true)
     public RetentionSummary getRetentionSummary() {
         long total = auditLogRepository.count();
-        LocalDateTime oldest = auditLogRepository.findAll().stream()
-                .map(SuperAdminAuditLog::getTimestamp)
-                .min(LocalDateTime::compareTo)
-                .orElse(null);
+        LocalDateTime oldest = auditLogRepository.findOldestTimestamp().orElse(null);
 
         LocalDateTime cutoff = LocalDateTime.now().minusDays(operationalRetentionDays);
-        long candidates = auditLogRepository.findAll().stream()
-                .filter(l -> l.getTimestamp() != null && l.getTimestamp().isBefore(cutoff))
-                .filter(l -> !isProtectedFromPurge(l))
-                .count();
+        long candidates = auditLogRepository.countPurgeableBefore(cutoff, PROTECTED_CATEGORIES);
 
         return RetentionSummary.builder()
                 .totalAuditRecords(total)
@@ -74,11 +76,8 @@ public class JobAuditRetentionService {
         int effectiveDays = Math.max(daysToKeep, 30); // Hard floor: Never purge logs newer than 30 days
         LocalDateTime cutoff = LocalDateTime.now().minusDays(effectiveDays);
 
-        List<SuperAdminAuditLog> candidates = auditLogRepository.findAll().stream()
-                .filter(l -> l.getTimestamp() != null && l.getTimestamp().isBefore(cutoff))
-                .filter(l -> !isProtectedFromPurge(l))
-                .limit(2000) // Bounded batch limit to avoid long transaction locks
-                .toList();
+        List<SuperAdminAuditLog> candidates = auditLogRepository.findPurgeableBefore(
+                cutoff, PROTECTED_CATEGORIES, PageRequest.of(0, PURGE_BATCH_SIZE));
 
         long eligibleCount = candidates.size();
         if (dryRun) {
@@ -95,13 +94,4 @@ public class JobAuditRetentionService {
         return eligibleCount;
     }
 
-    private boolean isProtectedFromPurge(SuperAdminAuditLog log) {
-        if (log.getCategory() == null) return false;
-        String cat = log.getCategory().toUpperCase();
-        // NEVER purge security incidents, account security events, or compliance verification records
-        return cat.equals(AuditCategory.SECURITY_INCIDENT.name()) ||
-                cat.equals(AuditCategory.ACCOUNT_SECURITY.name()) ||
-                cat.equals(AuditCategory.TENANT_GOVERNANCE.name()) ||
-                cat.equals(AuditCategory.BILLING.name());
-    }
 }

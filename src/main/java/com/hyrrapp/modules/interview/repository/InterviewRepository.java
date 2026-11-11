@@ -16,6 +16,16 @@ import java.util.Optional;
 @Repository
 public interface InterviewRepository extends JpaRepository<Interview, Long>, JpaSpecificationExecutor<Interview> {
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"application", "application.user"})
+    @Query("SELECT i FROM Interview i JOIN i.application a LEFT JOIN a.user u WHERE " +
+            "(:query = '' OR LOWER(COALESCE(u.name, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(u.email, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(a.jobTitle, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(CAST(i.status AS string)) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(CAST(i.id AS string)) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY i.id ASC")
+    List<Interview> searchGlobal(@Param("query") String query,
+                                 org.springframework.data.domain.Pageable pageable);
+
     List<Interview> findByApplicationIdOrderByScheduledAtAsc(Long applicationId);
     List<Interview> findByApplicationIdInOrderByScheduledAtAsc(Collection<Long> applicationIds);
 
@@ -103,6 +113,13 @@ public interface InterviewRepository extends JpaRepository<Interview, Long>, Jpa
 
     @Query("SELECT COUNT(i) FROM Interview i WHERE i.application.companyId = :companyId AND i.status = :status")
     long countByCompanyIdAndStatus(@Param("companyId") Long companyId, @Param("status") InterviewStatus status);
+
+    @Query("SELECT COUNT(i) FROM Interview i WHERE i.companyId = :companyId AND i.status = :status " +
+            "AND i.scheduledAt < :cutoff AND NOT EXISTS " +
+            "(SELECT e.id FROM InterviewEvaluation e WHERE e.interview.id = i.id)")
+    long countOverdueUnevaluatedByCompany(@Param("companyId") Long companyId,
+                                          @Param("status") InterviewStatus status,
+                                          @Param("cutoff") LocalDateTime cutoff);
 
     @Query("SELECT COUNT(i) FROM Interview i WHERE i.application.companyId = :companyId AND i.status = :status AND i.scheduledAt BETWEEN :start AND :end")
     long countByCompanyIdAndStatusAndScheduledAtBetween(@Param("companyId") Long companyId, @Param("status") InterviewStatus status, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);

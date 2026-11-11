@@ -51,49 +51,32 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
             blockedUserIds.addAll(blockRepository.findBlockerActorIds(ProfileType.USER, viewerId, ProfileType.USER));
         }
 
-        // Aggregate unique user target IDs across the entire social graph
-        List<Follow> allFollows = followRepository.findAll();
-        Map<Long, Long> userFollowerCounts = allFollows.stream()
-                .filter(f -> f.getTargetType() == TargetType.USER)
-                .collect(Collectors.groupingBy(Follow::getTargetId, Collectors.counting()));
+        Set<Long> excludedIds = new HashSet<>(followedUserIds);
+        excludedIds.addAll(blockedUserIds);
+        if (viewerId != null) excludedIds.add(viewerId);
+        if (excludedIds.isEmpty()) excludedIds.add(Long.MIN_VALUE);
 
-        List<NetworkRecommendationResponse> candidates = new ArrayList<>();
-        String qLower = (query != null && !query.isBlank()) ? query.trim().toLowerCase() : null;
-
-        for (Map.Entry<Long, Long> entry : userFollowerCounts.entrySet()) {
-            Long candidateId = entry.getKey();
-            if (viewerId != null && candidateId.equals(viewerId)) continue;
-            if (followedUserIds.contains(candidateId)) continue;
-            if (blockedUserIds.contains(candidateId)) continue;
-
-            String name = "Professional Member #" + candidateId;
-            if (qLower != null && !name.toLowerCase().contains(qLower)) continue;
-
-            int score = 50 + (int) Math.min(50, entry.getValue() * 5);
-
-            candidates.add(NetworkRecommendationResponse.builder()
-                    .id(candidateId)
+        String q = query == null || query.isBlank() ? null : query.trim();
+        Page<FollowRepository.TargetFollowerCount> ranked = followRepository.findRankedTargetFollowerCounts(
+                TargetType.USER.name(), excludedIds, "Professional Member #", q, pageable);
+        return PageResponse.of(ranked.map(row -> {
+            long followers = row.getFollowerCount() != null ? row.getFollowerCount() : 0L;
+            return NetworkRecommendationResponse.builder()
+                    .id(row.getTargetId())
                     .profileType(ProfileType.USER)
                     .targetType(TargetType.USER)
-                    .name(name)
+                    .name("Professional Member #" + row.getTargetId())
                     .headline("Technology Professional")
                     .avatarUrl(null)
                     .location("Global")
                     .industry("Technology")
-                    .followerCount(entry.getValue())
+                    .followerCount(followers)
                     .isFollowing(false)
                     .matchHighlights(List.of("Active Network Member"))
                     .recommendationReason("Popular in your professional network")
-                    .score(score)
-                    .build());
-        }
-
-        candidates.sort((a, b) -> {
-            int cmp = Integer.compare(b.getScore(), a.getScore());
-            return cmp != 0 ? cmp : Long.compare(a.getId(), b.getId());
-        });
-
-        return paginate(candidates, pageable);
+                    .score(50 + (int) Math.min(50, followers * 5))
+                    .build();
+        }));
     }
 
     @Override
@@ -117,57 +100,31 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
             blockedCompanyIds.addAll(blockRepository.findBlockedTargetIds(ProfileType.USER, viewerId, ProfileType.COMPANY));
         }
 
-        List<Follow> allFollows = followRepository.findAll();
-        Map<Long, Long> companyFollowerCounts = allFollows.stream()
-                .filter(f -> f.getTargetType() == TargetType.COMPANY)
-                .collect(Collectors.groupingBy(Follow::getTargetId, Collectors.counting()));
+        Set<Long> excludedIds = new HashSet<>(followedCompanyIds);
+        excludedIds.addAll(blockedCompanyIds);
+        if (excludedIds.isEmpty()) excludedIds.add(Long.MIN_VALUE);
 
-        List<NetworkRecommendationResponse> candidates = new ArrayList<>();
-        String qLower = (query != null && !query.isBlank()) ? query.trim().toLowerCase() : null;
-
-        for (Map.Entry<Long, Long> entry : companyFollowerCounts.entrySet()) {
-            Long companyId = entry.getKey();
-            if (followedCompanyIds.contains(companyId)) continue;
-            if (blockedCompanyIds.contains(companyId)) continue;
-
-            String name = "Enterprise Partner #" + companyId;
-            if (qLower != null && !name.toLowerCase().contains(qLower)) continue;
-
-            int score = 60 + (int) Math.min(40, entry.getValue() * 5);
-
-            candidates.add(NetworkRecommendationResponse.builder()
-                    .id(companyId)
+        String q = query == null || query.isBlank() ? null : query.trim();
+        Page<FollowRepository.TargetFollowerCount> ranked = followRepository.findRankedTargetFollowerCounts(
+                TargetType.COMPANY.name(), excludedIds, "Enterprise Partner #", q, pageable);
+        return PageResponse.of(ranked.map(row -> {
+            long followers = row.getFollowerCount() != null ? row.getFollowerCount() : 0L;
+            return NetworkRecommendationResponse.builder()
+                    .id(row.getTargetId())
                     .profileType(ProfileType.COMPANY)
                     .targetType(TargetType.COMPANY)
-                    .name(name)
+                    .name("Enterprise Partner #" + row.getTargetId())
                     .headline("Enterprise Technology Partner")
                     .avatarUrl(null)
                     .location("Global")
                     .industry("Technology")
-                    .followerCount(entry.getValue())
+                    .followerCount(followers)
                     .isFollowing(false)
                     .matchHighlights(List.of("Actively Hiring"))
                     .recommendationReason("Leading organization in your industry")
-                    .score(score)
-                    .build());
-        }
-
-        candidates.sort((a, b) -> {
-            int cmp = Integer.compare(b.getScore(), a.getScore());
-            return cmp != 0 ? cmp : Long.compare(a.getId(), b.getId());
-        });
-
-        return paginate(candidates, pageable);
+                    .score(60 + (int) Math.min(40, followers * 5))
+                    .build();
+        }));
     }
 
-    private <T> PageResponse<T> paginate(List<T> items, Pageable pageable) {
-        int page = pageable.getPageNumber();
-        int size = pageable.getPageSize();
-        int fromIndex = Math.min(page * size, items.size());
-        int toIndex = Math.min(fromIndex + size, items.size());
-        List<T> content = (fromIndex <= toIndex) ? items.subList(fromIndex, toIndex) : Collections.emptyList();
-
-        Page<T> p = new PageImpl<>(content, pageable, items.size());
-        return PageResponse.of(p);
-    }
 }

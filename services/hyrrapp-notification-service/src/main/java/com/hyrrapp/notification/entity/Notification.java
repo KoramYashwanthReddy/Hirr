@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
         name = "notifications",
         indexes = {
                 @Index(name = "idx_notifications_user_id", columnList = "user_id"),
+                @Index(name = "idx_notifications_user_lifecycle", columnList = "user_id, lifecycle_status"),
                 @Index(name = "idx_notifications_tenant_id", columnList = "tenant_id"),
                 @Index(name = "idx_notifications_user_created", columnList = "user_id, created_at"),
                 @Index(name = "idx_notifications_user_status_created", columnList = "user_id, status, created_at"),

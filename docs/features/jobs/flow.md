@@ -11,6 +11,8 @@ This guide presents the feature flow in plain language and as a visual sequence.
 3. The job service persists the posting and configured audit/outbox effects.
 4. The employer sees the resulting draft, review, or published state.
 
+For candidate stars, the jobs page sends `PUT` or `DELETE /api/jobs/{jobId}/star`. The service persists the user/job relationship and returns the resulting star count; `GET /api/users/me/starred-jobs` supplies the candidate's saved list. The client updates optimistically, rolls back on mutation errors, and uses the server page as the saved-list source of truth.
+
 ### Source handoffs
 
 1. **Start:** `frontend/app/user/jobs/jobs.js` leads into `JobManagementController`.

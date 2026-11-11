@@ -9,7 +9,15 @@ import com.hyrrapp.search.repository.CompanySearchProjectionRepository;
 import com.hyrrapp.search.repository.JobSearchProjectionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -147,36 +155,94 @@ public class LocalProjectionSearchEngine implements SearchEngine {
             int page,
             int size
     ) {
-        List<CandidateSearchProjection> allCandidates = candidateRepository.findAll();
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        Page<CandidateSearchProjection> results = candidateRepository.findAll(
+                candidateSpecification(query, location, skills, minExperience),
+                PageRequest.of(safePage, safeSize));
 
-        List<ScoredCandidate> filtered = allCandidates.stream()
-                .filter(c -> Boolean.TRUE.equals(c.getSearchable()) && Boolean.TRUE.equals(c.getPublicProfile()))
-                .filter(c -> matchesFilter(c.getLocation(), location))
-                .filter(c -> matchesSkills(c.getSkills(), skills))
-                .filter(c -> minExperience == null || (c.getExperienceYears() != null && c.getExperienceYears() >= minExperience))
-                .map(c -> new ScoredCandidate(c, calculateCandidateRelevance(c, query)))
-                .filter(scored -> scored.score >= 0.0)
-                .sorted(Comparator.comparingDouble((ScoredCandidate sc) -> sc.score).reversed()
-                        .thenComparing(sc -> sc.candidate.getId() != null ? sc.candidate.getId() : Long.MAX_VALUE))
-                .collect(Collectors.toList());
-
-        int fromIndex = Math.min(page * size, filtered.size());
-        int toIndex = Math.min(fromIndex + size, filtered.size());
-
-        return filtered.subList(fromIndex, toIndex).stream()
-                .map(scored -> mapCandidateToDto(scored.candidate, scored.score))
+        return results.getContent().stream()
+                .map(candidate -> mapCandidateToDto(candidate, calculateCandidateRelevance(candidate, query)))
                 .collect(Collectors.toList());
     }
 
     @Override
     public long countCandidates(String query, String location, String skills, Integer minExperience) {
-        return candidateRepository.findAll().stream()
-                .filter(c -> Boolean.TRUE.equals(c.getSearchable()) && Boolean.TRUE.equals(c.getPublicProfile()))
-                .filter(c -> matchesFilter(c.getLocation(), location))
-                .filter(c -> matchesSkills(c.getSkills(), skills))
-                .filter(c -> minExperience == null || (c.getExperienceYears() != null && c.getExperienceYears() >= minExperience))
-                .filter(c -> calculateCandidateRelevance(c, query) >= 0.0)
-                .count();
+        return candidateRepository.count(candidateSpecification(query, location, skills, minExperience));
+    }
+
+    private Specification<CandidateSearchProjection> candidateSpecification(
+            String query, String location, String skills, Integer minExperience) {
+        return (Root<CandidateSearchProjection> root, CriteriaQuery<?> criteria, CriteriaBuilder cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isTrue(root.get("searchable")));
+            predicates.add(cb.isTrue(root.get("publicProfile")));
+
+            if (location != null && !location.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("location")), containsPattern(location), '\\'));
+            }
+            if (minExperience != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("experienceYears"), minExperience));
+            }
+            if (skills != null && !skills.isBlank()) {
+                List<Predicate> skillMatches = Arrays.stream(skills.toLowerCase(Locale.ROOT).split("[,;|/\\s]+"))
+                        .filter(token -> !token.isBlank())
+                        .map(token -> cb.like(cb.lower(root.get("skills")), containsPattern(token), '\\'))
+                        .toList();
+                if (!skillMatches.isEmpty()) {
+                    predicates.add(cb.or(skillMatches.toArray(Predicate[]::new)));
+                }
+            }
+
+            if (query != null && !query.isBlank()) {
+                String normalized = query.trim().toLowerCase(Locale.ROOT);
+                String[] tokens = normalized.split("\\s+");
+                List<Predicate> relevanceMatches = new ArrayList<>();
+                for (String token : tokens) {
+                    if (token.isBlank()) continue;
+                    relevanceMatches.add(cb.like(cb.lower(root.get("fullName")), containsPattern(token), '\\'));
+                    relevanceMatches.add(cb.like(cb.lower(root.get("skills")), containsPattern(token), '\\'));
+                    relevanceMatches.add(cb.like(cb.lower(root.get("headline")), containsPattern(token), '\\'));
+                    relevanceMatches.add(cb.like(cb.lower(root.get("currentCompany")), containsPattern(token), '\\'));
+                }
+                predicates.add(relevanceMatches.isEmpty()
+                        ? cb.disjunction()
+                        : cb.or(relevanceMatches.toArray(Predicate[]::new)));
+
+                if (criteria.getResultType() != Long.class && criteria.getResultType() != long.class) {
+                    jakarta.persistence.criteria.Expression<Integer> score = cb.literal(0);
+                    score = cb.sum(score, cb.<Integer>selectCase()
+                            .when(cb.like(cb.lower(root.get("fullName")), containsPattern(normalized), '\\'), 10)
+                            .otherwise(0));
+                    score = cb.sum(score, cb.<Integer>selectCase()
+                            .when(cb.like(cb.lower(root.get("skills")), containsPattern(normalized), '\\'), 7)
+                            .otherwise(0));
+                    for (String token : tokens) {
+                        if (token.isBlank()) continue;
+                        score = cb.sum(score, cb.<Integer>selectCase()
+                                .when(cb.like(cb.lower(root.get("fullName")), containsPattern(token), '\\'), 4).otherwise(0));
+                        score = cb.sum(score, cb.<Integer>selectCase()
+                                .when(cb.like(cb.lower(root.get("skills")), containsPattern(token), '\\'), 3).otherwise(0));
+                        score = cb.sum(score, cb.<Integer>selectCase()
+                                .when(cb.like(cb.lower(root.get("headline")), containsPattern(token), '\\'), 2).otherwise(0));
+                        score = cb.sum(score, cb.<Integer>selectCase()
+                                .when(cb.like(cb.lower(root.get("currentCompany")), containsPattern(token), '\\'), 1).otherwise(0));
+                    }
+                    criteria.orderBy(cb.desc(score), cb.asc(root.get("id")));
+                }
+            } else if (criteria.getResultType() != Long.class && criteria.getResultType() != long.class) {
+                criteria.orderBy(cb.asc(root.get("id")));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    private String containsPattern(String value) {
+        String escaped = value.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 
     @Override

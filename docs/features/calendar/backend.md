@@ -126,3 +126,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Automation deduplication
+
+Calendar automation checks outbox existence by event type and aggregate identity instead of loading the entire outbox for each sweep. The lookup is supported by `idx_outbox_type_aggregate` in the manual migration and outbox entity index declaration.
+

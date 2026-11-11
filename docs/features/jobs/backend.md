@@ -130,3 +130,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Audit retention reads
+
+Audit retention obtains the oldest timestamp and purgeable count with aggregate queries. Purge selection is timestamp ordered, excludes protected categories in SQL, and loads at most 500 records per invocation before batch deletion.
+

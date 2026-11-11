@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
         indexes = {
                 @Index(name = "idx_outbox_events_status_avail", columnList = "status, available_at"),
                 @Index(name = "idx_outbox_events_type_created", columnList = "event_type, created_at"),
+                @Index(name = "idx_outbox_type_aggregate", columnList = "event_type, aggregate_type, aggregate_id"),
                 @Index(name = "idx_outbox_events_event_id", columnList = "event_id", unique = true)
         }
 )

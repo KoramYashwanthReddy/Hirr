@@ -20,6 +20,11 @@ public interface JobStarRepository extends JpaRepository<JobStar, Long> {
 
     Optional<JobStar> findByUserIdAndJobId(Long userId, Long jobId);
 
+    @Modifying
+    @Query(value = "INSERT INTO job_stars (user_id, job_id, created_at) VALUES (:userId, :jobId, CURRENT_TIMESTAMP) " +
+            "ON CONFLICT (user_id, job_id) DO NOTHING", nativeQuery = true)
+    int insertIfAbsent(@Param("userId") Long userId, @Param("jobId") Long jobId);
+
     boolean existsByUserIdAndJobId(Long userId, Long jobId);
 
     Page<JobStar> findByUserId(Long userId, Pageable pageable);

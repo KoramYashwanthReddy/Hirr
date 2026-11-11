@@ -11,6 +11,8 @@ This guide presents the feature flow in plain language and as a visual sequence.
 3. The processing service extracts supported signals and stores results with status/provenance.
 4. The UI displays completed/pending results and recovery options for parsing failures.
 
+Candidate review drafts use optimistic concurrency: the UI sends the current `revisionNumber` and the complete staged profile under `editedData`, preserving extracted sections the candidate did not edit.
+
 ### Source handoffs
 
 1. **Start:** `frontend/app/admin/resume-monitoring/resume-monitoring.js` leads into `ResumeJobAlignmentController`.

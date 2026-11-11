@@ -35,10 +35,13 @@ public class RecruitmentPipelineController {
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) Boolean overdueOnly,
             @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         PipelineBoardResponse board = pipelineService.getPipelineBoard(
-                companyId, jobId, assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly, search, userPrincipal.getUsername());
+                companyId, jobId, assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly, search, page, size,
+                userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Recruitment pipeline board retrieved successfully", board));
     }
 

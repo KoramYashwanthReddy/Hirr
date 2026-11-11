@@ -8,10 +8,14 @@ let formVersion = null;
 let selectedResumeId = null;
 let onCompleteCallback = null;
 let resumeMode = 'SAVED'; // 'SAVED' or 'UPLOAD'
+let submissionIdempotencyKey = null;
+let submissionFingerprint = null;
 
 export async function openApplyJobModal(job, onSuccess) {
     currentJob = job;
     onCompleteCallback = onSuccess;
+    submissionIdempotencyKey = null;
+    submissionFingerprint = null;
     ensureModalDOM();
 
     // Show modal in loading state
@@ -523,13 +527,18 @@ async function handleSubmit() {
         formAnswers: answers
     };
 
-    const idempotencyKey = 'app-' + currentJob.id + '-' + selectedResumeId + '-' + Date.now();
+    const fingerprint = JSON.stringify({ jobId: currentJob.id, resumeId: selectedResumeId, answers, formVersionId: payload.formVersionId });
+    if (!submissionIdempotencyKey || submissionFingerprint !== fingerprint) {
+        const nonce = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        submissionIdempotencyKey = `job-application-${currentJob.id}-${nonce}`;
+        submissionFingerprint = fingerprint;
+    }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
     try {
-        const result = await jobDetailApi.applyForJob(currentJob.id, payload, idempotencyKey);
+        const result = await jobDetailApi.applyForJob(currentJob.id, payload, submissionIdempotencyKey);
         renderSuccess(result);
         if (onCompleteCallback) {
             onCompleteCallback(result);

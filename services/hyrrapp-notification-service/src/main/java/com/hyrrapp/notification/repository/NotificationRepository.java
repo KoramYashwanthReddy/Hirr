@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -72,6 +73,16 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("UPDATE Notification n SET n.status = com.hyrrapp.notification.entity.NotificationStatus.READ, n.readAt = :now, n.updatedAt = :now WHERE n.userId = :userId AND n.status = com.hyrrapp.notification.entity.NotificationStatus.UNREAD")
     int markAllAsReadByUserId(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE Notification n SET n.lifecycleStatus = :accepted, n.updatedAt = :now " +
+            "WHERE n.userId = :userId AND n.lifecycleStatus = :pending")
+    int releaseQuietHoursNotifications(
+            @Param("userId") Long userId,
+            @Param("pending") NotificationLifecycleStatus pending,
+            @Param("accepted") NotificationLifecycleStatus accepted,
+            @Param("now") LocalDateTime now);
 
     @Modifying
     @Query("UPDATE Notification n SET n.status = com.hyrrapp.notification.entity.NotificationStatus.UNREAD, n.readAt = NULL, n.updatedAt = :now WHERE n.id = :id AND n.userId = :userId AND (:tenantId IS NULL OR n.tenantId IS NULL OR n.tenantId = :tenantId)")

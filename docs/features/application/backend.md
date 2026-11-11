@@ -81,3 +81,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Pipeline board paging
+
+`GET /api/recruiter/pipeline/board` accepts optional `page` (zero-based, default `0`) and `size` (default `50`, capped at `100`). The response includes page metadata, the page's candidate cards, full filtered `totalApplications`, and full status counts in each column. The recruiter workspace loads additional pages on demand. Authorization is checked on each returned application page.
+

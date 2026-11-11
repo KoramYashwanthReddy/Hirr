@@ -24,6 +24,12 @@ public interface RecruitmentPipelineService {
         return getPipelineBoard(companyId, jobId, assignedRecruiterId, search, userEmail);
     }
 
+    default PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId,
+                                                    Long assignedHiringManagerId, String tag, Boolean overdueOnly,
+                                                    String search, int page, int size, String userEmail) {
+        return getPipelineBoard(companyId, jobId, assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly, search, userEmail);
+    }
+
     /**
      * Resolves the active recruitment stages configured for a company (or platform defaults).
      */

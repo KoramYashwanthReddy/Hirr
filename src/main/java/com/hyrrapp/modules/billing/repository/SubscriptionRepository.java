@@ -18,6 +18,31 @@ import java.util.Optional;
 @Repository
 public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity, Long> {
 
+    List<SubscriptionEntity> findByIdGreaterThanOrderByIdAsc(Long id, Pageable pageable);
+
+    interface GlobalSearchProjection {
+        Long getId();
+        SubscriptionStatus getStatus();
+        String getPlanName();
+        String getCompanyName();
+        Long getCompanyId();
+        Long getUserId();
+    }
+
+    @Query(value = "SELECT s.id AS id, s.status AS status, p.name AS \"planName\", c.name AS \"companyName\", " +
+            "s.company_id AS \"companyId\", s.user_id AS \"userId\" FROM billing_subscriptions s " +
+            "LEFT JOIN billing_subscription_plans p ON p.id = s.plan_id " +
+            "LEFT JOIN companies c ON c.id = s.company_id " +
+            "WHERE (:query = '' OR CAST(s.id AS TEXT) ILIKE CONCAT('%', :query, '%') " +
+            "OR CAST(s.status AS TEXT) ILIKE CONCAT('%', :query, '%') " +
+            "OR COALESCE(p.name, '') ILIKE CONCAT('%', :query, '%') " +
+            "OR COALESCE(c.name, '') ILIKE CONCAT('%', :query, '%') " +
+            "OR CAST(s.company_id AS TEXT) ILIKE CONCAT('%', :query, '%') " +
+            "OR CAST(s.user_id AS TEXT) ILIKE CONCAT('%', :query, '%')) ORDER BY s.id ASC",
+            nativeQuery = true)
+    List<GlobalSearchProjection> searchGlobalSubscriptions(
+            @Param("query") String query, org.springframework.data.domain.Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SubscriptionEntity s WHERE s.id = :id")
     Optional<SubscriptionEntity> findByIdForUpdate(@Param("id") Long id);

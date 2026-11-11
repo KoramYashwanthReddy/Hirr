@@ -50,6 +50,7 @@ public class InternalServiceAuthorizer {
         allow("hyrrapp-worker", "POST", "/internal/**", "Worker batch processing");
         allow("hirrapp-jobs", "GET", "/internal/billing/entitlements/**", "Job posting entitlement checks");
         allow("hyrrapp-jobs", "GET", "/internal/billing/entitlements/**", "Job posting entitlement checks");
+        allow("hyrrapp-jobs", "POST", "/internal/jobs/sync", "Trigger authorized job synchronization");
 
         // 5. Interview Service permissions
         allow("hirrapp-interview", "POST", "/internal/notifications/**", "Interview notification & webhook dispatch");

@@ -14,7 +14,6 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +34,6 @@ public class JobStarServiceImpl implements JobStarService {
     private final UserSavedJobRepository userSavedJobRepository;
     private final ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider;
 
-    private final java.util.concurrent.ConcurrentHashMap<String, Object> starLocks = new java.util.concurrent.ConcurrentHashMap<>();
-
     @Override
     @Transactional
     public JobStarStatusResponse starJob(Long userId, Long jobId) {
@@ -47,20 +44,15 @@ public class JobStarServiceImpl implements JobStarService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
-        JobStar star;
-        Object lock = starLocks.computeIfAbsent(userId + ":" + jobId, k -> new Object());
-        synchronized (lock) {
-            Optional<JobStar> existing = jobStarRepository.findByUserIdAndJobId(userId, jobId);
-            if (existing.isPresent()) {
-                star = existing.get();
-                log.debug("Job {} is already starred by user {}", jobId, userId);
-            } else {
-                LocalDateTime now = LocalDateTime.now();
-                star = jobStarRepository.save(JobStar.builder().userId(userId).jobId(jobId).createdAt(now).build());
-                jobPostingRepository.incrementSavedCount(jobId);
-                log.info("User {} starred job {}", userId, jobId);
-                invalidateCaches(job.getCompanyId(), jobId, userId);
-            }
+        boolean inserted = jobStarRepository.insertIfAbsent(userId, jobId) > 0;
+        JobStar star = jobStarRepository.findByUserIdAndJobId(userId, jobId)
+                .orElseThrow(() -> new IllegalStateException("Job star was not persisted for job " + jobId));
+        if (inserted) {
+            jobPostingRepository.incrementSavedCount(jobId);
+            log.info("User {} starred job {}", userId, jobId);
+            invalidateCaches(job.getCompanyId(), jobId, userId);
+        } else {
+            log.debug("Job {} is already starred by user {}", jobId, userId);
         }
 
         // Backward compatibility sync with UserSavedJob

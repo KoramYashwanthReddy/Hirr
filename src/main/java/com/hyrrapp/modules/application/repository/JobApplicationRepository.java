@@ -81,6 +81,15 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     Page<JobApplication> findByJobId(Long jobId, Pageable pageable);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "user")
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a LEFT JOIN a.user u WHERE " +
+            "(:query = '' OR LOWER(COALESCE(u.name, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(u.email, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(a.candidateNameSnapshot, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(a.jobTitle, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(CAST(a.status AS string)) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY a.id ASC")
+    java.util.List<JobApplication> searchGlobal(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
     Page<JobApplication> findByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status, Pageable pageable);
 
     Page<JobApplication> findByCompanyId(Long companyId, Pageable pageable);
@@ -166,6 +175,44 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     java.util.List<JobApplication> findByCompanyIdAndCreatedAtBetween(Long companyId, java.time.LocalDateTime start, java.time.LocalDateTime end);
     java.util.List<JobApplication> findByCompanyIdAndJobIdAndCreatedAtBetween(Long companyId, Long jobId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT COUNT(*) AS total_count, " +
+            "COUNT(DISTINCT user_id) AS candidate_count, " +
+            "COALESCE(AVG(EXTRACT(EPOCH FROM (updated_at - created_at)) / 86400.0) " +
+            "FILTER (WHERE status <> 'APPLIED' AND created_at IS NOT NULL AND updated_at >= created_at), 0) AS avg_screen_days, " +
+            "COALESCE(AVG(EXTRACT(EPOCH FROM (updated_at - created_at)) / 86400.0) " +
+            "FILTER (WHERE status = 'HIRED' AND created_at IS NOT NULL AND updated_at >= created_at), 0) AS avg_hire_days " +
+            "FROM job_applications WHERE company_id = :companyId AND created_at >= :start AND created_at < :end " +
+            "AND (:jobId IS NULL OR job_id = :jobId)", nativeQuery = true)
+    Object[] summarizeFunnel(@org.springframework.data.repository.query.Param("companyId") Long companyId,
+                             @org.springframework.data.repository.query.Param("jobId") Long jobId,
+                             @org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start,
+                             @org.springframework.data.repository.query.Param("end") java.time.LocalDateTime end);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT COALESCE(status, 'APPLIED') AS status, COUNT(*) AS status_count " +
+            "FROM job_applications WHERE company_id = :companyId AND created_at >= :start AND created_at < :end " +
+            "AND (:jobId IS NULL OR job_id = :jobId) GROUP BY status", nativeQuery = true)
+    java.util.List<Object[]> countFunnelStages(@org.springframework.data.repository.query.Param("companyId") Long companyId,
+                                               @org.springframework.data.repository.query.Param("jobId") Long jobId,
+                                               @org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start,
+                                               @org.springframework.data.repository.query.Param("end") java.time.LocalDateTime end);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT " +
+            "COUNT(*) FILTER (WHERE status = 'APPLIED') AS unreviewed, " +
+            "COUNT(*) FILTER (WHERE status IN ('APPLIED','SCREENING','SHORTLISTED','INTERVIEW','OFFER') AND (created_at IS NULL OR created_at >= :now - INTERVAL '7 days')) AS under_7, " +
+            "COUNT(*) FILTER (WHERE status IN ('APPLIED','SCREENING','SHORTLISTED','INTERVIEW','OFFER') AND created_at < :now - INTERVAL '7 days' AND created_at >= :now - INTERVAL '14 days') AS between_7_14, " +
+            "COUNT(*) FILTER (WHERE status IN ('APPLIED','SCREENING','SHORTLISTED','INTERVIEW','OFFER') AND created_at < :now - INTERVAL '14 days' AND created_at >= :now - INTERVAL '30 days') AS between_14_30, " +
+            "COUNT(*) FILTER (WHERE status IN ('APPLIED','SCREENING','SHORTLISTED','INTERVIEW','OFFER') AND created_at < :now - INTERVAL '30 days') AS over_30 " +
+            "FROM job_applications WHERE company_id = :companyId", nativeQuery = true)
+    Object[] summarizeOperationalAging(@org.springframework.data.repository.query.Param("companyId") Long companyId,
+                                       @org.springframework.data.repository.query.Param("now") java.time.LocalDateTime now);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT assigned_recruiter_id, COUNT(DISTINCT job_id), " +
+            "COUNT(*) FILTER (WHERE status IN ('APPLIED','SCREENING','SHORTLISTED','INTERVIEW','OFFER')), " +
+            "COUNT(*) FILTER (WHERE status = 'APPLIED') FROM job_applications " +
+            "WHERE company_id = :companyId AND assigned_recruiter_id IS NOT NULL GROUP BY assigned_recruiter_id " +
+            "ORDER BY assigned_recruiter_id", nativeQuery = true)
+    java.util.List<Object[]> summarizeRecruiterWorkloads(@org.springframework.data.repository.query.Param("companyId") Long companyId);
 
     @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.companyId = :companyId GROUP BY a.status")
     java.util.List<Object[]> findStatusDistributionByCompanyId(@org.springframework.data.repository.query.Param("companyId") Long companyId);

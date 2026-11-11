@@ -13,12 +13,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, JpaSpecificationExecutor<JobPosting> {
 
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     @Modifying(clearAutomatically = true)
     @Query("UPDATE JobPosting j SET j.savedCount = COALESCE(j.savedCount, 0) + 1 WHERE j.id = :jobId")
     int incrementSavedCount(@Param("jobId") Long jobId);
 
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     @Modifying(clearAutomatically = true)
     @Query("UPDATE JobPosting j SET j.savedCount = CASE WHEN COALESCE(j.savedCount, 0) > 0 THEN j.savedCount - 1 ELSE 0 END WHERE j.id = :jobId")
     int decrementSavedCount(@Param("jobId") Long jobId);

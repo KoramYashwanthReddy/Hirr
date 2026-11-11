@@ -82,10 +82,8 @@ public class CalendarAutomationEngineScheduler {
             }
 
             // Verify idempotency against outbox
-            boolean alreadyPublished = outboxEventRepository.findAll().stream()
-                    .anyMatch(e -> e.getEventType() == EventType.INTERVIEW_FEEDBACK_OVERDUE
-                            && "Interview".equalsIgnoreCase(e.getAggregateType())
-                            && interview.getId().equals(e.getAggregateId()));
+            boolean alreadyPublished = outboxEventRepository.existsByEventTypeAndAggregateTypeAndAggregateId(
+                    EventType.INTERVIEW_FEEDBACK_OVERDUE, "Interview", interview.getId());
 
             if (alreadyPublished) {
                 processedKeys.add(dedupeKey);
@@ -141,10 +139,8 @@ public class CalendarAutomationEngineScheduler {
                 continue;
             }
 
-            boolean alreadyPublished = outboxEventRepository.findAll().stream()
-                    .anyMatch(e -> e.getEventType() == EventType.CALENDAR_FOLLOWUP_DUE
-                            && "CalendarEvent".equalsIgnoreCase(e.getAggregateType())
-                            && event.getId().equals(e.getAggregateId()));
+            boolean alreadyPublished = outboxEventRepository.existsByEventTypeAndAggregateTypeAndAggregateId(
+                    EventType.CALENDAR_FOLLOWUP_DUE, "CalendarEvent", event.getId());
 
             if (alreadyPublished) {
                 processedKeys.add(dedupeKey);

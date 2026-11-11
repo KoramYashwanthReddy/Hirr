@@ -11,6 +11,8 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -61,7 +63,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     public GlobalSearchResponse searchGlobal(String query, String categoryFilter, int limitPerCategory) {
         String q = (query != null) ? query.trim().toLowerCase() : "";
         String cat = (categoryFilter != null && !categoryFilter.isBlank()) ? categoryFilter.toUpperCase() : "ALL";
-        int limit = (limitPerCategory > 0) ? limitPerCategory : 50;
+        int limit = (limitPerCategory > 0) ? Math.min(limitPerCategory, 100) : 50;
 
         List<GlobalSearchCategoryGroupDto> categoryGroups = new ArrayList<>();
         int totalCount = 0;
@@ -181,7 +183,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private List<GlobalSearchResultDto> searchUsers(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
         try {
-            var users = userRepository.findAll();
+            var users = userRepository.searchGlobal(q, PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id")));
             for (var u : users) {
                 String fn = u.getFirstName() != null ? u.getFirstName() : "";
                 String ln = u.getLastName() != null ? u.getLastName() : "";
@@ -223,17 +225,18 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private List<GlobalSearchResultDto> searchApplications(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
         try {
-            var apps = jobApplicationRepository.findAll();
+            var apps = jobApplicationRepository.searchGlobal(q, PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id")));
             for (var app : apps) {
                 String candidateName = (app.getUser() != null)
                         ? (app.getUser().getName() != null && !app.getUser().getName().isBlank() ? app.getUser().getName() : app.getUser().getEmail())
-                        : "Candidate #" + app.getId();
+                        : (app.getCandidateNameSnapshot() != null && !app.getCandidateNameSnapshot().isBlank()
+                        ? app.getCandidateNameSnapshot() : "Candidate #" + app.getId());
                 String jobTitle = (app.getJobTitle() != null && !app.getJobTitle().isBlank())
                         ? app.getJobTitle()
                         : "Job Application";
                 String status = app.getStatus() != null ? app.getStatus().name() : "APPLIED";
 
-                if (q.isEmpty() || candidateName.toLowerCase().contains(q) || jobTitle.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
+                if (q.isEmpty() || candidateName.toLowerCase().contains(q) || jobTitle.toLowerCase().contains(q) || status.toLowerCase().contains(q) || String.valueOf(app.getId()).contains(q)) {
                     list.add(GlobalSearchResultDto.builder()
                             .id("app_" + app.getId())
                             .title(candidateName + " — " + jobTitle)
@@ -258,7 +261,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private List<GlobalSearchResultDto> searchInterviews(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
         try {
-            var interviews = interviewRepository.findAll();
+            var interviews = interviewRepository.searchGlobal(q, PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id")));
             for (var it : interviews) {
                 String candidateName = (it.getApplication() != null && it.getApplication().getUser() != null)
                         ? (it.getApplication().getUser().getName() != null ? it.getApplication().getUser().getName() : it.getApplication().getUser().getEmail())
@@ -293,7 +296,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private List<GlobalSearchResultDto> searchCompanies(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
         try {
-            var companies = companyRepository.findAll();
+            var companies = companyRepository.searchGlobal(q, PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id")));
             for (var c : companies) {
                 String compName = c.getName() != null ? c.getName() : "Company #" + c.getId();
                 String domain = c.getDomain() != null ? c.getDomain() : "Enterprise Tenant";
@@ -346,7 +349,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     private List<GlobalSearchResultDto> searchAuditLogs(String q, int limit) {
         List<GlobalSearchResultDto> list = new ArrayList<>();
         try {
-            var logs = auditLogRepository.findAll();
+            var logs = auditLogRepository.searchGlobal(q, PageRequest.of(0, limit));
             for (var logItem : logs) {
                 String action = logItem.getAction() != null ? logItem.getAction() : "EVENT";
                 String details = logItem.getDetails() != null ? logItem.getDetails() : "";
@@ -379,7 +382,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
         try {
             // 1. Search dynamic subscription plans
             if (planRepository != null) {
-                var plans = planRepository.findAll();
+                var plans = planRepository.searchGlobal(q, PageRequest.of(0, limit));
                 for (var plan : plans) {
                     String pName = plan.getName() != null ? plan.getName() : "";
                     String pCode = plan.getCode() != null ? plan.getCode() : "";
@@ -406,17 +409,15 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
 
             // 2. Search dynamic subscriptions
             if (subscriptionRepository != null && list.size() < limit) {
-                var subs = subscriptionRepository.findAll();
+                var subs = subscriptionRepository.searchGlobalSubscriptions(q,
+                        PageRequest.of(0, Math.max(1, limit - list.size())));
                 for (var sub : subs) {
                     String subId = String.valueOf(sub.getId());
-                    String pCode = (sub.getPlanId() != null && planRepository != null)
-                            ? planRepository.findById(sub.getPlanId()).map(p -> p.getName()).orElse("Subscription")
-                            : "Subscription";
                     String status = sub.getStatus() != null ? sub.getStatus().name() : "UNKNOWN";
-                    String compName = sub.getCompanyId() != null ? "Company #" + sub.getCompanyId() : (sub.getUserId() != null ? "User #" + sub.getUserId() : "Account");
-                    if (companyRepository != null && sub.getCompanyId() != null) {
-                        compName = companyRepository.findById(sub.getCompanyId()).map(com.hyrrapp.modules.superadmin.entity.Company::getName).orElse(compName);
-                    }
+                    String pCode = sub.getPlanName() != null ? sub.getPlanName() : "Subscription";
+                    String compName = sub.getCompanyName() != null ? sub.getCompanyName()
+                            : (sub.getCompanyId() != null ? "Company #" + sub.getCompanyId()
+                            : (sub.getUserId() != null ? "User #" + sub.getUserId() : "Account"));
 
                     if (q.isEmpty() || compName.toLowerCase().contains(q) || subId.toLowerCase().contains(q) || pCode.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
                         list.add(GlobalSearchResultDto.builder()

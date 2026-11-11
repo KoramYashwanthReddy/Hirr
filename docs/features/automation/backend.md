@@ -78,3 +78,5 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+Calendar automation deduplicates overdue/follow-up events with an indexed outbox existence query on event type and aggregate identity. It no longer reads all outbox events during each scheduled sweep.
+

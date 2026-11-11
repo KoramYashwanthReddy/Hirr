@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupEventListeners();
 });
 
-async function loadPipeline(params = {}) {
+async function loadPipeline(params = {}, append = false) {
     const finalParams = { ...params };
     if (activeJobId && !finalParams.jobId) {
         finalParams.jobId = activeJobId;
@@ -55,9 +55,15 @@ async function loadPipeline(params = {}) {
 
     const searchInput = document.getElementById('pipeline-search-input')?.value.trim();
     if (searchInput) finalParams.search = searchInput;
+    finalParams.page = append ? (pipelineData.page || 0) + 1 : 0;
+    finalParams.size = 50;
 
     try {
-        pipelineData = await pipelineApi.getPipeline(finalParams);
+        const nextPage = await pipelineApi.getPipeline(finalParams);
+        if (append) {
+            nextPage.candidates = [...(pipelineData.candidates || []), ...(nextPage.candidates || [])];
+        }
+        pipelineData = nextPage;
         renderCurrentView();
     } catch (err) {
         console.error('Failed to load recruitment pipeline:', err);
@@ -70,7 +76,25 @@ async function loadPipeline(params = {}) {
                 </div>
             `;
         }
+        renderLoadMore();
     }
+}
+
+function renderLoadMore() {
+    document.getElementById('pipeline-load-more')?.remove();
+    if (!pipelineData.hasNext) return;
+
+    const button = document.createElement('button');
+    button.id = 'pipeline-load-more';
+    button.type = 'button';
+    button.textContent = 'Load more candidates';
+    button.style.cssText = 'display:block;margin:16px auto;padding:10px 18px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:#0F172A;font-weight:600;cursor:pointer;';
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        button.textContent = 'Loading…';
+        await loadPipeline({}, true);
+    });
+    document.getElementById('list-view-container')?.after(button);
 }
 
 function renderCurrentView() {
@@ -88,6 +112,7 @@ function renderCurrentView() {
         document.getElementById('list-view-container').style.display = 'block';
         renderList();
     }
+    renderLoadMore();
     updateBulkToolbar();
 }
 
@@ -108,11 +133,13 @@ function renderBoard() {
             return cStage === sName || cStage.replace(/\s+/g, '') === sName.replace(/\s+/g, '');
         });
 
+        const stageColumn = (pipelineData.columns || []).find(c => (c.stageName || c.stageCode) === stage);
+        const stageTotal = stageColumn ? stageColumn.count : stageCands.length;
         return `
             <div class="rc-kanban-col">
                 <div class="rc-col-header">
                     <span class="rc-col-title">${stage}</span>
-                    <span class="rc-col-count">${stageCands.length}</span>
+                    <span class="rc-col-count">${stageTotal}</span>
                 </div>
                 <div style="flex:1;">
                     ${stageCands.length === 0 ? `

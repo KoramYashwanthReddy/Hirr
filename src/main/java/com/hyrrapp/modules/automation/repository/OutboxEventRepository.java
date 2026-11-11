@@ -38,6 +38,8 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
 
     Page<OutboxEvent> findByEventTypeOrderByCreatedAtDesc(EventType eventType, Pageable pageable);
 
+    boolean existsByEventTypeAndAggregateTypeAndAggregateId(EventType eventType, String aggregateType, Long aggregateId);
+
     Page<OutboxEvent> findByStatusOrderByCreatedAtDesc(OutboxStatus status, Pageable pageable);
 
     // Module 22 — user-scoped event history (owner isolation enforced at repository layer)

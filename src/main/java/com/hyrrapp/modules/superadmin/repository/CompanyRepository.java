@@ -16,6 +16,14 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface CompanyRepository extends JpaRepository<Company, Long> {
 
+    Optional<Company> findFirstByOrderByIdAsc();
+
+    @Query("SELECT c FROM Company c WHERE (:query = '' OR " +
+            "LOWER(COALESCE(c.name, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(c.domain, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(COALESCE(c.verification, '')) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY c.id ASC")
+    List<Company> searchGlobal(@Param("query") String query, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Company c WHERE c.id = :id")
     Optional<Company> findByIdForUpdate(@Param("id") Long id);

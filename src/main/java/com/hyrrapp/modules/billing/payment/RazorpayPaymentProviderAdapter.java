@@ -147,14 +147,14 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
         String keySecret = resolveKeySecret();
 
         if (isSyntheticOrInvalidOrderId(providerOrderId) || (providerPaymentId != null && isSyntheticOrInvalidPaymentId(providerPaymentId))) {
-            log.info("[RazorpayPaymentProviderAdapter] Skipping remote lookup for synthetic or non-standard provider ID: orderId='{}', paymentId='{}'",
+            log.debug("[RazorpayPaymentProviderAdapter] Skipping remote lookup for synthetic or non-standard provider ID: orderId='{}', paymentId='{}'",
                     providerOrderId, providerPaymentId);
             return PaymentStatusResult.builder()
                     .provider(getProviderType())
                     .providerOrderId(providerOrderId)
                     .providerPaymentId(providerPaymentId)
-                    .amount(BigDecimal.ZERO)
-                    .currency("INR")
+                    .amount(null)
+                    .currency(null)
                     .status(PaymentNormalizedStatus.ORDER_PENDING)
                     .signatureVerified(false)
                     .rawResponse("{\"synthetic\":true,\"note\":\"Skipped remote lookup for non-Razorpay format ID\"}")
@@ -228,17 +228,17 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
     private boolean isSyntheticOrInvalidOrderId(String orderId) {
         if (orderId == null || orderId.isBlank()) return true;
         String trimmed = orderId.trim();
-        if (!trimmed.startsWith("order_")) return true;
         if (trimmed.startsWith("order_sim_") || trimmed.startsWith("order_mock") || trimmed.startsWith("order_dummy")) return true;
-        return false;
+        // Razorpay order IDs use the provider's 14-character identifier suffix.
+        // Locally generated historical UUID fragments must never be queried as provider IDs.
+        return !trimmed.matches("order_[A-Za-z0-9]{14}");
     }
 
     private boolean isSyntheticOrInvalidPaymentId(String paymentId) {
         if (paymentId == null || paymentId.isBlank()) return false;
         String trimmed = paymentId.trim();
-        if (!trimmed.startsWith("pay_")) return true;
         if (trimmed.startsWith("pay_sim_") || trimmed.startsWith("pay_mock") || trimmed.startsWith("pay_dummy")) return true;
-        return false;
+        return !trimmed.matches("pay_[A-Za-z0-9]{14}");
     }
 
     @Override

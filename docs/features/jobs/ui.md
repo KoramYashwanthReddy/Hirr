@@ -25,6 +25,8 @@ The product uses role workspaces under frontend/app, shared client code under fr
 - Escape untrusted text and avoid inserting provider or user data into raw HTML.
 - Provide keyboard access, visible focus, accessible labels, and responsive layouts.
 
+The candidate jobs workspace uses `jobs.js` and `jobs.api.js` for starring and saved-job listing. Search cards expose `isSaved`/`savedCount`, while the starred-jobs endpoint exposes `isStarred`/`starCount`; normalize both response shapes before rendering. The backend starred-jobs page is authoritative, including an empty page, and local storage is only a fallback when the request fails.
+
 ## UI delivery example
 
 Before changing a workflow, capture its current route, role, API request, and empty/error states. Implement the UI change using the shared API client, then verify keyboard interaction and the unauthorized response path.

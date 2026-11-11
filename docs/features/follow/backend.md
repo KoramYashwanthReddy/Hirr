@@ -68,3 +68,7 @@ sequenceDiagram
 
 Confirm the concrete method, transaction boundary, repository predicate, and event/provider behavior before changing implementation. Read and write paths can have different controllers and authorization policies.
 
+## Recommendation query
+
+The service-reactor social discovery path groups follower counts in the database, applies followed/blocked exclusions and name filtering, then pages by the same capped score and stable target ID order. It does not materialize the full `follows` table in the service process.
+

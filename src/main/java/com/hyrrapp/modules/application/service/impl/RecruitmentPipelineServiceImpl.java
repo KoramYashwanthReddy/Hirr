@@ -31,6 +31,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import java.util.stream.Collectors;
@@ -41,6 +45,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 
 @Slf4j
 @Service
@@ -65,6 +71,10 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
 
     private static final ApplicationStatusConverter STATUS_CONVERTER = new ApplicationStatusConverter();
 
+    private String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.application.lifecycle.ApplicationLifecycleEngine applicationLifecycleEngine;
 
@@ -81,6 +91,15 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
     @Override
     @Transactional(readOnly = true)
     public PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId, Long assignedHiringManagerId, String tag, Boolean overdueOnly, String search, String userEmail) {
+        return getPipelineBoard(companyId, jobId, assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly,
+                search, 0, 50, userEmail);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PipelineBoardResponse getPipelineBoard(Long companyId, Long jobId, Long assignedRecruiterId,
+                                                  Long assignedHiringManagerId, String tag, Boolean overdueOnly,
+                                                  String search, int page, int size, String userEmail) {
         User user = resolveUser(userEmail);
         Long targetCompanyId = resolveCompanyId(user, companyId);
         if (jobId != null) {
@@ -103,13 +122,41 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             stages = initializeDefaultStages();
         }
 
-        // 2. Fetch candidate applications for this company
-        List<JobApplication> applications;
-        if (jobId != null) {
-            applications = jobApplicationRepository.findByJobId(jobId, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        } else {
-            applications = jobApplicationRepository.findByCompanyId(targetCompanyId, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        }
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String normalizedTag = tag == null ? "" : tag.trim().toLowerCase(Locale.ROOT);
+        String searchPattern = "%" + escapeLike(normalizedSearch) + "%";
+        String tagPattern = "%" + escapeLike(normalizedTag) + "%";
+        LocalDateTime now = LocalDateTime.now();
+
+        Specification<JobApplication> filters = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (jobId != null) predicates.add(cb.equal(root.get("jobId"), jobId));
+            else predicates.add(cb.equal(root.get("companyId"), targetCompanyId));
+            if (assignedRecruiterId != null) predicates.add(cb.equal(root.get("assignedRecruiterId"), assignedRecruiterId));
+            if (assignedHiringManagerId != null) predicates.add(cb.equal(root.get("assignedHiringManagerId"), assignedHiringManagerId));
+            if (!normalizedTag.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("candidateTags")), tagPattern, '\\'));
+            }
+            if (Boolean.TRUE.equals(overdueOnly)) {
+                predicates.add(cb.lessThan(root.get("nextActionDueAt"), now));
+                predicates.add(cb.isNotNull(root.get("nextActionDueAt")));
+            }
+            if (!normalizedSearch.isBlank()) {
+                var userJoin = root.join("user", JoinType.LEFT);
+                predicates.add(cb.or(
+                        cb.like(cb.lower(userJoin.get("name")), searchPattern, '\\'),
+                        cb.like(cb.lower(userJoin.get("email")), searchPattern, '\\'),
+                        cb.like(cb.lower(root.get("jobTitle")), searchPattern, '\\'),
+                        cb.like(root.get("id").as(String.class), searchPattern, '\\')));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
+        Page<JobApplication> applicationsPage = jobApplicationRepository.findAll(
+                filters, PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id"))));
+        List<JobApplication> applications = applicationsPage.getContent();
 
         applications.forEach(application -> {
             Long applicationCompanyId = applicationRecruiterAuthorization.authorizeApplication(
@@ -118,46 +165,6 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
                 throw new AccessDeniedException("Application does not belong to the requested company");
             }
         });
-
-        // 3. Apply filters: assignedRecruiterId, assignedHiringManagerId, tag, overdueOnly & search text
-        if (assignedRecruiterId != null) {
-            applications = applications.stream()
-                    .filter(a -> assignedRecruiterId.equals(a.getAssignedRecruiterId()))
-                    .toList();
-        }
-
-        if (assignedHiringManagerId != null) {
-            applications = applications.stream()
-                    .filter(a -> assignedHiringManagerId.equals(a.getAssignedHiringManagerId()))
-                    .toList();
-        }
-
-        if (tag != null && !tag.isBlank()) {
-            String lowerTag = tag.trim().toLowerCase();
-            applications = applications.stream()
-                    .filter(a -> a.getCandidateTags() != null && a.getCandidateTags().toLowerCase().contains(lowerTag))
-                    .toList();
-        }
-
-        if (Boolean.TRUE.equals(overdueOnly)) {
-            LocalDateTime now = LocalDateTime.now();
-            applications = applications.stream()
-                    .filter(a -> a.getNextActionDueAt() != null && a.getNextActionDueAt().isBefore(now))
-                    .toList();
-        }
-
-        if (search != null && !search.isBlank()) {
-            String lowerSearch = search.trim().toLowerCase();
-            applications = applications.stream()
-                    .filter(a -> {
-                        boolean matchName = a.getUser() != null && a.getUser().getName() != null && a.getUser().getName().toLowerCase().contains(lowerSearch);
-                        boolean matchEmail = a.getUser() != null && a.getUser().getEmail() != null && a.getUser().getEmail().toLowerCase().contains(lowerSearch);
-                        boolean matchJob = a.getJobTitle() != null && a.getJobTitle().toLowerCase().contains(lowerSearch);
-                        boolean matchAppId = String.valueOf(a.getId()).contains(lowerSearch);
-                        return matchName || matchEmail || matchJob || matchAppId;
-                    })
-                    .toList();
-        }
 
         // 4. Batch resolve interview statuses and evaluation statistics
         Map<Long, List<Interview>> interviewMap = new HashMap<>();
@@ -179,6 +186,14 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
         for (RecruitmentStage st : stages) {
             groupedByStage.put(st.getStageCode().toUpperCase(), new ArrayList<>());
         }
+        Map<String, Long> totalByStage = new LinkedHashMap<>();
+        long totalApplications = jobApplicationRepository.count(filters);
+        for (ApplicationStatus status : ApplicationStatus.values()) {
+            Specification<JobApplication> stageFilter = filters.and((root, query, cb) -> status == ApplicationStatus.APPLIED
+                    ? cb.or(cb.equal(root.get("status"), status), cb.isNull(root.get("status")))
+                    : cb.equal(root.get("status"), status));
+            totalByStage.put(status.name(), jobApplicationRepository.count(stageFilter));
+        }
 
         for (JobApplication app : applications) {
             PipelineCandidateCardDto card = toCandidateCard(app, interviewMap.get(app.getId()), evalMap.get(app.getId()));
@@ -199,10 +214,10 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
                     .colorCode(st.getColorCode())
                     .isTerminal(st.getIsTerminal())
                     .displayOrder(st.getDisplayOrder())
-                    .count(colCards.size())
+                    .count(Math.toIntExact(totalByStage.getOrDefault(code, 0L)))
                     .applications(colCards)
                     .build());
-            summary.put(code, (long) colCards.size());
+            summary.put(code, totalByStage.getOrDefault(code, 0L));
         }
 
         List<String> stageNames = stages.stream().map(RecruitmentStage::getStageName).toList();
@@ -212,7 +227,11 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
                 .companyName(company.getName())
                 .jobId(jobId)
                 .jobTitle(jobId != null ? jobPostingRepository.findById(jobId).map(JobPosting::getTitle).orElse(null) : null)
-                .totalApplications((long) allCards.size())
+                .totalApplications(totalApplications)
+                .page(safePage)
+                .pageSize(safeSize)
+                .totalPages(applicationsPage.getTotalPages())
+                .hasNext(applicationsPage.hasNext())
                 .stages(stageNames)
                 .candidates(allCards)
                 .columns(columns)
@@ -795,7 +814,7 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             if (!memberships.isEmpty() && memberships.get(0).getCompany() != null) {
                 return memberships.get(0).getCompany().getId();
             }
-            return companyRepository.findAll().stream().map(Company::getId).findFirst()
+            return companyRepository.findFirstByOrderByIdAsc().map(Company::getId)
                     .orElseThrow(() -> new ResourceNotFoundException("No company found"));
         }
 
