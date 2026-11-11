@@ -1,0 +1,12 @@
+package com.hyrrapp.modules.fraudqueue.model;
+
+public enum EnforcementActionType {
+    WARNING_ISSUED,
+    SUSPEND_REFERRAL_PRIVILEGES,
+    REVOKE_REFERRAL_LINK,
+    REVOKE_BOUNTY_CLAIM,
+    RESTRICT_CAMPAIGN_PARTICIPATION,
+    ACCOUNT_INVESTIGATION_FLAG,
+    TERMINATE_REFERRAL_ACCOUNT
+}
+

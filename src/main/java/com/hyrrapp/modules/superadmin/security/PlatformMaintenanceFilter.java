@@ -55,6 +55,9 @@ public class PlatformMaintenanceFilter extends OncePerRequestFilter {
                uri.startsWith("/js/") ||
                uri.startsWith("/assets/") ||
                uri.startsWith("/landing/") ||
+               uri.startsWith("/dist/") ||
+               uri.equals("/") ||
+               uri.equals("/index.html") ||
                uri.equals("/favicon.ico");
     }
 

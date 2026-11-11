@@ -20,3 +20,4 @@ public class ReferralIntegrationRiskDto {
     private String mitigationStrategy;
     private String status;
 }
+

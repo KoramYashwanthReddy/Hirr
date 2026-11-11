@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Consent & Verification Evidence Hub — HirrApp</title>
+    <link rel="stylesheet" href="referral-consent-evidence.css">
+</head>
+<body>
+    <div class="rce-container">
+        <header class="rce-header">
+            <h1>Candidate Consent, Referral Disclosure & Verification Evidence</h1>
+            <p class="rce-subtitle">Purpose-specific consent, transparent referral disclosure &amp; verifiable employment evidence</p>
+        </header>
+
+        <!-- Notification container -->
+        <div id="rce-notification" style="display: none;" class="rce-alert"></div>
+
+        <!-- Navigation Tabs -->
+        <div class="rce-tabs">
+            <button class="rce-tab-btn active" data-tab="compliance-tab">Compliance Overview</button>
+            <button class="rce-tab-btn" data-tab="consent-tab">Candidate Consent</button>
+            <button class="rce-tab-btn" data-tab="disclosure-tab">Referral Disclosure</button>
+            <button class="rce-tab-btn" data-tab="evidence-tab">Verification Evidence</button>
+            <button class="rce-tab-btn" data-tab="review-tab">Recruiter Review Desk</button>
+        </div>
+
+        <!-- 1. Compliance Tab -->
+        <section id="compliance-tab" class="rce-tab-content">
+            <div class="rce-card">
+                <h2 class="rce-card-title">Application Compliance Status</h2>
+                <div class="rce-form-group">
+                    <label for="compliance-app-id">Job Application ID</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="compliance-app-id" class="rce-input" placeholder="e.g. 101" style="max-width: 250px;">
+                        <button id="btn-check-compliance" class="rce-btn rce-btn-primary">Check Compliance</button>
+                    </div>
+                </div>
+
+                <div id="compliance-result" style="display: none; margin-top: 20px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                        <div class="rce-card" style="margin: 0; background: var(--rce-bg-light);">
+                            <span style="font-size: 12px; color: var(--rce-text-muted);">Overall Compliance</span>
+                            <div id="comp-overall" style="font-size: 20px; font-weight: 700; margin-top: 4px;">-</div>
+                        </div>
+                        <div class="rce-card" style="margin: 0; background: var(--rce-bg-light);">
+                            <span style="font-size: 12px; color: var(--rce-text-muted);">Candidate Consent</span>
+                            <div id="comp-consent" style="font-size: 20px; font-weight: 700; margin-top: 4px;">-</div>
+                        </div>
+                        <div class="rce-card" style="margin: 0; background: var(--rce-bg-light);">
+                            <span style="font-size: 12px; color: var(--rce-text-muted);">Referral Disclosure</span>
+                            <div id="comp-disclosure" style="font-size: 20px; font-weight: 700; margin-top: 4px;">-</div>
+                        </div>
+                        <div class="rce-card" style="margin: 0; background: var(--rce-bg-light);">
+                            <span style="font-size: 12px; color: var(--rce-text-muted);">Evidence Verification</span>
+                            <div id="comp-evidence" style="font-size: 20px; font-weight: 700; margin-top: 4px;">-</div>
+                        </div>
+                    </div>
+                    <div id="compliance-issues-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Candidate Consent Tab -->
+        <section id="consent-tab" class="rce-tab-content" style="display: none;">
+            <div class="rce-card">
+                <h2 class="rce-card-title">Record Candidate Consent</h2>
+                <form id="form-capture-consent">
+                    <div class="rce-form-group">
+                        <label for="consent-purpose">Consent Purpose *</label>
+                        <select id="consent-purpose" class="rce-select" required>
+                            <option value="RECRUITMENT_APPLICATION">RECRUITMENT_APPLICATION — Job application data processing</option>
+                            <option value="REFERRAL_ATTRIBUTION">REFERRAL_ATTRIBUTION — Referral linking and tracking</option>
+                            <option value="REFERRAL_DISCLOSURE_ACKNOWLEDGMENT">REFERRAL_DISCLOSURE_ACKNOWLEDGMENT — Acknowledgment of referral origin</option>
+                            <option value="VERIFICATION_EVIDENCE_PROCESSING">VERIFICATION_EVIDENCE_PROCESSING — Employment verification document review</option>
+                            <option value="OPTIONAL_COMMUNICATION">OPTIONAL_COMMUNICATION — Recruitment updates and outreach</option>
+                            <option value="DATA_PROCESSING_NOTICE">DATA_PROCESSING_NOTICE — General data processing policy acknowledgment</option>
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="rce-form-group">
+                            <label for="consent-app-id">Job Application ID (optional)</label>
+                            <input type="number" id="consent-app-id" class="rce-input" placeholder="e.g. 101">
+                        </div>
+                        <div class="rce-form-group">
+                            <label for="consent-policy-version">Policy Version</label>
+                            <input type="text" id="consent-policy-version" class="rce-input" value="v1">
+                        </div>
+                    </div>
+
+                    <div class="rce-form-group">
+                        <label for="consent-text">Consent Terms & Notice Text</label>
+                        <textarea id="consent-text" class="rce-textarea" rows="4" placeholder="I affirmatively consent to the processing of my application data for recruitment evaluation..."></textarea>
+                    </div>
+
+                    <button type="submit" class="rce-btn rce-btn-primary">Grant & Record Affirmative Consent</button>
+                </form>
+            </div>
+
+            <div class="rce-card">
+                <h2 class="rce-card-title">Active Consents</h2>
+                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+                    <input type="number" id="search-consent-app-id" class="rce-input" placeholder="Application ID" style="max-width: 200px;">
+                    <button id="btn-load-consents" class="rce-btn rce-btn-secondary">Load Consents</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="rce-table" id="consents-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Purpose</th>
+                                <th>Status</th>
+                                <th>Version</th>
+                                <th>Captured At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align: center; color: var(--rce-text-muted);">No records loaded.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Referral Disclosure Tab -->
+        <section id="disclosure-tab" class="rce-tab-content" style="display: none;">
+            <div class="rce-card">
+                <h2 class="rce-card-title">Candidate Referral Disclosure Notice</h2>
+                <div class="rce-form-group">
+                    <label for="disclosure-app-id">Job Application ID</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="disclosure-app-id" class="rce-input" placeholder="e.g. 101" style="max-width: 250px;">
+                        <button id="btn-fetch-disclosure" class="rce-btn rce-btn-primary">Inspect Disclosure</button>
+                    </div>
+                </div>
+
+                <div id="disclosure-container" style="display: none; margin-top: 20px;">
+                    <div class="rce-alert rce-alert-info">
+                        <strong>Referral Origin Notice:</strong>
+                        <p style="margin: 8px 0 0 0;">This application was submitted via an employee referral by <strong id="disc-referrer">-</strong> under campaign <span id="disc-campaign" class="rce-badge rce-badge-neutral">-</span>.</p>
+                    </div>
+
+                    <p>Status: <span id="disc-status" class="rce-badge">-</span></p>
+                    <p id="disc-ack-time" style="font-size: 13px; color: var(--rce-text-muted);"></p>
+
+                    <div id="disc-action-container" style="margin-top: 16px;">
+                        <button id="btn-ack-disclosure" class="rce-btn rce-btn-primary">I Acknowledge This Referral Disclosure</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Verification Evidence Tab -->
+        <section id="evidence-tab" class="rce-tab-content" style="display: none;">
+            <div class="rce-card">
+                <h2 class="rce-card-title">Submit Verification Evidence</h2>
+                <form id="form-submit-evidence">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="rce-form-group">
+                            <label for="evid-app-id">Job Application ID *</label>
+                            <input type="number" id="evid-app-id" class="rce-input" required placeholder="e.g. 101">
+                        </div>
+                        <div class="rce-form-group">
+                            <label for="evid-category">Evidence Category *</label>
+                            <select id="evid-category" class="rce-select" required>
+                                <option value="OFFER_LETTER">OFFER_LETTER — Formal employment offer</option>
+                                <option value="OFFER_ACCEPTANCE_CONFIRMATION">OFFER_ACCEPTANCE_CONFIRMATION — Candidate acceptance confirmation</option>
+                                <option value="DAY1_JOINING_RECORD">DAY1_JOINING_RECORD — First day joining attendance / badge log</option>
+                                <option value="EMPLOYMENT_CONTRACT">EMPLOYMENT_CONTRACT — Signed employment agreement</option>
+                                <option value="PAYSLIP_OR_PAYROLL_RECORD">PAYSLIP_OR_PAYROLL_RECORD — Official payroll record</option>
+                                <option value="HRIS_ACTIVE_EMPLOYEE_EXPORT">HRIS_ACTIVE_EMPLOYEE_EXPORT — HRIS active roster record</option>
+                                <option value="PROBATION_COMPLETION_NOTICE">PROBATION_COMPLETION_NOTICE — Retention milestone confirmation</option>
+                                <option value="OTHER_SUPPORTING_DOCUMENT">OTHER_SUPPORTING_DOCUMENT — Other verified documentation</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="rce-form-group">
+                            <label for="evid-filename">File Name *</label>
+                            <input type="text" id="evid-filename" class="rce-input" required placeholder="e.g. offer_acceptance_signed.pdf">
+                        </div>
+                        <div class="rce-form-group">
+                            <label for="evid-content-type">MIME Content Type *</label>
+                            <select id="evid-content-type" class="rce-select" required>
+                                <option value="application/pdf">application/pdf</option>
+                                <option value="image/png">image/png</option>
+                                <option value="image/jpeg">image/jpeg</option>
+                                <option value="application/vnd.openxmlformats-officedocument.wordprocessingml.document">docx</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="rce-form-group">
+                            <label for="evid-filesize">File Size (Bytes) *</label>
+                            <input type="number" id="evid-filesize" class="rce-input" required value="204800">
+                        </div>
+                        <div class="rce-form-group">
+                            <label for="evid-reference">Document Reference URL / Vault Key *</label>
+                            <input type="text" id="evid-reference" class="rce-input" required placeholder="vault://evidence/2026/offer_101.pdf">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="rce-btn rce-btn-primary">Register Evidence Document</button>
+                </form>
+            </div>
+
+            <div class="rce-card">
+                <h2 class="rce-card-title">Submitted Documents for Application</h2>
+                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+                    <input type="number" id="search-evid-app-id" class="rce-input" placeholder="Application ID" style="max-width: 200px;">
+                    <button id="btn-load-evidence" class="rce-btn rce-btn-secondary">Load Evidence</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="rce-table" id="evidence-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Category</th>
+                                <th>File</th>
+                                <th>Status</th>
+                                <th>Submitted At</th>
+                                <th>Decision Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align: center; color: var(--rce-text-muted);">No records loaded.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Recruiter Review Desk Tab -->
+        <section id="review-tab" class="rce-tab-content" style="display: none;">
+            <div class="rce-card">
+                <h2 class="rce-card-title">Pending Verification Evidence Reviews</h2>
+                <div style="margin-bottom: 16px;">
+                    <button id="btn-refresh-pending-reviews" class="rce-btn rce-btn-secondary">Refresh Pending List</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="rce-table" id="pending-reviews-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>App ID</th>
+                                <th>Category</th>
+                                <th>File Name</th>
+                                <th>Source</th>
+                                <th>Submitted At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7" style="text-align: center; color: var(--rce-text-muted);">No pending reviews.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Review Action Modal/Card -->
+            <div id="review-action-card" class="rce-card" style="display: none; border-color: var(--rce-primary);">
+                <h3 class="rce-card-title">Render Verification Review Decision</h3>
+                <p>Evidence ID: <strong id="review-target-id">-</strong></p>
+                <div class="rce-form-group">
+                    <label for="review-decision">Verification Decision *</label>
+                    <select id="review-decision" class="rce-select">
+                        <option value="ACCEPTED">ACCEPTED — Evidence satisfies verification requirement</option>
+                        <option value="REJECTED">REJECTED — Evidence does not meet compliance standards</option>
+                        <option value="ADDITIONAL_EVIDENCE_REQUESTED">ADDITIONAL_EVIDENCE_REQUESTED — Request supplemental evidence</option>
+                    </select>
+                </div>
+                <div class="rce-form-group">
+                    <label for="review-notes">Review Decision Notes</label>
+                    <textarea id="review-notes" class="rce-textarea" rows="3" placeholder="Provide notes justifying the verification decision..."></textarea>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-submit-review" class="rce-btn rce-btn-primary">Submit Decision</button>
+                    <button id="btn-cancel-review" class="rce-btn rce-btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module" src="referral-consent-evidence.js"></script>
+</body>
+</html>
+

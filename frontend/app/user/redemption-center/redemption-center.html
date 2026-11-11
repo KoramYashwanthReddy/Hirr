@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit Redemption Center | HirrApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="./redemption-center.css">
+</head>
+<body class="rc-body">
+    <a href="#rc-main-content" class="ref-skip-link">Skip to main content</a>
+
+    <!-- Topbar Component Container -->
+    <div id="user-topbar"></div>
+
+    <main class="rc-container" id="rc-main-content">
+        <!-- Page Header -->
+        <header class="rc-page-header">
+            <div>
+                <h1>Credit Redemption Center</h1>
+                <p>Redeem your earned Hirr Credits for premium subscription tiers, AI resume quotas, and candidate feature packs.</p>
+            </div>
+            <div class="rc-header-actions">
+                <div class="ref-locale-switcher">
+                    <label for="ref-lang-select-redemption" class="ref-sr-only">Select language</label>
+                    <select id="ref-lang-select-redemption" class="ref-locale-select" aria-label="Select Language" onchange="window.ReferralI18n && window.ReferralI18n.setLocale(this.value)">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                        <option value="hi">हिन्दी</option>
+                        <option value="te">తెలుగు</option>
+                    </select>
+                </div>
+                <a href="/app/user/credits-wallet/credits-wallet.html" class="rc-btn rc-btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="16" cy="15" r="1.5"/></svg>
+                    <span>View Credits Wallet</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Authoritative Wallet Balance Strip (Module 60/61 Source of Truth) -->
+        <section class="rc-wallet-strip" aria-label="Authoritative Hirr Credits Balance">
+            <div class="rc-wallet-balances">
+                <div class="rc-balance-block">
+                    <span class="rc-balance-label">Available to Spend</span>
+                    <div class="rc-balance-value primary">
+                        <span id="rc-stat-available">--</span>
+                        <span class="rc-balance-unit">CREDITS</span>
+                    </div>
+                </div>
+                <div class="rc-balance-block">
+                    <span class="rc-balance-label">Pending Maturation</span>
+                    <div class="rc-balance-value">
+                        <span id="rc-stat-pending">--</span>
+                        <span class="rc-balance-unit">CREDITS</span>
+                    </div>
+                </div>
+                <div class="rc-balance-block">
+                    <span class="rc-balance-label">Currently Reserved</span>
+                    <div class="rc-balance-value">
+                        <span id="rc-stat-reserved">--</span>
+                        <span class="rc-balance-unit">CREDITS</span>
+                    </div>
+                </div>
+            </div>
+            <div class="rc-wallet-meta">
+                <span class="rc-wallet-badge" id="rc-wallet-ref-badge">Wallet: Loading...</span>
+                <span style="font-size: 11.5px; color: #C7D2FE;">Authoritative Ledger Balance</span>
+            </div>
+        </section>
+
+        <!-- Catalog Tabs Navigation -->
+        <nav class="rc-tabs" aria-label="Redemption Catalog Tabs">
+            <button type="button" class="rc-tab-btn active" id="rc-tab-subscriptions" data-tab="subscriptions">
+                <span>Subscription Plans</span>
+                <span class="rc-tab-badge" id="rc-count-subscriptions">0</span>
+            </button>
+            <button type="button" class="rc-tab-btn" id="rc-tab-addons" data-tab="addons">
+                <span>Feature Add-Ons</span>
+                <span class="rc-tab-badge" id="rc-count-addons">0</span>
+            </button>
+            <button type="button" class="rc-tab-btn" id="rc-tab-history" data-tab="history">
+                <span>Redemption Activity</span>
+                <span class="rc-tab-badge" id="rc-count-history">0</span>
+            </button>
+        </nav>
+
+        <!-- Tab 1: Subscriptions View -->
+        <section id="rc-view-subscriptions" class="rc-view-panel">
+            <div class="rc-filter-bar">
+                <div>
+                    <div class="rc-filter-title">Candidate Premium Subscriptions</div>
+                    <div class="rc-filter-subtitle">Redeem available credits to unlock verified badges, salary insights, and recruiter search prioritization.</div>
+                </div>
+            </div>
+            <div class="rc-grid" id="rc-subscriptions-grid">
+                <!-- Populated dynamically via redemption-center.js -->
+                <div class="rc-skeleton" style="height: 380px;"></div>
+                <div class="rc-skeleton" style="height: 380px;"></div>
+                <div class="rc-skeleton" style="height: 380px;"></div>
+            </div>
+        </section>
+
+        <!-- Tab 2: Feature Add-Ons View -->
+        <section id="rc-view-addons" class="rc-view-panel" style="display: none;">
+            <div class="rc-filter-bar">
+                <div>
+                    <div class="rc-filter-title">Feature Packs & Intelligence Quotas</div>
+                    <div class="rc-filter-subtitle">Boost your application workflow with AI resume tailoring, verified skill checks, and extra applicant boosts.</div>
+                </div>
+            </div>
+            <div class="rc-grid" id="rc-addons-grid">
+                <!-- Populated dynamically via redemption-center.js -->
+            </div>
+        </section>
+
+        <!-- Tab 3: Redemption Activity History View -->
+        <section id="rc-view-history" class="rc-view-panel" style="display: none;">
+            <div class="rc-filter-bar">
+                <div>
+                    <div class="rc-filter-title">Redemption & Entitlement Activation Ledger</div>
+                    <div class="rc-filter-subtitle">Track your historical credit redemptions, provisioned entitlements, and activation recovery states.</div>
+                </div>
+                <button type="button" id="rc-btn-refresh-history" class="rc-btn rc-btn-secondary rc-btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    <span>Refresh Activity</span>
+                </button>
+            </div>
+            <div class="rc-history-table-container ref-table-responsive" tabindex="0" role="region" aria-label="Redemption History Table">
+                <table class="rc-table" id="rc-history-table">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Type</th>
+                            <th>Item Name</th>
+                            <th>Credits Spent</th>
+                            <th>Status</th>
+                            <th>Entitlement / Activation ID</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rc-history-tbody">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Slide-over Review & Confirmation Drawer -->
+    <div class="rc-overlay" id="rc-drawer-overlay" style="display: none;"></div>
+    <aside class="rc-drawer" id="rc-review-drawer" style="display: none;" aria-labelledby="rc-drawer-title" aria-modal="true" role="dialog">
+        <header class="rc-drawer-header">
+            <h3 id="rc-drawer-title">Review Credit Redemption</h3>
+            <button type="button" class="rc-drawer-close" id="rc-btn-close-drawer" aria-label="Close review drawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </header>
+
+        <div class="rc-drawer-body" id="rc-drawer-body">
+            <!-- Dynamic content injected by JavaScript (authoritative quote preview) -->
+        </div>
+
+        <footer class="rc-drawer-footer">
+            <button type="button" id="rc-btn-cancel-redemption" class="rc-btn rc-btn-secondary" style="flex: 1;">Cancel</button>
+            <button type="button" id="rc-btn-confirm-redemption" class="rc-btn rc-btn-primary" style="flex: 2;" disabled>
+                <span>Confirm & Redeem</span>
+            </button>
+        </footer>
+    </aside>
+
+    <!-- Redemption Result & Entitlement Activation Modal -->
+    <div class="rc-overlay" id="rc-result-overlay" style="display: none;"></div>
+    <div class="rc-modal" id="rc-result-modal" style="display: none;" role="dialog" aria-labelledby="rc-result-title" aria-modal="true">
+        <div class="rc-modal-content" id="rc-result-modal-content">
+            <!-- Populated dynamically with success/failure card -->
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="rc-toast-container"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/js/referral-i18n.js"></script>
+    <script type="module">
+        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+        import { initRedemptionCenterApp } from './redemption-center.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTopbar();
+            initRedemptionCenterApp();
+        });
+    </script>
+</body>
+</html>
+

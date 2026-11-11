@@ -201,7 +201,7 @@ public class ResumeVersionServiceImpl implements ResumeVersionService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ResumeVersionDto> listVersionsForResume(UserPrincipal principal, Long resumeId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, resumeId);
@@ -232,7 +232,7 @@ public class ResumeVersionServiceImpl implements ResumeVersionService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ResumeVersionDto getCurrentVersion(UserPrincipal principal, Long resumeId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, resumeId);

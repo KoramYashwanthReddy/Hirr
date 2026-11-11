@@ -108,5 +108,95 @@ export const subscriptionBillingApi = {
             ? `/api/v1/billing/subscriptions/lifecycle/history?companyId=${encodeURIComponent(companyId)}`
             : `/api/v1/billing/subscriptions/lifecycle/history`;
         return apiClient.get(url);
+    },
+
+    /**
+     * Module 66: List subscription plans eligible for Hirr Credits redemption for the company
+     */
+    async listCreditRedeemablePlans(companyId) {
+        const url = companyId
+            ? `/api/v1/credit-subscription-redemptions/plans?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-subscription-redemptions/plans`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Module 66: Preview company subscription redemption using Hirr Credits
+     */
+    async previewCreditRedemption(companyId, planCode, operationType = 'NEW_SUBSCRIPTION') {
+        return apiClient.post('/api/v1/credit-subscription-redemptions/preview', {
+            companyId,
+            planCode,
+            operationType
+        });
+    },
+
+    /**
+     * Module 66: Redeem company subscription plan using Hirr Credits
+     */
+    async redeemPlanWithCredits(companyId, planCode, operationType = 'NEW_SUBSCRIPTION', pricingDecisionReference = null) {
+        const idempotencyKey = 'co-cred-sub-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+        return apiClient.post('/api/v1/credit-subscription-redemptions/redeem', {
+            companyId,
+            planCode,
+            operationType,
+            pricingDecisionReference,
+            idempotencyKey
+        });
+    },
+
+    /**
+     * Module 66: Retrieve company subscription credit redemption history
+     */
+    async getCreditRedemptionHistory(companyId) {
+        const url = companyId
+            ? `/api/v1/credit-subscription-redemptions/history?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-subscription-redemptions/history`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Module 67: List add-on plans eligible for Hirr Credits redemption for the company
+     */
+    async listCreditRedeemableAddons(companyId) {
+        const url = companyId
+            ? `/api/v1/credit-addon-redemptions/addons?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-addon-redemptions/addons`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Module 67: Preview company add-on redemption using Hirr Credits
+     */
+    async previewAddonCreditRedemption(companyId, addonCode, quantity = 1) {
+        return apiClient.post('/api/v1/credit-addon-redemptions/preview', {
+            companyId,
+            addonCode,
+            quantity
+        });
+    },
+
+    /**
+     * Module 67: Redeem company add-on plan using Hirr Credits
+     */
+    async redeemAddonWithCredits(companyId, addonCode, quantity = 1, pricingDecisionReference = null) {
+        const idempotencyKey = 'co-cred-addon-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+        return apiClient.post('/api/v1/credit-addon-redemptions/redeem', {
+            companyId,
+            addonCode,
+            quantity,
+            pricingDecisionReference,
+            idempotencyKey
+        });
+    },
+
+    /**
+     * Module 67: Retrieve company add-on credit redemption history
+     */
+    async getAddonCreditRedemptionHistory(companyId) {
+        const url = companyId
+            ? `/api/v1/credit-addon-redemptions/history?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-addon-redemptions/history`;
+        return apiClient.get(url);
     }
 };

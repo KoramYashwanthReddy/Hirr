@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.billing.checkout;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
@@ -19,6 +20,11 @@ public class CompleteCheckoutRequest {
     @NotBlank(message = "Provider signature is required")
     private String providerSignature;
 
+    @JsonProperty("verifyProviderStatus")
     @Builder.Default
-    private boolean verifyProviderStatus = false;
+    private Boolean verifyProviderStatus = Boolean.FALSE;
+
+    public boolean isVerifyProviderStatus() {
+        return Boolean.TRUE.equals(verifyProviderStatus);
+    }
 }

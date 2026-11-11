@@ -127,7 +127,7 @@ public class ResumeExperienceExtractionServiceImpl implements ResumeExperienceEx
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ExtractedExperienceProfileDto getExperienceForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);

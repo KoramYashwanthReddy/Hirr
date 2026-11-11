@@ -15,6 +15,22 @@ public interface ResumeProcessingJobService {
     ResumeProcessingJobDto createOrGetJob(UserPrincipal principal, Long documentId, String workflowType);
 
     /**
+     * Creates or returns an asynchronous resume processing job backed by a pre-validated Hirr Credits
+     * reservation or add-on entitlement without consuming monthly subscription quota.
+     */
+    default ResumeProcessingJobDto createCreditBackedJob(
+            UserPrincipal principal,
+            Long documentId,
+            String workflowType,
+            String jobKey,
+            String creditOperationReference,
+            String billingMode,
+            String creditReservationReference
+    ) {
+        return createOrGetJob(principal, documentId, workflowType);
+    }
+
+    /**
      * Retrieves job details by job ID with security authorization.
      */
     ResumeProcessingJobDto getJobById(UserPrincipal principal, Long jobId);

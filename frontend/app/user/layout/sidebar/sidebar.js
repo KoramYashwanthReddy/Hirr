@@ -125,6 +125,79 @@ function renderSidebar() {
                     </div>
 
                     <div class="usr-nav-section">
+                        <div class="usr-nav-section-title">REFERRALS & BOUNTIES</div>
+                        <ul class="usr-nav-menu">
+                            <li class="usr-nav-item" data-path="/credits-wallet/">
+                                <a href="/app/user/credits-wallet/credits-wallet.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="16" cy="15" r="1.5"/></svg></span>
+                                        <span class="usr-nav-label">Credits Wallet</span>
+                                    </span>
+                                    <span class="usr-nav-badge primary" style="background:#059669;color:#fff;">Wallet</span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/redemption-center/">
+                                <a href="/app/user/redemption-center/redemption-center.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+                                        <span class="usr-nav-label">Redemption Center</span>
+                                    </span>
+                                    <span class="usr-nav-badge primary" style="background:#4F46E5;color:#fff;">Redeem</span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/referral-center/">
+                                <a href="/app/user/referral-center/referral-center.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12 12 8"/></svg></span>
+                                        <span class="usr-nav-label">Referral Center</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/referral-lifecycle/">
+                                <a href="/app/user/referral-lifecycle/referral-lifecycle.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                                        <span class="usr-nav-label">Referrals Lifecycle Hub</span>
+                                    </span>
+                                    <span class="usr-nav-badge primary">New</span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/referral-consent-evidence/">
+                                <a href="/app/user/referral-consent-evidence/referral-consent-evidence.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                                        <span class="usr-nav-label">Consent & Evidence</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/referral-interview-rewards/">
+                                <a href="/app/user/referral-interview-rewards/referral-interview-rewards.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
+                                        <span class="usr-nav-label">Interview Rewards</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/referral-hiring/">
+                                <a href="/app/user/referral-hiring/referral-hiring.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+                                        <span class="usr-nav-label">Verified Hiring</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/recruitment-events/">
+                                <a href="/app/user/recruitment-events/recruitment-events.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                                        <span class="usr-nav-label">Recruitment Events</span>
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="usr-nav-section">
                         <div class="usr-nav-section-title">POST JOBS (DIRECT HIRE)</div>
                         <ul class="usr-nav-menu">
                             <li class="usr-nav-item" data-path="/individual-poster/">

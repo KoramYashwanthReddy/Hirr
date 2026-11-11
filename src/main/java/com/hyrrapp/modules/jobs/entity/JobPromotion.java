@@ -87,6 +87,19 @@ public class JobPromotion {
     @Column(name = "idempotency_key", length = 128)
     private String idempotencyKey;
 
+    @Column(name = "credit_redemption_reference", length = 64)
+    private String creditRedemptionReference;
+
+    @Column(name = "billing_mode", length = 48)
+    @Builder.Default
+    private String billingMode = "INCLUDED_SUBSCRIPTION_ENTITLEMENT";
+
+    @Column(name = "credit_reservation_reference", length = 64)
+    private String creditReservationReference;
+
+    @Column(name = "credit_consumption_tx_ref", length = 64)
+    private String creditConsumptionTxRef;
+
     @Column(name = "created_by", length = 150)
     private String createdBy;
 

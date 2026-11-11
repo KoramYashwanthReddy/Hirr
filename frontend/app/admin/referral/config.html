@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral Configuration Management &amp; Feature Flags | Module 08</title>
+    <link rel="stylesheet" href="/app/admin/referral/config.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div>
+                <h1>
+                    Referral Configuration Management &amp; Feature Flag Framework
+                    <span class="ref-badge badge-module">Module 08</span>
+                    <span class="ref-badge badge-version">Typed Catalogue &amp; Optimistic Locking</span>
+                    <span id="ref-config-status-badge" class="ref-badge badge-ready">OPERATIONAL</span>
+                </h1>
+                <p>
+                    Centralized governance for platform and company referral settings, operational limits, eligibility controls, and feature flags with deterministic precedence and Module 07 audit integration.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    Table: <span style="font-weight: 600; color: #0f172a;">referral_configurations (V168_1)</span> |
+                    Precedence: <span style="font-weight: 600; color: #10b981;">Mandatory Platform Lock &rarr; Company Override &rarr; Platform Default &rarr; Safe Fallback</span> |
+                    Last Synced: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="Module 02 Domain Model">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="Module 03 Database Schema">
+                    &larr; Mod 03 (Schema)
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="Module 04 API Architecture">
+                    &larr; Mod 04 (API)
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="Module 05 RBAC Permissions">
+                    &larr; Mod 05 (RBAC)
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="Module 06 Multi-Tenant Isolation">
+                    &larr; Mod 06 (Isolation)
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="Module 07 Audit History">
+                    &larr; Mod 07 (Audit Log)
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="Module 09 Data Integrity &amp; Migration Safety"
+                    style="border-color: #4f46e5; color: #4f46e5;">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <a href="/app/admin/referral/campaigns.html" class="ref-btn-secondary" title="Module 10 Referral Campaigns"
+                    style="border-color: #2563eb; color: #2563eb;">
+                    Mod 10 (Campaigns) &rarr;
+                </a>
+                <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh referral configurations">
+                    <span>Refresh Configuration</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" class="ref-alert ref-alert-info" role="alert" style="display: none;"></div>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="ref-kpi-grid" aria-label="Referral configuration telemetry">
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Recognized Settings</span>
+                <div class="ref-kpi-value" id="kpi-total-defs">17</div>
+                <div class="ref-kpi-sub" id="kpi-total-cats">Across 5 canonical categories</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Feature Flags</span>
+                <div class="ref-kpi-value" id="kpi-total-flags">3</div>
+                <div class="ref-kpi-sub">Global &amp; company rollout controls</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Active Overrides</span>
+                <div class="ref-kpi-value" id="kpi-active-overrides">0</div>
+                <div class="ref-kpi-sub" id="kpi-overrides-sub">Platform &amp; company overrides</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Immutable Security Locks</span>
+                <div class="ref-kpi-value" id="kpi-immutable-count" style="color: #10b981;">3</div>
+                <div class="ref-kpi-sub">Cannot be bypassed by overrides</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Concurrency &amp; Audit</span>
+                <div class="ref-kpi-value" id="kpi-concurrency-status" style="color: #10b981;">ACTIVE</div>
+                <div class="ref-kpi-sub">@Version + Module 07 Audit Trail</div>
+            </div>
+        </section>
+
+        <!-- TABS -->
+        <section class="ref-panel">
+            <div class="ref-tabs" role="tablist" aria-label="Referral configuration console tabs">
+                <button class="ref-tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">
+                    1. Configuration Dashboard &amp; Editor
+                </button>
+                <button class="ref-tab-btn" data-tab="flags" role="tab" aria-selected="false">
+                    2. Feature Flag Management
+                </button>
+                <button class="ref-tab-btn" data-tab="batch" role="tab" aria-selected="false">
+                    3. Atomic Batch Validator &amp; Precedence
+                </button>
+                <button class="ref-tab-btn" data-tab="history" role="tab" aria-selected="false">
+                    4. Configuration Change History (Mod 07)
+                </button>
+            </div>
+
+            <!-- TAB 1: CONFIGURATION DASHBOARD & EDITOR -->
+            <div class="ref-tab-content active" id="tab-content-dashboard" role="tabpanel">
+                <div class="ref-filter-bar" aria-label="Configuration filter controls">
+                    <div>
+                        <label for="filter-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Company Context ID</label>
+                        <input type="number" id="filter-company-id" class="ref-input" placeholder="Platform Global (or e.g. 101)" min="1">
+                    </div>
+                    <div>
+                        <label for="filter-category" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Category</label>
+                        <select id="filter-category" class="ref-select">
+                            <option value="">All Categories (5)</option>
+                            <option value="GENERAL_SETTINGS">GENERAL_SETTINGS</option>
+                            <option value="REFERRAL_LIMITS">REFERRAL_LIMITS</option>
+                            <option value="ELIGIBILITY_CONTROLS">ELIGIBILITY_CONTROLS</option>
+                            <option value="OPERATIONAL_CONTROLS">OPERATIONAL_CONTROLS</option>
+                            <option value="FEATURE_FLAGS">FEATURE_FLAGS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-search" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Search Key or Name</label>
+                        <input type="text" id="filter-search" class="ref-input" placeholder="e.g. max_active_campaigns or consent">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-apply-config-filters" class="ref-btn-primary">Load Effective Settings</button>
+                        <button id="btn-reset-config-filters" class="ref-btn-secondary">Reset Filters</button>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Effective referral configuration settings">
+                        <thead>
+                            <tr>
+                                <th>Setting / Key</th>
+                                <th>Category</th>
+                                <th>Type &amp; Bounds</th>
+                                <th>Effective Value</th>
+                                <th>Platform Value</th>
+                                <th>Company Override</th>
+                                <th>Status &amp; Scope</th>
+                                <th>Version</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="config-dashboard-tbody">
+                            <tr><td colspan="9" style="text-align:center;">Loading referral configurations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: FEATURE FLAG MANAGEMENT -->
+            <div class="ref-tab-content" id="tab-content-flags" role="tabpanel" style="display: none;">
+                <div class="ref-filter-bar" aria-label="Feature flag scope selector">
+                    <div>
+                        <label for="flags-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Evaluate for Company ID</label>
+                        <input type="number" id="flags-company-id" class="ref-input" placeholder="Platform Global (or e.g. 101)" min="1">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-load-flags" class="ref-btn-primary">Evaluate Feature Flags</button>
+                    </div>
+                    <div style="grid-column: span 2; display:flex; align-items:center; font-size:12px; color:#475569;">
+                        <strong>Precedence Rule:</strong>&nbsp;A company-level feature flag override cannot bypass a disabled global platform flag or mandatory security restriction.
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Referral feature flags evaluation table">
+                        <thead>
+                            <tr>
+                                <th>Feature Flag</th>
+                                <th>Effective State</th>
+                                <th>Global Platform State</th>
+                                <th>Company Override</th>
+                                <th>Default State</th>
+                                <th>Effective Scope &amp; Reason</th>
+                                <th>Version</th>
+                                <th>Controls</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feature-flags-tbody">
+                            <tr><td colspan="8" style="text-align:center;">Loading feature flags...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: ATOMIC BATCH VALIDATOR & PRECEDENCE SIMULATOR -->
+            <div class="ref-tab-content" id="tab-content-batch" role="tabpanel" style="display: none;">
+                <div class="ref-config-grid">
+                    <div class="ref-config-card">
+                        <h3 style="margin-top:0;">Atomic Campaign Duration Bounds Update (Cross-Setting Validation)</h3>
+                        <p style="font-size:13px;color:#64748b;">
+                            Updates <code>referral.limits.min_campaign_duration_days</code> and <code>referral.limits.max_campaign_duration_days</code> atomically. Server-side validation rejects the batch if minimum duration exceeds maximum duration.
+                        </p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                            <div>
+                                <label for="batch-scope" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Scope</label>
+                                <select id="batch-scope" class="ref-select">
+                                    <option value="COMPANY">COMPANY Override</option>
+                                    <option value="PLATFORM">PLATFORM Default</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="batch-company-id" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Company ID (for COMPANY)</label>
+                                <input type="number" id="batch-company-id" class="ref-input" value="101" min="1">
+                            </div>
+                            <div>
+                                <label for="batch-min-days" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Min Campaign Duration (1–90 days)</label>
+                                <input type="number" id="batch-min-days" class="ref-input" value="14" min="1" max="90">
+                            </div>
+                            <div>
+                                <label for="batch-max-days" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Max Campaign Duration (7–730 days)</label>
+                                <input type="number" id="batch-max-days" class="ref-input" value="120" min="7" max="730">
+                            </div>
+                            <div style="grid-column:span 2;">
+                                <label for="batch-reason" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Change Reason</label>
+                                <input type="text" id="batch-reason" class="ref-input" value="Standardized quarterly campaign duration window">
+                            </div>
+                        </div>
+                        <button id="btn-submit-batch" class="ref-btn-primary">Execute Atomic Batch Update</button>
+                    </div>
+
+                    <div class="ref-config-card">
+                        <h3 style="margin-top:0;">Batch Validation &amp; Precedence Result</h3>
+                        <pre id="batch-output-pre" class="ref-code-block" style="background:#0f172a;color:#f8fafc;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;">// Submit an atomic batch update to inspect server-side cross-setting validation and versioned state...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: CONFIGURATION CHANGE HISTORY (MODULE 07 AUDIT INTEGRATION) -->
+            <div class="ref-tab-content" id="tab-content-history" role="tabpanel" style="display: none;">
+                <div class="ref-filter-bar" aria-label="Configuration history filter">
+                    <div>
+                        <label for="history-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Company ID Filter</label>
+                        <input type="number" id="history-company-id" class="ref-input" placeholder="All / Platform" min="1">
+                    </div>
+                    <div>
+                        <label for="history-config-key" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Configuration Key Filter</label>
+                        <input type="text" id="history-config-key" class="ref-input" placeholder="e.g. referral.limits.max_active_campaigns">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-load-history" class="ref-btn-primary">Load Audit History</button>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Configuration change history from Module 07 audit ledger">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event Type</th>
+                                <th>Resource Type</th>
+                                <th>Company</th>
+                                <th>Actor &amp; Role</th>
+                                <th>Change Summary</th>
+                                <th>Reason</th>
+                                <th>Correlation ID</th>
+                            </tr>
+                        </thead>
+                        <tbody id="config-history-tbody">
+                            <tr><td colspan="8" style="text-align:center;">Loading configuration change history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SLIDE-OUT CONFIGURATION EDITOR DRAWER -->
+    <div id="config-drawer-backdrop" class="ref-drawer-backdrop"></div>
+    <aside id="config-editor-drawer" class="ref-drawer" aria-label="Configuration setting editor drawer">
+        <div class="ref-drawer-header">
+            <h2 id="editor-drawer-title" style="margin:0;font-size:18px;">Edit Configuration Setting</h2>
+            <button id="editor-drawer-close" class="ref-btn-secondary" aria-label="Close configuration editor">&times; Close</button>
+        </div>
+        <div id="editor-drawer-body">
+            <div style="margin-bottom:12px;">
+                <div style="font-size:12px;color:#64748b;">Configuration Key</div>
+                <code id="editor-config-key" style="font-size:14px;font-weight:700;color:#0f172a;"></code>
+            </div>
+            <p id="editor-config-desc" style="font-size:13px;color:#475569;margin-bottom:14px;"></p>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:16px;font-size:12px;">
+                <div><strong>Default Value:</strong> <span id="editor-default-val"></span></div>
+                <div><strong>Current Effective:</strong> <span id="editor-effective-val"></span></div>
+                <div><strong>Supported Scope:</strong> <span id="editor-supported-scope"></span></div>
+                <div><strong>Current Version:</strong> <span id="editor-version-val"></span></div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label for="editor-scope-select" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Update Scope</label>
+                <select id="editor-scope-select" class="ref-select">
+                    <option value="COMPANY">COMPANY Override</option>
+                    <option value="PLATFORM">PLATFORM Default</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom:12px;" id="editor-company-group">
+                <label for="editor-company-id" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Company ID</label>
+                <input type="number" id="editor-company-id" class="ref-input" placeholder="e.g. 101" min="1">
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label for="editor-value-input" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">New Configuration Value</label>
+                <div id="editor-value-container">
+                    <input type="text" id="editor-value-input" class="ref-input">
+                </div>
+                <div id="editor-constraints-hint" style="font-size:11px;color:#64748b;margin-top:4px;"></div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label for="editor-change-reason" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Change Reason / Audit Justification</label>
+                <input type="text" id="editor-change-reason" class="ref-input" placeholder="Describe why this configuration is being adjusted">
+            </div>
+
+            <div id="editor-validation-error" class="ref-alert ref-alert-error" style="display:none;margin-bottom:12px;"></div>
+
+            <div style="display:flex;gap:10px;">
+                <button id="btn-save-config" class="ref-btn-primary">Save Configuration</button>
+                <button id="btn-cancel-config" class="ref-btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONFIRMATION MODAL FOR HIGH-IMPACT SETTINGS -->
+    <div id="config-confirm-modal" class="ref-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="ref-modal-dialog">
+            <h3 id="confirm-modal-title" style="margin-top:0;color:#b91c1c;">Confirm High-Impact Configuration Change</h3>
+            <p id="confirm-modal-message" style="font-size:13px;color:#334155;"></p>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+                <button id="btn-confirm-cancel" class="ref-btn-secondary">Cancel</button>
+                <button id="btn-confirm-proceed" class="ref-btn-primary" style="background:#dc2626;">Confirm &amp; Apply Change</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/admin/referral/config.js"></script>
+</body>
+</html>
+

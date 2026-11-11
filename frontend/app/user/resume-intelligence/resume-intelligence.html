@@ -67,7 +67,10 @@
                     <span class="ri-badge-tier" style="background:#EFF6FF; color:#2563EB; font-weight:700; font-size:11px; padding:4px 8px; border-radius:6px; letter-spacing:0.04em;">ACTIVE PARSING ENGINE</span>
                     <span style="font-size:0.86rem; color:#475569;" id="txtEntitlement">Deterministic 12-Stage Pipeline &bull; Quality &amp; ATS Scoring: <strong style="color:#0F172A;">Real-Time Enabled</strong> &bull; Taxonomy: <strong style="color:#0F172A;">Canonical Skills v2</strong></span>
                 </div>
-                <div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="btn-ri btn-ri-outline btn-ri-sm" id="btn-open-credit-op-modal" style="font-size:0.8rem; padding:6px 12px;">
+                        Parse / Enrich with Quota or Hirr Credits
+                    </button>
                     <a href="/app/user/resume-parsing-quota/resume-parsing-quota.html" class="btn-ri btn-ri-outline btn-ri-sm" style="text-decoration:none; font-size:0.8rem; padding:6px 12px;">View Quota &amp; Limits</a>
                 </div>
             </div>
@@ -725,6 +728,38 @@
                     <button type="submit" class="ri-btn ri-btn-primary" id="btn-submit-upload">Upload & Process</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Module 68: Resume Intelligence & Profile Enrichment Credit/Quota Operation Modal -->
+    <div class="ri-modal-backdrop" id="modal-credit-resume-op" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-credit-op-title">
+        <div class="ri-modal-card">
+            <div class="ri-modal-header">
+                <h3 id="modal-credit-op-title">Resume Intelligence &amp; Enrichment — Quota &amp; Credit Billing</h3>
+                <button type="button" class="ri-modal-close" id="btn-close-credit-op-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="ri-modal-body">
+                <div class="ri-form-group">
+                    <label for="select-credit-op-type" class="ri-label">Select Operation</label>
+                    <select id="select-credit-op-type" class="ri-input">
+                        <option value="RESUME_STANDARD_PARSE">Standard 12-Stage Resume Parse</option>
+                        <option value="RESUME_REPARSE_VERSION">Reprocess / Re-Parse Resume Version</option>
+                        <option value="PROFILE_ENRICHMENT">Candidate Profile Auto-Enrichment</option>
+                    </select>
+                </div>
+                <div id="credit-op-preview-box" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px; font-size:0.85rem; margin-bottom:14px;">
+                    <div><strong>Billing Mode:</strong> <span id="credit-op-billing-mode">—</span></div>
+                    <div><strong>Remaining Monthly Quota:</strong> <span id="credit-op-rem-quota">—</span></div>
+                    <div><strong>Available Add-On Units:</strong> <span id="credit-op-addon-units">—</span></div>
+                    <div><strong>Hirr Credits Required:</strong> <span id="credit-op-credits-req">0.00</span></div>
+                    <div><strong>Available Hirr Credits:</strong> <span id="credit-op-credits-avail">0.00</span></div>
+                    <div id="credit-op-status-msg" style="margin-top:6px; color:#475569;"></div>
+                </div>
+                <div class="ri-modal-footer">
+                    <button type="button" class="ri-btn ri-btn-secondary" id="btn-cancel-credit-op">Cancel</button>
+                    <button type="button" class="ri-btn ri-btn-primary" id="btn-confirm-credit-op">Confirm &amp; Execute</button>
+                </div>
+            </div>
         </div>
     </div>
 

@@ -1,0 +1,1020 @@
+/* Module 73 & 74 — Candidate Referral Center, Sharing Drawer & Discovery CSS */
+
+.ref-main-container {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 16px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ref-hero-card {
+    background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+    border-radius: 16px;
+    padding: 32px;
+    color: #FFFFFF;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
+    margin-bottom: 24px;
+}
+
+.ref-hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ref-badge-green {
+    background: #059669;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+#ref-time-greeting {
+    font-size: 13px;
+    color: #94A3B8;
+}
+
+.ref-hero-text h1 {
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    color: #F8FAFC;
+}
+
+.ref-hero-text p {
+    font-size: 14.5px;
+    color: #94A3B8;
+    max-width: 580px;
+    margin: 0 0 20px 0;
+    line-height: 1.5;
+}
+
+.ref-hero-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.ref-btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s ease;
+}
+
+.ref-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+.ref-btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #F8FAFC;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s ease;
+}
+
+.ref-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.ref-btn-link {
+    background: none;
+    border: none;
+    color: #2563EB;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+}
+
+.ref-btn-link:hover {
+    text-decoration: underline;
+}
+
+.ref-wallet-badge {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 16px 24px;
+    text-align: right;
+    min-width: 220px;
+}
+
+.ref-wallet-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #CBD5E1;
+    margin-bottom: 4px;
+}
+
+.ref-wallet-val {
+    font-size: 28px;
+    font-weight: 800;
+    color: #F8FAFC;
+    line-height: 1.1;
+}
+
+.ref-wallet-sub {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: 4px;
+}
+
+/* Metrics Grid */
+.ref-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ref-stat-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ref-stat-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 6px;
+}
+
+.ref-stat-num {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.1;
+    margin-bottom: 4px;
+}
+
+.ref-stat-foot {
+    font-size: 12px;
+    color: #94A3B8;
+}
+
+/* 2-Column Main Layout */
+.ref-main-layout {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 24px;
+}
+
+.ref-panel {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ref-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.ref-panel-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+/* Activity Items */
+.ref-activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ref-act-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.ref-act-item:hover {
+    background: #F1F5F9;
+}
+
+.ref-act-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1E293B;
+    margin-bottom: 2px;
+}
+
+.ref-act-meta {
+    font-size: 12.5px;
+    color: #64748B;
+}
+
+.ref-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.ref-badge-submitted { background: #E2E8F0; color: #475569; }
+.ref-badge-screening { background: #FEF3C7; color: #B45309; }
+.ref-badge-interviewing { background: #E0E7FF; color: #4338CA; }
+.ref-badge-qualified { background: #D1FAE5; color: #065F46; }
+.ref-badge-hired { background: #DCFCE7; color: #15803D; }
+.ref-badge-disqualified { background: #FEE2E2; color: #991B1B; }
+
+/* Opportunity Cards */
+.ref-opp-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ref-opp-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ref-opp-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.ref-opp-company {
+    font-size: 13px;
+    color: #64748B;
+    margin-bottom: 8px;
+}
+
+.ref-opp-bounty {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #059669;
+    margin-bottom: 12px;
+}
+
+/* ========================================================================= */
+/* MODULE 74: REUSABLE SHARING DRAWER                                        */
+/* ========================================================================= */
+.ref-drawer-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 1000;
+    animation: refFadeIn 0.2s ease-out;
+}
+
+.ref-sharing-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 440px;
+    max-width: 90vw;
+    height: 100vh;
+    background: #FFFFFF;
+    box-shadow: -8px 0 25px rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    animation: refSlideLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ref-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 24px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.ref-drawer-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 6px 0 2px 0;
+}
+
+.ref-drawer-subtitle {
+    font-size: 13.5px;
+    color: #64748B;
+}
+
+.ref-close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: #64748B;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+}
+
+.ref-close-btn:hover {
+    color: #0F172A;
+    background: #E2E8F0;
+}
+
+.ref-drawer-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.ref-drawer-bounty-box {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+.ref-drawer-bounty-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #065F46;
+    margin-bottom: 4px;
+}
+
+.ref-drawer-bounty-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #047857;
+}
+
+.ref-drawer-section {
+    margin-bottom: 24px;
+}
+
+.ref-drawer-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+}
+
+.ref-copy-group {
+    display: flex;
+    gap: 8px;
+}
+
+.ref-copy-input {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-family: monospace;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    color: #1E293B;
+    outline: none;
+}
+
+.ref-copy-input:focus {
+    border-color: #2563EB;
+    background: #FFFFFF;
+}
+
+.ref-drawer-hint {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 6px;
+}
+
+/* Multi-channel Share Grid */
+.ref-share-channels {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.ref-channel-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1E293B;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.ref-channel-btn:hover {
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.ref-drawer-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    color: #334155;
+    resize: none;
+}
+
+/* ========================================================================= */
+/* MODULE 74: CAMPAIGN DISCOVERY MODAL                                       */
+/* ========================================================================= */
+.ref-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: refFadeIn 0.2s ease-out;
+}
+
+.ref-modal-content {
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 800px;
+    width: 100%;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.ref-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 24px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ref-modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+}
+
+.ref-modal-subtitle {
+    font-size: 13.5px;
+    color: #64748B;
+    margin: 0;
+}
+
+.ref-discovery-toolbar {
+    padding: 16px 24px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ref-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+.ref-search-bar input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+    color: #1E293B;
+}
+
+.ref-discovery-cards {
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+}
+
+.ref-disc-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 18px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ref-disc-card:hover {
+    border-color: #93C5FD;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+}
+
+.ref-disc-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 2px;
+}
+
+.ref-disc-meta {
+    font-size: 13px;
+    color: #64748B;
+    margin-bottom: 6px;
+}
+
+.ref-disc-desc {
+    font-size: 13px;
+    color: #475569;
+    max-width: 480px;
+    line-height: 1.4;
+}
+
+.ref-disc-actions {
+    text-align: right;
+    min-width: 180px;
+}
+
+.ref-disc-bounty {
+    font-size: 15px;
+    font-weight: 700;
+    color: #059669;
+    margin-bottom: 8px;
+}
+
+.ref-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+/* Toast */
+.ref-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+    z-index: 2000;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+}
+
+.ref-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Animations */
+@keyframes refFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes refSlideLeft {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .ref-metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .ref-main-layout {
+        grid-template-columns: 1fr;
+    }
+    .ref-hero-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+    }
+    .ref-wallet-badge {
+        text-align: left;
+        width: 100%;
+    }
+    .ref-sharing-drawer {
+        width: 100vw;
+        max-width: 100vw;
+        bottom: 0;
+        top: auto;
+        height: 75vh;
+        border-radius: 20px 20px 0 0;
+    }
+}
+
+/* ========================================================================= */
+/* MODULE 75: CANDIDATE REFERRAL PROGRESS & LIFECYCLE TIMELINE STYLES       */
+/* ========================================================================= */
+
+.ref-timeline-modal-content {
+    max-width: 680px;
+    width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.ref-timeline-modal-body {
+    padding: 24px;
+}
+
+/* Candidate Progress Overview Card */
+.ref-progress-overview-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.ref-progress-candidate-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.ref-candidate-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+}
+
+.ref-candidate-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.ref-candidate-email {
+    font-size: 13px;
+    color: #64748B;
+    margin-top: 2px;
+    font-family: monospace;
+}
+
+.ref-candidate-job {
+    font-size: 13px;
+    color: #475569;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.ref-progress-stage-wrap {
+    text-align: right;
+    max-width: 240px;
+}
+
+.ref-stage-guidance {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 6px;
+    line-height: 1.4;
+}
+
+/* Authoritative Hirr Credits Reward Box */
+.ref-reward-telemetry-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+    border: 1px solid #BBF7D0;
+    border-radius: 12px;
+    margin-bottom: 28px;
+}
+
+.ref-reward-telemetry-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #166534;
+    margin-bottom: 4px;
+}
+
+.ref-reward-status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 9999px;
+    background: #15803D;
+    color: #FFFFFF;
+    letter-spacing: 0.03em;
+}
+
+.ref-reward-status-pill.status-available {
+    background: #059669;
+}
+
+.ref-reward-status-pill.status-pending {
+    background: #D97706;
+}
+
+.ref-reward-status-pill.status-ineligible {
+    background: #DC2626;
+}
+
+.ref-reward-status-pill.status-neutral {
+    background: #475569;
+}
+
+.ref-reward-condition-text {
+    font-size: 12px;
+    color: #14532D;
+    margin-top: 5px;
+    line-height: 1.35;
+}
+
+.ref-reward-telemetry-right {
+    text-align: right;
+}
+
+.ref-reward-amount-label {
+    font-size: 11.5px;
+    color: #166534;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.ref-reward-amount-num {
+    font-size: 22px;
+    font-weight: 800;
+    color: #15803D;
+}
+
+.ref-maturation-date-text {
+    font-size: 11.5px;
+    color: #166534;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+/* Stepper Timeline Section */
+.ref-timeline-section {
+    margin-top: 8px;
+}
+
+.ref-timeline-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 18px;
+}
+
+.ref-stepper-container {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding-left: 8px;
+}
+
+.ref-step-item {
+    display: flex;
+    gap: 16px;
+    position: relative;
+    padding-bottom: 24px;
+}
+
+.ref-step-item:last-child {
+    padding-bottom: 0;
+}
+
+/* Vertical connecting line */
+.ref-step-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background: #E2E8F0;
+}
+
+.ref-step-item.is-completed:not(:last-child)::before {
+    background: #10B981;
+}
+
+.ref-step-marker {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 1;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+/* Marker States */
+.ref-step-marker.marker-completed {
+    background: #10B981;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+}
+
+.ref-step-marker.marker-current {
+    background: #2563EB;
+    color: #FFFFFF;
+    animation: pulseRing 2s infinite;
+}
+
+.ref-step-marker.marker-ineligible {
+    background: #EF4444;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3);
+}
+
+.ref-step-marker.marker-upcoming {
+    background: #F1F5F9;
+    color: #94A3B8;
+    border: 2px dashed #CBD5E1;
+}
+
+@keyframes pulseRing {
+    0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+    }
+    70% {
+        box-shadow: 0 0 0 9px rgba(37, 99, 235, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    }
+}
+
+.ref-step-content {
+    flex: 1;
+    padding-top: 4px;
+}
+
+.ref-step-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.ref-step-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1E293B;
+}
+
+.ref-step-status-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+}
+
+.tag-completed {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.tag-current {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+.tag-ineligible {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.tag-upcoming {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.ref-step-desc {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.45;
+    margin-bottom: 6px;
+}
+
+.ref-step-time {
+    font-size: 11.5px;
+    color: #94A3B8;
+    font-family: monospace;
+}
+
+/* Action button inside referral activity item */
+.ref-track-progress-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563EB;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ref-track-progress-btn:hover {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}

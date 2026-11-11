@@ -144,6 +144,79 @@ public class ResumeProcessingJobServiceImpl implements ResumeProcessingJobServic
     }
 
     @Override
+    @Transactional
+    public ResumeProcessingJobDto createCreditBackedJob(
+            UserPrincipal principal,
+            Long documentId,
+            String workflowType,
+            String preAllocatedJobKey,
+            String creditOperationReference,
+            String billingMode,
+            String creditReservationReference
+    ) {
+        User user = resolveUser(principal);
+        UserDocument doc = findAuthorizedDocument(user, documentId);
+        validateScanStatus(doc);
+
+        ResumeVersion version = resumeVersionService.getOrCreateVersionForDocument(user, doc);
+
+        Optional<ResumeProcessingJobEntity> latestOpt = jobRepository.findTopByDocumentIdOrderByCreatedAtDesc(doc.getId());
+        if (latestOpt.isPresent()) {
+            ResumeProcessingJobEntity existing = latestOpt.get();
+            if (existing.getStatus() == ProcessingJobStatus.QUEUED
+                    || existing.getStatus() == ProcessingJobStatus.RUNNING
+                    || existing.getStatus() == ProcessingJobStatus.RETRY_WAIT) {
+                log.info("Found existing active processing job {} in status {}", existing.getId(), existing.getStatus());
+                return enrichJobDto(existing);
+            }
+        }
+
+        String jobKey = (preAllocatedJobKey != null && !preAllocatedJobKey.isBlank())
+                ? preAllocatedJobKey
+                : "job_" + doc.getId() + "_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
+
+        ResumeProcessingJobEntity job = ResumeProcessingJobEntity.builder()
+                .jobKey(jobKey)
+                .document(doc)
+                .resumeVersion(version)
+                .candidate(user)
+                .workflowType(workflowType != null && !workflowType.isBlank() ? workflowType : "STANDARD_PIPELINE")
+                .status(ProcessingJobStatus.QUEUED)
+                .progressPercentage(0)
+                .totalStagesCount(12)
+                .completedStagesCount(0)
+                .retryCount(0)
+                .maxRetries(3)
+                .isCancelled(false)
+                .creditOperationReference(creditOperationReference)
+                .billingMode(billingMode != null ? billingMode : "CREDIT_PAID")
+                .creditReservationReference(creditReservationReference)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        ResumeProcessingJobEntity savedJob = jobRepository.saveAndFlush(job);
+
+        for (ProcessingStageType stageType : ProcessingStageType.values()) {
+            ResumeProcessingStageEntity stage = ResumeProcessingStageEntity.builder()
+                    .job(savedJob)
+                    .stageType(stageType)
+                    .sequenceOrder(stageType.getSequenceOrder())
+                    .status(stageType.getSequenceOrder() == 1 ? ProcessingStageStatus.READY : ProcessingStageStatus.PENDING)
+                    .retryCount(0)
+                    .durationMs(0L)
+                    .prerequisitesJson(stageType.getPrerequisites().toString())
+                    .build();
+            stageRepository.save(stage);
+        }
+        stageRepository.flush();
+
+        queueService.enqueueJob(savedJob.getId());
+
+        return enrichJobDto(savedJob);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ResumeProcessingJobDto getJobById(UserPrincipal principal, Long jobId) {
         User user = resolveUser(principal);

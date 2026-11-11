@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Referral Attribution & Linking — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="./referral-application-linking.css">
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Breadcrumb Navigation -->
+        <nav class="lifecycle-breadcrumb" style="display: flex; gap: 8px; font-size: 0.85rem; color: #64748b; margin-bottom: 16px;" aria-label="Breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html" style="color: #2563eb; text-decoration: none;">Home</a>
+            <span>/</span>
+            <a href="/app/user/referral-center/referral-center.html" style="color: #2563eb; text-decoration: none;">Candidate Referral Center</a>
+            <span>/</span>
+            <span style="color: #0f172a; font-weight: 600;">Application Linking</span>
+        </nav>
+
+        <h2>Candidate Application Attribution &amp; Referral Linking</h2>
+        <p class="text-muted">Recruitment Record Linking &amp; Provenance Audit</p>
+
+        <!-- Attribution Summary Section -->
+        <div id="attribution-summary-container" class="mt-4">
+            <!-- Rendered by ReferralApplicationLinkingUI.renderAttributionBadge() -->
+        </div>
+
+        <!-- Validation Section -->
+        <div id="validation-result-container" class="mt-3">
+            <!-- Rendered by ReferralApplicationLinkingUI.renderValidationResult() -->
+        </div>
+
+        <!-- Conflict Resolution Modal Container -->
+        <div id="conflict-resolution-modal-container">
+            <!-- Rendered by ReferralApplicationLinkingUI.renderConflictResolutionModal() -->
+        </div>
+
+        <!-- History Provenance Section -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">Linkage Provenance &amp; Audit Trail</h5>
+            </div>
+            <div class="card-body">
+                <div id="linkage-history-container">
+                    <!-- Rendered by ReferralApplicationLinkingUI.renderLinkageHistory() -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./referral-application-linking.api.js"></script>
+    <script type="module" src="./referral-application-linking.js"></script>
+</body>
+</html>

@@ -17,4 +17,7 @@ public interface CacheInvalidationAuditRepository extends JpaRepository<CacheInv
     Page<CacheInvalidationAuditEntity> findByCacheCategoryOrderByCreatedAtDesc(CacheCategory category, Pageable pageable);
 
     long countByStatus(String status);
+
+    Page<CacheInvalidationAuditEntity> findByStatusAndRetryCountLessThanOrderByCreatedAtAsc(
+            String status, int retryCount, Pageable pageable);
 }

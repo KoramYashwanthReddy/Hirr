@@ -56,6 +56,7 @@ public class BillingWebhookEventEntity {
     @Column(name = "signature", length = 255)
     private String signature;
 
+    @Convert(converter = com.hyrrapp.modules.billing.security.protection.EncryptedStringConverter.class)
     @Column(name = "raw_payload", columnDefinition = "TEXT")
     private String rawPayload;
 

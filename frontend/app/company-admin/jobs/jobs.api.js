@@ -366,5 +366,38 @@ export const jobsApi = {
             method: 'POST',
             body: { reason }
         });
+    },
+
+    /**
+     * Module 69: Preview Featured Job / Recruitment Feature credit consumption
+     */
+    async previewRecruitmentFeatureCreditRedemption(jobId, operationType = 'FEATURED_JOB_LISTING', options = {}) {
+        const companyId = await this.getActiveCompanyId();
+        return await apiClient.request('/api/v1/credit-recruitment-features/preview', {
+            method: 'POST',
+            body: {
+                companyId,
+                targetJobId: jobId,
+                operationType,
+                ...options
+            }
+        });
+    },
+
+    /**
+     * Module 69: Execute Featured Job / Recruitment Feature credit redemption
+     */
+    async redeemRecruitmentFeatureWithCredits(jobId, operationType = 'FEATURED_JOB_LISTING', idempotencyKey, options = {}) {
+        const companyId = await this.getActiveCompanyId();
+        return await apiClient.request('/api/v1/credit-recruitment-features/redeem', {
+            method: 'POST',
+            body: {
+                companyId,
+                targetJobId: jobId,
+                operationType,
+                idempotencyKey: idempotencyKey || `rfcred_${companyId}_${jobId}_${Date.now()}`,
+                ...options
+            }
+        });
     }
 };

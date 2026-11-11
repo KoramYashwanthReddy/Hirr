@@ -24,3 +24,4 @@ public class ReferralReadinessVerificationResultDto {
     private List<String> verificationMessages;
     private boolean readyForModule02;
 }
+

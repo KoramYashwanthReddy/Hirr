@@ -86,6 +86,14 @@ public class NotificationPreference {
     @Builder.Default
     private int calendarReminderLeadTimeMinutes = 15;
 
+    @Column(name = "referral_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean referralNotificationsEnabled = true;
+
+    @Column(name = "credit_reward_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean creditRewardNotificationsEnabled = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

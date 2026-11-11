@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Investigation & Operational Review Console — Hirr Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/investigations/investigations.css">
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-investigations-content">
+
+                <!-- Header & Action Controls -->
+                <div class="sa-inv-header">
+                    <div class="sa-inv-title-area">
+                        <h1>
+                            Fraud Investigation & Operational Review Console
+                            <span class="sa-badge sa-badge-status-new">SUPER ADMIN</span>
+                        </h1>
+                        <p>Cross-tenant case queue, deterministic risk detection sweeps, defensible evidence dossiers, and explainable dispute adjudication.</p>
+                    </div>
+
+                    <div class="sa-inv-actions">
+                        <button type="button" id="btn-run-sweep" class="sa-btn sa-btn-secondary" title="Scan authoritative tables for defects, conflicts, and stalled recoveries">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                            </svg>
+                            Run Risk Sweep
+                        </button>
+                        <button type="button" id="btn-create-case" class="sa-btn sa-btn-secondary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"/>
+                                <line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            New Case
+                        </button>
+                        <button type="button" id="btn-refresh-cases" class="sa-btn sa-btn-primary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Alert / Feedback Banner -->
+                <div id="inv-alert-banner" style="display: none; margin-bottom: 20px; padding: 14px 18px; border-radius: 8px; font-size: 0.875rem;"></div>
+
+                <!-- KPI Grid -->
+                <div class="sa-inv-kpi-grid">
+                    <!-- Open Cases -->
+                    <div class="sa-inv-kpi-card">
+                        <div class="sa-inv-kpi-label">
+                            <span>Open Cases</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="8" x2="12" y2="12"/>
+                                <line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                        </div>
+                        <div id="kpi-open-cases" class="sa-inv-kpi-val">0</div>
+                        <div class="sa-inv-kpi-sub"><span id="kpi-total-cases">0</span> total cases recorded</div>
+                    </div>
+
+                    <!-- Under Investigation -->
+                    <div class="sa-inv-kpi-card">
+                        <div class="sa-inv-kpi-label">
+                            <span>Under Investigation</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                        </div>
+                        <div id="kpi-investigating-cases" class="sa-inv-kpi-val">0</div>
+                        <div class="sa-inv-kpi-sub"><span id="kpi-pending-decision">0</span> pending formal decision</div>
+                    </div>
+
+                    <!-- Critical & High Priority -->
+                    <div class="sa-inv-kpi-card">
+                        <div class="sa-inv-kpi-label">
+                            <span>Critical / High Priority</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                        <div id="kpi-critical-cases" class="sa-inv-kpi-val">0</div>
+                        <div class="sa-inv-kpi-sub"><span id="kpi-high-cases">0</span> high priority cases</div>
+                    </div>
+
+                    <!-- Resolved / Dismissed -->
+                    <div class="sa-inv-kpi-card">
+                        <div class="sa-inv-kpi-label">
+                            <span>Resolved / Dismissed</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div id="kpi-resolved-cases" class="sa-inv-kpi-val">0</div>
+                        <div class="sa-inv-kpi-sub">Adjudicated with logged rationale</div>
+                    </div>
+                </div>
+
+                <!-- Main Card: Investigation Case Queue -->
+                <div class="sa-inv-card">
+                    <div class="sa-inv-card-header">
+                        <h2 class="sa-inv-card-title">Investigation Case Queue</h2>
+                    </div>
+
+                    <!-- Filter Toolbar -->
+                    <div class="sa-inv-toolbar">
+                        <input type="text" id="filter-query" class="sa-search-input" placeholder="Search case ref, subject ID, or notes...">
+                        
+                        <select id="filter-status" class="sa-select">
+                            <option value="">All Statuses</option>
+                            <option value="NEW">New</option>
+                            <option value="ASSIGNED">Assigned</option>
+                            <option value="INVESTIGATING">Investigating</option>
+                            <option value="PENDING_DECISION">Pending Decision</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="DISMISSED">Dismissed</option>
+                        </select>
+
+                        <select id="filter-priority" class="sa-select">
+                            <option value="">All Priorities</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+
+                        <button type="button" id="btn-apply-filters" class="sa-btn sa-btn-secondary sa-btn-sm">Filter</button>
+                        <button type="button" id="btn-reset-filters" class="sa-btn sa-btn-secondary sa-btn-sm">Reset</button>
+                    </div>
+
+                    <!-- Queue Table -->
+                    <div class="sa-table-responsive">
+                        <table class="sa-table" id="cases-table">
+                            <thead>
+                                <tr>
+                                    <th>Case Ref</th>
+                                    <th>Company</th>
+                                    <th>Subject</th>
+                                    <th>Priority</th>
+                                    <th>Risk Score</th>
+                                    <th>Status</th>
+                                    <th>Assigned Reviewer</th>
+                                    <th>Created</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cases-table-body">
+                                <tr>
+                                    <td colspan="9" class="sa-empty-state">Loading investigation cases...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="sa-pagination" id="cases-pagination">
+                        <span id="page-summary" style="font-size: 0.8125rem; color: var(--text-secondary);">Showing 0 of 0</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="btn-prev-page" class="sa-btn sa-btn-secondary sa-btn-sm" disabled>Previous</button>
+                            <button type="button" id="btn-next-page" class="sa-btn sa-btn-secondary sa-btn-sm" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- SLIDE-OVER EVIDENCE DOSSIER DRAWER -->
+    <div id="drawer-overlay" class="sa-drawer-overlay"></div>
+    <div id="case-dossier-drawer" class="sa-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div class="sa-drawer-header">
+            <div>
+                <h2 id="drawer-title">Case Evidence Dossier</h2>
+                <span id="drawer-case-ref" style="font-size: 0.8125rem; color: var(--text-secondary); font-family: monospace;"></span>
+            </div>
+            <button type="button" id="drawer-btn-close" class="sa-drawer-close" aria-label="Close drawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="sa-drawer-tabs">
+            <button type="button" class="sa-drawer-tab active" data-tab="tab-evidence">Evidence Dossier</button>
+            <button type="button" class="sa-drawer-tab" data-tab="tab-detail">Alerts & Detail</button>
+            <button type="button" class="sa-drawer-tab" data-tab="tab-notes">Notes & Audit</button>
+        </div>
+
+        <div class="sa-drawer-body">
+            <!-- TAB 1: Evidence Dossier -->
+            <div id="tab-evidence" class="sa-tab-pane">
+                <!-- Detected Signals -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                            <polyline points="2 17 12 22 22 17"/>
+                            <polyline points="2 12 12 17 22 12"/>
+                        </svg>
+                        Deterministic Risk Signals
+                    </h4>
+                    <div id="dossier-signals-list">No risk signals flagged.</div>
+                </div>
+
+                <!-- Referral Details (Masked PII) -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <polyline points="17 11 19 13 23 9"/>
+                        </svg>
+                        Referral Record Evidence
+                    </h4>
+                    <div class="sa-kv-grid" id="dossier-referral-grid">
+                        <div class="sa-kv-item"><div class="sa-kv-label">Referral ID</div><div class="sa-kv-value" id="ev-ref-id">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Candidate Name (Masked)</div><div class="sa-kv-value" id="ev-candidate-name">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Campaign Code</div><div class="sa-kv-value" id="ev-campaign-code">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Submission Status</div><div class="sa-kv-value" id="ev-submission-status">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Lifecycle State</div><div class="sa-kv-value" id="ev-lifecycle-state">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Eligibility Status</div><div class="sa-kv-value" id="ev-eligibility-status">-</div></div>
+                    </div>
+                </div>
+
+                <!-- Reward Eligibility Evidence -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <circle cx="12" cy="8" r="7"/>
+                            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                        </svg>
+                        Reward Eligibility Evidence
+                    </h4>
+                    <div class="sa-kv-grid" id="dossier-reward-grid">
+                        <div class="sa-kv-item"><div class="sa-kv-label">Reward Status</div><div class="sa-kv-value" id="ev-reward-status">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Bounty Amount</div><div class="sa-kv-value" id="ev-reward-bounty">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Hired Milestone</div><div class="sa-kv-value" id="ev-reward-hired">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Probation Passed</div><div class="sa-kv-value" id="ev-reward-probation">-</div></div>
+                    </div>
+                </div>
+
+                <!-- Immutable Ledger Transactions -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                            <line x1="2" y1="10" x2="22" y2="10"/>
+                        </svg>
+                        Authoritative Credit Ledger (HC)
+                    </h4>
+                    <div id="dossier-ledger-list" style="font-size: 0.8125rem;">No credit ledger transactions found.</div>
+                </div>
+
+                <!-- Attribution Conflicts -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                        Attribution Conflicts
+                    </h4>
+                    <div id="dossier-conflicts-list" style="font-size: 0.8125rem;">No attribution conflicts.</div>
+                </div>
+
+                <!-- Quarantined Data Defects -->
+                <div class="sa-evidence-box">
+                    <h4>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                        </svg>
+                        Quarantine Defects
+                    </h4>
+                    <div id="dossier-quarantine-list" style="font-size: 0.8125rem;">No quarantine records.</div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Case Alerts & Details -->
+            <div id="tab-detail" class="sa-tab-pane" style="display: none;">
+                <div class="sa-evidence-box">
+                    <h4>Objective & Subject</h4>
+                    <p id="detail-objective" style="font-size: 0.875rem; color: var(--text-primary); margin-bottom: 12px;"></p>
+                    <div class="sa-kv-grid">
+                        <div class="sa-kv-item"><div class="sa-kv-label">Subject Type</div><div class="sa-kv-value" id="detail-subject-type">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Subject ID</div><div class="sa-kv-value" id="detail-subject-id">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Risk Category</div><div class="sa-kv-value" id="detail-risk-cat">-</div></div>
+                        <div class="sa-kv-item"><div class="sa-kv-label">Risk Score</div><div class="sa-kv-value" id="detail-risk-score">-</div></div>
+                    </div>
+                </div>
+
+                <div class="sa-evidence-box">
+                    <h4>Alerts Attached</h4>
+                    <div id="detail-alerts-list" style="font-size: 0.8125rem;">No alerts attached.</div>
+                </div>
+
+                <div class="sa-evidence-box">
+                    <h4>Formal Decisions</h4>
+                    <div id="detail-decisions-list" style="font-size: 0.8125rem;">No formal decisions recorded.</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Notes & Analysis -->
+            <div id="tab-notes" class="sa-tab-pane" style="display: none;">
+                <div class="sa-notes-list" id="notes-timeline">
+                    <!-- Dynamic Notes -->
+                </div>
+
+                <!-- Add Note Form -->
+                <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 0.875rem; font-weight: 700; color: var(--navy-dark);">Add Investigation Note</h4>
+                    <div class="sa-form-group">
+                        <select id="note-type-select" class="sa-select" style="width: 100%; margin-bottom: 8px;">
+                            <option value="ANALYSIS">Analysis & Evidence Review</option>
+                            <option value="ADMINISTRATIVE">Administrative</option>
+                            <option value="INTERVIEW">Interview / External Finding</option>
+                        </select>
+                        <textarea id="note-content-input" class="sa-form-control" placeholder="Enter findings, cross-referenced logs, or review rationale..."></textarea>
+                    </div>
+                    <button type="button" id="btn-submit-note" class="sa-btn sa-btn-primary sa-btn-sm">Add Note</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sa-drawer-footer">
+            <button type="button" id="drawer-btn-assign" class="sa-btn sa-btn-secondary sa-btn-sm">Assign Reviewer</button>
+            <button type="button" id="drawer-btn-status" class="sa-btn sa-btn-secondary sa-btn-sm">Update Status</button>
+            <button type="button" id="drawer-btn-resolve" class="sa-btn sa-btn-primary sa-btn-sm">Record Decision</button>
+        </div>
+    </div>
+
+    <!-- MODAL 1: ASSIGN REVIEWER -->
+    <div id="modal-assign" class="sa-modal-overlay">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3>Assign Reviewer</h3>
+                <button type="button" class="sa-drawer-close modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="assign-user-id">Reviewer User ID *</label>
+                    <input type="number" id="assign-user-id" class="sa-form-control" placeholder="e.g. 101" required>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="assign-notes">Assignment Notes</label>
+                    <textarea id="assign-notes" class="sa-form-control" placeholder="Instructions or priority flags for reviewer..."></textarea>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close">Cancel</button>
+                <button type="button" id="btn-confirm-assign" class="sa-btn sa-btn-primary">Confirm Assignment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: UPDATE STATUS -->
+    <div id="modal-status" class="sa-modal-overlay">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3>Update Case Status</h3>
+                <button type="button" class="sa-drawer-close modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="update-new-status">Target Status *</label>
+                    <select id="update-new-status" class="sa-select" style="width: 100%;">
+                        <option value="INVESTIGATING">INVESTIGATING</option>
+                        <option value="PENDING_DECISION">PENDING_DECISION</option>
+                        <option value="REOPENED">REOPENED</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="update-reason">Transition Rationale *</label>
+                    <textarea id="update-reason" class="sa-form-control" placeholder="Explain why this case is transitioning to the new status..." required></textarea>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close">Cancel</button>
+                <button type="button" id="btn-confirm-status" class="sa-btn sa-btn-primary">Save Transition</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: RECORD DECISION -->
+    <div id="modal-decision" class="sa-modal-overlay">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3>Record Resolution Decision</h3>
+                <button type="button" class="sa-drawer-close modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="decision-type">Decision Classification *</label>
+                    <select id="decision-type" class="sa-select" style="width: 100%;">
+                        <option value="FALSE_POSITIVE">FALSE_POSITIVE (Dismiss Case — No Defect Found)</option>
+                        <option value="NO_ACTION_REQUIRED">NO_ACTION_REQUIRED (Dismiss Case — Informational Only)</option>
+                        <option value="CONFIRMED_FRAUD">CONFIRMED_FRAUD (Resolve Case — Finding Verified)</option>
+                        <option value="SUSPICIOUS_UNPROVEN">SUSPICIOUS_UNPROVEN (Resolve Case — Inconclusive)</option>
+                        <option value="ACTION_ENFORCED">ACTION_ENFORCED (Resolve Case — Action Enforced)</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="decision-rationale">Adjudication Rationale *</label>
+                    <textarea id="decision-rationale" class="sa-form-control" placeholder="Mandatory defensible rationale for the audit record..." required></textarea>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="decision-evidence">Evidence Considered</label>
+                    <textarea id="decision-evidence" class="sa-form-control" placeholder="Specific ledger records, timestamps, or ATS evidence consulted..."></textarea>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close">Cancel</button>
+                <button type="button" id="btn-confirm-decision" class="sa-btn sa-btn-primary">Record Decision & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CREATE CASE -->
+    <div id="modal-create" class="sa-modal-overlay">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3>Create Investigation Case</h3>
+                <button type="button" class="sa-drawer-close modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="create-company-id">Company ID *</label>
+                    <input type="number" id="create-company-id" class="sa-form-control" placeholder="e.g. 1" required>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="create-subject-type">Subject Type *</label>
+                    <select id="create-subject-type" class="sa-select" style="width: 100%;">
+                        <option value="REFERRAL">REFERRAL</option>
+                        <option value="USER">USER</option>
+                        <option value="CAMPAIGN">CAMPAIGN</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="create-referral-id">Referral ID</label>
+                    <input type="number" id="create-referral-id" class="sa-form-control" placeholder="Optional referral record ID">
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="create-priority">Priority</label>
+                    <select id="create-priority" class="sa-select" style="width: 100%;">
+                        <option value="HIGH">HIGH</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                        <option value="MEDIUM" selected>MEDIUM</option>
+                        <option value="LOW">LOW</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="create-objective">Investigation Objective *</label>
+                    <textarea id="create-objective" class="sa-form-control" placeholder="Describe the suspected anomaly or audit reason..." required></textarea>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close">Cancel</button>
+                <button type="button" id="btn-confirm-create" class="sa-btn sa-btn-primary">Create Case</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/referrals/investigations/investigations.api.js"></script>
+    <script src="/app/superadmin/referrals/investigations/investigations.js"></script>
+</body>
+
+</html>
+

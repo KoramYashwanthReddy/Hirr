@@ -45,6 +45,8 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
 
     private static final String REDIS_COUNTER_PREFIX = "recruitment:quota:counter:";
     private static final Duration DEFAULT_CACHE_TTL = Duration.ofMinutes(15);
+    private static final long DEFAULT_RESERVATION_TTL_SECONDS = 900L;
+    private static final long MAX_RESERVATION_TTL_SECONDS = 3600L;
 
     @jakarta.annotation.PostConstruct
     public void init() {
@@ -166,11 +168,21 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuotaReservationResult reserveQuota(QuotaReservationRequest request) {
+        if (request == null || request.getCompanyId() == null || request.getCompanyId() <= 0
+                || request.getFeatureKey() == null || request.getFeatureKey().isBlank()
+                || request.getQuantity() == null || request.getQuantity() <= 0
+                || request.getIdempotencyKey() == null || request.getIdempotencyKey().isBlank()) {
+            throw new IllegalArgumentException("A valid company, feature, positive quantity, and idempotency key are required");
+        }
         Long companyId = request.getCompanyId();
         String featureKey = request.getFeatureKey();
-        long quantity = request.getQuantity() != null && request.getQuantity() > 0 ? request.getQuantity() : 1L;
+        long quantity = request.getQuantity();
         String idempotencyKey = request.getIdempotencyKey();
-        long ttlSeconds = request.getTtlSeconds() != null && request.getTtlSeconds() > 0 ? request.getTtlSeconds() : 900L;
+        long requestedTtl = request.getTtlSeconds() != null ? request.getTtlSeconds() : DEFAULT_RESERVATION_TTL_SECONDS;
+        if (requestedTtl <= 0) {
+            throw new IllegalArgumentException("Quota reservation TTL must be positive");
+        }
+        long ttlSeconds = Math.min(requestedTtl, MAX_RESERVATION_TTL_SECONDS);
 
         String requestHash = computeHash(companyId + ":" + featureKey + ":" + quantity);
 
@@ -276,6 +288,10 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuotaReservationResult commitReservation(QuotaCommitRequest request) {
+        if (request == null || request.getCompanyId() == null || request.getCompanyId() <= 0
+                || request.getReservationId() == null || request.getReservationId().isBlank()) {
+            throw new IllegalArgumentException("A valid company and reservation ID are required");
+        }
         String reservationId = request.getReservationId();
         Long companyId = request.getCompanyId();
         String idempotencyKey = request.getIdempotencyKey();
@@ -286,6 +302,10 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
             Optional<RecruitmentIdempotencyRecordEntity> existingRecord =
                     idempotencyRecordRepository.findByCompanyIdAndIdempotencyKeyAndOperation(companyId, idempotencyKey, "COMMIT");
             if (existingRecord.isPresent()) {
+                if (!requestHash.equals(existingRecord.get().getRequestHash())) {
+                    throw new IdempotencyConflictException(idempotencyKey, "COMMIT",
+                            "Idempotency key was previously used for a different reservation request");
+                }
                 try {
                     return objectMapper.readValue(existingRecord.get().getResponseBody(), QuotaReservationResult.class);
                 } catch (Exception e) {
@@ -296,7 +316,7 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
 
         // 2. Fetch Reservation
         RecruitmentQuotaReservationEntity reservation = quotaReservationRepository
-                .findByReservationIdAndCompanyId(reservationId, companyId)
+                .findByReservationIdAndCompanyIdForUpdate(reservationId, companyId)
                 .orElseThrow(() -> new IllegalArgumentException("Reservation not found: " + reservationId));
 
         if (reservation.getStatus() == RecruitmentReservationStatus.COMMITTED) {
@@ -316,14 +336,12 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
         }
 
         Instant now = Instant.now();
-        if (reservation.getExpiresAt().isBefore(now)) {
-            reservation.setStatus(RecruitmentReservationStatus.EXPIRED);
-            quotaReservationRepository.save(reservation);
+        if (!reservation.getExpiresAt().isAfter(now)) {
             throw new IllegalStateException("Reservation " + reservationId + " has expired");
         }
 
         // 3. Pessimistic Write Lock on Period to Transfer from Active Reserved to Committed
-        RecruitmentUsagePeriodEntity period = usagePeriodRepository.findById(reservation.getPeriodId())
+        RecruitmentUsagePeriodEntity period = usagePeriodRepository.findByIdForUpdate(reservation.getPeriodId())
                 .orElseThrow(() -> new IllegalStateException("Usage period not found for reservation: " + reservationId));
 
         long quantity = reservation.getQuantity();
@@ -378,11 +396,15 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuotaReservationResult releaseReservation(QuotaReleaseRequest request) {
+        if (request == null || request.getCompanyId() == null || request.getCompanyId() <= 0
+                || request.getReservationId() == null || request.getReservationId().isBlank()) {
+            throw new IllegalArgumentException("A valid company and reservation ID are required");
+        }
         String reservationId = request.getReservationId();
         Long companyId = request.getCompanyId();
 
         RecruitmentQuotaReservationEntity reservation = quotaReservationRepository
-                .findByReservationIdAndCompanyId(reservationId, companyId)
+                .findByReservationIdAndCompanyIdForUpdate(reservationId, companyId)
                 .orElseThrow(() -> new IllegalArgumentException("Reservation not found: " + reservationId));
 
         if (reservation.getStatus() == RecruitmentReservationStatus.RELEASED) {
@@ -401,7 +423,7 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
         }
 
         // Restore active reserved capacity
-        RecruitmentUsagePeriodEntity period = usagePeriodRepository.findById(reservation.getPeriodId())
+        RecruitmentUsagePeriodEntity period = usagePeriodRepository.findByIdForUpdate(reservation.getPeriodId())
                 .orElse(null);
 
         if (period != null) {
@@ -506,14 +528,22 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
 
         int count = 0;
         for (RecruitmentQuotaReservationEntity reservation : expiredReservations) {
-            reservation.setStatus(RecruitmentReservationStatus.EXPIRED);
-            quotaReservationRepository.save(reservation);
+            RecruitmentQuotaReservationEntity lockedReservation = quotaReservationRepository
+                    .findByReservationIdAndCompanyIdForUpdate(reservation.getReservationId(), reservation.getCompanyId())
+                    .orElse(null);
+            if (lockedReservation == null
+                    || lockedReservation.getStatus() != RecruitmentReservationStatus.RESERVED
+                    || !lockedReservation.getExpiresAt().isBefore(now)) {
+                continue;
+            }
+            lockedReservation.setStatus(RecruitmentReservationStatus.EXPIRED);
+            quotaReservationRepository.save(lockedReservation);
 
-            if (reservation.getPeriodId() != null) {
-                usagePeriodRepository.findById(reservation.getPeriodId()).ifPresent(period -> {
-                    period.setActiveReservedUsage(Math.max(0L, period.getActiveReservedUsage() - reservation.getQuantity()));
+            if (lockedReservation.getPeriodId() != null) {
+                usagePeriodRepository.findByIdForUpdate(lockedReservation.getPeriodId()).ifPresent(period -> {
+                    period.setActiveReservedUsage(Math.max(0L, period.getActiveReservedUsage() - lockedReservation.getQuantity()));
                     usagePeriodRepository.save(period);
-                    syncRedisCounters(reservation.getCompanyId(), reservation.getFeatureKey(), period);
+                    syncRedisCounters(lockedReservation.getCompanyId(), lockedReservation.getFeatureKey(), period);
                 });
             }
             count++;
@@ -610,6 +640,7 @@ public class RecruitmentEntitlementEnforcementServiceImpl implements Recruitment
             idempotencyRecordRepository.save(record);
         } catch (Exception e) {
             log.error("Failed to save idempotency record for key {}", idempotencyKey, e);
+            throw new IllegalStateException("Unable to persist quota idempotency record", e);
         }
     }
 

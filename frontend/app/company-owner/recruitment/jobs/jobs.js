@@ -2668,6 +2668,16 @@ function setupThreeDotsMenuHandlers() {
         });
     }
 
+    // Module 69: Handle Feature / Boost with Hirr Credits Action
+    const popFeatureCredits = document.getElementById('pop-action-feature-credits');
+    if (popFeatureCredits) {
+        popFeatureCredits.addEventListener('click', async () => {
+            popover.style.display = 'none';
+            if (!activePopoverJobContext) return;
+            await handleFeatureJobWithCredits(activePopoverJobContext);
+        });
+    }
+
     // Handle Toggle Status Action
     const popToggle = document.getElementById('pop-action-toggle-status');
     if (popToggle) {
@@ -2743,5 +2753,57 @@ function setupThreeDotsMenuHandlers() {
         });
     }
 }
+
+/**
+ * Module 69: Preview and execute Featured Job / Promotion using included slots or Hirr Credits
+ */
+async function handleFeatureJobWithCredits(jobContext) {
+    try {
+        const companyId = await getActiveCompanyId();
+        const jobId = Number(jobContext.jobId);
+        const previewRes = await jobsApi.previewRecruitmentFeatureCreditRedemption({
+            companyId,
+            targetJobId: jobId,
+            operationType: 'FEATURED_JOB_LISTING',
+            allowExtensionIfAlreadyFeatured: true
+        });
+        const preview = previewRes?.data || previewRes;
+        if (!preview || !preview.eligible) {
+            const reason = (preview?.violations && preview.violations.length > 0)
+                ? preview.violations.join('; ')
+                : 'Job is not currently eligible for Featured Listing promotion.';
+            showToast(reason, 'error');
+            return;
+        }
+
+        const billingSummary = preview.requiresCreditPayment
+            ? `Redeem ${preview.creditsRequired} Hirr Credits (Available: ${preview.availableCredits} Credits) for ${preview.grantedDurationDays} days?`
+            : `Activate ${preview.operationDisplayName} (${preview.grantedDurationDays} days) using your included ${preview.billingMode === 'INCLUDED_ADDON_ENTITLEMENT' ? 'Add-On' : 'Subscription'} slot (0 Hirr Credits)?`;
+
+        if (!confirm(`${jobContext.title}\n\n${billingSummary}`)) {
+            return;
+        }
+
+        const redeemRes = await jobsApi.redeemRecruitmentFeatureWithCredits({
+            companyId,
+            targetJobId: jobId,
+            operationType: preview.willExtendExistingPromotion ? 'EXTEND_FEATURED_JOB_DURATION' : 'FEATURED_JOB_LISTING',
+            allowExtensionIfAlreadyFeatured: true,
+            pricingDecisionReference: preview.pricingDecisionReference || null,
+            clientAssertedCredits: preview.requiresCreditPayment ? preview.creditsRequired : null,
+            idempotencyKey: `rfcred_${companyId}_${jobId}_${Date.now()}`
+        });
+        const result = redeemRes?.data || redeemRes;
+        if (result && result.redemptionStatus === 'COMPLETED') {
+            showToast(`Featured job listing ${result.extensionApplied ? 'extended' : 'activated'} until ${result.expiresAt ? String(result.expiresAt).split('T')[0] : 'scheduled end'}!`, 'success');
+            await loadJobsData();
+        } else {
+            showToast(result?.failureReason || 'Featured job activation did not complete', 'error');
+        }
+    } catch (err) {
+        showToast(err?.message || 'Unable to process Featured Job credit redemption', 'error');
+    }
+}
+
 
 

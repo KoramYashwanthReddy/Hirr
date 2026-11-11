@@ -1,0 +1,393 @@
+/* ==========================================================================
+   Module 25: Coordinated Fraud Ring Detection & Abuse Analysis Styles
+   ========================================================================== */
+
+:root {
+  --fr-bg: #0f172a;
+  --fr-surface: #1e293b;
+  --fr-surface-border: #334155;
+  --fr-primary: #3b82f6;
+  --fr-primary-hover: #2563eb;
+  --fr-text: #f8fafc;
+  --fr-text-muted: #94a3b8;
+  --fr-success: #10b981;
+  --fr-warning: #f59e0b;
+  --fr-danger: #ef4444;
+  --fr-critical: #dc2626;
+  --fr-info: #06b6d4;
+  --fr-radius: 8px;
+  --fr-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--fr-bg);
+  color: var(--fr-text);
+  font-family: var(--fr-font-sans);
+  line-height: 1.5;
+}
+
+.fraud-rings-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Header & Navigation */
+.fraud-rings-header {
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--fr-surface-border);
+  padding-bottom: 20px;
+}
+
+.badge-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-primary { background: #1e3a8a; color: #93c5fd; }
+.badge-secondary { background: #374151; color: #d1d5db; }
+.badge-outline { border: 1px solid var(--fr-surface-border); color: #cbd5e1; }
+
+.fraud-rings-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+}
+
+.subtitle {
+  color: var(--fr-text-muted);
+  font-size: 14px;
+  margin: 0 0 16px 0;
+}
+
+.subsystem-nav {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-top: 8px;
+}
+
+.subsystem-nav a {
+  color: var(--fr-text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--fr-radius);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.subsystem-nav a:hover {
+  background-color: var(--fr-surface);
+  color: var(--fr-text);
+}
+
+.subsystem-nav a.active {
+  background-color: var(--fr-primary);
+  color: #fff;
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--fr-surface);
+  border: 1px solid var(--fr-surface-border);
+  border-radius: var(--fr-radius);
+  padding: 16px 20px;
+}
+
+.kpi-title {
+  font-size: 13px;
+  color: var(--fr-text-muted);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--fr-text);
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+
+.kpi-meta {
+  font-size: 11px;
+  color: var(--fr-text-muted);
+}
+
+.kpi-danger .kpi-value { color: var(--fr-danger); }
+.kpi-warning .kpi-value { color: var(--fr-warning); }
+.kpi-info .kpi-value { color: var(--fr-info); }
+.kpi-success .kpi-value { color: var(--fr-success); }
+
+/* Card Components */
+.card {
+  background: var(--fr-surface);
+  border: 1px solid var(--fr-surface-border);
+  border-radius: var(--fr-radius);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-hint {
+  font-size: 12px;
+  color: var(--fr-text-muted);
+}
+
+/* Form Controls */
+.form-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fr-text-muted);
+}
+
+.form-group input,
+.form-group select {
+  background: #0f172a;
+  border: 1px solid var(--fr-surface-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--fr-text);
+  font-size: 13px;
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--fr-primary);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary { background: var(--fr-primary); color: #fff; }
+.btn-primary:hover { background: var(--fr-primary-hover); }
+.btn-secondary { background: #334155; color: #f1f5f9; }
+.btn-secondary:hover { background: #475569; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+/* Filter Toolbar */
+.filter-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+/* Table */
+.table-responsive {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.data-table th {
+  background: #111827;
+  color: var(--fr-text-muted);
+  font-weight: 600;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--fr-surface-border);
+}
+
+.data-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--fr-surface-border);
+  color: var(--fr-text);
+}
+
+.data-table tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Severity Badges */
+.badge-sev {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-sev.CRITICAL { background: #7f1d1d; color: #fca5a5; }
+.badge-sev.HIGH { background: #991b1b; color: #fecaca; }
+.badge-sev.MEDIUM { background: #92400e; color: #fde68a; }
+.badge-sev.LOW { background: #1e3a8a; color: #bfdbfe; }
+.badge-sev.INFORMATIONAL { background: #134e4a; color: #99f6e4; }
+
+/* Status Badges */
+.badge-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-status.DETECTED { background: #1e3a8a; color: #93c5fd; }
+.badge-status.UNDER_INVESTIGATION { background: #92400e; color: #fde68a; }
+.badge-status.CONFIRMED_VIOLATION { background: #7f1d1d; color: #fca5a5; }
+.badge-status.DISMISSED { background: #374151; color: #9ca3af; }
+
+/* Visual Graph Canvas Container */
+.graph-viewport-card {
+  position: relative;
+  background: #090d16;
+  border: 1px solid var(--fr-surface-border);
+  border-radius: var(--fr-radius);
+  height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+#graphCanvas {
+  width: 100%;
+  height: 100%;
+}
+
+.graph-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--fr-text-muted);
+  margin-top: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot-account { background: #3b82f6; }
+.dot-candidate { background: #10b981; }
+.dot-referral { background: #f59e0b; }
+.dot-campaign { background: #8b5cf6; }
+.dot-reward { background: #ec4899; }
+
+/* Modal Drawer */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.modal-content {
+  background: var(--fr-surface);
+  border: 1px solid var(--fr-surface-border);
+  border-radius: var(--fr-radius);
+  width: 100%;
+  max-width: 850px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--fr-surface-border);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--fr-text-muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.close-btn:hover { color: var(--fr-text); }
+

@@ -9,3 +9,4 @@ public enum ReferralRiskSeverity {
     HIGH,
     CRITICAL
 }
+

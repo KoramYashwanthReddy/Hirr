@@ -23,10 +23,25 @@ import java.util.Map;
 public class NotificationEventConsumer {
 
     private final NotificationService notificationService;
+    private final com.hyrrapp.modules.referral.notification.service.ReferralNotificationDeliveryService referralNotificationDeliveryService;
 
     @EventListener
     public void handleDomainEvent(DomainEvent event) {
-        if (event == null || event.getUserId() == null || event.getEventType() == null) {
+        if (event == null || event.getEventType() == null) {
+            return;
+        }
+
+        // Module 94: Delegate referral and credit lifecycle domain events
+        if (event.getEventType().name().startsWith("REFERRAL_")) {
+            try {
+                referralNotificationDeliveryService.dispatchReferralDomainEventNotification(event);
+            } catch (Exception ex) {
+                log.warn("Failed to dispatch referral notification for event {}: {}", event.getEventId(), ex.getMessage());
+            }
+            return;
+        }
+
+        if (event.getUserId() == null) {
             return;
         }
 

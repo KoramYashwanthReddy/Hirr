@@ -82,6 +82,7 @@ class Module14FinancialAuditAndReconciliationTest {
     private DiscrepancyDetectionServiceImpl discrepancyDetectionService;
     private ReconciliationScheduler reconciliationScheduler;
     @Mock private ReconciliationOrchestrationService orchestrationService;
+    @Mock private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
 
     // Mocks for Monitoring
     @Mock private OutboxEventRepository outboxEventRepository;
@@ -111,7 +112,7 @@ class Module14FinancialAuditAndReconciliationTest {
         discrepancyDetectionService.setFinancialReconciliationService(financialReconciliationService);
         discrepancyDetectionService.setPaymentAllocationRepository(paymentAllocationRepository);
 
-        reconciliationScheduler = new ReconciliationScheduler(orchestrationService);
+        reconciliationScheduler = new ReconciliationScheduler(orchestrationService, entitlementProvisioningService);
         reconciliationScheduler.setJobCoordinator(jobCoordinator);
 
         financialMonitoringService = new FinancialMonitoringServiceImpl(

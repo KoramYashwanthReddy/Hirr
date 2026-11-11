@@ -2,6 +2,7 @@ package com.hyrrapp.modules.notification.repository;
 
 import com.hyrrapp.modules.notification.entity.Notification;
 import com.hyrrapp.modules.notification.entity.NotificationStatus;
+import com.hyrrapp.modules.notification.entity.NotificationType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -37,4 +38,25 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("UPDATE Notification n SET n.status = 'READ', n.readAt = :now, n.updatedAt = :now WHERE n.user.id = :userId AND n.status = 'UNREAD'")
     int markAllAsReadByUserId(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    @Query("SELECT n FROM Notification n WHERE n.user.id = :userId AND (n.type IN :types OR n.relatedResourceType IN :resourceTypes)")
+    Page<Notification> findReferralNotifications(
+            @Param("userId") Long userId,
+            @Param("types") java.util.Collection<NotificationType> types,
+            @Param("resourceTypes") java.util.Collection<com.hyrrapp.modules.notification.entity.RelatedResourceType> resourceTypes,
+            Pageable pageable);
+
+    @Query("SELECT COUNT(n) FROM Notification n WHERE n.user.id = :userId AND n.status = 'UNREAD' AND (n.type IN :types OR n.relatedResourceType IN :resourceTypes)")
+    long countUnreadReferralNotifications(
+            @Param("userId") Long userId,
+            @Param("types") java.util.Collection<NotificationType> types,
+            @Param("resourceTypes") java.util.Collection<com.hyrrapp.modules.notification.entity.RelatedResourceType> resourceTypes);
+
+    @Modifying
+    @Query("UPDATE Notification n SET n.status = 'READ', n.readAt = :now, n.updatedAt = :now WHERE n.user.id = :userId AND n.status = 'UNREAD' AND (n.type IN :types OR n.relatedResourceType IN :resourceTypes)")
+    int markAllReferralAsReadByUserId(
+            @Param("userId") Long userId,
+            @Param("types") java.util.Collection<NotificationType> types,
+            @Param("resourceTypes") java.util.Collection<com.hyrrapp.modules.notification.entity.RelatedResourceType> resourceTypes,
+            @Param("now") LocalDateTime now);
 }

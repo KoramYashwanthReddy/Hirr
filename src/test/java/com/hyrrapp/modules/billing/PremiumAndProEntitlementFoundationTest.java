@@ -187,6 +187,7 @@ public class PremiumAndProEntitlementFoundationTest {
                 .name("Candidate Pro Monthly")
                 .audience(PlanAudience.INDIVIDUAL_USER)
                 .price(new BigDecimal("1590.00"))
+                .featureLimitsJson("{\"AI_RESUME_INSIGHTS\":true,\"UNLIMITED_RECRUITER_MESSAGING\":true,\"PROFILE_VIEW_INSIGHTS\":true,\"RESUME_PARSING\":true}")
                 .build();
 
         candidatePremiumPlan = SubscriptionPlanEntity.builder()
@@ -195,6 +196,7 @@ public class PremiumAndProEntitlementFoundationTest {
                 .name("Candidate Premium Annual")
                 .audience(PlanAudience.INDIVIDUAL_USER)
                 .price(new BigDecimal("15264.00"))
+                .featureLimitsJson("{\"AI_RESUME_INSIGHTS\":true,\"UNLIMITED_RECRUITER_MESSAGING\":true,\"PROFILE_VIEW_INSIGHTS\":true,\"RESUME_PARSING\":true,\"CAREER_COACH\":true,\"DIRECT_HIRING_MANAGER_INTRO\":true,\"PRIORITY_APPLICATION\":true}")
                 .build();
 
         companyFreePlan = SubscriptionPlanEntity.builder()
@@ -211,6 +213,7 @@ public class PremiumAndProEntitlementFoundationTest {
                 .name("Company Pro Monthly")
                 .audience(PlanAudience.COMPANY)
                 .price(new BigDecimal("4999.00"))
+                .featureLimitsJson("{\"CANDIDATE_SEARCH\":true,\"AI_MATCHING\":true,\"CUSTOM_BRANDING\":true,\"ADVANCED_ANALYTICS\":true,\"JOB_POSTINGS\":50,\"RECRUITER_SEATS\":10,\"RESUME_EXPORTS\":50}")
                 .build();
 
         companyEnterprisePlan = SubscriptionPlanEntity.builder()
@@ -219,6 +222,7 @@ public class PremiumAndProEntitlementFoundationTest {
                 .name("Company Enterprise Scale")
                 .audience(PlanAudience.COMPANY)
                 .price(new BigDecimal("29999.00"))
+                .featureLimitsJson("{\"CANDIDATE_SEARCH\":true,\"AI_MATCHING\":true,\"API_ACCESS\":true,\"DEDICATED_SUPPORT\":true,\"JOB_POSTINGS\":-1,\"RECRUITER_SEATS\":-1,\"RESUME_EXPORTS\":-1}")
                 .build();
 
         // Repository Stubbing

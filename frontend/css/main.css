@@ -1,0 +1,9 @@
+/**
+ * HirrApp Core Main Stylesheet
+ * Aggregates design tokens, reset, base layout, and responsive typography rules.
+ */
+@import url('/css/variables.css');
+@import url('/css/reset.css');
+@import url('/css/base.css');
+@import url('/css/responsive.css');
+

@@ -22,8 +22,8 @@ public class CrossServiceAuthorizationService {
     @Autowired(required = false)
     private InternalServiceProperties internalServiceProperties;
 
-    @Value("${hirrapp.internal.security.secret:careertrack-internal-dev-key-change-in-production}")
-    private String configuredSecret = "careertrack-internal-dev-key-change-in-production";
+    @Value("${hirrapp.internal.security.secret:${HYRRAPP_INTERNAL_SERVICE_KEY:}}")
+    private String configuredSecret = "";
 
     @Value("${hirrapp.internal.allowed-services:api-gateway,recruitment-service,interview-service,notification-service,billing-service,analytics-service}")
     private String allowedServicesConfig = "api-gateway,recruitment-service,interview-service,notification-service,billing-service,analytics-service";
@@ -59,6 +59,9 @@ public class CrossServiceAuthorizationService {
         String expectedKey = (internalServiceProperties != null && StringUtils.hasText(internalServiceProperties.getInternalServiceKey()))
                 ? internalServiceProperties.getInternalServiceKey()
                 : configuredSecret;
+        if (!StringUtils.hasText(expectedKey)) {
+            return false;
+        }
 
         byte[] expectedBytes = expectedKey.getBytes(StandardCharsets.UTF_8);
         byte[] actualBytes = secret.trim().getBytes(StandardCharsets.UTF_8);

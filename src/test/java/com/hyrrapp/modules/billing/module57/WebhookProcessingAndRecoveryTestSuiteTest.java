@@ -54,6 +54,7 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
         activationGuard       = mock(SubscriptionActivationGuard.class);
         auditLogRepo          = mock(BillingAuditLogRepository.class);
         refundRepo            = mock(RefundRepository.class);
+        var billingService = mock(SuperAdminBillingService.class);
 
         // Production claims events with a pessimistic lock; the test mock delegates
         // that lookup to the same event fixture used by the unlocked lookup.
@@ -70,10 +71,30 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
                 checkoutSessionRepo,
                 subscriptionRepo,
                 activationGuard,
-                mock(SuperAdminBillingService.class),
+                billingService,
                 refundRepo,
                 auditLogRepo,
                 new ObjectMapper());
+
+        var invoiceRepository = mock(InvoiceRepository.class);
+        var paymentAllocationService = mock(PaymentAllocationService.class);
+        when(invoiceRepository.findByTransactionId(anyLong())).thenReturn(Optional.empty());
+        when(billingService.generateInvoice(any(PaymentTransactionEntity.class))).thenAnswer(inv -> {
+            PaymentTransactionEntity tx = inv.getArgument(0);
+            return InvoiceEntity.builder()
+                    .id(1000L + tx.getId())
+                    .invoiceNumber("INV-TEST-" + tx.getId())
+                    .billingAccountId(tx.getBillingAccountId())
+                    .currency(tx.getCurrency())
+                    .totalAmount(tx.getAmount())
+                    .status(InvoiceStatus.PAID)
+                    .build();
+        });
+        ReflectionTestUtils.setField(processingService, "invoiceRepository", invoiceRepository);
+        ReflectionTestUtils.setField(processingService, "paymentAllocationService", paymentAllocationService);
+        ReflectionTestUtils.setField(processingService, "superAdminBillingService", billingService);
+        ReflectionTestUtils.setField(processingService, "entitlementProvisioningService",
+                mock(com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService.class));
 
         // Default: no checkout session linked
         when(checkoutSessionRepo.findByProviderOrderId(any())).thenReturn(Optional.empty());
@@ -114,6 +135,7 @@ class WebhookProcessingAndRecoveryTestSuiteTest {
 
             PaymentTransactionEntity tx = pendingTransaction(1L, orderId, amount, "INR", 77L);
             when(paymentTransactionRepo.findByProviderOrderId(orderId)).thenReturn(Optional.of(tx));
+            when(subscriptionRepo.findById(77L)).thenReturn(Optional.of(pendingSubscription(77L, 9000L)));
 
             BillingWebhookEventEntity result = processingService.processEvent("wh_evt_proc_01");
 

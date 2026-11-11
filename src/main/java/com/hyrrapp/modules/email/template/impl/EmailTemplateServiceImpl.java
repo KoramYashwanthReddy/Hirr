@@ -234,6 +234,17 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case PRE_HIRE_VERIFICATION_INITIATED -> "HirrApp — Onboarding & Pre-Hire Verification Initiated";
             case PRE_HIRE_ADDITIONAL_INFO_REQUIRED -> "Action Required: Additional Verification Information Needed — HirrApp";
             case FINAL_HIRING_CONFIRMED -> "Welcome to the Team! Final Hiring Confirmation — HirrApp";
+            case REFERRAL_SUBMITTED -> "HirrApp — Candidate Referral Submitted";
+            case REFERRAL_QUALIFIED -> "HirrApp — Candidate Referral Qualified";
+            case REFERRAL_COMPLETED -> "HirrApp — Referral Milestone Completed";
+            case REFERRAL_CREDIT_AWARD_ISSUED -> "HirrApp — New Referral Credits Awarded";
+            case REFERRAL_CREDIT_AWARD_MATURED -> "HirrApp — Referral Credits Matured & Available";
+            case REFERRAL_CREDIT_AWARD_EXPIRED -> "HirrApp Notice — Referral Credits Expired";
+            case REFERRAL_CREDIT_CONSUMED -> "HirrApp — Hirr Credits Deducted";
+            case REFERRAL_CREDIT_REFUNDED -> "HirrApp — Hirr Credits Refunded";
+            case REFERRAL_CREDIT_REDEMPTION_SUCCEEDED -> "HirrApp — Credit Redemption Succeeded";
+            case REFERRAL_CREDIT_REDEMPTION_FAILED -> "HirrApp Notice — Credit Redemption Failed";
+            case REFERRAL_DISPUTE_ADJUSTED -> "HirrApp — Referral Dispute Resolution Adjustment";
             default -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";

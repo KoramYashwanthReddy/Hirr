@@ -38,6 +38,9 @@ public class NotificationPreferenceResponse {
     private boolean calendarReminderNotificationsEnabled;
     private int calendarReminderLeadTimeMinutes;
 
+    private boolean referralNotificationsEnabled;
+    private boolean creditRewardNotificationsEnabled;
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 

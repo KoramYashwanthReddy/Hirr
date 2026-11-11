@@ -13,6 +13,7 @@ import com.hyrrapp.modules.billing.service.SuperAdminBillingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +41,9 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     private final PaymentTransactionRepository transactionRepository;
     private final BillingSettingRepository settingRepository;
 
+    @Value("${billing.renewal.scheduler.batch-size:200}")
+    private int renewalSweepBatchSize = 200;
+
     @Autowired(required = false)
     private BillingNotificationService notificationService;
 
@@ -60,6 +64,15 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     @Lazy
     private com.hyrrapp.modules.billing.dunning.PaymentRecoveryService paymentRecoveryService;
 
+    /**
+     * Invoke each renewal through the Spring transaction proxy. The batch runner
+     * intentionally has no transaction so one subscription's failure cannot roll
+     * back other completed renewals in the same scheduled batch.
+     */
+    @Autowired(required = false)
+    @Lazy
+    private SubscriptionRenewalService renewalServiceProxy;
+
     // Setter methods for test injection
     public void setNotificationService(BillingNotificationService s) { this.notificationService = s; }
     public void setLifecycleService(SubscriptionLifecycleService s) { this.lifecycleService = s; }
@@ -69,7 +82,6 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     public void setPaymentRecoveryService(com.hyrrapp.modules.billing.dunning.PaymentRecoveryService s) { this.paymentRecoveryService = s; }
 
     @Override
-    @Transactional
     public RenewalExecutionSummaryDto processAllDueRenewals(String workerId) {
         String worker = (workerId != null && !workerId.isBlank()) ? workerId : "WORKER-DEFAULT";
         LocalDateTime now = LocalDateTime.now();
@@ -84,46 +96,61 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
                 SubscriptionStatus.CANCEL_SCHEDULED
         );
 
-        List<SubscriptionEntity> dueSubs = subscriptionRepository.findByNextBillingDateBeforeAndStatusIn(now, eligibleStatuses);
-        int totalScanned = dueSubs.size();
+        int totalScanned = 0;
         int renewed = 0;
         int failed = 0;
         int paymentRequired = 0;
         int expiredOrCancelled = 0;
+        int detailsOmitted = 0;
         List<String> details = new ArrayList<>();
+        int batchSize = Math.max(1, Math.min(renewalSweepBatchSize, 1000));
+        Long cursor = 0L;
 
-        for (SubscriptionEntity sub : dueSubs) {
-            try {
-                RenewalEligibilityResult eval = eligibilityService.evaluateEligibility(sub, now);
-                if (eval.getAction() == RenewalEligibilityResult.EligibilityAction.EXPIRE_CANCELLED ||
-                    eval.getAction() == RenewalEligibilityResult.EligibilityAction.EXPIRE_NON_RENEWING) {
-                    expireNonRenewingSubscription(sub, eval.getReason(), worker);
-                    expiredOrCancelled++;
-                    details.add("Subscription " + sub.getId() + " expired: " + eval.getReason());
-                    continue;
-                }
+        while (true) {
+            List<SubscriptionEntity> dueBatch = subscriptionRepository.findDueRenewalSweepBatch(
+                    now, eligibleStatuses, cursor, PageRequest.of(0, batchSize));
+            if (dueBatch.isEmpty()) break;
 
-                if (!eval.isEligible()) {
-                    continue;
-                }
-
-                SubscriptionRenewalEntity record = processSingleRenewal(sub, worker);
-                if (record != null) {
-                    if (record.getStatus() == RenewalStatus.COMPLETED) {
-                        renewed++;
-                        details.add("Subscription " + sub.getId() + " renewed successfully (Ref: " + record.getRenewalOccurrenceRef() + ")");
-                    } else if (record.getStatus() == RenewalStatus.PAYMENT_REQUIRED) {
-                        paymentRequired++;
-                        details.add("Subscription " + sub.getId() + " requires customer payment");
-                    } else {
-                        failed++;
-                        details.add("Subscription " + sub.getId() + " renewal " + record.getStatus() + ": " + record.getFailureReason());
+            for (SubscriptionEntity sub : dueBatch) {
+                cursor = sub.getId();
+                totalScanned++;
+                try {
+                    RenewalEligibilityResult eval = eligibilityService.evaluateEligibility(sub, now);
+                    if (eval.getAction() == RenewalEligibilityResult.EligibilityAction.EXPIRE_CANCELLED ||
+                        eval.getAction() == RenewalEligibilityResult.EligibilityAction.EXPIRE_NON_RENEWING) {
+                        expireNonRenewingSubscription(sub, eval.getReason(), worker);
+                        expiredOrCancelled++;
+                        detailsOmitted = appendDetail(details, detailsOmitted,
+                                "Subscription " + sub.getId() + " expired: " + eval.getReason());
+                        continue;
                     }
+
+                    if (!eval.isEligible()) continue;
+
+                    SubscriptionRenewalEntity record = renewalServiceProxy != null
+                            ? renewalServiceProxy.processSingleRenewal(sub, worker)
+                            : processSingleRenewal(sub, worker);
+                    if (record != null) {
+                        if (record.getStatus() == RenewalStatus.COMPLETED) {
+                            renewed++;
+                            detailsOmitted = appendDetail(details, detailsOmitted,
+                                    "Subscription " + sub.getId() + " renewed successfully (Ref: " + record.getRenewalOccurrenceRef() + ")");
+                        } else if (record.getStatus() == RenewalStatus.PAYMENT_REQUIRED) {
+                            paymentRequired++;
+                            detailsOmitted = appendDetail(details, detailsOmitted,
+                                    "Subscription " + sub.getId() + " requires customer payment");
+                        } else {
+                            failed++;
+                            detailsOmitted = appendDetail(details, detailsOmitted,
+                                    "Subscription " + sub.getId() + " renewal " + record.getStatus() + ": " + record.getFailureReason());
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("Unhandled error processing renewal for subId: {}", sub.getId(), e);
+                    failed++;
+                    detailsOmitted = appendDetail(details, detailsOmitted,
+                            "Subscription " + sub.getId() + " failed with error: " + e.getMessage());
                 }
-            } catch (Exception e) {
-                log.error("Unhandled error processing renewal for subId: {}", sub.getId(), e);
-                failed++;
-                details.add("Subscription " + sub.getId() + " failed with error: " + e.getMessage());
             }
         }
 
@@ -138,8 +165,17 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
                 .expiredOrCancelledCount(expiredOrCancelled)
                 .reclaimedLeasesCount(reclaimed)
                 .executedAt(now)
+                .detailsOmitted(detailsOmitted)
                 .details(details)
                 .build();
+    }
+
+    private int appendDetail(List<String> details, int omitted, String detail) {
+        if (details.size() < 1000) {
+            details.add(detail);
+            return omitted;
+        }
+        return omitted + 1;
     }
 
     @Override
@@ -153,6 +189,7 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     @Override
     @Transactional
     public SubscriptionRenewalEntity processSingleRenewal(SubscriptionEntity sub, String actorEmail) {
+        validateRenewalSubject(sub);
         LocalDateTime now = LocalDateTime.now();
 
         // 1. Evaluate eligibility
@@ -189,6 +226,7 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         Optional<SubscriptionRenewalEntity> existingOpt = renewalRepository.findByRenewalOccurrenceRef(occurrenceRef);
         if (existingOpt.isPresent()) {
             SubscriptionRenewalEntity existing = existingOpt.get();
+            assertOccurrenceMatchesSubscription(existing, sub, periodStart, periodEnd);
             if (existing.getStatus() == RenewalStatus.COMPLETED) {
                 log.info("Renewal occurrence {} already COMPLETED. Returning idempotently.", occurrenceRef);
                 return existing;
@@ -215,11 +253,14 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         RenewalPricingSnapshot priceSnapshot = pricingService.calculateRenewalPrice(
                 sub, eval.getEffectivePlanId(), eval.getEffectivePlanVersionId()
         );
+        validateRenewalPrice(priceSnapshot);
 
         // 5. Initialize or claim renewal occurrence
         SubscriptionRenewalEntity renewal = existingOpt.orElseGet(() -> SubscriptionRenewalEntity.builder()
                 .subscriptionId(sub.getId())
-                .billingAccountId(sub.getBillingAccountId() != null ? sub.getBillingAccountId() : 1L)
+                // A renewal must remain attached to the subscription's real billing
+                // account. Never substitute a shared/default account for missing data.
+                .billingAccountId(sub.getBillingAccountId())
                 .renewalOccurrenceRef(occurrenceRef)
                 .periodStart(periodStart)
                 .periodEnd(periodEnd)
@@ -239,6 +280,9 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         renewal.setLockedUntil(now.plusMinutes(5));
         renewal.setLastAttemptAt(now);
         renewal.setAttemptCount(renewal.getAttemptCount() + 1);
+        renewal.setIdempotencyKey(occurrenceRef + "-att-" + renewal.getAttemptCount());
+        renewal.setMandateId(sub.getRecurringMandateId());
+        renewal.setPaymentMethodToken(sub.getStoredPaymentMethodId());
 
         renewal = renewalRepository.save(renewal);
 
@@ -276,20 +320,34 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
                 .provider(PaymentProviderType.RAZORPAY)
                 .mandateId(sub.getRecurringMandateId())
                 .paymentMethodToken(sub.getStoredPaymentMethodId())
-                .idempotencyKey(occurrenceRef + "-att-" + renewal.getAttemptCount())
+                .idempotencyKey(renewal.getIdempotencyKey())
                 .periodStart(periodStart)
                 .periodEnd(periodEnd)
                 .build();
 
         RecurringPaymentResult payResult = recurringPaymentService.executeRecurringCharge(payReq);
+        if (payResult == null) {
+            // A missing adapter result cannot prove that the provider did not debit
+            // the customer. Quarantine this occurrence instead of retrying it.
+            payResult = RecurringPaymentResult.builder()
+                    .provider(renewal.getProvider())
+                    .status(PaymentNormalizedStatus.ORDER_PENDING)
+                    .timeoutOrUnknown(true)
+                    .failureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT)
+                    .failureReason("Payment provider returned no outcome; reconciliation is required")
+                    .build();
+        }
 
         // 8. Handle Payment Outcomes
-        if (payResult.isTimeoutOrUnknown()) {
+        if (isUnresolvedProviderOutcome(payResult)) {
+            payResult.setTimeoutOrUnknown(true);
             log.warn("Payment outcome unknown / timed out for renewal: {}", occurrenceRef);
             renewal.setStatus(RenewalStatus.OUTCOME_UNKNOWN);
             renewal.setReconciliationStatus("RECONCILIATION_REQUIRED");
             renewal.setFailureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT);
-            renewal.setFailureReason("Provider timeout before authoritative confirmation");
+            renewal.setFailureReason(payResult.getFailureReason() != null
+                    ? payResult.getFailureReason()
+                    : "Provider outcome is unknown before authoritative confirmation");
             renewal.setLockedUntil(null);
             if (payResult.getProviderOrderId() != null && !payResult.getProviderOrderId().isBlank()) {
                 PaymentTransactionEntity pendingTx = createPendingRenewalTransaction(renewal, sub, payResult,
@@ -366,7 +424,9 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
             renewal.setFailureReason(payResult.getFailureReason() != null ? payResult.getFailureReason() : "Payment charge declined");
 
             int maxAttempts = 3;
-            if (renewal.getAttemptCount() < maxAttempts) {
+            boolean definitiveRetryableDecline = payResult.getFailureCategory() == RenewalFailureCategory.PROVIDER_DECLINED
+                    || payResult.getFailureCategory() == RenewalFailureCategory.INSUFFICIENT_FUNDS;
+            if (definitiveRetryableDecline && renewal.getAttemptCount() < maxAttempts) {
                 renewal.setStatus(RenewalStatus.FAILED_RETRYABLE);
                 renewal.setNextRetryAt(now.plusDays(renewal.getAttemptCount()));
             } else {
@@ -399,6 +459,54 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
         }
 
         return finalizeSuccessfulRenewal(renewal, sub, payResult, periodStart, periodEnd, occurrenceRef, now, null);
+    }
+
+    private void validateRenewalSubject(SubscriptionEntity subscription) {
+        if (subscription == null || subscription.getId() == null) {
+            throw new IllegalArgumentException("A persisted subscription is required for renewal");
+        }
+        boolean hasCompany = subscription.getCompanyId() != null;
+        boolean hasUser = subscription.getUserId() != null;
+        if (hasCompany == hasUser) {
+            throw new IllegalStateException("Renewal blocked: subscription must have exactly one company or user owner");
+        }
+        if (subscription.getBillingAccountId() == null || subscription.getBillingAccountId() <= 0) {
+            throw new IllegalStateException("Renewal blocked: subscription has no valid billing account");
+        }
+    }
+
+    private void assertOccurrenceMatchesSubscription(SubscriptionRenewalEntity renewal,
+                                                      SubscriptionEntity subscription,
+                                                      LocalDateTime periodStart,
+                                                      LocalDateTime periodEnd) {
+        if (!java.util.Objects.equals(renewal.getSubscriptionId(), subscription.getId())
+                || !java.util.Objects.equals(renewal.getBillingAccountId(), subscription.getBillingAccountId())
+                || renewal.getPeriodStart() == null || !renewal.getPeriodStart().isEqual(periodStart)
+                || renewal.getPeriodEnd() == null || !renewal.getPeriodEnd().isEqual(periodEnd)) {
+            throw new IllegalStateException("Renewal occurrence does not match the subscription billing account and period; reconciliation is required");
+        }
+    }
+
+    private void validateRenewalPrice(RenewalPricingSnapshot snapshot) {
+        if (snapshot == null || snapshot.getFinalAmount() == null
+                || snapshot.getFinalAmount().compareTo(BigDecimal.ZERO) <= 0
+                || snapshot.getPlanId() == null
+                || snapshot.getBillingInterval() == null
+                || snapshot.getCurrency() == null || snapshot.getCurrency().isBlank()) {
+            throw new IllegalStateException("Renewal blocked: authoritative pricing snapshot is incomplete or invalid");
+        }
+    }
+
+    private boolean isUnresolvedProviderOutcome(RecurringPaymentResult result) {
+        if (result == null || result.isTimeoutOrUnknown() || result.getStatus() == null) {
+            return true;
+        }
+        return result.getStatus() == PaymentNormalizedStatus.CREATED
+                || result.getStatus() == PaymentNormalizedStatus.ORDER_PENDING
+                || result.getStatus() == PaymentNormalizedStatus.PENDING
+                || result.getStatus() == PaymentNormalizedStatus.REFUND_PENDING
+                || result.getStatus() == PaymentNormalizedStatus.PARTIALLY_REFUNDED
+                || result.getStatus() == PaymentNormalizedStatus.REFUNDED;
     }
 
     @Override
@@ -799,24 +907,40 @@ public class SubscriptionRenewalServiceImpl implements SubscriptionRenewalServic
     }
 
     @Override
-    @Transactional
     public int reclaimAbandonedLeases() {
         LocalDateTime now = LocalDateTime.now();
-        List<SubscriptionRenewalEntity> abandoned = renewalRepository.findAbandonedProcessingLeases(now);
-        for (SubscriptionRenewalEntity r : abandoned) {
-            log.warn("Reclaiming abandoned renewal lease for occurrence: {} (stale lockedBy: {})",
-                    r.getRenewalOccurrenceRef(), r.getLockedBy());
-            // The worker may have reached the provider before it died. A blind
-            // retry could debit the customer twice, so reconcile the outcome first.
-            r.setStatus(RenewalStatus.OUTCOME_UNKNOWN);
-            r.setReconciliationStatus("RECONCILIATION_REQUIRED");
-            r.setFailureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT);
-            r.setFailureReason("Renewal worker lease expired during provider processing; automatic retry is blocked until payment status is reconciled");
-            r.setLockedBy(null);
-            r.setLockedUntil(null);
-            renewalRepository.save(r);
+        int batchSize = Math.max(1, Math.min(renewalSweepBatchSize, 1000));
+        Long cursor = 0L;
+        int reclaimed = 0;
+        while (true) {
+            List<SubscriptionRenewalEntity> abandoned = renewalRepository.findAbandonedProcessingLeaseBatch(
+                    now, cursor, PageRequest.of(0, batchSize));
+            if (abandoned.isEmpty()) break;
+
+            for (SubscriptionRenewalEntity renewal : abandoned) {
+                cursor = renewal.getId();
+                log.warn("Reclaiming abandoned renewal lease for occurrence: {} (stale lockedBy: {})",
+                        renewal.getRenewalOccurrenceRef(), renewal.getLockedBy());
+                // The worker may have reached the provider before it died. A blind
+                // retry could debit the customer twice, so reconcile the outcome first.
+                renewal.setStatus(RenewalStatus.OUTCOME_UNKNOWN);
+                renewal.setReconciliationStatus("RECONCILIATION_REQUIRED");
+                renewal.setFailureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT);
+                renewal.setFailureReason("Renewal worker lease expired during provider processing; automatic retry is blocked until payment status is reconciled");
+                renewal.setLockedBy(null);
+                renewal.setLockedUntil(null);
+                try {
+                    renewalRepository.save(renewal);
+                    reclaimed++;
+                } catch (Exception ex) {
+                    // Each repository save has its own transaction here. A bad row must not
+                    // stop the remaining expired leases from being quarantined.
+                    log.error("Could not quarantine abandoned renewal occurrence {}. It will be retried on the next sweep.",
+                            renewal.getRenewalOccurrenceRef(), ex);
+                }
+            }
         }
-        return abandoned.size();
+        return reclaimed;
     }
 
     // =========================================================================

@@ -29,3 +29,4 @@ public interface ReferralAuditFindingRepository extends JpaRepository<ReferralAu
 
     long countBySeverity(ReferralFindingSeverity severity);
 }
+

@@ -165,7 +165,8 @@ export const upgradeApi = {
                 body: JSON.stringify({
                     providerOrderId,
                     providerPaymentId,
-                    providerSignature
+                    providerSignature,
+                    verifyProviderStatus: false
                 })
             });
             return await res.json();

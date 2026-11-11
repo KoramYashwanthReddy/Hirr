@@ -5,9 +5,20 @@ export const registerApi = {
     async register(firstName, lastName, email, password) {
         let userData;
         if (typeof firstName === 'object') {
-            userData = firstName;
+            userData = { ...firstName };
         } else {
             userData = { firstName, lastName, email, password };
+        }
+
+        // Module 16: Preserve referral context during registration handoff
+        if (!userData.referralToken && typeof window !== 'undefined') {
+            try {
+                const refFromUrl = new URLSearchParams(window.location.search).get('ref');
+                const refFromSession = window.sessionStorage ? window.sessionStorage.getItem('hyrr_ref_token') : null;
+                if (refFromUrl || refFromSession) {
+                    userData.referralToken = refFromUrl || refFromSession;
+                }
+            } catch (ignored) {}
         }
         const response = await apiClient.request('/api/auth/register', {
             method: 'POST',

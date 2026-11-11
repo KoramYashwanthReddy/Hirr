@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.billing.entity;
 
+import com.hyrrapp.modules.billing.entitlement.EntitlementValueType;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -57,6 +58,29 @@ public class AddonProductEntity {
     @Builder.Default
     private PlanStatus status = PlanStatus.ACTIVE;
 
+    @Column(name = "feature_code", length = 100)
+    private String featureCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entitlement_value_type", length = 30)
+    @Builder.Default
+    private EntitlementValueType entitlementValueType = EntitlementValueType.NUMERIC;
+
+    @Column(name = "requires_active_subscription", nullable = false)
+    @Builder.Default
+    private Boolean requiresActiveSubscription = false;
+
+    @Column(name = "allow_stacking", nullable = false)
+    @Builder.Default
+    private Boolean allowStacking = true;
+
+    @Column(name = "max_quantity_per_redemption", nullable = false)
+    @Builder.Default
+    private Integer maxQuantityPerRedemption = 10;
+
+    @Column(name = "default_duration_days")
+    private Integer defaultDurationDays;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -67,6 +91,15 @@ public class AddonProductEntity {
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        if (this.requiresActiveSubscription == null) {
+            this.requiresActiveSubscription = false;
+        }
+        if (this.allowStacking == null) {
+            this.allowStacking = true;
+        }
+        if (this.maxQuantityPerRedemption == null) {
+            this.maxQuantityPerRedemption = 10;
+        }
     }
 
     @PreUpdate

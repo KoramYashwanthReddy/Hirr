@@ -41,3 +41,4 @@ public class ReferralReadinessSummaryDto {
     private boolean financialLedgerIntegrityVerified;
     private boolean deterministicEngineConstrained;
 }
+

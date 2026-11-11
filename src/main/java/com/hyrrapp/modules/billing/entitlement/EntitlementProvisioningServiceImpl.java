@@ -13,6 +13,14 @@ import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -29,6 +37,15 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     private final PlanVersionRepository planVersionRepository;
     private final PlanCapabilityRepository planCapabilityRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private TransactionTemplate reconciliationTransactionTemplate;
+    @Value("${hyrrapp.billing.entitlements.reconciliation-batch-size:200}")
+    private int reconciliationBatchSize = 200;
+
+    @Autowired
+    public void configureReconciliationTransactions(PlatformTransactionManager transactionManager) {
+        this.reconciliationTransactionTemplate = new TransactionTemplate(transactionManager);
+        this.reconciliationTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
@@ -45,11 +62,46 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     }
 
     private void invalidateEntitlementCache(SubscriptionEntity subscription, String reason, String actor) {
-        if (subscriptionCacheService != null && subscription != null && subscription.getBillingAccountId() != null) {
-            subscriptionCacheService.invalidateEntitlements(subscription.getBillingAccountId(), reason, actor != null ? actor : "system");
+        invalidateEntitlementCache(subscription, reason, actor, Collections.emptySet());
+    }
+
+    private void invalidateEntitlementCache(SubscriptionEntity subscription, String reason, String actor,
+                                             Set<Long> additionalAccountIds) {
+        Set<Long> accountIds = new HashSet<>(additionalAccountIds);
+        if (subscription != null && subscription.getBillingAccountId() != null) {
+            accountIds.add(subscription.getBillingAccountId());
         }
-        if (recruitmentEntitlementEvaluationService != null && subscription != null && subscription.getCompanyId() != null) {
-            recruitmentEntitlementEvaluationService.invalidateTenantCache(subscription.getCompanyId());
+        Long companyId = subscription != null ? subscription.getCompanyId() : null;
+        String effectiveActor = actor != null ? actor : "system";
+        Runnable invalidation = () -> {
+            if (subscriptionCacheService != null) {
+                for (Long accountId : accountIds) {
+                    try {
+                        subscriptionCacheService.invalidateEntitlements(accountId, reason, effectiveActor);
+                    } catch (Exception ex) {
+                        log.error("Failed to invalidate entitlement cache for billing account {} after committed change.", accountId, ex);
+                    }
+                }
+            }
+            if (recruitmentEntitlementEvaluationService != null && companyId != null) {
+                try {
+                    recruitmentEntitlementEvaluationService.invalidateTenantCache(companyId);
+                } catch (Exception ex) {
+                    log.error("Failed to invalidate recruitment entitlement cache for company {} after committed change.", companyId, ex);
+                }
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    invalidation.run();
+                }
+            });
+        } else {
+            invalidation.run();
         }
     }
 
@@ -80,6 +132,11 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     @Override
     @Transactional
     public List<SubscriptionEntitlementEntity> provisionForSubscription(SubscriptionEntity subscription, String operationRef) {
+        return provisionForSubscription(subscription, operationRef, null);
+    }
+
+    private List<SubscriptionEntitlementEntity> provisionForSubscription(
+            SubscriptionEntity subscription, String operationRef, LocalDateTime effectiveToOverride) {
         if (subscription == null) {
             throw new IllegalArgumentException("Subscription cannot be null for entitlement provisioning");
         }
@@ -97,11 +154,29 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
         Map<String, FeatureEntitlementSpec> specs = deriveEntitlementSpecs(plan, version);
 
         LocalDateTime effectiveFrom = subscription.getStartDate() != null ? subscription.getStartDate() : LocalDateTime.now();
-        LocalDateTime effectiveTo = subscription.getRenewalDate() != null
-                ? subscription.getRenewalDate()
-                : (subscription.getNextBillingDate() != null ? subscription.getNextBillingDate() : null);
+        // currentPeriodEnd/nextBillingDate describe the paid-through boundary. renewalDate can
+        // represent the last renewal event timestamp, so it is only a legacy fallback.
+        LocalDateTime effectiveTo = effectiveToOverride != null ? effectiveToOverride
+                : subscription.getCurrentPeriodEnd() != null
+                ? subscription.getCurrentPeriodEnd()
+                : (subscription.getNextBillingDate() != null ? subscription.getNextBillingDate() : subscription.getRenewalDate());
 
         List<SubscriptionEntitlementEntity> results = new ArrayList<>();
+        Set<Long> previousBillingAccountIds = new HashSet<>();
+
+        // Remove plan grants that are no longer part of the subscription's authoritative plan.
+        // Keep non-plan sources (for example, manual overrides) untouched.
+        LocalDateTime revokedAt = LocalDateTime.now();
+        for (SubscriptionEntitlementEntity existing : entitlementRepository.findBySubscriptionId(subscription.getId())) {
+            if (existing.getSource() == EntitlementSource.PLAN
+                    && existing.getStatus() == EntitlementStatus.ACTIVE
+                    && !specs.containsKey(existing.getFeatureCode())) {
+                existing.setStatus(EntitlementStatus.REVOKED);
+                existing.setEffectiveTo(revokedAt);
+                existing.setProvisionedOperationRef(operationRef);
+                entitlementRepository.save(existing);
+            }
+        }
 
         // 2. Upsert each specification idempotently
         for (FeatureEntitlementSpec spec : specs.values()) {
@@ -111,6 +186,11 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
             SubscriptionEntitlementEntity entity;
             if (existingOpt.isPresent()) {
                 entity = existingOpt.get();
+                if (entity.getBillingAccountId() != null
+                        && !Objects.equals(entity.getBillingAccountId(), subscription.getBillingAccountId())) {
+                    previousBillingAccountIds.add(entity.getBillingAccountId());
+                }
+                entity.setBillingAccountId(subscription.getBillingAccountId());
                 entity.setPlanId(plan.getId());
                 entity.setPlanVersionId(version != null ? version.getId() : null);
                 entity.setFeatureName(spec.featureName());
@@ -146,7 +226,8 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
         log.info("Provisioned {} entitlements for subscription {} (plan: {}, version: {})",
                 results.size(), subscription.getId(), plan.getCode(), version != null ? version.getVersionNumber() : "N/A");
 
-        invalidateEntitlementCache(subscription, "Provisioned entitlements (" + operationRef + ")", "provisioning-engine");
+        invalidateEntitlementCache(subscription, "Provisioned entitlements (" + operationRef + ")",
+                "provisioning-engine", previousBillingAccountIds);
 
         return results;
     }
@@ -155,24 +236,57 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     @Transactional
     public void onSubscriptionActivated(SubscriptionEntity subscription, String operationRef) {
         log.info("Handling subscription activated hook for subId: {}", subscription.getId());
-        provisionForSubscription(subscription, operationRef);
-        invalidateEntitlementCache(subscription, "Subscription activated", "lifecycle-hook");
+        projectPlanEntitlementsAfterCommit(subscription, null, operationRef, "activation");
     }
 
     @Override
     @Transactional
     public void onSubscriptionRenewed(SubscriptionEntity subscription, LocalDateTime newPeriodEnd, String operationRef) {
-        log.info("Handling subscription renewal hook for subId: {}, extending period to: {}", subscription.getId(), newPeriodEnd);
-        List<SubscriptionEntitlementEntity> active = entitlementRepository.findBySubscriptionIdAndStatus(
-                subscription.getId(), EntitlementStatus.ACTIVE
-        );
+        log.info("Reconciling plan entitlements for renewed subscription {} through {}", subscription.getId(), newPeriodEnd);
+        projectPlanEntitlementsAfterCommit(subscription, newPeriodEnd, operationRef, "renewal");
+    }
 
-        for (SubscriptionEntitlementEntity ent : active) {
-            ent.setEffectiveTo(newPeriodEnd);
-            ent.setProvisionedOperationRef(operationRef);
-            entitlementRepository.save(ent);
+    private void projectPlanEntitlementsAfterCommit(SubscriptionEntity subscription,
+                                                    LocalDateTime periodEndOverride,
+                                                    String operationRef,
+                                                    String operation) {
+        Long subscriptionId = subscription.getId();
+        Runnable projection = () -> {
+            try {
+                if (reconciliationTransactionTemplate != null) {
+                    reconciliationTransactionTemplate.execute(status -> {
+                        SubscriptionEntity committedSubscription = subscriptionRepository.findByIdForUpdate(subscriptionId)
+                                .orElseThrow(() -> new IllegalStateException(
+                                        "Subscription not found after " + operation + " commit: " + subscriptionId));
+                        if (!isEntitlementEligible(committedSubscription.getStatus())) {
+                            log.info("Skipping {} entitlement projection for subscription {} because its committed status is {}",
+                                    operation, subscriptionId, committedSubscription.getStatus());
+                            return null;
+                        }
+                        provisionForSubscription(committedSubscription, operationRef, periodEndOverride);
+                        return null;
+                    });
+                } else {
+                    provisionForSubscription(subscription, operationRef, periodEndOverride);
+                }
+            } catch (Exception ex) {
+                // Billing state is already committed. Never turn projection failure into a payment retry.
+                log.error("Subscription {} committed but entitlement projection failed for {}. Reconciliation will retry.",
+                        subscriptionId, operation, ex);
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    projection.run();
+                }
+            });
+        } else {
+            projection.run();
         }
-        invalidateEntitlementCache(subscription, "Subscription renewed until " + newPeriodEnd, "lifecycle-hook");
     }
 
     @Override
@@ -226,24 +340,45 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     }
 
     @Override
-    @Transactional
     public EntitlementReconciliationReportDto reconcileAllActiveSubscriptions() {
-        List<SubscriptionEntity> activeSubs = subscriptionRepository.findByStatus(SubscriptionStatus.ACTIVE);
-        int scanned = activeSubs.size();
+        int scanned = 0;
         int discrepancies = 0;
         int repaired = 0;
+        int failed = 0;
+        int detailsOmitted = 0;
         List<String> details = new ArrayList<>();
+        int batchSize = Math.max(1, Math.min(reconciliationBatchSize, 1000));
+        Long cursor = 0L;
 
-        for (SubscriptionEntity sub : activeSubs) {
-            List<SubscriptionEntitlementEntity> current = entitlementRepository.findBySubscriptionIdAndStatus(
-                    sub.getId(), EntitlementStatus.ACTIVE
-            );
+        while (true) {
+            List<SubscriptionEntity> batch = subscriptionRepository.findByStatusAndIdGreaterThanOrderByIdAsc(
+                    SubscriptionStatus.ACTIVE, cursor, PageRequest.of(0, batchSize));
+            if (batch.isEmpty()) break;
 
-            if (current.isEmpty()) {
-                discrepancies++;
-                List<SubscriptionEntitlementEntity> provisioned = provisionForSubscription(sub, "RECONCILIATION_SWEEP");
-                repaired += provisioned.size();
-                details.add("Subscription " + sub.getId() + " had 0 active entitlements. Re-provisioned " + provisioned.size() + " items.");
+            for (SubscriptionEntity sub : batch) {
+                cursor = sub.getId();
+                scanned++;
+                try {
+                    ReconciliationOutcome outcome = reconciliationTransactionTemplate == null
+                            ? reconcileActiveSubscription(sub.getId())
+                            : reconciliationTransactionTemplate.execute(status -> reconcileActiveSubscription(sub.getId()));
+                    if (outcome != null && outcome.discrepancy()) {
+                        discrepancies++;
+                        repaired += outcome.repairedCount();
+                        if (details.size() < 1000) details.add(outcome.detail());
+                        else detailsOmitted++;
+                    }
+                } catch (Exception ex) {
+                    discrepancies++;
+                    failed++;
+                    log.error("Entitlement reconciliation failed for subscription {}. It will be retried on the next sweep.",
+                            sub.getId(), ex);
+                    if (details.size() < 1000) {
+                        details.add("Subscription " + sub.getId() + " reconciliation failed; automatic retry is pending.");
+                    } else {
+                        detailsOmitted++;
+                    }
+                }
             }
         }
 
@@ -251,15 +386,84 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
                 .totalSubscriptionsScanned(scanned)
                 .subscriptionsWithDiscrepancies(discrepancies)
                 .entitlementsRepaired(repaired)
+                .subscriptionsFailed(failed)
+                .detailsOmitted(detailsOmitted)
                 .details(details)
                 .build();
     }
 
+    private ReconciliationOutcome reconcileActiveSubscription(Long subscriptionId) {
+        SubscriptionEntity sub = subscriptionRepository.findByIdForUpdate(subscriptionId)
+                .orElseThrow(() -> new IllegalStateException("Active subscription disappeared during reconciliation: " + subscriptionId));
+        // The paged candidate query is only a snapshot. Recheck under the subscription
+        // lock so a concurrent cancellation cannot be overwritten by a stale sweep row.
+        if (sub.getStatus() != SubscriptionStatus.ACTIVE) {
+            return new ReconciliationOutcome(false, 0, null);
+        }
+        List<SubscriptionEntitlementEntity> existing = entitlementRepository.findBySubscriptionId(sub.getId());
+        if (hasPlanEntitlementDrift(sub, existing)) {
+            List<SubscriptionEntitlementEntity> reconciled = provisionForSubscription(sub, "RECONCILIATION_SWEEP");
+            return new ReconciliationOutcome(true, reconciled.size(), "Subscription " + sub.getId()
+                    + " had plan entitlement drift. Reconciled " + reconciled.size() + " expected plan entitlements.");
+        }
+        return new ReconciliationOutcome(false, 0, null);
+    }
+
+    private boolean hasPlanEntitlementDrift(SubscriptionEntity subscription,
+                                            List<SubscriptionEntitlementEntity> existing) {
+        SubscriptionPlanEntity plan = planRepository.findById(subscription.getPlanId())
+                .orElseThrow(() -> new IllegalStateException("Plan not found for id: " + subscription.getPlanId()));
+        PlanVersionEntity version = subscription.getPlanVersionId() == null
+                ? null : planVersionRepository.findById(subscription.getPlanVersionId()).orElse(null);
+        Map<String, FeatureEntitlementSpec> expected = deriveEntitlementSpecs(plan, version);
+        Map<String, SubscriptionEntitlementEntity> activePlanEntitlements = new HashMap<>();
+        for (SubscriptionEntitlementEntity entitlement : existing) {
+            if (entitlement.getSource() == EntitlementSource.PLAN
+                    && entitlement.getStatus() == EntitlementStatus.ACTIVE) {
+                activePlanEntitlements.put(entitlement.getFeatureCode(), entitlement);
+                if (!expected.containsKey(entitlement.getFeatureCode())) return true;
+            }
+        }
+
+        LocalDateTime expectedEnd = subscription.getCurrentPeriodEnd() != null
+                ? subscription.getCurrentPeriodEnd()
+                : (subscription.getNextBillingDate() != null ? subscription.getNextBillingDate() : subscription.getRenewalDate());
+        for (FeatureEntitlementSpec spec : expected.values()) {
+            SubscriptionEntitlementEntity actual = activePlanEntitlements.get(spec.featureCode());
+            if (actual == null
+                    || !Objects.equals(actual.getPlanId(), plan.getId())
+                    || !Objects.equals(actual.getPlanVersionId(), version != null ? version.getId() : null)
+                    || !Objects.equals(actual.getFeatureName(), spec.featureName())
+                    || !Objects.equals(actual.getValueType(), spec.valueType())
+                    || !Objects.equals(actual.getBooleanValue(), spec.booleanValue())
+                    || !Objects.equals(actual.getNumericValue(), spec.numericValue())
+                    || !Objects.equals(actual.getBillingAccountId(), subscription.getBillingAccountId())
+                    || !Objects.equals(actual.getEffectiveTo(), expectedEnd)
+                    || (subscription.getStartDate() != null
+                        && !Objects.equals(actual.getEffectiveFrom(), subscription.getStartDate()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isEntitlementEligible(SubscriptionStatus status) {
+        return status == SubscriptionStatus.ACTIVE
+                || status == SubscriptionStatus.TRIALING
+                || status == SubscriptionStatus.CANCEL_SCHEDULED
+                || status == SubscriptionStatus.IN_GRACE_PERIOD;
+    }
+
+    private record ReconciliationOutcome(boolean discrepancy, int repairedCount, String detail) {}
+
     @Override
     @Transactional
     public List<SubscriptionEntitlementEntity> reconcileSubscription(Long subscriptionId) {
-        SubscriptionEntity sub = subscriptionRepository.findById(subscriptionId)
+        SubscriptionEntity sub = subscriptionRepository.findByIdForUpdate(subscriptionId)
                 .orElseThrow(() -> new IllegalArgumentException("Subscription not found: " + subscriptionId));
+        if (!isEntitlementEligible(sub.getStatus())) {
+            throw new IllegalStateException("Cannot provision entitlements for subscription in status " + sub.getStatus());
+        }
         return provisionForSubscription(sub, "MANUAL_RECONCILIATION");
     }
 

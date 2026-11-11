@@ -49,17 +49,25 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
     @Override
     @Transactional
     public WebhookIngestionResult ingestWebhook(PaymentProviderType provider, String rawPayload, String signature, String headerEventId) {
+        return ingestWebhookBytes(provider,
+                rawPayload == null ? null : rawPayload.getBytes(StandardCharsets.UTF_8), signature, headerEventId);
+    }
+
+    @Override
+    @Transactional
+    public WebhookIngestionResult ingestWebhookBytes(PaymentProviderType provider, byte[] rawPayloadBytes,
+                                                      String signature, String headerEventId) {
         if (provider != PaymentProviderType.RAZORPAY) {
             return WebhookIngestionResult.rejected("Webhook provider is not supported", 400);
         }
         // 1. Raw Payload Validation
-        if (!StringUtils.hasText(rawPayload)) {
+        if (rawPayloadBytes == null || rawPayloadBytes.length == 0) {
             log.warn("FAIL-CLOSED: Webhook rejected due to empty payload for provider {}", provider);
             return WebhookIngestionResult.rejected("Payload is missing or empty", 400);
         }
 
-        if (rawPayload.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_SIZE) {
-            log.warn("FAIL-CLOSED: Webhook payload exceeds 256KB size limit ({} bytes) for provider {}", rawPayload.length(), provider);
+        if (rawPayloadBytes.length > MAX_PAYLOAD_SIZE) {
+            log.warn("FAIL-CLOSED: Webhook payload exceeds 256KB size limit ({} bytes) for provider {}", rawPayloadBytes.length, provider);
             return WebhookIngestionResult.rejected("Payload exceeds maximum size limit of 256KB", 400);
         }
 
@@ -88,11 +96,26 @@ public class WebhookIngestionServiceImpl implements WebhookIngestionService {
         // exposing which key matched through an early-return timing difference.
         boolean validSignature = false;
         for (String secret : secrets) {
-            validSignature |= razorpayHelper.verifyWebhookSignature(rawPayload, signature, secret);
+            validSignature |= razorpayHelper.verifyWebhookSignature(rawPayloadBytes, signature, secret);
         }
         if (!validSignature) {
             log.warn("FAIL-CLOSED: Invalid webhook signature received for provider {}", provider);
             return WebhookIngestionResult.rejected("Invalid webhook signature", 400);
+        }
+
+        // Decode only after verifying the exact provider-signed bytes. Never let
+        // replacement characters alter the payload that was authenticated.
+        final String rawPayload;
+        try {
+            rawPayload = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(rawPayloadBytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException ex) {
+            return WebhookIngestionResult.rejected("Webhook payload is not valid UTF-8", 400);
+        }
+        if (!StringUtils.hasText(rawPayload)) {
+            return WebhookIngestionResult.rejected("Payload is missing or empty", 400);
         }
 
         // 4. Payload Parsing

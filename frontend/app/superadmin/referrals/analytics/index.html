@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Performance Analytics &amp; Enterprise Reporting — Hirr Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/analytics/analytics.css">
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-analytics-content">
+
+                <!-- Header & Controls -->
+                <div class="sa-analytics-header">
+                    <div class="sa-analytics-title">
+                        <h1>
+                            Referral Performance Analytics &amp; Enterprise Reporting
+                            <span class="sa-badge-module">MODULE 89</span>
+                        </h1>
+                        <p>Authoritative platform-wide referral funnel metrics, campaign ROI, referrer velocity, Hirr Credits ledger flows, and RFC 4180 exportable reports.</p>
+                    </div>
+
+                    <div class="sa-analytics-actions">
+                        <button type="button" id="btn-open-export-modal" class="sa-btn sa-btn-primary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                            </svg>
+                            Export Enterprise Report
+                        </button>
+                        <button type="button" id="btn-refresh-analytics" class="sa-btn sa-btn-secondary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters Control Bar -->
+                <div class="sa-analytics-filters">
+                    <div class="filter-group">
+                        <label>Time Range:</label>
+                        <button type="button" class="btn-time-range" data-range="7D">7D</button>
+                        <button type="button" class="btn-time-range active" data-range="30D">30D</button>
+                        <button type="button" class="btn-time-range" data-range="90D">90D</button>
+                        <button type="button" class="btn-time-range" data-range="CUSTOM">Custom</button>
+                    </div>
+
+                    <div class="filter-group" id="custom-date-container" style="display: none;">
+                        <input type="date" id="filter-start-date" title="Start Date">
+                        <span>to</span>
+                        <input type="date" id="filter-end-date" title="End Date">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-company-id">Company ID:</label>
+                        <input type="number" id="filter-company-id" placeholder="All Companies" style="width: 130px;">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-interval">Trends Granularity:</label>
+                        <select id="filter-interval">
+                            <option value="DAILY" selected>Daily</option>
+                            <option value="WEEKLY">Weekly</option>
+                            <option value="MONTHLY">Monthly</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btn-apply-filters" class="sa-btn sa-btn-primary" style="padding: 6px 14px; font-size: 12px;">Apply Filters</button>
+                </div>
+
+                <!-- KPI Overview Cards -->
+                <div class="kpi-cards-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-card-title">Total Referrals</span>
+                            <div class="kpi-card-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-total-referrals">-</div>
+                        <div class="kpi-meta">
+                            <span class="kpi-pill info" id="kpi-active-campaigns">- active campaigns</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-card-title">Qualified Referrals</span>
+                            <div class="kpi-card-icon purple">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-total-qualified">-</div>
+                        <div class="kpi-meta">
+                            <span class="kpi-pill positive" id="kpi-qual-rate">- %</span>
+                            <span id="kpi-qual-days">Avg: - days</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-card-title">Hired / Placements</span>
+                            <div class="kpi-card-icon success">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-total-hired">-</div>
+                        <div class="kpi-meta">
+                            <span class="kpi-pill positive" id="kpi-conv-rate">- % conversion</span>
+                            <span id="kpi-hire-days">Avg: - days</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-card-title">Rewards &amp; Credits</span>
+                            <div class="kpi-card-icon amber">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 6v2m0 8v2"/></svg>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-credits-awarded">-</div>
+                        <div class="kpi-meta">
+                            <span id="kpi-rewards-count">- rewards issued</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conversion Funnel Section -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                Referral Conversion Funnel (Cohort Progression)
+                            </h2>
+                            <p>Authoritative candidate progression through submission, job application linking, qualification, hiring, and reward issuance.</p>
+                        </div>
+                        <div id="funnel-summary-badge" class="kpi-pill positive">Overall Conv: 0.00%</div>
+                    </div>
+
+                    <div class="funnel-container" id="funnel-stages-container">
+                        <div style="text-align: center; padding: 24px; color: #64748b;">Loading conversion funnel...</div>
+                    </div>
+                </div>
+
+                <!-- Performance Trends Section -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                                Time-Series Performance Trends
+                            </h2>
+                            <p>Submission velocity, qualification pace, placements, and credit awards over the selected timeframe.</p>
+                        </div>
+                    </div>
+
+                    <div class="trends-chart-wrapper">
+                        <table class="trends-table" id="trends-table">
+                            <thead>
+                                <tr>
+                                    <th>Period</th>
+                                    <th>Submissions</th>
+                                    <th>Applications Linked</th>
+                                    <th>Qualified</th>
+                                    <th>Hired / Placed</th>
+                                    <th>Rewards Issued</th>
+                                    <th>Hirr Credits Awarded</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trends-table-body">
+                                <tr><td colspan="7" style="text-align: center; color: #64748b;">Loading trend series...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Status Distribution Breakdown -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10h-10z"/></svg>
+                                Status &amp; Lifecycle Distribution
+                            </h2>
+                            <p>Authoritative breakdown by domain submission status and fine-grained lifecycle states.</p>
+                        </div>
+                    </div>
+
+                    <div class="status-grid">
+                        <div>
+                            <h3 style="font-size: 14px; margin-bottom: 12px; color: #334155;">Domain Submission Status</h3>
+                            <table class="status-table" id="status-distribution-table">
+                                <thead>
+                                    <tr>
+                                        <th>Status</th>
+                                        <th>Count</th>
+                                        <th style="width: 50%;">Share</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="status-distribution-body">
+                                    <tr><td colspan="3" style="text-align: center; color: #64748b;">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div>
+                            <h3 style="font-size: 14px; margin-bottom: 12px; color: #334155;">Lifecycle State Machine</h3>
+                            <table class="status-table" id="lifecycle-distribution-table">
+                                <thead>
+                                    <tr>
+                                        <th>Lifecycle State</th>
+                                        <th>Count</th>
+                                        <th style="width: 50%;">Share</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lifecycle-distribution-body">
+                                    <tr><td colspan="3" style="text-align: center; color: #64748b;">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campaign Performance Table -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                Recruitment Campaign Performance
+                            </h2>
+                            <p>Per-campaign referral volume, qualification rates, hire conversion, and Hirr Credits awarded.</p>
+                        </div>
+                    </div>
+
+                    <div class="data-table-wrapper">
+                        <table class="sa-data-table" id="campaigns-table">
+                            <thead>
+                                <tr>
+                                    <th>Campaign</th>
+                                    <th>Company</th>
+                                    <th>Status</th>
+                                    <th>Submissions</th>
+                                    <th>Apps Linked</th>
+                                    <th>Qualified</th>
+                                    <th>Hired</th>
+                                    <th>Conversion %</th>
+                                    <th>Credits Rewarded</th>
+                                </tr>
+                            </thead>
+                            <tbody id="campaigns-table-body">
+                                <tr><td colspan="9" style="text-align: center; color: #64748b;">Loading campaign performance...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-controls">
+                        <span id="campaigns-page-info" style="font-size: 12px; color: #64748b;">Showing 0 of 0</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="pagination-btn" id="btn-campaigns-prev" disabled>Previous</button>
+                            <button type="button" class="pagination-btn" id="btn-campaigns-next" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Referrers Velocity Table -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                Top Referrer Velocity &amp; Privacy-Masked Rankings
+                            </h2>
+                            <p>Individual referrer metrics with pseudonymized PII to preserve candidate and employee confidentiality.</p>
+                        </div>
+                    </div>
+
+                    <div class="data-table-wrapper">
+                        <table class="sa-data-table" id="referrers-table">
+                            <thead>
+                                <tr>
+                                    <th>Referrer (Masked)</th>
+                                    <th>Email (Masked)</th>
+                                    <th>Total Referrals</th>
+                                    <th>Apps Linked</th>
+                                    <th>Qualified</th>
+                                    <th>Hired</th>
+                                    <th>Conversion %</th>
+                                    <th>Credits Earned</th>
+                                    <th>Last Active</th>
+                                </tr>
+                            </thead>
+                            <tbody id="referrers-table-body">
+                                <tr><td colspan="9" style="text-align: center; color: #64748b;">Loading referrers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-controls">
+                        <span id="referrers-page-info" style="font-size: 12px; color: #64748b;">Showing 0 of 0</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="pagination-btn" id="btn-referrers-prev" disabled>Previous</button>
+                            <button type="button" class="pagination-btn" id="btn-referrers-next" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hirr Credits Ledger & Liquidity Balance Breakdown -->
+                <div class="analytics-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                Hirr Credits Ledger Movements &amp; Position Balances
+                            </h2>
+                            <p>Authoritative Double-Entry Financial Movement Ledger vs. Current Wallet Position Balances (Internal Currency).</p>
+                        </div>
+                    </div>
+
+                    <div class="credits-analytics-grid">
+                        <div class="credit-box">
+                            <h3>Period Movements (Ledger Transactions)</h3>
+                            <div class="credit-row">
+                                <span>Credits Awarded (Referral + Promotional):</span>
+                                <span class="credit-val positive" id="credit-flow-awarded">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Credits Redeemed (Consumption):</span>
+                                <span class="credit-val negative" id="credit-flow-redeemed">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Credits Reserved:</span>
+                                <span class="credit-val" id="credit-flow-reserved">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Reservations Released:</span>
+                                <span class="credit-val positive" id="credit-flow-released">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Credits Expired:</span>
+                                <span class="credit-val negative" id="credit-flow-expired">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Credits Reversed / Refunded:</span>
+                                <span class="credit-val" id="credit-flow-reversed">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Authorized Adjustments:</span>
+                                <span class="credit-val" id="credit-flow-adjusted">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Net Period Credit Flow:</span>
+                                <span class="credit-val" id="credit-flow-net" style="font-size: 14px;">0.00 HC</span>
+                            </div>
+                        </div>
+
+                        <div class="credit-box">
+                            <h3>Snapshot Position Balances (All Active Wallets)</h3>
+                            <div class="credit-row">
+                                <span>Total Available Balance:</span>
+                                <span class="credit-val positive" id="credit-snap-available">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Total Pending Balance (Unmatured):</span>
+                                <span class="credit-val" id="credit-snap-pending">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Total Reserved Balance:</span>
+                                <span class="credit-val" id="credit-snap-reserved">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Total Expired Balance:</span>
+                                <span class="credit-val" id="credit-snap-expired">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Total Reversed Balance:</span>
+                                <span class="credit-val" id="credit-snap-reversed">0.00 HC</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Active Credit Wallets:</span>
+                                <span class="credit-val" id="credit-active-wallets">0</span>
+                            </div>
+                            <div class="credit-row">
+                                <span>Total Ledger Transactions:</span>
+                                <span class="credit-val" id="credit-total-txs">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Export Report Modal -->
+    <div class="sa-modal-overlay" id="export-modal-overlay">
+        <div class="sa-modal-content">
+            <div class="sa-modal-header">
+                <h3>Export Referral Enterprise Report</h3>
+                <button type="button" class="btn-close-modal" id="btn-close-export-modal">&times;</button>
+            </div>
+            <form id="export-report-form">
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Report Dataset</label>
+                    <select id="export-report-type" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                        <option value="OVERVIEW">Executive Overview KPIs</option>
+                        <option value="FUNNEL">Conversion Funnel Progression</option>
+                        <option value="STATUS_DISTRIBUTION">Status &amp; Lifecycle Distribution</option>
+                        <option value="CAMPAIGNS">Campaign Performance &amp; ROI</option>
+                        <option value="REFERRERS">Top Referrers Velocity (Masked)</option>
+                        <option value="CREDITS">Hirr Credits Ledger &amp; Balances</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Export Format</label>
+                    <select id="export-format" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                        <option value="CSV">RFC 4180 CSV (Formula Injection Safe)</option>
+                        <option value="JSON">Structured JSON</option>
+                    </select>
+                </div>
+
+                <div style="background: #f1f5f9; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #475569; margin-bottom: 20px;">
+                    <strong>Security Notice:</strong> All exported spreadsheets automatically sanitize formulas (CWE-1236) and pseudonymize sensitive candidate identifiers.
+                </div>
+
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btn-cancel-export">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btn-submit-export">Generate &amp; Download</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/referrals/analytics/analytics.api.js"></script>
+    <script src="/app/superadmin/referrals/analytics/analytics.js"></script>
+</body>
+
+</html>
+

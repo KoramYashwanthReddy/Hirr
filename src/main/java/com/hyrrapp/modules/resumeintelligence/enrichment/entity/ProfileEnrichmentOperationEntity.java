@@ -87,6 +87,18 @@ public class ProfileEnrichmentOperationEntity {
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
+    @Column(name = "credit_operation_reference", length = 64)
+    private String creditOperationReference;
+
+    @Column(name = "billing_mode", length = 40)
+    private String billingMode;
+
+    @Column(name = "credit_reservation_reference", length = 64)
+    private String creditReservationReference;
+
+    @Column(name = "credit_consumption_tx_ref", length = 64)
+    private String creditConsumptionTxRef;
+
     @Column(name = "started_at")
     private LocalDateTime startedAt;
 

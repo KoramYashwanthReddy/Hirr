@@ -13,5 +13,7 @@ public class EntitlementReconciliationReportDto {
     private int totalSubscriptionsScanned;
     private int subscriptionsWithDiscrepancies;
     private int entitlementsRepaired;
+    private int subscriptionsFailed;
+    private int detailsOmitted;
     private List<String> details;
 }

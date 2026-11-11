@@ -81,6 +81,17 @@ public class PdfDocumentExtractor implements DocumentFormatExtractor {
                 stripper.setEndPage(pageNum);
                 String rawPageText = stripper.getText(document);
 
+                // Extract annotations & hyperlinks under text from the page
+                org.apache.pdfbox.pdmodel.PDPage page = document.getPage(pageNum - 1);
+                List<String> pageLinks = extractPageHyperlinks(page);
+                if (!pageLinks.isEmpty()) {
+                    StringBuilder linkBlock = new StringBuilder("\n\n--- Extracted Document Hyperlinks & Contacts ---\n");
+                    for (String link : pageLinks) {
+                        linkBlock.append(link).append("\n");
+                    }
+                    rawPageText = rawPageText + linkBlock.toString();
+                }
+
                 TextNormalizer.NormalizationResult normPage = textNormalizer.normalize(rawPageText);
 
                 pageDataList.add(PageExtractionData.builder()
@@ -219,6 +230,56 @@ public class PdfDocumentExtractor implements DocumentFormatExtractor {
                 .failureReason(reason)
                 .retryEligible(retryEligible)
                 .build();
+    }
+
+    private List<String> extractPageHyperlinks(org.apache.pdfbox.pdmodel.PDPage page) {
+        List<String> links = new ArrayList<>();
+        if (page == null) return links;
+        try {
+            List<org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation> annotations = page.getAnnotations();
+            if (annotations == null) return links;
+
+            for (org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation annotation : annotations) {
+                if (annotation instanceof org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink link) {
+                    String uri = null;
+                    org.apache.pdfbox.pdmodel.interactive.action.PDAction action = link.getAction();
+                    if (action instanceof org.apache.pdfbox.pdmodel.interactive.action.PDActionURI actionURI) {
+                        uri = actionURI.getURI();
+                    } else if (link.getDestination() instanceof org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination namedDest) {
+                        String dest = namedDest.getNamedDestination();
+                        if (dest != null && (dest.startsWith("http") || dest.startsWith("mailto:") || dest.startsWith("tel:"))) {
+                            uri = dest;
+                        }
+                    }
+
+                    if (uri != null && !uri.isBlank()) {
+                        String clean = uri.trim();
+                        if (clean.startsWith("mailto:")) {
+                            String email = clean.substring(7).split("\\?")[0].trim();
+                            if (!email.isBlank()) {
+                                links.add("Email: " + email);
+                            }
+                        } else if (clean.startsWith("tel:")) {
+                            String phone = clean.substring(4).split("\\?")[0].trim();
+                            if (!phone.isBlank()) {
+                                links.add("Phone: " + phone);
+                            }
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("linkedin.com")) {
+                            links.add("LinkedIn: " + clean);
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("github.com")) {
+                            links.add("GitHub: " + clean);
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("portfolio") || clean.toLowerCase(Locale.ROOT).contains("behance.net") || clean.toLowerCase(Locale.ROOT).contains("dribbble.com")) {
+                            links.add("Portfolio: " + clean);
+                        } else if (clean.startsWith("http://") || clean.startsWith("https://")) {
+                            links.add("Link: " + clean);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.debug("Failed to extract annotations from page: {}", ex.getMessage());
+        }
+        return links;
     }
 }
 

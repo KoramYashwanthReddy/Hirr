@@ -245,6 +245,9 @@ public class JobPosting {
     @Column(name = "promotion_expires_at")
     private LocalDateTime promotionExpiresAt;
 
+    @Column(name = "featured_credit_redemption_ref", length = 64)
+    private String featuredCreditRedemptionRef;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

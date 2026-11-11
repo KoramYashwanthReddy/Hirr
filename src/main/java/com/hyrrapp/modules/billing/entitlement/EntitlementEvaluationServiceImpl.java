@@ -58,6 +58,13 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EntitlementEvaluationAuditWriter auditWriter;
+
+    public void setAuditWriter(EntitlementEvaluationAuditWriter auditWriter) {
+        this.auditWriter = auditWriter;
+    }
+
     public void setSubscriptionCacheService(com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService) {
         this.subscriptionCacheService = subscriptionCacheService;
     }
@@ -224,10 +231,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
                 // 3a. Direct Row Capability from billing_plan_capabilities
                 if (planCapabilityRepository != null && planId != null) {
-                    var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, rawCode);
-                    if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
-                        capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, normalizedCode);
-                    }
+                    var capOpt = findPlanCapability(sub, rawCode, normalizedCode);
                     if (capOpt.isPresent()) {
                         var cap = capOpt.get();
                         if (Boolean.FALSE.equals(cap.getIsIncluded()) || cap.getStatus() != com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE) {
@@ -282,49 +286,11 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
                                         return recordEntitlementCache(billingAccountId, rawCode, true);
                                     }
                                 }
-                            } catch (Exception ignored) {}
-                        }
-
-                        // 3c. Fallback check for active subscriptions (tier matching)
-                        String code = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
-                        // Candidate Pro & Premium Features
-                        if ("AI_RESUME_INSIGHTS".equals(normalizedCode) || "UNLIMITED_RECRUITER_MESSAGING".equals(normalizedCode)
-                                || "PROFILE_VIEW_INSIGHTS".equals(normalizedCode) || "RESUME_PARSING".equals(normalizedCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("pro") || code.contains("premium"));
-                        }
-                        if ("CAREER_COACH".equals(normalizedCode) || "DIRECT_HIRING_MANAGER_INTRO".equals(normalizedCode)
-                                || "PRIORITY_APPLICATION".equals(normalizedCode) || "PROFILE_ANALYTICS_ADVANCED".equals(normalizedCode)
-                                || "PROFILE_OPTIMIZATION_ADVANCED".equals(normalizedCode) || "PROFILE_INSIGHTS_EXTENDED".equals(normalizedCode)
-                                || "FEATURED_PROFILE_BADGE".equals(normalizedCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("premium"));
-                        }
-                        if ("BASIC_APPLICATIONS".equals(normalizedCode) || "PUBLIC_PROFILE".equals(normalizedCode)
-                                || "PROFILE_MANAGEMENT".equals(normalizedCode) || "PROFILE_ANALYTICS_BASIC".equals(normalizedCode)
-                                || "PROFILE_OPTIMIZATION_BASIC".equals(normalizedCode)
-                                || "candidate.applications.submission".equalsIgnoreCase(rawCode)
-                                || "candidate.applications.active_concurrency".equalsIgnoreCase(rawCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, true);
-                        }
-
-                        if ("CANDIDATE_SEARCH".equals(normalizedCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0);
-                        }
-                        if ("AI_MATCHING".equals(normalizedCode) || "ADVANCED_ANALYTICS".equals(normalizedCode)
-                                || "COMPANY_ANALYTICS_ADVANCED".equals(normalizedCode) || "RECRUITER_DISCOVERY_ADVANCED".equals(normalizedCode)
-                                || "WORKSPACE_FEATURES_ADVANCED".equals(normalizedCode) || "BULK_MESSAGING".equals(normalizedCode)
-                                || "CUSTOM_BRANDING".equals(normalizedCode) || "AUTOMATION_WORKFLOWS".equals(normalizedCode)
-                                || "TALENT_POOLS_ADVANCED".equals(normalizedCode)
-                                || "HIRING_CALIBRATION_ADVANCED".equals(normalizedCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("enterprise") || code.contains("pro") || code.contains("business"));
-                        }
-                        if ("API_ACCESS".equals(normalizedCode) || "DEDICATED_SUPPORT".equals(normalizedCode) || "ATS_INTEGRATION".equals(normalizedCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, code.contains("enterprise"));
-                        }
-                        if ("INTERVIEW_EVALUATION".equals(normalizedCode) || "TALENT_POOLS".equals(normalizedCode)
-                                || "HIRING_CALIBRATION_WORKSPACE".equals(normalizedCode)
-                                || "recruiter.jobs.active_concurrency".equalsIgnoreCase(rawCode)
-                                || "recruiter.jobs.posting_total".equalsIgnoreCase(rawCode)) {
-                            return recordEntitlementCache(billingAccountId, rawCode, true);
+                            } catch (Exception ex) {
+                                log.warn("Invalid feature limit configuration for plan {}; denying feature {}",
+                                        planId, rawCode);
+                                return recordEntitlementCache(billingAccountId, rawCode, false);
+                            }
                         }
                     }
                 }
@@ -366,6 +332,34 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             subscriptionCacheService.putEntitlement(billingAccountId, normalizedCode, allowed, gen);
         }
         return allowed;
+    }
+
+    /** Resolve a subscription's pinned plan version before considering mutable plan defaults. */
+    private Optional<com.hyrrapp.modules.billing.capability.PlanCapabilityEntity> findPlanCapability(
+            SubscriptionEntity subscription, String rawCode, String normalizedCode) {
+        if (planCapabilityRepository == null || subscription == null || subscription.getPlanId() == null) {
+            return Optional.empty();
+        }
+
+        Long planVersionId = subscription.getPlanVersionId();
+        if (planVersionId != null) {
+            Optional<com.hyrrapp.modules.billing.capability.PlanCapabilityEntity> versioned =
+                    planCapabilityRepository.findByPlanVersionIdAndFeatureCode(planVersionId, rawCode);
+            if (versioned.isEmpty() && !rawCode.equals(normalizedCode)) {
+                versioned = planCapabilityRepository.findByPlanVersionIdAndFeatureCode(planVersionId, normalizedCode);
+            }
+            if (versioned.isPresent()) {
+                return versioned;
+            }
+        }
+
+        Optional<com.hyrrapp.modules.billing.capability.PlanCapabilityEntity> planDefault =
+                planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(subscription.getPlanId(), rawCode);
+        if (planDefault.isEmpty() && !rawCode.equals(normalizedCode)) {
+            planDefault = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(
+                    subscription.getPlanId(), normalizedCode);
+        }
+        return planDefault;
     }
 
     @Override
@@ -442,10 +436,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
             // 3a. Direct Row Capability from billing_plan_capabilities
             if (planCapabilityRepository != null && planId != null) {
-                var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, rawCode);
-                if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
-                    capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(planId, normalizedCode);
-                }
+                var capOpt = findPlanCapability(activeSub.get(), rawCode, normalizedCode);
                 if (capOpt.isPresent()) {
                     var cap = capOpt.get();
                     if (Boolean.TRUE.equals(cap.getIsUnlimited()) || cap.getValueType() == EntitlementValueType.UNLIMITED || (cap.getNumericLimit() != null && cap.getNumericLimit() == -1L)) {
@@ -771,10 +762,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
         // 7a. Dynamic Plan Capability Evaluation (Module 57 Plan Builder row capabilities)
         if (planCapabilityRepository != null && sub.getPlanId() != null) {
-            var capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(sub.getPlanId(), rawCode);
-            if (capOpt.isEmpty() && !rawCode.equals(normalizedCode)) {
-                capOpt = planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(sub.getPlanId(), normalizedCode);
-            }
+            var capOpt = findPlanCapability(sub, rawCode, normalizedCode);
             if (capOpt.isPresent()) {
                 var cap = capOpt.get();
                 if (Boolean.FALSE.equals(cap.getIsIncluded()) || cap.getStatus() != com.hyrrapp.modules.billing.capability.PlanCapabilityStatus.ACTIVE) {
@@ -1237,7 +1225,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
     }
 
     private void recordAudit(EntitlementDecisionDto decision, Long actorId) {
-        if (decision.getBillingAccountId() == null || auditRepository == null) return;
+        if (decision.getBillingAccountId() == null) return;
         try {
             EntitlementEvaluationAuditEntity audit = EntitlementEvaluationAuditEntity.builder()
                     .billingAccountId(decision.getBillingAccountId())
@@ -1250,7 +1238,11 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
                     .currentUsage(decision.getCurrentUsage())
                     .evaluatedLimit(decision.getEffectiveLimit())
                     .build();
-            auditRepository.save(audit);
+            if (auditWriter != null) {
+                auditWriter.record(audit);
+            } else if (auditRepository != null && !org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+                auditRepository.save(audit);
+            }
         } catch (Exception e) {
             log.warn("Failed to write entitlement evaluation audit: {}", e.getMessage());
         }

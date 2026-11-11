@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -47,7 +48,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     private static final int FREE_MAX_ACTIVE_REMINDERS = 10;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public PlannerDashboardSummaryDto getDashboardSummary(UserPrincipal principal) {
         Long userId = principal.getId();
         LocalDateTime now = LocalDateTime.now();
@@ -129,7 +130,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public List<PlannerApplicationContextDto> getApplicationsWithPlanning(UserPrincipal principal, ApplicationPriorityLevel priorityFilter) {
         Long userId = principal.getId();
         List<JobApplication> applications = jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
@@ -222,7 +223,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public Page<CandidatePlannerTaskDto> getTasks(
             UserPrincipal principal,
             Boolean isCompleted,
@@ -243,7 +244,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public CandidatePlannerTaskDto getTaskById(UserPrincipal principal, Long taskId) {
         Long userId = principal.getId();
         CandidatePlannerTask task = taskRepository.findByIdAndUserId(taskId, userId)
@@ -417,7 +418,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public List<PlannerInterviewContextDto> getUpcomingInterviews(UserPrincipal principal) {
         Long userId = principal.getId();
         LocalDateTime now = LocalDateTime.now();
@@ -431,7 +432,7 @@ public class CandidatePlannerServiceImpl implements CandidatePlannerService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public PlannerEntitlementDto getEntitlements(UserPrincipal principal) {
         User caller = userRepository.findById(principal.getId()).orElse(null);
         if (caller == null) {

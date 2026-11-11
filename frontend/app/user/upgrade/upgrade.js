@@ -235,7 +235,7 @@ window.cancelOngoingCheckout = async () => {
 };
 
 window.resumeRecoveryCheckout = async () => {
-    const banner = document.getElementById('upg-recovery-banner');
+    const banner = document.getElementById('upg-checkout-recovery-banner') || document.getElementById('upg-recovery-banner');
     if (!activeCheckoutReference) return;
 
     try {
@@ -257,7 +257,7 @@ window.resumeRecoveryCheckout = async () => {
 };
 
 window.dismissRecoveryBanner = () => {
-    const banner = document.getElementById('upg-recovery-banner');
+    const banner = document.getElementById('upg-checkout-recovery-banner') || document.getElementById('upg-recovery-banner');
     if (banner) banner.style.display = 'none';
     sessionStorage.removeItem('hyrr_active_checkout_ref');
 };
@@ -621,16 +621,26 @@ window.processUnifiedCheckout = async () => {
                         }
                     }
                 };
-                const rzp = new window.Razorpay(options);
-                rzp.on('payment.failed', function (resp) {
-                    console.warn('[Upgrade] Razorpay payment failed event:', resp);
+                let rzp = null;
+                try {
+                    rzp = new window.Razorpay(options);
+                    rzp.on('payment.failed', function (resp) {
+                        console.warn('[Upgrade] Razorpay payment failed event:', resp);
+                        setModalStage('REVIEW');
+                        const subscribeBtn = document.getElementById('btn-confirm-subscribe');
+                        if (subscribeBtn) subscribeBtn.disabled = false;
+                        showToast('Payment declined: ' + (resp.error ? resp.error.description : 'Transaction failed.'), true);
+                    });
+                    rzp.open();
+                    return;
+                } catch (rzpOpenErr) {
+                    console.error('[Upgrade] Failed to open Razorpay modal:', rzpOpenErr);
                     setModalStage('REVIEW');
                     const subscribeBtn = document.getElementById('btn-confirm-subscribe');
                     if (subscribeBtn) subscribeBtn.disabled = false;
-                    showToast('Payment declined: ' + (resp.error ? resp.error.description : 'Transaction failed.'), true);
-                });
-                rzp.open();
-                return;
+                    showToast('Unable to launch payment modal: ' + (rzpOpenErr.message || 'Please check browser popup blocker or retry.'), true);
+                    return;
+                }
             } else {
                 setModalStage('REVIEW');
                 const subscribeBtn = document.getElementById('btn-confirm-subscribe');
@@ -1102,7 +1112,7 @@ function renderDynamicComparisonMatrix(plans) {
 
 function checkActiveRecovery() {
     const savedRef = sessionStorage.getItem('hyrr_active_checkout_ref');
-    const banner = document.getElementById('upg-recovery-banner');
+    const banner = document.getElementById('upg-checkout-recovery-banner') || document.getElementById('upg-recovery-banner');
     if (savedRef && banner) {
         activeCheckoutReference = savedRef;
         banner.style.display = 'block';

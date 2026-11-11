@@ -26,7 +26,7 @@ import java.util.Locale;
 @Component
 public class IdentityJwtTokenProvider {
 
-    @Value("${hyrrapp.jwt.secret:c3VwZXItc2VjdXJlLWVudGVycHJpc2Utand0LXNpZ25pbmcta2V5LWZvci1oaXJyYXBwLTIwMjY=}")
+    @Value("${hyrrapp.jwt.secret:${JWT_SECRET:}}")
     private String jwtSecret;
 
     @Getter

@@ -59,8 +59,10 @@ export const ResumeIntelligenceApi = {
      * Retrieve aggregated intelligence detail for a selected resume document
      */
     async getResumeDetail(documentId) {
-        if (!documentId) throw new Error('Document ID is required');
-        const res = await fetch(`${BASE_INTELLIGENCE_URL}/resumes/${documentId}`, {
+        if (!documentId || documentId === 'undefined' || documentId === 'null') {
+            throw new Error('Valid Document ID is required');
+        }
+        const res = await fetch(`${BASE_INTELLIGENCE_URL}/resumes/${encodeURIComponent(documentId)}`, {
             method: 'GET',
             headers: getAuthHeaders()
         });
@@ -201,6 +203,68 @@ export const ResumeIntelligenceApi = {
                 jobId: Number(jobId),
                 documentId: documentId ? Number(documentId) : null
             })
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Preview resume intelligence / parsing / profile enrichment operation
+     * (evaluates included quota, add-on entitlement, and Hirr Credits pricing without deducting credits)
+     */
+    async previewCreditResumeOperation(payload) {
+        const res = await fetch('/api/v1/credit-resume-operations/preview', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Execute authorized resume intelligence / parsing / profile enrichment operation
+     */
+    async executeCreditResumeOperation(payload) {
+        const res = await fetch('/api/v1/credit-resume-operations/execute', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Retrieve processing and billing status for a resume operation
+     */
+    async getCreditResumeOperationStatus(operationReference) {
+        if (!operationReference) throw new Error('Operation reference is required');
+        const res = await fetch(`/api/v1/credit-resume-operations/${encodeURIComponent(operationReference)}`, {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Retrieve history of resume credit/quota operations
+     */
+    async getCreditResumeOperationHistory(documentId = null, page = 0, size = 20) {
+        const params = new URLSearchParams({ page: String(page), size: String(size) });
+        if (documentId) params.append('documentId', String(documentId));
+        const res = await fetch(`/api/v1/credit-resume-operations/history?${params.toString()}`, {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Safely reconcile or retry an interrupted resume credit operation
+     */
+    async reconcileCreditResumeOperation(operationReference) {
+        if (!operationReference) throw new Error('Operation reference is required');
+        const res = await fetch(`/api/v1/credit-resume-operations/${encodeURIComponent(operationReference)}/reconcile`, {
+            method: 'POST',
+            headers: getAuthHeaders()
         });
         return handleResponse(res);
     }

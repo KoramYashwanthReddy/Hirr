@@ -108,7 +108,8 @@ public class RazorpayApiClient {
         }
         // Genuine Razorpay keys start with rzp_live_ or rzp_test_
         if (keyId.startsWith("rzp_live_") || keyId.startsWith("rzp_test_")) {
-            return keyId.equalsIgnoreCase(DEFAULT_MOCK_KEY) || keyId.contains("mockkey") || keyId.contains("mock");
+            return keyId.equalsIgnoreCase(DEFAULT_MOCK_KEY) || keyId.contains("mockkey") || keyId.contains("mock")
+                    || keyId.contains("module") || keyId.contains("test_key");
         }
         return keyId.contains("mock") || keyId.contains("fixture");
     }

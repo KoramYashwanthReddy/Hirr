@@ -1,130 +1,77 @@
-# HirrApp Enterprise Documentation Architecture
+﻿# HirrApp engineering documentation
 
-> **Master Entry Point & Engineering Documentation Registry**  
-> **Platform Baseline**: HirrApp Enterprise Recruitment & Career Intelligence Platform  
-> **Repository**: `careertrack-backend` | **Runtime**: Java 21 LTS (Spring Boot 3.x) & Modern Frontend
+This directory is the maintained engineering reference for the HirrApp backend and web client. It describes the repository as it exists today; proposed work is labeled as a recommendation and is not presented as shipped behavior.
 
----
+## Start here
 
-## 1. Documentation Directory Map
+- [Repository and codebase audit](audits/codebase-audit.md): scope, measured inventory, findings, and prioritized engineering work.
+- [Backend architecture](architecture/backend/README.md): core application, service boundaries, data, security, and runtime configuration.
+- [UI architecture](architecture/ui/README.md): workspaces, frontend stacks, routing, API clients, and presentation security.
+- [System context](architecture/system-context.md): major runtime relationships and trust boundaries.
+- [Application UML reference](architecture/uml.md): actors, components, deployment profiles, domain classes, sequences, and state machines.
+- [End-to-end application flow](architecture/application-flow.md): candidate, employer, recruiter, billing, and shared request lifecycles.
+- [Integration flows](architecture/integration-flows.md): OAuth, webhooks, sync/import, outbound providers, and service-to-service calls.
+- [API and security standards](standards/api-and-security.md): endpoint design, authorization, tenant boundaries, and secrets.
+- [Local development](operations/local-development.md): setup, configuration, and common workflows.
+- [Deployment and operations](operations/deployment.md): environments, health checks, migrations, and recovery expectations.
+- [Quality practices](quality/quality-gates.md): build, tests, static checks, and release evidence.
+- [Glossary](glossary.md): domain and architecture terms used throughout these docs.
 
-The HirrApp documentation repository is organized into nine canonical top-level areas, strictly decoupling interface contracts, business capabilities, system architecture, operational procedures, governance, and audit history.
+## Feature documentation
 
-```
-docs/
-├── README.md                      # [Single Source of Truth] Master documentation entry point
-├── api/                           # API interface contracts, endpoints, schemas, versioning & errors
-│   ├── README.md                  # API platform index and integration guide
-│   ├── overview.md                # Base URLs, environments, content negotiation
-│   ├── versioning.md              # Semantic versioning, deprecation headers, RFC 8594
-│   ├── error-handling.md          # Problem details (RFC 7807), error envelopes, status codes
-│   ├── security.md                # JWT authentication, RBAC, tenant isolation controls
-│   └── [domain]/                  # Domain-specific API contracts (auth, jobs, apps, search, etc.)
-├── architecture/                  # System-wide architecture, bounded contexts & data models
-│   ├── system-overview.md         # Macro architecture, microservices map, component topology
-│   ├── service-boundaries.md      # Bounded contexts, domain separation, dependency rules
-│   ├── database-architecture.md   # Data isolation, PostgreSQL schema topology, migration governance
-│   ├── microservices/             # Microservice domain specifications, outbox, kafka, gateway
-│   ├── notifications/             # Multi-channel notification architecture & delivery policies
-│   ├── calendar/                  # Calendar synchronization & availability architectures
-│   └── interviews/                # Interview lifecycle, state machines & anti-collision specs
-├── features/                      # Business feature specifications, workflows & entitlement models
-│   ├── README.md                  # Feature catalog index & business capability overview
-│   ├── catalog.md                 # Comprehensive catalog of candidate, recruiter & admin features
-│   ├── matrix.md                  # Role entitlement matrix, subscription quotas & service dependencies
-│   ├── search/                    # Unified Search Platform: ranking algorithms, trigram, faceting
-│   ├── billing/                   # Subscription plans (Free/Starter/Pro/Enterprise), quotas, Stripe
-│   ├── jobs/                      # Job lifecycle, moderation, verified employer authenticity
-│   ├── applications/              # Application tracking pipeline, transparency & blind screening
-│   ├── candidates/                # Career passport, profile dashboard, secure resume storage
-│   ├── companies/                 # Company workspaces, verification workflows, team seats
-│   ├── interviews/                # Interview scheduling, structured scorecards, double-booking guard
-│   └── notifications/             # Multi-channel routing, alert delivery, preference matrices
-├── operations/                    # Operational runbooks, cutover procedures & reliability guides
-│   ├── capacity/                  # Autoscaling policies, Kubernetes resource sizing, HPA
-│   ├── cutover/                   # Monolith deprecation, traffic cutover, rollback criteria
-│   ├── disaster-recovery/         # Database backup, RPO/RTO objectives, failover runbooks
-│   ├── observability/             # Prometheus alert catalogs, OpenTelemetry tracing, SLOs
-│   └── runbooks/                  # Emergency response runbooks, deployment checklists
-├── governance/                    # Enterprise security controls, compliance & data privacy
-│   ├── security/                  # Internal service auth, zero-trust egress, secret management
-│   ├── compliance/                # SOC 2 controls, GDPR data subject rights, audit logging
-│   └── policies/                  # Tenancy rules, dependency management, coding standards
-├── testing/                       # Test strategy, performance benchmarks & acceptance criteria
-│   ├── performance/               # Benchmark results, load testing scenarios, latency percentiles
-│   └── acceptance/                # Acceptance test suites, concurrency matrices, chaos verification
-├── integrations/                  # External partner integrations & enterprise adapters
-│   ├── ats/                       # ATS bidirectional connectors (Workday, Greenhouse, Lever)
-│   ├── calendar/                  # Calendar providers (Google Calendar, Microsoft Outlook, CalDAV)
-│   ├── communications/            # Email (SendGrid), SMS (Twilio), Web push gateways
-│   └── ai-analytics/              # External career intelligence and salary benchmarking APIs
-├── recruitment/                   # Phase 5 Recruitment System acceptance & readiness artifacts
-│   └── module-[37-44]/            # Verified production readiness modules (retained for test compatibility)
-└── archive/                       # Historical sprint audits, legacy roadmaps & superseded artifacts
-    ├── architecture/              # Sprint-by-sprint architecture milestone audits (modules 01-37)
-    ├── audits/                    # Historical jobs, recruitment, and repository quality audits
-    ├── husp/                      # Unified Search Platform historical module audits (modules 01-85)
-    └── recruitment/               # Historical recruitment milestone records & transition logs
-```
+Every feature has exactly six maintained files: an overview, end-to-end textual and visual flow, backend guide, UI guide, contracts/security/data guide, and improvement plan. Feature folders are named after capabilities and contain no phase, module, or milestone numbering.
 
----
+| Feature | Overview | Flow |
+|---|---|
+| Analytics | [Overview](features/analytics/overview.md) | [Flow](features/analytics/flow.md) |
+| Anomaly | [Overview](features/anomaly/overview.md) | [Flow](features/anomaly/flow.md) |
+| Application | [Overview](features/application/overview.md) | [Flow](features/application/flow.md) |
+| Auth | [Overview](features/auth/overview.md) | [Flow](features/auth/flow.md) |
+| Automation | [Overview](features/automation/overview.md) | [Flow](features/automation/flow.md) |
+| Billing | [Overview](features/billing/overview.md) | [Flow](features/billing/flow.md) |
+| Cache | [Overview](features/cache/overview.md) | [Flow](features/cache/flow.md) |
+| Calendar | [Overview](features/calendar/overview.md) | [Flow](features/calendar/flow.md) |
+| Candidate | [Overview](features/candidate/overview.md) | [Flow](features/candidate/flow.md) |
+| Communications | [Overview](features/communications/overview.md) | [Flow](features/communications/flow.md) |
+| Company | [Overview](features/company/overview.md) | [Flow](features/company/flow.md) |
+| Dashboard | [Overview](features/dashboard/overview.md) | [Flow](features/dashboard/flow.md) |
+| Duplicate | [Overview](features/duplicate/overview.md) | [Flow](features/duplicate/flow.md) |
+| Email | [Overview](features/email/overview.md) | [Flow](features/email/flow.md) |
+| Evaluation | [Overview](features/evaluation/overview.md) | [Flow](features/evaluation/flow.md) |
+| Event bus | [Overview](features/event-bus/overview.md)  | [Flow](features/event-bus/flow.md) |
+| Feature flags | [Overview](features/feature-flags/overview.md)  | [Flow](features/feature-flags/flow.md) |
+| Follow | [Overview](features/follow/overview.md) | [Flow](features/follow/flow.md) |
+| Fraud governance | [Overview](features/fraud-governance/overview.md)  | [Flow](features/fraud-governance/flow.md) |
+| Fraud queue | [Overview](features/fraud-queue/overview.md)  | [Flow](features/fraud-queue/flow.md) |
+| Fraud ring | [Overview](features/fraud-ring/overview.md)  | [Flow](features/fraud-ring/flow.md) |
+| Hiring manager | [Overview](features/hiring-manager/overview.md)  | [Flow](features/hiring-manager/flow.md) |
+| Identity | [Overview](features/identity/overview.md) | [Flow](features/identity/flow.md) |
+| Integration | [Overview](features/integration/overview.md) | [Flow](features/integration/flow.md) |
+| Interview | [Overview](features/interview/overview.md) | [Flow](features/interview/flow.md) |
+| Interviewer | [Overview](features/interviewer/overview.md) | [Flow](features/interviewer/flow.md) |
+| Jobs | [Overview](features/jobs/overview.md) | [Flow](features/jobs/flow.md) |
+| Messaging | [Overview](features/messaging/overview.md) | [Flow](features/messaging/flow.md) |
+| Notification | [Overview](features/notification/overview.md) | [Flow](features/notification/flow.md) |
+| Persistence | [Overview](features/persistence/overview.md) | [Flow](features/persistence/flow.md) |
+| Preference | [Overview](features/preference/overview.md) | [Flow](features/preference/flow.md) |
+| Recommendation | [Overview](features/recommendation/overview.md) | [Flow](features/recommendation/flow.md) |
+| Recruiter | [Overview](features/recruiter/overview.md) | [Flow](features/recruiter/flow.md) |
+| Recruitment | [Overview](features/recruitment/overview.md) | [Flow](features/recruitment/flow.md) |
+| Referral | [Overview](features/referral/overview.md) | [Flow](features/referral/flow.md) |
+| Resume intelligence | [Overview](features/resume-intelligence/overview.md)  | [Flow](features/resume-intelligence/flow.md) |
+| Screening | [Overview](features/screening/overview.md) | [Flow](features/screening/flow.md) |
+| Search | [Overview](features/search/overview.md) | [Flow](features/search/flow.md) |
+| Superadmin | [Overview](features/superadmin/overview.md) | [Flow](features/superadmin/flow.md) |
+| User | [Overview](features/user/overview.md) | [Flow](features/user/flow.md) |
+| Velocity | [Overview](features/velocity/overview.md) | [Flow](features/velocity/flow.md) |
+| Webhook | [Overview](features/webhook/overview.md) | [Flow](features/webhook/flow.md) |
+| Websocket | [Overview](features/websocket/overview.md) | [Flow](features/websocket/flow.md) |
 
-## 2. Documentation Governance & Principles
+## Documentation rules
 
-### Proper Semantic File Naming & Zero Module Prefixes
-* **Rule**: No file in `docs/` may use generic `module-XX-` prefixes (e.g., `module-46-architecture.md`, `MODULE_01_EXECUTIVE_SUMMARY.md`).
-* **Semantic Naming**: Files must be named directly after their actual capability, technical domain, or responsibility (e.g., `architecture.md`, `executive-summary.md`, `commercial-rules.md`, `database-verification.md`).
-* **Historical Traceability**: Historical sprint reviews, if partitioned by milestone or phase, reside in `docs/archive/` under descriptive milestone directories (`milestones-01-10/`, `phases-01-10/`).
+1. Link claims to source paths, configuration, migrations, or reproducible workflows.
+2. Distinguish current behavior from recommendations and unverified assumptions.
+3. Keep credentials, tokens, personal data, and production values out of examples.
+4. Keep feature content in its six canonical files, including the dedicated textual and visual flow guide. Put cross-cutting design in `architecture/`, `standards/`, `operations/`, `quality/`, or `audits/`.
+5. Update the feature improvement plan when an audit identifies a material gap; close items only with code and verification evidence.
 
-### Strict Five-File Rule
-* **Rule**: No individual directory within `docs/` may contain more than **five direct files**.
-* **Subdirectory Accounting**: Subdirectories within a parent directory do not count toward that parent's direct file count.
-* **Partitioning**: When a domain or category requires more than five documents, it must be partitioned into specialized, semantically named subdirectories (e.g., `details/`, `policies/`, `runbooks/`, `reports/`).
-
-### Separation of Interface from Capability
-* **Interface Contracts (`docs/api/`)**: Focus solely on HTTP endpoints, parameter schemas, JSON request/response structures, HTTP error codes, and transport-level authentication. No internal business logic or UI implementation narratives.
-* **Feature Specifications (`docs/features/`)**: Focus on domain business logic, state machines, user personas, subscription quotas, compliance rules, and end-to-end user workflows.
-
-### Zero Hardcoded Implementations
-* Documented subscription limits, pricing figures, and feature quotas must mirror the authoritative configuration files (`application.yaml`) and database seeds (`V1__baseline_schema.sql`).
-* No obsolete mock credentials or sample production endpoints may be committed to documentation.
-
----
-
-## 3. Role-Based Navigation Paths
-
-### For Software Engineers (New Developers)
-1. Read the [System Overview](architecture/system-overview.md) and [Service Boundaries](architecture/service-boundaries.md) to understand modular architecture.
-2. Inspect the [API Overview](api/overview.md) and [API Security Controls](api/security.md).
-3. Review feature specifications under [Feature Catalog](features/catalog.md) before implementing changes.
-
-### For API Integrators & Frontend Engineers
-1. Consult the [API Specification Registry](api/README.md) and [Standard Error Envelopes](api/error-handling.md).
-2. Review domain endpoints: [Job API](api/jobs/README.md), [Application API](api/applications/README.md), and [Authentication API](api/auth/README.md).
-3. Review [API Versioning & Deprecation Rules](api/versioning.md) for non-breaking client transitions.
-
-### For Site Reliability Engineers (SRE) & Operators
-1. Consult operational runbooks under [Operations Overview](operations/README.md).
-2. Review [Autoscaling & Capacity Management](operations/capacity/README.md) and [Kubernetes Deployment Runbooks](operations/runbooks/README.md).
-3. Check [Disaster Recovery & Backup Procedures](operations/disaster-recovery/README.md) for failover policies.
-
-### For Security Auditors & Compliance Officers
-1. Inspect the [Governance & Security Standards](governance/README.md).
-2. Verify [Tenant Isolation & RBAC Controls](api/security.md).
-3. Review [GDPR Data Privacy & Audit Trail Specifications](governance/compliance/README.md).
-
----
-
-## 4. Architectural Domain Cross-Reference
-
-| Business Domain | Core Spring Boot Module | Primary API Endpoint | Architecture Specification | Business Feature Guide |
-| :--- | :--- | :--- | :--- | :--- |
-| **Authentication** | `com.hyrrapp.modules.auth` | `/api/v1/auth` | [Identity Architecture](architecture/microservices/identity/README.md) | [Security & Auth](governance/security/README.md) |
-| **Jobs Catalog** | `com.hyrrapp.modules.jobs` | `/api/v1/jobs` | [Service Boundaries](architecture/service-boundaries.md) | [Jobs Authenticity](features/jobs/authenticity/README.md) |
-| **Applications** | `com.hyrrapp.modules.application` | `/api/v1/applications` | [Applications Architecture](architecture/microservices/applications/README.md) | [Pipeline & Blind Screening](features/applications/fair-hiring/README.md) |
-| **Interviews** | `com.hyrrapp.modules.interview` | `/api/v1/interviews` | [Interview State Machine](architecture/interviews/README.md) | [Scheduling Workflows](features/interviews/README.md) |
-| **Profiles** | `com.hyrrapp.modules.profile` | `/api/v1/profiles` | [Profile Domain Architecture](features/profiles/README.md) | [Career Passport](features/candidates/career-passport/README.md) |
-| **Company** | `com.hyrrapp.modules.company` | `/api/v1/companies` | [Company Workspace Spec](architecture/microservices/company/README.md) | [Company Verification](features/companies/verification/README.md) |
-| **Billing** | `com.hyrrapp.modules.billing` | `/api/v1/billing` | [Subscription Architecture](features/billing/subscription/README.md) | [Plans & Quotas](features/matrix.md) |
-| **Search** | `com.hyrrapp.modules.search` | `/api/v1/search` | [Search Platform Spec](features/search/README.md) | [Ranking & Filtering](features/search/README.md) |
-| **Notifications** | `com.hyrrapp.modules.notification` | `/api/v1/notifications` | [Notification Architecture](architecture/notifications/README.md) | [Delivery Channels](features/notifications/README.md) |

@@ -98,6 +98,33 @@ export const ResumeParsingQuotaApi = {
             })
         });
         return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Preview parsing operation eligibility across included quota, add-on, and Hirr Credits
+     */
+    async previewCreditParseOperation(documentId, operationType = 'RESUME_STANDARD_PARSE') {
+        const res = await fetch('/api/v1/credit-resume-operations/preview', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                documentId: Number(documentId),
+                operationType
+            })
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Execute parsing operation using included quota or Hirr Credits
+     */
+    async executeCreditParseOperation(payload) {
+        const res = await fetch('/api/v1/credit-resume-operations/execute', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return handleResponse(res);
     }
 };
 

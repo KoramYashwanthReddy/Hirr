@@ -1,99 +1,44 @@
-# Local Development & Engineering Guide
+﻿# Local development
 
-## 1. Prerequisites & Tooling
+## Prerequisites
 
-To build, run, and test HirrApp locally, ensure the following developer environment dependencies are installed:
+- Java 21 or later
+- The repository Maven Wrapper
+- Node.js and npm for frontend workflows
+- PostgreSQL and Redis for workflows that need them
 
-| Tool | Version Requirement | Verification Command | Notes |
-|---|---|---|---|
-| **Java Development Kit (JDK)** | **Java 21 LTS** | `java -version` | Project Loom virtual threads enabled |
-| **Apache Maven** | **3.9.x** | `.\mvnw.cmd -v` | Use the repository embedded wrapper |
-| **Node.js** | **v20.x or v22.x+** | `node -v` | Required for frontend contract and smoke tests |
-| **PostgreSQL (Local Dev)** | **16.x** | Port 5432 running | Database `HyrrApp` (Protected; untouched by tests) |
+## Environment setup
 
----
+Copy `.env.example` to `.env`. Set local database values, a random JWT key, and the internal service key. Configure provider credentials only for integrations used locally. Set superadmin bootstrap values only when creating the first platform administrator. The real `.env` is ignored by Git.
 
-## 2. Maven Build & Reactor Commands
+The core application loads `.env` when started at the repository root. Independently started services need their required values in the process environment. Compose passes only variables declared in the service configuration. Never paste real values into source, docs, or logs.
 
-The repository is organized into a hybrid dual-build layout:
+## Common commands
 
-### 2.1 Microservices Reactor Suite
-Runs builds and tests across all child microservices (`hyrrapp-common`, `hyrrapp-gateway`, `hyrrapp-notification-service`, `hyrrapp-billing-service`):
 ```powershell
-.\mvnw.cmd clean test -f services/pom.xml
-```
-*Expected Result:* `BUILD SUCCESS`, 25/25 tests passing.
-
-### 2.2 Core Backend Baseline Verification
-Verifies the monolithic core platform packaging and structure:
-```powershell
-.\mvnw.cmd test -Dtest=BuildArchitectureBaselineTest
-```
-*Expected Result:* `BUILD SUCCESS`, 3/3 tests passing.
-
-### 2.3 Package Standalone JARs
-```powershell
-# Package microservices
-.\mvnw.cmd package -DskipTests -f services/pom.xml
-
-# Package core backend
-.\mvnw.cmd package -DskipTests
-```
-
----
-
-## 3. Running Services Concurrently
-
-To run the complete HirrApp platform locally, start the services in separate terminal windows:
-
-### Window 1 — Edge API Gateway (Port 8080)
-```powershell
-cd services/hyrrapp-gateway
-..\..\mvnw.cmd spring-boot:run
-```
-
-### Window 2 — Notification Service (Port 8082)
-```powershell
-cd services/hyrrapp-notification-service
-..\..\mvnw.cmd spring-boot:run
-```
-
-### Window 3 — Billing Service (Port 8083)
-```powershell
-cd services/hyrrapp-billing-service
-..\..\mvnw.cmd spring-boot:run
-```
-
-### Window 4 — Core Monolithic Backend (Port 8081)
-```powershell
+# Core backend
+.\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
+
+# Service reactor
+.\mvnw.cmd -f services/pom.xml test
+
+# Frontend
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run dev
 ```
 
----
+These are available workflows, not assertions that they passed on the current commit. Check `.github/workflows/` for CI commands and environment requirements.
 
-## 4. Verification & Health Monitoring
+## Local containers
 
-Verify the runtime status of all services through their Actuator health probes:
+Use `docker-compose.yml` for the core topology and `docker-compose.microservices.yml` for the service topology. Fill required values before startup. Check health endpoints and redact credentials from logs.
 
-```powershell
-# Edge Gateway
-curl http://localhost:8080/actuator/health
-# {"status":"UP"}
+## Troubleshooting
 
-# Notification Service
-curl http://localhost:8082/actuator/health
-# {"status":"UP"}
-
-# Billing Service
-curl http://localhost:8083/actuator/health
-# {"status":"UP"}
-
-# Core Backend
-curl http://localhost:8081/actuator/health
-# {"status":"UP"}
-```
-
-### Execute Automated Baseline Script
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\verify-baseline.ps1
-```
+- Missing placeholder: check variable spelling, active profile, and which process receives it.
+- JWT rejection: verify key bytes and encoding are consistent across issuer and validators.
+- Internal request denial: verify both sides use the same key and the caller is allowed.
+- Schema mismatch: use the approved migration path; do not disable validation to hide drift.
+- CORS/CSP failure: confirm the exact origin/provider against reviewed allowlists.

@@ -95,22 +95,35 @@ public class ProjectExtractor {
         List<List<String>> blocks = new ArrayList<>();
         List<String> current = new ArrayList<>();
 
-        for (String line : lines) {
-            String trimmed = line.trim();
+        for (int i = 0; i < lines.length; i++) {
+            String trimmed = lines[i].trim();
             if (trimmed.isEmpty()) {
-                if (!current.isEmpty()) {
-                    blocks.add(new ArrayList<>(current));
-                    current.clear();
-                }
                 continue;
             }
 
+            boolean isBullet = trimmed.startsWith("•") || trimmed.startsWith("-") || trimmed.startsWith("*") || trimmed.matches("^\\d+\\.\\s+.*");
             boolean isMetadataLine = trimmed.matches("^(?i)(?:Technologies|Tech|Stack|Tools|Code|Repository|Repo|Demo|URL|Link|Keywords|Skills|Environment)\\s*[:=-].*")
                     || trimmed.matches("^(?i)https?://.*");
 
-            // A non-bullet line when current block already has bullets typically begins the next project (unless it is a metadata line like Tech/Code/URL)
-            if (!isMetadataLine && !trimmed.startsWith("•") && !trimmed.startsWith("-") && !trimmed.startsWith("*") && !trimmed.matches("^\\d+\\.\\s+.*")) {
-                if (!current.isEmpty() && containsBullets(current)) {
+            // A non-bullet line when current block already has bullets typically begins the next project (unless it is a metadata line or continuation)
+            if (!isMetadataLine && !isBullet && !current.isEmpty() && containsBullets(current)) {
+                char firstChar = trimmed.charAt(0);
+                boolean isContinuation = Character.isLowerCase(firstChar)
+                        || trimmed.startsWith(",") || trimmed.startsWith(";")
+                        || trimmed.startsWith("and ") || trimmed.startsWith("or ")
+                        || trimmed.startsWith("with ") || trimmed.startsWith("using ")
+                        || trimmed.startsWith("for ") || trimmed.startsWith("to ");
+
+                boolean nextIsTechOrBullet = false;
+                if (i + 1 < lines.length) {
+                    String nextTrimmed = lines[i + 1].trim();
+                    if (nextTrimmed.matches("^(?i)(?:Technologies|Tech|Stack|Tools|Code|Repository|Repo|Demo|URL|Link|Keywords|Skills|Environment)\\s*[:=-].*")
+                            || nextTrimmed.startsWith("•") || nextTrimmed.startsWith("-") || nextTrimmed.startsWith("*")) {
+                        nextIsTechOrBullet = true;
+                    }
+                }
+
+                if (!isContinuation && (nextIsTechOrBullet || trimmed.contains(" • ") || trimmed.contains(" | ") || trimmed.contains(" - ") || Character.isUpperCase(firstChar))) {
                     blocks.add(new ArrayList<>(current));
                     current.clear();
                 }
@@ -223,8 +236,14 @@ public class ProjectExtractor {
                     responsibilities.add(cleanBullet);
                 }
             } else {
-                if (descBuilder.length() > 0) descBuilder.append(" ");
-                descBuilder.append(line);
+                if (!responsibilities.isEmpty()) {
+                    // Wrapped line continuation of previous bullet point
+                    int lastIdx = responsibilities.size() - 1;
+                    responsibilities.set(lastIdx, responsibilities.get(lastIdx) + " " + line);
+                } else {
+                    if (descBuilder.length() > 0) descBuilder.append(" ");
+                    descBuilder.append(line);
+                }
             }
         }
 
@@ -232,7 +251,8 @@ public class ProjectExtractor {
             return null;
         }
 
-        // Clean out pipe or parens if title still has it
+        // Clean out pipe, repo/demo indicators, or trailing artifacts from name
+        name = name.replaceAll("(?i)\\s*(?:↗|\\?|\\|)?\\s*(?:GitHub\\s*Repository|Live\\s*Demo|Repo|Demo|Source\\s*Code)\\s*(?:↗|\\?|\\|)?", "").trim();
         if (name.contains("|")) {
             name = name.split("\\|")[0].trim();
         }
@@ -284,7 +304,8 @@ public class ProjectExtractor {
             String line = lines[i].trim();
             String upper = line.toUpperCase(Locale.ROOT);
 
-            if (upper.equals("PROJECTS") || upper.equals("KEY PROJECTS") || upper.equals("ACADEMIC PROJECTS") || upper.equals("PERSONAL PROJECTS")) {
+            if (upper.equals("PROJECTS") || upper.equals("KEY PROJECTS") || upper.equals("ACADEMIC PROJECTS") || upper.equals("PERSONAL PROJECTS")
+                    || upper.endsWith(" PROJECTS") || (upper.contains("PROJECTS") && upper.length() < 40)) {
                 inSection = true;
                 startLine = i + 1;
                 continue;

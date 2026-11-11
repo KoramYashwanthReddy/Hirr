@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordinated Fraud Ring Detection & Abuse Analysis | HirrApp</title>
+  <link rel="stylesheet" href="fraud-rings.css">
+</head>
+<body>
+  <div class="fraud-rings-container">
+    <!-- Header with Subsystem Navigation -->
+    <header class="fraud-rings-header">
+      <div class="header-content">
+        <div class="badge-row">
+          <span class="badge badge-primary">Phase 3 — Referral Intelligence & Fraud Prevention</span>
+          <span class="badge badge-secondary">Module 25 of 89</span>
+          <span class="badge badge-outline">Multi-Entity Relationship Graph</span>
+        </div>
+        <h1>Coordinated Fraud Ring Detection & Referral Abuse Analysis</h1>
+        <p class="subtitle">Bounded relationship graph analysis, circular reciprocal loop detection, colluding candidate networks, and explainable multi-signal cluster investigation.</p>
+      </div>
+      <nav class="subsystem-nav" aria-label="Subsystem Navigation">
+        <a href="referral.html">Overview</a>
+        <a href="campaigns.html">Campaigns</a>
+        <a href="risk.html">Risk Engine</a>
+        <a href="identity.html">Identity Validation</a>
+        <a href="duplicates.html">Duplicate Detection</a>
+        <a href="email-screening.html">Email Screening</a>
+        <a href="velocity.html">Velocity Limiting</a>
+        <a href="anomaly.html">Anomaly Detection</a>
+        <a href="fraud-rings.html" class="active">Fraud Rings</a>
+        <a href="review-queue.html">Review Queue</a>
+        <a href="governance.html">Rule Governance</a>
+        <a href="audit.html">Audit Log</a>
+      </nav>
+    </header>
+
+    <!-- Top KPI Dashboard -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Detected Clusters</div>
+        <div class="kpi-value" id="kpiTotalClusters">0</div>
+        <div class="kpi-meta">Tenant-scoped clusters</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-title">High / Critical Priority</div>
+        <div class="kpi-value" id="kpiHighCritical">0</div>
+        <div class="kpi-meta">Requiring human review</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Under Investigation</div>
+        <div class="kpi-value" id="kpiUnderInvestigation">0</div>
+        <div class="kpi-meta">Active compliance triage</div>
+      </div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-title">Completed Analysis Runs</div>
+        <div class="kpi-value" id="kpiTotalRuns">0</div>
+        <div class="kpi-meta">Bounded graph executions</div>
+      </div>
+    </section>
+
+    <!-- Analysis Execution Trigger Card -->
+    <section class="card analysis-card">
+      <div class="card-header">
+        <h2>Bounded Relationship Graph Analysis</h2>
+        <span class="card-hint">Trigger tenant-scoped graph construction and pattern detection (Patterns A–J)</span>
+      </div>
+      <form id="analysisForm" class="analysis-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="anaLookbackDays">Lookback Window (Days)</label>
+            <input type="number" id="anaLookbackDays" min="1" max="90" value="30" required>
+          </div>
+          <div class="form-group">
+            <label for="anaMaxDepth">Max Traversal Depth</label>
+            <input type="number" id="anaMaxDepth" min="1" max="5" value="3" required>
+          </div>
+          <div class="form-group">
+            <label for="anaCampaignId">Campaign ID (Optional)</label>
+            <input type="number" id="anaCampaignId" placeholder="Leave empty for all campaigns">
+          </div>
+          <div class="form-group" style="justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary" id="btnTriggerAnalysis">Trigger Analysis Run</button>
+          </div>
+        </div>
+      </form>
+      <div id="analysisRunStatus" style="display: none; margin-top: 12px; font-size: 13px; color: var(--fr-info);"></div>
+    </section>
+
+    <!-- Clusters Explorer Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Suspicious Activity Clusters</h2>
+        <div class="filter-toolbar">
+          <select id="filterSeverity">
+            <option value="">All Severities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+            <option value="INFORMATIONAL">Informational</option>
+          </select>
+          <select id="filterStatus">
+            <option value="">All Statuses</option>
+            <option value="DETECTED">Detected</option>
+            <option value="UNDER_INVESTIGATION">Under Investigation</option>
+            <option value="CONFIRMED_VIOLATION">Confirmed Violation</option>
+            <option value="DISMISSED">Dismissed</option>
+          </select>
+          <select id="filterPattern">
+            <option value="">All Patterns</option>
+            <option value="RECIPROCAL_REFERRAL_LOOPS">Reciprocal Referral Loops</option>
+            <option value="DENSE_REFERRAL_CLUSTERS">Dense Referral Clusters</option>
+            <option value="REPEATED_CANDIDATE_ASSOCIATIONS">Repeated Candidate Associations</option>
+            <option value="COORDINATED_REWARD_SEEKING">Coordinated Reward Seeking</option>
+            <option value="CROSS_CAMPAIGN_ABUSE">Cross Campaign Abuse</option>
+            <option value="SHARED_TECHNICAL_INDICATORS">Shared Technical Indicators</option>
+            <option value="TEMPORAL_COORDINATION">Temporal Coordination</option>
+            <option value="COMBINED_EVIDENCE_PATTERNS">Combined Evidence Patterns</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="btnApplyFilters">Apply Filters</button>
+          <button class="btn btn-secondary btn-sm" id="btnRefreshClusters">Refresh</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="clustersTable">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Cluster Name</th>
+              <th>Pattern Category</th>
+              <th>Severity</th>
+              <th>Risk Score</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Members</th>
+              <th>Detected At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clustersTableBody">
+            <tr><td colspan="10" style="text-align: center; color: var(--fr-text-muted);">Loading clusters...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Cluster Detail & Graph Modal -->
+    <div id="clusterModal" class="modal-overlay" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalClusterTitle">Cluster Details</h3>
+          <button class="close-btn" id="btnCloseModal" aria-label="Close dialog">&times;</button>
+        </div>
+        <div class="modal-body" id="modalClusterBody">
+          <!-- Graph Viewport Card -->
+          <div class="graph-viewport-card">
+            <canvas id="graphCanvas"></canvas>
+          </div>
+          <div class="graph-legend">
+            <div class="legend-item"><div class="legend-dot dot-account"></div><span>Account</span></div>
+            <div class="legend-item"><div class="legend-dot dot-candidate"></div><span>Candidate</span></div>
+            <div class="legend-item"><div class="legend-dot dot-referral"></div><span>Referral</span></div>
+            <div class="legend-item"><div class="legend-dot dot-campaign"></div><span>Campaign</span></div>
+            <div class="legend-item"><div class="legend-dot dot-reward"></div><span>Reward Claim</span></div>
+          </div>
+
+          <!-- Explainable Detection Reasons -->
+          <div style="margin-top: 16px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 14px;">Detection Reasons & Evidence Summary</h4>
+            <ul id="modalDetectionReasons" style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--fr-text-muted);"></ul>
+          </div>
+
+          <!-- Cluster Members Table -->
+          <div style="margin-top: 16px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 14px;">Cluster Participants</h4>
+            <div class="table-responsive">
+              <table class="data-table" id="modalMembersTable">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Identifier</th>
+                    <th>Display Label</th>
+                    <th>Role in Cluster</th>
+                  </tr>
+                </thead>
+                <tbody id="modalMembersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Status Review Actions -->
+          <div style="margin-top: 20px; border-top: 1px solid var(--fr-surface-border); padding-top: 16px; display: flex; gap: 10px; align-items: center; justify-content: flex-end;">
+            <span style="font-size: 13px; color: var(--fr-text-muted);">Update Review Status:</span>
+            <button class="btn btn-secondary btn-sm" id="btnStatusInvestigating">Under Investigation</button>
+            <button class="btn btn-secondary btn-sm" id="btnStatusDismiss">Dismiss</button>
+            <button class="btn btn-primary btn-sm" id="btnStatusViolation">Confirm Policy Violation</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="fraud-rings.js"></script>
+</body>
+</html>
+

@@ -100,17 +100,10 @@ function renderTopbar() {
                             <a href="/app/user/profile/profile.html" class="usr-dropdown-view-btn">View Profile</a>
                         </div>
 
-                        <!-- Upgrade to Premium Section -->
+                        <!-- Upgrade Section -->
                         <div class="usr-dropdown-upgrade-box">
-                            <div class="usr-upgrade-header">
-                                <span class="usr-upgrade-gold-icon">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="#E7A33E" stroke="#E7A33E"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                                </span>
-                                <span class="usr-upgrade-title">Try Premium for ₹0</span>
-                            </div>
-                            <div class="usr-upgrade-desc">Reactivate 5x profile views & AI resume match</div>
                             <a href="/app/user/upgrade/upgrade.html" class="usr-dropdown-upgrade-btn">
-                                <span>Upgrade to Pro</span>
+                                <span>Upgrade</span>
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
                             </a>
                         </div>
@@ -125,7 +118,12 @@ function renderTopbar() {
 
                         <div class="usr-dropdown-section-title">Manage</div>
                         <ul class="usr-dropdown-menu">
+                            <li class="usr-dropdown-item"><a href="/app/user/credits-wallet/credits-wallet.html">Hirr Credits Wallet</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/redemption-center/redemption-center.html">Credit Redemption Center</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/applications/applications.html">My Applications</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/referral-center/referral-center.html">Candidate Referral Center</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/referral-lifecycle/referral-lifecycle.html">Referrals & Rewards</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/referral-consent-evidence/referral-consent-evidence.html">Consent & Verification</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/salary-comparison/salary-comparison.html">Salary & Offer Comparison</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/jobs/jobs.html">Saved Jobs</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/calendar/calendar.html">Interview Calendar</a></li>
@@ -146,6 +144,15 @@ function renderTopbar() {
     `;
 }
 
+function extractCleanPhotoUrl(raw) {
+    if (!raw) return '';
+    let s = String(raw).trim();
+    const match = s.match(/url\(['"]?(.*?)['"]?\)/i);
+    if (match && match[1]) s = match[1].trim();
+    if (s.includes(' ')) s = s.split(/\s+/)[0].trim();
+    return s;
+}
+
 async function populateUserInfo() {
     let user = storage.getUser();
     if (!user) {
@@ -159,8 +166,8 @@ async function populateUserInfo() {
     // Topbar mini avatar
     const avatarEl = document.getElementById('topbar-user-avatar');
     if (avatarEl) {
-        if (photoUrl) {
-            const cleanUrl = photoUrl.startsWith('url(') ? photoUrl.slice(4, -1).replace(/["']/g, '') : photoUrl;
+        const cleanUrl = extractCleanPhotoUrl(photoUrl);
+        if (cleanUrl) {
             avatarEl.innerHTML = '';
             avatarEl.style.background = 'transparent';
             avatarEl.style.overflow = 'hidden';
@@ -179,8 +186,8 @@ async function populateUserInfo() {
     // Dropdown header avatar
     const dropdownAvatarEl = document.getElementById('dropdown-user-avatar');
     if (dropdownAvatarEl) {
-        if (photoUrl) {
-            const cleanUrl = photoUrl.startsWith('url(') ? photoUrl.slice(4, -1).replace(/["']/g, '') : photoUrl;
+        const cleanUrl = extractCleanPhotoUrl(photoUrl);
+        if (cleanUrl) {
             dropdownAvatarEl.innerHTML = '';
             dropdownAvatarEl.style.background = 'transparent';
             dropdownAvatarEl.style.overflow = 'hidden';

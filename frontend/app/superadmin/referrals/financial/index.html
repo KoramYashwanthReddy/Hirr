@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Funding, Credit Liability &amp; Reconciliation Dashboard — Hirr Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/financial/financial.css">
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-financial-content">
+
+                <!-- Header & Controls -->
+                <div class="sa-financial-header">
+                    <div class="sa-financial-title">
+                        <h1>Financial Funding, Credit Liability &amp; Reconciliation Dashboard</h1>
+                        <p>Consolidated cross-tenant financial exposure, Hirr Credits liability, campaign budgets, and read-only reconciliation.</p>
+                    </div>
+                    <div class="sa-financial-actions">
+                        <div class="sa-preset-filters" id="preset-filter-group">
+                            <button type="button" class="sa-preset-btn" data-preset="TODAY">Today</button>
+                            <button type="button" class="sa-preset-btn" data-preset="LAST_7_DAYS">7D</button>
+                            <button type="button" class="sa-preset-btn active" data-preset="LAST_30_DAYS">30D</button>
+                            <button type="button" class="sa-preset-btn" data-preset="LAST_90_DAYS">90D</button>
+                            <button type="button" class="sa-preset-btn" data-preset="YEAR_TO_DATE">YTD</button>
+                            <button type="button" class="sa-preset-btn" data-preset="ALL_TIME">All Time</button>
+                        </div>
+                        <button type="button" class="sa-btn sa-btn-primary" id="btn-trigger-recon">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                            Run Read-Only Reconciliation
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legal Accounting Notice Banner -->
+                <div class="sa-legal-notice-banner">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <div class="sa-legal-notice-text">
+                        <strong>Non-Monetary Legal Characterization:</strong>
+                        Hirr Credits (HC) are internal platform utility points and do not constitute legal tender, currency debt, or cash obligations.
+                        Balances are strictly redeemable for platform services, recruitment boosts, and enterprise subscriptions.
+                        Real cash deposits are isolated in dedicated monetary funding accounts by currency (e.g. USD).
+                    </div>
+                </div>
+
+                <!-- KPI Metric Cards Grid -->
+                <div class="sa-kpi-grid">
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-title">Total Credits Issued</div>
+                        <div class="sa-kpi-value" id="kpi-total-issued">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle" id="kpi-period-issued">Period: -- HC</div>
+                    </div>
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-title">Total Credits Consumed</div>
+                        <div class="sa-kpi-value" id="kpi-total-consumed">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle" id="kpi-period-consumed">Period: -- HC</div>
+                    </div>
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-title">Available Wallet Balance</div>
+                        <div class="sa-kpi-value" id="kpi-available-balance">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle">Active redeemable balance</div>
+                    </div>
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-title">Reserved Balance</div>
+                        <div class="sa-kpi-value" id="kpi-reserved-balance">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle">Locked in active redemptions</div>
+                    </div>
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-title">Pending Obligations</div>
+                        <div class="sa-kpi-value" id="kpi-pending-obligations">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle">Unvested / retention awards</div>
+                    </div>
+                    <div class="sa-kpi-card highlight-exposure">
+                        <div class="sa-kpi-title">Outstanding Issued Exposure</div>
+                        <div class="sa-kpi-value" id="kpi-issued-exposure">-- <span class="unit">HC</span></div>
+                        <div class="sa-kpi-subtitle">Available + Reserved liability</div>
+                    </div>
+                    <div class="sa-kpi-card highlight-funding">
+                        <div class="sa-kpi-title">Monetary Cash Deposits</div>
+                        <div class="sa-kpi-value" id="kpi-monetary-funding">-- <span class="unit" id="kpi-monetary-currency">USD</span></div>
+                        <div class="sa-kpi-subtitle" id="kpi-monetary-accounts">Authoritative cash accounts</div>
+                    </div>
+                </div>
+
+                <!-- Two-Column Section: Exposure & Reconciliation -->
+                <div class="sa-financial-sections-grid">
+                    <!-- Left: Credit Exposure Breakdown -->
+                    <div class="sa-card">
+                        <div class="sa-card-header">
+                            <h2>Credit Liability &amp; Exposure Breakdown</h2>
+                            <span class="sa-badge badge-info">Non-Monetary HC</span>
+                        </div>
+                        <div class="sa-exposure-matrix">
+                            <div class="sa-exposure-row">
+                                <span class="label">Promised / Pending Obligations:</span>
+                                <span class="val" id="exp-promised-pending">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row">
+                                <span class="label">Issued &amp; Available Exposure:</span>
+                                <span class="val" id="exp-issued-available">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row">
+                                <span class="label">Issued &amp; Reserved in Flight:</span>
+                                <span class="val" id="exp-issued-reserved">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row total-row">
+                                <span class="label">Total Issued Balance Exposure:</span>
+                                <span class="val" id="exp-total-issued">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row">
+                                <span class="label">Historical Credits Consumed:</span>
+                                <span class="val" id="exp-hist-consumed">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row">
+                                <span class="label">Historical Credits Expired:</span>
+                                <span class="val" id="exp-hist-expired">-- HC</span>
+                            </div>
+                            <div class="sa-exposure-row">
+                                <span class="label">Historical Credits Reversed:</span>
+                                <span class="val" id="exp-hist-reversed">-- HC</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Financial Reconciliation Console -->
+                    <div class="sa-card">
+                        <div class="sa-card-header">
+                            <h2>Financial Reconciliation Status</h2>
+                            <span class="sa-badge badge-success" id="recon-status-badge">RECONCILED</span>
+                        </div>
+                        <div class="sa-recon-status-bar clean" id="recon-status-banner">
+                            <div id="recon-status-message">All ledger transactions and wallet balances match authoritative state.</div>
+                        </div>
+                        <div class="sa-recon-metrics">
+                            <div class="sa-recon-stat">
+                                <div class="num" id="recon-open-findings">0</div>
+                                <div class="lbl">Open Discrepancies</div>
+                            </div>
+                            <div class="sa-recon-stat">
+                                <div class="num" id="recon-resolved-findings">0</div>
+                                <div class="lbl">Resolved Findings</div>
+                            </div>
+                            <div class="sa-recon-stat">
+                                <div class="num" id="recon-total-delta">0.00 HC</div>
+                                <div class="lbl">Unreconciled Delta</div>
+                            </div>
+                        </div>
+                        <div style="font-size: 0.8125rem; color: var(--sa-text-muted); margin-bottom: 12px;" id="recon-last-run-info">
+                            Last automated verification run: Never
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="sa-btn sa-btn-secondary sa-btn-sm" id="btn-view-findings">
+                                View Discrepancy Findings
+                            </button>
+                            <button type="button" class="sa-btn sa-btn-secondary sa-btn-sm" id="btn-view-runs">
+                                View Run History
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cross-Tenant Credit Breakdown Table -->
+                <div class="sa-table-container">
+                    <div class="sa-table-toolbar">
+                        <h3>Tenant Credit Flows &amp; Liability</h3>
+                        <div class="sa-search-box">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="tenant-search-input" placeholder="Search tenants by name or ID...">
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="sa-table" id="tenants-table">
+                            <thead>
+                                <tr>
+                                    <th>Tenant / Company</th>
+                                    <th class="num">Period Issued</th>
+                                    <th class="num">Period Consumed</th>
+                                    <th class="num">Available Balance</th>
+                                    <th class="num">Reserved Balance</th>
+                                    <th class="num">Campaign Budget</th>
+                                    <th class="num">Monetary Balance</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenants-table-body">
+                                <tr>
+                                    <td colspan="9" class="sa-empty-state">Loading tenant breakdown...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Campaign Allocation & Usage Table -->
+                <div class="sa-table-container">
+                    <div class="sa-table-toolbar">
+                        <h3>Campaign Budget Allocation &amp; Exhaustion Tracking</h3>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="sa-table" id="campaigns-table">
+                            <thead>
+                                <tr>
+                                    <th>Campaign</th>
+                                    <th>Company</th>
+                                    <th class="num">Allocated Budget</th>
+                                    <th class="num">Reserved Amount</th>
+                                    <th class="num">Consumed Amount</th>
+                                    <th class="num">Available Budget</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="campaigns-table-body">
+                                <tr>
+                                    <td colspan="7" class="sa-empty-state">Loading campaign budget allocations...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- RECONCILIATION EXECUTION MODAL -->
+    <div class="sa-modal-backdrop" id="modal-recon-execute">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3>Execute Read-Only Financial Reconciliation</h3>
+                <button type="button" class="sa-modal-close" data-close-modal>&times;</button>
+            </div>
+            <form id="form-recon-execute">
+                <div class="sa-modal-body">
+                    <p style="font-size: 0.875rem; color: var(--sa-text-muted); margin-top: 0;">
+                        This operation audits wallet balances against double-entry ledger transactions, checks credit award quantities, and verifies campaign budget invariants.
+                        <strong>Safe Execution: Zero balance mutations, zero compensatory entries, zero deletions.</strong>
+                    </p>
+                    <div style="margin-bottom: 16px;">
+                        <label style="display:block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px;">Audit Scope</label>
+                        <select id="recon-scope-select" class="sa-search-box" style="width: 100%; height: 38px;">
+                            <option value="ALL">Full Cross-Tenant Audit (All Scopes)</option>
+                            <option value="WALLET_LEDGER">Wallet Balances vs Net Signed Ledger Delta</option>
+                            <option value="REWARD_LEDGER">Eligible Issued Awards vs Committed Transactions</option>
+                            <option value="BUDGET_ALLOCATION">Campaign Budget Allocation Invariants</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px;">Trigger Rationale / Audit Note</label>
+                        <input type="text" id="recon-reason-input" class="sa-search-box" style="width: 100%; height: 38px;" placeholder="Document inspection reason..." required>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" data-close-modal>Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btn-submit-recon">Start Read-Only Scan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RECONCILIATION FINDINGS MODAL -->
+    <div class="sa-modal-backdrop" id="modal-findings">
+        <div class="sa-modal" style="max-width: 900px;">
+            <div class="sa-modal-header">
+                <h3>Reconciliation Discrepancy Findings</h3>
+                <button type="button" class="sa-modal-close" data-close-modal>&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div id="findings-table-wrapper" style="overflow-x: auto;">
+                    <table class="sa-table">
+                        <thead>
+                            <tr>
+                                <th>Ref</th>
+                                <th>Category</th>
+                                <th>Discrepancy Type</th>
+                                <th class="num">Expected</th>
+                                <th class="num">Actual</th>
+                                <th class="num">Delta</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="findings-table-body">
+                            <tr>
+                                <td colspan="8" class="sa-empty-state">No active discrepancy findings found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" data-close-modal>Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRANSACTION DRILLDOWN MODAL -->
+    <div class="sa-modal-backdrop" id="modal-drilldown">
+        <div class="sa-modal" style="max-width: 900px;">
+            <div class="sa-modal-header">
+                <h3 id="drilldown-modal-title">Financial Ledger Drilldown</h3>
+                <button type="button" class="sa-modal-close" data-close-modal>&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div id="drilldown-table-wrapper" style="overflow-x: auto;">
+                    <table class="sa-table">
+                        <thead>
+                            <tr>
+                                <th>Tx Ref</th>
+                                <th>Tenant</th>
+                                <th>Type</th>
+                                <th class="num">Quantity</th>
+                                <th class="num">Signed Delta</th>
+                                <th>Award Ref</th>
+                                <th>Status</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drilldown-table-body">
+                            <tr>
+                                <td colspan="8" class="sa-empty-state">Loading transactions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" data-close-modal>Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/referrals/financial/financial.api.js"></script>
+    <script src="/app/superadmin/referrals/financial/financial.js"></script>
+</body>
+
+</html>
+

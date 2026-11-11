@@ -33,13 +33,21 @@ public class ReconciliationOrchestrationServiceImpl implements ReconciliationOrc
     private com.hyrrapp.modules.billing.service.BillingSecurityAuditService auditService;
 
     @Override
-    @Transactional
     public ReconciliationRunResponseDto startReconciliationRun(ReconciliationRunRequestDto request, String actor) {
+        if (request == null) {
+            throw new IllegalArgumentException("Reconciliation run request is required");
+        }
+        if (request.getScopeTargetId() != null && request.getScopeTargetId() <= 0) {
+            throw new IllegalArgumentException("Reconciliation scope target ID must be positive");
+        }
         String runRef = "REC-RUN-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         ReconciliationRunType runType = request.getRunType() != null ? request.getRunType() : ReconciliationRunType.ON_DEMAND;
         ReconciliationScope scope = request.getScope() != null ? request.getScope() : ReconciliationScope.GLOBAL;
         boolean dryRun = request.isDryRun();
-        String triggeredBy = actor != null ? actor : "SYSTEM";
+        String triggeredBy = actor != null && !actor.isBlank() ? actor.trim() : "SYSTEM";
+        if (triggeredBy.length() > 128) {
+            triggeredBy = triggeredBy.substring(0, 128);
+        }
 
         log.info("Starting reconciliation run {} [Type: {}, Scope: {}, DryRun: {}] triggered by {}",
                 runRef, runType, scope, dryRun, triggeredBy);
@@ -154,7 +162,9 @@ public class ReconciliationOrchestrationServiceImpl implements ReconciliationOrc
             log.error("Reconciliation run {} failed: {}", runRef, ex.getMessage(), ex);
             run.setStatus(ReconciliationRunStatus.FAILED);
             run.setEndTime(LocalDateTime.now());
-            run.setSummary("Execution aborted due to error: " + ex.getMessage());
+            // Keep provider errors and other potentially sensitive details in protected logs,
+            // not in the broadly readable reconciliation run record.
+            run.setSummary("Execution aborted due to an internal error. Review service logs using run reference " + runRef + ".");
             runRepository.save(run);
             throw new RuntimeException("Reconciliation run failed: " + ex.getMessage(), ex);
         }
@@ -496,7 +506,6 @@ public class ReconciliationOrchestrationServiceImpl implements ReconciliationOrc
     }
 
     @Override
-    @Transactional
     public ReconciliationRunResponseDto retryRun(Long runId, String actor) {
         ReconciliationRunEntity oldRun = runRepository.findById(runId)
                 .orElseThrow(() -> new ResourceNotFoundException("Reconciliation run not found: " + runId));

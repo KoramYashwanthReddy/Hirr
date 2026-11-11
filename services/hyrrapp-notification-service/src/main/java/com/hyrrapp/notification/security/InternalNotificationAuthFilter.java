@@ -42,7 +42,7 @@ public class InternalNotificationAuthFilter extends OncePerRequestFilter {
     );
 
     public InternalNotificationAuthFilter(
-            @Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}") String expectedSecretKey
+            @Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}") String expectedSecretKey
     ) {
         this.expectedSecretKey = expectedSecretKey;
         this.objectMapper = new ObjectMapper().findAndRegisterModules();

@@ -8,8 +8,13 @@ server:
     max-swallow-size: ${SERVER_TOMCAT_MAX_SWALLOW_SIZE:20MB}
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: hyrrapp
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
   servlet:
     multipart:
       max-file-size: 10MB

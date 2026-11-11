@@ -55,7 +55,8 @@ public class Module15SecretsAndDeploymentSafetyTest {
             env.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             env.setProperty("spring.datasource.url", "jdbc:postgresql://db.prod.internal:5432/hyrrapp_prod");
             env.setProperty("spring.datasource.password", "vault_db_pass_9281!xK#");
-            env.setProperty("app.redis.enabled", "false");
+            env.setProperty("app.redis.enabled", "true");
+            env.setProperty("app.redis.host", "redis.prod.internal");
             env.setProperty("hyrrapp.services.internal-service-key", "a_very_secure_internal_service_key_min_32_bytes_long!");
             env.setProperty("hyrrapp.payment.razorpay.key-id", "rzp_live_1234567890ABCDEF");
             env.setProperty("hyrrapp.payment.razorpay.key-secret", "real_razorpay_secret_key_8923hjkds");
@@ -107,6 +108,18 @@ public class Module15SecretsAndDeploymentSafetyTest {
             assertThatThrownBy(validator::validateConfigurationSafety)
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("In-memory H2 database is prohibited in production");
+        }
+
+        @Test
+        @DisplayName("Production profile rejects disabled Redis distributed locks")
+        void testProductionRejectsDisabledRedisLocks() {
+            MockEnvironment env = createValidProdEnv();
+            env.setProperty("app.redis.enabled", "false");
+
+            ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(env);
+            assertThatThrownBy(validator::validateConfigurationSafety)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Redis-backed distributed locks are required in production");
         }
 
         @Test

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Self-Referral Detection &amp; Identity Validation | Module 20</title>
+    <link rel="stylesheet" href="/app/admin/referral/identity.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div class="ref-header-top">
+                <div>
+                    <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        Self-Referral Detection &amp; Identity Relationship Validation
+                        <span class="ref-badge badge-module">Module 20</span>
+                        <span class="ref-badge badge-version">Authoritative &bull; Explainable &bull; Non-Destructive</span>
+                        <span id="ref-identity-status-badge" class="ref-badge badge-ready">ACTIVE</span>
+                    </h1>
+                    <p style="margin: 0; font-size: 14px; color: #475569;">
+                        Authoritative detection of self-referrals and suspicious participant identity relationships through verified account identifiers, verified email/phone comparisons, and explainable findings.
+                    </p>
+                    <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                        Policy: <span id="policy-version-label" style="font-weight: 600; color: #0f172a;">IDENTITY-POL-V1</span> |
+                        Principle: <span style="font-weight: 600; color: #e11d48;">Overlap is a Signal, Not Automatic Proof of Fraud</span> |
+                        Status: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                    </div>
+                </div>
+                <div class="ref-header-actions">
+                    <a href="/app/admin/referral/duplicates.html" class="ref-btn-secondary" title="Module 21 Duplicate Detection">Mod 21 (Duplicates)</a>
+                    <a href="/app/admin/referral/email-screening.html" class="ref-btn-secondary" title="Module 22 Email Screening">Mod 22 (Email Screening)</a>
+                    <a href="/app/admin/referral/velocity.html" class="ref-btn-secondary" title="Module 23 Velocity Limiting">Mod 23 (Velocity)</a>
+                    <a href="/app/admin/referral/anomaly.html" class="ref-btn-secondary" title="Module 24 Anomaly Detection">Mod 24 (Anomaly)</a>
+                    <a href="/app/admin/referral/fraud-rings.html" class="ref-btn-secondary" title="Module 25 Fraud Rings">Mod 25 (Fraud Rings) &rarr;</a>
+                    <a href="/app/admin/referral/risk.html" class="ref-btn-secondary" title="Module 19 Risk Scoring">&larr; Mod 19 (Risk Engine)</a>
+                    <a href="/app/admin/referral/campaigns.html" class="ref-btn-secondary" title="Module 10-18 Referral Campaigns">Mod 10-18 (Campaigns)</a>
+                    <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="Module 07 Audit History">Mod 07 (Audit)</a>
+                    <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="Module 06 Tenant Isolation">Mod 06 (Isolation)</a>
+                    <button id="ref-btn-evaluate-new" class="ref-btn-primary" aria-label="Trigger identity relationship evaluation">
+                        <span>+ Evaluate Referral</span>
+                    </button>
+                    <button id="ref-btn-refresh" class="ref-btn-secondary" aria-label="Refresh identity telemetry">
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" class="ref-alert ref-alert-info" role="alert" style="display: none;"></div>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="ref-kpi-grid" aria-label="Identity evaluation metrics">
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Evaluated Referrals</span>
+                <div class="ref-kpi-value" id="kpi-total-evaluations">0</div>
+                <div class="ref-kpi-sub" id="kpi-evaluations-sub">Company tenant evaluations</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Self-Referrals Detected</span>
+                <div class="ref-kpi-value" id="kpi-self-referrals" style="color: #ef4444;">0</div>
+                <div class="ref-kpi-sub">Direct account / verified contact collisions</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Human Review Required</span>
+                <div class="ref-kpi-value" id="kpi-review-required" style="color: #f59e0b;">0</div>
+                <div class="ref-kpi-sub">Referrals flagged for recruiter review</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Clean Relationships</span>
+                <div class="ref-kpi-value" id="kpi-clean-count" style="color: #10b981;">0</div>
+                <div class="ref-kpi-sub">Distinct verified participants</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Insufficient Evidence</span>
+                <div class="ref-kpi-value" id="kpi-insufficient-count" style="color: #64748b;">0</div>
+                <div class="ref-kpi-sub">Unregistered candidate accounts</div>
+            </div>
+        </section>
+
+        <!-- TAB NAVIGATION -->
+        <nav class="ref-tabs" role="tablist" aria-label="Identity views">
+            <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="evaluations">
+                Recent Evaluations
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="inspector">
+                Evaluation Findings Inspector
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="admin">
+                Admin Findings Search
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="summary">
+                Relationship Summary
+            </button>
+        </nav>
+
+        <!-- TAB 1: EVALUATIONS -->
+        <div id="tab-evaluations" class="ref-tab-pane active" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Referral Identity Relationship Evaluations</h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                            Authoritative evaluations classifying participant identity relationships, verified contact overlap, and review mandates.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="number" id="filter-referral-id" placeholder="Filter by Referral ID" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 170px;">
+                        <button id="btn-filter-lookup" class="ref-btn-secondary" style="padding: 6px 12px; font-size: 13px;">Lookup</button>
+                    </div>
+                </div>
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Identity evaluations table">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Referral ID</th>
+                                <th>Referrer</th>
+                                <th>Candidate</th>
+                                <th>Relationship Classification</th>
+                                <th>Self-Referral</th>
+                                <th>Review Mandate</th>
+                                <th>Evaluation Status</th>
+                                <th>Evaluated At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="evaluations-table-body">
+                            <tr>
+                                <td colspan="10" style="text-align: center; color: #64748b; padding: 24px;">Loading evaluations...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: FINDINGS INSPECTOR -->
+        <div id="tab-inspector" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Atomic Identity Findings Inspector</h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                            Inspect explainable evidence-backed findings, detection methods, confidence classifications, and verification status.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="number" id="inspector-referral-id" placeholder="Referral ID (e.g. 50)" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 160px;">
+                        <button id="btn-inspect-referral" class="ref-btn-primary" style="padding: 6px 12px; font-size: 13px;">Inspect Findings</button>
+                    </div>
+                </div>
+
+                <div id="inspector-empty-state" style="padding: 32px; text-align: center; color: #64748b;">
+                    Enter a Referral ID above to inspect its atomic identity findings and evidence metadata.
+                </div>
+
+                <div id="inspector-results" style="display: none;">
+                    <div id="inspector-header-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #334155;">Evidence-Backed Findings</h3>
+                    <div id="inspector-findings-list" style="display: flex; flex-direction: column; gap: 12px;">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: ADMIN FINDINGS SEARCH -->
+        <div id="tab-admin" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Administrative Findings Search</h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                            Search across company identity findings filtered by relationship classification and verification status.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="admin-filter-rel-type" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                            <option value="">All Relationship Types</option>
+                            <option value="SAME_VERIFIED_ACCOUNT">SAME_VERIFIED_ACCOUNT</option>
+                            <option value="SAME_VERIFIED_EMAIL">SAME_VERIFIED_EMAIL</option>
+                            <option value="SAME_VERIFIED_PHONE">SAME_VERIFIED_PHONE</option>
+                            <option value="POTENTIAL_IDENTITY_OVERLAP">POTENTIAL_IDENTITY_OVERLAP</option>
+                            <option value="INSUFFICIENT_IDENTITY_EVIDENCE">INSUFFICIENT_IDENTITY_EVIDENCE</option>
+                            <option value="NO_SUPPORTED_MATCH">NO_SUPPORTED_MATCH</option>
+                        </select>
+                        <button id="btn-admin-search" class="ref-btn-primary" style="padding: 6px 12px; font-size: 13px;">Search</button>
+                    </div>
+                </div>
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Admin identity findings table">
+                        <thead>
+                            <tr>
+                                <th>Finding ID</th>
+                                <th>Referral ID</th>
+                                <th>Relationship</th>
+                                <th>Method</th>
+                                <th>Reason Code</th>
+                                <th>Verification Status</th>
+                                <th>Confidence</th>
+                                <th>Evidence Reference</th>
+                                <th>Detected At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-findings-table-body">
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #64748b; padding: 24px;">Click Search to load administrative findings.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: RELATIONSHIP SUMMARY -->
+        <div id="tab-summary" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Tenant Relationship Distribution Summary</h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                            Telemetry breakdown of evaluated identity relationships and review backlogs for the active company tenant.
+                        </p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px;">
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
+                        <h4 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #64748b; font-weight: 600;">Relationship Breakdown</h4>
+                        <div id="summary-relationship-breakdown" style="display: flex; flex-direction: column; gap: 8px;">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
+                        <h4 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #64748b; font-weight: 600;">Policy &amp; Verification Rules</h4>
+                        <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.6;">
+                            <li><strong>Direct Account Match:</strong> Referrer and candidate share identical account ID (Prohibited Self-Referral).</li>
+                            <li><strong>Verified Email Match:</strong> Referrer verified email matches candidate submission email.</li>
+                            <li><strong>Shared Phone Overlap:</strong> Verified 2FA phone match or unverified profile overlap flagged for human review.</li>
+                            <li><strong>Unregistered Candidates:</strong> Categorized as Insufficient Evidence without assuming fraud.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: EVALUATE REFERRAL IDENTITY -->
+        <div id="modal-evaluate-identity" class="ref-modal" role="dialog" aria-modal="true" style="display: none;">
+            <div class="ref-modal-backdrop"></div>
+            <div class="ref-modal-content">
+                <div class="ref-modal-header">
+                    <h3 style="margin: 0; font-size: 18px; font-weight: 600;">Evaluate Referral Identity Relationship</h3>
+                    <button class="ref-modal-close" aria-label="Close dialog">&times;</button>
+                </div>
+                <form id="form-evaluate-identity">
+                    <div class="ref-modal-body">
+                        <div class="ref-form-group">
+                            <label for="eval-referral-id">Referral Submission ID *</label>
+                            <input type="number" id="eval-referral-id" required placeholder="e.g. 50">
+                            <small>Identifies the referral submission to evaluate against authoritative account records.</small>
+                        </div>
+                        <div class="ref-form-group">
+                            <label for="eval-note">Investigation Note</label>
+                            <input type="text" id="eval-note" placeholder="e.g. Routine onboarding audit or suspicious candidate flag">
+                        </div>
+                        <div class="ref-form-group">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="eval-refresh-risk" checked>
+                                <span>Automatically refresh Module 19 explainable risk assessment</span>
+                            </label>
+                            <small>Passes identity findings to Module 19 to update the composite fraud risk score.</small>
+                        </div>
+                    </div>
+                    <div class="ref-modal-footer">
+                        <button type="button" class="ref-btn-secondary ref-modal-cancel">Cancel</button>
+                        <button type="submit" class="ref-btn-primary">Execute Evaluation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app/admin/referral/identity.api.js"></script>
+    <script src="/app/admin/referral/identity.js"></script>
+</body>
+</html>
+

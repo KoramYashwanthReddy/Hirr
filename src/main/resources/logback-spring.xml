@@ -9,7 +9,9 @@
     <springProfile name="dev,default,test">
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
-                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%thread] [%cyan(traceId=%X{traceId:-})] [%magenta(corrId=%X{correlationId:-})] %logger{36} - %maskMsg(%msg)%n</pattern>
+                <!-- The empty "{}" after %maskMsg(...) is required: without an option block, logback 1.5.x
+                     emits the token that directly follows a custom composite converter literally (e.g. "%n"). -->
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%thread] [%cyan(traceId=%X{traceId:-})] [%magenta(corrId=%X{correlationId:-})] %logger{36} - %maskMsg(%msg){}%n</pattern>
                 <charset>UTF-8</charset>
             </encoder>
         </appender>

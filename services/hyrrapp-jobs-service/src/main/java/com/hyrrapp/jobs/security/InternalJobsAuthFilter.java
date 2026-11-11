@@ -22,7 +22,7 @@ public class InternalJobsAuthFilter extends OncePerRequestFilter {
     private final String internalServiceKey;
 
     public InternalJobsAuthFilter(
-            @Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}") String internalServiceKey
+            @Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}") String internalServiceKey
     ) {
         this.internalServiceKey = internalServiceKey;
     }

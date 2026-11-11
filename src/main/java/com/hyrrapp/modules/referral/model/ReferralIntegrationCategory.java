@@ -15,3 +15,4 @@ public enum ReferralIntegrationCategory {
     WORKFLOW_AUTOMATION,
     PERSISTENCE_AND_SECURITY
 }
+

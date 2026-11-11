@@ -1,6 +1,7 @@
 package com.hyrrapp.common.tenant;
 
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -51,5 +52,31 @@ public class TenantDataIsolationGuard {
             // Generic Not Found prevents disclosure of resource existence in other tenants
             throw new ResourceNotFoundException(resourceType, "id", resourceId);
         }
+    }
+
+    /**
+     * Strict fail-closed variant of assertBelongsToTenant that also rejects missing tenant context
+     * when the caller is not an authorized global platform administrator.
+     */
+    public void assertStrictBelongsToTenant(Long resourceCompanyId, String resourceType, Object resourceId) {
+        if (resourceCompanyId == null) {
+            throw new UnauthorizedException("Resource tenant ownership cannot be null for " + resourceType);
+        }
+        if (TenantContextHolder.isGlobalAdmin()) {
+            return;
+        }
+        Long currentTenantId = TenantContextHolder.getTenantId();
+        if (currentTenantId == null) {
+            auditLogger.logTenantEvent(
+                    TenantSecurityAuditLogger.EventType.TENANT_ACCESS_DENIED,
+                    resourceCompanyId,
+                    "anonymous_or_unresolved",
+                    TenantSecurityAuditLogger.Outcome.DENIED,
+                    "Missing verified tenant context when accessing " + resourceType + " ID " + resourceId,
+                    null
+            );
+            throw new UnauthorizedException("A verified tenant context is required to access " + resourceType);
+        }
+        assertBelongsToTenant(resourceCompanyId, resourceType, resourceId);
     }
 }

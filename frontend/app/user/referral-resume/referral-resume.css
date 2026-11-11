@@ -1,0 +1,197 @@
+/* Referral Resume Intelligence Styles (Module 28) */
+:root {
+    --rri-primary: #2563eb;
+    --rri-primary-hover: #1d4ed8;
+    --rri-bg: #f8fafc;
+    --rri-surface: #ffffff;
+    --rri-border: #e2e8f0;
+    --rri-text: #1e293b;
+    --rri-text-muted: #64748b;
+    --rri-success: #10b981;
+    --rri-warning: #f59e0b;
+    --rri-danger: #ef4444;
+    --rri-info: #3b82f6;
+    --rri-radius: 8px;
+    --rri-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.rri-container {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--rri-text);
+}
+
+.rri-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rri-border);
+}
+
+.rri-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+}
+
+.rri-header p {
+    color: var(--rri-text-muted);
+    margin: 0;
+    font-size: 14px;
+}
+
+.rri-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.rri-badge.status-completed { background: #d1fae5; color: #065f46; }
+.rri-badge.status-processing { background: #dbeafe; color: #1e40af; }
+.rri-badge.status-pending { background: #fef3c7; color: #92400e; }
+.rri-badge.status-failed { background: #fee2e2; color: #991b1b; }
+.rri-badge.status-retry_pending { background: #ede9fe; color: #5b21b6; }
+.rri-badge.status-not_requested { background: #f1f5f9; color: #475569; }
+
+.rri-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 860px) {
+    .rri-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rri-card {
+    background: var(--rri-surface);
+    border: 1px solid var(--rri-border);
+    border-radius: var(--rri-radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--rri-shadow);
+}
+
+.rri-card h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.rri-progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+.rri-progress-fill {
+    height: 100%;
+    background: var(--rri-primary);
+    transition: width 0.4s ease;
+}
+
+.rri-skills-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.rri-skill-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: #f1f5f9;
+    border: 1px solid var(--rri-border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.rri-skill-pill .cat-tag {
+    font-size: 10px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: var(--rri-text-muted);
+}
+
+.rri-quality-meter {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.rri-score-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    border: 4px solid var(--rri-primary);
+    background: #eff6ff;
+    color: var(--rri-primary);
+}
+
+.rri-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.rri-btn-primary {
+    background: var(--rri-primary);
+    color: #ffffff;
+}
+.rri-btn-primary:hover {
+    background: var(--rri-primary-hover);
+}
+
+.rri-btn-outline {
+    background: transparent;
+    border: 1px solid var(--rri-border);
+    color: var(--rri-text);
+}
+.rri-btn-outline:hover {
+    background: #f8fafc;
+}
+
+.rri-error-banner {
+    padding: 12px 16px;
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    color: #991b1b;
+    margin-bottom: 20px;
+    display: none;
+}
+

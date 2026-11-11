@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Referral Budget &amp; Bounty Reservations — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="campaign-budget.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <div class="cb-container">
+                    <!-- Page Header -->
+                    <div class="co-page-header">
+                        <div>
+                            <h1 class="co-page-title">Campaign Budget &amp; Bounty Reservations</h1>
+                            <p class="co-page-subtitle">Allocate available company referral funding to campaigns, track reservations, and prevent over-commitments.</p>
+                        </div>
+                    </div>
+
+                    <!-- Business Navigation Tabs -->
+                    <div class="co-business-tabs" role="tablist">
+                        <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab">Subscription Plan</a>
+                        <a href="/app/company-owner/business/referral-funding/referral-funding.html" class="co-bus-tab">Referral Funding</a>
+                        <a href="/app/company-owner/business/campaign-budget/campaign-budget.html" class="co-bus-tab active">Campaign Budgets</a>
+                        <a href="/app/company-owner/business/usage-limits/" class="co-bus-tab">Usage &amp; Limits</a>
+                        <a href="/app/company-owner/business/invoices/" class="co-bus-tab">Invoices &amp; Receipts</a>
+                        <a href="/app/company-owner/business/contracts/" class="co-bus-tab">Enterprise Contract</a>
+                    </div>
+
+                    <!-- Campaign Selector & Actions Toolbar -->
+                    <div class="cb-toolbar">
+                        <div class="cb-campaign-select-wrap">
+                            <label for="cb-campaign-input">Target Campaign ID:</label>
+                            <input type="text" id="cb-campaign-input" class="cb-select-input" placeholder="Enter Campaign UUID or Code" />
+                            <button id="cb-btn-load-campaign" class="cb-btn cb-btn-outline">Load Campaign</button>
+                        </div>
+                        <div class="cb-toolbar-actions">
+                            <button id="cb-btn-open-allocate" class="cb-btn cb-btn-primary">+ Allocate Budget</button>
+                            <button id="cb-btn-open-modify" class="cb-btn cb-btn-outline">Modify Allocation</button>
+                        </div>
+                    </div>
+
+                    <!-- Exhaustion Alert Banner -->
+                    <div id="cb-exhaustion-banner" class="cb-exhaustion-banner">
+                        ⚠️ <strong>Budget Exhausted:</strong> Available budget is $0.00. New bounty reservations are blocked until additional funding is allocated.
+                    </div>
+
+                    <!-- 4 Financial KPI Cards -->
+                    <div class="cb-stats-grid">
+                        <div class="cb-stat-card">
+                            <span class="cb-stat-label">Allocated Budget</span>
+                            <span class="cb-stat-value allocated" id="cb-val-allocated">$0.00</span>
+                            <span class="cb-stat-subtext">Total funds allocated from company funding</span>
+                        </div>
+
+                        <div class="cb-stat-card">
+                            <span class="cb-stat-label">Reserved Amount</span>
+                            <span class="cb-stat-value reserved" id="cb-val-reserved">$0.00</span>
+                            <span class="cb-stat-subtext">Locked for candidate interview/offer milestones</span>
+                        </div>
+
+                        <div class="cb-stat-card">
+                            <span class="cb-stat-label">Consumed Amount</span>
+                            <span class="cb-stat-value consumed" id="cb-val-consumed">$0.00</span>
+                            <span class="cb-stat-subtext">Paid out for completed hiring milestones</span>
+                        </div>
+
+                        <div class="cb-stat-card">
+                            <span class="cb-stat-label">Available Budget</span>
+                            <span class="cb-stat-value available" id="cb-val-available">$0.00</span>
+                            <span class="cb-stat-subtext">Allocated minus Reserved minus Consumed</span>
+                        </div>
+                    </div>
+
+                    <!-- Bounty Reservations Panel -->
+                    <div class="cb-card">
+                        <div class="cb-card-header">
+                            <h2 class="cb-card-title">Bounty Reservations</h2>
+                            <button id="cb-btn-open-reserve" class="cb-btn cb-btn-outline">+ New Reservation</button>
+                        </div>
+                        <table class="cb-table">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Milestone Type</th>
+                                    <th>Candidate / Ref</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cb-reservations-tbody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">No active bounty reservations recorded for this campaign.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Budget Allocations History Panel -->
+                    <div class="cb-card">
+                        <div class="cb-card-header">
+                            <h2 class="cb-card-title">Allocation History</h2>
+                        </div>
+                        <table class="cb-table">
+                            <thead>
+                                <tr>
+                                    <th>Allocation Ref</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Funding Account</th>
+                                    <th>Allocated By</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cb-allocations-tbody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">No budget allocations recorded yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Allocate Budget -->
+    <div id="cb-modal-allocate" class="cb-modal-overlay">
+        <div class="cb-modal">
+            <div class="cb-modal-header">
+                <h3 class="cb-modal-title">Allocate Campaign Budget</h3>
+                <button class="cb-modal-close" data-close="cb-modal-allocate">&times;</button>
+            </div>
+            <form id="cb-form-allocate">
+                <div class="cb-form-group">
+                    <label for="cb-alloc-amount">Allocation Amount (USD):</label>
+                    <input type="number" step="0.01" min="1.00" id="cb-alloc-amount" class="cb-form-input" required placeholder="e.g. 5000.00" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-alloc-funding-ref">Company Funding Account Ref (Optional):</label>
+                    <input type="text" id="cb-alloc-funding-ref" class="cb-form-input" placeholder="Leave empty for default active account" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-alloc-notes">Allocation Notes / Business Reason:</label>
+                    <textarea id="cb-alloc-notes" class="cb-form-textarea" rows="3" placeholder="Quarterly hiring sprint bounty allocation"></textarea>
+                </div>
+                <div class="cb-modal-footer">
+                    <button type="button" class="cb-btn cb-btn-outline" data-close="cb-modal-allocate">Cancel</button>
+                    <button type="submit" class="cb-btn cb-btn-primary">Confirm Allocation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: New Reservation -->
+    <div id="cb-modal-reserve" class="cb-modal-overlay">
+        <div class="cb-modal">
+            <div class="cb-modal-header">
+                <h3 class="cb-modal-title">Create Bounty Reservation</h3>
+                <button class="cb-modal-close" data-close="cb-modal-reserve">&times;</button>
+            </div>
+            <form id="cb-form-reserve">
+                <div class="cb-form-group">
+                    <label for="cb-res-amount">Reservation Amount (USD):</label>
+                    <input type="number" step="0.01" min="1.00" id="cb-res-amount" class="cb-form-input" required placeholder="e.g. 1500.00" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-res-candidate">Candidate ID (UUID):</label>
+                    <input type="text" id="cb-res-candidate" class="cb-form-input" required placeholder="Candidate UUID" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-res-application">Application ID (UUID):</label>
+                    <input type="text" id="cb-res-application" class="cb-form-input" required placeholder="Application UUID" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-res-obligation">Reward Obligation Ref:</label>
+                    <input type="text" id="cb-res-obligation" class="cb-form-input" required placeholder="e.g. OBL-INT-2026-001" />
+                </div>
+                <div class="cb-form-group">
+                    <label for="cb-res-tier">Bounty Tier / Milestone:</label>
+                    <input type="text" id="cb-res-tier" class="cb-form-input" placeholder="e.g. INTERVIEW_STAGE_2" />
+                </div>
+                <div class="cb-modal-footer">
+                    <button type="button" class="cb-btn cb-btn-outline" data-close="cb-modal-reserve">Cancel</button>
+                    <button type="submit" class="cb-btn cb-btn-primary">Reserve Bounty</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="campaign-budget.js"></script>
+</body>
+</html>
+

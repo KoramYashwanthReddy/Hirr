@@ -1632,6 +1632,12 @@ CREATE TABLE IF NOT EXISTS billing_addon_products (
     billing_type VARCHAR(30) NOT NULL DEFAULT 'ONE_TIME',
     quantity_units INTEGER DEFAULT 1,
     status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    feature_code VARCHAR(100),
+    entitlement_value_type VARCHAR(30) DEFAULT 'NUMERIC',
+    requires_active_subscription BOOLEAN NOT NULL DEFAULT FALSE,
+    allow_stacking BOOLEAN NOT NULL DEFAULT TRUE,
+    max_quantity_per_redemption INTEGER NOT NULL DEFAULT 10,
+    default_duration_days INTEGER,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 )^^^
@@ -16024,3 +16030,135 @@ CREATE TABLE IF NOT EXISTS referral_audit_histories (
 
 CREATE INDEX IF NOT EXISTS idx_ref_history_finding_id ON referral_audit_histories(finding_id)^^^
 CREATE INDEX IF NOT EXISTS idx_ref_history_created ON referral_audit_histories(created_at DESC)^^^
+
+-- =============================================================================
+-- Module 84: Global Referral Policy, Credit Reward Configuration & Governance Controls
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS global_referral_policies (
+    id BIGSERIAL PRIMARY KEY,
+    policy_key VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(64) NOT NULL,
+    description TEXT,
+    active_version_number INTEGER,
+    current_status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+    created_by_user_id BIGINT,
+    updated_by_user_id BIGINT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_grp_key ON global_referral_policies(policy_key)^^^
+CREATE INDEX IF NOT EXISTS idx_grp_category ON global_referral_policies(category)^^^
+CREATE INDEX IF NOT EXISTS idx_grp_status ON global_referral_policies(current_status)^^^
+
+CREATE TABLE IF NOT EXISTS global_referral_policy_versions (
+    id BIGSERIAL PRIMARY KEY,
+    policy_id BIGINT NOT NULL REFERENCES global_referral_policies(id) ON DELETE CASCADE,
+    policy_key VARCHAR(64) NOT NULL,
+    version_number INTEGER NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+    change_rationale TEXT,
+
+    cooling_off_period_days INTEGER NOT NULL DEFAULT 180,
+    attribution_window_days INTEGER NOT NULL DEFAULT 90,
+    probation_period_days INTEGER NOT NULL DEFAULT 90,
+    allow_external_sourcers BOOLEAN NOT NULL DEFAULT FALSE,
+    require_email_domain_match BOOLEAN NOT NULL DEFAULT TRUE,
+    attribution_model VARCHAR(32) NOT NULL DEFAULT 'FIRST_TOUCH',
+    max_campaign_duration_days INTEGER NOT NULL DEFAULT 365,
+    require_job_association BOOLEAN NOT NULL DEFAULT TRUE,
+
+    base_reward_credits NUMERIC(16, 2) NOT NULL DEFAULT 0.00,
+    interview_micro_credits NUMERIC(16, 2) NOT NULL DEFAULT 0.00,
+    hiring_milestone_credits NUMERIC(16, 2) NOT NULL DEFAULT 0.00,
+    max_credit_cap NUMERIC(16, 2),
+
+    retention_days INTEGER NOT NULL DEFAULT 90,
+    expiration_days INTEGER NOT NULL DEFAULT 365,
+    expiration_policy_type VARCHAR(48) NOT NULL DEFAULT 'DAYS_FROM_AVAILABILITY',
+
+    effective_from TIMESTAMP,
+    effective_until TIMESTAMP,
+
+    published_by_user_id BIGINT,
+    published_at TIMESTAMP,
+    retired_by_user_id BIGINT,
+    retired_at TIMESTAMP,
+    version_checksum VARCHAR(64),
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_grp_version UNIQUE (policy_id, version_number)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_grpv_policy_id ON global_referral_policy_versions(policy_id)^^^
+CREATE INDEX IF NOT EXISTS idx_grpv_key_ver ON global_referral_policy_versions(policy_key, version_number DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_grpv_status ON global_referral_policy_versions(status)^^^
+CREATE INDEX IF NOT EXISTS idx_grpv_effective ON global_referral_policy_versions(status, effective_from, effective_until)^^^
+
+CREATE TABLE IF NOT EXISTS global_referral_policy_audits (
+    id BIGSERIAL PRIMARY KEY,
+    policy_key VARCHAR(64) NOT NULL,
+    version_number INTEGER,
+    action VARCHAR(32) NOT NULL,
+    operator_user_id BIGINT,
+    operator_email VARCHAR(255),
+    change_summary TEXT,
+    diff_json TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_grpa_key ON global_referral_policy_audits(policy_key, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_grpa_created ON global_referral_policy_audits(created_at DESC)^^^
+
+
+-- =============================================================================
+-- MODULE 85: EMERGENCY REFERRAL SUSPENSION & CREDIT ISSUANCE KILL-SWITCH
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS referral_emergency_controls (
+    id BIGSERIAL PRIMARY KEY,
+    control_type VARCHAR(64) NOT NULL,
+    scope VARCHAR(32) NOT NULL DEFAULT 'GLOBAL',
+    target_campaign_id BIGINT NULL REFERENCES referral_campaigns(id) ON DELETE SET NULL,
+    target_campaign_title VARCHAR(255) NULL,
+    active BOOLEAN NOT NULL DEFAULT FALSE,
+    reason TEXT NULL,
+    incident_reference VARCHAR(100) NULL,
+    activated_by_user_id BIGINT NULL,
+    activated_by_email VARCHAR(255) NULL,
+    activated_at TIMESTAMP NULL,
+    deactivated_by_user_id BIGINT NULL,
+    deactivated_by_email VARCHAR(255) NULL,
+    deactivated_at TIMESTAMP NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_rec_type_scope_campaign UNIQUE (control_type, scope, target_campaign_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rec_active ON referral_emergency_controls(active)^^^
+CREATE INDEX IF NOT EXISTS idx_rec_type_active ON referral_emergency_controls(control_type, active)^^^
+CREATE INDEX IF NOT EXISTS idx_rec_campaign_active ON referral_emergency_controls(target_campaign_id, active)^^^
+
+CREATE TABLE IF NOT EXISTS referral_emergency_control_audits (
+    id BIGSERIAL PRIMARY KEY,
+    control_id BIGINT NOT NULL,
+    control_type VARCHAR(64) NOT NULL,
+    scope VARCHAR(32) NOT NULL,
+    target_campaign_id BIGINT NULL,
+    action VARCHAR(32) NOT NULL,
+    reason TEXT NOT NULL,
+    incident_reference VARCHAR(100) NULL,
+    operator_user_id BIGINT NULL,
+    operator_email VARCHAR(255) NULL,
+    previous_state_active BOOLEAN NULL,
+    new_state_active BOOLEAN NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_reca_control_id ON referral_emergency_control_audits(control_id)^^^
+CREATE INDEX IF NOT EXISTS idx_reca_created_at ON referral_emergency_control_audits(created_at DESC)^^^

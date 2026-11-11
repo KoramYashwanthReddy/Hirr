@@ -40,6 +40,21 @@ public class RazorpayCircuitBreakerService {
                 .failureThreshold(5)
                 .openDuration(Duration.ofSeconds(30))
                 .halfOpenPermits(3)
+                .recordFailurePredicate(throwable -> {
+                    if (throwable instanceof PaymentProviderException ppe) {
+                        return ppe.isTransientError();
+                    }
+                    if (throwable instanceof CircuitBreakerOpenException || throwable instanceof com.hyrrapp.common.communication.resilience.BulkheadFullException) {
+                        return false;
+                    }
+                    if (throwable.getCause() instanceof PaymentProviderException ppeCause) {
+                        return ppeCause.isTransientError();
+                    }
+                    if (throwable instanceof java.io.IOException || throwable instanceof java.util.concurrent.TimeoutException) {
+                        return true;
+                    }
+                    return true;
+                })
                 .build();
 
         if (registry != null) {
@@ -127,6 +142,12 @@ public class RazorpayCircuitBreakerService {
 
     public CircuitBreaker getCircuitBreaker() {
         return circuitBreaker;
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        this.circuitBreaker.reset();
+        log.info("RazorpayCircuitBreakerService initialized with fresh CLOSED state.");
     }
 }
 

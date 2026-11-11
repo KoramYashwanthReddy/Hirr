@@ -22,3 +22,4 @@ public class ReferralArchitectureDiagnosticDto {
     private String modularMonolithIntegrity;
     private Map<String, Object> subsystemHealth;
 }
+

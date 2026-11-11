@@ -36,5 +36,35 @@ public class ResumeIntelligenceSummaryItemDto {
     private boolean canRetry;
     private String downloadUri;
     private String previewUri;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("documentId")
+    public Long getDocumentId() {
+        return this.id;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isPrimary")
+    public Boolean getIsPrimary() {
+        return this.primary;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("versionNumber")
+    public Integer getVersionNumber() {
+        return this.version;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("orchestrationStatus")
+    public String getOrchestrationStatus() {
+        return this.processingStatus;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("fileSizeBytes")
+    public Long getFileSizeBytes() {
+        return this.fileSize;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("uploadedAt")
+    public LocalDateTime getUploadedAt() {
+        return this.uploadDate;
+    }
 }
 

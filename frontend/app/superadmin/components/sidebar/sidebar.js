@@ -65,6 +65,15 @@ window.SuperAdminSidebar = {
         const isIntegrations = currentPath.includes('/integrations') || currentHash.includes('integrations');
         const isApiDocs = currentPath.includes('/api-docs') || currentHash.includes('api-docs');
         const isSettings = currentPath.includes('/settings') || currentHash.includes('settings');
+        const isAuditExplorer = currentPath.includes('/superadmin/referrals/audit') || currentHash.includes('referrals-audit');
+        const isReferralAnalytics = currentPath.includes('/superadmin/referrals/analytics') || currentHash.includes('referrals-analytics');
+        const isDualControl = currentPath.includes('/superadmin/governance/dual-control') || currentHash.includes('governance-dual-control');
+        const isFinancialDashboard = currentPath.includes('/superadmin/referrals/financial') || currentHash.includes('referrals-financial');
+        const isDisputes = currentPath.includes('/superadmin/referrals/disputes') || currentHash.includes('referrals-disputes');
+        const isKillSwitchConsole = currentPath.includes('/superadmin/referrals/killswitch') || currentHash.includes('referrals-killswitch');
+        const isPolicyConsole = (currentPath.includes('/superadmin/referrals/policies') || currentHash.includes('referrals-policies')) && !isKillSwitchConsole && !isFinancialDashboard && !isDisputes && !isAuditExplorer && !isReferralAnalytics;
+        const isFraudInvestigations = (currentPath.includes('/superadmin/referrals/investigations') || currentHash.includes('referrals-fraud-investigations')) && !isPolicyConsole && !isKillSwitchConsole && !isFinancialDashboard && !isDisputes && !isAuditExplorer && !isReferralAnalytics;
+        const isReferralCommandCenter = (currentPath.includes('/superadmin/referrals') || currentHash.includes('referrals-command-center')) && !isFraudInvestigations && !isPolicyConsole && !isKillSwitchConsole && !isFinancialDashboard && !isDisputes && !isAuditExplorer && !isReferralAnalytics;
 
         const html = `
             <div class="sa-sidebar-header">
@@ -163,6 +172,42 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isWfAutomation ? 'active' : ''}" id="nav-workflow-automation" data-view="workflow-automation" href="/app/superadmin/workflow-automation/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                         Workflow Rules &amp; Kill Switch
+                    </a>
+                    <a class="sa-nav-item ${isReferralCommandCenter ? 'active' : ''}" id="nav-referral-command-center" data-view="referral-command-center" href="/app/superadmin/referrals/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Referral Command Center
+                    </a>
+                    <a class="sa-nav-item ${isPolicyConsole ? 'active' : ''}" id="nav-referral-policies" data-view="referral-policies" href="/app/superadmin/referrals/policies/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/></svg>
+                        Referral Policies &amp; Governance
+                    </a>
+                    <a class="sa-nav-item ${isFraudInvestigations ? 'active' : ''}" id="nav-referral-investigations" data-view="referral-investigations" href="/app/superadmin/referrals/investigations/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Fraud &amp; Risk Queue
+                    </a>
+                    <a class="sa-nav-item ${isKillSwitchConsole ? 'active' : ''}" id="nav-referral-killswitch" data-view="referral-killswitch" href="/app/superadmin/referrals/killswitch/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                        Emergency Kill Switch
+                    </a>
+                    <a class="sa-nav-item ${isFinancialDashboard ? 'active' : ''}" id="nav-referral-financial" data-view="referral-financial" href="/app/superadmin/referrals/financial/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        Financial &amp; Liability
+                    </a>
+                    <a class="sa-nav-item ${isDisputes ? 'active' : ''}" id="nav-referral-disputes" data-view="referral-disputes" href="/app/superadmin/referrals/disputes/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        Disputes &amp; Adjustments
+                    </a>
+                    <a class="sa-nav-item ${isAuditExplorer ? 'active' : ''}" id="nav-referral-audit" data-view="referral-audit" href="/app/superadmin/referrals/audit/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+                        Audit Explorer &amp; Reports
+                    </a>
+                    <a class="sa-nav-item ${isReferralAnalytics ? 'active' : ''}" id="nav-referral-analytics" data-view="referral-analytics" href="/app/superadmin/referrals/analytics/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                        Referral Analytics
+                    </a>
+                    <a class="sa-nav-item ${isDualControl ? 'active' : ''}" id="nav-dual-control" data-view="dual-control" href="/app/superadmin/governance/dual-control/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        Dual-Control Approvals
                     </a>
                 </div>
 

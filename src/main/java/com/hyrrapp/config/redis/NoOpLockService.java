@@ -19,6 +19,11 @@ public class NoOpLockService implements LockService {
     }
 
     @Override
+    public boolean renewLock(String domain, String resourceId, String lockValue, long expireSeconds) {
+        return true;
+    }
+
+    @Override
     public void releaseLock(String domain, String resourceId, String lockValue) {
         // Safe no-op
     }

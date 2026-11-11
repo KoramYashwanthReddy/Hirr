@@ -12,7 +12,9 @@ import com.hyrrapp.common.communication.InternalTenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -31,6 +33,13 @@ import java.util.Map;
 
 @Slf4j
 @RestController
+@Profile("billing-compatibility")
+@ConditionalOnProperty(
+        prefix = "hyrrapp.billing.compatibility-api",
+        name = "enabled",
+        havingValue = "true",
+        matchIfMissing = false
+)
 @RequestMapping({"/api/v1/billing", "/api/billing"})
 @RequiredArgsConstructor
 public class BillingController {

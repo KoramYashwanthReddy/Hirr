@@ -1,160 +1,136 @@
-# HirrApp — Enterprise Smart Recruitment & Microservices Platform
+# HirrApp
 
-[![Java Version](https://img.shields.io/badge/Java-21%20LTS-blue.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4%20%2F%204.1-green.svg)](https://spring.io/projects/spring-boot)
-[![Build Status](https://img.shields.io/badge/Microservices%20Build-25%2F25%20Passing-brightgreen.svg)]()
-[![Architecture](https://img.shields.io/badge/Architecture-Strangler%20Microservices-orange.svg)]()
-[![License](https://img.shields.io/badge/License-Proprietary-red.svg)]()
+HirrApp is a recruitment platform for candidate discovery, employer job management, and hiring workflows. This repository contains a Java/Spring Boot backend, two maintained browser UI surfaces, and an optional Maven service reactor.
 
-**HirrApp** is an enterprise-scale recruitment platform designed to rival leading global platforms (such as LinkedIn and Naukri) in core talent acquisition capabilities. It provides high-concurrency candidate discovery, intelligent job matching, dynamic application pipelines, commercial subscriptions, and event-driven notifications.
+> **Repository status:** This README describes the code and deployment configuration present in this repository. It does not claim that every feature, service, integration, or security control is enabled in every environment, or that the platform has completed an external security or compliance certification.
 
-The application uses a **Hybrid Strangler Fig Architecture**, transitioning from a robust modular Spring Boot monolith toward autonomous microservices coordinated through an Edge API Gateway and secured via time-bound cryptographic HMAC signatures.
+## Product capabilities
 
----
+- Candidate accounts, profiles, resumes, job discovery, applications, and referrals.
+- Employer and company workflows, job postings, applicant pipelines, interviews, and evaluations.
+- Platform operations including administration, moderation, analytics, and fraud-related workflows.
+- Configurable billing, notifications, integrations, and realtime capabilities where the relevant provider and runtime are configured.
 
-## Architecture Blueprint
+See the [feature documentation catalog](docs/README.md#feature-documentation) for feature-level behavior and limitations.
+
+## Architecture
+
+The repository supports two backend execution profiles. They are separate deployment shapes; the presence of a service in the Maven reactor does not mean it is started or routed in every profile.
+
+| Profile | Description | Local configuration |
+|---|---|---|
+| Core application | Modular Spring Boot application backed by PostgreSQL, with Redis and provider integrations available when configured. | `docker-compose.yml` |
+| Service reactor | Maven reactor containing the gateway, shared code, and domain services. The microservices compose profile starts a configured subset of services with PostgreSQL, Redis, Kafka, and OpenSearch. | `services/pom.xml`, `docker-compose.microservices.yml` |
+
+The browser code has two maintained surfaces: role workspaces under `frontend/app/` and a Vite/React/TypeScript application under `frontend/src/`. Check the selected frontend entry point, proxy, and deployment configuration before assuming route or authentication behavior.
 
 ```mermaid
-graph TD
-    subgraph Clients [Client Layer]
-        Browser["Web Clients (HTML5 / Vanilla JS)"]
-        Mobile["Mobile / Third-Party Apps"]
-        Webhooks["Payment Gateways (Razorpay / Stripe)"]
-    end
-
-    subgraph Edge [Edge Perimeter]
-        Gateway["HirrApp Edge API Gateway (:8080)<br/>• Dynamic Catch-All Route Dispatcher<br/>• Ingress Header Sanitization<br/>• External /internal/** Route Block (403)<br/>• Structured 502 Upstream Failure Mapping"]
-    end
-
-    subgraph Services [Autonomous Microservices]
-        BillingService["Billing & Subscriptions (:8083)<br/>• Commercial Tiers (Free ₹1, Premium ₹5, Pro ₹15)<br/>• Webhook Cryptographic Verification (HMAC)<br/>• Idempotent Deduplication Ledger"]
-        NotificationService["Notification Delivery (:8082)<br/>• Multi-Channel Async Alerts<br/>• Email Templates & Dispatch Logs<br/>• Tenant-Filtered Queries"]
-    end
-
-    subgraph Core [Platform Kernel]
-        CoreBackend["Core Platform Monolith (:8081)<br/>• Identity & Access Management (IAM)<br/>• Company & Tenant Governance<br/>• Job Postings & Dynamic Form Engine<br/>• Candidate Profiles & Resume Storage<br/>• Application Lifecycle & Kanban Pipeline<br/>• Interview Scheduling & Calendar Sync"]
-    end
-
-    subgraph Persistence [Data Tier]
-        PostgresDev["PostgreSQL 16 (:5432) - Protected Dev DB"]
-        PostgresCI["PostgreSQL 16 (:5433) - Isolated CI Service Container"]
-        RedisCluster["Redis 7 (:6379) - Distributed Cache"]
-    end
-
-    Clients -->|HTTP / HTTPS| Gateway
-    Gateway -->|/api/v1/billing/**| BillingService
-    Gateway -->|/api/v1/notifications/**| NotificationService
-    Gateway -->|/api/**| CoreBackend
-
-    BillingService -.->|HMAC-SHA256 Signed| NotificationService
-    CoreBackend -.->|HMAC-SHA256 Signed| NotificationService
-    CoreBackend -.->|HMAC-SHA256 Signed| BillingService
-
-    BillingService --> PostgresDev
-    NotificationService --> PostgresDev
-    CoreBackend --> PostgresDev
-    CoreBackend --> RedisCluster
+flowchart LR
+    User[Candidate, employer, recruiter, operator] --> UI[Browser workspaces / React app]
+    UI --> Edge[Configured frontend proxy or gateway]
+    Edge --> Core[Core Spring Boot application]
+    Edge -. selected profile .-> Reactor[Configured reactor services]
+    Core --> PostgreSQL[(PostgreSQL)]
+    Core -. when enabled .-> Redis[(Redis)]
+    Reactor -. configured profile .-> Infra[Kafka / OpenSearch]
+    Core --> Providers[Configured external providers]
 ```
 
----
+For component ownership, data relationships, and workflow diagrams, see the [architecture documentation](docs/architecture/backend/README.md) and [UML reference](docs/architecture/uml.md).
 
-## Service Registry & Port Allocations
+## Technology
 
-| Service Name | Port | Base Path | Core Responsibilities |
-|---|---|---|---|
-| **hyrrapp-gateway** | `8080` | `/api/**` | Public ingress, dynamic routing, header sanitization, circuit breaking |
-| **hyrrapp (Core Backend)** | `8081` | `/api/v1/**` | Recruitment platform kernel, IAM, jobs, candidate profiles, pipelines |
-| **hyrrapp-notification-service** | `8082` | `/api/v1/notifications/**` | Multi-channel notification delivery, email templates, tenant logs |
-| **hyrrapp-billing-service** | `8083` | `/api/v1/billing/**` | Subscriptions, plans (Free ₹1, Premium ₹5, Pro ₹15), payment webhooks |
-| **PostgreSQL (Local Dev)** | `5432` | N/A | Developer database instance (`HyrrApp`) — strictly protected |
-| **PostgreSQL (Isolated CI)** | `5433` | N/A | Isolated CI container running the 43 PostgreSQL verification suite |
-| **Redis Cache** | `6379` | N/A | Distributed caching, session store, tenant quota rate limits |
+- **Backend:** Java 21, Spring Boot 4.1.1, Maven, Spring MVC, Spring Security, Spring Data JPA.
+- **Data and infrastructure:** PostgreSQL; configurable Redis; Kafka and OpenSearch in the service reactor profile.
+- **Web:** HTML, CSS, JavaScript role workspaces and a React 19 / TypeScript 5.7 / Vite application.
+- **Packaging and deployment:** Docker Compose for local profiles; Kubernetes manifests under `deploy/k8s/`.
 
----
+See [approved stack inventory](docs/rules/stack.md) for scope and evidence. Treat configuration files as authoritative for what is enabled in a particular run.
 
-## Key Features & Enterprise Invariants
+## Repository map
 
-* **Commercial Pricing Invariants**: Strictly enforced plan rates: **Free (₹1)**, **Premium (₹5)**, and **Pro (₹15)**.
-* **Payment Webhook Authenticity & Deduplication**: Payment webhooks require cryptographic HMAC-SHA256 signature verification and freshness window checking; replay attacks are rejected via atomic idempotency keys.
-* **Cryptographic Inter-Service Security**: Internal service-to-service communication uses time-bound **HMAC-SHA256** request signatures with a **5-minute replay window** and constant-time validation (`MessageDigest.isEqual`).
-* **Multi-Tenant Isolation**: Verified at every service boundary. Mismatched tenant contexts return HTTP `403 Forbidden` (`Cross-tenant access blocked`).
-* **Database Single-Writer Principle**: Strict data ownership per service boundary; lost updates prevented on high-concurrency counters via atomic SQL increments and optimistic locking.
+| Path | Responsibility |
+|---|---|
+| `src/main/java/com/hyrrapp/` | Core backend application and domain modules |
+| `src/main/resources/` | Backend configuration and database resources |
+| `services/` | Optional service reactor and shared service code |
+| `frontend/app/`, `frontend/auth/`, `frontend/js/` | Role workspaces, authentication pages, and shared browser utilities |
+| `frontend/src/` | Vite, React, and TypeScript application |
+| `deploy/`, `Dockerfile`, `docker-compose*.yml` | Container and deployment configuration |
+| `docs/` | Architecture, operations, quality, and feature documentation |
 
----
+## Prerequisites
 
-## Quick Start & Local Development
+- Java 21
+- Docker Desktop with Docker Compose for container-based local profiles
+- Node.js and npm for frontend development
+- Git
 
-### Prerequisites
-* **Java 21 LTS** (`java -version`)
-* **Apache Maven 3.9+** (or embedded wrapper `.\mvnw.cmd`)
-* **Node.js v20+** (for frontend smoke tests)
-* **PostgreSQL 16** running on port `5432`
+Maven is available through the repository wrapper (`mvnw` / `mvnw.cmd`). Database and cache services may be needed for workflows that use them.
 
-### Build & Run Tests
+## Local development
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Set unique local values for required database, JWT, and internal service credentials. Configure provider credentials only when exercising those integrations.
+3. Start the core local profile with `docker compose up --build`.
+4. For backend development outside Compose, start PostgreSQL and any required dependencies, configure the environment, then run `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
+5. For frontend development, install dependencies from `frontend/` with `npm ci`, then run `npm run dev` from that directory.
+
+The compose file requires `DB_PASSWORD`, `JWT_SECRET`, and `HYRRAPP_INTERNAL_SERVICE_KEY`. Keep real values in the ignored `.env` or a secret manager; never commit production credentials or copy secrets into issues, logs, or documentation. Follow [local development](docs/operations/local-development.md) for configuration details.
+
+To start the service reactor profile, configure its required environment and use `docker compose -f docker-compose.microservices.yml up --build`. Check the compose file and gateway configuration for the exact services and routes enabled by that profile.
+
+## Common commands
+
+Run from the repository root unless a command says otherwise:
+
 ```powershell
-# 1. Run Microservices Reactor Suite (25/25 Tests Passing)
-.\mvnw.cmd clean test -f services/pom.xml
+# Core backend build and tests
+.\mvnw.cmd test
 
-# 2. Run Core Backend Baseline Suite (3/3 Tests Passing)
-.\mvnw.cmd test -Dtest=BuildArchitectureBaselineTest
+# Service reactor build and tests
+.\mvnw.cmd -f services/pom.xml test
 
-# 3. Package Standalone Fat JARs
-.\mvnw.cmd package -DskipTests -f services/pom.xml
-.\mvnw.cmd package -DskipTests
-```
+# Frontend tests and production build
+npm --prefix frontend test
+npm --prefix frontend run build
 
-### Running Services Concurrently
-Start each service in a dedicated terminal:
-```powershell
-# Terminal 1: Edge Gateway (Port 8080)
-cd services/hyrrapp-gateway; ..\..\mvnw.cmd spring-boot:run
-
-# Terminal 2: Notification Service (Port 8082)
-cd services/hyrrapp-notification-service; ..\..\mvnw.cmd spring-boot:run
-
-# Terminal 3: Billing Service (Port 8083)
-cd services/hyrrapp-billing-service; ..\..\mvnw.cmd spring-boot:run
-
-# Terminal 4: Core Monolithic Backend (Port 8081)
+# Core backend
 .\mvnw.cmd spring-boot:run
+
+# Core local container profile
+docker compose up --build
 ```
 
-### Health Check Verification
-```powershell
-curl http://localhost:8080/actuator/health    # Gateway: UP
-curl http://localhost:8082/actuator/health    # Notification: UP
-curl http://localhost:8083/actuator/health    # Billing: UP
-curl http://localhost:8081/actuator/health    # Core Backend: UP
-```
+Some commands require configured services, environment variables, or network access to resolve dependencies. These are available workflows, not a claim that checks have passed for the current checkout. CI workflows in `.github/workflows/` define automated checks; consult [quality practices](docs/quality/quality-gates.md) before relying on a particular result.
 
----
+## Security and operational guidance
 
-## Central Documentation Index
+- Authentication, authorization, and tenant scope are enforced by backend policies; browser state is not an authority for access decisions.
+- Keep secrets server-side and configure them through local environment or deployment secret mechanisms.
+- Use the provided health and deployment configuration as a starting point, then validate it against the target environment and operational requirements.
+- Review [API and security standards](docs/standards/api-and-security.md), [deployment and operations](docs/operations/deployment.md), and the [quality gates](docs/quality/quality-gates.md) before preparing a release.
 
-Detailed architectural specifications, API contracts, deployment runbooks, and security standards reside in [`docs/`](docs/):
+These statements describe repository guidance and configuration. They are not a claim of production readiness, a service-level objective, a disaster recovery guarantee, or regulatory compliance.
 
-* **[Master Documentation Index](docs/README.md)**: Central catalog of all technical specifications.
-* **Architecture**:
-  * [System Overview & Microservices Blueprint](docs/architecture/system-overview.md)
-  * [Database Architecture & Single-Writer Ownership](docs/architecture/database-architecture.md)
-* **API Specifications**:
-  * [Enterprise API Standards & Response Envelopes](docs/api/api-standards.md)
-  * [Edge Gateway Routing & Dispatcher](docs/api/gateway-routing.md)
-* **Security & Governance**:
-  * [Security Architecture & Inter-Service Trust](docs/security/security-architecture.md)
-* **Services**:
-  * [Edge API Gateway Guide](docs/services/api-gateway.md)
-  * [Core Backend Platform Guide](docs/services/core-backend.md)
-  * [Billing & Subscriptions Service Guide](docs/services/billing-service.md)
-  * [Notification & Delivery Service Guide](docs/services/notification-service.md)
-* **Operations & CI/CD**:
-  * [Local Development Guide](docs/operations/local-development.md)
-  * [Continuous Integration & GitHub Actions Pipeline](docs/operations/ci-cd-pipeline.md)
-* **Testing**:
-  * [Enterprise Testing Strategy & Quality Assurance](docs/testing/testing-strategy.md)
-* **Domain Subsystems**:
-  * [Candidate & Company Profiles](docs/profiles/)
-  * [Subscription Platform Architecture](docs/subscription/)
-  * [Recommendation & Matching Engine](docs/recommendation-engine/)
-  * [Calendar & Scheduling Engine](docs/calendar/)
-  * [Integrations & Outbound Webhooks](docs/integrations/)
+## Documentation
+
+Start at the [engineering documentation index](docs/README.md). Key references:
+
+- [Backend architecture](docs/architecture/backend/README.md)
+- [UI architecture](docs/architecture/ui/README.md)
+- [System context](docs/architecture/system-context.md)
+- [Application UML](docs/architecture/uml.md)
+- [End-to-end workflows](docs/architecture/application-flow.md)
+- [Integration flows](docs/architecture/integration-flows.md)
+- [Local development](docs/operations/local-development.md)
+- [Deployment and operations](docs/operations/deployment.md)
+- [Feature catalog](docs/README.md#feature-documentation)
+
+## Contributing
+
+- Read [repository engineering rules](docs/rules/README.md) before implementation work.
+- Keep changes within the documented architecture and approved technology stack.
+- Preserve authorization, tenant isolation, API compatibility, and data ownership boundaries.
+- Update the owning feature and contract documentation when behavior changes.
+- Record which checks were run and their results; do not report unrun checks as passing.

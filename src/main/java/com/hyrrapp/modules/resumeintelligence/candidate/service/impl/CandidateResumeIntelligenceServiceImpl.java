@@ -40,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ public class CandidateResumeIntelligenceServiceImpl implements CandidateResumeIn
     private final ObjectProvider<CandidateProfileEnrichmentService> enrichmentServiceProvider;
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public CandidateResumeIntelligenceDashboardDto getDashboard(UserPrincipal principal) {
         if (principal == null) {
             throw new UnauthorizedException("Authentication is required");
@@ -188,7 +189,7 @@ public class CandidateResumeIntelligenceServiceImpl implements CandidateResumeIn
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.SUPPORTS, noRollbackFor = { Exception.class })
     public ResumeIntelligenceDetailDto getResumeIntelligenceDetail(UserPrincipal principal, Long documentId) {
         if (principal == null) {
             throw new UnauthorizedException("Authentication is required");

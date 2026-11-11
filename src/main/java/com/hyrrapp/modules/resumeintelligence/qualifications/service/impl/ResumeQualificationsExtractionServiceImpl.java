@@ -132,7 +132,7 @@ public class ResumeQualificationsExtractionServiceImpl implements ResumeQualific
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ExtractedQualificationsProfileDto getQualificationsForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);
@@ -141,7 +141,11 @@ public class ResumeQualificationsExtractionServiceImpl implements ResumeQualific
 
         Optional<ResumeQualificationExtractionEntity> existing = qualificationExtractionRepository.findByResumeVersionId(version.getId());
         if (existing.isPresent()) {
-            return ExtractedQualificationsProfileDto.fromEntity(existing.get());
+            ResumeQualificationExtractionEntity entity = existing.get();
+            if (entity.getProjectsCount() == 0) {
+                return extractQualifications(principal, documentId);
+            }
+            return ExtractedQualificationsProfileDto.fromEntity(entity);
         }
 
         // Lazy trigger if not extracted yet

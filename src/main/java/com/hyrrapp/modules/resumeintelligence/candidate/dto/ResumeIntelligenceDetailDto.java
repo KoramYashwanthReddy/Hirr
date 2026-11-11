@@ -49,5 +49,83 @@ public class ResumeIntelligenceDetailDto {
     private List<ResumeVersionDto> versions = new ArrayList<>();
 
     private boolean canRetry;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("documentId")
+    public Long getDocumentId() {
+        return resume != null ? resume.getId() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("filename")
+    public String getFilename() {
+        return resume != null ? resume.getOriginalFilename() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isPrimary")
+    public Boolean getIsPrimary() {
+        return resume != null ? resume.getPrimary() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("versionNumber")
+    public Integer getVersionNumber() {
+        return resume != null ? resume.getVersion() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("fileSizeBytes")
+    public Long getFileSizeBytes() {
+        return resume != null ? resume.getFileSize() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("uploadedAt")
+    public java.time.LocalDateTime getUploadedAt() {
+        return resume != null ? resume.getCreatedAt() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("orchestrationStatus")
+    public String getOrchestrationStatus() {
+        return latestProcessingJob != null && latestProcessingJob.getStatus() != null ? latestProcessingJob.getStatus().name() : null;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("pipelineStages")
+    public List<ResumeProcessingStageDto> getPipelineStages() {
+        return processingStages;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("contactInfo")
+    public ExtractedContactProfileDto getContactInfo() {
+        return contact;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("stagingRecord")
+    public ResumeStagingProfileDto getStagingRecord() {
+        return staging;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("experiences")
+    public List<?> getExperiences() {
+        if (experience != null && experience.getRecords() != null && !experience.getRecords().isEmpty()) {
+            return experience.getRecords();
+        }
+        if (timeline != null && timeline.getRoles() != null) {
+            return timeline.getRoles();
+        }
+        return List.of();
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("totalExperienceMonths")
+    public Integer getTotalExperienceMonths() {
+        if (timeline != null) {
+            if (timeline.getDistinctDurationMonths() > 0) return timeline.getDistinctDurationMonths();
+            if (timeline.getGrossDurationMonths() > 0) return timeline.getGrossDurationMonths();
+        }
+        return 0;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("skillsList")
+    public List<?> getSkillsList() {
+        if (skills != null && skills.getCanonicalSkills() != null) {
+            return skills.getCanonicalSkills();
+        }
+        return List.of();
+    }
 }
 

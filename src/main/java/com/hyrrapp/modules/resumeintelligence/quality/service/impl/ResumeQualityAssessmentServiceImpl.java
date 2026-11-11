@@ -119,7 +119,7 @@ public class ResumeQualityAssessmentServiceImpl implements ResumeQualityAssessme
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = { Exception.class })
     public ResumeQualityAssessmentProfileDto assessQuality(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);
@@ -173,7 +173,7 @@ public class ResumeQualityAssessmentServiceImpl implements ResumeQualityAssessme
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = { Exception.class })
     public ResumeQualityAssessmentProfileDto getAssessmentForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);

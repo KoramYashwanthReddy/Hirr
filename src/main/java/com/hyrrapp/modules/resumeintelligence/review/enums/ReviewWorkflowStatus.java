@@ -19,7 +19,7 @@ public enum ReviewWorkflowStatus {
     }
 
     public boolean canBeApproved() {
-        return this == SUBMITTED;
+        return this == SUBMITTED || this == PENDING_REVIEW || this == IN_REVIEW || this == DRAFT_SAVED;
     }
 
     public boolean isTerminal() {
@@ -31,9 +31,9 @@ public enum ReviewWorkflowStatus {
         if (this == target) return true; // Idempotent same-state
 
         return switch (this) {
-            case PENDING_REVIEW -> target == IN_REVIEW || target == DRAFT_SAVED || target == SUBMITTED || target == SUPERSEDED;
-            case IN_REVIEW -> target == DRAFT_SAVED || target == SUBMITTED || target == SUPERSEDED;
-            case DRAFT_SAVED -> target == IN_REVIEW || target == SUBMITTED || target == SUPERSEDED;
+            case PENDING_REVIEW -> target == IN_REVIEW || target == DRAFT_SAVED || target == SUBMITTED || target == APPROVED || target == SUPERSEDED;
+            case IN_REVIEW -> target == DRAFT_SAVED || target == SUBMITTED || target == APPROVED || target == SUPERSEDED;
+            case DRAFT_SAVED -> target == IN_REVIEW || target == SUBMITTED || target == APPROVED || target == SUPERSEDED;
             case SUBMITTED -> target == APPROVED || target == CHANGES_REQUESTED || target == REJECTED || target == SUPERSEDED;
             case CHANGES_REQUESTED -> target == IN_REVIEW || target == DRAFT_SAVED || target == SUBMITTED || target == SUPERSEDED;
             case APPROVED -> target == SUPERSEDED; // Approved records can only be superseded by newer versions

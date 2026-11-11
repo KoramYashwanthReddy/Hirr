@@ -74,6 +74,21 @@ public class ExtractedContactProfileDto {
     private long durationMs;
     private LocalDateTime extractedAt;
 
+    @com.fasterxml.jackson.annotation.JsonProperty("email")
+    public String getEmail() {
+        return primaryEmail;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("phoneNumber")
+    public String getPhoneNumber() {
+        return primaryPhone;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("phone")
+    public String getPhone() {
+        return primaryPhone;
+    }
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     public static ExtractedContactProfileDto fromModel(ExtractedContactProfile model) {

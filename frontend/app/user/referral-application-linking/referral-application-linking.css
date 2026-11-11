@@ -1,0 +1,157 @@
+/* Module 30: Candidate Application Attribution & Recruitment Record Linking Styles */
+
+.attribution-card {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.attribution-card.direct-application {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+}
+
+.attribution-card.attributed-application {
+    background-color: #f0f7ff;
+    border: 1px solid #b8daff;
+}
+
+.attribution-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.attribution-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 16px;
+}
+
+.attribution-pill.direct-pill {
+    background-color: #e9ecef;
+    color: #495057;
+}
+
+.attribution-pill.referral-pill.authoritative {
+    background-color: #cce5ff;
+    color: #004085;
+    border: 1px solid #b8daff;
+}
+
+.attribution-pill.referral-pill.secondary {
+    background-color: #e2e3e5;
+    color: #383d41;
+}
+
+.attribution-source-tag {
+    font-size: 0.78rem;
+    background-color: #e3f2fd;
+    color: #0d47a1;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+.authoritative-badge {
+    font-size: 0.78rem;
+    color: #28a745;
+    font-weight: 600;
+}
+
+.attribution-details {
+    display: flex;
+    gap: 16px;
+    font-size: 0.85rem;
+    color: #555;
+    margin-top: 4px;
+    flex-wrap: wrap;
+}
+
+.conflict-alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #fff3cd;
+    border: 1px solid #ffeeba;
+    color: #856404;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-size: 0.85rem;
+}
+
+.conflict-icon {
+    font-size: 1.1rem;
+}
+
+.conflict-msg {
+    flex-grow: 1;
+}
+
+.validation-result-banner {
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.modal-dialog-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1050;
+}
+
+.modal-dialog-content {
+    background: #fff;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    padding: 20px;
+}
+
+.modal-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 10px;
+}
+
+.modal-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1px solid #e9ecef;
+    padding-top: 12px;
+}
+
+.conflict-meta-box {
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 0.88rem;
+}
+
+.conflict-meta-box p {
+    margin: 4px 0;
+}
+
+.linkage-history-table-wrapper {
+    overflow-x: auto;
+}
+

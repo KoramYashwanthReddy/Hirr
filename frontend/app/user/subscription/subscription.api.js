@@ -168,5 +168,115 @@ export const subscriptionApi = {
             billingInterval,
             immediateActivation: true
         });
+    },
+
+    // =========================================================================
+    // Module 66 — Hirr Credits Subscription Plan Redemption & Activation
+    // =========================================================================
+
+    /**
+     * Lists subscription plans and active plan versions eligible for Hirr Credits redemption.
+     */
+    async listCreditRedeemablePlans(companyId = null) {
+        const url = companyId
+            ? `/api/v1/credit-subscription-redemptions/plans?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-subscription-redemptions/plans`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Previews a subscription plan redemption using Hirr Credits without deducting credits.
+     */
+    async previewCreditRedemption(payload) {
+        return apiClient.post('/api/v1/credit-subscription-redemptions/preview', payload);
+    },
+
+    /**
+     * Submits an idempotent Hirr Credits subscription plan redemption and activates entitlements.
+     */
+    async redeemPlanWithCredits(payload) {
+        return apiClient.post('/api/v1/credit-subscription-redemptions/redeem', payload);
+    },
+
+    /**
+     * Retrieves subscription credit redemption history for the personal or company account.
+     */
+    async getCreditRedemptionHistory(companyId = null) {
+        const url = companyId
+            ? `/api/v1/credit-subscription-redemptions/history?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-subscription-redemptions/history`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Retries or recovers an interrupted subscription credit redemption by reference.
+     */
+    async retryCreditRedemption(redemptionReference) {
+        return apiClient.post(`/api/v1/credit-subscription-redemptions/${encodeURIComponent(redemptionReference)}/retry`, {});
+    },
+
+    /**
+     * Cancels an in-progress or reserved subscription credit redemption.
+     */
+    async cancelCreditRedemption(redemptionReference, reason = 'Cancelled by user') {
+        return apiClient.post(
+            `/api/v1/credit-subscription-redemptions/${encodeURIComponent(redemptionReference)}/cancel?reason=${encodeURIComponent(reason)}`,
+            {}
+        );
+    },
+
+    // =========================================================================
+    // Module 67 — Hirr Credits Add-On Plan Redemption & Feature Entitlements
+    // =========================================================================
+
+    /**
+     * Lists active add-on plans and feature packages eligible for Hirr Credits redemption.
+     */
+    async listCreditRedeemableAddons(companyId = null) {
+        const url = companyId
+            ? `/api/v1/credit-addon-redemptions/addons?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-addon-redemptions/addons`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Previews an add-on plan redemption using Hirr Credits without deducting credits.
+     */
+    async previewAddonCreditRedemption(payload) {
+        return apiClient.post('/api/v1/credit-addon-redemptions/preview', payload);
+    },
+
+    /**
+     * Submits an idempotent Hirr Credits add-on redemption and activates entitlements.
+     */
+    async redeemAddonWithCredits(payload) {
+        return apiClient.post('/api/v1/credit-addon-redemptions/redeem', payload);
+    },
+
+    /**
+     * Retrieves add-on credit redemption history for the personal or company account.
+     */
+    async getAddonCreditRedemptionHistory(companyId = null) {
+        const url = companyId
+            ? `/api/v1/credit-addon-redemptions/history?companyId=${encodeURIComponent(companyId)}`
+            : `/api/v1/credit-addon-redemptions/history`;
+        return apiClient.get(url);
+    },
+
+    /**
+     * Retries or recovers an interrupted add-on credit redemption by reference.
+     */
+    async retryAddonCreditRedemption(redemptionReference) {
+        return apiClient.post(`/api/v1/credit-addon-redemptions/${encodeURIComponent(redemptionReference)}/retry`, {});
+    },
+
+    /**
+     * Cancels an in-progress or reserved add-on credit redemption.
+     */
+    async cancelAddonCreditRedemption(redemptionReference, reason = 'Cancelled by user') {
+        return apiClient.post(
+            `/api/v1/credit-addon-redemptions/${encodeURIComponent(redemptionReference)}/cancel?reason=${encodeURIComponent(reason)}`,
+            {}
+        );
     }
 };

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral Data Integrity &amp; Migration Safety | Module 09</title>
+    <link rel="stylesheet" href="/app/admin/referral/integrity.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div class="ref-header-top">
+                <div>
+                    <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        Referral Data Integrity &amp; Migration Safety
+                        <span class="ref-badge badge-module">Module 09</span>
+                        <span class="ref-badge badge-version">Safe Schema Evolution &amp; Invariants</span>
+                        <span id="ref-integrity-status-badge" class="ref-badge badge-ready">ACTIVE</span>
+                    </h1>
+                    <p style="margin: 0; font-size: 14px; color: #475569;">
+                        Enforces PostgreSQL database constraints, temporal invariants, business uniqueness, and quarantined record remediation without destructive data loss.
+                    </p>
+                    <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                        Ledger: <span style="font-weight: 600; color: #0f172a;">referral_quarantine_records (V169_1)</span> |
+                        Safety Policy: <span style="font-weight: 600; color: #10b981;">Non-Destructive Quarantine &bull; Idempotent Sanitization &bull; Race Protection</span> |
+                        Audit: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                    </div>
+                </div>
+                <div class="ref-header-actions">
+                    <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="Module 01 Architecture Audit">&larr; Mod 01 (Audit)</a>
+                    <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="Module 02 Domain Rules">Mod 02 (Domain)</a>
+                    <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="Module 03 Database Schema">Mod 03 (Schema)</a>
+                    <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="Module 04 API Architecture">Mod 04 (API)</a>
+                    <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="Module 05 RBAC Permissions">Mod 05 (RBAC)</a>
+                    <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="Module 06 Tenant Isolation">Mod 06 (Isolation)</a>
+                    <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="Module 07 Audit History">Mod 07 (Audit Log)</a>
+                    <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="Module 08 Configuration &amp; Feature Flags">Mod 08 (Config)</a>
+                    <a href="/app/admin/referral/campaigns.html" class="ref-btn-secondary" title="Module 10 Referral Campaigns">Mod 10 (Campaigns)</a>
+                    <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh referral data integrity telemetry">
+                        <span>Refresh Telemetry</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" class="ref-alert ref-alert-info" role="alert" style="display: none;"></div>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="ref-kpi-grid" aria-label="Data integrity metrics">
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Audited Submissions</span>
+                <div class="ref-kpi-value" id="kpi-total-submissions">0</div>
+                <div class="ref-kpi-sub" id="kpi-submissions-sub">Candidate pipeline linkages</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Active Database Constraints</span>
+                <div class="ref-kpi-value" id="kpi-total-constraints" style="color: #4f46e5;">7</div>
+                <div class="ref-kpi-sub">Checks, FKs &amp; Unique Indexes</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Quarantined Records</span>
+                <div class="ref-kpi-value" id="kpi-quarantined-total" style="color: #ef4444;">0</div>
+                <div class="ref-kpi-sub" id="kpi-quarantine-sub">0 Unresolved &bull; 0 Remediated</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Migration Safety</span>
+                <div class="ref-kpi-value" id="kpi-migration-status" style="color: #10b981;">VERIFIED</div>
+                <div class="ref-kpi-sub">V169_1 Schema Ledgers Aligned</div>
+            </div>
+        </section>
+
+        <!-- PANEL TABS -->
+        <section class="ref-panel">
+            <div class="ref-tabs" role="tablist" aria-label="Referral data integrity console tabs">
+                <button class="ref-tab-btn active" data-tab="quarantine" role="tab" aria-selected="true">
+                    1. Quarantined Records Ledger
+                </button>
+                <button class="ref-tab-btn" data-tab="audit-sweep" role="tab" aria-selected="false">
+                    2. Active Audit Sweep &amp; Sanitization
+                </button>
+                <button class="ref-tab-btn" data-tab="invariants" role="tab" aria-selected="false">
+                    3. Database Constraints &amp; Invariants
+                </button>
+                <button class="ref-tab-btn" data-tab="safety" role="tab" aria-selected="false">
+                    4. Migration Safety &amp; Compatibility Guarantees
+                </button>
+            </div>
+
+            <!-- TAB 1: QUARANTINED RECORDS LEDGER -->
+            <div class="ref-tab-content active" id="tab-content-quarantine" role="tabpanel">
+                <div class="ref-filter-bar" aria-label="Quarantine filter controls">
+                    <div>
+                        <label for="filter-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Company ID Filter</label>
+                        <input type="number" id="filter-company-id" class="ref-input" placeholder="Platform Global (or e.g. 101)" min="1">
+                    </div>
+                    <div>
+                        <label for="filter-status" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Remediation Status</label>
+                        <select id="filter-status" class="ref-select">
+                            <option value="">All Statuses</option>
+                            <option value="UNRESOLVED">UNRESOLVED</option>
+                            <option value="REMEDIATED">REMEDIATED</option>
+                            <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+                            <option value="PERMANENTLY_QUARANTINED">PERMANENTLY_QUARANTINED</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-apply-filters" class="ref-btn-primary">Filter Records</button>
+                        <button id="btn-reset-filters" class="ref-btn-secondary">Reset</button>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Quarantined records table">
+                        <thead>
+                            <tr>
+                                <th>UUID</th>
+                                <th>Entity / ID</th>
+                                <th>Company</th>
+                                <th>Defect Category</th>
+                                <th>Defect Description</th>
+                                <th>Status</th>
+                                <th>Quarantined At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quarantine-tbody">
+                            <tr><td colspan="8" style="text-align:center;">Loading quarantined records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: ACTIVE AUDIT SWEEP & SANITIZATION -->
+            <div class="ref-tab-content" id="tab-content-audit-sweep" role="tabpanel" style="display: none;">
+                <div class="ref-rule-card">
+                    <h3 style="margin-top:0;">Run On-Demand Data Integrity Sweep</h3>
+                    <p style="font-size:13px;color:#64748b;margin-bottom:14px;">
+                        Executes a non-destructive verification sweep over referral submissions, evaluating candidate email normalization, temporal sequence ordering, and cross-tenant campaign references. Records non-remediable defects in the Quarantine Ledger.
+                    </p>
+                    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+                        <div>
+                            <label for="sweep-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Target Company ID (Blank for All)</label>
+                            <input type="number" id="sweep-company-id" class="ref-input" placeholder="e.g. 101" min="1">
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;margin-top:18px;">
+                            <input type="checkbox" id="sweep-auto-remediate" checked>
+                            <label for="sweep-auto-remediate" style="font-size:13px;font-weight:600;">Auto-Remediate Safe Defects (Email Whitespace/Trimming)</label>
+                        </div>
+                        <div style="margin-top:18px;">
+                            <button id="btn-run-sweep" class="ref-btn-primary">Execute Integrity Sweep</button>
+                        </div>
+                    </div>
+                    <pre id="sweep-output-pre" class="ref-code-block">// Sweep results will appear here after execution...</pre>
+                </div>
+            </div>
+
+            <!-- TAB 3: CONSTRAINTS & INVARIANTS -->
+            <div class="ref-tab-content" id="tab-content-invariants" role="tabpanel" style="display: none;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="ref-rule-card">
+                        <h3 style="margin-top:0;">Active PostgreSQL Database Constraints</h3>
+                        <ul id="constraints-list" style="font-size:13px;line-height:1.6;color:#334155;padding-left:20px;">
+                            <li>Loading database constraints...</li>
+                        </ul>
+                    </div>
+                    <div class="ref-rule-card">
+                        <h3 style="margin-top:0;">Temporal &amp; Uniqueness Invariants</h3>
+                        <ul id="temporal-invariants-list" style="font-size:13px;line-height:1.6;color:#334155;padding-left:20px;">
+                            <li>Loading temporal and uniqueness invariants...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: MIGRATION SAFETY & COMPATIBILITY GUARANTEES -->
+            <div class="ref-tab-content" id="tab-content-safety" role="tabpanel" style="display: none;">
+                <div class="ref-rule-card">
+                    <h3 style="margin-top:0;">Database Migration Safety &amp; Staged Evolution Architecture</h3>
+                    <ul id="migration-safety-list" style="font-size:13px;line-height:1.6;color:#334155;padding-left:20px;margin-bottom:16px;">
+                        <li>Loading migration safety rules...</li>
+                    </ul>
+                    <h4 style="margin: 16px 0 8px 0;">Versioned Migration Ledger Hierarchy</h4>
+                    <pre class="ref-code-block">V164_1: Architecture Readiness &amp; Integration Audit
+V165_1: Core Schema &amp; Anti-Self-Referral Database Constraints
+V166_1: Composite Tenant Isolation &amp; PostgreSQL Row-Level Security
+V167_1: Append-Only Immutable Referral Audit Events
+V168_1: Referral Configuration Management &amp; Feature Flags
+V169_1: Referral Data Integrity, Quarantine Ledger &amp; Temporal Sequence Safety</pre>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- REMEDIATION DRAWER -->
+    <div id="remediation-drawer-backdrop" class="ref-drawer-backdrop"></div>
+    <aside id="remediation-drawer" class="ref-drawer" aria-label="Quarantine record remediation drawer">
+        <div class="ref-drawer-header">
+            <h2 style="margin:0;font-size:18px;">Remediate Quarantined Record</h2>
+            <button id="remediation-drawer-close" class="ref-btn-secondary" aria-label="Close drawer">&times; Close</button>
+        </div>
+        <div class="ref-drawer-body">
+            <div style="margin-bottom:12px;">
+                <div style="font-size:12px;color:#64748b;">Quarantine UUID</div>
+                <code id="drawer-uuid" style="font-size:13px;font-weight:700;color:#0f172a;"></code>
+            </div>
+            <div style="margin-bottom:12px;">
+                <div style="font-size:12px;color:#64748b;">Defect Category &amp; Description</div>
+                <div id="drawer-defect" style="font-size:13px;font-weight:600;color:#b91c1c;"></div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Captured Snapshot Payload</div>
+                <pre id="drawer-snapshot" class="ref-code-block" style="max-height:160px;overflow-y:auto;"></pre>
+            </div>
+            <div style="margin-bottom:14px;">
+                <label for="drawer-action" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Remediation Action</label>
+                <select id="drawer-action" class="ref-select" style="width:100%;">
+                    <option value="MANUAL_REPAIRED">MANUAL_REPAIRED (Validated / Corrected)</option>
+                    <option value="FALSE_POSITIVE">FALSE_POSITIVE (Authorized Exception)</option>
+                    <option value="PERMANENT_QUARANTINE">PERMANENT_QUARANTINE (Confirmed Irreparable)</option>
+                </select>
+            </div>
+            <div style="margin-bottom:18px;">
+                <label for="drawer-notes" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Remediation Notes / Audit Justification</label>
+                <textarea id="drawer-notes" class="ref-input" style="width:100%;height:80px;resize:vertical;" placeholder="Describe why this action was selected..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button id="btn-submit-remediation" class="ref-btn-primary">Apply Remediation</button>
+                <button id="btn-cancel-remediation" class="ref-btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </aside>
+
+    <script type="module" src="/app/admin/referral/integrity.js"></script>
+</body>
+</html>
+

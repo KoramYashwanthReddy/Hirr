@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Referral Center — HirrApp</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="referral-center.css">
+</head>
+<body class="ref-page-body">
+    <a href="#ref-dashboard-content" class="ref-skip-link">Skip to main content</a>
+    <div id="user-topbar"></div>
+
+    <main class="ref-main-container">
+        <!-- Toast Feedback Notification -->
+        <div id="ref-toast" class="ref-toast" role="status" aria-live="polite"></div>
+
+        <!-- Loading State Skeleton -->
+        <div id="ref-loading-skeleton" class="ref-skeleton-container" style="display: none;">
+            <div class="ref-skeleton-hero"></div>
+            <div class="ref-skeleton-metrics"></div>
+            <div class="ref-skeleton-panels"></div>
+        </div>
+
+        <!-- Error State Banner -->
+        <div id="ref-error-banner" class="ref-state-box" style="display: none;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h3 style="margin-top:12px; color:#991B1B;">Unable to load Referral Center</h3>
+            <p id="ref-error-message" style="color:#64748B; margin-bottom:16px;">We encountered an issue communicating with the referral service.</p>
+            <button id="btn-ref-retry" class="ref-btn-primary">Retry Connection</button>
+        </div>
+
+        <!-- Main Dashboard Content -->
+        <div id="ref-dashboard-content" style="display: none;">
+            <!-- Hero Header with User Greeting and Quick Stats -->
+            <section class="ref-hero-card">
+                <div class="ref-hero-text">
+                    <div class="ref-hero-eyebrow">
+                        <span class="ref-badge-green">HIRR CREDITS VERIFIED</span>
+                        <span id="ref-time-greeting">Good day</span>
+                    </div>
+                    <h1 id="ref-user-greeting">Welcome to Candidate Referral Center!</h1>
+                    <p>Recommend top talent for verified positions, track their progress through the interview lifecycle, and earn Hirr Credits to redeem for premium platform benefits.</p>
+                    <div class="ref-hero-actions">
+                        <button id="btn-open-discovery" class="ref-btn-primary">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <span data-i18n="candidate.campaign_discovery">Browse Referral Campaigns</span>
+                        </button>
+                        <a href="/app/user/jobs/jobs.html" class="ref-btn-secondary">Explore Jobs Directory</a>
+                        <div class="ref-locale-switcher" style="margin-left: 8px;">
+                            <label for="ref-lang-select-center" class="ref-sr-only">Select language</label>
+                            <select id="ref-lang-select-center" class="ref-locale-select" aria-label="Select Language" onchange="window.ReferralI18n && window.ReferralI18n.setLocale(this.value)">
+                                <option value="en">English</option>
+                                <option value="es">Español</option>
+                                <option value="hi">हिन्दी</option>
+                                <option value="te">తెలుగు</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="/app/user/credits-wallet/credits-wallet.html" class="ref-wallet-badge" style="text-decoration:none; cursor:pointer;" title="View Authoritative Hirr Credits Wallet & Transactions">
+                    <div class="ref-wallet-title">Hirr Credits Balance →</div>
+                    <div class="ref-wallet-val" id="ref-wallet-available">0 Credits</div>
+                    <div class="ref-wallet-sub" id="ref-wallet-pending">0 pending maturation</div>
+                </a>
+            </section>
+
+            <!-- Metrics Summary Cards -->
+            <section class="ref-metrics-grid">
+                <div class="ref-stat-card">
+                    <div class="ref-stat-label">Referrals Submitted</div>
+                    <div class="ref-stat-num" id="stat-total-submitted">0</div>
+                    <div class="ref-stat-foot">Lifetime referrals</div>
+                </div>
+                <div class="ref-stat-card">
+                    <div class="ref-stat-label">In Progress</div>
+                    <div class="ref-stat-num" id="stat-in-progress" style="color: #2563EB;">0</div>
+                    <div class="ref-stat-foot">Review & interview stages</div>
+                </div>
+                <div class="ref-stat-card">
+                    <div class="ref-stat-label">Milestones Qualified</div>
+                    <div class="ref-stat-num" id="stat-qualified" style="color: #059669;">0</div>
+                    <div class="ref-stat-foot">Hired or interview-rewarded</div>
+                </div>
+                <div class="ref-stat-card">
+                    <div class="ref-stat-label">Total Credits Earned</div>
+                    <div class="ref-stat-num" id="stat-total-earned" style="color: #D97706;">0</div>
+                    <div class="ref-stat-foot">From all qualifying milestones</div>
+                </div>
+            </section>
+
+            <!-- 2-Column Split: Activity Stream & Opportunity Discovery -->
+            <div class="ref-main-layout">
+                <!-- Left: Recent Activity List -->
+                <section class="ref-panel">
+                    <div class="ref-panel-header">
+                        <h2 class="ref-panel-title">Recent Referral Activity</h2>
+                        <a href="/app/user/referral-lifecycle/referral-lifecycle.html" style="font-size: 13px; font-weight: 600; color: #2563EB; text-decoration: none;">Lifecycle Explorer →</a>
+                    </div>
+                    <div id="ref-activity-list-container" class="ref-activity-list">
+                        <!-- Rendered by JS -->
+                    </div>
+                </section>
+
+                <!-- Right: Eligible Referral Opportunities -->
+                <section class="ref-panel" id="campaign-opportunities">
+                    <div class="ref-panel-header">
+                        <h2 class="ref-panel-title">Active Referral Campaigns</h2>
+                        <button id="btn-view-all-campaigns" class="ref-btn-link">View All Campaigns →</button>
+                    </div>
+                    <div id="ref-opportunities-container">
+                        <!-- Rendered by JS -->
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODULE 74: CAMPAIGN DISCOVERY MODAL / VIEW                               -->
+        <!-- ========================================================================= -->
+        <div id="ref-discovery-modal" class="ref-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="discovery-modal-title">
+            <div class="ref-modal-content">
+                <div class="ref-modal-header">
+                    <div>
+                        <h2 id="discovery-modal-title" class="ref-modal-title">Discover Referral Campaigns</h2>
+                        <p class="ref-modal-subtitle">Browse open opportunities and get your personalized referral links.</p>
+                    </div>
+                    <button id="btn-close-discovery" class="ref-close-btn" aria-label="Close Discovery">&times;</button>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="ref-discovery-toolbar">
+                    <div class="ref-search-bar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="ref-campaign-search" placeholder="Search by campaign, role, or company..." autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- Campaign Cards List -->
+                <div id="ref-discovery-list" class="ref-discovery-cards">
+                    <!-- Loaded dynamically via discoverCampaigns API -->
+                </div>
+
+                <!-- Pagination Controls -->
+                <div id="ref-discovery-pagination" class="ref-pagination" style="display: none;">
+                    <button id="btn-prev-page" class="ref-btn-secondary" style="font-size: 13px;" disabled>Previous</button>
+                    <span id="ref-page-indicator" style="font-size: 13px; color: #64748B;">Page 1</span>
+                    <button id="btn-next-page" class="ref-btn-secondary" style="font-size: 13px;" disabled>Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODULE 75: CANDIDATE REFERRAL PROGRESS & LIFECYCLE TIMELINE MODAL          -->
+        <!-- ========================================================================= -->
+        <div id="ref-timeline-modal" class="ref-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="timeline-modal-title">
+            <div class="ref-modal-content ref-timeline-modal-content">
+                <div class="ref-modal-header">
+                    <div>
+                        <span class="ref-badge-green" style="font-size: 11px;">REFERRAL PROGRESS TRACKER</span>
+                        <h2 id="timeline-modal-title" class="ref-modal-title">Candidate Progress & Lifecycle</h2>
+                        <div id="timeline-candidate-meta" class="ref-modal-subtitle">Tracking referral progress and reward milestones</div>
+                    </div>
+                    <button id="btn-close-timeline" class="ref-close-btn" aria-label="Close Progress Tracker">&times;</button>
+                </div>
+
+                <!-- Modal Body: Candidate Card, Stage Badge, Reward Summary, Milestone Stepper -->
+                <div class="ref-timeline-modal-body">
+                    <!-- Top Summary Card: Candidate Info & Stage -->
+                    <div class="ref-progress-overview-card">
+                        <div class="ref-progress-candidate-info">
+                            <div class="ref-candidate-avatar">
+                                <span id="timeline-candidate-initials">--</span>
+                            </div>
+                            <div>
+                                <div id="timeline-candidate-name" class="ref-candidate-name">--</div>
+                                <div id="timeline-candidate-email" class="ref-candidate-email">--</div>
+                                <div id="timeline-job-company" class="ref-candidate-job">--</div>
+                            </div>
+                        </div>
+                        <div class="ref-progress-stage-wrap">
+                            <span id="timeline-stage-badge" class="ref-badge ref-badge-blue">In Recruitment</span>
+                            <div id="timeline-stage-guidance" class="ref-stage-guidance">Candidate is currently participating in team evaluations.</div>
+                        </div>
+                    </div>
+
+                    <!-- Authoritative Hirr Credits Reward Box -->
+                    <div class="ref-reward-telemetry-box">
+                        <div class="ref-reward-telemetry-left">
+                            <div class="ref-reward-telemetry-label">Authoritative Hirr Credits Status</div>
+                            <div id="timeline-reward-status" class="ref-reward-status-pill">PENDING_MATURATION</div>
+                            <div id="timeline-reward-condition" class="ref-reward-condition-text">Reward unlocks upon successful hire and maturation.</div>
+                        </div>
+                        <div class="ref-reward-telemetry-right">
+                            <div class="ref-reward-amount-label">Reward Amount</div>
+                            <div id="timeline-reward-credits" class="ref-reward-amount-num">+500 Credits</div>
+                            <div id="timeline-maturation-date" class="ref-maturation-date-text">Maturation: Pending</div>
+                        </div>
+                    </div>
+
+                    <!-- Milestone Timeline Stepper (5-stage progression) -->
+                    <div class="ref-timeline-section">
+                        <h3 class="ref-timeline-section-title">Hiring & Reward Milestone Progress</h3>
+                        <div id="ref-milestone-stepper" class="ref-stepper-container">
+                            <!-- Populated dynamically by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODULE 74: REUSABLE REFERRAL SHARING DRAWER                              -->
+        <!-- ========================================================================= -->
+        <div id="ref-drawer-backdrop" class="ref-drawer-backdrop" style="display: none;"></div>
+        <aside id="ref-sharing-drawer" class="ref-sharing-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-campaign-title" style="display: none;">
+            <div class="ref-drawer-header">
+                <div>
+                    <span class="ref-badge-green" style="font-size: 11px;">AUTHORIZED REFERRAL LINK</span>
+                    <h2 id="drawer-campaign-title" class="ref-drawer-title">Senior Software Engineer</h2>
+                    <div id="drawer-company-name" class="ref-drawer-subtitle">TechCorp Solutions</div>
+                </div>
+                <button id="btn-close-drawer" class="ref-close-btn" aria-label="Close Sharing Drawer">&times;</button>
+            </div>
+
+            <div class="ref-drawer-body">
+                <!-- Opportunity Summary & Bounty Badge -->
+                <div class="ref-drawer-bounty-box">
+                    <div class="ref-drawer-bounty-label">Referral Reward</div>
+                    <div id="drawer-reward-headline" class="ref-drawer-bounty-value">Earn 500 Hirr Credits</div>
+                    <p id="drawer-bounty-desc" style="font-size: 12.5px; color: #475569; margin: 4px 0 0 0;">Credited to your wallet when your referred candidate completes the hiring milestone.</p>
+                </div>
+
+                <!-- Referral Link Box with Quick Copy -->
+                <div class="ref-drawer-section">
+                    <label for="drawer-link-input" class="ref-drawer-label">Your Shareable Referral Link</label>
+                    <div class="ref-copy-group">
+                        <input type="text" id="drawer-link-input" class="ref-copy-input" readonly value="">
+                        <button id="btn-drawer-copy-link" class="ref-btn-primary" style="white-space: nowrap;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span id="btn-drawer-copy-text">Copy</span>
+                        </button>
+                    </div>
+                    <div class="ref-drawer-hint">Attribution is verified automatically when applicants use your unique link.</div>
+                </div>
+
+                <!-- Multi-Channel Share Actions -->
+                <div class="ref-drawer-section">
+                    <div class="ref-drawer-label">Share Directly</div>
+                    <div class="ref-share-channels">
+                        <!-- Native Device Share -->
+                        <button id="btn-share-native" class="ref-channel-btn" style="display: none;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                            <span>Device Share</span>
+                        </button>
+
+                        <!-- Email Share -->
+                        <a id="btn-share-email" class="ref-channel-btn" href="#" target="_blank" rel="noopener">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>Email</span>
+                        </a>
+
+                        <!-- WhatsApp Share -->
+                        <a id="btn-share-whatsapp" class="ref-channel-btn" href="#" target="_blank" rel="noopener">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                            <span>WhatsApp</span>
+                        </a>
+
+                        <!-- LinkedIn Share -->
+                        <a id="btn-share-linkedin" class="ref-channel-btn" href="#" target="_blank" rel="noopener">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#0A66C2"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                            <span>LinkedIn</span>
+                        </a>
+
+                        <!-- X / Twitter Share -->
+                        <a id="btn-share-x" class="ref-channel-btn" href="#" target="_blank" rel="noopener">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                            <span>X / Twitter</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Safe Message Preview -->
+                <div class="ref-drawer-section">
+                    <label for="drawer-preview-text" class="ref-drawer-label">Pre-composed Share Message</label>
+                    <textarea id="drawer-preview-text" class="ref-drawer-textarea" readonly rows="3"></textarea>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script type="module" src="/js/referral-i18n.js"></script>
+    <script type="module" src="/app/user/layout/topbar/topbar.js"></script>
+    <script type="module">
+        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+        initTopbar();
+    </script>
+    <script type="module" src="referral-center.js"></script>
+</body>
+</html>

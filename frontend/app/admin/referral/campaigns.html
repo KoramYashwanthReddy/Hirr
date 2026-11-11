@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 10 — Referral Campaign Lifecycle Management | HirrApp</title>
+    <link rel="stylesheet" href="campaigns.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- Header -->
+        <header class="ref-header">
+            <div class="ref-title-row">
+                <h1>
+                    Referral Campaigns
+                    <span class="ref-badge-mod">Module 10</span>
+                </h1>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button id="btn-trigger-sweep" class="btn btn-secondary">
+                        ⚡ Run Lifecycle Sweep
+                    </button>
+                    <button id="btn-open-create-modal" class="btn btn-primary">
+                        + Create Campaign
+                    </button>
+                </div>
+            </div>
+            <p class="ref-subtitle">
+                Enterprise referral campaign authoring, lifecycle state machine, automated scheduling, activation prerequisites, and transition history.
+            </p>
+
+            <!-- Navigation Pills -->
+            <nav class="ref-nav-pills">
+                <a href="referral.html" class="ref-nav-pill">01 Readiness</a>
+                <a href="domain.html" class="ref-nav-pill">02 Domain Rules</a>
+                <a href="schema.html" class="ref-nav-pill">03 Schema</a>
+                <a href="api.html" class="ref-nav-pill">04 API Architecture</a>
+                <a href="rbac.html" class="ref-nav-pill">05 Permissions</a>
+                <a href="isolation.html" class="ref-nav-pill">06 Tenant Isolation</a>
+                <a href="audit.html" class="ref-nav-pill">07 Audit History</a>
+                <a href="config.html" class="ref-nav-pill">08 Configuration</a>
+                <a href="integrity.html" class="ref-nav-pill">09 Data Integrity</a>
+                <a href="campaigns.html" class="ref-nav-pill active">10 Campaigns</a>
+                <a href="risk.html" class="ref-nav-pill">19 Risk Engine</a>
+                <a href="identity.html" class="ref-nav-pill">20 Identity Validation</a>
+            </nav>
+        </header>
+
+        <!-- KPI Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Campaigns</div>
+                <div id="kpi-total" class="kpi-value">—</div>
+                <div class="kpi-sub">Across all lifecycle statuses</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Active Campaigns</div>
+                <div id="kpi-active" class="kpi-value" style="color: var(--ref-success);">—</div>
+                <div class="kpi-sub">Accepting candidate submissions</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Scheduled Campaigns</div>
+                <div id="kpi-scheduled" class="kpi-value" style="color: var(--ref-info);">—</div>
+                <div class="kpi-sub">Queued for automated start</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Paused / Draft</div>
+                <div id="kpi-paused-draft" class="kpi-value" style="color: var(--ref-warning);">—</div>
+                <div class="kpi-sub">Awaiting activation or authoring</div>
+            </div>
+        </section>
+
+        <!-- Filter & Search Bar -->
+        <section class="action-filter-bar">
+            <div class="filter-group">
+                <input type="text" id="filter-search" class="search-input" placeholder="Search by campaign name or code...">
+                <select id="filter-status" class="select-input">
+                    <option value="">All Statuses</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="SCHEDULED">Scheduled</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="PAUSED">Paused</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                    <option value="ARCHIVED">Archived</option>
+                </select>
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+            </div>
+            <div class="filter-group">
+                <label for="company-id-input" style="font-size: 0.85rem; font-weight: 500;">Company ID:</label>
+                <input type="number" id="company-id-input" class="select-input" style="width: 90px;" value="1">
+            </div>
+        </section>
+
+        <!-- Campaigns Table -->
+        <section class="table-card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Campaign Name &amp; Code</th>
+                        <th>Status</th>
+                        <th>Type</th>
+                        <th>Referrer Reward (Hirr Credits) / Campaign Budget</th>
+                        <th>Schedule Dates</th>
+                        <th>Version</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="campaigns-tbody">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--ref-text-muted); padding: 2rem;">
+                            Loading referral campaigns...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Create Campaign Modal -->
+        <div id="modal-create-campaign" class="modal-overlay" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 style="margin: 0; font-size: 1.25rem;">Create Referral Campaign</h2>
+                    <button class="close-btn" data-close="modal-create-campaign">&times;</button>
+                </div>
+                <form id="form-create-campaign">
+                    <div class="form-group">
+                        <label for="create-name">Campaign Name *</label>
+                        <input type="text" id="create-name" class="form-control" required placeholder="e.g. Q4 Senior Engineering Hiring">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="create-code">Campaign Code (Optional)</label>
+                            <input type="text" id="create-code" class="form-control" placeholder="e.g. CAMP-ENG-Q4">
+                        </div>
+                        <div class="form-group">
+                            <label for="create-type">Referral Type</label>
+                            <select id="create-type" class="form-control">
+                                <option value="EMPLOYEE_INTERNAL">Employee Internal</option>
+                                <option value="COMMUNITY_PUBLIC">Community Public</option>
+                                <option value="ALUMNI_NETWORK">Alumni Network</option>
+                                <option value="EXECUTIVE_INVITE">Executive Invite</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="create-default-credits">Default Referrer Reward (Hirr Credits) *</label>
+                            <input type="number" id="create-default-credits" class="form-control" step="0.01" min="0" value="1000.00">
+                        </div>
+                        <div class="form-group">
+                            <label for="create-reward-unit-type">Reward Unit Type</label>
+                            <select id="create-reward-unit-type" class="form-control">
+                                <option value="HIRR_CREDITS" selected>HIRR_CREDITS (Non-Monetary Platform Credits)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="create-bounty">Company Monetary Campaign Budget</label>
+                            <input type="number" id="create-bounty" class="form-control" step="0.01" min="0" value="1000.00">
+                        </div>
+                        <div class="form-group">
+                            <label for="create-currency">Budget Currency (ISO)</label>
+                            <input type="text" id="create-currency" class="form-control" maxlength="3" value="USD">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="create-start-date">Start / Scheduled Date *</label>
+                            <input type="datetime-local" id="create-start-date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="create-end-date">End Date (Optional)</label>
+                            <input type="datetime-local" id="create-end-date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="create-description">Description</label>
+                        <textarea id="create-description" class="form-control" rows="3" placeholder="Campaign goals, eligible job roles, and referral incentives..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="create-notes">Internal Admin Notes</label>
+                        <textarea id="create-notes" class="form-control" rows="2" placeholder="Private internal notes..."></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-create-campaign">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btn-submit-create">Create as Draft</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Campaign Detail & Lifecycle Drawer -->
+        <div id="drawer-campaign-detail" class="modal-overlay" style="display: none;">
+            <div class="drawer-content">
+                <div class="drawer-header">
+                    <div>
+                        <h2 id="drawer-title" style="margin: 0; font-size: 1.25rem;">Campaign Detail</h2>
+                        <span id="drawer-code" style="font-size: 0.85rem; color: var(--ref-text-muted);"></span>
+                    </div>
+                    <button class="close-btn" data-close="drawer-campaign-detail">&times;</button>
+                </div>
+
+                <!-- Status & Action Bar -->
+                <div style="background: #f8fafc; border: 1px solid var(--ref-border); border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                        <div>
+                            <span style="font-size: 0.85rem; color: var(--ref-text-muted);">Current Status:</span>
+                            <span id="drawer-status" class="status-badge" style="margin-left: 0.5rem;">—</span>
+                        </div>
+                        <div id="drawer-action-buttons" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                            <!-- Dynamic Lifecycle Buttons -->
+                        </div>
+                    </div>
+                    <div id="drawer-schedule-info" style="font-size: 0.85rem; color: var(--ref-text-muted);">
+                        <!-- Schedule Info -->
+                    </div>
+                </div>
+
+                <!-- Associated Target Jobs Section (Module 11) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Target Jobs</h3>
+                            <span id="drawer-jobs-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #e0f2fe; color: #0369a1;">0 Jobs</span>
+                        </div>
+                        <button id="btn-open-associate-job" class="btn btn-primary btn-sm">+ Associate Job</button>
+                    </div>
+                    <div id="drawer-associated-jobs-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No jobs currently associated with this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- Bounty & Reward Eligibility Rules Section (Module 12 & Module 58) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Hirr Credits Reward &amp; Bounty Rules</h3>
+                            <span id="drawer-bounty-rules-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #ecfdf5; color: #047857;">0 Rules</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button id="btn-open-evaluate-bounty" class="btn btn-secondary btn-sm">🧪 Test Evaluation</button>
+                            <button id="btn-open-create-bounty-rule" class="btn btn-primary btn-sm">+ Add Reward Rule</button>
+                        </div>
+                    </div>
+                    <div id="drawer-bounty-rules-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No bounty rules configured for this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- Hirr Credits Activity & Administrative Adjustments Section (Module 58) -->
+                <div id="drawer-credits-activity-section" style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Hirr Credits Activity &amp; Ledger Governance</h3>
+                            <span id="drawer-credit-awards-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #eff6ff; color: #1d4ed8;">0 Credit Awards</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button id="btn-open-credit-adjustment" class="btn btn-secondary btn-sm">⚖️ Admin Credit Adjustment</button>
+                        </div>
+                    </div>
+                    <div id="drawer-credit-awards-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No Hirr Credits awards issued yet for this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- Referral Tokens Section (Module 13) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Referral Tokens</h3>
+                            <span id="drawer-tokens-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #fdf4ff; color: #a21caf;">0 Tokens</span>
+                        </div>
+                        <button id="btn-open-generate-token" class="btn btn-primary btn-sm">+ Generate Token</button>
+                    </div>
+                    <div id="drawer-tokens-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No referral tokens generated yet for this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- First-Touch Referral Attributions (Module 16) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">First-Touch Attributions</h3>
+                            <span id="drawer-attributions-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #fef3c7; color: #b45309;">0 Attributed</span>
+                        </div>
+                        <button id="btn-refresh-attributions" class="btn btn-secondary btn-sm">Refresh</button>
+                    </div>
+                    <div id="drawer-attributions-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No referral attributions established yet for this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- Attribution Conflicts & Claims (Module 17) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Attribution Conflicts & Claims</h3>
+                            <span id="drawer-conflicts-count-badge" class="status-badge" style="margin-left: 0.5rem; background: #fee2e2; color: #b91c1c;">0 Active</span>
+                        </div>
+                        <button id="btn-refresh-conflicts" class="btn btn-secondary btn-sm">Refresh</button>
+                    </div>
+                    <div id="drawer-conflicts-list" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted); font-size: 0.85rem;">No attribution conflicts detected for this campaign.</p>
+                    </div>
+                </div>
+
+                <!-- Policy & Approval Governance (Module 18) -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; display: inline-block;">Policy & Approval Governance</h3>
+                            <span id="drawer-policy-status-badge" class="status-badge" style="margin-left: 0.5rem; background: #e0e7ff; color: #4338ca;">Policy v1</span>
+                        </div>
+                        <div style="display: flex; gap: 0.4rem;">
+                            <button id="btn-eval-policy" class="btn btn-secondary btn-sm">Evaluate Policy</button>
+                            <button id="btn-submit-approval" class="btn btn-primary btn-sm" style="display: none;">Submit for Review</button>
+                            <button id="btn-review-approval" class="btn btn-warning btn-sm" style="display: none;">Review Decision</button>
+                        </div>
+                    </div>
+                    <div id="drawer-policy-card" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 0.5rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                            <span style="color: var(--ref-text-muted);">Bound Policy:</span>
+                            <span id="drawer-policy-name" style="font-weight: 600;">Loading...</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                            <span style="color: var(--ref-text-muted);">Approval Mandatory:</span>
+                            <span id="drawer-policy-require-approval">Yes</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                            <span style="color: var(--ref-text-muted);">Separation of Duties:</span>
+                            <span id="drawer-policy-sep-duties">Enforced</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                            <span style="color: var(--ref-text-muted);">Policy Checksum:</span>
+                            <span id="drawer-policy-checksum" style="font-family: monospace; font-size: 0.75rem; color: #64748b;">—</span>
+                        </div>
+                    </div>
+                    <div id="drawer-policy-eval-results" style="display: none; background: #f8fafc; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem; font-size: 0.85rem; margin-bottom: 0.5rem;">
+                    </div>
+                    <div id="drawer-approval-history" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                        <p style="margin: 0; color: var(--ref-text-muted);">No prior approval reviews recorded.</p>
+                    </div>
+                </div>
+
+                <!-- Activation Readiness Checklist Section -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <h3 style="margin: 0; font-size: 1rem;">Activation Readiness Evaluation</h3>
+                        <button id="btn-recheck-readiness" class="btn btn-secondary btn-sm">Re-check</button>
+                    </div>
+                    <div id="readiness-checklist-container" style="background: #fff; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        Loading activation checks...
+                    </div>
+                </div>
+
+                <!-- History Section -->
+                <div>
+                    <h3 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Lifecycle Transition History</h3>
+                    <div id="drawer-history-timeline" class="timeline">
+                        <!-- History Items -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Reason Modal -->
+        <div id="modal-action-reason" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 450px;">
+                <div class="modal-header">
+                    <h3 id="modal-action-title" style="margin: 0;">Confirm Action</h3>
+                    <button class="close-btn" data-close="modal-action-reason">&times;</button>
+                </div>
+                <form id="form-action-reason">
+                    <p id="modal-action-prompt" style="font-size: 0.9rem; color: var(--ref-text-muted); margin: 0 0 1rem 0;"></p>
+                    <div class="form-group">
+                        <label for="action-reason-input">Reason / Justification *</label>
+                        <textarea id="action-reason-input" class="form-control" rows="3" required placeholder="Provide reason for this lifecycle transition..."></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-action-reason">Cancel</button>
+                        <button type="submit" id="btn-confirm-action" class="btn btn-primary">Confirm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Schedule Date Modal -->
+        <div id="modal-schedule-date" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 450px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0;">Schedule Campaign Activation</h3>
+                    <button class="close-btn" data-close="modal-schedule-date">&times;</button>
+                </div>
+                <form id="form-schedule-date">
+                    <div class="form-group">
+                        <label for="sched-start-input">Scheduled Start Date & Time *</label>
+                        <input type="datetime-local" id="sched-start-input" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sched-end-input">Scheduled End Date & Time (Optional)</label>
+                        <input type="datetime-local" id="sched-end-input" class="form-control">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-schedule-date">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Associate Job Modal (Module 11) -->
+        <div id="modal-associate-job" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 620px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">Associate Job to Campaign</h3>
+                    <button class="close-btn" data-close="modal-associate-job">&times;</button>
+                </div>
+                <div style="margin-bottom: 0.75rem;">
+                    <input type="text" id="input-search-available-jobs" placeholder="🔍 Search open company jobs by title, department, location..." class="form-control" style="width: 100%;">
+                </div>
+                <div id="available-jobs-results" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--ref-border); border-radius: 6px; margin-bottom: 1rem; padding: 0.5rem; background: #f8fafc;">
+                    <p style="color: var(--ref-text-muted); font-size: 0.85rem; margin: 0.5rem;">Loading available company jobs...</p>
+                </div>
+                <form id="form-associate-job">
+                    <input type="hidden" id="associate-selected-job-id" required>
+                    <div id="associate-selected-job-preview" style="display: none; padding: 0.6rem 0.75rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem;">
+                        <span style="color: #166534; font-weight: 600;">Selected Role:</span> <span id="associate-selected-job-title">—</span>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="associate-display-priority">Display Priority (higher numbers display first)</label>
+                        <input type="number" id="associate-display-priority" class="form-control" value="0" min="0" max="1000">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="associate-custom-notes">Recruiter Notes / Job Targeting Context</label>
+                        <textarea id="associate-custom-notes" class="form-control" rows="2" placeholder="e.g. Critical hire for platform growth; prioritized for Q3 engineering"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-associate-job">Cancel</button>
+                        <button type="submit" id="btn-submit-associate-job" class="btn btn-primary" disabled>Associate Job</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Associated Job Modal (Module 11) -->
+        <div id="modal-edit-job" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">Edit Job Association</h3>
+                    <button class="close-btn" data-close="modal-edit-job">&times;</button>
+                </div>
+                <form id="form-edit-job">
+                    <input type="hidden" id="edit-job-id">
+                    <div style="margin-bottom: 0.75rem; font-size: 0.9rem; font-weight: 600;" id="edit-job-title">—</div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="edit-job-status">Association Status</label>
+                        <select id="edit-job-status" class="form-control">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                            <option value="REMOVED">REMOVED</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="edit-job-priority">Display Priority</label>
+                        <input type="number" id="edit-job-priority" class="form-control" min="0" max="1000">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="edit-job-notes">Custom Notes</label>
+                        <textarea id="edit-job-notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-edit-job">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Create/Edit Bounty Rule Modal (Module 12) -->
+        <div id="modal-create-bounty-rule" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 580px;">
+                <div class="modal-header">
+                    <h3 id="modal-bounty-rule-title" style="margin: 0; font-size: 1.2rem;">Configure Bounty Rule</h3>
+                    <button class="close-btn" data-close="modal-create-bounty-rule">&times;</button>
+                </div>
+                <form id="form-bounty-rule">
+                    <input type="hidden" id="bounty-rule-edit-id">
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="bounty-rule-name">Rule Name *</label>
+                        <input type="text" id="bounty-rule-name" class="form-control" placeholder="e.g. Senior Backend Engineer Hire Bounty" required>
+                    </div>
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-milestone">Target Milestone *</label>
+                            <select id="bounty-rule-milestone" class="form-control" required>
+                                <option value="CANDIDATE_HIRED">CANDIDATE_HIRED (Default)</option>
+                                <option value="OFFER_ACCEPTED">OFFER_ACCEPTED</option>
+                                <option value="RETENTION_PROBATION_COMPLETED">RETENTION_PROBATION_COMPLETED</option>
+                                <option value="FIRST_INTERVIEW_COMPLETED">FIRST_INTERVIEW_COMPLETED</option>
+                                <option value="APPLICATION_SUBMITTED">APPLICATION_SUBMITTED</option>
+                                <option value="QUALIFIED_REFERRAL">QUALIFIED_REFERRAL</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-reward-type">Reward Type</label>
+                            <select id="bounty-rule-reward-type" class="form-control">
+                                <option value="FIXED_AMOUNT">FIXED_AMOUNT</option>
+                                <option value="STAGED_REWARD">STAGED_REWARD</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 2;">
+                            <label for="bounty-rule-credit-quantity">Referrer Reward Quantity (Hirr Credits) *</label>
+                            <input type="number" id="bounty-rule-credit-quantity" class="form-control" step="0.01" min="0" placeholder="e.g. 2500.00 Hirr Credits">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-unit-type">Reward Unit Type</label>
+                            <select id="bounty-rule-unit-type" class="form-control">
+                                <option value="HIRR_CREDITS" selected>HIRR_CREDITS</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 2;">
+                            <label for="bounty-rule-amount">Company Monetary Budget Obligation *</label>
+                            <input type="number" id="bounty-rule-amount" class="form-control" step="0.01" min="0" placeholder="e.g. 2500.00" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-currency">Budget Currency *</label>
+                            <select id="bounty-rule-currency" class="form-control">
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                                <option value="CAD">CAD ($)</option>
+                                <option value="AUD">AUD ($)</option>
+                                <option value="INR">INR (₹)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-job-id">Job Scope</label>
+                            <select id="bounty-rule-job-id" class="form-control">
+                                <option value="">🌐 Campaign Default (All Jobs)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="bounty-rule-probation">Probation Days</label>
+                            <input type="number" id="bounty-rule-probation" class="form-control" min="0" max="365" value="90">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="bounty-rule-priority">Evaluation Priority (Higher = Evaluated First)</label>
+                        <input type="number" id="bounty-rule-priority" class="form-control" min="0" max="1000" value="0">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="bounty-rule-description">Description</label>
+                        <textarea id="bounty-rule-description" class="form-control" rows="2" placeholder="Eligibility criteria and conditions for awarding this bounty..."></textarea>
+                    </div>
+                    <div class="form-group" id="bounty-rule-change-reason-group" style="display: none; margin-bottom: 0.75rem;">
+                        <label for="bounty-rule-change-reason">Reason for Rule Modification (Version Snapshot Reason) *</label>
+                        <input type="text" id="bounty-rule-change-reason" class="form-control" placeholder="e.g. Increased reward to incentivize hiring rush">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-create-bounty-rule">Cancel</button>
+                        <button type="submit" id="btn-submit-bounty-rule" class="btn btn-primary">Save Bounty Rule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bounty Rule Versions Modal (Module 12) -->
+        <div id="modal-bounty-rule-versions" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 650px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">Bounty Rule Version History</h3>
+                    <button class="close-btn" data-close="modal-bounty-rule-versions">&times;</button>
+                </div>
+                <div id="bounty-rule-versions-content" style="max-height: 380px; overflow-y: auto; padding: 0.5rem 0;">
+                    <p style="color: var(--ref-text-muted); font-size: 0.85rem;">Loading version history...</p>
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                    <button type="button" class="btn btn-secondary" data-close="modal-bounty-rule-versions">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Administrative Hirr Credits Adjustment Modal (Module 58) -->
+        <div id="modal-credit-adjustment" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 520px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">Administrative Hirr Credits Adjustment</h3>
+                    <button class="close-btn" data-close="modal-credit-adjustment">&times;</button>
+                </div>
+                <form id="form-credit-adjustment">
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="adj-owner-type">Account Owner Type *</label>
+                            <select id="adj-owner-type" class="form-control">
+                                <option value="INDIVIDUAL_REFERRER" selected>INDIVIDUAL_REFERRER</option>
+                                <option value="COMPANY_TENANT">COMPANY_TENANT</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="adj-owner-id">Owner User / Company ID *</label>
+                            <input type="number" id="adj-owner-id" class="form-control" required placeholder="e.g. 101">
+                        </div>
+                    </div>
+                    <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="adj-delta-credits">Delta Quantity (Hirr Credits) *</label>
+                            <input type="number" id="adj-delta-credits" class="form-control" step="0.01" required placeholder="e.g. 100.00 or -50.00">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="adj-target-bucket">Target Credit Bucket *</label>
+                            <select id="adj-target-bucket" class="form-control">
+                                <option value="AVAILABLE" selected>AVAILABLE</option>
+                                <option value="PENDING">PENDING</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="adj-reason">Mandatory Audit Reason / Justification *</label>
+                        <input type="text" id="adj-reason" class="form-control" required placeholder="Provide authoritative audit justification...">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="adj-idempotency-key">Idempotency Key *</label>
+                        <input type="text" id="adj-idempotency-key" class="form-control" required placeholder="e.g. ADJ-2026-001">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-credit-adjustment">Cancel</button>
+                        <button type="submit" id="btn-submit-credit-adjustment" class="btn btn-primary">Apply Credit Adjustment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reward Eligibility Evaluation Simulator Modal (Module 12) -->
+        <div id="modal-evaluate-bounty" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 550px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">🧪 Reward Eligibility Evaluator</h3>
+                    <button class="close-btn" data-close="modal-evaluate-bounty">&times;</button>
+                </div>
+                <form id="form-evaluate-bounty">
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="eval-referral-id">Referral ID *</label>
+                        <input type="number" id="eval-referral-id" class="form-control" placeholder="e.g. 5001" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="eval-milestone">Milestone to Evaluate *</label>
+                        <select id="eval-milestone" class="form-control" required>
+                            <option value="CANDIDATE_HIRED">CANDIDATE_HIRED</option>
+                            <option value="OFFER_ACCEPTED">OFFER_ACCEPTED</option>
+                            <option value="RETENTION_PROBATION_COMPLETED">RETENTION_PROBATION_COMPLETED</option>
+                            <option value="FIRST_INTERVIEW_COMPLETED">FIRST_INTERVIEW_COMPLETED</option>
+                            <option value="APPLICATION_SUBMITTED">APPLICATION_SUBMITTED</option>
+                            <option value="QUALIFIED_REFERRAL">QUALIFIED_REFERRAL</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="eval-job-id">Candidate Job Role (Optional Override)</label>
+                        <select id="eval-job-id" class="form-control">
+                            <option value="">(Auto-detect / Campaign Default)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="eval-notes">Evaluation Context / Notes</label>
+                        <input type="text" id="eval-notes" class="form-control" placeholder="e.g. HR verified candidate signed offer letter">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-evaluate-bounty">Cancel</button>
+                        <button type="submit" id="btn-run-evaluation" class="btn btn-primary">Run Evaluation</button>
+                    </div>
+                </form>
+                <div id="evaluation-result-container" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 6px; background: #f8fafc; border: 1px solid var(--ref-border);">
+                    <!-- Result will render here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Referral Token Modal (Module 13) -->
+        <div id="modal-generate-token" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem;">Generate Secure Referral Token</h3>
+                    <button class="close-btn" data-close="modal-generate-token">&times;</button>
+                </div>
+                <form id="form-generate-token">
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="token-job-scope">Token Scope / Target Vacancy</label>
+                        <select id="token-job-scope" class="form-control">
+                            <option value="">🌐 Campaign Default (All Associated Jobs)</option>
+                        </select>
+                        <div style="font-size: 0.75rem; color: var(--ref-text-muted); margin-top: 0.25rem;">
+                            Choose whether this token targets the entire campaign or is specific to an active job role.
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="token-validity-preset">Validity & Expiration Policy (Module 14)</label>
+                        <select id="token-validity-preset" class="form-control">
+                            <option value="30" selected>30 Days (Standard Default)</option>
+                            <option value="14">14 Days (Fast-Track Hiring)</option>
+                            <option value="60">60 Days (Extended Sourcing)</option>
+                            <option value="90">90 Days (Quarterly Campaign)</option>
+                            <option value="custom">Custom Expiration Date/Time...</option>
+                        </select>
+                    </div>
+                    <div id="token-custom-expires-group" class="form-group" style="margin-bottom: 0.75rem; display: none;">
+                        <label for="token-custom-expires">Custom Expiration Date/Time (UTC)</label>
+                        <input type="datetime-local" id="token-custom-expires" class="form-control">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="token-idempotency-key">Idempotency Key (Optional)</label>
+                        <input type="text" id="token-idempotency-key" class="form-control" placeholder="e.g. key-batch-4521">
+                        <div style="font-size: 0.75rem; color: var(--ref-text-muted); margin-top: 0.25rem;">
+                            Prevents duplicate token generation if requests are retried across network interruptions.
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; font-weight: 500;">
+                            <input type="checkbox" id="token-reuse-active" checked>
+                            Reuse existing active token for this scope if one already exists
+                        </label>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="token-notes">Notes / Context (Optional)</label>
+                        <input type="text" id="token-notes" class="form-control" placeholder="e.g. Q4 Campus recruitment token">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-generate-token">Cancel</button>
+                        <button type="submit" id="btn-submit-generate-token" class="btn btn-primary">Generate Token</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Token Created Success Modal (Module 13) -->
+        <div id="modal-token-success" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 550px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem; color: #15803d;">✓ Referral Token Ready</h3>
+                    <button class="close-btn" data-close="modal-token-success">&times;</button>
+                </div>
+                <div style="padding: 0.5rem 0;">
+                    <p style="font-size: 0.85rem; color: var(--ref-text-muted); margin: 0 0 0.75rem 0;">
+                        Cryptographically secure 192-bit referral token successfully generated:
+                    </p>
+                    <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem;">
+                        <input type="text" id="token-success-value" class="form-control" readonly style="font-family: monospace; font-size: 0.95rem; font-weight: 600; background: #f8fafc;">
+                        <button id="btn-copy-token-success" class="btn btn-primary" style="white-space: nowrap;">📋 Copy</button>
+                    </div>
+                    <div style="background: #f1f5f9; padding: 0.75rem; border-radius: 6px; font-size: 0.8rem; color: #334155; line-height: 1.5;">
+                        <div><strong>Scope:</strong> <span id="token-success-scope">—</span></div>
+                        <div><strong>Entropy:</strong> 192 bits (SecureRandom Base64URL) • Format Version: <code>v1</code></div>
+                        <div style="margin-top: 0.5rem; color: var(--ref-text-muted); font-size: 0.75rem;">
+                            🔒 <em>Tokens serve as unguessable public identifiers for tracking and link distribution (Modules 14–15). Tokens do not grant authorization or access to private company/candidate records.</em>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                    <button type="button" class="btn btn-secondary" data-close="modal-token-success">Done</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revoke Referral Token Modal (Module 14) -->
+        <div id="modal-revoke-token" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 480px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem; color: #b91c1c;">Revoke Referral Token</h3>
+                    <button class="close-btn" data-close="modal-revoke-token">&times;</button>
+                </div>
+                <form id="form-revoke-token">
+                    <input type="hidden" id="revoke-token-id">
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem;">
+                        <strong>Warning:</strong> Revocation is permanent and irreversible. Any referral link using this token will be immediately rejected and cannot be reactivated.
+                    </div>
+                    <div style="margin-bottom: 0.75rem; font-size: 0.85rem;">
+                        <strong>Target Token:</strong> <span id="revoke-token-masked-label" style="font-family: monospace; font-weight: 600;">—</span>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="revoke-reason-code">Revocation Reason Category</label>
+                        <select id="revoke-reason-code" class="form-control" required>
+                            <option value="MANUAL_OVERRIDE">Manual Administrative Override</option>
+                            <option value="COMPROMISED">Token Compromised or Leaked</option>
+                            <option value="CAMPAIGN_EARLY_TERMINATION">Campaign Early Termination</option>
+                            <option value="ABUSE_SUSPECTED">Suspected Policy Abuse or Spam</option>
+                            <option value="OTHER">Other Reason</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="revoke-reason-text">Revocation Notes / Details</label>
+                        <textarea id="revoke-reason-text" class="form-control" rows="2" placeholder="e.g. Sourcing window closed for this role" required></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-revoke-token">Cancel</button>
+                        <button type="submit" id="btn-confirm-revoke-token" class="btn btn-danger" style="background: #dc2626; color: white;">Confirm Revocation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Extend Token Expiration Modal (Module 14) -->
+        <div id="modal-extend-token" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 480px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.2rem; color: #1e293b;">Extend Link Expiration</h3>
+                    <button class="close-btn" data-close="modal-extend-token">&times;</button>
+                </div>
+                <form id="form-extend-token">
+                    <input type="hidden" id="extend-token-id">
+                    <div style="margin-bottom: 0.75rem; font-size: 0.85rem;">
+                        <strong>Target Token:</strong> <span id="extend-token-masked-label" style="font-family: monospace; font-weight: 600;">—</span>
+                    </div>
+                    <div style="margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--ref-text-muted);">
+                        Current Expiration: <span id="extend-token-current-expires" style="font-weight: 500;">—</span>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="extend-token-new-expires">New Expiration Date/Time (UTC)</label>
+                        <input type="datetime-local" id="extend-token-new-expires" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="extend-token-reason">Reason for Extension (Optional)</label>
+                        <input type="text" id="extend-token-reason" class="form-control" placeholder="e.g. Extending sourcing window by 2 weeks">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-extend-token">Cancel</button>
+                        <button type="submit" id="btn-confirm-extend-token" class="btn btn-primary">Save Expiration</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Multi-Channel Referral Link Distribution & Sharing Modal (Module 15) -->
+        <div id="modal-share-link" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 580px; width: 95%;">
+                <div class="modal-header" style="border-bottom: 1px solid var(--ref-border); padding-bottom: 0.75rem;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.2rem; color: #1e293b; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>🚀 Share Referral Link</span>
+                        </h3>
+                        <div id="share-modal-campaign-subtitle" style="font-size: 0.82rem; color: var(--ref-text-muted); margin-top: 2px;">Campaign Name</div>
+                    </div>
+                    <button class="close-btn" data-close="modal-share-link">&times;</button>
+                </div>
+                
+                <div style="padding: 1rem 0; display: flex; flex-direction: column; gap: 1rem;">
+                    <!-- Canonical Referral Link Box -->
+                    <div>
+                        <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                            Canonical Referral Link
+                        </label>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input type="text" id="share-canonical-url-input" class="form-control" readonly
+                                style="font-family: monospace; font-size: 0.85rem; background: #f8fafc; cursor: text;"
+                                value="">
+                            <button type="button" id="btn-share-copy-link" class="btn btn-primary" style="white-space: nowrap; font-size: 0.85rem; min-width: 105px;">
+                                📋 Copy Link
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Editable Pre-composed Referral Message -->
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                            <label for="share-invitation-message" style="font-size: 0.8rem; font-weight: 600; color: #475569; margin: 0;">
+                                Referral Message Preview
+                            </label>
+                            <button type="button" id="btn-copy-full-message" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 2px 8px;">
+                                📋 Copy Message
+                            </button>
+                        </div>
+                        <textarea id="share-invitation-message" class="form-control" rows="3"
+                            style="font-size: 0.85rem; resize: vertical; line-height: 1.4;"></textarea>
+                        <div style="font-size: 0.72rem; color: var(--ref-text-muted); margin-top: 0.25rem;">
+                            * Recipients who apply through this link will be tracked to your referral campaign account.
+                        </div>
+                    </div>
+
+                    <!-- Distribution Channels Grid -->
+                    <div>
+                        <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.5rem;">
+                            Choose Distribution Channel
+                        </label>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 0.5rem;">
+                            <button type="button" id="btn-share-native" class="btn btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 600;">
+                                <span>📲</span> Device
+                            </button>
+                            <button type="button" id="btn-share-whatsapp" class="btn btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 600; color: #15803d;">
+                                <span>💬</span> WhatsApp
+                            </button>
+                            <button type="button" id="btn-share-telegram" class="btn btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 600; color: #0284c7;">
+                                <span>✈️</span> Telegram
+                            </button>
+                            <button type="button" id="btn-share-linkedin" class="btn btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 600; color: #0077b5;">
+                                <span>💼</span> LinkedIn
+                            </button>
+                            <button type="button" id="btn-share-email" class="btn btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 600; color: #64748b;">
+                                <span>✉️</span> Email
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Summary -->
+                    <div id="share-telemetry-container" style="background: #f1f5f9; border-radius: 6px; padding: 0.6rem 0.75rem; font-size: 0.78rem; color: #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <span>📊 Total Share Events: <strong id="share-summary-total">0</strong></span>
+                            <span id="share-summary-breakdown" style="color: var(--ref-text-muted); margin-left: 0.5rem;">(Copies: 0, Shares: 0)</span>
+                        </div>
+                        <span id="share-summary-last-active" style="font-size: 0.72rem; color: var(--ref-text-muted);">No activity</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="border-top: 1px solid var(--ref-border); padding-top: 0.75rem; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" data-close="modal-share-link">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conflict Resolution & Arbitration Modal (Module 17) -->
+        <div id="modal-resolve-conflict" class="modal-backdrop" style="display: none;">
+            <div class="modal" style="max-width: 620px; width: 92%;">
+                <div class="modal-header">
+                    <div>
+                        <h3 class="modal-title" style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>⚖️ Resolve Attribution Conflict</span>
+                        </h3>
+                        <div id="conflict-modal-subtitle" style="font-size: 0.82rem; color: var(--ref-text-muted); margin-top: 2px;">
+                            Conflict ID: #<span id="modal-conflict-id"></span>
+                        </div>
+                    </div>
+                    <button class="close-btn" data-close="modal-resolve-conflict">&times;</button>
+                </div>
+                
+                <div style="padding: 1rem 0; display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="background: #f8fafc; border: 1px solid var(--ref-border); border-radius: 6px; padding: 0.75rem 1rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">Classification:</span>
+                            <span id="modal-conflict-classification" class="status-badge" style="font-size: 0.75rem;"></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">Original Credited Referrer:</span>
+                            <span id="modal-existing-referrer" style="font-weight: 600; font-size: 0.85rem; color: #0f172a;"></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">Competing Claimant:</span>
+                            <span id="modal-competing-referrer" style="font-weight: 600; font-size: 0.85rem; color: #b91c1c;"></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: #64748b;">Candidate Identity:</span>
+                            <span id="modal-candidate-identity" style="font-size: 0.85rem; color: #334155;"></span>
+                        </div>
+                    </div>
+
+                    <form id="form-resolve-conflict" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <input type="hidden" id="resolve-conflict-id" value="">
+                        <input type="hidden" id="resolve-conflict-version" value="">
+
+                        <div>
+                            <label for="resolve-decision-select" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                                Arbitration Decision *
+                            </label>
+                            <select id="resolve-decision-select" class="form-control" required style="font-size: 0.85rem;">
+                                <option value="PRESERVE_EXISTING">Preserve Original (First-Touch Invariant)</option>
+                                <option value="REASSIGN_TO_COMPETING">Reassign to Competing Claimant (Consequential)</option>
+                                <option value="DISMISS_INVALID">Dismiss Invalid Claim</option>
+                                <option value="SPLIT_CREDIT_DECLINED">Decline Split Credit (Uphold First-Touch)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="resolve-reason-code" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                                Reason Code *
+                            </label>
+                            <input type="text" id="resolve-reason-code" class="form-control" required maxlength="64"
+                                placeholder="e.g., FIRST_TOUCH_VERIFIED, ADMIN_REASSIGNMENT, DUPLICATE_CLAIM"
+                                style="font-size: 0.85rem;" value="FIRST_TOUCH_VERIFIED">
+                        </div>
+
+                        <div>
+                            <label for="resolve-justification" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                                Administrative Justification *
+                            </label>
+                            <textarea id="resolve-justification" class="form-control" required rows="3" maxlength="1000"
+                                placeholder="Provide documented rationale for this consequential resolution decision..."
+                                style="font-size: 0.85rem; resize: vertical;"></textarea>
+                        </div>
+
+                        <div class="modal-footer" style="border-top: 1px solid var(--ref-border); padding-top: 0.75rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                            <button type="button" class="btn btn-secondary" data-close="modal-resolve-conflict">Cancel</button>
+                            <button type="submit" id="btn-submit-resolve-conflict" class="btn btn-primary">Confirm Resolution</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Campaign Approval Review Modal (Module 18) -->
+        <div id="modal-campaign-approval-review" class="modal-overlay" style="display: none;">
+            <div class="modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h3 style="margin: 0;">Review Campaign Approval</h3>
+                    <button class="close-btn" data-close="modal-campaign-approval-review">&times;</button>
+                </div>
+                <form id="form-campaign-approval-review" style="padding: 1rem 0; display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--ref-border); border-radius: 6px; font-size: 0.85rem;">
+                        <div style="margin-bottom: 0.25rem;"><strong>Campaign:</strong> <span id="review-modal-campaign-name">—</span></div>
+                        <div style="color: var(--ref-text-muted); font-size: 0.8rem;">Separation of duties will be strictly verified upon submission.</div>
+                    </div>
+                    <div>
+                        <label for="review-decision-select" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                            Review Decision *
+                        </label>
+                        <select id="review-decision-select" class="form-control" required style="font-size: 0.85rem;">
+                            <option value="APPROVE">Approve Campaign (Qualify for Activation)</option>
+                            <option value="REJECT">Reject Campaign (Require Revisions)</option>
+                        </select>
+                    </div>
+                    <div id="rejection-reason-group" style="display: none;">
+                        <label for="review-rejection-reason-code" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                            Rejection Reason Code *
+                        </label>
+                        <select id="review-rejection-reason-code" class="form-control" style="font-size: 0.85rem;">
+                            <option value="BUDGET_CAP_EXCEEDED">BUDGET_CAP_EXCEEDED — Bounty amount exceeds budget</option>
+                            <option value="JOB_CONFIGURATION_INVALID">JOB_CONFIGURATION_INVALID — Target job missing or expired</option>
+                            <option value="POLICY_TERMS_NON_COMPLIANT">POLICY_TERMS_NON_COMPLIANT — Non-compliant dates or sourcer rules</option>
+                            <option value="INSUFFICIENT_DOCUMENTATION">INSUFFICIENT_DOCUMENTATION — Lacks administrative notes or clear scope</option>
+                            <option value="OTHER_ADMIN_OBJECTION">OTHER_ADMIN_OBJECTION — Other administrative objection</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="review-notes-input" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 0.35rem;">
+                            Reviewer Notes / Feedback *
+                        </label>
+                        <textarea id="review-notes-input" class="form-control" rows="3" required
+                            placeholder="Provide substantive review notes or required changes..."
+                            style="font-size: 0.85rem; resize: vertical;"></textarea>
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid var(--ref-border); padding-top: 0.75rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                        <button type="button" class="btn btn-secondary" data-close="modal-campaign-approval-review">Cancel</button>
+                        <button type="submit" id="btn-submit-review-decision" class="btn btn-primary">Submit Decision</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container"></div>
+    </div>
+
+    <script type="module" src="campaigns.js"></script>
+</body>
+</html>
+

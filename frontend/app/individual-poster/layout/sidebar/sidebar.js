@@ -85,7 +85,7 @@ function renderSidebar() {
                                 </a>
                             </li>
                             <li class="ip-nav-item">
-                                <a href="/app/user/subscription/subscription.html" class="ip-nav-link">
+                                <a href="/app/user/subscription/index.html" class="ip-nav-link">
                                     <span class="ip-nav-link-left">
                                         <span class="ip-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
                                         <span class="ip-nav-label">Plan & Quotas</span>

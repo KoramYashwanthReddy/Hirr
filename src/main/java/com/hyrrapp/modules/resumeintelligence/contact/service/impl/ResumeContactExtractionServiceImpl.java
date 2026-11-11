@@ -144,7 +144,7 @@ public class ResumeContactExtractionServiceImpl implements ResumeContactExtracti
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ExtractedContactProfileDto getContactForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);

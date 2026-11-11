@@ -114,6 +114,9 @@ public class ResumeContactExtractionEngineImpl implements ResumeContactExtractio
         );
         if (phoneResult.getPrimaryPhone() == null && !textToScan.equals(normalizedText)) {
             phoneResult = phoneExtractor.extractPhones(headerBlock.toString(), "HEADER_PREAMBLE", 0);
+            if (phoneResult.getPrimaryPhone() == null) {
+                phoneResult = phoneExtractor.extractPhones(normalizedText, "DOCUMENT_BODY", 0);
+            }
         }
         allEvidence.addAll(phoneResult.getEvidence());
         String primaryPhone = phoneResult.getPrimaryPhone();
@@ -133,6 +136,9 @@ public class ResumeContactExtractionEngineImpl implements ResumeContactExtractio
         );
         if (locResult.getFormattedLocation() == null && !textToScan.equals(headerBlock.toString())) {
             locResult = locationExtractor.extractLocation(headerBlock.toString(), "HEADER_PREAMBLE", 0);
+            if (locResult.getFormattedLocation() == null && !textToScan.equals(normalizedText)) {
+                locResult = locationExtractor.extractLocation(normalizedText, "DOCUMENT_BODY", 0);
+            }
         }
         allEvidence.addAll(locResult.getEvidence());
         String city = locResult.getCity();
@@ -151,8 +157,13 @@ public class ResumeContactExtractionEngineImpl implements ResumeContactExtractio
                 "CONTACT_INFO",
                 0
         );
-        if (urlResult.getLinkedinUrl() == null && urlResult.getGithubUrl() == null && !textToScan.equals(headerBlock.toString())) {
-            urlResult = urlExtractor.extractUrls(headerBlock.toString(), "HEADER_PREAMBLE", 0);
+        if ((urlResult.getLinkedinUrl() == null || urlResult.getGithubUrl() == null || urlResult.getPortfolioUrl() == null) && !textToScan.equals(headerBlock.toString())) {
+            ProfessionalUrlExtractor.UrlExtractionResult headerUrls = urlExtractor.extractUrls(headerBlock.toString(), "HEADER_PREAMBLE", 0);
+            urlResult = mergeUrlResults(urlResult, headerUrls);
+        }
+        if ((urlResult.getLinkedinUrl() == null || urlResult.getGithubUrl() == null || urlResult.getPortfolioUrl() == null) && !textToScan.equals(normalizedText)) {
+            ProfessionalUrlExtractor.UrlExtractionResult docUrls = urlExtractor.extractUrls(normalizedText, "DOCUMENT_BODY", 0);
+            urlResult = mergeUrlResults(urlResult, docUrls);
         }
         allEvidence.addAll(urlResult.getEvidence());
         String linkedin = urlResult.getLinkedinUrl();
@@ -234,6 +245,34 @@ public class ResumeContactExtractionEngineImpl implements ResumeContactExtractio
                 .durationMs(duration)
                 .extractedAt(Instant.now())
                 .build();
+    }
+
+    private ProfessionalUrlExtractor.UrlExtractionResult mergeUrlResults(
+            ProfessionalUrlExtractor.UrlExtractionResult primary,
+            ProfessionalUrlExtractor.UrlExtractionResult secondary) {
+        if (primary == null) return secondary;
+        if (secondary == null) return primary;
+
+        String linkedin = primary.getLinkedinUrl() != null ? primary.getLinkedinUrl() : secondary.getLinkedinUrl();
+        String github = primary.getGithubUrl() != null ? primary.getGithubUrl() : secondary.getGithubUrl();
+        String portfolio = primary.getPortfolioUrl() != null ? primary.getPortfolioUrl() : secondary.getPortfolioUrl();
+        String website = primary.getWebsiteUrl() != null ? primary.getWebsiteUrl() : secondary.getWebsiteUrl();
+
+        List<String> additional = new ArrayList<>(primary.getAdditionalLinks() != null ? primary.getAdditionalLinks() : List.of());
+        if (secondary.getAdditionalLinks() != null) {
+            for (String link : secondary.getAdditionalLinks()) {
+                if (!additional.contains(link)) {
+                    additional.add(link);
+                }
+            }
+        }
+
+        List<ExtractedContactField> evidence = new ArrayList<>(primary.getEvidence() != null ? primary.getEvidence() : List.of());
+        if (secondary.getEvidence() != null) {
+            evidence.addAll(secondary.getEvidence());
+        }
+
+        return new ProfessionalUrlExtractor.UrlExtractionResult(linkedin, github, portfolio, website, additional, evidence);
     }
 }
 

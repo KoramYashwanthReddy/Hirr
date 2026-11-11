@@ -76,3 +76,7 @@ data/documents/users/*
 data/company-branding/*
 data/invoices/*
 
+# Personal, local-only engineering rules (not shared with the repository)
+/docs/rules/
+/AGENTS.md
+

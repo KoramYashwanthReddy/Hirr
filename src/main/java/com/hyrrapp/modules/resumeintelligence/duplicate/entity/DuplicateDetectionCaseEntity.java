@@ -166,6 +166,49 @@ public class DuplicateDetectionCaseEntity {
     @Column(name = "reconciliation_notes", columnDefinition = "TEXT")
     private String reconciliationNotes;
 
+    @Column(name = "company_id")
+    private Long companyId;
+
+    @Column(name = "detection_reference", length = 64)
+    private String detectionReference;
+
+    @Column(name = "subject_type", length = 50)
+    @Builder.Default
+    private String subjectType = "RESUME";
+
+    @Column(name = "subject_id")
+    private Long subjectId;
+
+    @Column(name = "detection_status", length = 50)
+    @Builder.Default
+    private String detectionStatus = "COMPLETED";
+
+    @Column(name = "overall_classification", length = 50)
+    @Builder.Default
+    private String overallClassification = "POTENTIAL_DUPLICATE";
+
+    @Column(name = "algorithm_version", length = 50)
+    @Builder.Default
+    private String algorithmVersion = "v1.0.0";
+
+    @Column(name = "normalization_version", length = 50)
+    @Builder.Default
+    private String normalizationVersion = "v1.0.0";
+
+    @Column(name = "correlation_id", length = 64)
+    private String correlationId;
+
+    @Column(name = "total_matches_count")
+    @Builder.Default
+    private Integer totalMatchesCount = 0;
+
+    @Column(name = "total_findings_count")
+    @Builder.Default
+    private Integer totalFindingsCount = 0;
+
+    @Column(name = "summary_outcome", columnDefinition = "TEXT")
+    private String summaryOutcome;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -179,6 +222,14 @@ public class DuplicateDetectionCaseEntity {
         if (this.reviewStatus == null) this.reviewStatus = DuplicateReviewStatus.PENDING_REVIEW;
         if (this.reconciliationStatus == null) this.reconciliationStatus = ReconciliationStatus.NOT_RECONCILED;
         if (this.confidenceScore == null) this.confidenceScore = 0.0;
+        if (this.detectionReference == null) this.detectionReference = java.util.UUID.randomUUID().toString();
+        if (this.subjectType == null) this.subjectType = "RESUME";
+        if (this.detectionStatus == null) this.detectionStatus = "COMPLETED";
+        if (this.overallClassification == null) this.overallClassification = "POTENTIAL_DUPLICATE";
+        if (this.algorithmVersion == null) this.algorithmVersion = "v1.0.0";
+        if (this.normalizationVersion == null) this.normalizationVersion = "v1.0.0";
+        if (this.totalMatchesCount == null) this.totalMatchesCount = 0;
+        if (this.totalFindingsCount == null) this.totalFindingsCount = 0;
     }
 
     @PreUpdate

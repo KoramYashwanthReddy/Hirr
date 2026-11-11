@@ -57,6 +57,12 @@ public class AuthServiceImpl implements AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.service.ReferralAttributionService> referralAttributionServiceProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.credits.service.HirrCreditWalletService> creditWalletServiceProvider;
+
     private static final int MAX_RESET_TOKENS = 10_000;
 
     private static class ResetTokenEntry {
@@ -131,6 +137,41 @@ public class AuthServiceImpl implements AuthService {
             log.info("Sent welcome email to {}", savedUser.getEmail());
         } catch (Exception ex) {
             log.warn("Failed to send welcome email to {}: {}", savedUser.getEmail(), ex.getMessage());
+        }
+
+        // Module 16: Associate first-touch referral attribution if referralToken is provided
+        if (request.getReferralToken() != null && !request.getReferralToken().isBlank() && referralAttributionServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.referral.service.ReferralAttributionService attrService = referralAttributionServiceProvider.getIfAvailable();
+                if (attrService != null) {
+                    com.hyrrapp.modules.referral.dto.EstablishAttributionRequest attrReq = com.hyrrapp.modules.referral.dto.EstablishAttributionRequest.builder()
+                            .referralToken(request.getReferralToken().trim())
+                            .candidateUserId(savedUser.getId())
+                            .candidateEmail(savedUser.getEmail())
+                            .attributionSource(com.hyrrapp.modules.referral.model.AttributionSource.CANDIDATE_REGISTRATION)
+                            .build();
+                    attrService.establishAttribution(null, attrReq);
+                    log.info("Established first-touch referral attribution for newly registered candidate id={}", savedUser.getId());
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to establish referral attribution on registration for user {}: {}", savedUser.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 60: Provision zero-balance individual Hirr Credits wallet without failing registration on wallet error
+        if (creditWalletServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.referral.credits.service.HirrCreditWalletService walletService = creditWalletServiceProvider.getIfAvailable();
+                if (walletService != null && savedUser.getId() != null) {
+                    walletService.provisionIndividualWallet(
+                            savedUser.getId(),
+                            com.hyrrapp.modules.referral.credits.enums.WalletProvisioningSource.USER_REGISTRATION,
+                            null
+                    );
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to provision individual Hirr Credits wallet during registration for user {}: {}", savedUser.getId(), ex.getMessage());
+            }
         }
 
         return UserResponse.fromEntity(savedUser);

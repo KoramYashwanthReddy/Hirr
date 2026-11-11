@@ -45,4 +45,8 @@ public class UpdateNotificationPreferenceRequest {
     private Boolean calendarReminderNotificationsEnabled;
 
     private Integer calendarReminderLeadTimeMinutes;
+
+    private Boolean referralNotificationsEnabled;
+
+    private Boolean creditRewardNotificationsEnabled;
 }

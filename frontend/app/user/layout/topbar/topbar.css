@@ -526,52 +526,31 @@ body.dark-theme .logo-light-mode {
 
 /* Profile Dropdown Premium Upgrade Banner */
 .usr-dropdown-upgrade-box {
-    margin: 10px 16px 6px 16px;
-    padding: 10px 12px;
-    background: #FDF9F0;
-    border: 1px solid #FDE68A;
-    border-radius: 8px;
+    margin: 10px 16px 8px 16px;
+    padding: 0;
     box-sizing: border-box;
 }
 
 .usr-upgrade-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 2px;
-}
-
-.usr-upgrade-gold-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.usr-upgrade-title {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #915907;
+    display: none;
 }
 
 .usr-upgrade-desc {
-    font-size: 0.72rem;
-    color: #64748B;
-    margin-bottom: 8px;
-    line-height: 1.35;
+    display: none;
 }
 
 .usr-dropdown-upgrade-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     width: 100%;
-    padding: 6px 12px;
+    padding: 8px 14px;
     background: #E7A33E;
     color: #0F172A;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
-    border-radius: 16px;
+    border-radius: 20px;
     border: none;
     text-decoration: none;
     cursor: pointer;

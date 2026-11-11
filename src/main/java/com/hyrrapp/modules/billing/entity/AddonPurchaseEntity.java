@@ -41,11 +41,37 @@ public class AddonPurchaseEntity {
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
+    @Column(name = "billing_account_id")
+    private Long billingAccountId;
+
+    @Column(name = "subscription_id")
+    private Long subscriptionId;
+
+    @Column(name = "purchased_quantity")
+    @Builder.Default
+    private Integer purchasedQuantity = 1;
+
+    @Column(name = "redemption_reference", length = 64)
+    private String redemptionReference;
+
+    @Column(name = "provisioned_entitlement_id")
+    private Long provisionedEntitlementId;
+
+    @Column(name = "purchase_status", length = 32)
+    @Builder.Default
+    private String purchaseStatus = "ACTIVE";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        if (this.purchasedQuantity == null) {
+            this.purchasedQuantity = 1;
+        }
+        if (this.purchaseStatus == null) {
+            this.purchaseStatus = "ACTIVE";
+        }
     }
 }

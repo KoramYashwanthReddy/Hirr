@@ -129,17 +129,20 @@ public class ResumeEmploymentTimelineServiceImpl implements ResumeEmploymentTime
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ResumeEmploymentTimelineProfileDto getTimelineForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);
 
         ResumeVersion version = resumeVersionService.getOrCreateVersionForDocument(user, doc);
 
-        ResumeEmploymentTimelineEntity entity = timelineRepository.findByResumeVersionId(version.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Employment timeline has not yet been calculated for document: " + documentId));
+        Optional<ResumeEmploymentTimelineEntity> existing = timelineRepository.findByResumeVersionId(version.getId());
+        if (existing.isPresent()) {
+            return mapEntityToDto(existing.get());
+        }
 
-        return mapEntityToDto(entity);
+        log.info("Employment timeline not found for document {}, calculating on demand", documentId);
+        return calculateTimeline(principal, documentId);
     }
 
     @Override

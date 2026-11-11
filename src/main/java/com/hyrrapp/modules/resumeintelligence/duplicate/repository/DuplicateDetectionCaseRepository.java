@@ -32,6 +32,18 @@ public interface DuplicateDetectionCaseRepository extends JpaRepository<Duplicat
 
     Page<DuplicateDetectionCaseEntity> findByCategory(DuplicateCategory category, Pageable pageable);
 
+    Page<DuplicateDetectionCaseEntity> findByCompanyId(Long companyId, Pageable pageable);
+
+    Page<DuplicateDetectionCaseEntity> findBySourceCandidateId(Long sourceCandidateId, Pageable pageable);
+
+    Optional<DuplicateDetectionCaseEntity> findByDetectionReference(String detectionReference);
+
+    List<DuplicateDetectionCaseEntity> findBySubjectTypeAndSubjectId(String subjectType, Long subjectId);
+
+    long countByCompanyId(Long companyId);
+
+    long countByCompanyIdAndReviewStatus(Long companyId, DuplicateReviewStatus reviewStatus);
+
     @Query("SELECT c FROM DuplicateDetectionCaseEntity c WHERE " +
             "(:status IS NULL OR c.reviewStatus = :status) AND " +
             "(:category IS NULL OR c.category = :category) AND " +

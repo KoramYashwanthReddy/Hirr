@@ -39,7 +39,7 @@ hyrrapp:
       secret: ${JWT_SECRET}
   services:
     local-service-name: hyrrapp-search-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY}
+    internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}
     endpoints:
       gateway:
         baseUrl: ${GATEWAY_SERVICE_URL:http://localhost:8080}

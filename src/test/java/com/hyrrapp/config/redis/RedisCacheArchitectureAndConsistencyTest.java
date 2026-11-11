@@ -371,6 +371,21 @@ class RedisCacheArchitectureAndConsistencyTest {
     }
 
     @Test
+    @DisplayName("Module 14.9: Distributed lock acquisition fails closed when Redis client is unavailable")
+    void testDistributedLockFailsClosedWithoutRedisClient() {
+        RedisProperties props = new RedisProperties();
+        props.setEnabled(true);
+        RedisLockService lockService = new RedisLockService(
+                new org.springframework.beans.factory.support.StaticListableBeanFactory(Map.of())
+                        .getBeanProvider(StringRedisTemplate.class),
+                redisKeyService,
+                props
+        );
+
+        assertThat(lockService.acquireLock("billing_job", "subscription-renewal", 30)).isNull();
+    }
+
+    @Test
     @DisplayName("Module 14.10: Cache observability metrics maintain strictly bounded dimensions")
     void testObservabilityMetricsEnforceLowCardinality() {
         MeterRegistry registry = observabilityMetrics.getMeterRegistry();

@@ -13,3 +13,4 @@ public interface ReferralAuditHistoryRepository extends JpaRepository<ReferralAu
 
     List<ReferralAuditHistoryEntity> findTop50ByOrderByCreatedAtDesc();
 }
+

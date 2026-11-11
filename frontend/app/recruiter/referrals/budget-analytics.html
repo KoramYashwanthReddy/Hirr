@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Referral Budget & Campaign Analytics — Recruiter</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="referrals.css">
+    <link rel="stylesheet" href="pipeline.css">
+    <link rel="stylesheet" href="budget-analytics.css">
+</head>
+<body>
+    <a href="#rc-main-content" class="ref-skip-link">Skip to main content</a>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content" id="rc-main-content">
+                <!-- Subnavigation Tabs -->
+                <nav class="ba-nav-tabs" aria-label="Referral Subnavigation">
+                    <a href="/app/recruiter/referrals/referrals.html" class="ba-nav-tab" id="nav-campaigns">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                        Campaigns Workspace
+                    </a>
+                    <a href="/app/recruiter/referrals/pipeline.html" class="ba-nav-tab" id="nav-pipeline">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        Referral Pipeline Monitoring
+                    </a>
+                    <a href="/app/recruiter/referrals/budget-analytics.html" class="ba-nav-tab active" id="nav-budget-analytics">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        Budget &amp; Bounty Analytics
+                    </a>
+                </nav>
+
+                <!-- Page Header -->
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Company Referral Budget &amp; Campaign Analytics</h1>
+                        <p class="rc-page-subtitle">Authoritative referral credit allocation, Hirr Credits reward commitments, recruitment conversion funnels, and campaign performance.</p>
+                    </div>
+                    <div class="rw-header-actions">
+                        <div class="ref-locale-switcher">
+                            <label for="ref-lang-select-analytics" class="ref-sr-only">Select language</label>
+                            <select id="ref-lang-select-analytics" class="ref-locale-select" aria-label="Select Language" onchange="window.ReferralI18n && window.ReferralI18n.setLocale(this.value)">
+                                <option value="en">English</option>
+                                <option value="es">Español</option>
+                                <option value="hi">हिन्दी</option>
+                                <option value="te">తెలుగు</option>
+                            </select>
+                        </div>
+                        <button class="rc-btn-sm rc-btn-secondary" id="btn-refresh-analytics" title="Refresh Analytics Data">⟳ Refresh</button>
+                        <button class="rc-btn-sm rc-btn-primary" id="btn-open-compare">⚖ Compare Campaigns</button>
+                    </div>
+                </div>
+
+                <!-- KPI Metric Grid -->
+                <div class="ba-kpi-grid">
+                    <div class="ba-kpi-card" id="card-kpi-total-funded">
+                        <span class="ba-kpi-label">Total Funded Budget</span>
+                        <span class="ba-kpi-val" id="kpi-total-funded">$0.00</span>
+                        <span class="ba-kpi-sub" id="kpi-funded-sub">Company funding account</span>
+                    </div>
+                    <div class="ba-kpi-card" id="card-kpi-allocated">
+                        <span class="ba-kpi-label">Allocated to Campaigns</span>
+                        <span class="ba-kpi-val" id="kpi-allocated-budget">$0.00</span>
+                        <span class="ba-kpi-sub" id="kpi-allocated-sub">Across all campaigns</span>
+                    </div>
+                    <div class="ba-kpi-card" id="card-kpi-available">
+                        <span class="ba-kpi-label">Available Budget</span>
+                        <span class="ba-kpi-val" id="kpi-available-budget" style="color: #059669;">$0.00</span>
+                        <span class="ba-kpi-sub">Unreserved allocation</span>
+                    </div>
+                    <div class="ba-kpi-card" id="card-kpi-reserved">
+                        <span class="ba-kpi-label">Reserved Obligations</span>
+                        <span class="ba-kpi-val" id="kpi-reserved-budget" style="color: #D97706;">$0.00</span>
+                        <span class="ba-kpi-sub">Pending hire milestones</span>
+                    </div>
+                    <div class="ba-kpi-card credits-card" id="card-kpi-credits-issued">
+                        <span class="ba-kpi-label">Hirr Credits Issued</span>
+                        <span class="ba-kpi-val" id="kpi-credits-issued">0.00 HC</span>
+                        <span class="ba-kpi-sub" id="kpi-credits-issued-sub">Authoritative ledger rewards</span>
+                    </div>
+                    <div class="ba-kpi-card" id="card-kpi-credits-pending">
+                        <span class="ba-kpi-label">Pending Rewards</span>
+                        <span class="ba-kpi-val" id="kpi-credits-pending">0.00 HC</span>
+                        <span class="ba-kpi-sub">In retention/maturation</span>
+                    </div>
+                </div>
+
+                <!-- Status Filter Tabs -->
+                <div class="rc-tabs" id="status-tabs">
+                    <button class="rc-tab active" data-status="ALL" id="tab-status-all">
+                        All Campaigns <span class="rc-tab-badge" id="badge-all">0</span>
+                    </button>
+                    <button class="rc-tab" data-status="ACTIVE" id="tab-status-active">
+                        Active <span class="rc-tab-badge" id="badge-active">0</span>
+                    </button>
+                    <button class="rc-tab" data-status="DRAFT" id="tab-status-draft">
+                        Drafts <span class="rc-tab-badge" id="badge-draft">0</span>
+                    </button>
+                    <button class="rc-tab" data-status="PAUSED" id="tab-status-paused">
+                        Paused <span class="rc-tab-badge" id="badge-paused">0</span>
+                    </button>
+                    <button class="rc-tab" data-status="CLOSED" id="tab-status-closed">
+                        Closed <span class="rc-tab-badge" id="badge-closed">0</span>
+                    </button>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="ba-filter-bar">
+                    <input type="text" class="ba-filter-input ba-filter-search" id="input-search" placeholder="Search campaigns by name, code, or description...">
+                    
+                    <div class="ba-date-group">
+                        <span>From:</span>
+                        <input type="datetime-local" class="ba-filter-input" id="filter-start-date">
+                    </div>
+
+                    <div class="ba-date-group">
+                        <span>To:</span>
+                        <input type="datetime-local" class="ba-filter-input" id="filter-end-date">
+                    </div>
+
+                    <button class="rc-btn-sm rc-btn-secondary" id="btn-clear-filters">Clear Filters</button>
+                </div>
+
+                <!-- Main Performance Table Card -->
+                <div class="rw-table-card ref-table-responsive" tabindex="0" role="region" aria-label="Campaign Budget and Analytics Table">
+                    <table class="rw-table" id="analytics-table">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Status</th>
+                                <th>Reward Terms</th>
+                                <th>Budget Allocation</th>
+                                <th>Funnel (Refs → Hired)</th>
+                                <th>Credits Issued</th>
+                                <th>Efficiency</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analytics-tbody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 48px; color: #6B7280;">
+                                    Loading campaign budget &amp; performance metrics...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Pagination -->
+                    <div class="rw-pagination" id="ba-pagination" style="display: none;">
+                        <span class="rw-page-info" id="ba-page-info">Showing 0 of 0</span>
+                        <div class="rw-page-controls">
+                            <button class="rc-btn-sm rc-btn-secondary" id="btn-page-prev" disabled>Previous</button>
+                            <span id="ba-page-current" style="font-size: 13px; font-weight: 600;">1</span>
+                            <button class="rc-btn-sm rc-btn-secondary" id="btn-page-next" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Slide-Over Campaign Performance & Allocation History Drawer -->
+    <div class="ba-drawer-backdrop" id="ba-drawer-backdrop"></div>
+    <aside class="ba-drawer" id="ba-drawer" aria-labelledby="ba-drawer-title" aria-modal="true" role="dialog">
+        <div class="ba-drawer-header">
+            <div>
+                <h2 class="ba-drawer-title" id="drawer-campaign-title">Campaign Performance</h2>
+                <span class="ba-drawer-sub" id="drawer-campaign-meta">Detailed funnel, budget, and ledger breakdown</span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="rc-btn-sm rc-btn-secondary" id="btn-drawer-allocate">+ Allocate</button>
+                <button class="rc-btn-sm rc-btn-secondary" id="btn-drawer-reward-terms">⚙ Terms</button>
+                <button class="ba-drawer-close" id="btn-drawer-close" aria-label="Close Drawer">&times;</button>
+            </div>
+        </div>
+
+        <div class="ba-drawer-body">
+            <!-- Recruitment Conversion Funnel -->
+            <div>
+                <div class="drawer-section-title">Recruitment Conversion Funnel</div>
+                <div class="ba-funnel-grid">
+                    <div class="ba-funnel-step">
+                        <span class="ba-funnel-val" id="fn-referrals">0</span>
+                        <span class="ba-funnel-label">Referrals</span>
+                    </div>
+                    <div class="ba-funnel-step">
+                        <span class="ba-funnel-val" id="fn-apps">0</span>
+                        <span class="ba-funnel-label">Applied</span>
+                    </div>
+                    <div class="ba-funnel-step">
+                        <span class="ba-funnel-val" id="fn-screened">0</span>
+                        <span class="ba-funnel-label">Screened</span>
+                    </div>
+                    <div class="ba-funnel-step">
+                        <span class="ba-funnel-val" id="fn-interviewed">0</span>
+                        <span class="ba-funnel-label">Interview</span>
+                    </div>
+                    <div class="ba-funnel-step">
+                        <span class="ba-funnel-val" id="fn-hired" style="color: #059669;">0</span>
+                        <span class="ba-funnel-label">Hired</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Campaign Budget Breakdown -->
+            <div>
+                <div class="drawer-section-title">Budget Allocation &amp; Usage</div>
+                <div class="drawer-info-grid">
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Allocated Budget</span>
+                        <span class="drawer-info-val" id="drawer-allocated">$0.00</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Available Budget</span>
+                        <span class="drawer-info-val" id="drawer-available" style="color: #059669;">$0.00</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Reserved Obligations</span>
+                        <span class="drawer-info-val" id="drawer-reserved" style="color: #D97706;">$0.00</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Consumed Budget</span>
+                        <span class="drawer-info-val" id="drawer-consumed">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reward Terms & Credit Ledger Breakdown -->
+            <div>
+                <div class="drawer-section-title">Hirr Credits Rewards &amp; Ledger Liability</div>
+                <div class="drawer-info-grid">
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Default Reward / Hire</span>
+                        <span class="drawer-info-val" id="drawer-default-reward">0 HC</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Maximum Reward Cap</span>
+                        <span class="drawer-info-val" id="drawer-max-reward">None</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Credits Issued</span>
+                        <span class="drawer-info-val" id="drawer-credits-issued" style="color: #1D4ED8;">0.00 HC</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Pending Rewards</span>
+                        <span class="drawer-info-val" id="drawer-credits-pending">0.00 HC</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Reversed Credits</span>
+                        <span class="drawer-info-val" id="drawer-credits-reversed">0.00 HC</span>
+                    </div>
+                    <div class="drawer-info-item">
+                        <span class="drawer-info-label">Efficiency (Credits/Hire)</span>
+                        <span class="drawer-info-val" id="drawer-efficiency">0.00 HC</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Allocation History Table -->
+            <div>
+                <div class="drawer-section-title">Budget Allocation History</div>
+                <div style="border: 1px solid #E5E7EB; border-radius: 6px; overflow: hidden;">
+                    <table class="rw-table" style="font-size: 12px;">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>New Total</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drawer-allocation-tbody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #6B7280; padding: 16px;">
+                                    No allocation history found.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Allocate Budget Modal -->
+    <div class="ba-modal-overlay" id="modal-allocate-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-allocate-title">
+        <div class="ba-modal-card">
+            <div class="ba-modal-header">
+                <h3 class="ba-modal-title" id="modal-allocate-title">Allocate Campaign Budget</h3>
+                <button class="ba-drawer-close" id="btn-close-allocate-modal" aria-label="Close allocation modal">&times;</button>
+            </div>
+            <div class="ba-modal-body">
+                <div style="font-size: 13px; color: #4B5563;">
+                    Allocate additional funds from the company referral funding account to this campaign.
+                </div>
+                <div class="ba-form-group">
+                    <label class="ba-form-label" for="input-allocate-amount">Allocation Amount ($)</label>
+                    <input type="number" step="1.00" min="1.00" class="ba-filter-input" id="input-allocate-amount" placeholder="e.g. 5000.00">
+                    <span class="ba-form-hint">Minimum allocation is $1.00.</span>
+                </div>
+                <div class="ba-form-group">
+                    <label class="ba-form-label" for="input-allocate-notes">Notes / Reason (Optional)</label>
+                    <input type="text" class="ba-filter-input" id="input-allocate-notes" placeholder="e.g. Q4 hiring surge allocation">
+                </div>
+            </div>
+            <div class="ba-modal-footer">
+                <button class="rc-btn-sm rc-btn-secondary" id="btn-cancel-allocate">Cancel</button>
+                <button class="rc-btn-sm rc-btn-primary" id="btn-confirm-allocate">Confirm Allocation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Reward Configuration Modal -->
+    <div class="ba-modal-overlay" id="modal-reward-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-reward-title">
+        <div class="ba-modal-card">
+            <div class="ba-modal-header">
+                <h3 class="ba-modal-title" id="modal-reward-title">Configure Reward Terms</h3>
+                <button class="ba-drawer-close" id="btn-close-reward-modal" aria-label="Close reward terms modal">&times;</button>
+            </div>
+            <div class="ba-modal-body">
+                <div style="background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 6px; padding: 10px; font-size: 12px; color: #92400E;">
+                    <strong>Historical Term Integrity:</strong> Reward configuration can only be modified for campaigns with <strong>0 attributed referrals</strong>. Once a candidate is attributed, reward terms become immutable.
+                </div>
+                <div class="ba-form-group">
+                    <label class="ba-form-label" for="input-default-credits">Default Reward (Hirr Credits)</label>
+                    <input type="number" step="1.00" min="0.00" class="ba-filter-input" id="input-default-credits" placeholder="e.g. 500.00">
+                    <span class="ba-form-hint">Credits awarded upon successful candidate hire milestone.</span>
+                </div>
+                <div class="ba-form-group">
+                    <label class="ba-form-label" for="input-max-credits-cap">Maximum Reward Cap (Optional)</label>
+                    <input type="number" step="1.00" min="0.00" class="ba-filter-input" id="input-max-credits-cap" placeholder="e.g. 1000.00">
+                    <span class="ba-form-hint">Optional ceiling for tiered rewards.</span>
+                </div>
+            </div>
+            <div class="ba-modal-footer">
+                <button class="rc-btn-sm rc-btn-secondary" id="btn-cancel-reward">Cancel</button>
+                <button class="rc-btn-sm rc-btn-primary" id="btn-confirm-reward">Save Terms</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campaign Comparison Modal -->
+    <div class="ba-modal-overlay" id="modal-compare-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-compare-title">
+        <div class="ba-modal-card" style="width: 800px; max-width: 95vw;">
+            <div class="ba-modal-header">
+                <div>
+                    <h3 class="ba-modal-title" id="modal-compare-title">Campaign Performance Comparison</h3>
+                    <span style="font-size: 12px; color: #6B7280;">Side-by-side efficiency and conversion analysis</span>
+                </div>
+                <button class="ba-drawer-close" id="btn-close-compare-modal" aria-label="Close compare modal">&times;</button>
+            </div>
+            <div class="ba-modal-body">
+                <div class="ba-compare-grid" id="compare-grid">
+                    <!-- Dynamic comparison cards -->
+                </div>
+            </div>
+            <div class="ba-modal-footer">
+                <button class="rc-btn-sm rc-btn-secondary" id="btn-dismiss-compare">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="/js/referral-i18n.js"></script>
+    <script type="module">
+        import { initSidebar } from '/app/recruiter/layout/sidebar/sidebar.js';
+        import { initTopbar } from '/app/recruiter/layout/topbar/topbar.js';
+        initSidebar();
+        initTopbar();
+    </script>
+    <script type="module" src="budget-analytics.js"></script>
+</body>
+</html>

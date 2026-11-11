@@ -145,6 +145,13 @@ public class SubscriptionEntity {
     @Column(name = "provider_subscription_id", length = 128)
     private String providerSubscriptionId;
 
+    @Column(name = "last_credit_redemption_reference", length = 64)
+    private String lastCreditRedemptionReference;
+
+    @Column(name = "redeemed_with_credits", nullable = false)
+    @Builder.Default
+    private Boolean redeemedWithCredits = false;
+
     @Version
     @Column(name = "version", nullable = false)
     @Builder.Default

@@ -178,6 +178,37 @@ export const ResumeIntelligenceController = {
                 this.renderFilteredAlignment();
             });
         });
+
+        // Module 68: Quota & Credit Operation Modal Bindings
+        const btnOpenCreditOp = document.getElementById('btn-open-credit-op-modal');
+        const btnCloseCreditOp = document.getElementById('btn-close-credit-op-modal');
+        const btnCancelCreditOp = document.getElementById('btn-cancel-credit-op');
+        const btnConfirmCreditOp = document.getElementById('btn-confirm-credit-op');
+        const selectCreditOpType = document.getElementById('select-credit-op-type');
+        const creditOpModal = document.getElementById('modal-credit-resume-op');
+
+        if (btnOpenCreditOp && creditOpModal) {
+            btnOpenCreditOp.addEventListener('click', () => {
+                creditOpModal.style.display = 'flex';
+                this.refreshCreditOperationPreview();
+            });
+        }
+        if (btnCloseCreditOp && creditOpModal) {
+            btnCloseCreditOp.addEventListener('click', () => {
+                creditOpModal.style.display = 'none';
+            });
+        }
+        if (btnCancelCreditOp && creditOpModal) {
+            btnCancelCreditOp.addEventListener('click', () => {
+                creditOpModal.style.display = 'none';
+            });
+        }
+        if (selectCreditOpType) {
+            selectCreditOpType.addEventListener('change', () => this.refreshCreditOperationPreview());
+        }
+        if (btnConfirmCreditOp) {
+            btnConfirmCreditOp.addEventListener('click', () => this.handleExecuteCreditResumeOperation());
+        }
     },
 
     /**
@@ -222,12 +253,18 @@ export const ResumeIntelligenceController = {
             // Auto-select primary or first resume if none selected
             const resumes = dashboard.resumes || [];
             if (resumes.length > 0) {
-                if (!this.state.selectedResumeId || !resumes.some(r => r.documentId === this.state.selectedResumeId)) {
-                    const primary = resumes.find(r => r.isPrimary) || resumes[0];
-                    this.selectResume(primary.documentId);
+                const getDocId = r => (r.documentId != null ? r.documentId : r.id);
+                const isDocPrimary = r => (r.isPrimary != null ? r.isPrimary : r.primary);
+                const currentSelected = this.state.selectedResumeId;
+                if (!currentSelected || !resumes.some(r => String(getDocId(r)) === String(currentSelected))) {
+                    const primary = resumes.find(r => isDocPrimary(r)) || resumes[0];
+                    const targetId = getDocId(primary);
+                    if (targetId && targetId !== 'undefined') {
+                        this.selectResume(targetId);
+                    }
                 } else {
                     // Refresh selected detail if currently selected
-                    this.selectResume(this.state.selectedResumeId, false);
+                    this.selectResume(currentSelected, false);
                 }
             } else {
                 this.renderEmptyState();
@@ -296,25 +333,29 @@ export const ResumeIntelligenceController = {
         }
 
         container.innerHTML = filtered.map(resume => {
-            const isSelected = resume.documentId === this.state.selectedResumeId;
-            const primaryBadge = resume.isPrimary ? '<span class="ri-badge badge-primary">PRIMARY</span>' : '';
-            const statusClass = this.getStatusBadgeClass(resume.orchestrationStatus);
-            const formattedDate = this.formatDate(resume.uploadedAt);
-            const fileSize = this.formatFileSize(resume.fileSizeBytes);
+            const docId = resume.documentId != null ? resume.documentId : resume.id;
+            const isSelected = String(docId) === String(this.state.selectedResumeId);
+            const isPrimary = resume.isPrimary != null ? resume.isPrimary : resume.primary;
+            const primaryBadge = isPrimary ? '<span class="ri-badge badge-primary">PRIMARY</span>' : '';
+            const status = resume.orchestrationStatus || resume.processingStatus;
+            const statusClass = this.getStatusBadgeClass(status);
+            const formattedDate = this.formatDate(resume.uploadedAt || resume.uploadDate || resume.createdAt);
+            const fileSize = this.formatFileSize(resume.fileSizeBytes || resume.fileSize);
+            const versionNum = resume.versionNumber || resume.version || 1;
 
             return `
-                <div class="ri-resume-item ${isSelected ? 'active' : ''}" data-id="${resume.documentId}">
+                <div class="ri-resume-item ${isSelected ? 'active' : ''}" data-id="${docId}">
                     <div class="ri-resume-item-top">
                         <span class="ri-resume-item-title" title="${this.escapeHtml(resume.filename)}">
                             ${this.escapeHtml(resume.filename)}
                         </span>
                         <div style="display:flex; gap:4px; align-items:center;">
                             ${primaryBadge}
-                            <span class="ri-badge ${statusClass}">${resume.orchestrationStatus || 'UNKNOWN'}</span>
+                            <span class="ri-badge ${statusClass}">${status || 'UNKNOWN'}</span>
                         </div>
                     </div>
                     <div class="ri-resume-item-meta">
-                        <span>v${resume.versionNumber || 1}</span> &bull;
+                        <span>v${versionNum}</span> &bull;
                         <span>${fileSize}</span> &bull;
                         <span>${formattedDate}</span>
                     </div>
@@ -326,7 +367,7 @@ export const ResumeIntelligenceController = {
         container.querySelectorAll('.ri-resume-item').forEach(card => {
             card.addEventListener('click', () => {
                 const docId = card.getAttribute('data-id');
-                if (docId) this.selectResume(docId);
+                if (docId && docId !== 'undefined') this.selectResume(docId);
             });
         });
     },
@@ -335,6 +376,10 @@ export const ResumeIntelligenceController = {
      * Select a specific resume document and fetch full aggregated intelligence
      */
     async selectResume(documentId, showLoading = true) {
+        if (!documentId || documentId === 'undefined' || documentId === 'null') {
+            console.warn('selectResume called with invalid documentId:', documentId);
+            return;
+        }
         this.state.selectedResumeId = documentId;
         this.renderResumeList(); // update active card highlight
 
@@ -356,7 +401,8 @@ export const ResumeIntelligenceController = {
         try {
             const detail = await ResumeIntelligenceApi.getResumeDetail(documentId);
             this.state.selectedResumeDetail = detail;
-            this.state.currentStagingId = detail.stagingRecord ? detail.stagingRecord.stagingId : null;
+            const stagingObj = detail.stagingRecord || detail.staging;
+            this.state.currentStagingId = stagingObj ? (stagingObj.stagingId || stagingObj.id) : null;
 
             if (emptyState) emptyState.style.display = 'none';
             if (wrapper) wrapper.style.display = 'block';
@@ -415,13 +461,15 @@ export const ResumeIntelligenceController = {
         this.renderQualityHero(detail.qualityAssessment);
 
         // 4. Tab 1: Extracted Info
-        this.renderContactInfo(detail.contactInfo);
-        this.renderCanonicalSkills(detail.skills);
-        this.renderExperienceTimeline(detail.experiences, detail.totalExperienceMonths);
+        this.renderContactInfo(detail.contactInfo || detail.contact);
+        this.renderCanonicalSkills(detail.skills || detail.skillsList);
+        const exps = detail.experiences || (detail.experience && detail.experience.records) || (detail.timeline && detail.timeline.roles) || [];
+        const totMonths = detail.totalExperienceMonths || (detail.timeline && (detail.timeline.distinctDurationMonths || detail.timeline.grossDurationMonths)) || 0;
+        this.renderExperienceTimeline(exps, totMonths);
         this.renderQualifications(detail.qualifications);
 
         // 5. Tab 2: Review & Staging
-        this.renderStagingReview(detail.stagingRecord, detail.contactInfo);
+        this.renderStagingReview(detail.stagingRecord || detail.staging, detail.contactInfo || detail.contact);
 
         // 6. Tab 3: Versions Table
         this.renderVersionsTable(detail.versions, detail.documentId);
@@ -527,17 +575,36 @@ export const ResumeIntelligenceController = {
         }
 
         if (nameEl) nameEl.textContent = contact.fullName || '-';
-        if (emailEl) emailEl.textContent = contact.email || '-';
-        if (phoneEl) phoneEl.textContent = contact.phoneNumber || '-';
+        if (emailEl) emailEl.textContent = contact.email || contact.primaryEmail || '-';
+        if (phoneEl) phoneEl.textContent = contact.phoneNumber || contact.primaryPhone || contact.phone || '-';
 
-        const locationParts = [contact.city, contact.state, contact.country].filter(Boolean);
-        if (locEl) locEl.textContent = locationParts.length > 0 ? locationParts.join(', ') : '-';
+        const locationParts = [contact.city, contact.stateOrRegion || contact.state, contact.country].filter(Boolean);
+        if (locEl) locEl.textContent = contact.formattedLocation || (locationParts.length > 0 ? locationParts.join(', ') : '-');
 
         if (linksEl) {
             const links = [];
-            if (contact.linkedInUrl) links.push(`<a class="ri-link-item" href="${this.escapeHtml(contact.linkedInUrl)}" target="_blank" rel="noopener">LinkedIn</a>`);
-            if (contact.gitHubUrl) links.push(`<a class="ri-link-item" href="${this.escapeHtml(contact.gitHubUrl)}" target="_blank" rel="noopener">GitHub</a>`);
-            if (contact.portfolioUrl) links.push(`<a class="ri-link-item" href="${this.escapeHtml(contact.portfolioUrl)}" target="_blank" rel="noopener">Portfolio</a>`);
+            const linkedin = contact.linkedinUrl || contact.linkedInUrl;
+            const github = contact.githubUrl || contact.gitHubUrl;
+            const portfolio = contact.portfolioUrl;
+            const website = contact.websiteUrl || contact.website;
+            if (linkedin) links.push(`<a class="ri-link-item" href="${this.escapeHtml(linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`);
+            if (github) links.push(`<a class="ri-link-item" href="${this.escapeHtml(github)}" target="_blank" rel="noopener">GitHub</a>`);
+            if (portfolio) links.push(`<a class="ri-link-item" href="${this.escapeHtml(portfolio)}" target="_blank" rel="noopener">Portfolio</a>`);
+            if (website) links.push(`<a class="ri-link-item" href="${this.escapeHtml(website)}" target="_blank" rel="noopener">Website</a>`);
+            if (Array.isArray(contact.additionalLinks)) {
+                contact.additionalLinks.forEach(link => {
+                    if (link && link !== linkedin && link !== github && link !== portfolio && link !== website) {
+                        let label = 'Link';
+                        const lower = link.toLowerCase();
+                        if (lower.includes('leetcode')) label = 'LeetCode';
+                        else if (lower.includes('hackerrank')) label = 'HackerRank';
+                        else if (lower.includes('codeforces')) label = 'Codeforces';
+                        else if (lower.includes('codechef')) label = 'CodeChef';
+                        else if (lower.includes('twitter') || lower.includes('x.com')) label = 'Twitter';
+                        links.push(`<a class="ri-link-item" href="${this.escapeHtml(link)}" target="_blank" rel="noopener">${label}</a>`);
+                    }
+                });
+            }
             linksEl.innerHTML = links.length > 0 ? links.join(' &bull; ') : '<span class="ri-text-muted">No external links detected</span>';
         }
     },
@@ -550,7 +617,35 @@ export const ResumeIntelligenceController = {
         const countPill = document.getElementById('skills-count-pill');
         if (!container) return;
 
-        const list = skills || [];
+        let list = [];
+        if (Array.isArray(skills)) {
+            list = skills;
+        } else if (skills && typeof skills === 'object') {
+            if (Array.isArray(skills.canonicalSkills)) {
+                list = skills.canonicalSkills.map(sk => ({
+                    isCanonical: true,
+                    canonicalName: sk.canonicalName || sk.name,
+                    rawName: sk.originalTerm || sk.rawName,
+                    category: sk.category,
+                    confidenceScore: sk.confidenceScore
+                }));
+            }
+            if (Array.isArray(skills.ambiguousSkills)) {
+                skills.ambiguousSkills.forEach(sk => {
+                    list.push({
+                        isCanonical: false,
+                        canonicalName: sk.rawTerm || sk.term,
+                        rawName: sk.rawTerm || sk.term,
+                        category: 'Ambiguous',
+                        confidenceScore: null
+                    });
+                });
+            }
+            if (list.length === 0 && Array.isArray(skills.skillsList)) {
+                list = skills.skillsList;
+            }
+        }
+
         if (countPill) countPill.textContent = `${list.length} skills`;
 
         if (list.length === 0) {
@@ -562,7 +657,7 @@ export const ResumeIntelligenceController = {
             const confidence = sk.confidenceScore ? `${Math.round(sk.confidenceScore * 100)}%` : '';
             return `
                 <div class="ri-skill-chip ${sk.isCanonical ? 'canonical' : ''}">
-                    <span class="ri-skill-name">${this.escapeHtml(sk.canonicalName || sk.rawName)}</span>
+                    <span class="ri-skill-name">${this.escapeHtml(sk.canonicalName || sk.rawName || sk.name || 'Skill')}</span>
                     ${sk.category ? `<span class="ri-skill-tag">${this.escapeHtml(sk.category)}</span>` : ''}
                     ${confidence ? `<span class="ri-skill-score">${confidence}</span>` : ''}
                 </div>
@@ -588,7 +683,14 @@ export const ResumeIntelligenceController = {
             }
         }
 
-        const list = experiences || [];
+        let list = [];
+        if (Array.isArray(experiences)) {
+            list = experiences;
+        } else if (experiences && typeof experiences === 'object') {
+            if (Array.isArray(experiences.records)) list = experiences.records;
+            else if (Array.isArray(experiences.roles)) list = experiences.roles;
+        }
+
         if (list.length === 0) {
             container.innerHTML = '<p class="ri-text-muted">No employment records extracted.</p>';
             return;
@@ -624,8 +726,8 @@ export const ResumeIntelligenceController = {
         const projContainer = document.getElementById('projects-list-container');
 
         if (eduContainer) {
-            const edus = (quals && quals.educations) || [];
-            if (edus.length === 0) {
+            const edus = (quals && (quals.educationRecords || quals.educations)) || [];
+            if (!Array.isArray(edus) || edus.length === 0) {
                 eduContainer.innerHTML = '<p class="ri-text-muted">No education records extracted.</p>';
             } else {
                 eduContainer.innerHTML = edus.map(edu => `
@@ -643,7 +745,7 @@ export const ResumeIntelligenceController = {
 
         if (certContainer) {
             const certs = (quals && quals.certifications) || [];
-            if (certs.length === 0) {
+            if (!Array.isArray(certs) || certs.length === 0) {
                 certContainer.innerHTML = '<p class="ri-text-muted">No certifications extracted.</p>';
             } else {
                 certContainer.innerHTML = certs.map(c => `
@@ -657,15 +759,41 @@ export const ResumeIntelligenceController = {
 
         if (projContainer) {
             const projs = (quals && quals.projects) || [];
-            if (projs.length === 0) {
+            if (!Array.isArray(projs) || projs.length === 0) {
                 projContainer.innerHTML = '<p class="ri-text-muted">No projects extracted.</p>';
             } else {
-                projContainer.innerHTML = projs.map(p => `
-                    <div class="ri-record-card">
-                        <h4 class="ri-record-title">${this.escapeHtml(p.title || 'Project')}</h4>
-                        <div class="ri-record-meta">${this.escapeHtml(p.description || '')}</div>
-                    </div>
-                `).join('');
+                projContainer.innerHTML = projs.map(p => {
+                    const title = p.name || p.title || 'Project';
+                    const techList = Array.isArray(p.technologies) && p.technologies.length > 0
+                        ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">` +
+                          p.technologies.map(t => `<span class="ri-badge badge-neutral" style="font-size:0.7rem; font-weight:500;">${this.escapeHtml(t)}</span>`).join('') +
+                          `</div>`
+                        : '';
+                    const links = [];
+                    if (p.projectUrl || p.demoUrl) {
+                        links.push(`<a href="${this.escapeHtml(p.demoUrl || p.projectUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--ri-primary); text-decoration:none; font-size:0.8rem; font-weight:600;">↗ Live Demo</a>`);
+                    }
+                    if (p.repositoryUrl) {
+                        links.push(`<a href="${this.escapeHtml(p.repositoryUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--ri-primary); text-decoration:none; font-size:0.8rem; font-weight:600;">↗ GitHub</a>`);
+                    }
+                    const linksHtml = links.length > 0
+                        ? `<div style="display:flex; gap:12px; margin-top:6px;">${links.join('')}</div>`
+                        : '';
+                    const descHtml = p.description
+                        ? `<div class="ri-record-meta" style="margin-top:4px; line-height:1.4;">${this.escapeHtml(p.description)}</div>`
+                        : '';
+                    return `
+                        <div class="ri-record-card">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                                <h4 class="ri-record-title">${this.escapeHtml(title)}</h4>
+                                ${p.status ? `<span class="ri-badge badge-primary" style="font-size:0.65rem;">${this.escapeHtml(p.status)}</span>` : ''}
+                            </div>
+                            ${descHtml}
+                            ${techList}
+                            ${linksHtml}
+                        </div>
+                    `;
+                }).join('');
             }
         }
     },
@@ -685,14 +813,18 @@ export const ResumeIntelligenceController = {
         const btnApprove = document.getElementById('btn-approve-enrich');
 
         if (staging) {
-            this.state.currentStagingId = staging.stagingId;
+            this.state.currentStagingId = staging.stagingId || staging.id || null;
             if (revStatus) revStatus.textContent = staging.status || 'PENDING_REVIEW';
 
-            if (inputName) inputName.value = staging.fullName || (contact ? contact.fullName : '') || '';
-            if (inputEmail) inputEmail.value = staging.email || (contact ? contact.email : '') || '';
-            if (inputPhone) inputPhone.value = staging.phoneNumber || (contact ? contact.phoneNumber : '') || '';
-            if (inputCity) inputCity.value = staging.city || (contact ? contact.city : '') || '';
-            if (inputHeadline) inputHeadline.value = staging.professionalHeadline || '';
+            const personal = (staging.editedData && staging.editedData.personalInfo)
+                || (staging.extractedData && staging.extractedData.personalInfo)
+                || {};
+
+            if (inputName) inputName.value = staging.fullName || personal.fullName || (contact ? contact.fullName : '') || '';
+            if (inputEmail) inputEmail.value = staging.email || personal.email || (contact ? contact.email : '') || '';
+            if (inputPhone) inputPhone.value = staging.phoneNumber || personal.phone || (contact ? contact.phoneNumber : '') || '';
+            if (inputCity) inputCity.value = staging.city || personal.city || (contact ? contact.city : '') || '';
+            if (inputHeadline) inputHeadline.value = staging.professionalHeadline || personal.headline || '';
             if (inputNotes) inputNotes.value = staging.reviewNotes || '';
 
             if (staging.status === 'APPROVED') {
@@ -703,6 +835,7 @@ export const ResumeIntelligenceController = {
                 if (btnApprove) btnApprove.disabled = false;
             }
         } else {
+            this.state.currentStagingId = null;
             if (revStatus) revStatus.textContent = 'READY_FOR_STAGING';
             if (inputName && contact) inputName.value = contact.fullName || '';
             if (inputEmail && contact) inputEmail.value = contact.email || '';
@@ -722,7 +855,7 @@ export const ResumeIntelligenceController = {
         if (!this.state.selectedResumeId) return;
         try {
             const staging = await ResumeIntelligenceApi.createOrGetStaging(this.state.selectedResumeId);
-            this.state.currentStagingId = staging.stagingId;
+            this.state.currentStagingId = staging ? (staging.stagingId || staging.id) : null;
             this.renderStagingReview(staging, this.state.selectedResumeDetail ? this.state.selectedResumeDetail.contactInfo : null);
         } catch (err) {
             console.warn('Could not auto-create staging record:', err);
@@ -740,12 +873,16 @@ export const ResumeIntelligenceController = {
         if (!stagingId) {
             try {
                 const created = await ResumeIntelligenceApi.createOrGetStaging(docId);
-                stagingId = created.stagingId;
+                stagingId = created ? (created.stagingId || created.id) : null;
                 this.state.currentStagingId = stagingId;
             } catch (err) {
                 this.showAlert('danger', `Failed to initialize staging: ${err.message}`);
                 return;
             }
+        }
+        if (!stagingId) {
+            this.showAlert('danger', 'Save failed: Staging ID could not be resolved for this resume.');
+            return;
         }
 
         const payload = {
@@ -778,12 +915,31 @@ export const ResumeIntelligenceController = {
         if (!stagingId) {
             try {
                 const created = await ResumeIntelligenceApi.createOrGetStaging(docId);
-                stagingId = created.stagingId;
+                stagingId = created ? (created.stagingId || created.id) : null;
                 this.state.currentStagingId = stagingId;
             } catch (err) {
                 this.showAlert('danger', `Failed to initialize staging: ${err.message}`);
                 return;
             }
+        }
+        if (!stagingId) {
+            this.showAlert('danger', 'Approval failed: Staging ID could not be resolved for this resume.');
+            return;
+        }
+
+        // Auto-save edited input fields to draft so profile receives updated fields
+        const draftPayload = {
+            fullName: document.getElementById('rev-input-name')?.value || null,
+            email: document.getElementById('rev-input-email')?.value || null,
+            phoneNumber: document.getElementById('rev-input-phone')?.value || null,
+            city: document.getElementById('rev-input-city')?.value || null,
+            professionalHeadline: document.getElementById('rev-input-headline')?.value || null,
+            reviewNotes: document.getElementById('rev-input-notes')?.value || null
+        };
+        try {
+            await ResumeIntelligenceApi.saveDraft(stagingId, draftPayload);
+        } catch (draftErr) {
+            console.warn('Draft auto-save notice before approval:', draftErr);
         }
 
         const notes = document.getElementById('rev-input-notes')?.value || 'Approved via Candidate Resume Intelligence UI';
@@ -808,7 +964,14 @@ export const ResumeIntelligenceController = {
         const baselineSelect = document.getElementById('compare-baseline-select');
         const comparisonSelect = document.getElementById('compare-comparison-select');
 
-        const list = versions || [];
+        let list = [];
+        if (Array.isArray(versions)) {
+            list = versions;
+        } else if (versions && typeof versions === 'object') {
+            if (Array.isArray(versions.versions)) list = versions.versions;
+            else if (Array.isArray(versions.content)) list = versions.content;
+            else if (Array.isArray(versions.data)) list = versions.data;
+        }
         this.state.availableVersions = list;
 
         if (countPill) countPill.textContent = `${list.length} versions`;
@@ -1812,6 +1975,93 @@ export const ResumeIntelligenceController = {
             } else {
                 prefContainer.innerHTML = filteredPref.map(s => renderSkillCard(s)).join('');
             }
+        }
+    },
+
+    /**
+     * Module 68: Refresh live preview of quota/add-on/credit requirements for selected resume operation
+     */
+    async refreshCreditOperationPreview() {
+        const docId = this.state.selectedResumeId;
+        const opType = document.getElementById('select-credit-op-type')?.value || 'RESUME_STANDARD_PARSE';
+        const statusEl = document.getElementById('credit-op-status-msg');
+        const btnConfirm = document.getElementById('btn-confirm-credit-op');
+
+        if (!docId) {
+            if (statusEl) statusEl.textContent = 'Select or upload a resume first to preview operation eligibility.';
+            if (btnConfirm) btnConfirm.disabled = true;
+            return;
+        }
+
+        try {
+            const preview = await ResumeIntelligenceApi.previewCreditResumeOperation({
+                operationType: opType,
+                documentId: Number(docId),
+                stagingId: this.state.currentStagingId ? Number(this.state.currentStagingId) : null
+            });
+            this.state.latestCreditOpPreview = preview;
+
+            const setTxt = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(v ?? '—');
+            };
+            setTxt('credit-op-billing-mode', preview.billingMode || '—');
+            setTxt('credit-op-rem-quota', preview.remainingMonthlyQuota ?? 0);
+            setTxt('credit-op-addon-units', preview.availableAddonUnits ?? 0);
+            setTxt('credit-op-credits-req', preview.creditsRequired ?? '0.00');
+            setTxt('credit-op-credits-avail', preview.availableCredits ?? '0.00');
+
+            if (preview.eligible) {
+                if (statusEl) {
+                    statusEl.textContent = preview.includedInSubscriptionQuota
+                        ? 'Included in your monthly subscription parsing quota (0 Hirr Credits charged).'
+                        : (preview.coveredByAddonEntitlement
+                            ? 'Covered by your active Add-On pack (0 Hirr Credits charged).'
+                            : `Requires ${preview.creditsRequired} Hirr Credits. Credits are reserved before processing and consumed only upon successful completion.`);
+                }
+                if (btnConfirm) btnConfirm.disabled = false;
+            } else {
+                const reasons = (preview.violations || []).join('; ') || 'Operation not currently eligible.';
+                if (statusEl) statusEl.textContent = reasons;
+                if (btnConfirm) btnConfirm.disabled = true;
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = `Preview failed: ${err.message}`;
+            if (btnConfirm) btnConfirm.disabled = true;
+        }
+    },
+
+    /**
+     * Module 68: Execute confirmed resume operation via quota, add-on, or Hirr Credits
+     */
+    async handleExecuteCreditResumeOperation() {
+        const docId = this.state.selectedResumeId;
+        if (!docId) return;
+        const opType = document.getElementById('select-credit-op-type')?.value || 'RESUME_STANDARD_PARSE';
+        const btnConfirm = document.getElementById('btn-confirm-credit-op');
+        if (btnConfirm) btnConfirm.disabled = true;
+
+        try {
+            const preview = this.state.latestCreditOpPreview;
+            const idemKey = `M68-${docId}-${opType}-${Date.now()}`;
+            const result = await ResumeIntelligenceApi.executeCreditResumeOperation({
+                operationType: opType,
+                documentId: Number(docId),
+                stagingId: this.state.currentStagingId ? Number(this.state.currentStagingId) : null,
+                pricingDecisionReference: preview?.pricingDecisionReference || null,
+                clientAssertedCredits: preview?.requiresCreditPayment ? preview.creditsRequired : null,
+                idempotencyKey: idemKey
+            });
+
+            const modal = document.getElementById('modal-credit-resume-op');
+            if (modal) modal.style.display = 'none';
+
+            this.showAlert('success', `Operation ${result.operationReference} (${result.billingMode}) initiated: status=${result.operationStatus}, billing=${result.billingStatus}`);
+            this.loadDashboard();
+        } catch (err) {
+            this.showAlert('danger', `Operation failed: ${err.message}`);
+        } finally {
+            if (btnConfirm) btnConfirm.disabled = false;
         }
     }
 };

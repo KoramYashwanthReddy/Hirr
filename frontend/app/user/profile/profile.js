@@ -28,6 +28,15 @@ import { initCauseModal, openCauseModal } from './cause-modal/cause-modal.js';
 import { initDiscardModal, confirmDiscard } from './discard-modal/discard-modal.js';
 import { initProfileMain, renderProfileMain } from './user-profile-main/profile-main.js';
 import { initProfileAdditional, renderProfileAdditional } from './user-profile-additional/profile-additional.js';
+
+function extractCleanImageUrl(val) {
+    if (!val) return '';
+    let str = String(val).trim();
+    const match = str.match(/url\(['"]?(.*?)['"]?\)/i);
+    if (match && match[1]) str = match[1].trim();
+    if (str.includes(' ')) str = str.split(/\s+/)[0].trim();
+    return str;
+}
 export function showProfileToast(message, type = 'success') {
     let container = document.getElementById('pf-toast-container');
     if (!container) {
@@ -579,7 +588,8 @@ function setupModalSystem() {
 
         if (saveToBackend) {
             try {
-                const res = await profileApi.updateProfilePhoto(bgUrl);
+                const cleanPhoto = extractCleanImageUrl(bgUrl);
+                const res = await profileApi.updateProfilePhoto(cleanPhoto);
                 if (res && res.data) {
                     storage.setUser(res.data);
                 }
@@ -700,7 +710,8 @@ function setupModalSystem() {
 
         if (saveToBackend) {
             try {
-                const res = await profileApi.updateCoverPhoto(bg);
+                const cleanCover = extractCleanImageUrl(bg);
+                const res = await profileApi.updateCoverPhoto(cleanCover);
                 if (res && res.data) {
                     storage.setUser(res.data);
                 }

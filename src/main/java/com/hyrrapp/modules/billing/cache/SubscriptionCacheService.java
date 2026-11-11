@@ -39,6 +39,8 @@ public interface SubscriptionCacheService {
 
     void invalidateEntitlements(Long accountId, String reason, String actor);
 
+    int retryFailedInvalidations(int maxRetries, int batchSize);
+
     void invalidateCategory(CacheCategory category, String reason, String actor);
 
     CacheMetricsDto getMetrics();

@@ -1,0 +1,241 @@
+/* Referral Hiring Operations & Joining Confirmation - Module 34 */
+
+.hiring-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: #1e293b;
+}
+
+.hiring-header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.hiring-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+    color: #0f172a;
+}
+
+.hiring-header p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+}
+
+.hiring-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 24px;
+    overflow: hidden;
+}
+
+.hiring-card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hiring-card-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: #1e293b;
+}
+
+.hiring-card-body {
+    padding: 20px;
+}
+
+.hiring-form-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.hiring-form-group {
+    flex: 1;
+    min-width: 220px;
+}
+
+.hiring-form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #334155;
+}
+
+.hiring-form-group input,
+.hiring-form-group select,
+.hiring-form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+
+.hiring-form-group input:focus,
+.hiring-form-group select:focus,
+.hiring-form-group textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+.btn-secondary {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-danger {
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.status-verified {
+    background: #ecfdf5;
+    color: #059669;
+}
+
+.status-confirmed {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-eligible {
+    background: #d1fae5;
+    color: #047857;
+}
+
+.status-ineligible {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.status-requires_review {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.status-revoked {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-rejected {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.hiring-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.hiring-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.hiring-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+}
+
+.hiring-table tr:hover td {
+    background: #f8fafc;
+}
+
+.checklist-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.checklist-item.passed {
+    border-left: 4px solid #10b981;
+}
+
+.checklist-item.failed {
+    border-left: 4px solid #ef4444;
+}
+
+.checklist-icon {
+    font-size: 16px;
+    margin-right: 12px;
+}
+
+.checklist-content h4 {
+    margin: 0 0 4px 0;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.checklist-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+}
+

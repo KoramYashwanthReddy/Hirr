@@ -344,7 +344,7 @@ public class ProfileServiceImpl implements ProfileService {
     public FullProfileResponse updateProfilePhoto(String email, String photoUrl) {
         User user = findUserByEmail(email);
         UserProfile profile = getOrCreateProfile(user);
-        profile.setProfilePhotoUrl(photoUrl);
+        profile.setProfilePhotoUrl(sanitizeImageUrl(photoUrl));
         userProfileRepository.save(profile);
         notifyProfileUpdate(user, "Profile Photo");
         return getFullProfile(email);
@@ -355,7 +355,7 @@ public class ProfileServiceImpl implements ProfileService {
     public FullProfileResponse updateCoverPhoto(String email, String coverPhotoUrl) {
         User user = findUserByEmail(email);
         UserProfile profile = getOrCreateProfile(user);
-        profile.setCoverPhotoUrl(coverPhotoUrl);
+        profile.setCoverPhotoUrl(sanitizeImageUrl(coverPhotoUrl));
         userProfileRepository.save(profile);
         notifyProfileUpdate(user, "Cover Photo");
         return getFullProfile(email);
@@ -1576,8 +1576,8 @@ public class ProfileServiceImpl implements ProfileService {
                 .city(profile.getCity())
                 .phone(profile.getPhone())
                 .phoneType(profile.getPhoneType())
-                .profilePhotoUrl(profile.getProfilePhotoUrl())
-                .coverPhotoUrl(profile.getCoverPhotoUrl())
+                .profilePhotoUrl(sanitizeImageUrl(profile.getProfilePhotoUrl()))
+                .coverPhotoUrl(sanitizeImageUrl(profile.getCoverPhotoUrl()))
                 .aboutSummary(profile.getAboutSummary())
                 .customUrl(profile.getCustomUrl())
                 .publicVisibility(profile.getPublicVisibility())
@@ -2083,6 +2083,25 @@ public class ProfileServiceImpl implements ProfileService {
                 .availabilityNotes(pref.getAvailabilityNotes())
                 .careerGoals(careerGoals != null ? careerGoals : Collections.emptyList())
                 .build();
+    }
+
+    private String sanitizeImageUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.trim();
+        if (s.startsWith("url(") || s.startsWith("URL(")) {
+            int start = s.indexOf('(') + 1;
+            int end = s.lastIndexOf(')');
+            if (start > 0 && end > start) {
+                s = s.substring(start, end).trim();
+                if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith("\"") && s.endsWith("\""))) {
+                    s = s.substring(1, s.length() - 1).trim();
+                }
+            }
+        }
+        if (s.contains(" center/") || s.contains(" no-repeat") || s.contains(" ")) {
+            s = s.split("\\s+")[0].trim();
+        }
+        return (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("data:") || s.startsWith("/")) ? s : null;
     }
 }
 

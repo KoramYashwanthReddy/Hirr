@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Enterprise Referral Architecture & Integration Readiness (Module 01)</title>
+    <link rel="stylesheet" href="/app/admin/referral/referral.css">
+</head>
+
+<body>
+    <div class="ref-dashboard-wrapper">
+        <!-- HEADER -->
+        <header class="ref-header">
+            <div class="ref-header-info">
+                <h1>
+                    Enterprise Referral Architecture & Integration Readiness
+                    <span class="ref-badge badge-module">Module 01</span>
+                    <span class="ref-badge badge-architecture">Foundation Phase 1</span>
+                    <span id="ref-overall-badge" class="ref-badge badge-ready">Checking...</span>
+                </h1>
+                <p>
+                    Authoritative architecture audit, integration readiness verification, and 89-module dependency
+                    roadmap for HirrApp's enterprise referral and bounty management platform.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    <span id="ref-env-label">Java 21 LTS / Spring Boot Modular Monolith</span> |
+                    Last Verified: <span id="ref-last-verified-label" style="font-weight: 600;">Never</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    Domain (Mod 02) &rarr;
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    Schema (Mod 03) &rarr;
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    API (Mod 04) &rarr;
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    RBAC (Mod 05) &rarr;
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    Isolation (Mod 06) &rarr;
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    Audit Log (Mod 07) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    Config &amp; Flags (Mod 08) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary"
+                    style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-color: #4f46e5; color: #4f46e5;">
+                    Data Integrity (Mod 09) &rarr;
+                </a>
+                <button id="ref-btn-verify" class="ref-btn-primary"
+                    aria-label="Run architecture readiness verification sweep">
+                    <span class="ref-spinner" id="ref-verify-spinner" aria-hidden="true"></span>
+                    <span id="ref-verify-btn-text">Run Readiness Sweep</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- NOTIFICATION BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert"></div>
+
+        <!-- METRICS OVERVIEW GRID -->
+        <section class="ref-metrics-grid" aria-label="Architecture readiness metrics">
+            <div class="ref-metric-card verified">
+                <span class="ref-metric-label">Verified Existing</span>
+                <span id="metric-verified" class="ref-metric-val">0</span>
+                <span class="ref-metric-sub">Operational HirrApp components</span>
+            </div>
+            <div class="ref-metric-card ready-ext">
+                <span class="ref-metric-label">Ready for Extension</span>
+                <span id="metric-ready-ext" class="ref-metric-val">0</span>
+                <span class="ref-metric-sub">Foundation ready for referral</span>
+            </div>
+            <div class="ref-metric-card risks">
+                <span class="ref-metric-label">Active Risks</span>
+                <span id="metric-risks" class="ref-metric-val">0</span>
+                <span id="metric-risks-sub" class="ref-metric-sub">0 Critical / 0 High</span>
+            </div>
+            <div class="ref-metric-card findings">
+                <span class="ref-metric-label">Audit Findings</span>
+                <span id="metric-findings" class="ref-metric-val">0</span>
+                <span id="metric-findings-sub" class="ref-metric-sub">0 Open / 0 Verified</span>
+            </div>
+            <div class="ref-metric-card modules">
+                <span class="ref-metric-label">Roadmap Modules</span>
+                <span id="metric-modules" class="ref-metric-val">1 / 89</span>
+                <span id="metric-modules-sub" class="ref-metric-sub">Module 01 Complete (2 Ready)</span>
+            </div>
+        </section>
+
+        <!-- TABS NAVIGATION -->
+        <nav class="ref-tabs-nav" role="tablist">
+            <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="inventory">
+                Component Inventory <span id="tab-badge-inventory" class="ref-tab-badge">14</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="modules">
+                89-Module Roadmap <span class="ref-tab-badge">89</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="risks">
+                Integration Risks <span id="tab-badge-risks" class="ref-tab-badge">4</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="findings">
+                Audit Findings <span id="tab-badge-findings" class="ref-tab-badge">0</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="diagnostics">
+                System Diagnostics
+            </button>
+        </nav>
+
+        <!-- TAB 1: COMPONENT INVENTORY -->
+        <section id="pane-inventory" class="ref-tab-pane active" role="tabpanel">
+            <div class="ref-toolbar">
+                <div class="ref-toolbar-filters">
+                    <input type="text" id="inventory-search" class="ref-search-input"
+                        placeholder="Search components, interfaces, files...">
+                    <select id="inventory-category-filter" class="ref-select">
+                        <option value="ALL">All Categories</option>
+                        <option value="AUTH_AND_IDENTITY">Auth & Identity</option>
+                        <option value="COMPANY_AND_TENANCY">Company & Tenancy</option>
+                        <option value="RECRUITMENT_LIFECYCLE">Recruitment Lifecycle</option>
+                        <option value="RESUME_INTELLIGENCE">Resume Intelligence</option>
+                        <option value="SUBSCRIPTION_AND_ENTITLEMENT">Subscription & Entitlement</option>
+                        <option value="FINANCIAL_AND_LEDGER">Financial & Ledger</option>
+                        <option value="NOTIFICATIONS_AND_DELIVERY">Notifications & Delivery</option>
+                        <option value="COMMUNICATIONS_AND_INMAIL">Communications & InMail</option>
+                        <option value="WORKFLOW_AUTOMATION">Workflow Automation</option>
+                        <option value="PERSISTENCE_AND_SECURITY">Persistence & Security</option>
+                    </select>
+                    <select id="inventory-status-filter" class="ref-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="VERIFIED_EXISTING">Verified Existing</option>
+                        <option value="READY_FOR_EXTENSION">Ready for Extension</option>
+                        <option value="PARTIALLY_IMPLEMENTED">Partially Implemented</option>
+                        <option value="MISSING">Missing</option>
+                        <option value="BLOCKED">Blocked</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing <span id="inventory-count" style="font-weight: 600;">0</span> components
+                </div>
+            </div>
+
+            <div class="ref-table-card">
+                <table class="ref-table" id="table-inventory">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Integration Component</th>
+                            <th>Category</th>
+                            <th>Existing Reference</th>
+                            <th>Status</th>
+                            <th>Responsibility</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading component
+                                inventory...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: 89-MODULE ROADMAP -->
+        <section id="pane-modules" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-toolbar">
+                <div class="ref-toolbar-filters">
+                    <input type="text" id="modules-search" class="ref-search-input"
+                        placeholder="Search roadmap modules, domains, codes...">
+                    <select id="modules-phase-filter" class="ref-select">
+                        <option value="ALL">All Phases</option>
+                        <option value="1">Phase 1: Architecture & Foundation (01-15)</option>
+                        <option value="2">Phase 2: Fraud & Security (16-30)</option>
+                        <option value="3">Phase 3: Recruitment Lifecycle (31-48)</option>
+                        <option value="4">Phase 4: Financial & Escrow (49-65)</option>
+                        <option value="5">Phase 5: Payouts & Banking (66-77)</option>
+                        <option value="6">Phase 6: Analytics & Operations (78-89)</option>
+                    </select>
+                    <select id="modules-status-filter" class="ref-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="READY">Ready</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="BLOCKED_BY_DEPENDENCY">Blocked by Dependency</option>
+                        <option value="PLANNED">Planned</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing <span id="modules-count" style="font-weight: 600;">0</span> modules
+                </div>
+            </div>
+
+            <div class="ref-table-card">
+                <table class="ref-table" id="table-modules">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Module Name</th>
+                            <th>Domain</th>
+                            <th>Phase</th>
+                            <th>Dependencies</th>
+                            <th>Integration Target</th>
+                            <th>Readiness Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modules-tbody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading 89-module
+                                roadmap...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 3: INTEGRATION RISKS -->
+        <section id="pane-risks" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-toolbar">
+                <div style="font-size: 14px; font-weight: 600; color: #334155;">
+                    Identified Integration Risks & Architectural Mitigation Plans
+                </div>
+            </div>
+            <div class="ref-cards-grid" id="risks-container">
+                <div style="color: #64748b;">Loading integration risks...</div>
+            </div>
+        </section>
+
+        <!-- TAB 4: AUDIT FINDINGS -->
+        <section id="pane-findings" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-toolbar">
+                <div class="ref-toolbar-filters">
+                    <select id="findings-status-filter" class="ref-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="REMEDIATED">Remediated</option>
+                        <option value="VERIFIED">Verified</option>
+                        <option value="CLOSED">Closed</option>
+                    </select>
+                    <select id="findings-severity-filter" class="ref-select">
+                        <option value="ALL">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                        <option value="INFO">Info</option>
+                    </select>
+                </div>
+                <div>
+                    <button id="ref-btn-new-finding" class="ref-btn-primary">+ New Finding</button>
+                </div>
+            </div>
+
+            <div class="ref-table-card">
+                <table class="ref-table" id="table-findings">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Affected Component</th>
+                            <th>Assigned Owner</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findings-tbody">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #64748b; padding: 24px;">Loading audit
+                                findings...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 5: SYSTEM DIAGNOSTICS -->
+        <section id="pane-diagnostics" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-diag-grid" id="diagnostics-container">
+                <div style="color: #64748b;">Loading diagnostics...</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: COMPONENT DETAIL -->
+    <div id="modal-component-detail" class="ref-modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="modal-comp-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-comp-title">Component Integration Details</h3>
+                <button class="ref-modal-close" data-close-modal>&times;</button>
+            </div>
+            <div id="modal-comp-content" style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CREATE FINDING -->
+    <div id="modal-create-finding" class="ref-modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="modal-create-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-create-title">Record Architecture Audit Finding</h3>
+                <button class="ref-modal-close" data-close-modal>&times;</button>
+            </div>
+            <form id="form-create-finding" style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="ref-form-group">
+                    <label for="f-code">Finding Code *</label>
+                    <input type="text" id="f-code" required placeholder="e.g. REF-AUDIT-04">
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-title">Title *</label>
+                    <input type="text" id="f-title" required placeholder="Brief title of finding">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="ref-form-group">
+                        <label for="f-category">Category *</label>
+                        <select id="f-category" required>
+                            <option value="AUTH_AND_IDENTITY">Auth & Identity</option>
+                            <option value="COMPANY_AND_TENANCY">Company & Tenancy</option>
+                            <option value="RECRUITMENT_LIFECYCLE">Recruitment Lifecycle</option>
+                            <option value="RESUME_INTELLIGENCE">Resume Intelligence</option>
+                            <option value="SUBSCRIPTION_AND_ENTITLEMENT">Subscription & Entitlement</option>
+                            <option value="FINANCIAL_AND_LEDGER">Financial & Ledger</option>
+                            <option value="NOTIFICATIONS_AND_DELIVERY">Notifications & Delivery</option>
+                            <option value="COMMUNICATIONS_AND_INMAIL">Communications & InMail</option>
+                            <option value="WORKFLOW_AUTOMATION">Workflow Automation</option>
+                            <option value="PERSISTENCE_AND_SECURITY">Persistence & Security</option>
+                        </select>
+                    </div>
+                    <div class="ref-form-group">
+                        <label for="f-severity">Severity *</label>
+                        <select id="f-severity" required>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="LOW">Low</option>
+                            <option value="INFO">Info</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-component">Affected Component *</label>
+                    <input type="text" id="f-component" required
+                        placeholder="e.g. FinancialLedgerService / JobApplication">
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-desc">Description *</label>
+                    <textarea id="f-desc" required placeholder="Detailed finding description"></textarea>
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-evidence">Supporting Evidence</label>
+                    <textarea id="f-evidence" placeholder="Source file, line numbers, or test logs"></textarea>
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-remediation">Remediation Plan</label>
+                    <textarea id="f-remediation" placeholder="Recommended architectural changes"></textarea>
+                </div>
+                <div class="ref-form-group">
+                    <label for="f-owner">Assigned Owner</label>
+                    <input type="text" id="f-owner" placeholder="Engineer or Architect">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" class="ref-btn-secondary" data-close-modal>Cancel</button>
+                    <button type="submit" class="ref-btn-primary">Save Finding</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: FINDING DETAIL & ACTIONS -->
+    <div id="modal-finding-detail" class="ref-modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="modal-finding-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-finding-title">Finding Details & Audit Trail</h3>
+                <button class="ref-modal-close" data-close-modal>&times;</button>
+            </div>
+            <div id="modal-finding-body" style="display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/admin/referral/referral.js"></script>
+</body>
+
+</html>

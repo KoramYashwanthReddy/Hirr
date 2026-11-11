@@ -19,3 +19,4 @@ public class RemediateFindingRequest {
 
     private String assignedOwner;
 }
+

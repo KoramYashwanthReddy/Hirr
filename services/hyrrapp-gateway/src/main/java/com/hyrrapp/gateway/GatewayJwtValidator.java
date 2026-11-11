@@ -24,7 +24,7 @@ import java.util.Locale;
 @Component
 public class GatewayJwtValidator {
 
-    @Value("${hyrrapp.jwt.secret:${JWT_SECRET:your_jwt_secret_key_minimum_256_bits_for_hmac_sha_test}}")
+    @Value("${hyrrapp.jwt.secret:${JWT_SECRET:}}")
     private String jwtSecret;
 
     @Value("${hyrrapp.jwt.clock-skew-seconds:60}")

@@ -311,15 +311,23 @@ public class ResumeExtractionStagingServiceImpl implements ResumeExtractionStagi
             return mapEntityToDto(staging);
         }
 
-        if (staging.getStatus() != ReviewWorkflowStatus.SUBMITTED && staging.getStatus() != ReviewWorkflowStatus.DRAFT_SAVED) {
-            throw new BadRequestException("Staging record [" + stagingId + "] must be SUBMITTED or DRAFT_SAVED before approval (current: "
-                    + staging.getStatus() + ")");
+        if (staging.getStatus() != ReviewWorkflowStatus.SUBMITTED
+                && staging.getStatus() != ReviewWorkflowStatus.DRAFT_SAVED
+                && staging.getStatus() != ReviewWorkflowStatus.PENDING_REVIEW
+                && staging.getStatus() != ReviewWorkflowStatus.IN_REVIEW) {
+            throw new BadRequestException("Staging record [" + stagingId + "] cannot be approved in status: "
+                    + staging.getStatus());
         }
 
         // Deserialize reviewed data
-        StagedProfileData approvedData = deserializeJson(staging.getCandidateEditedJson(), StagedProfileData.class);
-        if (approvedData == null) {
-            approvedData = deserializeJson(staging.getRawExtractedJson(), StagedProfileData.class);
+        StagedProfileData approvedData;
+        if (request != null && request.getApprovedData() != null) {
+            approvedData = request.getApprovedData();
+        } else {
+            approvedData = deserializeJson(staging.getCandidateEditedJson(), StagedProfileData.class);
+            if (approvedData == null) {
+                approvedData = deserializeJson(staging.getRawExtractedJson(), StagedProfileData.class);
+            }
         }
 
         // Atomic Publication to Candidate Profile

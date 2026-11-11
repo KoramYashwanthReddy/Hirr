@@ -98,19 +98,20 @@ public class SubscriptionActivationGuard {
             );
         }
 
-        // Zero-payable session
-        if (session.getPayableAmount() != null && session.getPayableAmount().compareTo(BigDecimal.ZERO) == 0) {
-            log.info("Zero-payable session {} passed activation guard", session.getCheckoutReference());
-            return;
-        }
-
-        // Checkout session must be in PAYMENT_PENDING or COMPLETED during fulfillment
-        if (session.getStatus() == CheckoutStatus.CREATED || session.getStatus() == CheckoutStatus.EXPIRED
-                || session.getStatus() == CheckoutStatus.FAILED || session.getStatus() == CheckoutStatus.CANCELLED) {
+        // Only sessions with an initiated payment (or an already completed replay)
+        // can be fulfilled. This rejects terminal, unconfirmed, and unknown states.
+        if (session.getStatus() != CheckoutStatus.PAYMENT_PENDING
+                && session.getStatus() != CheckoutStatus.PAYMENT_PROCESSING
+                && session.getStatus() != CheckoutStatus.COMPLETED) {
             throw new PaymentVerificationSecurityException(
                     PaymentVerificationOutcome.PROVIDER_STATUS_UNRESOLVED,
                     "Cannot activate subscription for checkout session in status " + session.getStatus()
             );
+        }
+
+        // Zero-payable sessions bypass provider payment proof, not lifecycle validation.
+        if (session.getPayableAmount() != null && session.getPayableAmount().compareTo(BigDecimal.ZERO) == 0) {
+            log.info("Zero-payable session {} passed activation guard", session.getCheckoutReference());
         }
     }
 }

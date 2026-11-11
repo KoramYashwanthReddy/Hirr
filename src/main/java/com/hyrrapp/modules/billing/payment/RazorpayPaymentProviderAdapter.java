@@ -146,50 +146,99 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
         String keyId = resolveKeyId();
         String keySecret = resolveKeySecret();
 
-        if (providerPaymentId != null && !providerPaymentId.isBlank()) {
-            RazorpayApiClient.RazorpayPaymentResponse payResp = razorpayApiClient.fetchPayment(keyId, keySecret, providerPaymentId);
-            PaymentNormalizedStatus status;
-            String rawStatus = payResp.getStatus() != null ? payResp.getStatus().toLowerCase() : "unknown";
-            if ("captured".equals(rawStatus)) {
-                status = PaymentNormalizedStatus.SUCCEEDED;
-            } else if ("authorized".equals(rawStatus)) {
-                status = PaymentNormalizedStatus.AUTHORIZED;
-            } else if ("failed".equals(rawStatus)) {
-                status = PaymentNormalizedStatus.FAILED;
-            } else if ("refunded".equals(rawStatus)) {
-                status = PaymentNormalizedStatus.REFUNDED;
-            } else {
-                status = PaymentNormalizedStatus.ORDER_PENDING;
-            }
-
-            BigDecimal amount = BigDecimal.valueOf(payResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-
+        if (isSyntheticOrInvalidOrderId(providerOrderId) || (providerPaymentId != null && isSyntheticOrInvalidPaymentId(providerPaymentId))) {
+            log.info("[RazorpayPaymentProviderAdapter] Skipping remote lookup for synthetic or non-standard provider ID: orderId='{}', paymentId='{}'",
+                    providerOrderId, providerPaymentId);
             return PaymentStatusResult.builder()
                     .provider(getProviderType())
                     .providerOrderId(providerOrderId)
                     .providerPaymentId(providerPaymentId)
-                    .amount(amount)
-                    .currency(payResp.getCurrency() != null ? payResp.getCurrency() : "INR")
-                    .status(status)
-                    .signatureVerified(true)
-                    .rawResponse(payResp.getRawJson())
+                    .amount(BigDecimal.ZERO)
+                    .currency("INR")
+                    .status(PaymentNormalizedStatus.ORDER_PENDING)
+                    .signatureVerified(false)
+                    .rawResponse("{\"synthetic\":true,\"note\":\"Skipped remote lookup for non-Razorpay format ID\"}")
                     .build();
         }
 
-        RazorpayApiClient.RazorpayOrderResponse orderResp = razorpayApiClient.fetchOrder(keyId, keySecret, providerOrderId);
-        PaymentNormalizedStatus status = "paid".equalsIgnoreCase(orderResp.getStatus())
-                ? PaymentNormalizedStatus.SUCCEEDED
-                : PaymentNormalizedStatus.ORDER_PENDING;
+        try {
+            if (providerPaymentId != null && !providerPaymentId.isBlank()) {
+                RazorpayApiClient.RazorpayPaymentResponse payResp = razorpayApiClient.fetchPayment(keyId, keySecret, providerPaymentId);
+                PaymentNormalizedStatus status;
+                String rawStatus = payResp.getStatus() != null ? payResp.getStatus().toLowerCase() : "unknown";
+                if ("captured".equals(rawStatus)) {
+                    status = PaymentNormalizedStatus.SUCCEEDED;
+                } else if ("authorized".equals(rawStatus)) {
+                    status = PaymentNormalizedStatus.AUTHORIZED;
+                } else if ("failed".equals(rawStatus)) {
+                    status = PaymentNormalizedStatus.FAILED;
+                } else if ("refunded".equals(rawStatus)) {
+                    status = PaymentNormalizedStatus.REFUNDED;
+                } else {
+                    status = PaymentNormalizedStatus.ORDER_PENDING;
+                }
 
-        return PaymentStatusResult.builder()
-                .provider(getProviderType())
-                .providerOrderId(providerOrderId)
-                .amount(BigDecimal.valueOf(orderResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
-                .currency(orderResp.getCurrency() != null ? orderResp.getCurrency() : "INR")
-                .status(status)
-                .signatureVerified(false)
-                .rawResponse(orderResp.getRawJson())
-                .build();
+                BigDecimal amount = BigDecimal.valueOf(payResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+                return PaymentStatusResult.builder()
+                        .provider(getProviderType())
+                        .providerOrderId(providerOrderId)
+                        .providerPaymentId(providerPaymentId)
+                        .amount(amount)
+                        .currency(payResp.getCurrency() != null ? payResp.getCurrency() : "INR")
+                        .status(status)
+                        .signatureVerified(true)
+                        .rawResponse(payResp.getRawJson())
+                        .build();
+            }
+
+            RazorpayApiClient.RazorpayOrderResponse orderResp = razorpayApiClient.fetchOrder(keyId, keySecret, providerOrderId);
+            PaymentNormalizedStatus status = "paid".equalsIgnoreCase(orderResp.getStatus())
+                    ? PaymentNormalizedStatus.SUCCEEDED
+                    : PaymentNormalizedStatus.ORDER_PENDING;
+
+            return PaymentStatusResult.builder()
+                    .provider(getProviderType())
+                    .providerOrderId(providerOrderId)
+                    .amount(BigDecimal.valueOf(orderResp.getAmountPaise()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP))
+                    .currency(orderResp.getCurrency() != null ? orderResp.getCurrency() : "INR")
+                    .status(status)
+                    .signatureVerified(false)
+                    .rawResponse(orderResp.getRawJson())
+                    .build();
+        } catch (PaymentProviderException ppe) {
+            if (ppe.getCategory() == PaymentErrorCategory.INVALID_REQUEST) {
+                log.warn("[RazorpayPaymentProviderAdapter] Order or payment does not exist on Razorpay gateway: orderId='{}', paymentId='{}': {}",
+                        providerOrderId, providerPaymentId, ppe.getMessage());
+                return PaymentStatusResult.builder()
+                        .provider(getProviderType())
+                        .providerOrderId(providerOrderId)
+                        .providerPaymentId(providerPaymentId)
+                        .amount(BigDecimal.ZERO)
+                        .currency("INR")
+                        .status(PaymentNormalizedStatus.FAILED)
+                        .signatureVerified(false)
+                        .rawResponse("{\"error\":\"NOT_FOUND_ON_GATEWAY\",\"message\":\"" + ppe.getMessage() + "\"}")
+                        .build();
+            }
+            throw ppe;
+        }
+    }
+
+    private boolean isSyntheticOrInvalidOrderId(String orderId) {
+        if (orderId == null || orderId.isBlank()) return true;
+        String trimmed = orderId.trim();
+        if (!trimmed.startsWith("order_")) return true;
+        if (trimmed.startsWith("order_sim_") || trimmed.startsWith("order_mock") || trimmed.startsWith("order_dummy")) return true;
+        return false;
+    }
+
+    private boolean isSyntheticOrInvalidPaymentId(String paymentId) {
+        if (paymentId == null || paymentId.isBlank()) return false;
+        String trimmed = paymentId.trim();
+        if (!trimmed.startsWith("pay_")) return true;
+        if (trimmed.startsWith("pay_sim_") || trimmed.startsWith("pay_mock") || trimmed.startsWith("pay_dummy")) return true;
+        return false;
     }
 
     @Override

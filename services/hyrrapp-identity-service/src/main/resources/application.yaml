@@ -51,4 +51,4 @@ hyrrapp:
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   services:
     local-service-name: hirrapp-identity-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY}
+    internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}

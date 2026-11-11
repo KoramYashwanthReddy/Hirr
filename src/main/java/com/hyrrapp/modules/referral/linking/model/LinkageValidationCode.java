@@ -1,0 +1,16 @@
+package com.hyrrapp.modules.referral.linking.model;
+
+public enum LinkageValidationCode {
+    VALID,
+    ALREADY_LINKED,
+    EXISTING_ATTRIBUTION_CONFLICT,
+    CANDIDATE_MISMATCH,
+    JOB_MISMATCH,
+    COMPANY_MISMATCH,
+    REFERRAL_NOT_FOUND,
+    APPLICATION_NOT_FOUND,
+    RESUME_ELIGIBILITY_GATE_UNMET,
+    RESUME_STALE,
+    UNAUTHORIZED
+}
+

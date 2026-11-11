@@ -152,7 +152,7 @@ public class DocumentTextExtractionServiceImpl implements DocumentTextExtraction
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ExtractionResult getExtractionResult(UserPrincipal principal, Long resumeId) {
         User user = resolveUser(principal);
         UserDocument doc = userDocumentRepository.findById(resumeId)
@@ -172,7 +172,7 @@ public class DocumentTextExtractionServiceImpl implements DocumentTextExtraction
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public String getNormalizedText(UserPrincipal principal, Long resumeId) {
         ExtractionResult result = getExtractionResult(principal, resumeId);
         return result != null && result.getNormalizedText() != null ? result.getNormalizedText() : "";

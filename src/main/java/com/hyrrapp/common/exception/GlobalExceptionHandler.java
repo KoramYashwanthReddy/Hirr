@@ -178,16 +178,27 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFoundException(
-            NoResourceFoundException ex, HttpServletRequest request) {
-        log.warn("Endpoint not found: {}", request.getRequestURI());
-        ErrorResponse response = ErrorResponse.of(
+            NoResourceFoundException ex, HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        String uri = request.getRequestURI();
+        String accept = request.getHeader("Accept");
+        boolean isHtml = (accept != null && accept.contains(org.springframework.http.MediaType.TEXT_HTML_VALUE))
+                || (!uri.startsWith("/api") && !uri.startsWith("/actuator") && !uri.startsWith("/v3/api-docs"));
+
+        if (isHtml) {
+            log.warn("HTML resource not found: {}, redirecting to /404.html", uri);
+            response.sendRedirect("/404.html");
+            return null;
+        }
+
+        log.warn("Endpoint not found: {}", uri);
+        ErrorResponse errorResponse = ErrorResponse.of(
                 HttpStatus.NOT_FOUND.value(),
                 HttpStatus.NOT_FOUND.getReasonPhrase(),
                 ErrorCode.RESOURCE_NOT_FOUND,
-                "Resource or endpoint not found on path: " + request.getRequestURI(),
-                request.getRequestURI()
+                "Resource or endpoint not found on path: " + uri,
+                uri
         );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -894,6 +905,109 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return ResponseEntity.status(status).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.referral.exception.ReferralDomainException.class)
+    public ResponseEntity<ErrorResponse> handleReferralDomainException(
+            com.hyrrapp.modules.referral.exception.ReferralDomainException ex, HttpServletRequest request) {
+        HttpStatus status = ex.getHttpStatus() != null ? ex.getHttpStatus() : HttpStatus.BAD_REQUEST;
+        String errorCodeStr = ex.getErrorCode() != null ? ex.getErrorCode() : "REFERRAL_DOMAIN_VIOLATION";
+
+        if (status.is5xxServerError()) {
+            log.error("Internal referral error on path {}: [{}] {}", request.getRequestURI(), errorCodeStr, ex.getMessage(), ex);
+        } else {
+            log.warn("Referral domain error on path {}: [{}] {}", request.getRequestURI(), errorCodeStr, ex.getMessage());
+        }
+
+        Map<String, String> fieldErrors = new HashMap<>();
+        if (ex instanceof com.hyrrapp.modules.referral.exception.ReferralValidationException rve && rve.getFieldErrors() != null) {
+            fieldErrors.putAll(rve.getFieldErrors());
+        }
+        if (ex.getRuleId() != null) {
+            fieldErrors.put("ruleId", ex.getRuleId());
+        }
+
+        ErrorResponse response;
+        if (!fieldErrors.isEmpty()) {
+            response = ErrorResponse.ofValidation(
+                    status.value(),
+                    status.getReasonPhrase(),
+                    errorCodeStr,
+                    ex.getMessage(),
+                    request.getRequestURI(),
+                    fieldErrors
+            );
+        } else {
+            response = ErrorResponse.of(
+                    status.value(),
+                    status.getReasonPhrase(),
+                    errorCodeStr,
+                    ex.getMessage(),
+                    request.getRequestURI()
+            );
+        }
+
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);
+        if (ex instanceof com.hyrrapp.modules.referral.exception.ReferralRateLimitException rle) {
+            builder.header("Retry-After", String.valueOf(rle.getRetryAfterSeconds()));
+        }
+        return builder.body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.referral.currency.exception.IncompatibleCurrencyException.class)
+    public ResponseEntity<ErrorResponse> handleIncompatibleCurrency(
+            com.hyrrapp.modules.referral.currency.exception.IncompatibleCurrencyException ex, HttpServletRequest request) {
+        log.warn("Incompatible currency operation on path {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.INCOMPATIBLE_CURRENCY,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.referral.currency.exception.ExcessCurrencyPrecisionException.class)
+    public ResponseEntity<ErrorResponse> handleExcessCurrencyPrecision(
+            com.hyrrapp.modules.referral.currency.exception.ExcessCurrencyPrecisionException ex, HttpServletRequest request) {
+        log.warn("Excess currency precision on path {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.EXCESS_CURRENCY_PRECISION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.referral.currency.exception.UnsupportedCurrencyException.class)
+    public ResponseEntity<ErrorResponse> handleUnsupportedCurrency(
+            com.hyrrapp.modules.referral.currency.exception.UnsupportedCurrencyException ex, HttpServletRequest request) {
+        log.warn("Unsupported currency on path {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.UNSUPPORTED_CURRENCY,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.data.core.PropertyReferenceException.class)
+    public ResponseEntity<ErrorResponse> handlePropertyReferenceException(
+            org.springframework.data.core.PropertyReferenceException ex, HttpServletRequest request) {
+        log.warn("Invalid sort property [{}] on path {}: {}", ex.getPropertyName(), request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.VALIDATION_ERROR,
+                "Invalid sort parameter: property '" + ex.getPropertyName() + "' does not exist.",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(Exception.class)

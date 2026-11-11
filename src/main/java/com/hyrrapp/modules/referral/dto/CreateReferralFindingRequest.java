@@ -43,3 +43,4 @@ public class CreateReferralFindingRequest {
 
     private String assignedOwner;
 }
+

@@ -28,8 +28,6 @@ export const adminCompaniesApi = {
             console.error('Error fetching companies API:', e);
             return { success: true, data: { content: [] } };
         }
-        }
-        return null;
     },
 
     async getStats() {

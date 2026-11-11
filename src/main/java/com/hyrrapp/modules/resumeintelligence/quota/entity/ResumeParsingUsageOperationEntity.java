@@ -70,6 +70,13 @@ public class ResumeParsingUsageOperationEntity {
     @Column(name = "reason", length = 255)
     private String reason;
 
+    @Column(name = "credit_operation_reference", length = 64)
+    private String creditOperationReference;
+
+    @Column(name = "billing_mode", length = 40)
+    @Builder.Default
+    private String billingMode = "INCLUDED_SUBSCRIPTION_QUOTA";
+
     @Column(name = "reserved_at", nullable = false)
     private LocalDateTime reservedAt;
 

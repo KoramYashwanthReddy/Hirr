@@ -29,6 +29,9 @@ public class CircuitBreakerConfig {
     @Builder.Default
     private final Duration slowCallThreshold = DEFAULT_SLOW_CALL_THRESHOLD;
 
+    @Builder.Default
+    private final java.util.function.Predicate<Throwable> recordFailurePredicate = null;
+
     public static CircuitBreakerConfig defaultConfig() {
         return CircuitBreakerConfig.builder().build();
     }

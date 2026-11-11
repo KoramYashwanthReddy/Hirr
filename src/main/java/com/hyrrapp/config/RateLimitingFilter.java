@@ -100,6 +100,23 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         int maxAllowed;
         String scope = "ALL_BILLING";
         boolean isBilling = path.contains("/billing") || path.contains("/checkout") || path.contains("/subscription");
+        boolean isReferral = path.contains("/referral") || path.contains("/credits") || path.contains("/hirr-credit");
+
+        // Module 91: Request Body Size Exhaustion Protection on Referral Endpoints
+        if (isReferral && request.getContentLengthLong() > properties.getReferralMaxRequestBodyBytes()) {
+            log.warn("Rejected oversized referral request [size={}] on path {}", request.getContentLengthLong(), path);
+            response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            com.hyrrapp.common.api.ErrorResponse errorResponse = com.hyrrapp.common.api.ErrorResponse.of(
+                    HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                    "Payload Too Large",
+                    com.hyrrapp.common.exception.ErrorCode.BAD_REQUEST,
+                    "Referral request payload exceeds maximum allowable limit of " + properties.getReferralMaxRequestBodyBytes() + " bytes.",
+                    path
+            );
+            objectMapper.writeValue(response.getWriter(), errorResponse);
+            return;
+        }
 
         // Module 19: Request Body Size Exhaustion Protection on Billing Endpoints
         if (isBilling && request.getContentLengthLong() > properties.getBillingMaxRequestBodyBytes()) {
@@ -215,6 +232,26 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if (path.contains("/subscription/lifecycle") || path.contains("/customer/checkout")) {
             rateType = "subscription_lifecycle";
             maxAllowed = properties.getSubscriptionLifecycleRequestsPerMinute();
+        } else if (path.startsWith("/api/v1/referrals/candidate-center/links") || path.contains("/referrals/sharing/generate")) {
+            rateType = "referral_link_gen";
+            maxAllowed = properties.getReferralCandidateLinkGenerationPerMinute();
+        } else if (path.contains("/referrals/tokens/resolve") || path.startsWith("/r/")) {
+            rateType = "referral_link_resolve";
+            maxAllowed = properties.getReferralLinkResolutionRequestsPerMinute();
+        } else if (path.equals("/api/v1/referrals/submit") || path.startsWith("/api/v1/referrals/attributions")
+                || ("POST".equalsIgnoreCase(method) && (path.equals("/api/v1/referrals") || path.equals("/api/referrals")))) {
+            rateType = "referral_submit";
+            maxAllowed = properties.getReferralSubmissionRequestsPerMinute();
+        } else if (path.contains("/credit-subscription-redemptions") || path.contains("/credit-addon-redemptions")
+                || path.contains("/credits/redeem") || path.startsWith("/api/v1/credit-resume-operations")) {
+            rateType = "referral_redemption";
+            maxAllowed = properties.getReferralRedemptionRequestsPerMinute();
+        } else if ((path.contains("/referral") || path.contains("/credit")) && (path.contains("/export") || path.endsWith("/csv") || path.contains("/reports/generate"))) {
+            rateType = "referral_export";
+            maxAllowed = properties.getReferralExportRequestsPerMinute();
+        } else if (path.startsWith("/api/v1/credit-history") || path.contains("/hirr-credit-wallets/me")) {
+            rateType = "referral_wallet_history";
+            maxAllowed = properties.getReferralWalletHistoryRequestsPerMinute();
         } else {
             rateType = "api";
             maxAllowed = properties.getRequestsPerMinute();

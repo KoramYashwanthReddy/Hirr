@@ -149,7 +149,10 @@ public class NotificationController {
         activeEmitters.computeIfAbsent(finalUser, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(emitter);
 
         emitter.onCompletion(() -> removeEmitter(finalUser, emitter));
-        emitter.onTimeout(() -> removeEmitter(finalUser, emitter));
+        emitter.onTimeout(() -> {
+            removeEmitter(finalUser, emitter);
+            emitter.complete();
+        });
         emitter.onError(e -> removeEmitter(finalUser, emitter));
 
         try {

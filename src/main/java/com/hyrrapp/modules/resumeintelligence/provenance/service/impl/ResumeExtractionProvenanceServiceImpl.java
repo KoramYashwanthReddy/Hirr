@@ -136,7 +136,7 @@ public class ResumeExtractionProvenanceServiceImpl implements ResumeExtractionPr
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ResumeProvenanceProfileDto getProvenanceForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);
@@ -152,7 +152,7 @@ public class ResumeExtractionProvenanceServiceImpl implements ResumeExtractionPr
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ResumeProvenanceProfileDto getProvenanceForVersion(UserPrincipal principal, Long documentId, Integer versionNumber) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);

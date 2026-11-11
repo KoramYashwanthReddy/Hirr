@@ -113,6 +113,9 @@ public class TenantContextFilter extends OncePerRequestFilter {
                uri.startsWith("/api/company-verification/") ||
                uri.startsWith("/api/v1/company-verification/") ||
                uri.startsWith("/api/v1/billing/company/") ||
-               uri.startsWith("/api/billing/company/");
+               uri.startsWith("/api/billing/company/") ||
+               uri.startsWith("/api/v1/referrals/company/") ||
+               uri.startsWith("/api/v1/referrals/tenant/") ||
+               uri.startsWith("/api/v1/admin/referral/tenant/");
     }
 }

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Scheduling & Micro-Reward Eligibility</title>
+    <link rel="stylesheet" href="referral-interview-rewards.css">
+</head>
+<body>
+    <div class="reward-dashboard-container">
+        <header class="reward-header">
+            <div>
+                <h1>Interview Micro-Reward Eligibility (Hirr Credits)</h1>
+                <p>Recruitment Lifecycle Event Integration &amp; Conditional Hirr Credits Micro-Reward Evaluation</p>
+            </div>
+            <div>
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+            </div>
+        </header>
+
+        <div class="notice-box">
+            <strong>Conditional Hirr Credits Eligibility Invariant:</strong> Qualification establishes conditional Hirr Credits eligibility only. Eligibility records reflect policy clearance against attribution, anti-fraud rules, and reward policy configuration. Qualified micro-rewards are issued in <strong>Hirr Credits (HIRR_CREDITS)</strong> via the Hirr Credits Ledger Engine (non-monetary platform value units, not withdrawable cash).
+        </div>
+
+        <section class="reward-card" id="lookup-section">
+            <h2>Eligibility Lookup</h2>
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                <input type="number" id="input-interview-id" placeholder="Enter Interview ID" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; flex: 1;">
+                <button id="btn-lookup-interview" class="btn btn-primary">Check Interview</button>
+            </div>
+            <div id="lookup-result" style="display: none;"></div>
+        </section>
+
+        <section class="reward-card" id="pending-review-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin: 0;">Pending Manual Reviews (Admin Queue)</h2>
+                <span id="pending-count-badge" class="status-badge requires-review">0 Pending</span>
+            </div>
+            <div id="pending-table-container">
+                <table class="reward-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Interview ID</th>
+                            <th>Referral ID</th>
+                            <th>Milestone</th>
+                            <th>Reward Quantity (Hirr Credits)</th>
+                            <th>Credit Lifecycle</th>
+                            <th>Flag Reason</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pending-table-body">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #64748b;">No pending review cases.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Decision Explanation Modal / Detail Section -->
+        <section class="reward-card" id="explanation-section" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Explainable Decision Breakdown</h2>
+                <button id="btn-close-explanation" class="btn btn-secondary">Close</button>
+            </div>
+            <div id="explanation-content"></div>
+        </section>
+    </div>
+
+    <script src="referral-interview-rewards.api.js"></script>
+    <script src="referral-interview-rewards.js"></script>
+</body>
+</html>
+

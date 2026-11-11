@@ -10,3 +10,4 @@ public enum ReferralComponentStatus {
     MISSING,
     BLOCKED
 }
+

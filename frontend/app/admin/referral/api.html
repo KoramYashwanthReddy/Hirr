@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral API Architecture & Standardized Error Handling | Module 04</title>
+    <link rel="stylesheet" href="/app/admin/referral/api.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div>
+                <h1>
+                    Referral API Architecture & Standardized Error Handling
+                    <span class="ref-badge badge-module">Module 04</span>
+                    <span class="ref-badge badge-version">v1 REST</span>
+                    <span id="ref-api-status-badge" class="ref-badge badge-ready">OPERATIONAL</span>
+                </h1>
+                <p>
+                    Authoritative REST API contracts, standardized machine-readable error models, distributed correlation tracing, and request validation boundaries for HirrApp's enterprise referral subsystem.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    Response Wrapper: <span style="font-weight: 600; color: #0f172a;">ApiResponse&lt;T&gt;</span> | 
+                    Error Model: <span style="font-weight: 600; color: #0f172a;">ErrorResponse (MDC Tracing)</span> |
+                    Headers: <span style="font-weight: 600; color: #0f172a;">X-Correlation-ID / X-Request-ID</span> |
+                    Last Verified: <span id="ref-last-audit-label" style="font-weight: 600;">Checking...</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="View Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="View Module 02 Domain Rules">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="View Module 03 Database Schema">
+                    &larr; Mod 03 (Schema)
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="View Module 05 RBAC & Permission Matrix">
+                    Mod 05 (RBAC) &rarr;
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="View Module 06 Multi-Tenant Isolation">
+                    Mod 06 (Isolation) &rarr;
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="View Module 07 Referral Audit History">
+                    Mod 07 (Audit Log) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="View Module 08 Configuration & Feature Flags">
+                    Mod 08 (Config) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="View Module 09 Data Integrity & Migration Safety">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh API architecture contracts">
+                    <span>Refresh Telemetry</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert" role="alert"></div>
+
+        <!-- METRICS OVERVIEW -->
+        <section class="ref-metrics-grid" aria-label="API architecture metrics">
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Registered Endpoints</span>
+                <span id="metric-total-endpoints" class="ref-metric-val">27</span>
+                <span class="ref-metric-sub">Across Modules 01–04</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Standardized Error Codes</span>
+                <span id="metric-total-errors" class="ref-metric-val">15</span>
+                <span class="ref-metric-sub">Canonical HTTP Mappings</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Correlation Tracing</span>
+                <span id="metric-tracing-status" class="ref-metric-val" style="color: #10b981;">Active</span>
+                <span class="ref-metric-sub">X-Correlation-ID / MDC</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Exception Handling</span>
+                <span id="metric-exception-status" class="ref-metric-val" style="color: #4f46e5;">Centralized</span>
+                <span class="ref-metric-sub">GlobalExceptionHandler</span>
+            </div>
+        </section>
+
+        <!-- MAIN TABS CONTAINER -->
+        <section class="ref-tabs-container" aria-label="API architecture views">
+            <div class="ref-tabs-header" role="tablist">
+                <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="endpoints" id="tab-endpoints-btn">
+                    Endpoint Contracts Registry (<span id="tab-endpoints-count">27</span>)
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="errors" id="tab-errors-btn">
+                    Error Code Catalogue (<span id="tab-errors-count">15</span>)
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="sandbox" id="tab-sandbox-btn">
+                    Live Error Simulation Sandbox
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="validator" id="tab-validator-btn">
+                    Request Validation Playground
+                </button>
+            </div>
+
+            <!-- TAB 1: ENDPOINT CONTRACTS REGISTRY -->
+            <div class="ref-tab-content" id="tab-content-endpoints" role="tabpanel">
+                <div class="ref-table-controls">
+                    <input type="text" id="endpoint-search-input" class="ref-search-input" placeholder="Search by route, method, or summary..." aria-label="Search endpoints">
+                    <div style="display: flex; gap: 8px;">
+                        <select id="endpoint-module-filter" class="ref-filter-select" aria-label="Filter by module">
+                            <option value="">All Modules</option>
+                            <option value="MOD-01">Module 01 (Architecture)</option>
+                            <option value="MOD-02">Module 02 (Domain)</option>
+                            <option value="MOD-03">Module 03 (Schema)</option>
+                            <option value="MOD-04">Module 04 (API)</option>
+                        </select>
+                        <select id="endpoint-method-filter" class="ref-filter-select" aria-label="Filter by HTTP method">
+                            <option value="">All Methods</option>
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" id="endpoints-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Method</th>
+                                <th style="width: 280px;">Endpoint Route</th>
+                                <th>Summary & Description</th>
+                                <th style="width: 90px;">Module</th>
+                                <th style="width: 140px;">Allowed Roles</th>
+                                <th style="width: 110px;">HTTP Statuses</th>
+                                <th style="width: 80px; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="endpoints-table-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading endpoint contracts...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: ERROR CODE CATALOGUE -->
+            <div class="ref-tab-content" id="tab-content-errors" role="tabpanel" style="display: none;">
+                <div class="ref-table-controls">
+                    <input type="text" id="error-search-input" class="ref-search-input" placeholder="Search error code or description..." aria-label="Search error codes">
+                    <select id="error-category-filter" class="ref-filter-select" aria-label="Filter by category">
+                        <option value="">All Categories</option>
+                        <option value="VALIDATION">Validation (400)</option>
+                        <option value="POLICY">Policy (422)</option>
+                        <option value="ELIGIBILITY">Eligibility (403/422)</option>
+                        <option value="CONFLICT">Conflict (409)</option>
+                        <option value="RESOURCE">Resource (404)</option>
+                        <option value="SECURITY">Security (403)</option>
+                        <option value="FINANCIAL">Financial (422)</option>
+                        <option value="RATE_LIMIT">Rate Limit (429)</option>
+                        <option value="SYSTEM">System (500)</option>
+                    </select>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" id="errors-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 220px;">Machine Error Code</th>
+                                <th style="width: 100px;">HTTP Status</th>
+                                <th style="width: 110px;">Category</th>
+                                <th>Description</th>
+                                <th>Operational Remediation Advice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="errors-table-body">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #64748b; padding: 24px;">Loading error codes...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: LIVE ERROR SIMULATION SANDBOX -->
+            <div class="ref-tab-content" id="tab-content-sandbox" role="tabpanel" style="display: none;">
+                <p style="margin-top: 0; color: #64748b; font-size: 13px;">
+                    Trigger real-time diagnostic error simulations against <code>/api/v1/referrals/api/simulate-error</code>. Verify that <code>GlobalExceptionHandler</code> intercepts the exception, attaches MDC correlation IDs, and normalizes into the standard <code>ErrorResponse</code> contract without leaking internal Java stack traces or database details.
+                </p>
+
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Simulate Error Scenario</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+                            Click any scenario below to dispatch a live POST request:
+                        </p>
+                        <div class="ref-btn-group">
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="VALIDATION_ERROR" data-field="candidateEmail">
+                                400 Validation Error
+                            </button>
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="ACCESS_DENIED" data-field="companyId">
+                                403 Access Denied
+                            </button>
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="NOT_FOUND" data-field="referralId">
+                                404 Not Found
+                            </button>
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="CONFLICT" data-field="candidateEmail">
+                                409 Duplicate Referral
+                            </button>
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="DOMAIN_VIOLATION" data-field="referrerUserId">
+                                422 Self-Referral Prohibited
+                            </button>
+                            <button class="ref-btn-secondary btn-simulate" data-error-type="RATE_LIMIT" data-field="ipAddress">
+                                429 Rate Limit Exceeded
+                            </button>
+                            <button class="ref-btn-danger btn-simulate" data-error-type="INTERNAL_ERROR" data-field="system">
+                                500 Internal Subsystem Error
+                            </button>
+                        </div>
+
+                        <div style="margin-top: 16px;">
+                            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="sandbox-custom-message">Custom Diagnostic Message (Optional):</label>
+                            <input type="text" id="sandbox-custom-message" class="ref-search-input" style="width: 100%; box-sizing: border-box;" placeholder="Enter custom message to verify sanitization...">
+                        </div>
+                    </div>
+
+                    <div class="ref-sandbox-panel">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <h3 style="margin: 0;">Live Normalized Response</h3>
+                            <span id="sandbox-status-pill" class="ref-badge" style="display: none;"></span>
+                        </div>
+                        <div id="sandbox-response-summary" style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+                            Select a simulation button to view normalized ErrorResponse.
+                        </div>
+                        <pre class="ref-code-block" id="sandbox-json-output">// Standardized ErrorResponse JSON output will appear here...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: REQUEST VALIDATION PLAYGROUND -->
+            <div class="ref-tab-content" id="tab-content-validator" role="tabpanel" style="display: none;">
+                <p style="margin-top: 0; color: #64748b; font-size: 13px;">
+                    Test Jakarta Bean Validation (<code>@Valid</code>) constraints enforced at the referral API boundary via <code>/api/v1/referrals/api/validate-payload</code>.
+                </p>
+
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Referral Payload Form</h3>
+                        <form id="ref-payload-form" style="display: flex; flex-direction: column; gap: 12px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="input-referrer-id">Referrer User ID:</label>
+                                <input type="text" id="input-referrer-id" class="ref-search-input" style="width: 100%; box-sizing: border-box;" value="usr_emp_88291">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="input-candidate-email">Candidate Email Address:</label>
+                                <input type="text" id="input-candidate-email" class="ref-search-input" style="width: 100%; box-sizing: border-box;" value="candidate.test@example.com">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="input-job-id">Job Vacancy ID:</label>
+                                <input type="text" id="input-job-id" class="ref-search-input" style="width: 100%; box-sizing: border-box;" value="job_eng_44102">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="input-candidate-name">Candidate Full Name (2–100 chars):</label>
+                                <input type="text" id="input-candidate-name" class="ref-search-input" style="width: 100%; box-sizing: border-box;" value="Sarah Jenkins">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="input-channel">Attribution Channel:</label>
+                                <select id="input-channel" class="ref-filter-select" style="width: 100%; box-sizing: border-box;">
+                                    <option value="EMPLOYEE">EMPLOYEE</option>
+                                    <option value="ALUMNI">ALUMNI</option>
+                                    <option value="AGENCY">AGENCY</option>
+                                    <option value="PARTNER">PARTNER</option>
+                                    <option value="PUBLIC">PUBLIC</option>
+                                    <option value="INVALID_CHANNEL">INVALID_CHANNEL (Test Enum Violation)</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                <button type="submit" class="ref-btn-primary">Validate Payload</button>
+                                <button type="button" id="btn-load-invalid-payload" class="ref-btn-secondary">Inject Invalid Data</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="ref-sandbox-panel">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <h3 style="margin: 0;">Validation Evaluation</h3>
+                            <span id="validator-status-pill" class="ref-badge" style="display: none;"></span>
+                        </div>
+                        <div id="validator-response-summary" style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+                            Submit the form to test live API constraint validation.
+                        </div>
+                        <pre class="ref-code-block" id="validator-json-output">// Validation response will appear here...</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DRAWER MODAL FOR ENDPOINT DETAILS -->
+        <div class="ref-drawer-backdrop" id="ref-drawer-backdrop"></div>
+        <aside class="ref-drawer" id="ref-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+            <div class="ref-drawer-header">
+                <h2 id="drawer-title">Endpoint Contract Detail</h2>
+                <button class="ref-drawer-close" id="drawer-close-btn" aria-label="Close drawer">&times;</button>
+            </div>
+            <div id="drawer-content">
+                <!-- Injected via JavaScript -->
+            </div>
+        </aside>
+    </div>
+
+    <script type="module" src="/app/admin/referral/api.js"></script>
+</body>
+</html>
+

@@ -37,3 +37,4 @@ CREATE TABLE IF NOT EXISTS referral_audit_histories (
 
 CREATE INDEX IF NOT EXISTS idx_ref_history_finding_id ON referral_audit_histories(finding_id);
 CREATE INDEX IF NOT EXISTS idx_ref_history_created ON referral_audit_histories(created_at DESC);
+

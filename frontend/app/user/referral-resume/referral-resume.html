@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Resume Intelligence | HirrApp</title>
+    <link rel="stylesheet" href="referral-resume.css">
+</head>
+<body>
+    <div class="rri-container">
+        <!-- Error Banner -->
+        <div id="rri-error-banner" class="rri-error-banner"></div>
+
+        <!-- Header -->
+        <header class="rri-header">
+            <div>
+                <h1>Referral Resume Intelligence</h1>
+                <p>Advanced parsing, canonical skills enrichment, and quality assessment for referred candidate.</p>
+            </div>
+            <div>
+                <span id="rri-status-badge" class="rri-badge status-pending">Checking Status...</span>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <div class="rri-grid">
+            <!-- Left Column: Structured Profile & Skills -->
+            <div class="rri-main">
+                <!-- Processing Progress Card -->
+                <div class="rri-card" id="rri-progress-card">
+                    <h2>
+                        <span>Processing Stage</span>
+                        <span id="rri-stage-name" style="font-weight: 500; font-size: 14px; color: var(--rri-text-muted);">Idle</span>
+                    </h2>
+                    <div class="rri-progress-bar">
+                        <div id="rri-progress-fill" class="rri-progress-fill" style="width: 0%;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--rri-text-muted);">
+                        <span id="rri-progress-text">0% Complete</span>
+                        <span id="rri-version-text">Resume Version 1</span>
+                    </div>
+                </div>
+
+                <!-- Extracted Contact & Summary Card -->
+                <div class="rri-card" id="rri-contact-card">
+                    <h2>Candidate Profile</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                        <div>
+                            <div style="font-size: 12px; color: var(--rri-text-muted);">Full Name</div>
+                            <div id="rri-candidate-name" style="font-weight: 600;">--</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; color: var(--rri-text-muted);">Email</div>
+                            <div id="rri-candidate-email" style="font-weight: 600;">--</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; color: var(--rri-text-muted);">Phone</div>
+                            <div id="rri-candidate-phone" style="font-weight: 600;">--</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; color: var(--rri-text-muted);">Location</div>
+                            <div id="rri-candidate-location" style="font-weight: 600;">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Normalized Canonical Skills Card -->
+                <div class="rri-card" id="rri-skills-card">
+                    <h2>
+                        <span>Normalized Canonical Skills</span>
+                        <span id="rri-skills-count" class="rri-badge status-completed">0 Skills</span>
+                    </h2>
+                    <div id="rri-skills-container" class="rri-skills-container">
+                        <span style="font-size: 13px; color: var(--rri-text-muted);">No canonical skills loaded yet.</span>
+                    </div>
+                </div>
+
+                <!-- Work Experience Card -->
+                <div class="rri-card" id="rri-experience-card">
+                    <h2>Extracted Work History</h2>
+                    <div id="rri-experience-container">
+                        <p style="font-size: 13px; color: var(--rri-text-muted);">No work experience parsed yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Quality & Actions -->
+            <div class="rri-sidebar">
+                <!-- Quality Assessment Card -->
+                <div class="rri-card" id="rri-quality-card">
+                    <h2>Quality Score</h2>
+                    <div class="rri-quality-meter">
+                        <div id="rri-score-circle" class="rri-score-circle">--</div>
+                        <div>
+                            <div style="font-size: 14px; font-weight: 600;" id="rri-quality-verdict">Evaluating...</div>
+                            <div style="font-size: 12px; color: var(--rri-text-muted);" id="rri-issues-count">0 issues detected</div>
+                        </div>
+                    </div>
+                    <div id="rri-issues-list" style="margin-top: 16px; font-size: 12px; color: var(--rri-text-muted);"></div>
+                </div>
+
+                <!-- Actions Card -->
+                <div class="rri-card">
+                    <h2>Actions</h2>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <button id="rri-btn-reprocess" class="rri-btn rri-btn-primary" disabled>
+                            Reprocess Resume
+                        </button>
+                        <button id="rri-btn-refresh" class="rri-btn rri-btn-outline">
+                            Refresh Status
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="referral-resume.api.js"></script>
+    <script src="referral-resume.js"></script>
+</body>
+</html>
+

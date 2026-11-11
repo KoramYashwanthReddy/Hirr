@@ -89,6 +89,7 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
     @Mock private PaymentProviderAdapter paymentProviderAdapter;
     @Mock private PaymentVerificationService paymentVerificationService;
     @Mock private SubscriptionActivationGuard subscriptionActivationGuard;
+    @Mock private com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
 
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -129,6 +130,22 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
                 subscriptionActivationGuard
         );
         checkoutService.setInvoiceRepository(invoiceRepository);
+        checkoutService.setTaxCalculationService(taxCalculationService);
+        lenient().when(taxCalculationService.previewTax(any()))
+                .thenAnswer(inv -> {
+                    var request = (com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto) inv.getArgument(0);
+                    BigDecimal tax = BigDecimal.ZERO.setScale(2);
+                    return com.hyrrapp.modules.billing.dto.tax.TaxCalculationResultDto.builder()
+                            .currency(request.getCurrency())
+                            .grossAmount(request.getGrossAmount())
+                            .discountAmount(request.getDiscountAmount())
+                            .effectiveTaxRate(BigDecimal.ZERO.setScale(4))
+                            .totalTaxAmount(tax)
+                            .finalTotalAmount(request.getGrossAmount().subtract(request.getDiscountAmount()))
+                            .build();
+                });
+        lenient().when(checkoutSessionRepository.findByCheckoutReferenceForUpdate(anyString()))
+                .thenAnswer(inv -> checkoutSessionRepository.findByCheckoutReference(inv.getArgument(0)));
 
         checkoutCustomerController = new CheckoutCustomerController(checkoutService);
         billingAccountController = new BillingAccountController(

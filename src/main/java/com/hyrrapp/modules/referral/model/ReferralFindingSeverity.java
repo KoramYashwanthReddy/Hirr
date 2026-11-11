@@ -10,3 +10,4 @@ public enum ReferralFindingSeverity {
     HIGH,
     CRITICAL
 }
+

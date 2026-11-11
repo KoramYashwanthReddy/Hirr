@@ -154,15 +154,15 @@ async function bakeEditedImage(imgSrc, zoom = 1, rotateDeg = 0, flipH = 1, flipV
                 ctx.restore();
 
                 const bakedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
-                resolve(`url('${bakedDataUrl}') center/cover no-repeat`);
+                resolve(bakedDataUrl);
             } catch (err) {
                 console.warn('[Image Editor] Canvas baking fallback:', err);
-                resolve(`url('${cleanUrl}') center/cover no-repeat`);
+                resolve(cleanUrl);
             }
         };
 
         img.onerror = () => {
-            resolve(`url('${cleanUrl}') center/cover no-repeat`);
+            resolve(cleanUrl);
         };
 
         img.src = cleanUrl;
@@ -272,14 +272,17 @@ export function initEditPhotoModal() {
             const avatarEl = document.getElementById('pf-avatar');
             const avatarModalPreview = document.getElementById('pf-avatar-modal-preview');
 
+            const cssBg = (finalBg.startsWith('data:') || finalBg.startsWith('http') || finalBg.startsWith('/'))
+                ? `url('${finalBg}') center/cover no-repeat` : finalBg;
+
             if (avatarEl) {
-                avatarEl.style.background = finalBg;
+                avatarEl.style.background = cssBg;
                 avatarEl.style.transform = 'none';
                 avatarEl.style.filter = 'none';
                 avatarEl.textContent = '';
             }
             if (avatarModalPreview) {
-                avatarModalPreview.style.background = finalBg;
+                avatarModalPreview.style.background = cssBg;
                 avatarModalPreview.style.transform = 'none';
                 avatarModalPreview.style.filter = 'none';
                 avatarModalPreview.innerHTML = '';
@@ -297,13 +300,16 @@ export function initEditPhotoModal() {
             const bannerImg = document.getElementById('pf-hero-banner-img-el') || document.getElementById('pf-hero-banner-el');
             const coverModalPreview = document.getElementById('pf-cover-modal-preview-el');
 
+            const cssBg = (finalBg.startsWith('data:') || finalBg.startsWith('http') || finalBg.startsWith('/'))
+                ? `url('${finalBg}') center/cover no-repeat` : finalBg;
+
             if (bannerImg) {
-                bannerImg.style.background = finalBg;
+                bannerImg.style.background = cssBg;
                 bannerImg.style.transform = 'none';
                 bannerImg.style.filter = 'none';
             }
             if (coverModalPreview) {
-                coverModalPreview.style.background = finalBg;
+                coverModalPreview.style.background = cssBg;
                 coverModalPreview.style.transform = 'none';
                 coverModalPreview.style.filter = 'none';
             }

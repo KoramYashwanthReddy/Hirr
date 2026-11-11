@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Referral Database Schema & Versioned Migration Framework (Module 03)</title>
+    <link rel="stylesheet" href="/app/admin/referral/schema.css">
+</head>
+<body>
+    <div class="ref-dashboard-wrapper">
+        <!-- HEADER -->
+        <header class="ref-header">
+            <div class="ref-header-info">
+                <h1>
+                    Referral Database Schema & Migration Framework
+                    <span class="ref-badge badge-module">Module 03</span>
+                    <span class="ref-badge badge-database">PostgreSQL 15+</span>
+                    <span id="ref-schema-badge" class="ref-badge badge-ready">Checking...</span>
+                </h1>
+                <p>
+                    Authoritative PostgreSQL DDL schema, referential integrity constraints, multi-tenant isolation, and versioned migration tracking ledger for HirrApp's enterprise referral subsystem.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    Source of Truth: <span style="font-weight: 600; color: #0f172a;">classpath:schema.sql & db/manual/</span> | 
+                    Framework: <span style="font-weight: 600; color: #0f172a;">Spring SQL Init / DDL Ledger</span> |
+                    Last Verified: <span id="ref-last-verified-label" style="font-weight: 600;">Checking...</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="View Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="View Module 02 Domain Rules">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="View Module 04 API Architecture">
+                    Mod 04 (API) &rarr;
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="View Module 05 RBAC & Permission Matrix">
+                    Mod 05 (RBAC) &rarr;
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="View Module 06 Multi-Tenant Isolation">
+                    Mod 06 (Isolation) &rarr;
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="View Module 07 Referral Audit History">
+                    Mod 07 (Audit Log) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="View Module 08 Configuration & Feature Flags">
+                    Mod 08 (Config) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="View Module 09 Data Integrity & Migration Safety">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <button id="ref-btn-validate" class="ref-btn-primary" aria-label="Trigger on-demand schema validation sweep">
+                    <span class="ref-spinner" id="ref-validate-spinner" style="display: none;" aria-hidden="true"></span>
+                    <span id="ref-validate-btn-text">Run Schema Validation</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- NOTIFICATION BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert"></div>
+
+        <!-- METRICS OVERVIEW GRID -->
+        <section class="ref-metrics-grid" aria-label="Database schema metrics">
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Managed Tables</span>
+                <span id="metric-managed-tables" class="ref-metric-val">8</span>
+                <span class="ref-metric-sub">6 Domain + 2 Audit tables</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Applied Migrations</span>
+                <span id="metric-applied-migrations" class="ref-metric-val">2</span>
+                <span class="ref-metric-sub">In referral_schema_migrations</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Latest Migration</span>
+                <span id="metric-latest-version" class="ref-metric-val">V165_1</span>
+                <span class="ref-metric-sub">Schema & DDL Ledger</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Multi-Tenant Isolation</span>
+                <span id="metric-tenant-isolation" class="ref-metric-val" style="color: #047857;">VERIFIED</span>
+                <span class="ref-metric-sub">company_id on all domain tables</span>
+            </div>
+        </section>
+
+        <!-- SCHEMA VALIDATION STATUS CARD -->
+        <section class="ref-section" id="section-validation" style="display: none;">
+            <div class="ref-section-header">
+                <h2>Schema Validation Sweep Result</h2>
+                <span id="val-status-badge" class="ref-badge badge-ready">READY</span>
+            </div>
+            <div id="val-card-body" class="ref-validation-card valid">
+                <div style="font-weight: 600;" id="val-guidance-text">
+                    All referral database schema objects verified successfully.
+                </div>
+                <div style="font-size: 12px; color: #64748b;" id="val-details-text">
+                    Tables checked: 8 / 8 verified. Referential integrity and anti-self-referral check constraints passed.
+                </div>
+            </div>
+        </section>
+
+        <!-- MANAGED TABLES INVENTORY -->
+        <section class="ref-section">
+            <div class="ref-section-header">
+                <h2>
+                    Managed PostgreSQL Tables Inventory
+                    <span id="badge-table-count" class="ref-badge badge-module">8 Tables</span>
+                </h2>
+                <div style="font-size: 13px; color: #64748b;">
+                    Governed by <code>schema.sql</code> and mapped to Spring Data JPA entities
+                </div>
+            </div>
+            <div class="ref-table-responsive">
+                <table class="ref-table" id="tables-table" aria-label="Managed Referral Tables">
+                    <thead>
+                        <tr>
+                            <th>Table Name</th>
+                            <th>JPA Entity Mapping</th>
+                            <th>Primary Key</th>
+                            <th>Columns</th>
+                            <th>Foreign Keys</th>
+                            <th>Indexes</th>
+                            <th>Tenant Scoped</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tables-tbody">
+                        <tr>
+                            <td colspan="9" style="text-align: center; color: #64748b; padding: 24px;">Loading managed tables...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VERSIONED MIGRATION HISTORY -->
+        <section class="ref-section">
+            <div class="ref-section-header">
+                <h2>
+                    Versioned Migration History Ledger
+                    <span id="badge-migration-count" class="ref-badge badge-database">2 Applied</span>
+                </h2>
+                <div style="font-size: 13px; color: #64748b;">
+                    Immutable sequence recorded in <code>referral_schema_migrations</code>
+                </div>
+            </div>
+            <div class="ref-table-responsive">
+                <table class="ref-table" id="migrations-table" aria-label="Referral Migration History">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Migration Script</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>Checksum</th>
+                            <th>Installed By</th>
+                            <th>Execution Time</th>
+                            <th>Installed On</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="migrations-tbody">
+                        <tr>
+                            <td colspan="9" style="text-align: center; color: #64748b; padding: 24px;">Loading migration ledger...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- TABLE DETAIL DRAWER MODAL -->
+    <div id="ref-drawer-overlay" class="ref-drawer-overlay" role="dialog" aria-modal="true" aria-labelledby="drawer-table-name">
+        <div class="ref-drawer">
+            <div class="ref-drawer-header">
+                <h3 id="drawer-table-name">Table Details</h3>
+                <button id="ref-drawer-close" class="ref-drawer-close" aria-label="Close drawer">&times;</button>
+            </div>
+            <div id="drawer-content" style="display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
+                <!-- Populated dynamically by schema.js -->
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/admin/referral/schema.js"></script>
+</body>
+</html>

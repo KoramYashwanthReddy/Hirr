@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Referral Velocity Limiting & Automated Abuse Prevention | HirrApp</title>
+  <link rel="stylesheet" href="velocity.css">
+</head>
+<body>
+  <div class="velocity-container">
+    <!-- Header with Subsystem Navigation -->
+    <header class="velocity-header">
+      <div class="header-content">
+        <div class="badge-row">
+          <span class="badge badge-primary">Phase 2 — Advanced Referral Campaigns</span>
+          <span class="badge badge-secondary">Module 23 of 89</span>
+          <span class="badge badge-outline">Redis Sliding Window & Resilience</span>
+        </div>
+        <h1>Referral Velocity Limiting & Automated Abuse Prevention</h1>
+        <p class="subtitle">Distributed atomic rate limiting, rolling activity windows, policy-based throttling, and automated temporary block enforcement.</p>
+      </div>
+      <nav class="subsystem-nav" aria-label="Subsystem Navigation">
+        <a href="referral.html">Overview</a>
+        <a href="campaigns.html">Campaigns</a>
+        <a href="risk.html">Risk Engine</a>
+        <a href="identity.html">Identity Validation</a>
+        <a href="duplicates.html">Duplicate Detection</a>
+        <a href="email-screening.html">Email Screening</a>
+        <a href="velocity.html" class="active">Velocity Limiting</a>
+        <a href="anomaly.html">Anomaly Detection</a>
+        <a href="fraud-rings.html">Fraud Rings</a>
+        <a href="review-queue.html">Review Queue</a>
+        <a href="governance.html">Rule Governance</a>
+        <a href="audit.html">Audit Log</a>
+      </nav>
+    </header>
+
+    <!-- Top KPI Dashboard -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Evaluated Events</div>
+        <div class="kpi-value" id="kpiTotalEvents">0</div>
+        <div class="kpi-meta">Activity events evaluated</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Throttled Requests</div>
+        <div class="kpi-value" id="kpiThrottled">0</div>
+        <div class="kpi-meta">Exceeded burst threshold</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-title">Temporary Blocks</div>
+        <div class="kpi-value" id="kpiBlocked">0</div>
+        <div class="kpi-meta">Automated lockouts</div>
+      </div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-title">Referred to Risk</div>
+        <div class="kpi-value" id="kpiRiskReferred">0</div>
+        <div class="kpi-meta">Module 19 risk signals</div>
+      </div>
+      <div class="kpi-card kpi-success">
+        <div class="kpi-title">Active Enforcements</div>
+        <div class="kpi-value" id="kpiActiveEnforcements">0</div>
+        <div class="kpi-meta">Currently restricted actors</div>
+      </div>
+    </section>
+
+    <!-- Quick Velocity Check Simulator -->
+    <section class="card simulator-card">
+      <div class="card-header">
+        <h2>Live Velocity Check Simulator</h2>
+        <span class="card-hint">Simulate real-time referral traffic to evaluate limits and temporary blocks</span>
+      </div>
+      <form id="simulatorForm" class="simulator-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="simActivityType">Activity Type</label>
+            <select id="simActivityType" required>
+              <option value="REFERRAL_LINK_CREATE">REFERRAL_LINK_CREATE</option>
+              <option value="REFERRAL_CLAIM_CREATE">REFERRAL_CLAIM_CREATE</option>
+              <option value="REFERRAL_SUBMISSION" selected>REFERRAL_SUBMISSION</option>
+              <option value="CAMPAIGN_CREATE">CAMPAIGN_CREATE</option>
+              <option value="REFERRAL_TOKEN_INVALID_ATTEMPT">REFERRAL_TOKEN_INVALID_ATTEMPT</option>
+              <option value="REFERRAL_OPERATION_FAILURE">REFERRAL_OPERATION_FAILURE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="simActorId">Actor / User ID</label>
+            <input type="text" id="simActorId" placeholder="e.g. usr-987" value="usr-sim-test">
+          </div>
+          <div class="form-group">
+            <label for="simResourceId">Resource ID (Optional)</label>
+            <input type="text" id="simResourceId" placeholder="e.g. camp-123 or link-456">
+          </div>
+          <div class="form-group form-actions-inline">
+            <button type="submit" class="btn btn-primary" id="btnSimulate">Execute Check</button>
+          </div>
+        </div>
+      </form>
+      <div id="simResult" class="sim-result-panel" style="display: none;">
+        <div class="sim-badge-row">
+          <span id="simStatusBadge" class="badge"></span>
+          <span id="simActionBadge" class="badge"></span>
+          <span id="simCountMeta" class="meta-tag"></span>
+        </div>
+        <p id="simReasonText" class="sim-reason"></p>
+        <div id="simBlockMeta" class="sim-block-meta" style="display: none;"></div>
+      </div>
+    </section>
+
+    <!-- Velocity Rate Limiting Policies Management -->
+    <section class="card">
+      <div class="card-header header-with-action">
+        <div>
+          <h2>Velocity Rate Limiting Policies</h2>
+          <span class="card-hint">Configured rate boundaries, rolling windows, and automated enforcement mechanisms</span>
+        </div>
+        <button class="btn btn-secondary" id="btnOpenNewPolicyModal">+ Create Policy</button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="policiesTable">
+          <thead>
+            <tr>
+              <th>Policy Code</th>
+              <th>Policy Name</th>
+              <th>Activity Type</th>
+              <th>Scope</th>
+              <th>Threshold</th>
+              <th>Action</th>
+              <th>Mode</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="policiesTableBody">
+            <tr><td colspan="9" class="loading-cell">Loading policies...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Active Enforcements (Temporary Blocks) Console -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Active Enforcements & Lockouts</h2>
+        <span class="card-hint">Currently active or historical temporary blocks with manual override capabilities</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="enforcementsTable">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Activity Type</th>
+              <th>Actor ID</th>
+              <th>Rate Limit Key</th>
+              <th>Action</th>
+              <th>Blocked At</th>
+              <th>Blocked Until</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="enforcementsTableBody">
+            <tr><td colspan="9" class="loading-cell">Loading enforcements...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Telemetry & Event Audit Log -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Rate Limiting Telemetry & Audit Log</h2>
+        <span class="card-hint">Real-time audit log of throttling events, quota breaches, and policy actions</span>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label for="filterActivity">Activity</label>
+          <select id="filterActivity">
+            <option value="">All Activities</option>
+            <option value="REFERRAL_LINK_CREATE">REFERRAL_LINK_CREATE</option>
+            <option value="REFERRAL_CLAIM_CREATE">REFERRAL_CLAIM_CREATE</option>
+            <option value="REFERRAL_SUBMISSION">REFERRAL_SUBMISSION</option>
+            <option value="CAMPAIGN_CREATE">CAMPAIGN_CREATE</option>
+            <option value="REFERRAL_TOKEN_INVALID_ATTEMPT">REFERRAL_TOKEN_INVALID_ATTEMPT</option>
+            <option value="REFERRAL_OPERATION_FAILURE">REFERRAL_OPERATION_FAILURE</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterAction">Action</label>
+          <select id="filterAction">
+            <option value="">All Actions</option>
+            <option value="ALLOW">ALLOW</option>
+            <option value="THROTTLE">THROTTLE</option>
+            <option value="TEMPORARILY_BLOCK">TEMPORARILY_BLOCK</option>
+            <option value="REFER_FOR_RISK_ASSESSMENT">REFER_FOR_RISK_ASSESSMENT</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterActor">Actor ID</label>
+          <input type="text" id="filterActor" placeholder="Search actor...">
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-outline" id="btnApplyEventFilters">Filter</button>
+          <button class="btn btn-text" id="btnResetEventFilters">Reset</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="eventsTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Event Ref</th>
+              <th>Activity</th>
+              <th>Actor ID</th>
+              <th>Scope</th>
+              <th>Observed / Max</th>
+              <th>Action Taken</th>
+              <th>Decision Reason</th>
+            </tr>
+          </thead>
+          <tbody id="eventsTableBody">
+            <tr><td colspan="8" class="loading-cell">Loading events...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Create Policy Modal -->
+  <div id="policyModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="policyModalTitle">Create Velocity Policy</h3>
+        <button class="modal-close" id="btnClosePolicyModal">&times;</button>
+      </div>
+      <form id="policyForm" class="modal-form">
+        <div class="form-group">
+          <label for="polCode">Policy Code</label>
+          <input type="text" id="polCode" required placeholder="e.g. POL_CUSTOM_BURST">
+        </div>
+        <div class="form-group">
+          <label for="polName">Policy Name</label>
+          <input type="text" id="polName" required placeholder="e.g. Custom Burst Limit">
+        </div>
+        <div class="form-group">
+          <label for="polDesc">Description</label>
+          <textarea id="polDesc" rows="2" placeholder="Brief description of the policy's purpose"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="polActivity">Activity Type</label>
+            <select id="polActivity" required>
+              <option value="REFERRAL_LINK_CREATE">REFERRAL_LINK_CREATE</option>
+              <option value="REFERRAL_CLAIM_CREATE">REFERRAL_CLAIM_CREATE</option>
+              <option value="REFERRAL_SUBMISSION">REFERRAL_SUBMISSION</option>
+              <option value="CAMPAIGN_CREATE">CAMPAIGN_CREATE</option>
+              <option value="CAMPAIGN_UPDATE">CAMPAIGN_UPDATE</option>
+              <option value="REWARD_ELIGIBILITY_CHECK">REWARD_ELIGIBILITY_CHECK</option>
+              <option value="REFERRAL_TOKEN_INVALID_ATTEMPT">REFERRAL_TOKEN_INVALID_ATTEMPT</option>
+              <option value="REFERRAL_OPERATION_FAILURE">REFERRAL_OPERATION_FAILURE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="polScope">Scope</label>
+            <select id="polScope" required>
+              <option value="PER_ACCOUNT">PER_ACCOUNT (Priority 1)</option>
+              <option value="PER_LINK">PER_LINK (Priority 2)</option>
+              <option value="PER_CAMPAIGN">PER_CAMPAIGN (Priority 3)</option>
+              <option value="PER_COMPANY">PER_COMPANY (Priority 4)</option>
+              <option value="GLOBAL">GLOBAL (Priority 5)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="polMaxOps">Max Operations</label>
+            <input type="number" id="polMaxOps" min="1" value="10" required>
+          </div>
+          <div class="form-group">
+            <label for="polWindowSec">Window (Seconds)</label>
+            <input type="number" id="polWindowSec" min="1" value="60" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="polAction">Enforcement Action</label>
+            <select id="polAction" required>
+              <option value="THROTTLE">THROTTLE</option>
+              <option value="TEMPORARILY_BLOCK">TEMPORARILY_BLOCK</option>
+              <option value="REFER_FOR_RISK_ASSESSMENT">REFER_FOR_RISK_ASSESSMENT</option>
+              <option value="REQUIRE_ADDITIONAL_VERIFICATION">REQUIRE_ADDITIONAL_VERIFICATION</option>
+              <option value="ALLOW_AND_RECORD">ALLOW_AND_RECORD</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="polBlockDuration">Block Duration (Seconds)</label>
+            <input type="number" id="polBlockDuration" min="0" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="polMode">Enforcement Mode</label>
+          <select id="polMode" required>
+            <option value="ENFORCE">ENFORCE (Active restriction)</option>
+            <option value="MONITOR_ONLY">MONITOR_ONLY (Audit only)</option>
+            <option value="DISABLED">DISABLED</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelPolicyModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSavePolicy">Save Policy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Release Enforcement Modal -->
+  <div id="releaseModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Release Enforcement Block</h3>
+        <button class="modal-close" id="btnCloseReleaseModal">&times;</button>
+      </div>
+      <form id="releaseForm" class="modal-form">
+        <input type="hidden" id="releaseEnforcementId">
+        <p class="modal-prompt">Are you sure you want to lift this temporary lockout? This will restore immediate activity permissions for the actor.</p>
+        <div class="form-group">
+          <label for="releaseReason">Audit Reason</label>
+          <input type="text" id="releaseReason" required placeholder="e.g. Confirmed legitimate high-volume candidate batch">
+        </div>
+        <div class="form-group">
+          <label for="releaseNotes">Additional Notes (Optional)</label>
+          <textarea id="releaseNotes" rows="2" placeholder="Reference ticket or justification details"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelReleaseModal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="btnConfirmRelease">Confirm & Release Block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="velocity.api.js"></script>
+  <script src="velocity.js"></script>
+</body>
+</html>
+

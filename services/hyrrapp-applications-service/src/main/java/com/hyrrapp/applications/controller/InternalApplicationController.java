@@ -24,7 +24,7 @@ public class InternalApplicationController {
     private final JobApplicationLifecycleService applicationService;
     private final JobApplicationRepository applicationRepository;
 
-    @Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}")
+    @Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}")
     private String internalServiceKey;
 
     private void verifyInternalKey(String providedKey) {

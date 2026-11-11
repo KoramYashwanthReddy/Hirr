@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hirr Credits Wallet & Ledger — HirrApp</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="credits-wallet.css">
+</head>
+<body class="usr-page-body">
+    <a href="#cw-main-content" class="ref-skip-link">Skip to main content</a>
+    <div id="user-topbar"></div>
+
+    <main class="cw-main-container" id="cw-app-container">
+        <!-- Toast Notification Feedback -->
+        <div id="cw-toast" class="cw-toast" role="status" aria-live="polite"></div>
+
+        <!-- Loading Skeleton -->
+        <div id="cw-loading-skeleton" style="display: none;">
+            <div class="cw-skeleton-pulse" style="height: 50px; width: 60%; margin-bottom: 24px;"></div>
+            <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                <div class="cw-skeleton-pulse" style="height: 140px;"></div>
+                <div class="cw-skeleton-pulse" style="height: 140px;"></div>
+                <div class="cw-skeleton-pulse" style="height: 140px;"></div>
+                <div class="cw-skeleton-pulse" style="height: 140px;"></div>
+            </div>
+            <div class="cw-skeleton-pulse" style="height: 380px;"></div>
+        </div>
+
+        <!-- Error State Banner -->
+        <div id="cw-error-banner" class="cw-state-box" style="display: none; border-color: #FECACA; background: #FEF2F2;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h3 style="color: #991B1B; margin-top: 10px;">Unable to load Hirr Credits Wallet</h3>
+            <p id="cw-error-message" style="color: #7F1D1D; margin-bottom: 16px;">A connection error occurred while querying the authoritative ledger.</p>
+            <button id="btn-retry-wallet" class="cw-btn cw-btn-primary">Retry Connection</button>
+        </div>
+
+        <!-- Main Wallet View -->
+        <div id="cw-main-content">
+            <!-- Header Bar -->
+            <header class="cw-header-bar">
+                <div class="cw-title-group">
+                    <h1>
+                        <span>Hirr Credits Wallet</span>
+                        <span class="cw-wallet-ref-tag" id="cw-wallet-reference-tag" title="Immutable Account Position Reference">HCA-USR-...</span>
+                    </h1>
+                    <p>Authoritative financial balance, referral reward statuses, and immutable transaction ledger.</p>
+                </div>
+                <div class="cw-header-actions">
+                    <div class="ref-locale-switcher">
+                        <label for="ref-lang-select-wallet" class="ref-sr-only">Select language</label>
+                        <select id="ref-lang-select-wallet" class="ref-locale-select" aria-label="Select Language" onchange="window.ReferralI18n && window.ReferralI18n.setLocale(this.value)">
+                            <option value="en">English</option>
+                            <option value="es">Español</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="te">తెలుగు</option>
+                        </select>
+                    </div>
+                    <button type="button" id="btn-open-statement" class="cw-btn cw-btn-secondary" title="View Statement of Account">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        <span>Statement</span>
+                    </button>
+                    <button type="button" id="btn-export-csv" class="cw-btn cw-btn-secondary" title="Download CSV Transaction History">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Export CSV</span>
+                    </button>
+                    <button type="button" id="btn-open-redemption" class="cw-btn cw-btn-primary" title="Redeem Credits for Platform Features">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span>Redeem Credits</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Authoritative Balances Grid -->
+            <section class="cw-balance-grid" aria-label="Authoritative Hirr Credits Balances">
+                <!-- Available Credits (Hero) -->
+                <div class="cw-balance-card hero-available">
+                    <div>
+                        <div class="cw-card-header">
+                            <span class="cw-card-label">Available Balance</span>
+                            <span class="cw-card-pill pill-verified">Authoritative</span>
+                        </div>
+                        <div class="cw-balance-num" id="cw-available-credits">0.00 <span class="cw-balance-unit">Credits</span></div>
+                        <p class="cw-card-caption">Immediately available for eligible platform subscriptions, resume parsing, and premium features.</p>
+                    </div>
+                    <div class="cw-freshness-row">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Ledger synced: <span id="cw-last-updated">Checking...</span></span>
+                    </div>
+                </div>
+
+                <!-- Pending Credits -->
+                <div class="cw-balance-card">
+                    <div>
+                        <div class="cw-card-header">
+                            <span class="cw-card-label">Pending Maturation</span>
+                            <span class="cw-card-pill pill-amber" id="cw-pending-pill">Retention</span>
+                        </div>
+                        <div class="cw-balance-num" id="cw-pending-credits">0.00 <span class="cw-balance-unit">Credits</span></div>
+                        <p class="cw-card-caption">Earned referral rewards currently subject to policy retention and employment verification periods.</p>
+                    </div>
+                </div>
+
+                <!-- Reserved Credits -->
+                <div class="cw-balance-card">
+                    <div>
+                        <div class="cw-card-header">
+                            <span class="cw-card-label">Reserved Credits</span>
+                            <span class="cw-card-pill pill-blue">In-Progress</span>
+                        </div>
+                        <div class="cw-balance-num" id="cw-reserved-credits">0.00 <span class="cw-balance-unit">Credits</span></div>
+                        <p class="cw-card-caption">Committed to active checkout operations, unfinalized parsing runs, or feature reservations.</p>
+                    </div>
+                </div>
+
+                <!-- Expired & Reversed Credits -->
+                <div class="cw-balance-card">
+                    <div>
+                        <div class="cw-card-header">
+                            <span class="cw-card-label">Expired / Reversed</span>
+                            <span class="cw-card-pill pill-slate">Historical</span>
+                        </div>
+                        <div class="cw-balance-num" id="cw-expired-credits">0.00 <span class="cw-balance-unit">Credits</span></div>
+                        <p class="cw-card-caption">Historical rewards that reached expiration validity limits or were reversed via compensation.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Policy & Financial Architecture Notice -->
+            <div class="cw-notice-banner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <div>
+                    <strong>Financial Source of Truth Guarantee:</strong> Hirr Credits are governed by double-entry immutable ledger accounting.
+                    Pending credits mature automatically once the milestone retention window passes without candidate withdrawal. Hirr Credits are internal platform utility credits, not cash or bank-withdrawable funds.
+                </div>
+            </div>
+
+            <!-- Referral Rewards Status Experience (Phase C) -->
+            <section class="cw-rewards-section" aria-label="Referral Rewards Status">
+                <div class="cw-section-header">
+                    <div class="cw-section-title-wrap">
+                        <h2>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                            <span>Referral Rewards & Maturation Status</span>
+                        </h2>
+                        <p>Track award qualifications, retention schedules, and maturation into your available balance.</p>
+                    </div>
+                    <div class="cw-tab-bar" id="cw-reward-tabs" role="tablist">
+                        <button type="button" class="cw-tab-btn active" data-status="ALL" role="tab" aria-selected="true">All Rewards</button>
+                        <button type="button" class="cw-tab-btn" data-status="PENDING" role="tab" aria-selected="false">Awaiting Maturation</button>
+                        <button type="button" class="cw-tab-btn" data-status="AVAILABLE" role="tab" aria-selected="false">Available</button>
+                        <button type="button" class="cw-tab-btn" data-status="UNDER_REVIEW" role="tab" aria-selected="false">Under Review</button>
+                        <button type="button" class="cw-tab-btn" data-status="EXPIRED" role="tab" aria-selected="false">Expired / Reversed</button>
+                    </div>
+                </div>
+
+                <div id="cw-rewards-container" class="cw-rewards-grid">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </section>
+
+            <!-- Hirr Credits Transaction History (Phase D & E) -->
+            <section class="cw-tx-card" aria-label="Transaction History & Statement Ledger">
+                <div class="cw-filter-toolbar">
+                    <div class="cw-filter-group">
+                        <div class="cw-search-wrap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="cw-search-input" class="cw-input" placeholder="Search reference or operation..." autocomplete="off">
+                        </div>
+
+                        <select id="cw-category-filter" class="cw-select" aria-label="Filter by Display Category">
+                            <option value="ALL">All Categories</option>
+                            <option value="CREDIT_EARNED">Referral Awards</option>
+                            <option value="CREDIT_MATURED">Maturation</option>
+                            <option value="CREDIT_SPENT">Redemptions & Spending</option>
+                            <option value="RESERVATION_HOLD">Reservations</option>
+                            <option value="RESERVATION_RELEASE">Reservation Release</option>
+                            <option value="CREDIT_REFUNDED">Refunds</option>
+                            <option value="CREDIT_REVERSED">Reversals</option>
+                            <option value="CREDIT_EXPIRED">Expirations</option>
+                            <option value="ADMINISTRATIVE_ADJUSTMENT">Adjustments</option>
+                        </select>
+
+                        <select id="cw-direction-filter" class="cw-select" aria-label="Filter by Direction">
+                            <option value="ALL">All Directions</option>
+                            <option value="CREDIT">Credits Added (+)</option>
+                            <option value="DEBIT">Credits Deducted (-)</option>
+                        </select>
+                    </div>
+
+                    <div class="cw-filter-group">
+                        <input type="date" id="cw-date-from" class="cw-input" title="From Date" aria-label="From Date">
+                        <span style="color: #94A3B8;">to</span>
+                        <input type="date" id="cw-date-to" class="cw-input" title="To Date" aria-label="To Date">
+                        <button type="button" id="btn-reset-filters" class="cw-btn cw-btn-secondary cw-btn-sm" title="Clear all filters">Reset</button>
+                    </div>
+                </div>
+
+                <div class="cw-table-responsive ref-table-responsive" tabindex="0" role="region" aria-label="Transaction History Table">
+                    <table class="cw-tx-table" id="cw-transactions-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Effective Date</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Description & Operation</th>
+                                <th scope="col" style="text-align: right;">Credit Amount</th>
+                                <th scope="col" style="text-align: right;">Balance After</th>
+                                <th scope="col" style="text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cw-tx-tbody">
+                            <!-- Populated dynamically by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="cw-pagination-bar" id="cw-pagination-bar">
+                    <div id="cw-pagination-info">Showing 0 of 0 transactions</div>
+                    <nav class="cw-pagination-nav" aria-label="Transaction Pagination">
+                        <button type="button" id="btn-page-prev" class="cw-page-btn" disabled aria-label="Previous Page">← Previous</button>
+                        <div id="cw-page-numbers" style="display: flex; gap: 4px;"></div>
+                        <button type="button" id="btn-page-next" class="cw-page-btn" disabled aria-label="Next Page">Next →</button>
+                    </nav>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Slide-over Transaction Detail Drawer (Phase D) -->
+    <div class="cw-overlay" id="cw-drawer-overlay" style="display: none;"></div>
+    <aside class="cw-drawer-panel" id="cw-detail-drawer" aria-labelledby="cw-drawer-title" aria-modal="true" role="dialog" style="display: none;">
+        <div class="cw-drawer-head">
+            <h3 id="cw-drawer-title">Transaction Details</h3>
+            <button type="button" class="cw-close-btn" id="btn-close-drawer" aria-label="Close transaction details drawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="cw-drawer-body" id="cw-drawer-content">
+            <!-- Populated dynamically -->
+        </div>
+    </aside>
+
+    <!-- Statement Generation Modal (Phase F) -->
+    <div class="cw-overlay" id="cw-statement-overlay" style="display: none;">
+        <div class="cw-modal-box" id="cw-statement-modal" role="dialog" aria-labelledby="cw-statement-modal-title" aria-modal="true">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                <h3 id="cw-statement-modal-title">Wallet Statement</h3>
+                <button type="button" class="cw-close-btn" id="btn-close-statement-modal" aria-label="Close statement modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <p>Generate an authoritative summary of credit movements, openings, and closings for any time period.</p>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                <select id="cw-statement-period-select" class="cw-select" style="flex: 1; min-width: 180px;">
+                    <option value="LAST_30_DAYS">Last 30 Days</option>
+                    <option value="LAST_90_DAYS">Last 90 Days</option>
+                    <option value="YEAR_TO_DATE">Year to Date (YTD)</option>
+                    <option value="LIFETIME">Lifetime Account History</option>
+                </select>
+                <button type="button" id="btn-run-statement" class="cw-btn cw-btn-primary">Generate View</button>
+                <button type="button" id="btn-modal-export-csv" class="cw-btn cw-btn-secondary">Download CSV</button>
+            </div>
+
+            <!-- Statement Output Body -->
+            <div id="cw-statement-preview-body" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 18px; font-size: 13.5px;">
+                <div style="text-align: center; color: #64748B;">Select a statement period and click Generate View.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Redemption Guidance Modal (Phase I) -->
+    <div class="cw-overlay" id="cw-redemption-overlay" style="display: none;">
+        <div class="cw-modal-box" id="cw-redemption-modal" role="dialog" aria-labelledby="cw-redemption-title" aria-modal="true">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                <h3 id="cw-redemption-title">Redeem Hirr Credits</h3>
+                <button type="button" class="cw-close-btn" id="btn-close-redemption-modal" aria-label="Close redemption modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <p>Your available credits can be applied toward premium subscription plans, intelligence quota upgrades, and profile enrichment.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
+                <div style="background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 8px; padding: 16px;">
+                    <div style="font-weight: 700; color: #3730A3; font-size: 15px; margin-bottom: 4px;">Credit Redemption Center</div>
+                    <div style="font-size: 13px; color: #4338CA;">Browse the full self-service catalog of eligible candidate subscription tiers and add-on feature packs with real-time balance comparison and instant entitlement activation.</div>
+                    <a href="/app/user/redemption-center/redemption-center.html" class="cw-btn cw-btn-primary" style="margin-top: 12px; display: inline-flex;">Open Credit Redemption Center →</a>
+                </div>
+
+                <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 14px;">
+                    <div style="font-weight: 700; color: #166534; margin-bottom: 4px;">Candidate Premium Subscriptions</div>
+                    <div style="font-size: 13px; color: #15803D;">Redeem available credits toward Pro &amp; Executive membership plans with advanced candidate search visibility.</div>
+                    <a href="/app/user/subscription/index.html" class="cw-btn cw-btn-outline-emerald cw-btn-sm" style="margin-top: 10px;">Go to Subscriptions →</a>
+                </div>
+
+                <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 14px;">
+                    <div style="font-weight: 700; color: #1E40AF; margin-bottom: 4px;">AI Resume Intelligence &amp; Parsing</div>
+                    <div style="font-size: 13px; color: #1D4ED8;">Consume credits for deep ATS alignment scoring, skill graph extractions, and resume optimizations.</div>
+                    <a href="/app/user/resume-intelligence/resume-intelligence.html" class="cw-btn cw-btn-primary cw-btn-sm" style="margin-top: 10px;">Go to Resume Intelligence →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="/js/referral-i18n.js"></script>
+    <script type="module">
+        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+        import { initCreditsWalletApp } from './credits-wallet.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTopbar();
+            initCreditsWalletApp();
+        });
+    </script>
+</body>
+</html>
+

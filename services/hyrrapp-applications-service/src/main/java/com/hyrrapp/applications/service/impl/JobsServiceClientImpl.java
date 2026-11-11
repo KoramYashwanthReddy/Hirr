@@ -26,7 +26,7 @@ public class JobsServiceClientImpl implements JobsServiceClient {
     @Value("${hyrrapp.services.endpoints.jobs.baseUrl:http://localhost:8093}")
     private String jobsServiceBaseUrl;
 
-    @Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}")
+    @Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}")
     private String internalServiceKey;
 
     private final ObjectMapper objectMapper;

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Referral Domain Model & Business Rules Definition (Module 02)</title>
+    <link rel="stylesheet" href="/app/admin/referral/domain.css">
+</head>
+
+<body>
+    <div class="ref-domain-wrapper">
+        <!-- HEADER -->
+        <header class="ref-header">
+            <div class="ref-header-info">
+                <h1>
+                    Referral Domain Model & Business Rules Definition
+                    <span class="ref-badge badge-module">Module 02</span>
+                    <span class="ref-badge badge-domain">Domain Core</span>
+                    <span id="ref-domain-badge" class="ref-badge badge-ready">Operational</span>
+                </h1>
+                <p>
+                    Authoritative referral domain boundaries, 24-rule business catalogue, eligibility vs. reward
+                    decoupling, and invariant validation service for HirrApp.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    <span>Next Milestone: <strong>Module 03 — Referral Database Schema & Versioned Migration
+                            Framework</strong></span> |
+                    Last Verified: <span id="ref-last-checked" style="font-weight: 600;">Live</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary">
+                    Mod 03 (Schema) &rarr;
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary">
+                    API Architecture (Mod 04) &rarr;
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary">
+                    RBAC (Mod 05) &rarr;
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary">
+                    Isolation (Mod 06) &rarr;
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary">
+                    Audit Log (Mod 07) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary">
+                    Config &amp; Flags (Mod 08) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary"
+                    style="border-color: #4f46e5; color: #4f46e5;">
+                    Data Integrity (Mod 09) &rarr;
+                </a>
+            </div>
+        </header>
+
+        <!-- KPI SUMMARY GRID -->
+        <section class="ref-metrics-grid" aria-label="Domain metrics">
+            <div class="ref-metric-card concepts">
+                <span class="ref-metric-label">Domain Concepts</span>
+                <span id="metric-concepts" class="ref-metric-val">8</span>
+                <span class="ref-metric-sub">Core architecture boundaries</span>
+            </div>
+            <div class="ref-metric-card rules">
+                <span class="ref-metric-label">Business Rules</span>
+                <span id="metric-rules" class="ref-metric-val">24</span>
+                <span class="ref-metric-sub">REF-DOM-001 through REF-DOM-053</span>
+            </div>
+            <div class="ref-metric-card enforced">
+                <span class="ref-metric-label">Active Enforced</span>
+                <span id="metric-enforced" class="ref-metric-val">18</span>
+                <span class="ref-metric-sub">Validated in service & domain layers</span>
+            </div>
+            <div class="ref-metric-card planned">
+                <span class="ref-metric-label">Planned Rules</span>
+                <span id="metric-planned" class="ref-metric-val">6</span>
+                <span class="ref-metric-sub">Bound to Modules 03, 11, 16</span>
+            </div>
+        </section>
+
+        <!-- TABS NAVIGATION -->
+        <nav class="ref-tabs-nav" role="tablist">
+            <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="rules">
+                Business-Rule Catalogue <span id="tab-badge-rules" class="ref-tab-badge">24</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="concepts">
+                Core Domain Concepts <span class="ref-tab-badge">8</span>
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="policies">
+                Policy & Financial Boundaries
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="validator">
+                Invariant Validator Playground
+            </button>
+        </nav>
+
+        <!-- TAB 1: BUSINESS RULES CATALOGUE -->
+        <section id="pane-rules" class="ref-tab-pane active" role="tabpanel">
+            <div class="ref-toolbar">
+                <div class="ref-toolbar-filters">
+                    <input type="text" id="rules-search" class="ref-search-input"
+                        placeholder="Search rule ID, title, description, error code...">
+                    <select id="rules-category-filter" class="ref-select">
+                        <option value="ALL">All Rule Categories</option>
+                        <option value="IDENTITY_AND_OWNERSHIP">Identity & Ownership</option>
+                        <option value="REFERRAL_ELIGIBILITY">Referral Eligibility</option>
+                        <option value="DUPLICATE_AND_CONFLICT">Duplicate & Conflict</option>
+                        <option value="LIFECYCLE_INTEGRITY">Lifecycle Integrity</option>
+                        <option value="POLICY_AND_CONFIGURATION">Policy & Configuration</option>
+                        <option value="REWARD_AND_FINANCIAL_BOUNDARIES">Reward & Financial Boundaries</option>
+                    </select>
+                    <select id="rules-layer-filter" class="ref-select">
+                        <option value="ALL">All Enforcement Layers</option>
+                        <option value="ENTITY_INVARIANT">Entity Invariant</option>
+                        <option value="APPLICATION_SERVICE">Application Service</option>
+                        <option value="DATABASE_CONSTRAINT">Database Constraint</option>
+                        <option value="GATEWAY_SECURITY">Gateway Security</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing <span id="rules-count" style="font-weight: 600;">0</span> rules
+                </div>
+            </div>
+
+            <div class="ref-table-card">
+                <table class="ref-table" id="table-rules">
+                    <thead>
+                        <tr>
+                            <th>Rule ID</th>
+                            <th>Rule Name</th>
+                            <th>Category</th>
+                            <th>Enforcement Layer</th>
+                            <th>Error Code</th>
+                            <th>Responsible Module</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rules-tbody">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #64748b; padding: 24px;">Loading business
+                                rules catalogue...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: CORE DOMAIN CONCEPTS -->
+        <section id="pane-concepts" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-toolbar">
+                <div style="font-size: 14px; font-weight: 600; color: #334155;">
+                    Foundational Domain Boundaries & Ownership Specifications
+                </div>
+            </div>
+            <div class="ref-concepts-grid" id="concepts-container">
+                <div style="color: #64748b;">Loading domain concepts...</div>
+            </div>
+        </section>
+
+        <!-- TAB 3: POLICY & FINANCIAL BOUNDARIES -->
+        <section id="pane-policies" class="ref-tab-pane" role="tabpanel">
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="ref-card-box" style="border-left: 4px solid #2563eb;">
+                    <h3 style="margin: 0 0 8px 0; font-size: 16px; color: #1e3a8a;">
+                        Architectural Invariant: Strict Decoupling of Referral Eligibility & Financial Settlement
+                    </h3>
+                    <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+                        A fundamental principle established in Module 02 is that <strong>referral qualification never
+                            equates to payment authorization</strong>.
+                        When a candidate application is accepted through a referral link, it acquires pipeline referral
+                        attribution.
+                        No financial liabilities or ledger entries are recorded at this stage.
+                        Escrow reservation is held only upon formal candidate hire (Module 41/49), and final bounty
+                        release is strictly conditioned on verified retention probation clearance (Module 43/44).
+                        Referral domain models possess zero write authority over financial ledgers or bank accounts.
+                    </p>
+                </div>
+                <div id="policies-container" style="display: flex; flex-direction: column; gap: 16px;">
+                    <div style="color: #64748b;">Loading policy boundaries...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: INVARIANT VALIDATOR PLAYGROUND -->
+        <section id="pane-validator" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-validator-layout">
+                <div class="ref-card-box">
+                    <h3 style="margin: 0 0 14px 0; font-size: 16px; color: #0f172a;">Referral Invariant Evaluation
+                        Tester</h3>
+                    <p style="font-size: 12px; color: #64748b; margin-top: -6px; margin-bottom: 16px;">
+                        Simulate referral submission scenarios and verify that backend domain rules and invariants are
+                        strictly enforced.
+                    </p>
+                    <form id="form-validator">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-referrer-id">Referrer User ID *</label>
+                                <input type="number" id="v-referrer-id" required value="101">
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-candidate-id">Candidate User ID</label>
+                                <input type="number" id="v-candidate-id" value="205">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-company-id">Company ID *</label>
+                                <input type="number" id="v-company-id" required value="10">
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-tenant-id">Tenant Context ID</label>
+                                <input type="number" id="v-tenant-id" value="10">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-job-id">Job ID *</label>
+                                <input type="number" id="v-job-id" required value="501">
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-job-active">Is Job Active?</label>
+                                <select id="v-job-active">
+                                    <option value="true" selected>True (Active)</option>
+                                    <option value="false">False (Closed/Draft)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-bounty">Bounty Amount</label>
+                                <input type="number" id="v-bounty" value="25000">
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-currency">Currency (ISO-4217)</label>
+                                <input type="text" id="v-currency" value="INR" maxlength="3">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-collision">Existing Candidate Collision?</label>
+                                <select id="v-collision">
+                                    <option value="false" selected>No (New Referral)</option>
+                                    <option value="true">Yes (Recent Direct Applicant)</option>
+                                </select>
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-hired">Hiring Status</label>
+                                <select id="v-hired">
+                                    <option value="false" selected>In Screening / Interview</option>
+                                    <option value="true">Hired</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="ref-form-group">
+                                <label for="v-retention">Retention Probation Met?</label>
+                                <select id="v-retention">
+                                    <option value="false" selected>No (Within 90 days)</option>
+                                    <option value="true">Yes (Passed 90 days)</option>
+                                </select>
+                            </div>
+                            <div class="ref-form-group">
+                                <label for="v-resigned">Early Resignation?</label>
+                                <select id="v-resigned">
+                                    <option value="false" selected>No</option>
+                                    <option value="true">Yes (Resigned on Day 45)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 8px;">
+                            <button type="submit" class="ref-btn-primary" style="width: 100%; justify-content: center;">
+                                Evaluate Domain Invariants
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="ref-card-box" style="display: flex; flex-direction: column; gap: 14px;">
+                    <h3 style="margin: 0; font-size: 16px; color: #0f172a;">Live Evaluation Result</h3>
+                    <div id="validator-result-placeholder" style="color: #64748b; font-size: 13px;">
+                        Click "Evaluate Domain Invariants" to submit the scenario payload to
+                        <code>/api/v1/referrals/domain/validate</code>.
+                    </div>
+                    <div id="validator-result-card" style="display: none;"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: RULE DETAIL -->
+    <div id="modal-rule-detail" class="ref-modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="modal-rule-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-rule-title">Business Rule Specification</h3>
+                <button class="ref-modal-close" data-close-modal>&times;</button>
+            </div>
+            <div id="modal-rule-body" style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/admin/referral/domain.js"></script>
+</body>
+
+</html>

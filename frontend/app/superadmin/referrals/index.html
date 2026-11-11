@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Command Center — Hyrr Super Admin Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/referral-command-center.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-command-center">
+
+                <!-- Header & Date Controls -->
+                <div class="sa-cc-header">
+                    <div class="sa-cc-title-area">
+                        <h1>
+                            Referral Command Center
+                            <span id="platform-health-pill" class="sa-health-pill healthy">HEALTHY</span>
+                        </h1>
+                        <p>Platform-level aggregate oversight, authoritative credit ledger summaries, and operational exception tracking.</p>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div class="sa-filter-controls">
+                            <button type="button" class="sa-preset-btn" data-preset="7d">Last 7 Days</button>
+                            <button type="button" class="sa-preset-btn active" data-preset="30d">Last 30 Days</button>
+                            <button type="button" class="sa-preset-btn" data-preset="90d">Last 90 Days</button>
+                            <button type="button" class="sa-preset-btn" data-preset="all">All Time</button>
+                        </div>
+                        <button type="button" id="btn-refresh-dashboard" class="sa-btn-refresh">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6" />
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Error Banner -->
+                <div id="cc-error-banner" style="display: none; margin-bottom: 20px; padding: 14px 18px; background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; border-radius: 10px; font-size: 0.875rem;"></div>
+
+                <!-- KPI Grid -->
+                <div class="sa-kpi-grid">
+                    <!-- Total Referrals -->
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-header">
+                            <span class="sa-kpi-label">Total Referrals</span>
+                            <div class="sa-kpi-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="kpi-total-referrals" class="sa-kpi-value">0</div>
+                        <div class="sa-kpi-sub">
+                            <span id="kpi-period-referrals" style="font-weight: 600; color: #2563EB;">0</span> in selected period
+                        </div>
+                    </div>
+
+                    <!-- Pipeline In-Flight -->
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-header">
+                            <span class="sa-kpi-label">Active in Pipeline</span>
+                            <div class="sa-kpi-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="kpi-active-pipeline" class="sa-kpi-value">0</div>
+                        <div class="sa-kpi-sub">
+                            Conversion Rate: <span id="kpi-conversion-rate" style="font-weight: 600; color: #10B981; margin-left: 4px;">0.0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Hirr Credits Issued -->
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-header">
+                            <span class="sa-kpi-label">Credits Issued</span>
+                            <div class="sa-kpi-icon" style="background: #EFF6FF; color: #2563EB;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="kpi-credits-issued" class="sa-kpi-value">0.00 HC</div>
+                        <div id="kpi-period-credits" class="sa-kpi-sub">0.00 HC in period</div>
+                    </div>
+
+                    <!-- Active Campaigns -->
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-header">
+                            <span class="sa-kpi-label">Active Campaigns</span>
+                            <div class="sa-kpi-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                    <polyline points="2 17 12 22 22 17" />
+                                    <polyline points="2 12 12 17 22 12" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="kpi-active-campaigns" class="sa-kpi-value">0</div>
+                        <div id="kpi-total-campaigns" class="sa-kpi-sub">of 0 campaigns</div>
+                    </div>
+
+                    <!-- Hired Candidates -->
+                    <div class="sa-kpi-card">
+                        <div class="sa-kpi-header">
+                            <span class="sa-kpi-label">Hired Candidates</span>
+                            <div class="sa-kpi-icon" style="background: #ECFDF5; color: #10B981;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="kpi-hired-count" class="sa-kpi-value">0</div>
+                        <div class="sa-kpi-sub" style="color: #10B981;">Successfully completed hires</div>
+                    </div>
+                </div>
+
+                <!-- Main Grid Layout -->
+                <div class="sa-dashboard-grid">
+                    <!-- Column 1: Trends, Ledger & Exceptions -->
+                    <div class="sa-grid-col-left">
+
+                        <!-- Trend Chart -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="20" x2="18" y2="10" />
+                                        <line x1="12" y1="20" x2="12" y2="4" />
+                                        <line x1="6" y1="20" x2="6" y2="14" />
+                                    </svg>
+                                    Referral Volume &amp; Credit Issuance Trends
+                                </h3>
+                            </div>
+                            <div class="sa-chart-container">
+                                <canvas id="referral-trends-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Authoritative Financial Ledger Oversight -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                    </svg>
+                                    Hirr Credits Financial Ledger Oversight
+                                </h3>
+                                <span class="sa-ledger-badge sa-badge-hc">Authoritative Double-Entry Ledger</span>
+                            </div>
+                            <div class="sa-ledger-grid">
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Total Awarded</div>
+                                    <div id="ledger-total-issued" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Period Awarded</div>
+                                    <div id="ledger-period-issued" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Matured</div>
+                                    <div id="ledger-matured" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Reserved</div>
+                                    <div id="ledger-reserved" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Consumed</div>
+                                    <div id="ledger-consumed" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Expired</div>
+                                    <div id="ledger-expired" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                                <div class="sa-ledger-metric-box">
+                                    <div class="sa-ledger-metric-title">Reversed</div>
+                                    <div id="ledger-reversed" class="sa-ledger-metric-val">0.00 HC</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Operational Exceptions & Integrity Console -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                                        <line x1="12" y1="9" x2="12" y2="13" />
+                                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                                    </svg>
+                                    Operational Exceptions &amp; Integrity Console
+                                </h3>
+                                <a href="/app/admin/referral/conflicts.html" style="font-size: 0.8125rem; color: #2563EB; font-weight: 500; text-decoration: none;">View All &rarr;</a>
+                            </div>
+
+                            <div class="sa-exceptions-grid">
+                                <div id="box-quarantines" class="sa-exception-stat">
+                                    <div id="exc-quarantines" class="sa-exception-num">0</div>
+                                    <div class="sa-exception-lbl">Quarantines</div>
+                                </div>
+                                <div id="box-conflicts" class="sa-exception-stat">
+                                    <div id="exc-conflicts" class="sa-exception-num">0</div>
+                                    <div class="sa-exception-lbl">Attribution Conflicts</div>
+                                </div>
+                                <div id="box-recovery" class="sa-exception-stat">
+                                    <div id="exc-recovery" class="sa-exception-num">0</div>
+                                    <div class="sa-exception-lbl">Recovery Cases</div>
+                                </div>
+                            </div>
+
+                            <table class="sa-table" style="margin-top: 14px;">
+                                <thead>
+                                    <tr>
+                                        <th>Exception Type</th>
+                                        <th>Reference</th>
+                                        <th>Description</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="exceptions-table-body">
+                                    <tr>
+                                        <td colspan="5" style="text-align:center; padding:18px; color:var(--sa-text-muted);">
+                                            No active operational exceptions found. System is healthy.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+
+                    <!-- Column 2: Pipeline Outcomes, Lifecycle, Campaign Activity -->
+                    <div class="sa-grid-col-right">
+
+                        <!-- Pipeline Outcomes Summary -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                    </svg>
+                                    Pipeline Outcomes
+                                </h3>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                                <div style="background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                                    <div style="font-size: 0.75rem; color: #64748B;">In Progress</div>
+                                    <div id="pipe-in-progress" style="font-size: 1.25rem; font-weight: 700; color: #2563EB;">0</div>
+                                </div>
+                                <div style="background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                                    <div style="font-size: 0.75rem; color: #64748B;">Qualified</div>
+                                    <div id="pipe-qualified" style="font-size: 1.25rem; font-weight: 700; color: #059669;">0</div>
+                                </div>
+                                <div style="background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                                    <div style="font-size: 0.75rem; color: #64748B;">Hired</div>
+                                    <div id="pipe-hired" style="font-size: 1.25rem; font-weight: 700; color: #10B981;">0</div>
+                                </div>
+                                <div style="background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;">
+                                    <div style="font-size: 0.75rem; color: #64748B;">Terminal</div>
+                                    <div id="pipe-terminal" style="font-size: 1.25rem; font-weight: 700; color: #64748B;">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reward Eligibility vs Issuance -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="8" r="7" />
+                                        <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+                                    </svg>
+                                    Reward Eligibility
+                                </h3>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div style="background: #ECFDF5; padding: 12px; border-radius: 8px; border: 1px solid #A7F3D0;">
+                                    <div style="font-size: 0.75rem; color: #047857;">Eligible / Qualified</div>
+                                    <div id="reward-eligible" style="font-size: 1.25rem; font-weight: 700; color: #065F46;">0</div>
+                                </div>
+                                <div style="background: #EFF6FF; padding: 12px; border-radius: 8px; border: 1px solid #BFDBFE;">
+                                    <div style="font-size: 0.75rem; color: #1D4ED8;">Settled Rewards</div>
+                                    <div id="reward-settled" style="font-size: 1.25rem; font-weight: 700; color: #1E40AF;">0</div>
+                                </div>
+                                <div style="background: #FFFBEB; padding: 12px; border-radius: 8px; border: 1px solid #FDE68A;">
+                                    <div style="font-size: 0.75rem; color: #B45309;">Pending Qualification</div>
+                                    <div id="reward-pending" style="font-size: 1.25rem; font-weight: 700; color: #92400E;">0</div>
+                                </div>
+                                <div style="background: #FEF2F2; padding: 12px; border-radius: 8px; border: 1px solid #FECACA;">
+                                    <div style="font-size: 0.75rem; color: #B91C1C;">Forfeited / Early Exit</div>
+                                    <div id="reward-forfeited" style="font-size: 1.25rem; font-weight: 700; color: #991B1B;">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lifecycle State Distribution -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    Lifecycle Distribution
+                                </h3>
+                            </div>
+                            <div id="lifecycle-breakdown-container">
+                                <div class="sa-loading-state">
+                                    <div class="sa-spinner"></div>
+                                    <div>Loading distribution...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Campaign Activity & Top Campaigns -->
+                        <div class="sa-section-card">
+                            <div class="sa-section-header">
+                                <h3 class="sa-section-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                        <polyline points="2 17 12 22 22 17" />
+                                        <polyline points="2 12 12 17 22 12" />
+                                    </svg>
+                                    Campaign Activity
+                                </h3>
+                                <a href="/app/admin/referral/campaigns.html" style="font-size: 0.8125rem; color: #2563EB; font-weight: 500; text-decoration: none;">Manage &rarr;</a>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.8125rem;">
+                                <span>Total: <strong id="camp-total">0</strong></span>
+                                <span>Active: <strong id="camp-active" style="color:#10B981;">0</strong></span>
+                                <span>Avg Reward: <strong id="camp-avg-reward">0.00 HC</strong></span>
+                            </div>
+
+                            <table class="sa-table">
+                                <thead>
+                                    <tr>
+                                        <th>Campaign</th>
+                                        <th>Status</th>
+                                        <th>Reward</th>
+                                        <th>Volume</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-campaigns-tbody">
+                                    <tr>
+                                        <td colspan="4" style="text-align:center; padding:16px; color:var(--sa-text-muted);">
+                                            No campaign data available.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Admin Quick Navigation Links -->
+                <div class="sa-section-card">
+                    <div class="sa-section-header">
+                        <h3 class="sa-section-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                <polyline points="2 17 12 22 22 17" />
+                                <polyline points="2 12 12 17 22 12" />
+                            </svg>
+                            Administrative Referral Management Links
+                        </h3>
+                        <span style="font-size: 0.75rem; color: #64748B;">Direct access to domain administration consoles</span>
+                    </div>
+                    <div id="quick-links-container" class="sa-quicklinks-grid"></div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script src="/app/superadmin/referrals/referral-command-center.api.js"></script>
+    <script src="/app/superadmin/referrals/referral-command-center.js"></script>
+</body>
+
+</html>
+

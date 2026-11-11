@@ -27,3 +27,4 @@ public class ReferralIntegrationComponentDto {
     private String verificationEvidence;
     private String remediationRequired;
 }
+

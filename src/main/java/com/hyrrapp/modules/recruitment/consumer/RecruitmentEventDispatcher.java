@@ -45,7 +45,34 @@ public class RecruitmentEventDispatcher {
                 && !typeName.startsWith("FINAL_HIRING_")
                 && !typeName.startsWith("RECRUITMENT_COMMUNICATION_")
                 && event.getEventType() != EventType.APPLICATION_STATUS_CHANGED
-                && event.getEventType() != EventType.INTERVIEW_COMPLETED) {
+                && event.getEventType() != EventType.APPLICATION_SUBMITTED
+                && event.getEventType() != EventType.RESUME_COMPLETENESS_EVALUATED
+                && event.getEventType() != EventType.REFERRAL_APPLICATION_LINKED
+                && event.getEventType() != EventType.REFERRAL_LIFECYCLE_TRANSITIONED
+                && event.getEventType() != EventType.INTERVIEW_COMPLETED
+                && event.getEventType() != EventType.INTERVIEW_CREATED
+                && event.getEventType() != EventType.INTERVIEW_RESCHEDULED
+                && event.getEventType() != EventType.INTERVIEW_CANCELLED
+                && event.getEventType() != EventType.INTERVIEW_MICRO_REWARD_ELIGIBILITY_DETERMINED
+                && event.getEventType() != EventType.HIRING_OUTCOME_VERIFIED
+                && event.getEventType() != EventType.JOINING_CONFIRMED
+                && event.getEventType() != EventType.JOINING_CONFIRMATION_REVOKED
+                && event.getEventType() != EventType.HIRING_MICRO_REWARD_ELIGIBILITY_DETERMINED
+                && event.getEventType() != EventType.APPLICATION_REJECTED
+                && event.getEventType() != EventType.APPLICATION_WITHDRAWN
+                && event.getEventType() != EventType.JOB_OFFER_WITHDRAWN
+                && event.getEventType() != EventType.INTERVIEW_NO_SHOW_RECORDED
+                && event.getEventType() != EventType.JOB_RECRUITMENT_CANCELLED
+                && event.getEventType() != EventType.JOINING_CANCELLED
+                && event.getEventType() != EventType.EMPLOYMENT_EARLY_TERMINATION_RECORDED
+                && event.getEventType() != EventType.RECRUITMENT_OUTCOME_CORRECTED
+                && event.getEventType() != EventType.REFERRAL_OUTCOME_REVIEW_REQUESTED
+                && event.getEventType() != EventType.CANDIDATE_CONSENT_RECORDED
+                && event.getEventType() != EventType.CANDIDATE_CONSENT_WITHDRAWN
+                && event.getEventType() != EventType.REFERRAL_DISCLOSURE_ACKNOWLEDGED
+                && event.getEventType() != EventType.VERIFICATION_EVIDENCE_RECORDED
+                && event.getEventType() != EventType.VERIFICATION_EVIDENCE_REVIEWED
+                && event.getEventType() != EventType.ADDITIONAL_EVIDENCE_REQUESTED) {
             return;
         }
 

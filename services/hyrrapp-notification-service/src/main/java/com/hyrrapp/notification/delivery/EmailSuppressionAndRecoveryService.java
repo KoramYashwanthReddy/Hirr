@@ -869,8 +869,11 @@ public class EmailSuppressionAndRecoveryService {
 
     private String hmacSha256Hex(String secret, String message) {
         try {
+            if (!StringUtils.hasText(secret)) {
+                throw new IllegalStateException("Notification HMAC secret is not configured");
+            }
             Mac mac = Mac.getInstance("HmacSHA256");
-            byte[] keyBytes = (secret != null ? secret : "default-secret").getBytes(StandardCharsets.UTF_8);
+            byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
             mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
             byte[] digest = mac.doFinal((message != null ? message : "").getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder(digest.length * 2);

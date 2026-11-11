@@ -143,6 +143,16 @@ function renderSidebar() {
                                 </span>
                             </a>
                         </li>
+                        <li class="co-nav-item" data-path="/recruiter/referrals">
+                            <a href="/app/recruiter/referrals/referrals.html" class="co-nav-link" data-tooltip="Referral Campaigns">
+                                <span class="co-nav-link-left">
+                                    <span class="co-nav-icon">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                                    </span>
+                                    <span class="co-nav-label">Referral Campaigns</span>
+                                </span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
 
@@ -253,6 +263,17 @@ function renderSidebar() {
                                     </span>
                                     <span class="co-nav-label">Subscription &amp; Billing</span>
                                 </span>
+                            </a>
+                        </li>
+                        <li class="co-nav-item" data-path="/business/referral-funding">
+                            <a href="/app/company-owner/business/referral-funding/referral-funding.html" class="co-nav-link" data-tooltip="Referral Funding &amp; Balances">
+                                <span class="co-nav-link-left">
+                                    <span class="co-nav-icon">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5a3.5 3.5 0 0 0-5 0 3.5 3.5 0 0 0 0 5 3.5 3.5 0 0 0 5 0"/></svg>
+                                    </span>
+                                    <span class="co-nav-label">Referral Funding</span>
+                                </span>
+                                <span class="co-nav-badge" style="background:#16a34a; color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px;">NEW</span>
                             </a>
                         </li>
                     </ul>

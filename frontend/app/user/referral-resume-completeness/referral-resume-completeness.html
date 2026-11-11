@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Referral Resume Completeness & Eligibility Gate</title>
+    <link rel="stylesheet" href="referral-resume-completeness.css">
+</head>
+<body>
+    <div class="completeness-container" id="completeness-widget">
+        <header class="widget-header">
+            <h2>Resume Completeness & Eligibility Gate</h2>
+            <div id="badge-container"></div>
+        </header>
+
+        <section id="remediation-container" class="mt-3"></section>
+
+        <section class="checklist-section mt-4">
+            <h3>Completeness Rules Checklist</h3>
+            <div id="checklist-container"></div>
+        </section>
+
+        <footer class="widget-footer mt-4">
+            <div id="provenance-container"></div>
+            <button class="btn btn-secondary mt-2" id="btn-recheck-completeness">Re-Check Eligibility</button>
+        </footer>
+    </div>
+
+    <script type="module" src="referral-resume-completeness.api.js"></script>
+    <script type="module" src="referral-resume-completeness.js"></script>
+</body>
+</html>
+

@@ -76,6 +76,34 @@ class ResumeReviewStateMachineTest {
     }
 
     @Test
+    @DisplayName("Should allow candidate direct transition from PENDING_REVIEW to APPROVED")
+    void testPendingToApproved() {
+        ResumeExtractionStagingEntity staging = ResumeExtractionStagingEntity.builder()
+                .id(1L)
+                .status(ReviewWorkflowStatus.PENDING_REVIEW)
+                .build();
+
+        stateMachine.transition(staging, ReviewWorkflowStatus.APPROVED);
+
+        assertThat(staging.getStatus()).isEqualTo(ReviewWorkflowStatus.APPROVED);
+        assertThat(staging.getApprovedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Should allow candidate direct transition from DRAFT_SAVED to APPROVED")
+    void testDraftSavedToApproved() {
+        ResumeExtractionStagingEntity staging = ResumeExtractionStagingEntity.builder()
+                .id(1L)
+                .status(ReviewWorkflowStatus.DRAFT_SAVED)
+                .build();
+
+        stateMachine.transition(staging, ReviewWorkflowStatus.APPROVED);
+
+        assertThat(staging.getStatus()).isEqualTo(ReviewWorkflowStatus.APPROVED);
+        assertThat(staging.getApprovedAt()).isNotNull();
+    }
+
+    @Test
     @DisplayName("Should transition from SUBMITTED to CHANGES_REQUESTED")
     void testSubmittedToChangesRequested() {
         ResumeExtractionStagingEntity staging = ResumeExtractionStagingEntity.builder()

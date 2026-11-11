@@ -112,6 +112,7 @@ public class EntitlementEnforcementIntegrationTest {
                 .id(10L)
                 .code("PRO_MONTHLY")
                 .name("Professional Plan")
+                .price(new java.math.BigDecimal("1.00"))
                 .featureLimitsJson("{\"candidate.applications.submission\": 10, \"candidate.applications.active_concurrency\": 3, \"recruiter.jobs.posting_total\": 20}")
                 .build();
 
@@ -247,6 +248,45 @@ public class EntitlementEnforcementIntegrationTest {
 
             boolean entitled = evaluationService.hasCapability(1L, "recruiter.ai.matching");
             assertFalse(entitled, "Disabled boolean capability must be denied");
+        }
+
+        @Test
+        @DisplayName("Paid plan price or tier name alone never grants an unconfigured feature")
+        void testPaidPlanWithoutExplicitCapabilityIsDenied() {
+            assertFalse(evaluationService.hasCapability(1L, "CANDIDATE_SEARCH"));
+            assertFalse(evaluationService.hasCapability(1L, "AI_RESUME_INSIGHTS"));
+        }
+
+        @Test
+        @DisplayName("Pinned plan-version capability overrides mutable plan defaults")
+        void testPinnedPlanVersionCapabilityOverridesPlanDefault() {
+            activeSub.setPlanVersionId(99L);
+            PlanCapabilityEntity versionDenied = PlanCapabilityEntity.builder()
+                    .planId(10L)
+                    .planVersionId(99L)
+                    .featureCode("recruiter.ai.matching")
+                    .valueType(EntitlementValueType.BOOLEAN)
+                    .booleanValue(false)
+                    .isIncluded(false)
+                    .status(PlanCapabilityStatus.ACTIVE)
+                    .build();
+            PlanCapabilityEntity mutablePlanGranted = PlanCapabilityEntity.builder()
+                    .planId(10L)
+                    .featureCode("recruiter.ai.matching")
+                    .valueType(EntitlementValueType.BOOLEAN)
+                    .booleanValue(true)
+                    .isIncluded(true)
+                    .status(PlanCapabilityStatus.ACTIVE)
+                    .build();
+
+            when(planCapabilityRepository.findByPlanVersionIdAndFeatureCode(99L, "recruiter.ai.matching"))
+                    .thenReturn(Optional.of(versionDenied));
+            when(planCapabilityRepository.findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(10L, "recruiter.ai.matching"))
+                    .thenReturn(Optional.of(mutablePlanGranted));
+
+            assertFalse(evaluationService.hasCapability(1L, "recruiter.ai.matching"));
+            verify(planCapabilityRepository, never())
+                    .findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(10L, "recruiter.ai.matching");
         }
     }
 

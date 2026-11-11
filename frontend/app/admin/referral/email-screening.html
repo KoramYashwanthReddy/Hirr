@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disposable Email Detection & Suspicious Account Screening | HirrApp</title>
+  <link rel="stylesheet" href="email-screening.css">
+</head>
+<body>
+  <div class="screening-container">
+    <!-- Header with Subsystem Navigation -->
+    <header class="screening-header">
+      <div class="header-content">
+        <div class="badge-row">
+          <span class="badge badge-primary">Phase 2 — Advanced Referral Campaigns</span>
+          <span class="badge badge-secondary">Module 22 of 89</span>
+          <span class="badge badge-outline">RFC-Compliant Email Intelligence</span>
+        </div>
+        <h1>Disposable Email Detection & Account Screening</h1>
+        <p class="subtitle">Deterministic email domain classification, unverified account screening, and explainable multi-signal fraud mitigation.</p>
+      </div>
+      <nav class="subsystem-nav" aria-label="Subsystem Navigation">
+        <a href="referral.html">Overview</a>
+        <a href="campaigns.html">Campaigns</a>
+        <a href="risk.html">Risk Engine</a>
+        <a href="identity.html">Identity Validation</a>
+        <a href="duplicates.html">Duplicate Detection</a>
+        <a href="email-screening.html" class="active">Email Screening</a>
+        <a href="velocity.html">Velocity Limiting</a>
+        <a href="anomaly.html">Anomaly Detection</a>
+        <a href="fraud-rings.html">Fraud Rings</a>
+        <a href="audit.html">Audit Log</a>
+      </nav>
+    </header>
+
+    <!-- Top KPI Dashboard -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Screenings</div>
+        <div class="kpi-value" id="kpiTotalScreenings">0</div>
+        <div class="kpi-meta">Tenant-scoped evaluations</div>
+      </div>
+      <div class="kpi-card kpi-success">
+        <div class="kpi-title">Clear Accounts</div>
+        <div class="kpi-value" id="kpiClearCount">0</div>
+        <div class="kpi-meta">No suspicious signals</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Review Recommended</div>
+        <div class="kpi-value" id="kpiReviewCount">0</div>
+        <div class="kpi-meta">Non-blocking warnings</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-title">Elevated Concern</div>
+        <div class="kpi-value" id="kpiElevatedCount">0</div>
+        <div class="kpi-meta">Disposable / suspended signals</div>
+      </div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-title">Known Disposable Domains</div>
+        <div class="kpi-value" id="kpiDisposableCount">0</div>
+        <div class="kpi-meta">Curated intelligence list</div>
+      </div>
+      <div class="kpi-card kpi-neutral">
+        <div class="kpi-title">Unverified Accounts</div>
+        <div class="kpi-value" id="kpiUnverifiedCount">0</div>
+        <div class="kpi-meta">Pending identity verification</div>
+      </div>
+    </section>
+
+    <!-- Console Tabs -->
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="tab-screenings" role="tab" aria-selected="true">Account Screenings</button>
+      <button class="tab-btn" data-tab="tab-domain-inspector" role="tab" aria-selected="false">Live Domain Inspector</button>
+      <button class="tab-btn" data-tab="tab-domain-registry" role="tab" aria-selected="false">Domain Intelligence Registry</button>
+      <button class="tab-btn" data-tab="tab-findings" role="tab" aria-selected="false">Explainable Findings</button>
+    </div>
+
+    <!-- Tab 1: Account Screenings -->
+    <main class="tab-panel active" id="tab-screenings" role="tabpanel">
+      <div class="action-bar">
+        <div class="search-inputs">
+          <input type="number" id="screenTargetId" placeholder="Account or Candidate ID..." class="form-input">
+          <select id="screeningSubjectType" class="form-select">
+            <option value="ACCOUNT">User Account</option>
+            <option value="CANDIDATE">Candidate Record</option>
+          </select>
+          <button class="btn btn-primary" id="btnRunScreening">Run Account Screening</button>
+        </div>
+        <div class="filter-group">
+          <select id="filterClassification" class="form-select">
+            <option value="">All Classifications</option>
+            <option value="CLEAR">CLEAR</option>
+            <option value="REVIEW_RECOMMENDED">REVIEW RECOMMENDED</option>
+            <option value="ELEVATED_CONCERN">ELEVATED CONCERN</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="screeningsTable">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Subject</th>
+              <th>Email & Domain</th>
+              <th>Status</th>
+              <th>Overall Classification</th>
+              <th>Findings</th>
+              <th>Screened At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="screeningsTableBody">
+            <tr>
+              <td colspan="8" class="text-center loading-placeholder">Loading screening records...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- Tab 2: Live Domain Inspector -->
+    <section class="tab-panel" id="tab-domain-inspector" role="tabpanel" hidden>
+      <div class="inspector-card">
+        <h3>Real-Time Email & Domain Intelligence Inspector</h3>
+        <p class="description-text">Test any email address or raw domain against approved disposable intelligence without mutating records.</p>
+        <div class="inspector-form">
+          <input type="text" id="inspectorInput" placeholder="e.g. test@tempmail.com or mailinator.com" class="form-input">
+          <button class="btn btn-primary" id="btnInspectDomain">Inspect Intelligence</button>
+        </div>
+        <div class="inspector-result-container" id="inspectorResultContainer" style="display: none;">
+          <div class="result-header">
+            <h4>Inspection Outcome</h4>
+            <span class="badge" id="inspectorBadge">-</span>
+          </div>
+          <div class="result-details" id="inspectorDetails"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Domain Intelligence Registry -->
+    <section class="tab-panel" id="tab-domain-registry" role="tabpanel" hidden>
+      <div class="action-bar">
+        <div class="search-inputs">
+          <input type="text" id="domainSearchInput" placeholder="Search domain..." class="form-input">
+          <button class="btn btn-secondary" id="btnSearchDomain">Search</button>
+        </div>
+        <button class="btn btn-primary" id="btnOpenAddDomainModal">+ Add Domain Entry</button>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="domainRegistryTable">
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Classification</th>
+              <th>Source Type</th>
+              <th>Reference</th>
+              <th>Active</th>
+              <th>Last Checked</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="domainRegistryTableBody">
+            <tr>
+              <td colspan="8" class="text-center loading-placeholder">Loading domain intelligence registry...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 4: Explainable Findings -->
+    <section class="tab-panel" id="tab-findings" role="tabpanel" hidden>
+      <div class="action-bar">
+        <h3>Explainable Screening Findings Registry</h3>
+        <p class="text-muted">Direct evidence signals, confidence ratings, and rule explanations.</p>
+      </div>
+      <div class="findings-list" id="findingsListContainer">
+        <div class="empty-state">No individual findings loaded yet. Run a screening to view findings.</div>
+      </div>
+    </section>
+
+    <!-- Detail Inspection Modal -->
+    <div class="modal-overlay" id="detailModal" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modalTitle">Screening Details</h3>
+          <button class="modal-close" id="btnCloseModal">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <!-- Dynamic details content -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Add/Edit Domain Modal -->
+    <div class="modal-overlay" id="domainModal" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="domainModalTitle">Add Domain Intelligence Entry</h3>
+          <button class="modal-close" id="btnCloseDomainModal">&times;</button>
+        </div>
+        <form class="modal-body" id="domainForm">
+          <div class="form-group">
+            <label for="formDomain">Domain Name *</label>
+            <input type="text" id="formDomain" class="form-input" placeholder="e.g. example-disposable.com" required>
+          </div>
+          <div class="form-group">
+            <label for="formClassification">Classification *</label>
+            <select id="formClassification" class="form-select" required>
+              <option value="KNOWN_DISPOSABLE">KNOWN_DISPOSABLE (Temporary / Disposable)</option>
+              <option value="KNOWN_RELAY">KNOWN_RELAY (Privacy Forwarding)</option>
+              <option value="NOT_LISTED">NOT_LISTED (Standard Mail Domain)</option>
+              <option value="UNKNOWN">UNKNOWN</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="formNotes">Notes / Administrative Justification</label>
+            <textarea id="formNotes" class="form-textarea" placeholder="Reason for classification..."></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btnCancelDomain">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveDomain">Save Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="email-screening.api.js"></script>
+  <script src="email-screening.js"></script>
+</body>
+</html>
+

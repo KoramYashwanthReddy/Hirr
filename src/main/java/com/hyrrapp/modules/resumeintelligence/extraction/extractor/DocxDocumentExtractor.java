@@ -86,6 +86,39 @@ public class DocxDocumentExtractor implements DocumentFormatExtractor {
                 warnings.add("Preserved text from " + tableCount + " embedded tables.");
             }
 
+            // Extract hyperlinks under text from DOCX relationships
+            try {
+                List<String> docxLinks = new ArrayList<>();
+                for (XWPFHyperlink hyperlink : document.getHyperlinks()) {
+                    if (hyperlink != null && hyperlink.getURL() != null && !hyperlink.getURL().isBlank()) {
+                        String clean = hyperlink.getURL().trim();
+                        if (clean.startsWith("mailto:")) {
+                            String email = clean.substring(7).split("\\?")[0].trim();
+                            if (!email.isBlank()) docxLinks.add("Email: " + email);
+                        } else if (clean.startsWith("tel:")) {
+                            String phone = clean.substring(4).split("\\?")[0].trim();
+                            if (!phone.isBlank()) docxLinks.add("Phone: " + phone);
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("linkedin.com")) {
+                            docxLinks.add("LinkedIn: " + clean);
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("github.com")) {
+                            docxLinks.add("GitHub: " + clean);
+                        } else if (clean.toLowerCase(Locale.ROOT).contains("portfolio")) {
+                            docxLinks.add("Portfolio: " + clean);
+                        } else if (clean.startsWith("http://") || clean.startsWith("https://")) {
+                            docxLinks.add("Link: " + clean);
+                        }
+                    }
+                }
+                if (!docxLinks.isEmpty()) {
+                    rawTextBuilder.append("\n\n--- Extracted Document Hyperlinks & Contacts ---\n");
+                    for (String link : docxLinks) {
+                        rawTextBuilder.append(link).append("\n");
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("Error extracting hyperlinks from docx: {}", ex.getMessage());
+            }
+
             String fullRaw = rawTextBuilder.toString().trim();
             TextNormalizer.NormalizationResult norm = textNormalizer.normalize(fullRaw);
             long duration = System.currentTimeMillis() - startTime;

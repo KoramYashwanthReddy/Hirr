@@ -29,6 +29,13 @@ public class RedisLockService implements LockService {
             "    return 0\n" +
             "end";
     private static final RedisScript<Long> UNLOCK_SCRIPT = new DefaultRedisScript<>(UNLOCK_LUA, Long.class);
+    private static final String RENEW_LUA =
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then\n" +
+            "    return redis.call('PEXPIRE', KEYS[1], ARGV[2])\n" +
+            "else\n" +
+            "    return 0\n" +
+            "end";
+    private static final RedisScript<Long> RENEW_SCRIPT = new DefaultRedisScript<>(RENEW_LUA, Long.class);
 
     private final StringRedisTemplate stringRedisTemplate;
     private final RedisKeyService keyService;
@@ -61,14 +68,24 @@ public class RedisLockService implements LockService {
                 lockService.releaseLock(domain, resourceId, lockValue);
             }
         }
+
+        public boolean renew(long expireSeconds) {
+            return lockService == null || lockValue == null
+                    || lockService.renewLock(domain, resourceId, lockValue, expireSeconds);
+        }
     }
 
     private final java.util.concurrent.atomic.AtomicLong lastLockWarnEpochMs = new java.util.concurrent.atomic.AtomicLong(0);
 
     @Override
     public LockHandle acquireLock(String domain, String resourceId, long expireSeconds) {
-        if (!isOperational() || stringRedisTemplate == null) {
-            return new LockHandle(this, domain, resourceId, null);
+        if (!isOperational()) {
+            log.error("Refusing distributed lock [{}:{}]: Redis locking is disabled", domain, resourceId);
+            return null;
+        }
+        if (stringRedisTemplate == null) {
+            log.error("Refusing distributed lock [{}:{}]: Redis client is unavailable", domain, resourceId);
+            return null;
         }
         String lockKey = keyService.getLockKey(domain, resourceId);
         String lockValue = UUID.randomUUID().toString();
@@ -111,6 +128,24 @@ public class RedisLockService implements LockService {
             if (now - last > 30_000 && lastLockWarnEpochMs.compareAndSet(last, now)) {
                 log.warn("Failed to release Redis lock for key [{}]: {} (further lock warnings suppressed for 30s)", lockKey, ex.getMessage());
             }
+        }
+    }
+
+    @Override
+    public boolean renewLock(String domain, String resourceId, String lockValue, long expireSeconds) {
+        if (lockValue == null || !isOperational() || stringRedisTemplate == null || expireSeconds <= 0) return false;
+        String lockKey = keyService.getLockKey(domain, resourceId);
+        try {
+            Long renewed = stringRedisTemplate.execute(
+                    RENEW_SCRIPT,
+                    Collections.singletonList(lockKey),
+                    lockValue,
+                    Long.toString(Duration.ofSeconds(expireSeconds).toMillis())
+            );
+            return renewed != null && renewed > 0;
+        } catch (Exception ex) {
+            log.error("Failed to renew Redis lock for key [{}]: {}", lockKey, ex.getMessage(), ex);
+            return false;
         }
     }
 

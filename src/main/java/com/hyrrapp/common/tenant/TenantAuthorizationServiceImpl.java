@@ -41,7 +41,7 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
     @Autowired(required = false)
     private UserPreferenceRepository userPreferenceRepository;
 
-    private static final Pattern COMPANY_PATH_PATTERN = Pattern.compile("/api/(?:v1/)?(?:company|companies|recruiter/company|hiring-manager/company)/([0-9]+)");
+    private static final Pattern COMPANY_PATH_PATTERN = Pattern.compile("/api/(?:v1/)?(?:company|companies|recruiter/company|hiring-manager/company|referrals/(?:company|companies|tenant|tenants))/([0-9]+)");
 
     @Override
     @Transactional(readOnly = true)

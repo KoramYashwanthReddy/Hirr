@@ -169,7 +169,7 @@ public class ResumeSkillCanonicalizationServiceImpl implements ResumeSkillCanoni
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ResumeSkillCanonicalizationProfileDto getSkillsForDocument(UserPrincipal principal, Long documentId) {
         User user = resolveUser(principal);
         UserDocument doc = findAuthorizedDocument(user, documentId);

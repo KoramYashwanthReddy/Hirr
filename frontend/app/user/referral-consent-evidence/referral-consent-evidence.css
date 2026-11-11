@@ -1,0 +1,196 @@
+/**
+ * Styles for Module 36 — Candidate Consent, Referral Disclosure & Employment Verification Evidence
+ */
+:root {
+    --rce-primary: #1976d2;
+    --rce-primary-dark: #115293;
+    --rce-success: #2e7d32;
+    --rce-warning: #ed6c02;
+    --rce-danger: #d32f2f;
+    --rce-info: #0288d1;
+    --rce-bg-light: #f8fafc;
+    --rce-border: #e2e8f0;
+    --rce-text: #1e293b;
+    --rce-text-muted: #64748b;
+    --rce-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+.rce-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--rce-text);
+}
+
+.rce-header {
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--rce-border);
+    padding-bottom: 16px;
+}
+
+.rce-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--rce-text);
+    margin: 0 0 8px 0;
+}
+
+.rce-subtitle {
+    color: var(--rce-text-muted);
+    font-size: 14px;
+    margin: 0;
+}
+
+.rce-tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--rce-border);
+    padding-bottom: 8px;
+}
+
+.rce-tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rce-text-muted);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.rce-tab-btn.active {
+    background: #e3f2fd;
+    color: var(--rce-primary);
+}
+
+.rce-card {
+    background: #ffffff;
+    border: 1px solid var(--rce-border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--rce-shadow);
+}
+
+.rce-card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 0;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rce-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 12px;
+    text-transform: uppercase;
+}
+
+.rce-badge-success { background: #e8f5e9; color: var(--rce-success); }
+.rce-badge-warning { background: #fff3e0; color: var(--rce-warning); }
+.rce-badge-danger { background: #ffebee; color: var(--rce-danger); }
+.rce-badge-info { background: #e1f5fe; color: var(--rce-info); }
+.rce-badge-neutral { background: #f1f5f9; color: var(--rce-text-muted); }
+
+.rce-form-group {
+    margin-bottom: 16px;
+}
+
+.rce-form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--rce-text);
+}
+
+.rce-input, .rce-select, .rce-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid var(--rce-border);
+    border-radius: 6px;
+    background: #ffffff;
+    transition: border-color 0.2s;
+}
+
+.rce-input:focus, .rce-select:focus, .rce-textarea:focus {
+    outline: none;
+    border-color: var(--rce-primary);
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
+}
+
+.rce-btn {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.rce-btn-primary {
+    background: var(--rce-primary);
+    color: white;
+}
+.rce-btn-primary:hover {
+    background: var(--rce-primary-dark);
+}
+
+.rce-btn-secondary {
+    background: #f1f5f9;
+    color: var(--rce-text);
+}
+.rce-btn-secondary:hover {
+    background: #e2e8f0;
+}
+
+.rce-btn-danger {
+    background: var(--rce-danger);
+    color: white;
+}
+.rce-btn-danger:hover {
+    background: #b71c1c;
+}
+
+.rce-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.rce-table th, .rce-table td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--rce-border);
+}
+
+.rce-table th {
+    background: var(--rce-bg-light);
+    font-weight: 600;
+    color: var(--rce-text-muted);
+}
+
+.rce-alert {
+    padding: 14px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+}
+
+.rce-alert-info { background: #e1f5fe; color: #01579b; border-left: 4px solid var(--rce-info); }
+.rce-alert-success { background: #e8f5e9; color: #1b5e20; border-left: 4px solid var(--rce-success); }
+.rce-alert-warning { background: #fff3e0; color: #e65100; border-left: 4px solid var(--rce-warning); }
+.rce-alert-danger { background: #ffebee; color: #b71c1c; border-left: 4px solid var(--rce-danger); }
+

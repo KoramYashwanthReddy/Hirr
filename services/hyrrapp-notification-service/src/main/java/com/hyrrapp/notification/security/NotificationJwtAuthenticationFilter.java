@@ -25,7 +25,7 @@ public class NotificationJwtAuthenticationFilter extends OncePerRequestFilter {
 
     public NotificationJwtAuthenticationFilter(
             NotificationJwtTokenProvider tokenProvider,
-            @org.springframework.beans.factory.annotation.Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}") String expectedInternalServiceKey
+            @org.springframework.beans.factory.annotation.Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}") String expectedInternalServiceKey
     ) {
         this.tokenProvider = tokenProvider;
         this.expectedInternalServiceKey = expectedInternalServiceKey;

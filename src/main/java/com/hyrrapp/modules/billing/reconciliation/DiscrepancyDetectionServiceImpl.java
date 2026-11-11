@@ -319,6 +319,18 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
         // Rule 4d: Razorpay Provider Active Status & Amount Comparison
         for (PaymentTransactionEntity tx : transactions) {
             if (providerRegistry != null && tx.getProvider() != com.hyrrapp.modules.billing.entity.PaymentProviderType.MANUAL && tx.getProviderOrderId() != null && !tx.getProviderOrderId().isBlank()) {
+                if (tx.getProvider() == com.hyrrapp.modules.billing.entity.PaymentProviderType.RAZORPAY) {
+                    String oid = tx.getProviderOrderId().trim();
+                    if (!oid.startsWith("order_") || oid.startsWith("order_sim_") || oid.startsWith("order_mock") || oid.startsWith("zero_order_")) {
+                        continue;
+                    }
+                    if (tx.getProviderPaymentId() != null && !tx.getProviderPaymentId().isBlank()) {
+                        String pid = tx.getProviderPaymentId().trim();
+                        if (!pid.startsWith("pay_") || pid.startsWith("pay_sim_") || pid.startsWith("pay_mock")) {
+                            continue;
+                        }
+                    }
+                }
                 try {
                     com.hyrrapp.modules.billing.payment.PaymentProviderAdapter adapter = providerRegistry.getAdapter(tx.getProvider());
                     if (adapter != null) {

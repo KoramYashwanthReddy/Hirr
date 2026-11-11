@@ -51,5 +51,15 @@ public class RateLimiterProperties {
     private int billingMaxRequestBodyBytes = 262_144; // 256 KB
     private int billingMaxPageSize = 100;
     private int billingMaxExportRows = 5000;
-}
 
+    // Module 91: Referral API Security, Input Validation & Abuse Protection Tiered Limits
+    private int referralSubmissionRequestsPerMinute = 20;
+    private int referralLinkResolutionRequestsPerMinute = 60;
+    private int referralRedemptionRequestsPerMinute = 10;
+    private int referralExportRequestsPerMinute = 5;
+    private int referralWalletHistoryRequestsPerMinute = 60;
+    private int referralCandidateLinkGenerationPerMinute = 30;
+    private int referralMaxRequestBodyBytes = 262_144; // 256 KB
+    private int referralMaxPageSize = 100;
+    private int referralMaxExportRows = 5000;
+}

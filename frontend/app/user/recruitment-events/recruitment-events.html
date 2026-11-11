@@ -1,0 +1,92 @@
+<div class="recruitment-events-container">
+    <div class="events-header">
+        <div>
+            <h1>Recruitment Event Operations</h1>
+            <div class="subtitle">Reliable outbox event delivery, consumer inbox deduplication & dead-letter queue</div>
+        </div>
+        <div class="header-actions">
+            <button id="btn-refresh" class="btn btn-secondary">
+                <span>Refresh</span>
+            </button>
+            <button id="btn-dispatch-pending" class="btn btn-primary">
+                <span>Dispatch Pending</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Health Metrics Grid -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Pending Outbox</div>
+            <div class="metric-value" id="val-pending">0</div>
+            <div class="metric-hint">Awaiting consumer delivery</div>
+        </div>
+        <div class="metric-card success">
+            <div class="metric-label">Dispatched Events</div>
+            <div class="metric-value" id="val-dispatched">0</div>
+            <div class="metric-hint">Committed & acknowledged</div>
+        </div>
+        <div class="metric-card warning">
+            <div class="metric-label">Failed (Backoff)</div>
+            <div class="metric-value" id="val-failed">0</div>
+            <div class="metric-hint">In exponential retry cycle</div>
+        </div>
+        <div class="metric-card danger">
+            <div class="metric-label">Dead-Letter Queue</div>
+            <div class="metric-value" id="val-dead-letter">0</div>
+            <div class="metric-hint">Quarantined after max retries</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Unresolved Failures</div>
+            <div class="metric-value" id="val-unresolved">0</div>
+            <div class="metric-hint">Pending administrative review</div>
+        </div>
+    </div>
+
+    <!-- Failures Queue Panel -->
+    <div class="section-panel">
+        <div class="panel-header">
+            <h2>Quarantined Failures & Dead-Letter Events</h2>
+            <div class="filter-controls">
+                <label>
+                    <input type="checkbox" id="chk-show-resolved"> Show Resolved
+                </label>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Event Type</th>
+                        <th>Classification</th>
+                        <th>Attempts</th>
+                        <th>Error Summary</th>
+                        <th>Timestamp</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="failures-table-body">
+                    <tr>
+                        <td colspan="8" class="empty-state">Loading failure queue...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Diagnostic Details Modal (Hidden by default) -->
+    <div id="diagnostic-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Failure Diagnostics</h3>
+                <button id="btn-close-modal" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+            <div id="modal-body-content">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -223,6 +223,12 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
                     pref.isVerificationNotificationsEnabled();
             case VERIFICATION_DEADLINE_APPROACHING, VERIFICATION_OVERDUE, VERIFICATION_ESCALATED ->
                     pref.isDeadlineReminderNotificationsEnabled();
+            case REFERRAL_SUBMITTED, REFERRAL_QUALIFIED, REFERRAL_COMPLETED ->
+                    pref.isReferralNotificationsEnabled();
+            case REFERRAL_CREDIT_AWARD_ISSUED, REFERRAL_CREDIT_AWARD_MATURED, REFERRAL_CREDIT_AWARD_EXPIRED,
+                 REFERRAL_CREDIT_CONSUMED, REFERRAL_CREDIT_REFUNDED, REFERRAL_CREDIT_REDEMPTION_SUCCEEDED,
+                 REFERRAL_CREDIT_REDEMPTION_FAILED, REFERRAL_DISPUTE_ADJUSTED ->
+                    pref.isCreditRewardNotificationsEnabled();
             case WELCOME, GENERAL -> pref.isGeneralNotificationsEnabled();
             default -> true;
         };

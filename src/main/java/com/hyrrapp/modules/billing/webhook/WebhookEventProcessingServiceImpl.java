@@ -68,7 +68,7 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     @org.springframework.context.annotation.Lazy
     private com.hyrrapp.modules.billing.reconciliation.SubscriptionReconciliationService subscriptionReconciliationService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private WebhookEventProcessingService processingServiceProxy;
 
@@ -85,72 +85,135 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
     }
 
     @Override
-    @Transactional
     public BillingWebhookEventEntity processEvent(String eventId) {
+        try {
+            return processingServiceProxy != null
+                    ? processingServiceProxy.processEventInTransaction(eventId)
+                    : processEventInTransaction(eventId);
+        } catch (NonRetryableWebhookException ex) {
+            log.warn("Non-retryable error during webhook processing for event {}: {}", eventId, ex.getMessage());
+            return processingServiceProxy != null
+                    ? processingServiceProxy.recordProcessingFailure(eventId, ex.getCategory(), safeFailureReason(ex), false)
+                    : recordProcessingFailure(eventId, ex.getCategory(), safeFailureReason(ex), false);
+        } catch (Exception ex) {
+            log.error("Transient error processing webhook event {}: {}", eventId, ex.getMessage(), ex);
+            return processingServiceProxy != null
+                    ? processingServiceProxy.recordProcessingFailure(eventId, "TRANSIENT_PROCESSING_ERROR", safeFailureReason(ex), true)
+                    : recordProcessingFailure(eventId, "TRANSIENT_PROCESSING_ERROR", safeFailureReason(ex), true);
+        }
+    }
+
+    @Override
+    @Transactional
+    public BillingWebhookEventEntity processEventInTransaction(String eventId) {
         BillingWebhookEventEntity event = webhookEventRepository.findByEventIdForUpdate(eventId)
                 .orElseThrow(() -> new IllegalArgumentException("Webhook event not found: " + eventId));
+        LocalDateTime now = LocalDateTime.now();
 
-        // Skip if already in terminal processed state
-        if (event.getStatus() == WebhookProcessingStatus.PROCESSED) {
-            log.info("Webhook event {} already marked PROCESSED. Skipping execution.", eventId);
+        // A scheduler can select the same row on multiple instances. Recheck the
+        // state after acquiring the row lock so a waiter cannot bypass backoff or
+        // replay terminal/reconciliation work automatically.
+        if (event.getStatus() == WebhookProcessingStatus.PROCESSED
+                || event.getStatus() == WebhookProcessingStatus.FAILED
+                || event.getStatus() == WebhookProcessingStatus.DEAD_LETTERED
+                || event.getStatus() == WebhookProcessingStatus.IGNORED_UNSUPPORTED
+                || event.getStatus() == WebhookProcessingStatus.RECONCILIATION_REQUIRED) {
+            log.info("Webhook event {} is terminal or awaiting manual reconciliation ({}); skipping execution.",
+                    eventId, event.getStatus());
+            return event;
+        }
+        if (event.getStatus() == WebhookProcessingStatus.RETRY_SCHEDULED
+                && event.getNextRetryAt() != null && event.getNextRetryAt().isAfter(now)) {
+            return event;
+        }
+        if (event.getStatus() == WebhookProcessingStatus.PROCESSING
+                && event.getLastAttemptAt() != null && event.getLastAttemptAt().isAfter(now.minusMinutes(5))) {
+            return event;
+        }
+        if (event.getStatus() != WebhookProcessingStatus.ACCEPTED
+                && event.getStatus() != WebhookProcessingStatus.RETRY_SCHEDULED
+                && event.getStatus() != WebhookProcessingStatus.PROCESSING) {
+            log.warn("Webhook event {} has unsupported dispatch state {}; leaving unchanged", eventId, event.getStatus());
             return event;
         }
 
         // Atomically claim processing
         event.setStatus(WebhookProcessingStatus.PROCESSING);
-        event.setLastAttemptAt(LocalDateTime.now());
+        event.setLastAttemptAt(now);
         event.setAttemptCount(event.getAttemptCount() + 1);
         event = webhookEventRepository.saveAndFlush(event);
 
+        JsonNode root;
         try {
-            JsonNode root = objectMapper.readTree(event.getRawPayload());
-            String eventType = event.getEventType();
-
-            switch (eventType) {
-                case "payment.captured", "order.paid" -> handlePaymentCaptured(event, root);
-                case "payment.failed" -> handlePaymentFailed(event, root);
-                case "refund.processed", "refund.succeeded", "refund.created" -> handleRefundProcessed(event, root);
-                case "refund.failed" -> handleRefundFailed(event, root);
-                case "subscription.charged", "subscription.renewed" -> handleSubscriptionCharged(event, root);
-                case "subscription.updated" -> handleSubscriptionUpdated(event, root);
-                case "subscription.cancelled" -> handleSubscriptionCancelled(event, root);
-                case "subscription.completed", "subscription.expired" -> handleSubscriptionExpired(event, root);
-                case "dispute.created", "dispute.won", "dispute.lost" -> handleDisputeEvent(event, root);
-                case "invoice.paid" -> handleInvoicePaid(event, root);
-                default -> {
-                    log.info("Ignoring unsupported or non-financial webhook event: {}", eventType);
-                    event.setStatus(WebhookProcessingStatus.IGNORED_UNSUPPORTED);
-                    event.setFailureCategory("UNSUPPORTED_EVENT_TYPE");
-                    event.setFailureReason("Event type not subscribed for billing side effects");
-                    event.setProcessedAt(LocalDateTime.now());
-                }
-            }
-
-            if (event.getStatus() == WebhookProcessingStatus.PROCESSING) {
-                event.setStatus(WebhookProcessingStatus.PROCESSED);
-                event.setProcessedAt(LocalDateTime.now());
-                event.setFailureCategory(null);
-                event.setFailureReason(null);
-            }
-
-            return webhookEventRepository.saveAndFlush(event);
-
-        } catch (NonRetryableWebhookException nrEx) {
-            log.warn("Non-retryable error during webhook processing for event {}: {}", eventId, nrEx.getMessage());
-            event.setStatus(WebhookProcessingStatus.FAILED);
-            event.setFailureCategory(nrEx.getCategory());
-            event.setFailureReason(safeFailureReason(nrEx));
-            return webhookEventRepository.saveAndFlush(event);
-
+            root = objectMapper.readTree(event.getRawPayload());
         } catch (Exception ex) {
-            log.error("Transient error processing webhook event {}: {}", eventId, ex.getMessage());
-            scheduleRetryOrDeadLetter(event, ex);
-            return webhookEventRepository.saveAndFlush(event);
+            throw new NonRetryableWebhookException("MALFORMED_PAYLOAD", "Webhook payload could not be parsed");
         }
+        String eventType = event.getEventType();
+
+        switch (eventType) {
+            case "payment.captured", "order.paid" -> handlePaymentCaptured(event, root);
+            case "payment.failed" -> handlePaymentFailed(event, root);
+            case "refund.processed", "refund.succeeded", "refund.created" -> handleRefundProcessed(event, root);
+            case "refund.failed" -> handleRefundFailed(event, root);
+            case "subscription.charged", "subscription.renewed" -> handleSubscriptionCharged(event, root);
+            case "subscription.updated" -> handleSubscriptionUpdated(event, root);
+            case "subscription.cancelled" -> handleSubscriptionCancelled(event, root);
+            case "subscription.completed", "subscription.expired" -> handleSubscriptionExpired(event, root);
+            case "dispute.created", "dispute.won", "dispute.lost" -> handleDisputeEvent(event, root);
+            case "invoice.paid" -> handleInvoicePaid(event, root);
+            default -> {
+                log.info("Ignoring unsupported or non-financial webhook event: {}", eventType);
+                event.setStatus(WebhookProcessingStatus.IGNORED_UNSUPPORTED);
+                event.setFailureCategory("UNSUPPORTED_EVENT_TYPE");
+                event.setFailureReason("Event type not subscribed for billing side effects");
+                event.setProcessedAt(LocalDateTime.now());
+            }
+        }
+
+        if (event.getStatus() == WebhookProcessingStatus.PROCESSING) {
+            event.setStatus(WebhookProcessingStatus.PROCESSED);
+            event.setProcessedAt(LocalDateTime.now());
+            event.setFailureCategory(null);
+            event.setFailureReason(null);
+        }
+
+        return webhookEventRepository.saveAndFlush(event);
     }
 
     @Override
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public BillingWebhookEventEntity recordProcessingFailure(String eventId, String category, String safeReason, boolean retryable) {
+        BillingWebhookEventEntity event = webhookEventRepository.findByEventIdForUpdate(eventId)
+                .orElseThrow(() -> new IllegalArgumentException("Webhook event not found: " + eventId));
+        if (event.getStatus() == WebhookProcessingStatus.PROCESSED
+                || event.getStatus() == WebhookProcessingStatus.FAILED
+                || event.getStatus() == WebhookProcessingStatus.DEAD_LETTERED
+                || event.getStatus() == WebhookProcessingStatus.RECONCILIATION_REQUIRED) {
+            return event;
+        }
+
+        LocalDateTime failureRecordedAt = LocalDateTime.now();
+        boolean attemptWasAlreadyCountedWithoutTransactionRollback =
+                event.getStatus() == WebhookProcessingStatus.PROCESSING
+                        && event.getLastAttemptAt() != null
+                        && event.getLastAttemptAt().isAfter(failureRecordedAt.minusMinutes(5));
+        if (!attemptWasAlreadyCountedWithoutTransactionRollback) {
+            event.setAttemptCount(event.getAttemptCount() + 1);
+        }
+        event.setLastAttemptAt(failureRecordedAt);
+        if (retryable) {
+            scheduleRetryOrDeadLetter(event, new RuntimeException(safeReason));
+        } else {
+            event.setStatus(WebhookProcessingStatus.FAILED);
+            event.setFailureCategory(category);
+            event.setFailureReason(safeReason);
+            event.setProcessedAt(LocalDateTime.now());
+        }
+        return webhookEventRepository.saveAndFlush(event);
+    }
+
+    @Override
     public BillingWebhookEventEntity processEventAfterCommit(String eventId) {
         return processEvent(eventId);
     }
@@ -164,10 +227,14 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         String providerPaymentId = paymentEntity.path("id").asText(null);
         String providerOrderId = paymentEntity.path("order_id").asText(null);
         long amountPaise = paymentEntity.path("amount").asLong(0);
-        String currency = paymentEntity.path("currency").asText("INR");
+        String currency = paymentEntity.path("currency").asText(null);
 
         if (!StringUtils.hasText(providerPaymentId)) {
             throw new NonRetryableWebhookException("MISSING_PAYMENT_ID", "Captured payment webhook is missing the provider payment ID");
+        }
+        if (amountPaise <= 0 || !StringUtils.hasText(currency)) {
+            throw new NonRetryableWebhookException("INCOMPLETE_CAPTURE_EVIDENCE",
+                    "Captured payment webhook must include a positive amount and currency");
         }
 
         event.setProviderPaymentId(providerPaymentId);
@@ -216,6 +283,11 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         if (event.getProvider() != tx.getProvider()) {
             throw new NonRetryableWebhookException("PROVIDER_MISMATCH", "Webhook provider does not match the provider transaction");
         }
+        if (StringUtils.hasText(providerOrderId)
+                && !providerOrderId.equals(tx.getProviderOrderId())) {
+            throw new NonRetryableWebhookException("ORDER_MISMATCH",
+                    "Webhook provider order ID does not match the resolved payment transaction");
+        }
         if (StringUtils.hasText(tx.getProviderPaymentId()) && !tx.getProviderPaymentId().equals(providerPaymentId)) {
             throw new NonRetryableWebhookException("PAYMENT_ID_MISMATCH", "Webhook payment ID does not match the provider transaction");
         }
@@ -245,6 +317,35 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
         // Invariant 3: Tenant Isolation Checks
         if (checkoutOpt.isPresent()) {
             CheckoutSessionEntity session = checkoutOpt.get();
+            if (session.getProvider() != null && session.getProvider() != event.getProvider()) {
+                throw new NonRetryableWebhookException("PROVIDER_MISMATCH",
+                        "Checkout session provider does not match the payment webhook provider");
+            }
+            if (StringUtils.hasText(session.getProviderOrderId())
+                    && !session.getProviderOrderId().equals(providerOrderId)) {
+                throw new NonRetryableWebhookException("ORDER_MISMATCH",
+                        "Webhook provider order ID does not match the checkout session");
+            }
+            if (session.getPaymentTransactionId() != null
+                    && !session.getPaymentTransactionId().equals(tx.getId())) {
+                throw new NonRetryableWebhookException("TRANSACTION_MISMATCH",
+                        "Checkout session is linked to a different payment transaction");
+            }
+            if (session.getPayableAmount() != null && tx.getAmount() != null
+                    && session.getPayableAmount().compareTo(tx.getAmount()) != 0) {
+                throw new NonRetryableWebhookException("AMOUNT_MISMATCH",
+                        "Checkout session payable amount does not match its payment transaction");
+            }
+            if (StringUtils.hasText(session.getCurrency()) && StringUtils.hasText(tx.getCurrency())
+                    && !session.getCurrency().equalsIgnoreCase(tx.getCurrency())) {
+                throw new NonRetryableWebhookException("CURRENCY_MISMATCH",
+                        "Checkout session currency does not match its payment transaction");
+            }
+            if (session.getSubscriptionId() != null && tx.getSubscriptionId() != null
+                    && !session.getSubscriptionId().equals(tx.getSubscriptionId())) {
+                throw new NonRetryableWebhookException("SUBSCRIPTION_MISMATCH",
+                        "Checkout session is linked to a different subscription than its payment transaction");
+            }
             if (tx.getBillingAccountId() != null && session.getBillingAccountId() != null
                     && !tx.getBillingAccountId().equals(session.getBillingAccountId())) {
                 throw new NonRetryableWebhookException("CROSS_TENANT_MISMATCH",
@@ -265,87 +366,89 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
             }
         }
 
-        // Already-settled transactions are idempotent, but a renewal may still be
-        // awaiting its subscription-period transition after a prior partial attempt.
-        if (tx.getStatus() == TransactionStatus.SUCCEEDED) {
-            confirmCapturedRenewal(tx, event);
-            log.info("Transaction {} already SUCCEEDED; webhook side effects are idempotent.", tx.getTransactionNo());
-            event.setStatus(WebhookProcessingStatus.PROCESSED);
-            return;
-        }
-
-        // Update transaction to verified success
-        tx.setStatus(TransactionStatus.SUCCEEDED);
-        if (StringUtils.hasText(providerPaymentId)) {
+        // Settlement can be replayed after a partial prior attempt. Continue through
+        // fulfillment and financial posting so manual/retry recovery can complete
+        // missing side effects without changing the already verified payment.
+        boolean alreadySettled = tx.getStatus() == TransactionStatus.SUCCEEDED;
+        if (!alreadySettled) {
+            tx.setStatus(TransactionStatus.SUCCEEDED);
             tx.setProviderPaymentId(providerPaymentId);
+            tx.setVerificationOutcome(PaymentVerificationOutcome.VERIFIED_SUCCESS.name());
+            tx.setVerificationMethod("WEBHOOK_HMAC_SHA256");
+            tx.setVerifiedAt(LocalDateTime.now());
+            tx.setVerifiedBy("webhook-" + event.getProvider().name().toLowerCase());
+            tx = paymentTransactionRepository.save(tx);
         }
-        tx.setVerificationOutcome(PaymentVerificationOutcome.VERIFIED_SUCCESS.name());
-        tx.setVerificationMethod("WEBHOOK_HMAC_SHA256");
-        tx.setVerifiedAt(LocalDateTime.now());
-        tx.setVerifiedBy("webhook-" + event.getProvider().name().toLowerCase());
-        paymentTransactionRepository.save(tx);
 
         confirmCapturedRenewal(tx, event);
 
         // Reconcile and fulfill subscription via CheckoutSession if present
         if (checkoutOpt.isPresent()) {
             CheckoutSessionEntity session = checkoutOpt.get();
+            // Record a verified provider capture as paid, but never let a late capture
+            // revive a cancelled, expired, or otherwise ineligible checkout.
+            try {
+                subscriptionActivationGuard.assertCheckoutSessionVerifiedBeforeActivation(session);
+            } catch (com.hyrrapp.modules.billing.security.verification.PaymentVerificationSecurityException ex) {
+                markReconciliationRequired(event, "CAPTURED_CHECKOUT_NOT_ELIGIBLE",
+                        "Provider captured payment for a checkout that cannot be activated; manual financial reconciliation is required");
+                return;
+            }
             subscriptionActivationGuard.assertPaymentVerifiedBeforeActivation(tx);
-            subscriptionActivationGuard.assertCheckoutSessionVerifiedBeforeActivation(session);
 
             if (session.getStatus() != CheckoutStatus.COMPLETED) {
                 session.setStatus(CheckoutStatus.COMPLETED);
                 session.setCompletedAt(LocalDateTime.now());
                 session.setPaymentTransactionId(tx.getId());
-
-                if (session.getSubscriptionId() != null) {
-                    subscriptionRepository.findById(session.getSubscriptionId()).ifPresent(sub -> {
-                        if (session.getBillingAccountId() != null && sub.getBillingAccountId() != null
-                                && !session.getBillingAccountId().equals(sub.getBillingAccountId())) {
-                            throw new NonRetryableWebhookException("CROSS_TENANT_MISMATCH",
-                                    "Cross-tenant mismatch: Checkout session billing account " + session.getBillingAccountId()
-                                            + " does not match subscription billing account " + sub.getBillingAccountId());
-                        }
-                        sub.setStatus(SubscriptionStatus.ACTIVE);
-                        subscriptionRepository.save(sub);
-                        if (entitlementProvisioningService != null) {
-                            try {
-                                entitlementProvisioningService.onSubscriptionActivated(sub, event.getEventId());
-                            } catch (Exception ex) {
-                                log.warn("Failed to provision entitlements for webhook event {}: {}", event.getEventId(), ex.getMessage());
-                            }
-                        }
-                        log.info("Subscription {} activated via webhook reconciliation", sub.getId());
-                    });
-                }
-                checkoutSessionRepository.save(session);
             }
+            if (session.getSubscriptionId() != null) {
+                SubscriptionEntity sub = subscriptionRepository.findById(session.getSubscriptionId()).orElse(null);
+                if (sub == null) {
+                    markReconciliationRequired(event, "CAPTURED_SUBSCRIPTION_MISSING",
+                            "Provider captured payment but the checkout subscription no longer exists");
+                } else {
+                    if (session.getBillingAccountId() != null && !session.getBillingAccountId().equals(sub.getBillingAccountId())) {
+                        throw new NonRetryableWebhookException("CROSS_TENANT_MISMATCH",
+                                "Checkout session billing account does not match its subscription");
+                    }
+                    sub.setStatus(SubscriptionStatus.ACTIVE);
+                    subscriptionRepository.save(sub);
+                    provisionWebhookEntitlements(sub, event);
+                    log.info("Subscription {} activation reconciled from webhook", sub.getId());
+                }
+            }
+            checkoutSessionRepository.save(session);
         } else if (tx.getSubscriptionId() != null
                 && tx.getTransactionType() != com.hyrrapp.modules.billing.entity.TransactionType.SUBSCRIPTION_RENEWAL) {
-            subscriptionRepository.findById(tx.getSubscriptionId()).ifPresent(sub -> {
+            SubscriptionEntity sub = subscriptionRepository.findById(tx.getSubscriptionId()).orElse(null);
+            if (sub == null) {
+                markReconciliationRequired(event, "CAPTURED_SUBSCRIPTION_MISSING",
+                        "Provider captured payment but the linked subscription no longer exists");
+            } else {
                 subscriptionActivationGuard.assertPaymentVerifiedBeforeActivation(tx);
                 sub.setStatus(SubscriptionStatus.ACTIVE);
                 subscriptionRepository.save(sub);
-                if (entitlementProvisioningService != null) {
-                    try {
-                        entitlementProvisioningService.onSubscriptionActivated(sub, event.getEventId());
-                    } catch (Exception ex) {
-                        log.warn("Failed to provision entitlements for webhook event {}: {}", event.getEventId(), ex.getMessage());
-                    }
-                }
-                log.info("Subscription {} activated via webhook reconciliation", sub.getId());
-            });
+                provisionWebhookEntitlements(sub, event);
+                log.info("Subscription {} activation reconciled from webhook", sub.getId());
+            }
         }
 
         // Generate authoritative invoice upon webhook confirmation if missing
         com.hyrrapp.modules.billing.entity.InvoiceEntity invoice = null;
         if (invoiceRepository != null && superAdminBillingService != null) {
             try {
-                invoice = invoiceRepository.findByTransactionId(tx.getId())
-                        .orElseGet(() -> superAdminBillingService.generateInvoice(tx));
+                invoice = invoiceRepository.findByTransactionId(tx.getId()).orElse(null);
+                if (invoice == null) {
+                    invoice = superAdminBillingService.generateInvoice(tx);
+                }
             } catch (Exception ex) {
                 log.warn("Invoice generation deferred or failed in webhook: {}", ex.getMessage());
+                markReconciliationRequired(event, "CAPTURED_INVOICE_FAILED",
+                        "Verified payment requires invoice generation; automatic fulfillment needs reconciliation");
             }
+        } else {
+            markReconciliationRequired(event, "CAPTURED_INVOICE_SERVICE_UNAVAILABLE",
+                    "Verified payment requires invoice generation, but the invoice service is unavailable");
         }
 
         // Allocate payment to invoice and record ledger movement
@@ -360,20 +463,46 @@ public class WebhookEventProcessingServiceImpl implements WebhookEventProcessing
                 );
             } catch (Exception ex) {
                 log.warn("Payment allocation failed in webhook {}: {}", event.getEventId(), ex.getMessage());
+                markReconciliationRequired(event, "CAPTURED_PAYMENT_ALLOCATION_FAILED",
+                        "Verified payment could not be allocated to its invoice; reconciliation is required");
             }
         } else if (financialLedgerPostingService != null && tx.getBillingAccountId() != null) {
             try {
                 financialLedgerPostingService.recordPaymentReceived(tx, "PAY-WH-" + event.getEventId(), "webhook-system");
                 if (invoice != null) {
                     financialLedgerPostingService.recordInvoiceSettled(invoice, "INV-WH-" + event.getEventId(), "webhook-system");
+                } else {
+                    markReconciliationRequired(event, "CAPTURED_INVOICE_NOT_POSTED",
+                            "Payment ledger entry was recorded, but the invoice settlement could not be posted");
                 }
             } catch (Exception ex) {
                 log.warn("Financial ledger posting failed in webhook {}: {}", event.getEventId(), ex.getMessage());
+                markReconciliationRequired(event, "CAPTURED_LEDGER_POSTING_FAILED",
+                        "Verified payment could not be posted to the financial ledger; reconciliation is required");
             }
+        } else {
+            markReconciliationRequired(event, "CAPTURED_FINANCIAL_POSTING_UNAVAILABLE",
+                    "Verified payment has no available allocation or financial-ledger posting service");
         }
 
-        logAudit("webhook-system", "WEBHOOK_PAYMENT_VERIFIED", "PaymentTransaction", tx.getId().toString(),
-                "Payment " + providerPaymentId + " verified and transaction marked SUCCEEDED via webhook", null);
+        logAudit("webhook-system", alreadySettled ? "WEBHOOK_PAYMENT_RECONCILED" : "WEBHOOK_PAYMENT_VERIFIED",
+                "PaymentTransaction", tx.getId().toString(),
+                "Payment " + providerPaymentId + " verified and webhook side effects evaluated", null);
+    }
+
+    private void provisionWebhookEntitlements(SubscriptionEntity subscription, BillingWebhookEventEntity event) {
+        if (entitlementProvisioningService == null) {
+            markReconciliationRequired(event, "CAPTURED_ENTITLEMENT_SERVICE_UNAVAILABLE",
+                    "Verified payment requires subscription entitlement provisioning");
+            return;
+        }
+        try {
+            entitlementProvisioningService.onSubscriptionActivated(subscription, event.getEventId());
+        } catch (Exception ex) {
+            log.warn("Entitlement provisioning failed for webhook event {}: {}", event.getEventId(), ex.getMessage());
+            markReconciliationRequired(event, "CAPTURED_ENTITLEMENT_PROVISIONING_FAILED",
+                    "Verified payment could not provision subscription entitlements; reconciliation is required");
+        }
     }
 
     private void confirmCapturedRenewal(PaymentTransactionEntity tx, BillingWebhookEventEntity event) {

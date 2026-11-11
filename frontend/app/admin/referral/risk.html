@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral Risk Scoring &amp; Explainable Fraud Assessment | Module 19</title>
+    <link rel="stylesheet" href="/app/admin/referral/risk.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div class="ref-header-top">
+                <div>
+                    <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        Referral Risk Scoring &amp; Explainable Fraud Engine
+                        <span class="ref-badge badge-module">Module 19</span>
+                        <span class="ref-badge badge-version">Deterministic &bull; Explainable &bull; Non-Destructive</span>
+                        <span id="ref-risk-status-badge" class="ref-badge badge-ready">ACTIVE</span>
+                    </h1>
+                    <p style="margin: 0; font-size: 14px; color: #475569;">
+                        Authoritative fraud risk evaluation producing explainable, deterministic scores and review recommendations based on attribution lineage, conflicts, and campaign policy terms.
+                    </p>
+                    <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                        Policy: <span id="policy-version-label" style="font-weight: 600; color: #0f172a;">RISK-POL-V1 (DETERMINISTIC_WEIGHTED_CLAMP_V1)</span> |
+                        Principle: <span style="font-weight: 600; color: #e11d48;">High Score is a Risk Signal, Not Proof of Fraud</span> |
+                        Telemetry: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                    </div>
+                </div>
+                <div class="ref-header-actions">
+                    <a href="/app/admin/referral/duplicates.html" class="ref-btn-secondary" title="Module 21 Duplicate Detection">Mod 21 (Duplicates)</a>
+                    <a href="/app/admin/referral/email-screening.html" class="ref-btn-secondary" title="Module 22 Email Screening">Mod 22 (Email Screening)</a>
+                    <a href="/app/admin/referral/velocity.html" class="ref-btn-secondary" title="Module 23 Velocity Limiting">Mod 23 (Velocity)</a>
+                    <a href="/app/admin/referral/anomaly.html" class="ref-btn-secondary" title="Module 24 Anomaly Detection">Mod 24 (Anomaly)</a>
+                    <a href="/app/admin/referral/fraud-rings.html" class="ref-btn-secondary" title="Module 25 Fraud Rings">Mod 25 (Fraud Rings)</a>
+                    <a href="/app/admin/referral/review-queue.html" class="ref-btn-secondary" title="Module 26 Review Queue">Mod 26 (Review Queue) &rarr;</a>
+                    <a href="/app/admin/referral/governance.html" class="ref-btn-secondary" title="Module 27 Rule Governance & Calibration">Mod 27 (Governance) &rarr;</a>
+                    <a href="/app/admin/referral/identity.html" class="ref-btn-secondary" title="Module 20 Identity Validation">Mod 20 (Identity)</a>
+                    <a href="/app/admin/referral/campaigns.html" class="ref-btn-secondary" title="Module 10-18 Referral Campaigns">&larr; Mod 10-18 (Campaigns)</a>
+                    <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="Module 09 Data Integrity">Mod 09 (Integrity)</a>
+                    <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="Module 07 Audit History">Mod 07 (Audit)</a>
+                    <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="Module 06 Tenant Isolation">Mod 06 (Isolation)</a>
+                    <button id="ref-btn-assess-new" class="ref-btn-primary" aria-label="Trigger new referral risk assessment">
+                        <span>+ Assess Referral</span>
+                    </button>
+                    <button id="ref-btn-refresh" class="ref-btn-secondary" aria-label="Refresh risk telemetry">
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" class="ref-alert ref-alert-info" role="alert" style="display: none;"></div>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="ref-kpi-grid" aria-label="Fraud risk metrics">
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Assessed Referrals</span>
+                <div class="ref-kpi-value" id="kpi-total-assessments">0</div>
+                <div class="ref-kpi-sub" id="kpi-assessments-sub">Company tenant evaluations</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Human Review Required</span>
+                <div class="ref-kpi-value" id="kpi-review-queue" style="color: #f59e0b;">0</div>
+                <div class="ref-kpi-sub">Referrals awaiting authorized review</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">High / Critical Risk</span>
+                <div class="ref-kpi-value" id="kpi-high-risk" style="color: #ef4444;">0</div>
+                <div class="ref-kpi-sub">Adverse signal indicators detected</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Average Risk Score</span>
+                <div class="ref-kpi-value" id="kpi-avg-score" style="color: #4f46e5;">0.0</div>
+                <div class="ref-kpi-sub">Out of 100 max clamped score</div>
+            </div>
+        </section>
+
+        <!-- PANEL TABS -->
+        <section class="ref-panel">
+            <div class="ref-tabs" role="tablist" aria-label="Referral risk console tabs">
+                <button class="ref-tab-btn active" data-tab="assessments" role="tab" aria-selected="true">
+                    1. Risk Assessments Ledger
+                </button>
+                <button class="ref-tab-btn" data-tab="explanation" role="tab" aria-selected="false">
+                    2. Explainable Findings Inspector
+                </button>
+                <button class="ref-tab-btn" data-tab="rules" role="tab" aria-selected="false">
+                    3. Configurable Fraud Rules
+                </button>
+                <button class="ref-tab-btn" data-tab="summary" role="tab" aria-selected="false">
+                    4. Category Distribution &amp; Telemetry
+                </button>
+            </div>
+
+            <!-- TAB 1: ASSESSMENTS LEDGER -->
+            <div class="ref-tab-content active" id="tab-content-assessments" role="tabpanel">
+                <div class="ref-filter-bar" aria-label="Assessment filter controls">
+                    <div>
+                        <label for="filter-referral-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Referral ID</label>
+                        <input type="number" id="filter-referral-id" class="ref-input" placeholder="e.g. 101" min="1">
+                    </div>
+                    <div>
+                        <label for="filter-risk-category" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Risk Category</label>
+                        <select id="filter-risk-category" class="ref-select">
+                            <option value="">All Categories</option>
+                            <option value="LOW">Low (0 - 24)</option>
+                            <option value="MEDIUM">Medium (25 - 49)</option>
+                            <option value="HIGH">High (50 - 74)</option>
+                            <option value="CRITICAL">Critical (75 - 100)</option>
+                            <option value="INSUFFICIENT_DATA">Insufficient Data</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button id="btn-apply-filters" class="ref-btn-primary" style="margin-top: 18px;">Filter</button>
+                        <button id="btn-reset-filters" class="ref-btn-secondary" style="margin-top: 18px;">Reset</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="ref-table" aria-label="Referral risk assessments table">
+                        <thead>
+                            <tr>
+                                <th>Assessment Ref</th>
+                                <th>Referral ID</th>
+                                <th>Activity</th>
+                                <th>Risk Score</th>
+                                <th>Category</th>
+                                <th>Recommended Action</th>
+                                <th>Human Review</th>
+                                <th>Assessed At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assessments-table-body">
+                            <tr>
+                                <td colspan="9" style="text-align:center;padding:32px;color:#64748b;">
+                                    Loading risk assessments...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: EXPLAINABLE FINDINGS INSPECTOR -->
+            <div class="ref-tab-content" id="tab-content-explanation" role="tabpanel">
+                <div id="inspector-empty-state" style="text-align:center;padding:48px 16px;color:#64748b;">
+                    <div style="font-size:36px;margin-bottom:12px;">🔍</div>
+                    <h3 style="margin:0 0 8px 0;font-size:16px;color:#0f172a;">No Assessment Selected</h3>
+                    <p style="margin:0;font-size:13px;">Select an assessment from the Assessments Ledger or enter an assessment ID below to inspect its explainable findings and evidence.</p>
+                    <div style="margin-top:16px;display:flex;justify-content:center;gap:8px;">
+                        <input type="number" id="inspector-manual-id" class="ref-input" style="max-width:200px;" placeholder="Assessment ID">
+                        <button id="btn-load-assessment-details" class="ref-btn-primary">Inspect</button>
+                    </div>
+                </div>
+
+                <div id="inspector-detail-card" style="display:none;">
+                    <div class="card" style="margin-bottom:16px;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                            <div>
+                                <h3 id="detail-assessment-ref" style="margin:0 0 4px 0;font-size:18px;font-weight:700;">RRA-00000000</h3>
+                                <div style="font-size:13px;color:#64748b;">
+                                    Referral ID: <strong id="detail-referral-id">--</strong> &bull;
+                                    Activity: <span id="detail-activity-type">--</span> &bull;
+                                    Timestamp: <span id="detail-timestamp">--</span>
+                                </div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <div style="text-align:right;">
+                                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:600;">Score / Max</div>
+                                    <div id="detail-score-pill" style="font-size:22px;font-weight:700;color:#0f172a;">0 / 100</div>
+                                </div>
+                                <span id="detail-category-badge" class="ref-badge badge-ready">LOW</span>
+                                <span id="detail-review-badge" class="ref-badge badge-warning" style="display:none;">REVIEW REQUIRED</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:16px;padding:12px 16px;background:#f8fafc;border-radius:8px;border-left:4px solid #3b82f6;">
+                            <div style="font-size:12px;font-weight:600;color:#1e40af;margin-bottom:4px;text-transform:uppercase;">Explanation Summary</div>
+                            <div id="detail-explanation-summary" style="font-size:13px;color:#334155;line-height:1.5;">--</div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin:20px 0 12px 0;font-size:15px;font-weight:600;">Matched Risk Indicators &amp; Evidence Findings</h4>
+                    <div id="detail-findings-container" style="display:flex;flex-direction:column;gap:12px;">
+                        <!-- Findings injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: CONFIGURABLE FRAUD RULES -->
+            <div class="ref-tab-content" id="tab-content-rules" role="tabpanel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+                    <p style="margin:0;font-size:13px;color:#475569;">
+                        Platform-managed fraud risk rules. Rule weights contribute to the bounded risk score when specific referral indicators match.
+                    </p>
+                    <div style="font-size:12px;color:#64748b;">
+                        Admin privilege required for rule modifications.
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="ref-table" aria-label="Risk rules table">
+                        <thead>
+                            <tr>
+                                <th>Rule Code</th>
+                                <th>Name &amp; Description</th>
+                                <th>Category</th>
+                                <th>Severity</th>
+                                <th>Weight</th>
+                                <th>Evidence Source</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rules-table-body">
+                            <tr>
+                                <td colspan="8" style="text-align:center;padding:32px;color:#64748b;">
+                                    Loading risk rules...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: CATEGORY DISTRIBUTION & TELEMETRY -->
+            <div class="ref-tab-content" id="tab-content-summary" role="tabpanel">
+                <div class="card" style="margin-bottom:16px;">
+                    <h3 style="margin:0 0 12px 0;font-size:16px;font-weight:600;">Company Risk Category Distribution</h3>
+                    <p style="margin:0 0 16px 0;font-size:13px;color:#64748b;">Visual breakdown of assessed referral records across risk categories.</p>
+
+                    <div id="distribution-bars-container" style="display:flex;flex-direction:column;gap:12px;">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin:0 0 8px 0;font-size:16px;font-weight:600;">Engine Safety &amp; Operational Governance</h3>
+                    <ul style="margin:0;padding-left:20px;font-size:13px;color:#334155;line-height:1.7;">
+                        <li><strong>Signal vs Proof:</strong> A high score alerts review teams to potential abuse; it does not automatically prove misconduct or disqualify candidates.</li>
+                        <li><strong>Deterministic Scoring:</strong> Re-evaluating the same authoritative evidence with the same rule versions produces identical results.</li>
+                        <li><strong>Non-Destructive Invariance:</strong> Historical assessments remain immutable; re-assessments create new auditable progression records.</li>
+                        <li><strong>Multi-Tenant Isolation:</strong> Company administrators cannot read or affect another organization's risk assessments or candidate scores.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: ASSESS REFERRAL -->
+    <div id="modal-assess-referral" class="ref-modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-assess-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-assess-title" style="margin:0;font-size:16px;font-weight:700;">Assess Referral Risk</h3>
+                <button type="button" class="ref-modal-close" id="btn-close-assess-modal">&times;</button>
+            </div>
+            <div class="ref-modal-body">
+                <form id="form-assess-referral">
+                    <div style="margin-bottom:12px;">
+                        <label for="assess-referral-id" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Referral Submission ID *</label>
+                        <input type="number" id="assess-referral-id" class="ref-input" required placeholder="e.g. 50" min="1">
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="assess-activity-type" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Activity Trigger Type</label>
+                        <select id="assess-activity-type" class="ref-select">
+                            <option value="REFERRAL_SUBMISSION">REFERRAL_SUBMISSION (Pipeline Ingestion)</option>
+                            <option value="ATTRIBUTION_CLAIM">ATTRIBUTION_CLAIM (Touchpoint Lineage)</option>
+                            <option value="PERIODIC_REEVALUATION">PERIODIC_REEVALUATION (Scheduled Audit)</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="assess-notes" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Assessment Notes (Optional)</label>
+                        <textarea id="assess-notes" class="ref-textarea" placeholder="Operational context or trigger justification..."></textarea>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+                        <button type="button" class="ref-btn-secondary" id="btn-cancel-assess-modal">Cancel</button>
+                        <button type="submit" class="ref-btn-primary" id="btn-submit-assessment">Execute Assessment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT RISK RULE -->
+    <div id="modal-edit-rule" class="ref-modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-rule-title">
+        <div class="ref-modal">
+            <div class="ref-modal-header">
+                <h3 id="modal-rule-title" style="margin:0;font-size:16px;font-weight:700;">Edit Risk Rule Configuration</h3>
+                <button type="button" class="ref-modal-close" id="btn-close-rule-modal">&times;</button>
+            </div>
+            <div class="ref-modal-body">
+                <form id="form-edit-rule">
+                    <input type="hidden" id="edit-rule-id">
+                    <div style="margin-bottom:12px;">
+                        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Rule Code</label>
+                        <input type="text" id="edit-rule-code" class="ref-input" disabled style="background:#f1f5f9;">
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="edit-rule-name" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Rule Name *</label>
+                        <input type="text" id="edit-rule-name" class="ref-input" required>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="edit-rule-weight" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Score Weight (1 - 100) *</label>
+                        <input type="number" id="edit-rule-weight" class="ref-input" min="1" max="100" required>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="edit-rule-severity" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Severity</label>
+                        <select id="edit-rule-severity" class="ref-select">
+                            <option value="INFO">INFO</option>
+                            <option value="LOW">LOW</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                            <input type="checkbox" id="edit-rule-enabled">
+                            <strong>Rule Enabled in Scoring Engine</strong>
+                        </label>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label for="edit-rule-reason" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Administrative Reason (Audit Trail) *</label>
+                        <input type="text" id="edit-rule-reason" class="ref-input" required placeholder="Justification for rule calibration...">
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+                        <button type="button" class="ref-btn-secondary" id="btn-cancel-rule-modal">Cancel</button>
+                        <button type="submit" class="ref-btn-primary" id="btn-save-rule">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="/app/admin/referral/referral-client.js"></script>
+    <script src="/app/admin/referral/risk.api.js"></script>
+    <script src="/app/admin/referral/risk.js"></script>
+</body>
+</html>
+

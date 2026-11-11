@@ -315,6 +315,7 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
         if (j.getCompanyId() != null) {
             logoUrl = companyRepository.findById(j.getCompanyId())
                     .map(Company::getLogoUrl)
+                    .map(this::sanitizePhotoUrl)
                     .orElse(null);
         }
 
@@ -374,7 +375,7 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
                     return CompanySearchResultDto.builder()
                             .id(c.getId())
                             .name(c.getName())
-                            .logoUrl(c.getLogoUrl())
+                            .logoUrl(sanitizePhotoUrl(c.getLogoUrl()))
                             .industry(c.getIndustry() != null ? c.getIndustry() : "Technology")
                             .location(formatCompanyLocation(c))
                             .description(c.getDescription() != null ? c.getDescription() : "Leading organization driving innovation.")
@@ -487,7 +488,7 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
                         userLoc = "Location Private";
                     }
 
-                    String photoUrl = profileOpt.map(UserProfile::getProfilePhotoUrl).orElse(null);
+                    String photoUrl = sanitizePhotoUrl(profileOpt.map(UserProfile::getProfilePhotoUrl).orElse(null));
 
                     String displayName = u.getName();
                     if (displayName == null || displayName.isBlank()) {
@@ -668,5 +669,24 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
         if (userId != null) {
             searchHistoryRepository.deleteByUserId(userId);
         }
+    }
+
+    private String sanitizePhotoUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.trim();
+        if (s.startsWith("url(") || s.startsWith("URL(")) {
+            int start = s.indexOf('(') + 1;
+            int end = s.lastIndexOf(')');
+            if (start > 0 && end > start) {
+                s = s.substring(start, end).trim();
+                if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith("\"") && s.endsWith("\""))) {
+                    s = s.substring(1, s.length() - 1).trim();
+                }
+            }
+        }
+        if (s.contains(" center/") || s.contains(" no-repeat") || s.contains(" ")) {
+            s = s.split("\\s+")[0].trim();
+        }
+        return (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("data:") || s.startsWith("/")) ? s : null;
     }
 }

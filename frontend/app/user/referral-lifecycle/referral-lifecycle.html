@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Lifecycle & Transition Management — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="./referral-lifecycle.css">
+</head>
+<body class="ref-page-body">
+    <div id="user-topbar"></div>
+    <div class="container mt-4" style="max-width: 1200px; margin: 0 auto; padding: 20px 16px;">
+        <!-- Breadcrumb Navigation -->
+        <nav class="lifecycle-breadcrumb" aria-label="Breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html">Home</a>
+            <span class="separator">/</span>
+            <a href="/app/user/referral-center/referral-center.html">Candidate Referral Center</a>
+            <span class="separator">/</span>
+            <span class="active">Lifecycle &amp; State Machine</span>
+        </nav>
+
+        <!-- Page Header -->
+        <header class="lifecycle-page-header">
+            <h2>Referral Lifecycle &amp; Transition State Machine</h2>
+            <p class="lifecycle-subtitle">Centralized referral state tracking, lifecycle validations, stage transitions, and audit provenance</p>
+        </header>
+
+        <!-- Referral Submission Selector Bar -->
+        <section class="lifecycle-selector-bar">
+            <form id="submission-search-form" class="lifecycle-selector-form" onsubmit="return false;">
+                <label for="submission-id-input">Referral Submission ID:</label>
+                <input type="number" id="submission-id-input" class="input-control" placeholder="Enter ID (e.g. 1)" min="1">
+                <button type="submit" id="btn-load-lifecycle" class="btn btn-primary btn-sm">Load Referral</button>
+            </form>
+            <div id="quick-samples-wrapper" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <div id="candidate-referrals-chips" style="display: inline-flex; gap: 6px; align-items: center;"></div>
+                <a href="/app/user/referral-center/referral-center.html" class="btn btn-outline-secondary btn-sm" style="text-decoration: none;">
+                    Referral Center &rarr;
+                </a>
+            </div>
+        </section>
+
+        <!-- Dynamic User Feedback Notification -->
+        <div id="lifecycle-alert" style="display: none;" role="alert"></div>
+
+        <!-- Current State Card -->
+        <div id="lifecycle-state-container" class="mt-4">
+            <!-- Rendered by ReferralLifecycleUI.renderStateCard() -->
+        </div>
+
+        <!-- Lifecycle Visual Timeline -->
+        <div id="lifecycle-timeline-container" class="mt-3">
+            <!-- Rendered by ReferralLifecycleUI.renderLifecycleTimeline() -->
+        </div>
+
+        <!-- Permitted Next Actions -->
+        <div id="available-actions-container" class="mt-3">
+            <!-- Rendered by ReferralLifecycleUI.renderAvailableActions() -->
+        </div>
+
+        <!-- Audit History -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">Lifecycle Transition Audit Provenance</h5>
+            </div>
+            <div class="card-body">
+                <div id="transition-history-container">
+                    <!-- Rendered by ReferralLifecycleUI.renderTransitionHistory() -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="user-footer"></div>
+
+    <script type="module">
+        import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+        import { initFooter } from '/app/user/layout/footer/footer.js';
+        document.addEventListener('DOMContentLoaded', () => {
+            initTopbar();
+            initFooter();
+        });
+    </script>
+    <script type="module" src="./referral-lifecycle.api.js"></script>
+    <script type="module" src="./referral-lifecycle.js"></script>
+</body>
+</html>

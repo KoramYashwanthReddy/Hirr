@@ -23,3 +23,4 @@ public class ReferralModuleRoadmapDto {
     private String integrationTarget;
     private String description;
 }
+

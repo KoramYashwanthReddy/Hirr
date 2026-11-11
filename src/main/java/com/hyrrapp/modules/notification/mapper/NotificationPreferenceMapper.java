@@ -24,6 +24,8 @@ public final class NotificationPreferenceMapper {
                     .calendarEventNotificationsEnabled(true)
                     .calendarReminderNotificationsEnabled(true)
                     .calendarReminderLeadTimeMinutes(15)
+                    .referralNotificationsEnabled(true)
+                    .creditRewardNotificationsEnabled(true)
                     .build();
         }
 
@@ -41,6 +43,8 @@ public final class NotificationPreferenceMapper {
                 .calendarEventNotificationsEnabled(preference.isCalendarEventNotificationsEnabled())
                 .calendarReminderNotificationsEnabled(preference.isCalendarReminderNotificationsEnabled())
                 .calendarReminderLeadTimeMinutes(preference.getCalendarReminderLeadTimeMinutes())
+                .referralNotificationsEnabled(preference.isReferralNotificationsEnabled())
+                .creditRewardNotificationsEnabled(preference.isCreditRewardNotificationsEnabled())
                 .createdAt(preference.getCreatedAt())
                 .updatedAt(preference.getUpdatedAt())
                 .build();

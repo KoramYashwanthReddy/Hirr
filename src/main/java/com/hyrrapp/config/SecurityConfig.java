@@ -4,6 +4,7 @@ import com.hyrrapp.modules.auth.security.CustomAccessDeniedHandler;
 import com.hyrrapp.modules.auth.security.CustomUserDetailsService;
 import com.hyrrapp.modules.auth.security.JwtAuthenticationEntryPoint;
 import com.hyrrapp.modules.auth.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -59,11 +60,19 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
-                        .frameOptions(frame -> frame.deny())
+                        .frameOptions(frame -> frame.sameOrigin())
                         .xssProtection(Customizer.withDefaults())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .cacheControl(Customizer.withDefaults())
-                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' https: data:; frame-ancestors 'none'; connect-src 'self' https:;"))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; " +
+                                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://*.razorpay.com https:; " +
+                                "style-src 'self' 'unsafe-inline' https:; " +
+                                "img-src 'self' data: https: blob:; " +
+                                "font-src 'self' https: data:; " +
+                                "frame-src 'self' https://api.razorpay.com https://*.razorpay.com https://checkout.razorpay.com; " +
+                                "frame-ancestors 'self'; " +
+                                "connect-src 'self' https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https:;"))
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -73,16 +82,30 @@ public class SecurityConfig {
                         .accessDeniedHandler(customAccessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/index.html",
                                 "/*.html",
+                                "/**/*.html",
                                 "/*.js",
                                 "/*.css",
                                 "/**/*.js",
                                 "/**/*.css",
+                                "/**/*.png",
+                                "/**/*.jpg",
+                                "/**/*.jpeg",
+                                "/**/*.gif",
+                                "/**/*.svg",
+                                "/**/*.ico",
+                                "/**/*.webp",
+                                "/**/*.woff",
+                                "/**/*.woff2",
+                                "/**/*.ttf",
+                                "/**/*.map",
                                 "/auth/**",
+                                "/dist/**",
                                 "/landing/**",
                                 "/app/**",
                                 "/css/**",
@@ -91,6 +114,8 @@ public class SecurityConfig {
                                 "/views/**",
                                 "/admin/**",
                                 "/favicon.ico",
+                                "/home",
+                                "/home/**",
                                 "/login",
                                 "/login/**",
                                 "/register",
@@ -188,7 +213,9 @@ public class SecurityConfig {
                                 "/api/company/public/**",
                                 "/api/v1/candidates/resumes/config",
                                 "/api/v1/candidates/resumes/shared/**",
-                                "/api/v1/gateway/info"
+                                "/api/v1/gateway/info",
+                                "/api/v1/security/email-domain-checks",
+                                "/api/security/email-domain-checks"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
@@ -209,6 +236,13 @@ public class SecurityConfig {
                                 "/api/v1/jobs/search/**",
                                 "/api/v1/jobs/{id:[0-9]+}",
                                 "/api/v1/jobs/{id:[0-9]+}/details",
+                                "/api/v1/referrals/tokens/resolve/**",
+                                "/api/v1/referrals/attributions/establish",
+                                "/api/v1/referrals/velocity/check",
+                                "/api/referrals/velocity/check",
+                                "/api/v1/referrals/anomalies/evaluate",
+                                "/api/referrals/anomalies/evaluate",
+                                "/r/**",
                                 "/api/v1/jobs/syndication/feed.xml",
                                 "/api/v1/jobs/syndication/jobs.json",
                                 "/api/jobs",
@@ -234,7 +268,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/workflows/**").authenticated()
                         .requestMatchers("/api/v1/eventbus/**").authenticated()
@@ -242,6 +276,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/company/**").authenticated()
                         .requestMatchers("/api/company-verification/**").authenticated()
                         .requestMatchers("/api/v1/company-verification/**").authenticated()
+                        .requestMatchers("/api/v1/companies/*/referral-tax/**").authenticated()
+                        .requestMatchers("/api/v1/companies/*/ledger/**").authenticated()
                         .requestMatchers("/api/recruiter/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
                         .requestMatchers("/api/hiring-manager/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "HIRING_MANAGER")
                         .requestMatchers("/api/interviewer/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER")

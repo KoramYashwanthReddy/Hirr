@@ -35,3 +35,4 @@ public class UpdateReferralFindingRequest {
 
     private String assignedOwner;
 }
+

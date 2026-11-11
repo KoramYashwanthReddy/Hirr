@@ -9,5 +9,9 @@ public enum RelatedResourceType {
     CALENDAR_EVENT,
     JOB,
     JOB_ALERT,
-    GENERAL
+    GENERAL,
+    REFERRAL,
+    CREDIT_AWARD,
+    CREDIT_TRANSACTION,
+    REFERRAL_DISPUTE
 }

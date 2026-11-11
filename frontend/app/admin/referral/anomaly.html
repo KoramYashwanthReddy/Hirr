@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Device, Network & Behavioral Anomaly Detection | HirrApp</title>
+  <link rel="stylesheet" href="anomaly.css">
+</head>
+<body>
+  <div class="anomaly-container">
+    <!-- Header with Subsystem Navigation -->
+    <header class="anomaly-header">
+      <div class="header-content">
+        <div class="badge-row">
+          <span class="badge badge-primary">Phase 2 — Advanced Referral Campaigns</span>
+          <span class="badge badge-secondary">Module 24 of 89</span>
+          <span class="badge badge-outline">Privacy-Preserving Telemetry & HMAC</span>
+        </div>
+        <h1>Device, Network & Behavioral Anomaly Detection</h1>
+        <p class="subtitle">Explainable detection of technical context shifts, network prefix reuse, device hopping, and referral behavioral anomalies with zero invasive fingerprinting.</p>
+      </div>
+      <nav class="subsystem-nav" aria-label="Subsystem Navigation">
+        <a href="referral.html">Overview</a>
+        <a href="campaigns.html">Campaigns</a>
+        <a href="risk.html">Risk Engine</a>
+        <a href="identity.html">Identity Validation</a>
+        <a href="duplicates.html">Duplicate Detection</a>
+        <a href="email-screening.html">Email Screening</a>
+        <a href="velocity.html">Velocity Limiting</a>
+        <a href="anomaly.html" class="active">Anomaly Detection</a>
+        <a href="fraud-rings.html">Fraud Rings</a>
+        <a href="review-queue.html">Review Queue</a>
+        <a href="governance.html">Rule Governance</a>
+        <a href="audit.html">Audit Log</a>
+      </nav>
+    </header>
+
+    <!-- Top KPI Dashboard -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Findings</div>
+        <div class="kpi-value" id="kpiTotalFindings">0</div>
+        <div class="kpi-meta">Explainable anomaly findings</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Recent 24h Findings</div>
+        <div class="kpi-value" id="kpiRecentFindings">0</div>
+        <div class="kpi-meta">Observed within last 24h</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-title">High Concern</div>
+        <div class="kpi-value" id="kpiHighConcern">0</div>
+        <div class="kpi-meta">Elevated anomaly signals</div>
+      </div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-title">Context Observations</div>
+        <div class="kpi-value" id="kpiTotalObservations">0</div>
+        <div class="kpi-meta">30-day retention store</div>
+      </div>
+    </section>
+
+    <!-- Live Context Anomaly Evaluator (Simulator) -->
+    <section class="card simulator-card">
+      <div class="card-header">
+        <h2>Live Technical Context Evaluator</h2>
+        <span class="card-hint">Simulate and evaluate real-time client context against privacy-safe anomaly rules</span>
+      </div>
+      <form id="simulatorForm" class="simulator-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="simSubjectId">Subject / Account ID</label>
+            <input type="text" id="simSubjectId" required placeholder="e.g. usr-101" value="usr-sim-actor">
+          </div>
+          <div class="form-group">
+            <label for="simActivityType">Activity Type</label>
+            <select id="simActivityType">
+              <option value="REFERRAL_SUBMISSION" selected>REFERRAL_SUBMISSION</option>
+              <option value="REFERRAL_LINK_CREATE">REFERRAL_LINK_CREATE</option>
+              <option value="REFERRAL_CLAIM_CREATE">REFERRAL_CLAIM_CREATE</option>
+              <option value="CAMPAIGN_CREATE">CAMPAIGN_CREATE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="simRawIp">Client IP (Optional)</label>
+            <input type="text" id="simRawIp" placeholder="e.g. 198.51.100.42" value="198.51.100.42">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group flex-2">
+            <label for="simUserAgent">User-Agent Header</label>
+            <input type="text" id="simUserAgent" value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36">
+          </div>
+          <div class="form-group">
+            <label for="simRawClientId">Client Token (Optional)</label>
+            <input type="text" id="simRawClientId" placeholder="e.g. client-token-xyz">
+          </div>
+          <div class="form-group form-actions-inline">
+            <button type="submit" class="btn btn-primary" id="btnEvaluate">Evaluate Context</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Evaluator Result -->
+      <div id="simResult" class="sim-result-panel" style="display: none;">
+        <div class="sim-badge-row">
+          <span id="simClassificationBadge" class="badge"></span>
+          <span id="simDeviceBadge" class="badge badge-outline"></span>
+          <span id="simBrowserBadge" class="badge badge-outline"></span>
+          <span id="simNetworkMeta" class="meta-tag"></span>
+        </div>
+        <p id="simSummaryText" class="sim-summary"></p>
+        <div id="simFindingsList" class="sim-findings-list"></div>
+      </div>
+    </section>
+
+    <!-- Anomaly Findings Explorer -->
+    <section class="card">
+      <div class="card-header header-with-action">
+        <div>
+          <h2>Anomaly Findings Explorer</h2>
+          <span class="card-hint">Explainable evidence findings generated across referral activities</span>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory">
+            <option value="">All Categories</option>
+            <option value="DEVICE_CONTEXT_CHANGE">DEVICE_CONTEXT_CHANGE</option>
+            <option value="SHARED_DEVICE_CONTEXT">SHARED_DEVICE_CONTEXT</option>
+            <option value="NETWORK_CONTEXT_REUSE">NETWORK_CONTEXT_REUSE</option>
+            <option value="NETWORK_CONTEXT_CHANGE">NETWORK_CONTEXT_CHANGE</option>
+            <option value="REFERRAL_SEQUENCE_ANOMALY">REFERRAL_SEQUENCE_ANOMALY</option>
+            <option value="ACTIVITY_PATTERN_DEVIATION">ACTIVITY_PATTERN_DEVIATION</option>
+            <option value="MULTI_SIGNAL_ANOMALY">MULTI_SIGNAL_ANOMALY</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterSeverity">Severity</label>
+          <select id="filterSeverity">
+            <option value="">All Severities</option>
+            <option value="INFORMATIONAL">INFORMATIONAL</option>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH">HIGH</option>
+            <option value="CRITICAL">CRITICAL</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterSubjectId">Subject ID</label>
+          <input type="text" id="filterSubjectId" placeholder="Filter by subject...">
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-outline" id="btnApplyFindingFilters">Filter</button>
+          <button class="btn btn-text" id="btnResetFindingFilters">Reset</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="findingsTable">
+          <thead>
+            <tr>
+              <th>Detected At</th>
+              <th>Reference</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Subject ID</th>
+              <th>Title</th>
+              <th>Data Sufficiency</th>
+              <th>Review Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="findingsTableBody">
+            <tr><td colspan="9" class="loading-cell">Loading findings...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Anomaly Detection Rules Management -->
+    <section class="card">
+      <div class="card-header header-with-action">
+        <div>
+          <h2>Anomaly Detection Rules</h2>
+          <span class="card-hint">Configurable thresholds, observation windows, and technical anomaly logic</span>
+        </div>
+        <button class="btn btn-secondary" id="btnOpenNewRuleModal">+ Create Rule</button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="rulesTable">
+          <thead>
+            <tr>
+              <th>Rule Code</th>
+              <th>Rule Name</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Activity</th>
+              <th>Window</th>
+              <th>Threshold</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rulesTableBody">
+            <tr><td colspan="9" class="loading-cell">Loading anomaly rules...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Privacy & Data Minimization Architecture Banner -->
+    <section class="card privacy-banner">
+      <div class="card-header">
+        <h3>Privacy Safeguards & Fair Evaluation Guarantees</h3>
+      </div>
+      <div class="privacy-grid">
+        <div class="privacy-item">
+          <strong>Coarse Network Masking</strong>
+          <p>IP addresses are masked to coarse /24 (IPv4) or /48 (IPv6) subnets. Raw IPs are never stored in plain text or exposed to user interfaces.</p>
+        </div>
+        <div class="privacy-item">
+          <strong>Keyed HMAC Digests</strong>
+          <p>Network and client correlations utilize HMAC-SHA256 with environment key-versioning to prevent unauthenticated rainbow table inversion.</p>
+        </div>
+        <div class="privacy-item">
+          <strong>Zero Invasive Fingerprinting</strong>
+          <p>Explicitly excludes canvas, WebGL, audio, font, or hardware-probing scripts. Uses standard HTTP User-Agent classifications only.</p>
+        </div>
+        <div class="privacy-item">
+          <strong>Non-Punitive Detection</strong>
+          <p>Shared IP, public Wi-Fi, or VPN detection is an advisory signal—never automatic guilt, account suspension, or reward forfeiture.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Create Rule Modal -->
+  <div id="ruleModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="ruleModalTitle">Create Anomaly Rule</h3>
+        <button class="modal-close" id="btnCloseRuleModal">&times;</button>
+      </div>
+      <form id="ruleForm" class="modal-form">
+        <div class="form-group">
+          <label for="ruleCode">Rule Code</label>
+          <input type="text" id="ruleCode" required placeholder="e.g. RULE_CUSTOM_ANOMALY">
+        </div>
+        <div class="form-group">
+          <label for="ruleName">Rule Name</label>
+          <input type="text" id="ruleName" required placeholder="e.g. Custom Anomaly Rule">
+        </div>
+        <div class="form-group">
+          <label for="ruleDesc">Description</label>
+          <textarea id="ruleDesc" rows="2" placeholder="Description of the anomaly condition"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ruleCategory">Anomaly Category</label>
+            <select id="ruleCategory" required>
+              <option value="DEVICE_CONTEXT_CHANGE">DEVICE_CONTEXT_CHANGE</option>
+              <option value="SHARED_DEVICE_CONTEXT">SHARED_DEVICE_CONTEXT</option>
+              <option value="NETWORK_CONTEXT_REUSE">NETWORK_CONTEXT_REUSE</option>
+              <option value="NETWORK_CONTEXT_CHANGE">NETWORK_CONTEXT_CHANGE</option>
+              <option value="REFERRAL_SEQUENCE_ANOMALY">REFERRAL_SEQUENCE_ANOMALY</option>
+              <option value="ACTIVITY_PATTERN_DEVIATION">ACTIVITY_PATTERN_DEVIATION</option>
+              <option value="MULTI_SIGNAL_ANOMALY">MULTI_SIGNAL_ANOMALY</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ruleSeverity">Severity</label>
+            <select id="ruleSeverity" required>
+              <option value="INFORMATIONAL">INFORMATIONAL</option>
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+              <option value="CRITICAL">CRITICAL</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ruleWindow">Window (Seconds)</label>
+            <input type="number" id="ruleWindow" min="1" value="3600" required>
+          </div>
+          <div class="form-group">
+            <label for="ruleThreshold">Threshold Value</label>
+            <input type="number" id="ruleThreshold" step="0.1" min="0" value="1.0" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelRuleModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveRule">Save Rule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Finding Details Modal -->
+  <div id="findingModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3 id="findingModalTitle">Finding Details</h3>
+        <button class="modal-close" id="btnCloseFindingModal">&times;</button>
+      </div>
+      <div id="findingModalContent" class="modal-details-body">
+        <!-- Injected via JavaScript -->
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnCloseFindingDetails">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="anomaly.api.js"></script>
+  <script src="anomaly.js"></script>
+</body>
+</html>
+

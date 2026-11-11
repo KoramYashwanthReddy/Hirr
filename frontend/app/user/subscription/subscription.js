@@ -13,6 +13,16 @@ let eligiblePlansList = [];
 let selectedTargetPlan = null;
 let currentProrationPreview = null;
 let planChangeStage = 'select'; // 'select' | 'preview'
+let creditRedeemablePlans = [];
+let selectedCreditRedeemPlan = null;
+let currentCreditPreview = null;
+let creditRedeemStage = 'select'; // 'select' | 'preview'
+let creditRedeemInFlight = false;
+let creditRedeemableAddons = [];
+let selectedCreditRedeemAddon = null;
+let currentAddonCreditPreview = null;
+let addonCreditRedeemStage = 'select'; // 'select' | 'preview'
+let addonCreditRedeemInFlight = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -104,6 +114,38 @@ function setupEventListeners() {
     const retryBtnMain = document.getElementById('btn-retry-payment-main');
     if (retryBtnBanner) retryBtnBanner.addEventListener('click', executePaymentRetry);
     if (retryBtnMain) retryBtnMain.addEventListener('click', executePaymentRetry);
+
+    // Module 66: Hirr Credits Subscription Redemption Modal Triggers
+    const redeemWithCreditsBtn = document.getElementById('btn-redeem-with-credits');
+    if (redeemWithCreditsBtn) {
+        redeemWithCreditsBtn.addEventListener('click', openCreditRedemptionModal);
+    }
+
+    const closeCreditModalBtn = document.getElementById('btn-close-credit-modal');
+    const cancelCreditModalBtn = document.getElementById('btn-cancel-credit-modal');
+    if (closeCreditModalBtn) closeCreditModalBtn.addEventListener('click', closeCreditRedemptionModal);
+    if (cancelCreditModalBtn) cancelCreditModalBtn.addEventListener('click', closeCreditRedemptionModal);
+
+    const submitCreditRedeemBtn = document.getElementById('btn-submit-credit-redeem');
+    if (submitCreditRedeemBtn) {
+        submitCreditRedeemBtn.addEventListener('click', handleCreditRedemptionSubmit);
+    }
+
+    // Module 67: Hirr Credits Add-On Redemption Modal Triggers
+    const redeemAddonWithCreditsBtn = document.getElementById('btn-redeem-addon-with-credits');
+    if (redeemAddonWithCreditsBtn) {
+        redeemAddonWithCreditsBtn.addEventListener('click', openAddonCreditRedemptionModal);
+    }
+
+    const closeAddonCreditModalBtn = document.getElementById('btn-close-addon-credit-modal');
+    const cancelAddonCreditModalBtn = document.getElementById('btn-cancel-addon-credit-modal');
+    if (closeAddonCreditModalBtn) closeAddonCreditModalBtn.addEventListener('click', closeAddonCreditRedemptionModal);
+    if (cancelAddonCreditModalBtn) cancelAddonCreditModalBtn.addEventListener('click', closeAddonCreditRedemptionModal);
+
+    const submitAddonCreditRedeemBtn = document.getElementById('btn-submit-addon-credit-redeem');
+    if (submitAddonCreditRedeemBtn) {
+        submitAddonCreditRedeemBtn.addEventListener('click', handleAddonCreditRedemptionSubmit);
+    }
 }
 
 // =========================================================================
@@ -738,6 +780,450 @@ async function executePaymentRetry() {
         }
     } catch (err) {
         alert(`Retry failed: ${err.message || 'Payment method declined.'}`);
+    }
+}
+
+// =========================================================================
+// Modal 3: Hirr Credits Subscription Redemption Flow (Module 66)
+// =========================================================================
+async function openCreditRedemptionModal() {
+    const modal = document.getElementById('modal-credit-redemption');
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+    creditRedeemStage = 'select';
+    selectedCreditRedeemPlan = null;
+    currentCreditPreview = null;
+    creditRedeemInFlight = false;
+
+    const selectStep = document.getElementById('credit-redeem-step-select');
+    const previewStep = document.getElementById('credit-redeem-step-preview');
+    if (selectStep) selectStep.style.display = 'block';
+    if (previewStep) previewStep.style.display = 'none';
+
+    const opSelect = document.getElementById('credit-redeem-op-select');
+    if (opSelect) {
+        const hasActiveSub = currentSubscription && currentSubscription.subscriptionId && currentSubscription.status === 'ACTIVE';
+        opSelect.value = hasActiveSub ? 'UPGRADE' : 'NEW_SUBSCRIPTION';
+    }
+
+    const submitBtn = document.getElementById('btn-submit-credit-redeem');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Preview Credit Redemption</span>';
+    }
+
+    const listEl = document.getElementById('credit-redeemable-plans-list');
+    if (listEl) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--sub-text-muted); padding: 20px;">Loading credit-redeemable plans...</div>';
+    }
+
+    try {
+        const res = await subscriptionApi.listCreditRedeemablePlans(currentCompanyId);
+        const plans = res?.data || res || [];
+        creditRedeemablePlans = Array.isArray(plans) ? plans : [];
+        renderCreditRedeemablePlans(creditRedeemablePlans);
+    } catch (err) {
+        if (listEl) {
+            listEl.innerHTML = `<div style="text-align: center; color: #DC2626; padding: 20px;">Unable to load credit-redeemable subscription plans: ${escapeHtml(err.message || 'Please try again later.')}</div>`;
+        }
+    }
+}
+
+function renderCreditRedeemablePlans(plans) {
+    const listEl = document.getElementById('credit-redeemable-plans-list');
+    if (!listEl) return;
+
+    if (!plans || plans.length === 0) {
+        listEl.innerHTML = `<div style="text-align: center; color: var(--sub-text-muted); padding: 20px;">No subscription plans are currently configured for Hirr Credits redemption.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = plans.map(p => {
+        const redeemable = p.creditRedemptionEnabled && p.eligibleForAccount && p.creditsRequired != null;
+        const creditText = p.creditRedemptionEnabled
+            ? `${Number(p.creditsRequired || 0).toLocaleString('en-IN')} Hirr Credits`
+            : 'Not Configured for Credits';
+        const reasonText = Array.isArray(p.ineligibilityReasons) && p.ineligibilityReasons.length > 0
+            ? p.ineligibilityReasons[0]
+            : 'Policy Restricted';
+        const subStatusTag = !redeemable
+            ? `<span style="color:#DC2626; font-size:0.75rem; font-weight:600;">${escapeHtml(reasonText)}</span>`
+            : (p.sufficientCredits
+                ? `<span style="color:#059669; font-size:0.75rem; font-weight:600;">Balance Sufficient (${Number(p.availableCreditsInWallet || 0).toLocaleString('en-IN')} Available)</span>`
+                : `<span style="color:#D97706; font-size:0.75rem; font-weight:600;">Insufficient Balance (${Number(p.availableCreditsInWallet || 0).toLocaleString('en-IN')} Available)</span>`);
+
+        return `
+            <div class="sub-plan-option-card ${!redeemable ? 'disabled' : ''}" data-plan-code="${escapeHtml(p.planCode)}" style="${!redeemable ? 'opacity: 0.6; cursor: not-allowed;' : ''}">
+                <div class="sub-plan-option-info">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <h4>${escapeHtml(p.planName)}</h4>
+                        ${subStatusTag}
+                    </div>
+                    <p>${escapeHtml(p.description || 'Enterprise subscription entitlements.')}</p>
+                </div>
+                <div class="sub-plan-option-price">
+                    <div class="val">${creditText}</div>
+                    <div style="font-size:0.75rem; color:var(--sub-text-muted);">${p.billingInterval === 'ANNUAL' ? 'Annual Period' : 'Monthly Period'}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    listEl.querySelectorAll('.sub-plan-option-card:not(.disabled)').forEach(card => {
+        card.addEventListener('click', () => {
+            listEl.querySelectorAll('.sub-plan-option-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            const code = card.getAttribute('data-plan-code');
+            selectedCreditRedeemPlan = plans.find(p => p.planCode === code);
+            const submitBtn = document.getElementById('btn-submit-credit-redeem');
+            if (submitBtn) submitBtn.disabled = false;
+        });
+    });
+}
+
+function closeCreditRedemptionModal() {
+    const modal = document.getElementById('modal-credit-redemption');
+    if (modal) modal.style.display = 'none';
+    creditRedeemInFlight = false;
+}
+
+async function handleCreditRedemptionSubmit() {
+    const submitBtn = document.getElementById('btn-submit-credit-redeem');
+    if (!submitBtn || !selectedCreditRedeemPlan || creditRedeemInFlight) return;
+
+    const opSelect = document.getElementById('credit-redeem-op-select');
+    const operationType = opSelect ? opSelect.value : 'NEW_SUBSCRIPTION';
+
+    if (creditRedeemStage === 'select') {
+        creditRedeemInFlight = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Evaluating Policy &amp; Credits...</span>';
+
+        try {
+            const res = await subscriptionApi.previewCreditRedemption({
+                companyId: currentCompanyId ? Number(currentCompanyId) : null,
+                planId: selectedCreditRedeemPlan.planId,
+                planCode: selectedCreditRedeemPlan.planCode,
+                operationType: operationType
+            });
+            currentCreditPreview = res?.data || res;
+
+            document.getElementById('credit-redeem-step-select').style.display = 'none';
+            document.getElementById('credit-redeem-step-preview').style.display = 'block';
+
+            renderCreditRedemptionPreview(currentCreditPreview);
+            creditRedeemStage = 'preview';
+            submitBtn.disabled = !currentCreditPreview.eligible;
+            submitBtn.innerHTML = '<span>Confirm Credit Redemption</span>';
+        } catch (err) {
+            alert(`Credit redemption preview failed: ${err.message || 'Unable to preview credit redemption.'}`);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>Preview Credit Redemption</span>';
+        } finally {
+            creditRedeemInFlight = false;
+        }
+    } else if (creditRedeemStage === 'preview') {
+        if (!currentCreditPreview || !currentCreditPreview.eligible) return;
+
+        creditRedeemInFlight = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Redeeming &amp; Activating...</span>';
+
+        const idempotencyKey = 'cred-sub-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
+        try {
+            const res = await subscriptionApi.redeemPlanWithCredits({
+                companyId: currentCompanyId ? Number(currentCompanyId) : null,
+                planId: selectedCreditRedeemPlan.planId,
+                planCode: selectedCreditRedeemPlan.planCode,
+                operationType: operationType,
+                pricingDecisionReference: currentCreditPreview.pricingDecisionReference,
+                clientAssertedCredits: currentCreditPreview.totalCreditsRequired,
+                idempotencyKey: idempotencyKey
+            });
+            const result = res?.data || res;
+            closeCreditRedemptionModal();
+            alert(`Subscription ${result.planName || selectedCreditRedeemPlan.planName} redeemed with ${Number(result.creditsRequired || currentCreditPreview.totalCreditsRequired).toLocaleString('en-IN')} Hirr Credits! Reference: ${result.redemptionReference}`);
+            await loadSubscriptionOverview();
+        } catch (err) {
+            alert(`Subscription credit redemption failed: ${err.message || 'Redemption could not be completed.'}`);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>Confirm Credit Redemption</span>';
+        } finally {
+            creditRedeemInFlight = false;
+        }
+    }
+}
+
+function renderCreditRedemptionPreview(preview) {
+    if (!preview) return;
+
+    const headline = document.getElementById('credit-preview-headline');
+    const periodEl = document.getElementById('credit-preview-period');
+    const baseCostEl = document.getElementById('credit-preview-base-cost');
+    const discountEl = document.getElementById('credit-preview-discount');
+    const finalCostEl = document.getElementById('credit-preview-final-cost');
+    const availBalEl = document.getElementById('credit-preview-available-bal');
+    const remBalEl = document.getElementById('credit-preview-remaining-bal');
+    const statusAlertEl = document.getElementById('credit-preview-status-alert');
+
+    if (headline) {
+        headline.textContent = `${preview.operationType}: ${preview.planName}`;
+    }
+    if (periodEl) {
+        if (preview.projectedPeriodStart && preview.projectedPeriodEnd) {
+            periodEl.textContent = `Coverage: ${formatDate(preview.projectedPeriodStart)} — ${formatDate(preview.projectedPeriodEnd)}`;
+        } else {
+            periodEl.textContent = 'Takes effect immediately upon credit consumption';
+        }
+    }
+    if (baseCostEl) baseCostEl.textContent = `${Number(preview.unitCreditPrice || 0).toLocaleString('en-IN')} Credits`;
+    if (discountEl) discountEl.textContent = `-${Number(preview.discountCreditAmount || 0).toLocaleString('en-IN')} Credits`;
+    if (finalCostEl) finalCostEl.textContent = `${Number(preview.totalCreditsRequired || 0).toLocaleString('en-IN')} Credits`;
+    if (availBalEl) availBalEl.textContent = `${Number(preview.availableCredits || 0).toLocaleString('en-IN')} Credits`;
+    if (remBalEl) remBalEl.textContent = `${Number(preview.projectedAvailableCreditsAfter || 0).toLocaleString('en-IN')} Credits`;
+
+    if (statusAlertEl) {
+        statusAlertEl.style.display = 'block';
+        if (preview.eligible) {
+            statusAlertEl.style.background = '#ECFDF5';
+            statusAlertEl.style.border = '1px solid #A7F3D0';
+            statusAlertEl.style.color = '#065F46';
+            statusAlertEl.textContent = `Eligible for immediate redemption under policy ${preview.pricingPolicyCode || 'ACTIVE'} (v${preview.pricingPolicyVersion || 1}). Credits will be reserved and consumed atomically with entitlement provisioning.`;
+        } else {
+            statusAlertEl.style.background = '#FEF2F2';
+            statusAlertEl.style.border = '1px solid #FECACA';
+            statusAlertEl.style.color = '#991B1B';
+            const reasonMsg = Array.isArray(preview.violations) && preview.violations.length > 0
+                ? preview.violations.join('; ')
+                : (preview.decisionCode || 'Eligibility or balance requirement not met.');
+            statusAlertEl.textContent = `Cannot redeem: ${reasonMsg}`;
+        }
+    }
+}
+
+// =========================================================================
+// Modal 4: Hirr Credits Add-On Redemption Flow (Module 67)
+// =========================================================================
+async function openAddonCreditRedemptionModal() {
+    const modal = document.getElementById('modal-addon-credit-redemption');
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+    addonCreditRedeemStage = 'select';
+    selectedCreditRedeemAddon = null;
+    currentAddonCreditPreview = null;
+    addonCreditRedeemInFlight = false;
+
+    const selectStep = document.getElementById('addon-credit-redeem-step-select');
+    const previewStep = document.getElementById('addon-credit-redeem-step-preview');
+    if (selectStep) selectStep.style.display = 'block';
+    if (previewStep) previewStep.style.display = 'none';
+
+    const qtyInput = document.getElementById('addon-credit-redeem-qty-input');
+    if (qtyInput) qtyInput.value = '1';
+
+    const submitBtn = document.getElementById('btn-submit-addon-credit-redeem');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Preview Add-On Redemption</span>';
+    }
+
+    const listEl = document.getElementById('credit-redeemable-addons-list');
+    if (listEl) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--sub-text-muted); padding: 20px;">Loading credit-redeemable add-on packages...</div>';
+    }
+
+    try {
+        const res = await subscriptionApi.listCreditRedeemableAddons(currentCompanyId);
+        const addons = res?.data || res || [];
+        creditRedeemableAddons = Array.isArray(addons) ? addons : [];
+        renderCreditRedeemableAddons(creditRedeemableAddons);
+    } catch (err) {
+        if (listEl) {
+            listEl.innerHTML = `<div style="text-align: center; color: #DC2626; padding: 20px;">Unable to load credit-redeemable add-ons: ${escapeHtml(err.message || 'Please try again later.')}</div>`;
+        }
+    }
+}
+
+function renderCreditRedeemableAddons(addons) {
+    const listEl = document.getElementById('credit-redeemable-addons-list');
+    if (!listEl) return;
+
+    if (!addons || addons.length === 0) {
+        listEl.innerHTML = `<div style="text-align: center; color: var(--sub-text-muted); padding: 20px;">No add-on packages are currently configured for Hirr Credits redemption.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = addons.map(a => {
+        const redeemable = a.creditRedemptionEnabled && a.eligibleForAccount && a.unitCreditsRequired != null;
+        const creditText = a.creditRedemptionEnabled
+            ? `${Number(a.unitCreditsRequired || 0).toLocaleString('en-IN')} Hirr Credits`
+            : 'Not Configured for Credits';
+        const reasonText = Array.isArray(a.ineligibilityReasons) && a.ineligibilityReasons.length > 0
+            ? a.ineligibilityReasons[0]
+            : 'Policy Restricted';
+        const statusTag = !redeemable
+            ? `<span style="color:#DC2626; font-size:0.75rem; font-weight:600;">${escapeHtml(reasonText)}</span>`
+            : (a.sufficientCreditsForSinglePack
+                ? `<span style="color:#059669; font-size:0.75rem; font-weight:600;">Balance Sufficient (${Number(a.availableCreditsInWallet || 0).toLocaleString('en-IN')} Available)</span>`
+                : `<span style="color:#D97706; font-size:0.75rem; font-weight:600;">Insufficient Balance (${Number(a.availableCreditsInWallet || 0).toLocaleString('en-IN')} Available)</span>`);
+
+        return `
+            <div class="sub-plan-option-card ${!redeemable ? 'disabled' : ''}" data-addon-code="${escapeHtml(a.addonCode)}" style="${!redeemable ? 'opacity: 0.6; cursor: not-allowed;' : ''}">
+                <div class="sub-plan-option-info">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <h4>${escapeHtml(a.addonName)}</h4>
+                        ${statusTag}
+                    </div>
+                    <p>${escapeHtml(a.description || `${a.quantityUnitsPerPack || 1} unit(s) of ${a.featureCode}`)}</p>
+                </div>
+                <div class="sub-plan-option-price">
+                    <div class="val">${creditText}</div>
+                    <div style="font-size:0.75rem; color:var(--sub-text-muted);">per pack (${a.quantityUnitsPerPack || 1} units)</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    listEl.querySelectorAll('.sub-plan-option-card:not(.disabled)').forEach(card => {
+        card.addEventListener('click', () => {
+            listEl.querySelectorAll('.sub-plan-option-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            const code = card.getAttribute('data-addon-code');
+            selectedCreditRedeemAddon = addons.find(a => a.addonCode === code);
+            const qtyInput = document.getElementById('addon-credit-redeem-qty-input');
+            if (qtyInput && selectedCreditRedeemAddon) {
+                qtyInput.max = String(selectedCreditRedeemAddon.allowStacking === false ? 1 : (selectedCreditRedeemAddon.maxQuantityPerRedemption || 10));
+                if (selectedCreditRedeemAddon.allowStacking === false) {
+                    qtyInput.value = '1';
+                }
+            }
+            const submitBtn = document.getElementById('btn-submit-addon-credit-redeem');
+            if (submitBtn) submitBtn.disabled = false;
+        });
+    });
+}
+
+function closeAddonCreditRedemptionModal() {
+    const modal = document.getElementById('modal-addon-credit-redemption');
+    if (modal) modal.style.display = 'none';
+    addonCreditRedeemInFlight = false;
+}
+
+async function handleAddonCreditRedemptionSubmit() {
+    const submitBtn = document.getElementById('btn-submit-addon-credit-redeem');
+    if (!submitBtn || !selectedCreditRedeemAddon || addonCreditRedeemInFlight) return;
+
+    const qtyInput = document.getElementById('addon-credit-redeem-qty-input');
+    const requestedQty = Math.max(1, parseInt(qtyInput ? qtyInput.value : '1', 10) || 1);
+
+    if (addonCreditRedeemStage === 'select') {
+        addonCreditRedeemInFlight = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Evaluating Add-On Policy...</span>';
+
+        try {
+            const res = await subscriptionApi.previewAddonCreditRedemption({
+                companyId: currentCompanyId ? Number(currentCompanyId) : null,
+                addonId: selectedCreditRedeemAddon.addonId,
+                addonCode: selectedCreditRedeemAddon.addonCode,
+                quantity: requestedQty
+            });
+            currentAddonCreditPreview = res?.data || res;
+
+            document.getElementById('addon-credit-redeem-step-select').style.display = 'none';
+            document.getElementById('addon-credit-redeem-step-preview').style.display = 'block';
+
+            renderAddonCreditRedemptionPreview(currentAddonCreditPreview);
+            addonCreditRedeemStage = 'preview';
+            submitBtn.disabled = !currentAddonCreditPreview.eligible;
+            submitBtn.innerHTML = '<span>Confirm Add-On Redemption</span>';
+        } catch (err) {
+            alert(`Add-on credit redemption preview failed: ${err.message || 'Unable to preview add-on redemption.'}`);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>Preview Add-On Redemption</span>';
+        } finally {
+            addonCreditRedeemInFlight = false;
+        }
+    } else if (addonCreditRedeemStage === 'preview') {
+        if (!currentAddonCreditPreview || !currentAddonCreditPreview.eligible) return;
+
+        addonCreditRedeemInFlight = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>Redeeming &amp; Activating Add-On...</span>';
+
+        const idempotencyKey = 'cred-addon-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
+        try {
+            const res = await subscriptionApi.redeemAddonWithCredits({
+                companyId: currentCompanyId ? Number(currentCompanyId) : null,
+                addonId: selectedCreditRedeemAddon.addonId,
+                addonCode: selectedCreditRedeemAddon.addonCode,
+                quantity: currentAddonCreditPreview.requestedQuantity || requestedQty,
+                pricingDecisionReference: currentAddonCreditPreview.pricingDecisionReference,
+                clientAssertedCredits: currentAddonCreditPreview.totalCreditsRequired,
+                idempotencyKey: idempotencyKey
+            });
+            const result = res?.data || res;
+            closeAddonCreditRedemptionModal();
+            alert(`Add-on ${result.addonName || selectedCreditRedeemAddon.addonName} (+${result.grantedUnits || 1} units) redeemed with ${Number(result.creditsRequired || currentAddonCreditPreview.totalCreditsRequired).toLocaleString('en-IN')} Hirr Credits! Reference: ${result.redemptionReference}`);
+            await loadSubscriptionOverview();
+        } catch (err) {
+            alert(`Add-on credit redemption failed: ${err.message || 'Redemption could not be completed.'}`);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>Confirm Add-On Redemption</span>';
+        } finally {
+            addonCreditRedeemInFlight = false;
+        }
+    }
+}
+
+function renderAddonCreditRedemptionPreview(preview) {
+    if (!preview) return;
+
+    const headline = document.getElementById('addon-credit-preview-headline');
+    const periodEl = document.getElementById('addon-credit-preview-period');
+    const unitsEl = document.getElementById('addon-credit-preview-units');
+    const unitCostEl = document.getElementById('addon-credit-preview-unit-cost');
+    const discountEl = document.getElementById('addon-credit-preview-discount');
+    const finalCostEl = document.getElementById('addon-credit-preview-final-cost');
+    const availBalEl = document.getElementById('addon-credit-preview-available-bal');
+    const remBalEl = document.getElementById('addon-credit-preview-remaining-bal');
+    const statusAlertEl = document.getElementById('addon-credit-preview-status-alert');
+
+    if (headline) {
+        headline.textContent = `${preview.addonName} (x${preview.requestedQuantity || 1})`;
+    }
+    if (periodEl) {
+        if (preview.projectedEffectiveFrom && preview.projectedExpiresAt) {
+            periodEl.textContent = `Valid: ${formatDate(preview.projectedEffectiveFrom)} — ${formatDate(preview.projectedExpiresAt)}`;
+        } else {
+            periodEl.textContent = 'Activated immediately upon credit consumption';
+        }
+    }
+    if (unitsEl) unitsEl.textContent = `+${Number(preview.grantedUnits || 1).toLocaleString('en-IN')} (${preview.featureCode || 'ADDON'})`;
+    if (unitCostEl) unitCostEl.textContent = `${Number(preview.unitCreditPrice || 0).toLocaleString('en-IN')} Credits`;
+    if (discountEl) discountEl.textContent = `-${Number(preview.discountCreditAmount || 0).toLocaleString('en-IN')} Credits`;
+    if (finalCostEl) finalCostEl.textContent = `${Number(preview.totalCreditsRequired || 0).toLocaleString('en-IN')} Credits`;
+    if (availBalEl) availBalEl.textContent = `${Number(preview.availableCredits || 0).toLocaleString('en-IN')} Credits`;
+    if (remBalEl) remBalEl.textContent = `${Number(preview.projectedAvailableCreditsAfter || 0).toLocaleString('en-IN')} Credits`;
+
+    if (statusAlertEl) {
+        statusAlertEl.style.display = 'block';
+        if (preview.eligible) {
+            statusAlertEl.style.background = '#ECFDF5';
+            statusAlertEl.style.border = '1px solid #A7F3D0';
+            statusAlertEl.style.color = '#065F46';
+            statusAlertEl.textContent = `Eligible for immediate redemption under policy ${preview.pricingPolicyCode || 'ACTIVE'} (v${preview.pricingPolicyVersion || 1}). Credits will be reserved and consumed atomically with add-on entitlement activation.`;
+        } else {
+            statusAlertEl.style.background = '#FEF2F2';
+            statusAlertEl.style.border = '1px solid #FECACA';
+            statusAlertEl.style.color = '#991B1B';
+            const reasonMsg = Array.isArray(preview.violations) && preview.violations.length > 0
+                ? preview.violations.join('; ')
+                : (preview.decisionCode || 'Eligibility or balance requirement not met.');
+            statusAlertEl.textContent = `Cannot redeem: ${reasonMsg}`;
+        }
     }
 }
 

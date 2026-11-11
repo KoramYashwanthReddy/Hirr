@@ -80,6 +80,22 @@ public class ErrorResponse {
                 .build();
     }
 
+    public static ErrorResponse of(int status, String error, String code, String message, String path) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
+        return ErrorResponse.builder()
+                .success(false)
+                .status(status)
+                .error(error)
+                .code(code)
+                .message(message)
+                .path(path)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
     public static ErrorResponse ofValidation(int status, String error, String message, String path, Map<String, String> fieldErrors) {
         String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
         String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
@@ -105,6 +121,23 @@ public class ErrorResponse {
                 .status(status)
                 .error(error)
                 .code(code != null ? code.name() : ErrorCode.VALIDATION_ERROR.name())
+                .message(message)
+                .path(path)
+                .fieldErrors(fieldErrors)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    public static ErrorResponse ofValidation(int status, String error, String code, String message, String path, Map<String, String> fieldErrors) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
+        return ErrorResponse.builder()
+                .success(false)
+                .status(status)
+                .error(error)
+                .code(code != null ? code : ErrorCode.VALIDATION_ERROR.name())
                 .message(message)
                 .path(path)
                 .fieldErrors(fieldErrors)

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Multi-Tenant Referral Isolation & Database Security Enforcement | Module 06</title>
+    <link rel="stylesheet" href="/app/admin/referral/isolation.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div>
+                <h1>
+                    Multi-Tenant Referral Isolation &amp; Database Security Enforcement
+                    <span class="ref-badge badge-module">Module 06</span>
+                    <span class="ref-badge badge-version">RLS + Composite FKs</span>
+                    <span id="ref-isolation-status-badge" class="ref-badge badge-ready">ENFORCED</span>
+                </h1>
+                <p>
+                    Defense-in-depth multi-tenant isolation across application services, Spring Data JPA repositories, composite foreign-key constraints, PostgreSQL Row-Level Security (RLS), and background async execution boundaries.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    Tenant Context: <span style="font-weight: 600; color: #0f172a;">TenantContextHolder + TenantDataIsolationGuard</span> |
+                    PostgreSQL GUC: <span style="font-weight: 600; color: #0f172a;">hyrrapp.current_tenant_id</span> |
+                    Composite FKs: <span style="font-weight: 600; color: #10b981;">4 Enforced</span> |
+                    Last Audited: <span id="ref-last-audit-label" style="font-weight: 600;">Checking...</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="View Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="View Module 02 Domain Rules">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="View Module 03 Database Schema">
+                    &larr; Mod 03 (Schema)
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="View Module 04 API Architecture">
+                    &larr; Mod 04 (API)
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="View Module 05 RBAC Permissions">
+                    &larr; Mod 05 (RBAC)
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="View Module 07 Referral Audit History">
+                    Mod 07 (Audit Log) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="View Module 08 Configuration & Feature Flags">
+                    Mod 08 (Config) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="View Module 09 Data Integrity & Migration Safety">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh tenant isolation diagnostics">
+                    <span>Refresh Diagnostics</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert" role="alert"></div>
+
+        <!-- METRICS OVERVIEW -->
+        <section class="ref-metrics-grid" aria-label="Multi-tenant isolation metrics">
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Tenant-Owned Tables</span>
+                <span id="metric-tenant-tables" class="ref-metric-val">5 / 8</span>
+                <span class="ref-metric-sub">NOT NULL company_id + RLS</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Composite Tenant FKs</span>
+                <span id="metric-composite-fks" class="ref-metric-val">4</span>
+                <span class="ref-metric-sub">(child_fk, company_id) Enforced</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">PostgreSQL RLS Policies</span>
+                <span id="metric-rls-policies" class="ref-metric-val" style="color: #10b981;">8</span>
+                <span class="ref-metric-sub">5 Isolation + 3 Personal Select</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Fail-Closed Guard</span>
+                <span id="metric-fail-closed" class="ref-metric-val" style="color: #4f46e5;">Active</span>
+                <span class="ref-metric-sub">Blocks Null Context &amp; ID Guessing</span>
+            </div>
+        </section>
+
+        <!-- MAIN TABS CONTAINER -->
+        <section class="ref-tabs-container" aria-label="Tenant isolation diagnostic views">
+            <div class="ref-tabs-header" role="tablist">
+                <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="ownership" id="tab-ownership-btn">
+                    Table Ownership &amp; RLS Matrix (<span id="tab-tables-count">8</span>)
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="db-security" id="tab-db-security-btn">
+                    PostgreSQL Security &amp; Composite FKs
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="context" id="tab-context-btn">
+                    Tenant Context &amp; Switcher Guard
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="simulator" id="tab-simulator-btn">
+                    Cross-Tenant Boundary Simulator
+                </button>
+            </div>
+
+            <!-- TAB 1: TABLE OWNERSHIP & RLS MATRIX -->
+            <div class="ref-tab-content" id="tab-content-ownership" role="tabpanel">
+                <div class="ref-table-controls">
+                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <input type="text" id="ownership-search-input" class="ref-search-input" placeholder="Search table name, entity, or policy...">
+                        <select id="ownership-category-filter" class="ref-filter-select" aria-label="Filter by ownership category">
+                            <option value="ALL">All Categories (8 Tables)</option>
+                            <option value="TENANT_OWNED">TENANT_OWNED (5 Tables)</option>
+                            <option value="PLATFORM_SCOPED">PLATFORM_SCOPED (3 Tables)</option>
+                        </select>
+                    </div>
+                    <span style="font-size: 12px; color: #64748b;">
+                        Click any row to inspect repository query patterns, composite indexes, and PostgreSQL RLS policy definitions.
+                    </span>
+                </div>
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Referral table ownership classification matrix">
+                        <thead>
+                            <tr>
+                                <th>Table Name</th>
+                                <th>Ownership Category</th>
+                                <th>Tenant Key</th>
+                                <th>Personal Key</th>
+                                <th>Composite Tenant FKs</th>
+                                <th>RLS Enabled</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ownership-tbody">
+                            <tr><td colspan="7" style="text-align: center;">Loading table ownership matrix...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: POSTGRESQL SECURITY & COMPOSITE FKS -->
+            <div class="ref-tab-content" id="tab-content-db-security" role="tabpanel" style="display: none;">
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Runtime Database Connection &amp; RLS Posture</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 0;">
+                            Inspects the active JDBC connection, database role privileges (<code>rolsuper</code> / <code>rolbypassrls</code>), and transaction-scoped session variables bound via <code>set_config(..., true)</code>.
+                        </p>
+                        <div id="db-posture-summary" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.7;">
+                            Loading PostgreSQL security posture...
+                        </div>
+                    </div>
+                    <div class="ref-sandbox-panel">
+                        <h3>Composite Tenant Foreign Keys &amp; RLS Policies</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 0;">
+                            Every child referral table enforces composite foreign keys including <code>company_id</code> so a row in Company A can never reference a parent campaign, link, or submission in Company B.
+                        </p>
+                        <pre id="db-security-json-output" class="ref-code-block">Loading database security telemetry...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: TENANT CONTEXT & SWITCHER GUARD -->
+            <div class="ref-tab-content" id="tab-content-context" role="tabpanel" style="display: none;">
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Active Tenant Context &amp; Company Switcher Guard</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 0;">
+                            Verify whether the authenticated user holds an active <code>CompanyMember</code> record for a target <code>companyId</code>, and test automatic frontend cache invalidation when switching active companies.
+                        </p>
+                        <div style="display: grid; gap: 12px; margin-bottom: 14px;">
+                            <div>
+                                <label for="ctx-company-id-input" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Target Company ID (Tenant Scope)</label>
+                                <input type="number" id="ctx-company-id-input" class="ref-search-input" value="101" min="1" style="width: 100%; box-sizing: border-box;">
+                            </div>
+                        </div>
+                        <div class="ref-btn-group">
+                            <button id="btn-verify-context" class="ref-btn-primary">Verify Server Tenant Context</button>
+                            <button id="btn-switch-company-a" class="ref-btn-secondary">Switch Active UI to Company 101</button>
+                            <button id="btn-switch-company-b" class="ref-btn-secondary">Switch Active UI to Company 202</button>
+                        </div>
+                        <div id="ui-switcher-log" style="font-size: 12px; color: #0f172a; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+                            Active UI Company ID: <strong id="ui-active-company-label">101</strong> | Tenant Cache Status: <span id="ui-cache-status-label" style="color: #10b981; font-weight: 600;">Isolated</span>
+                        </div>
+                    </div>
+                    <div class="ref-sandbox-panel">
+                        <h3>Server Tenant Context Verification Output</h3>
+                        <pre id="ctx-output-pre" class="ref-code-block">// Click "Verify Server Tenant Context" to inspect server-side membership, company status, and GUC binding...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: CROSS-TENANT BOUNDARY SIMULATOR -->
+            <div class="ref-tab-content" id="tab-content-simulator" role="tabpanel" style="display: none;">
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Simulate Cross-Tenant Attack &amp; Boundary Enforcement</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 0;">
+                            Test how the application service layer, repository queries, composite foreign keys, and background event guards respond when an actor in Company A attempts to read, mutate, link, or spoof resources owned by Company B.
+                        </p>
+                        <div class="ref-btn-group">
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="CROSS_TENANT_READ_BY_ID" data-active="101" data-target="202" data-res="9001">
+                                Preset 1: Cross-Tenant Read by ID (101 &rarr; 202)
+                            </button>
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="CROSS_TENANT_UPDATE_REASSIGNMENT" data-active="101" data-target="202" data-res="9001">
+                                Preset 2: Tenant Reassignment Attack
+                            </button>
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="CROSS_ENTITY_FOREIGN_KEY_MISMATCH" data-active="101" data-target="202" data-res="9002">
+                                Preset 3: Cross-Entity FK Mismatch
+                            </button>
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="MIXED_TENANT_BULK_OPERATION" data-active="101" data-target="202" data-res="9003">
+                                Preset 4: Mixed-Tenant Bulk Operation
+                            </button>
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="BACKGROUND_EVENT_TENANT_SPOOFING" data-active="101" data-target="202" data-res="9004">
+                                Preset 5: Async Event Spoofing
+                            </button>
+                            <button class="ref-btn-secondary btn-preset-sim" data-scenario="SAME_TENANT_AUTHORIZED_ACCESS" data-active="101" data-target="101" data-res="9001">
+                                Preset 6: Authorized Same-Tenant (101 &rarr; 101)
+                            </button>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                            <div style="grid-column: span 2;">
+                                <label for="sim-scenario-select" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Boundary Scenario Type</label>
+                                <select id="sim-scenario-select" class="ref-filter-select" style="width: 100%; box-sizing: border-box;">
+                                    <option value="CROSS_TENANT_READ_BY_ID">CROSS_TENANT_READ_BY_ID (ID Guessing / Enumeration)</option>
+                                    <option value="CROSS_TENANT_UPDATE_REASSIGNMENT">CROSS_TENANT_UPDATE_REASSIGNMENT (Immutable companyId)</option>
+                                    <option value="CROSS_ENTITY_FOREIGN_KEY_MISMATCH">CROSS_ENTITY_FOREIGN_KEY_MISMATCH (Composite FK + Guard)</option>
+                                    <option value="MIXED_TENANT_BULK_OPERATION">MIXED_TENANT_BULK_OPERATION (Atomic Batch Rejection)</option>
+                                    <option value="BACKGROUND_EVENT_TENANT_SPOOFING">BACKGROUND_EVENT_TENANT_SPOOFING (Async Worker Validation)</option>
+                                    <option value="SAME_TENANT_AUTHORIZED_ACCESS">SAME_TENANT_AUTHORIZED_ACCESS (Valid Intra-Tenant Access)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="sim-active-company-input" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Active Tenant Company ID</label>
+                                <input type="number" id="sim-active-company-input" class="ref-search-input" value="101" min="1" style="width: 100%; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label for="sim-target-company-input" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Target Resource Company ID</label>
+                                <input type="number" id="sim-target-company-input" class="ref-search-input" value="202" min="1" style="width: 100%; box-sizing: border-box;">
+                            </div>
+                        </div>
+                        <button id="btn-run-simulation" class="ref-btn-primary">Execute Boundary Simulation</button>
+                    </div>
+                    <div class="ref-sandbox-panel">
+                        <h3>Boundary Simulation Decision &amp; Layer Trace</h3>
+                        <pre id="sim-output-pre" class="ref-code-block">// Select a preset or configure parameters and click "Execute Boundary Simulation"...</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- TABLE DETAIL DRAWER -->
+    <div id="table-drawer-backdrop" class="ref-drawer-backdrop"></div>
+    <aside id="table-detail-drawer" class="ref-drawer" aria-label="Table isolation detail drawer">
+        <div class="ref-drawer-header">
+            <h2 id="drawer-table-title">Table Isolation Details</h2>
+            <button id="drawer-close-btn" class="ref-drawer-close" aria-label="Close drawer">&times;</button>
+        </div>
+        <div id="drawer-table-body"></div>
+    </aside>
+
+    <script type="module" src="/app/admin/referral/isolation.js"></script>
+</body>
+</html>
+

@@ -97,6 +97,11 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
 
             String redisEnabledStr = environment.getProperty("app.redis.enabled", "false");
             boolean redisEnabled = "true".equalsIgnoreCase(redisEnabledStr);
+            if (!redisEnabled) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [app.redis.enabled]: Redis-backed distributed locks are required in production to prevent duplicate billing jobs across instances."
+                );
+            }
             if (redisEnabled) {
                 String redisHost = environment.getProperty("app.redis.host", environment.getProperty("spring.data.redis.host"));
                 if (!StringUtils.hasText(redisHost)) {

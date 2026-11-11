@@ -1,8 +1,10 @@
 package com.hyrrapp.modules.billing.renewal;
 
 import com.hyrrapp.modules.billing.entity.PaymentProviderType;
+import com.hyrrapp.modules.billing.payment.PaymentErrorCategory;
 import com.hyrrapp.modules.billing.payment.PaymentNormalizedStatus;
 import com.hyrrapp.modules.billing.payment.PaymentProviderAdapter;
+import com.hyrrapp.modules.billing.payment.PaymentProviderException;
 import com.hyrrapp.modules.billing.payment.PaymentProviderRegistry;
 import com.hyrrapp.modules.billing.service.RazorpayHelperService;
 import lombok.RequiredArgsConstructor;
@@ -70,19 +72,53 @@ public class RecurringPaymentExecutionService {
                     .build();
         }
 
-        // Delegate genuine recurring charge to provider adapter
+        // Delegate genuine recurring charge to provider adapter. Once this call
+        // begins, an unclassified exception cannot prove that the provider did not
+        // collect the payment. Only typed, definitive rejections may be retried.
         try {
             return adapter.chargeRecurring(request);
-        } catch (Exception e) {
-            log.error("Recurring charge failed for sub: {}", request.getSubscriptionId(), e);
-            boolean isTimeout = e.getMessage() != null && e.getMessage().toLowerCase().contains("timeout");
+        } catch (PaymentProviderException e) {
+            PaymentErrorCategory category = e.getCategory();
+            boolean paymentDeclined = category == PaymentErrorCategory.PAYMENT_DECLINED;
+            boolean outcomeUnknown = !paymentDeclined && (e.isTransientError()
+                    || category == PaymentErrorCategory.MALFORMED_RESPONSE
+                    || category == PaymentErrorCategory.STATUS_UNKNOWN);
+            log.error("Recurring charge provider exception for sub {}: category={}, outcomeUnknown={}",
+                    request.getSubscriptionId(), category, outcomeUnknown);
             return RecurringPaymentResult.builder()
                     .provider(providerType)
-                    .status(isTimeout ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
-                    .timeoutOrUnknown(isTimeout)
-                    .failureCategory(isTimeout ? RenewalFailureCategory.PROVIDER_TIMEOUT : RenewalFailureCategory.PROVIDER_DECLINED)
-                    .failureReason(e.getMessage())
+                    .status(outcomeUnknown ? PaymentNormalizedStatus.ORDER_PENDING : PaymentNormalizedStatus.FAILED)
+                    .timeoutOrUnknown(outcomeUnknown)
+                    .failureCategory(outcomeUnknown
+                            ? RenewalFailureCategory.PROVIDER_TIMEOUT
+                            : paymentDeclined ? RenewalFailureCategory.PROVIDER_DECLINED : RenewalFailureCategory.INTERNAL_ERROR)
+                    .failureReason(outcomeUnknown
+                            ? "Provider outcome is ambiguous; reconciliation is required before retry"
+                            : paymentDeclined ? "Provider definitively declined the recurring payment"
+                            : "Provider rejected the recurring payment request")
+                    .build();
+        } catch (Exception e) {
+            if (hasCause(e, InterruptedException.class)) {
+                Thread.currentThread().interrupt();
+            }
+            log.error("Unexpected recurring charge exception for sub {}; outcome is unknown, exceptionType={}",
+                    request.getSubscriptionId(), e.getClass().getSimpleName());
+            return RecurringPaymentResult.builder()
+                    .provider(providerType)
+                    .status(PaymentNormalizedStatus.ORDER_PENDING)
+                    .timeoutOrUnknown(true)
+                    .failureCategory(RenewalFailureCategory.PROVIDER_TIMEOUT)
+                    .failureReason("Provider outcome is unknown after an unexpected error; reconciliation is required before retry")
                     .build();
         }
+    }
+
+    private boolean hasCause(Throwable error, Class<? extends Throwable> type) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (type.isInstance(current)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

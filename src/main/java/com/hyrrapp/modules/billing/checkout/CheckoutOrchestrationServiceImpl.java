@@ -233,25 +233,10 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
         BigDecimal taxAmount = BigDecimal.ZERO;
         BigDecimal finalPayableAmount = amountAfterDiscount;
 
-        if (taxCalculationService != null) {
-            try {
-                var taxReq = com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto.builder()
-                        .billingAccountId(account.getId())
-                        .currency(plan.getCurrency())
-                        .grossAmount(baseAmount)
-                        .discountAmount(discountAmount)
-                        .contextType("CHECKOUT_QUOTE")
-                        .build();
-                var taxQuote = taxCalculationService.previewTax(taxReq);
-                if (taxQuote != null) {
-                    taxRate = taxQuote.getEffectiveTaxRate();
-                    taxAmount = taxQuote.getTotalTaxAmount();
-                    finalPayableAmount = taxQuote.getFinalTotalAmount();
-                }
-            } catch (Exception e) {
-                log.warn("Tax calculation preview failed: {}", e.getMessage());
-            }
-        }
+        var taxQuote = calculateTaxQuote(account.getId(), plan.getCurrency(), baseAmount, discountAmount);
+        taxRate = taxQuote.getEffectiveTaxRate();
+        taxAmount = taxQuote.getTotalTaxAmount();
+        finalPayableAmount = taxQuote.getFinalTotalAmount();
 
         // If amount is zero (e.g. 100% coupon or free plan)
         boolean zeroPayment = finalPayableAmount.compareTo(BigDecimal.ZERO) <= 0;
@@ -524,29 +509,10 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
                 : providerRegistry.getDefaultAdapter().getProviderType();
 
         // Calculate Authoritative Tax Quote via Module 24 TaxCalculationService
-        BigDecimal calculatedTaxRate = BigDecimal.ZERO;
-        BigDecimal calculatedTaxAmount = BigDecimal.ZERO;
-        BigDecimal finalPayableAmount = payableAmount;
-
-        if (taxCalculationService != null) {
-            try {
-                var taxReq = com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto.builder()
-                        .billingAccountId(account.getId())
-                        .currency(plan.getCurrency())
-                        .grossAmount(baseAmount)
-                        .discountAmount(discountAmount)
-                        .contextType("CHECKOUT_QUOTE")
-                        .build();
-                var taxQuote = taxCalculationService.previewTax(taxReq);
-                if (taxQuote != null) {
-                    calculatedTaxRate = taxQuote.getEffectiveTaxRate();
-                    calculatedTaxAmount = taxQuote.getTotalTaxAmount();
-                    finalPayableAmount = taxQuote.getFinalTotalAmount();
-                }
-            } catch (Exception e) {
-                log.warn("Tax calculation for checkout deferred/failed: {}", e.getMessage());
-            }
-        }
+        var taxQuote = calculateTaxQuote(account.getId(), plan.getCurrency(), baseAmount, discountAmount);
+        BigDecimal calculatedTaxRate = taxQuote.getEffectiveTaxRate();
+        BigDecimal calculatedTaxAmount = taxQuote.getTotalTaxAmount();
+        BigDecimal finalPayableAmount = taxQuote.getFinalTotalAmount();
 
         // Construct Immutable Pricing Snapshot
         CheckoutPricingSnapshot snapshot = CheckoutPricingSnapshot.builder()
@@ -613,16 +579,16 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     @Override
     @Transactional(readOnly = true)
     public CheckoutSessionDto getCheckoutSession(String checkoutReference, Authentication auth) {
-        CheckoutSessionEntity session = checkoutSessionRepository.findByCheckoutReferenceForUpdate(checkoutReference)
-                .orElseGet(() -> findSessionByRef(checkoutReference));
+        CheckoutSessionEntity session = findSessionByRef(checkoutReference);
         billingOwnershipGuard.assertCanManageBillingAccount(auth, session.getBillingAccountId());
         return mapToDto(session);
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = CheckoutSessionExpiredException.class)
     public CheckoutPaymentOrderDto initiatePayment(String checkoutReference, InitiatePaymentRequest request, Authentication auth) {
-        CheckoutSessionEntity session = findSessionByRef(checkoutReference);
+        CheckoutSessionEntity session = checkoutSessionRepository.findByCheckoutReferenceForUpdate(checkoutReference)
+                .orElseThrow(() -> new IllegalArgumentException("Checkout session not found: " + checkoutReference));
         billingOwnershipGuard.assertCanManageBillingAccount(auth, session.getBillingAccountId());
 
         // Check expiration
@@ -630,7 +596,7 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
             session.setStatus(CheckoutStatus.EXPIRED);
             releaseCouponIfReserved(session, "Checkout session expired before payment initiation", auth);
             checkoutSessionRepository.save(session);
-            throw new IllegalStateException("Checkout session has expired. Please retry.");
+            throw new CheckoutSessionExpiredException("Checkout session has expired. Please retry.");
         }
 
         if (!session.getStatus().canInitiatePayment()) {
@@ -814,13 +780,17 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = {
+            CheckoutSessionExpiredException.class,
+            com.hyrrapp.modules.billing.security.verification.PaymentVerificationSecurityException.class
+    })
     public CheckoutCompletionResultDto completeCheckout(String checkoutReference, CompleteCheckoutRequest request, Authentication auth) {
         if (request == null || request.getProviderOrderId() == null) {
             throw new IllegalArgumentException("Provider order ID is required for checkout completion");
         }
 
-        CheckoutSessionEntity session = findSessionByRef(checkoutReference);
+        CheckoutSessionEntity session = checkoutSessionRepository.findByCheckoutReferenceForUpdate(checkoutReference)
+                .orElseThrow(() -> new IllegalArgumentException("Checkout session not found: " + checkoutReference));
         billingOwnershipGuard.assertCanManageBillingAccount(auth, session.getBillingAccountId());
 
         // Idempotency: Already completed
@@ -858,7 +828,7 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
             session.setStatus(CheckoutStatus.EXPIRED);
             releaseCouponIfReserved(session, "Session expired before payment completion", auth);
             checkoutSessionRepository.save(session);
-            throw new IllegalStateException("Checkout session has expired");
+            throw new CheckoutSessionExpiredException("Checkout session has expired");
         }
 
         // 1. Delegate to centralized Cryptographic Payment Verification Engine
@@ -1085,6 +1055,45 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     private CheckoutSessionEntity findSessionByRef(String checkoutReference) {
         return checkoutSessionRepository.findByCheckoutReference(checkoutReference)
                 .orElseThrow(() -> new IllegalArgumentException("Checkout session not found: " + checkoutReference));
+    }
+
+    private com.hyrrapp.modules.billing.dto.tax.TaxCalculationResultDto calculateTaxQuote(
+            Long billingAccountId, String currency, BigDecimal grossAmount, BigDecimal discountAmount) {
+        if (taxCalculationService == null) {
+            throw new com.hyrrapp.common.exception.ServiceUnavailableException(
+                    "Tax calculation service is unavailable; checkout cannot be priced safely");
+        }
+
+        var request = com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto.builder()
+                .billingAccountId(billingAccountId)
+                .currency(currency)
+                .grossAmount(grossAmount)
+                .discountAmount(discountAmount)
+                .contextType("CHECKOUT_QUOTE")
+                .build();
+        final com.hyrrapp.modules.billing.dto.tax.TaxCalculationResultDto quote;
+        try {
+            quote = taxCalculationService.previewTax(request);
+        } catch (RuntimeException ex) {
+            throw new com.hyrrapp.common.exception.ServiceUnavailableException(
+                    "Tax calculation is temporarily unavailable; checkout cannot be priced safely", ex);
+        }
+        if (quote == null
+                || quote.getFinalTotalAmount() == null
+                || quote.getTotalTaxAmount() == null
+                || quote.getEffectiveTaxRate() == null
+                || quote.getCurrency() == null
+                || !currency.equalsIgnoreCase(quote.getCurrency())
+                || quote.getGrossAmount() == null
+                || quote.getGrossAmount().compareTo(grossAmount) != 0
+                || quote.getDiscountAmount() == null
+                || quote.getDiscountAmount().compareTo(discountAmount) != 0
+                || quote.getFinalTotalAmount().signum() < 0
+                || quote.getTotalTaxAmount().signum() < 0) {
+            throw new com.hyrrapp.common.exception.ServiceUnavailableException(
+                    "Tax calculation returned an incomplete or inconsistent checkout quote");
+        }
+        return quote;
     }
 
     private SubscriptionEntity fulfillSubscription(CheckoutSessionEntity session, PaymentTransactionEntity tx, User actor) {

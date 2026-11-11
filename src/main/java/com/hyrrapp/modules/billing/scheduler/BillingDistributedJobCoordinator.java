@@ -10,6 +10,11 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -32,6 +37,16 @@ public class BillingDistributedJobCoordinator {
     private final ConcurrentHashMap<String, JobExecutionTelemetry> jobTelemetry = new ConcurrentHashMap<>();
 
     private static final String LOCK_DOMAIN = "billing_job";
+    private static final ScheduledExecutorService LEASE_RENEWER = Executors.newScheduledThreadPool(2, new ThreadFactory() {
+        private final AtomicLong threadNumber = new AtomicLong();
+
+        @Override
+        public Thread newThread(Runnable task) {
+            Thread thread = new Thread(task, "billing-lock-lease-renewal-" + threadNumber.incrementAndGet());
+            thread.setDaemon(true);
+            return thread;
+        }
+    });
 
     public BillingDistributedJobCoordinator(ObjectProvider<LockService> lockServiceProvider) {
         this.lockServiceProvider = lockServiceProvider;
@@ -59,6 +74,9 @@ public class BillingDistributedJobCoordinator {
         if (jobName == null || jobName.isBlank()) {
             throw new IllegalArgumentException("jobName cannot be null or blank");
         }
+        if (ttlSeconds <= 0) {
+            throw new IllegalArgumentException("ttlSeconds must be greater than zero");
+        }
 
         AtomicBoolean isRunningLocally = localExecutingJobs.computeIfAbsent(jobName, k -> new AtomicBoolean(false));
         if (!isRunningLocally.compareAndSet(false, true)) {
@@ -69,6 +87,8 @@ public class BillingDistributedJobCoordinator {
         JobExecutionTelemetry telemetry = jobTelemetry.computeIfAbsent(jobName, JobExecutionTelemetry::new);
         LockService lockService = lockServiceProvider.getIfAvailable();
         RedisLockService.LockHandle lockHandle = null;
+        ScheduledFuture<?> leaseRenewal = null;
+        AtomicBoolean leaseLost = new AtomicBoolean(false);
 
         try {
             if (lockService != null) {
@@ -79,11 +99,31 @@ public class BillingDistributedJobCoordinator {
                 }
             }
 
+            if (lockHandle != null) {
+                RedisLockService.LockHandle ownedLock = lockHandle;
+                long renewalIntervalMillis = Math.max(100L, TimeUnit.SECONDS.toMillis(ttlSeconds) / 3L);
+                leaseRenewal = LEASE_RENEWER.scheduleAtFixedRate(() -> {
+                    if (leaseLost.get()) return;
+                    try {
+                        if (!ownedLock.renew(ttlSeconds)) {
+                            leaseLost.set(true);
+                            log.error("Distributed lease for job [{}] was lost; execution will be marked failed.", jobName);
+                        }
+                    } catch (Exception ex) {
+                        leaseLost.set(true);
+                        log.error("Unable to renew distributed lease for job [{}]; execution will be marked failed.", jobName, ex);
+                    }
+                }, renewalIntervalMillis, renewalIntervalMillis, TimeUnit.MILLISECONDS);
+            }
+
             long startTime = System.currentTimeMillis();
             telemetry.recordStart();
 
             try {
                 T result = task.get();
+                if (leaseLost.get()) {
+                    throw new IllegalStateException("Distributed lock lease was lost while job was executing: " + jobName);
+                }
                 long duration = System.currentTimeMillis() - startTime;
                 telemetry.recordSuccess(duration);
                 log.info("Job [{}] completed successfully in {} ms", jobName, duration);
@@ -95,6 +135,9 @@ public class BillingDistributedJobCoordinator {
                 throw ex;
             }
         } finally {
+            if (leaseRenewal != null) {
+                leaseRenewal.cancel(false);
+            }
             if (lockHandle != null) {
                 try {
                     lockHandle.close();

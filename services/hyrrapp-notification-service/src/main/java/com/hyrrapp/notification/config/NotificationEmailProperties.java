@@ -36,8 +36,8 @@ public class NotificationEmailProperties {
     private int retryMaxDelaySeconds = 900;
     private int softBounceSuppressionThreshold = 3;
     private int webhookMaxClockSkewSeconds = 300;
-    private String webhookSigningSecret = "hirrapp-dev-webhook-hmac-secret-change-in-prod";
-    private String recipientHmacSecret = "hirrapp-dev-recipient-hmac-secret-change-in-prod";
+    private String webhookSigningSecret = "";
+    private String recipientHmacSecret = "";
     private boolean failClosedOnSuppressionStoreOutageForOptional = true;
     private int connectionTimeoutMs = 5000;
     private int readTimeoutMs = 5000;

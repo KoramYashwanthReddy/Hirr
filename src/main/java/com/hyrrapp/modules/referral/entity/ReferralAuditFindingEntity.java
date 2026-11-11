@@ -82,3 +82,4 @@ public class ReferralAuditFindingEntity {
         updatedAt = LocalDateTime.now();
     }
 }
+

@@ -609,7 +609,7 @@ export const sampleFmFeatures = [];
 
 let fmCurrentData = [...sampleFmFeatures];
 
-export async async function loadFeaturesView() {
+export async function loadFeaturesView() {
     const viewContainer = document.getElementById('view-features');
     if (!viewContainer) return;
 

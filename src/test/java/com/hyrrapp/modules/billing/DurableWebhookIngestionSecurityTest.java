@@ -74,6 +74,7 @@ class DurableWebhookIngestionSecurityTest {
         auditLogRepository = mock(BillingAuditLogRepository.class);
         billingOwnershipGuard = mock(BillingOwnershipGuard.class);
         subscriptionRenewalService = mock(com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService.class);
+        lenient().when(subscriptionRenewalService.confirmCapturedRenewalPayment(anyLong(), anyString())).thenReturn(true);
         objectMapper = new ObjectMapper();
 
         // Production processing uses provider scoped row locks. Delegate those
@@ -84,6 +85,9 @@ class DurableWebhookIngestionSecurityTest {
                 .thenAnswer(inv -> paymentTransactionRepository.findByProviderOrderId(inv.getArgument(1)));
         lenient().when(paymentTransactionRepository.findByProviderAndProviderPaymentIdForUpdate(any(), any()))
                 .thenAnswer(inv -> paymentTransactionRepository.findByProviderPaymentId(inv.getArgument(1)));
+        lenient().when(paymentTransactionRepository.save(any(PaymentTransactionEntity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(subscriptionRenewalService.confirmCapturedRenewalPayment(anyLong(), anyString())).thenReturn(true);
 
         when(settingRepository.findBySettingKey("razorpay_webhook_secret"))
                 .thenReturn(Optional.of(BillingSettingEntity.builder()
@@ -109,6 +113,25 @@ class DurableWebhookIngestionSecurityTest {
                 auditLogRepository,
                 objectMapper
         );
+        InvoiceRepository invoiceRepository = mock(InvoiceRepository.class);
+        com.hyrrapp.modules.billing.payment.service.PaymentAllocationService allocationService =
+                mock(com.hyrrapp.modules.billing.payment.service.PaymentAllocationService.class);
+        lenient().when(invoiceRepository.findByTransactionId(anyLong())).thenReturn(Optional.empty());
+        lenient().when(superAdminBillingService.generateInvoice(any(PaymentTransactionEntity.class))).thenAnswer(inv -> {
+            PaymentTransactionEntity tx = inv.getArgument(0);
+            return InvoiceEntity.builder()
+                    .id(2000L + tx.getId())
+                    .invoiceNumber("INV-TEST-" + tx.getId())
+                    .billingAccountId(tx.getBillingAccountId())
+                    .currency(tx.getCurrency())
+                    .totalAmount(tx.getAmount())
+                    .status(InvoiceStatus.PAID)
+                    .build();
+        });
+        org.springframework.test.util.ReflectionTestUtils.setField(processingService, "invoiceRepository", invoiceRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(processingService, "paymentAllocationService", allocationService);
+        org.springframework.test.util.ReflectionTestUtils.setField(processingService, "entitlementProvisioningService",
+                mock(com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService.class));
         org.springframework.test.util.ReflectionTestUtils.setField(
                 processingService, "subscriptionRenewalService", subscriptionRenewalService
         );

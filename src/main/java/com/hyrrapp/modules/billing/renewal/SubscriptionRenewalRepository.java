@@ -53,6 +53,13 @@ public interface SubscriptionRenewalRepository extends JpaRepository<Subscriptio
     @Query("SELECT r FROM SubscriptionRenewalEntity r WHERE r.status = 'PROCESSING' AND r.lockedUntil <= :now")
     List<SubscriptionRenewalEntity> findAbandonedProcessingLeases(@Param("now") LocalDateTime now);
 
+    @Query("SELECT r FROM SubscriptionRenewalEntity r WHERE r.status = 'PROCESSING' AND (r.lockedUntil IS NULL OR r.lockedUntil <= :now) AND r.id > :afterId ORDER BY r.id ASC")
+    List<SubscriptionRenewalEntity> findAbandonedProcessingLeaseBatch(
+            @Param("now") LocalDateTime now,
+            @Param("afterId") Long afterId,
+            Pageable pageable
+    );
+
     long countByStatus(RenewalStatus status);
 
     @Query("SELECT r FROM SubscriptionRenewalEntity r WHERE " +

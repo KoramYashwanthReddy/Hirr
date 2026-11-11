@@ -1,0 +1,22 @@
+package com.hyrrapp.modules.referral.outcome.model;
+
+/**
+ * Standardized taxonomy for recruitment outcome reasons (Module 35).
+ */
+public enum OutcomeReasonCategory {
+    COMPENSATION_MISMATCH,
+    ACCEPTED_ANOTHER_OFFER,
+    SKILL_EXPERIENCE_MISALIGNMENT,
+    LOCATION_COMMUTE_CONSTRAINTS,
+    CULTURE_VALUES_MISFIT,
+    POSITION_CLOSED_OR_CANCELLED,
+    INTERVIEW_NO_SHOW,
+    ATTENDANCE_DISPUTE,
+    FAILED_PRE_HIRE_VERIFICATION,
+    EARLY_RESIGNATION,
+    EARLY_DISCHARGE,
+    PERSONAL_OR_HEALTH_REASONS,
+    ADMINISTRATIVE_CORRECTION,
+    OTHER
+}
+

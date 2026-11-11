@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Dispute Resolution &amp; Authorized Credit Adjustment — Hirr Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/disputes/disputes.css">
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-disputes-content">
+
+                <!-- Header & Controls -->
+                <div class="sa-disputes-header">
+                    <div class="sa-disputes-title">
+                        <h1>
+                            Referral Dispute Resolution &amp; Authorized Adjustments
+                            <span class="sa-badge sa-badge-status-new">MODULE 87</span>
+                        </h1>
+                        <p>Fair referral dispute adjudication, authoritative evidence dossiers, and ledger-safe authorized credit adjustments.</p>
+                    </div>
+
+                    <div class="sa-disputes-actions">
+                        <button type="button" id="btn-refresh-disputes" class="sa-btn sa-btn-primary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metrics Grid -->
+                <div class="sa-metrics-grid">
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Total Disputes</div>
+                        <div class="sa-metric-value" id="metric-total-disputes">0</div>
+                        <div class="sa-metric-sub">Platform-wide cases</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Under Review</div>
+                        <div class="sa-metric-value" style="color: #D97706;" id="metric-under-review">0</div>
+                        <div class="sa-metric-sub">Active investigations</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Awaiting Info</div>
+                        <div class="sa-metric-value" style="color: #9333EA;" id="metric-awaiting-info">0</div>
+                        <div class="sa-metric-sub">Pending user response</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Resolved</div>
+                        <div class="sa-metric-value" style="color: #16A34A;" id="metric-resolved">0</div>
+                        <div class="sa-metric-sub">Adjudicated outcomes</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Pending Adjustments</div>
+                        <div class="sa-metric-value" style="color: #2563EB;" id="metric-pending-adjustments">0</div>
+                        <div class="sa-metric-sub">Authorized ledger tasks</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Adjusted Credits</div>
+                        <div class="sa-metric-value" id="metric-total-adjusted">0.00</div>
+                        <div class="sa-metric-sub">Total credits corrected</div>
+                    </div>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="sa-filter-bar">
+                    <input type="text" id="filter-search" class="sa-input sa-search-input" placeholder="Search dispute reference, submitter, reason...">
+                    
+                    <select id="filter-status" class="sa-select">
+                        <option value="">All Statuses</option>
+                        <option value="SUBMITTED">SUBMITTED</option>
+                        <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+                        <option value="AWAITING_INFORMATION">AWAITING_INFORMATION</option>
+                        <option value="ESCALATED">ESCALATED</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="REJECTED">REJECTED</option>
+                        <option value="WITHDRAWN">WITHDRAWN</option>
+                        <option value="CLOSED">CLOSED</option>
+                    </select>
+
+                    <select id="filter-category" class="sa-select">
+                        <option value="">All Categories</option>
+                        <option value="REWARD_NOT_RECEIVED">Reward Not Received</option>
+                        <option value="REWARD_AMOUNT_DISPUTED">Reward Quantity Disputed</option>
+                        <option value="REFERRAL_ATTRIBUTION_DISPUTED">Attribution Disputed</option>
+                        <option value="REWARD_ELIGIBILITY_DISPUTED">Eligibility Disputed</option>
+                        <option value="DUPLICATE_REWARD_CONCERN">Duplicate Reward Concern</option>
+                        <option value="REWARD_REVERSAL_CONCERN">Reward Reversal Concern</option>
+                        <option value="CREDIT_EXPIRATION_CONCERN">Credit Expiration Concern</option>
+                        <option value="REDEMPTION_ROUTING_CONCERN">Redemption Routing Concern</option>
+                        <option value="OTHER">Other Issue</option>
+                    </select>
+
+                    <button type="button" id="btn-apply-filters" class="sa-btn sa-btn-secondary">Apply Filters</button>
+                    <button type="button" id="btn-clear-filters" class="sa-btn sa-btn-text">Reset</button>
+                </div>
+
+                <!-- Disputes Table -->
+                <div class="sa-table-container">
+                    <table class="sa-table" id="disputes-table">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Submission / Company</th>
+                                <th>Submitter</th>
+                                <th>Assigned To</th>
+                                <th>Age</th>
+                                <th>Adjustment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="disputes-tbody">
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #64748B; padding: 32px;">
+                                    Loading disputes queue...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="sa-pagination" id="disputes-pagination" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+                    <div id="pagination-info" style="font-size: 0.875rem; color: #64748B;">Showing 0 of 0</div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" id="btn-prev-page" class="sa-btn sa-btn-secondary" disabled>Previous</button>
+                        <button type="button" id="btn-next-page" class="sa-btn sa-btn-secondary" disabled>Next</button>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- DRAWER: Dispute Details & Evidence Dossier -->
+    <div class="sa-drawer-overlay" id="drawer-overlay"></div>
+    <div class="sa-drawer" id="dispute-drawer">
+        <div class="sa-drawer-header">
+            <div>
+                <h2 id="drawer-dispute-ref">DSP-0000000000</h2>
+                <div style="display: flex; gap: 8px; margin-top: 4px;">
+                    <span id="drawer-status-badge" class="sa-badge">STATUS</span>
+                    <span id="drawer-category-badge" class="sa-badge" style="background:#F1F5F9; color:#475569;">CATEGORY</span>
+                </div>
+            </div>
+            <button type="button" id="btn-close-drawer" class="sa-btn sa-btn-icon" title="Close Drawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="sa-drawer-body">
+            <!-- Tabs -->
+            <div style="display: flex; border-bottom: 1px solid #E2E8F0; margin-bottom: 20px; gap: 16px;">
+                <button type="button" class="sa-tab-btn active" data-tab="tab-overview" style="background: none; border: none; padding: 8px 4px; font-weight: 600; cursor: pointer; border-bottom: 2px solid #2563EB;">Overview</button>
+                <button type="button" class="sa-tab-btn" data-tab="tab-evidence" style="background: none; border: none; padding: 8px 4px; font-weight: 600; cursor: pointer; color: #64748B;">Evidence Dossier</button>
+                <button type="button" class="sa-tab-btn" data-tab="tab-timeline" style="background: none; border: none; padding: 8px 4px; font-weight: 600; cursor: pointer; color: #64748B;">Inquiry Timeline</button>
+                <button type="button" class="sa-tab-btn" data-tab="tab-adjustments" style="background: none; border: none; padding: 8px 4px; font-weight: 600; cursor: pointer; color: #64748B;">Credit Adjustments</button>
+            </div>
+
+            <!-- Tab: Overview -->
+            <div id="tab-overview" class="sa-tab-pane">
+                <div class="sa-section">
+                    <div class="sa-section-title">Dispute Summary &amp; Claims</div>
+                    <div class="sa-grid-2">
+                        <div class="sa-info-item">
+                            <label>Submitter</label>
+                            <span id="detail-submitter">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Submission Date</label>
+                            <span id="detail-created-at">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Expected Credits</label>
+                            <span id="detail-expected-credits">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Actual Credits</label>
+                            <span id="detail-actual-credits">-</span>
+                        </div>
+                        <div class="sa-info-item" style="grid-column: span 2;">
+                            <label>User Explanation</label>
+                            <div id="detail-reason" style="background: #F8FAFC; padding: 10px; border-radius: 6px; font-size: 0.875rem; color: #1E293B; border: 1px solid #E2E8F0; margin-top: 4px;">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sa-section">
+                    <div class="sa-section-title">Investigation &amp; Resolution</div>
+                    <div class="sa-grid-2">
+                        <div class="sa-info-item">
+                            <label>Assigned Investigator</label>
+                            <span id="detail-assigned">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Resolution Outcome</label>
+                            <span id="detail-outcome">-</span>
+                        </div>
+                        <div class="sa-info-item" style="grid-column: span 2;">
+                            <label>Resolution Rationale</label>
+                            <div id="detail-rationale" style="background: #F8FAFC; padding: 10px; border-radius: 6px; font-size: 0.875rem; color: #1E293B; border: 1px solid #E2E8F0; margin-top: 4px;">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Evidence Dossier -->
+            <div id="tab-evidence" class="sa-tab-pane" style="display: none;">
+                <div class="sa-section">
+                    <div class="sa-section-title">Referral Submission Verification</div>
+                    <div class="sa-grid-2">
+                        <div class="sa-info-item">
+                            <label>Candidate</label>
+                            <span id="ev-candidate">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Campaign &amp; Job</label>
+                            <span id="ev-campaign-job">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Lifecycle Status</label>
+                            <span id="ev-lifecycle-status">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Eligibility Status</label>
+                            <span id="ev-eligibility-status">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sa-section">
+                    <div class="sa-section-title">Award &amp; Wallet Position</div>
+                    <div class="sa-grid-2">
+                        <div class="sa-info-item">
+                            <label>Credit Award Ref</label>
+                            <span id="ev-award-ref">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Award Quantity / State</label>
+                            <span id="ev-award-qty">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Available Credits</label>
+                            <span id="ev-wallet-available">-</span>
+                        </div>
+                        <div class="sa-info-item">
+                            <label>Pending / Reserved</label>
+                            <span id="ev-wallet-pending-reserved">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sa-section">
+                    <div class="sa-section-title">Authoritative Ledger History</div>
+                    <div id="ev-ledger-tx-list" style="font-size: 0.8125rem;">No ledger transactions found.</div>
+                </div>
+            </div>
+
+            <!-- Tab: Timeline -->
+            <div id="tab-timeline" class="sa-tab-pane" style="display: none;">
+                <div class="sa-timeline" id="dispute-timeline-items">
+                    <!-- Dynamic timeline items -->
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <label class="sa-form-label">Add Note / Send Inquiry</label>
+                    <textarea id="inquiry-message-text" class="sa-form-control" rows="3" placeholder="Enter message or internal observation..."></textarea>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" id="btn-send-info-request" class="sa-btn sa-btn-secondary">Request Info From User</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Adjustments -->
+            <div id="tab-adjustments" class="sa-tab-pane" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <span style="font-size: 0.875rem; font-weight: 600; color: #334155;">Linked Credit Adjustments</span>
+                    <button type="button" id="btn-open-request-adjustment" class="sa-btn sa-btn-secondary sa-btn-sm">+ Request Adjustment</button>
+                </div>
+                <div id="adjustments-list">
+                    <!-- Dynamic adjustment cards -->
+                </div>
+            </div>
+        </div>
+
+        <div class="sa-drawer-footer">
+            <button type="button" id="btn-action-assign" class="sa-btn sa-btn-secondary">Assign</button>
+            <button type="button" id="btn-action-escalate" class="sa-btn sa-btn-secondary">Escalate</button>
+            <button type="button" id="btn-action-reject" class="sa-btn sa-btn-danger">Reject</button>
+            <button type="button" id="btn-action-resolve" class="sa-btn sa-btn-primary">Resolve Dispute</button>
+            <button type="button" id="btn-action-close" class="sa-btn sa-btn-secondary" style="display: none;">Close Case</button>
+            <button type="button" id="btn-action-reopen" class="sa-btn sa-btn-secondary" style="display: none;">Reopen Case</button>
+        </div>
+    </div>
+
+    <!-- MODAL: Resolve Dispute -->
+    <div class="sa-modal" id="modal-resolve">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <h3>Resolve Referral Dispute</h3>
+                <button type="button" class="sa-btn sa-btn-icon modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="resolve-outcome">Resolution Outcome *</label>
+                    <select id="resolve-outcome" class="sa-select" style="width: 100%;">
+                        <option value="REWARD_ELIGIBLE_UNISSUED">Reward Determined Eligible (Unissued)</option>
+                        <option value="REWARD_ISSUANCE_DISCREPANCY_CONFIRMED">Issuance Discrepancy Confirmed</option>
+                        <option value="INCORRECT_TRANSACTION_IDENTIFIED">Incorrect Ledger Transaction Identified</option>
+                        <option value="CREDIT_QUANTITY_CORRECTION_APPROVED">Credit Quantity Correction Approved</option>
+                        <option value="ATTRIBUTION_DISPUTE_RESOLVED">Attribution Dispute Resolved</option>
+                        <option value="ORIGINAL_DECISION_UPHELD">Original Decision Upheld</option>
+                        <option value="REJECTED_INSUFFICIENT_EVIDENCE">Rejected Due to Insufficient Evidence</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="resolve-rationale">Resolution Rationale *</label>
+                    <textarea id="resolve-rationale" class="sa-form-control" rows="3" placeholder="Provide auditable justification..." required></textarea>
+                </div>
+                <div class="sa-form-group" style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="resolve-adj-required">
+                    <label for="resolve-adj-required" style="font-size: 0.875rem; font-weight: 500; cursor: pointer;">Require Corrective Credit Adjustment</label>
+                </div>
+                <div id="resolve-adj-fields" style="display: none; background: #F8FAFC; padding: 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Adjustment Type</label>
+                        <select id="resolve-adj-type" class="sa-select" style="width: 100%;">
+                            <option value="CORRECTIVE_CREDIT_ISSUANCE">Credit Wallet (Missing/Underpaid Reward)</option>
+                            <option value="CORRECTIVE_CREDIT_DEDUCTION">Debit Wallet (Over-issued Reward)</option>
+                            <option value="REVERSAL_RESTORATION">Restore Wrongfully Reversed Credits</option>
+                        </select>
+                    </div>
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Credit Delta</label>
+                        <input type="number" step="0.01" min="0.01" id="resolve-adj-delta" class="sa-input" placeholder="e.g. 50.00">
+                    </div>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close">Cancel</button>
+                <button type="button" id="btn-confirm-resolve" class="sa-btn sa-btn-primary">Confirm Resolution</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Execute Credit Adjustment -->
+    <div class="sa-modal" id="modal-execute-adjustment">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <h3>Execute Authorized Credit Adjustment</h3>
+                <button type="button" class="sa-btn sa-btn-icon modal-close">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div style="background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 6px; padding: 12px; font-size: 0.8125rem; color: #92400E; margin-bottom: 16px;">
+                    <strong>Financial Safety Confirmation:</strong> This action commits an irreversible, append-only transaction to the Hirr Credits immutable ledger. Existing ledger records cannot be modified or deleted.
+                </div>
+                <div class="sa-grid-2" style="margin-bottom: 16px;">
+                    <div class="sa-info-item">
+                        <label>Adjustment Ref</label>
+                        <span id="exec-adj-ref">-</span>
+                    </div>
+                    <div class="sa-info-item">
+                        <label>Target Wallet</label>
+                        <span id="exec-adj-wallet">-</span>
+                    </div>
+                    <div class="sa-info-item">
+                        <label>Operation</label>
+                        <span id="exec-adj-operation">-</span>
+                    </div>
+                    <div class="sa-info-item">
+                        <label>Credit Delta</label>
+                        <span id="exec-adj-delta" style="font-weight: 700;">-</span>
+                    </div>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label" for="exec-idempotency-key">Idempotency Key *</label>
+                    <input type="text" id="exec-idempotency-key" class="sa-input" readonly>
+                </div>
+                <div id="exec-result-area" style="display: none;">
+                    <div class="sa-ledger-ref-card">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        <div>
+                            <div style="font-size: 0.75rem; color: #166534; font-weight: 600;">Committed Ledger Transaction:</div>
+                            <div class="sa-ledger-ref-code" id="exec-result-tx-ref">CTX-000000000000</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary modal-close" id="btn-cancel-execute">Cancel</button>
+                <button type="button" id="btn-confirm-execute-adjustment" class="sa-btn sa-btn-primary">Execute On Ledger</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/referrals/disputes/disputes.api.js"></script>
+    <script src="/app/superadmin/referrals/disputes/disputes.js"></script>
+</body>
+
+</html>
+

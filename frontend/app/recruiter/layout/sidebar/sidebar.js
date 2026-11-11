@@ -102,6 +102,30 @@ function renderSidebar() {
                                     </span>
                                 </a>
                             </li>
+                            <li class="rc-nav-item" data-path="/referrals/">
+                                <a href="/app/recruiter/referrals/referrals.html" class="rc-nav-link">
+                                    <span class="rc-nav-link-left">
+                                        <span class="rc-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg></span>
+                                        <span class="rc-nav-label">Referral Campaigns</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="rc-nav-item" data-path="/referrals/pipeline">
+                                <a href="/app/recruiter/referrals/pipeline.html" class="rc-nav-link">
+                                    <span class="rc-nav-link-left">
+                                        <span class="rc-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                                        <span class="rc-nav-label">Referral Pipeline</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="rc-nav-item" data-path="/referrals/budget-analytics">
+                                <a href="/app/recruiter/referrals/budget-analytics.html" class="rc-nav-link">
+                                    <span class="rc-nav-link-left">
+                                        <span class="rc-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+                                        <span class="rc-nav-label">Budget &amp; Analytics</span>
+                                    </span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
 
@@ -242,15 +266,21 @@ function renderSidebar() {
 function highlightActiveNav() {
     const currentPath = window.location.pathname;
     const items = document.querySelectorAll('.rc-nav-item');
+    let matchedItem = null;
+    let maxMatchLen = -1;
     
     items.forEach(item => {
         const itemPath = item.getAttribute('data-path');
-        if (itemPath && currentPath.includes(itemPath)) {
-            item.classList.add('active');
-        } else {
-            item.classList.remove('active');
+        if (itemPath && currentPath.includes(itemPath) && itemPath.length > maxMatchLen) {
+            maxMatchLen = itemPath.length;
+            matchedItem = item;
         }
+        item.classList.remove('active');
     });
+
+    if (matchedItem) {
+        matchedItem.classList.add('active');
+    }
 }
 
 async function loadSidebarData() {

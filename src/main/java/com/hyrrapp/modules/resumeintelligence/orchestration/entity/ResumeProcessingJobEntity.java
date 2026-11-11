@@ -103,6 +103,19 @@ public class ResumeProcessingJobEntity {
     @Builder.Default
     private boolean isCancelled = false;
 
+    @Column(name = "credit_operation_reference", length = 64)
+    private String creditOperationReference;
+
+    @Column(name = "billing_mode", length = 40)
+    @Builder.Default
+    private String billingMode = "INCLUDED_SUBSCRIPTION_QUOTA";
+
+    @Column(name = "credit_reservation_reference", length = 64)
+    private String creditReservationReference;
+
+    @Column(name = "credit_consumption_tx_ref", length = 64)
+    private String creditConsumptionTxRef;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

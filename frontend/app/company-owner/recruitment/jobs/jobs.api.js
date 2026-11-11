@@ -354,5 +354,46 @@ export const jobsApi = {
         return await apiClient.request(`/api/company/${companyId}/forms/from-template?${params.toString()}`, {
             method: 'POST'
         });
+    },
+
+    /**
+     * Module 69: List eligible recruitment credit features for company/job/campaign
+     */
+    async getEligibleRecruitmentCreditFeatures(companyId, targetJobId = null, targetCampaignId = null) {
+        const params = new URLSearchParams();
+        if (companyId) params.append('companyId', companyId);
+        if (targetJobId) params.append('targetJobId', targetJobId);
+        if (targetCampaignId) params.append('targetCampaignId', targetCampaignId);
+        return await apiClient.request(`/api/v1/credit-recruitment-features/eligible?${params.toString()}`, { method: 'GET' });
+    },
+
+    /**
+     * Module 69: Preview a Featured Job Listing, Job Promotion, or Campaign Boost credit redemption
+     */
+    async previewRecruitmentFeatureCreditRedemption(payload) {
+        return await apiClient.request('/api/v1/credit-recruitment-features/preview', {
+            method: 'POST',
+            body: payload
+        });
+    },
+
+    /**
+     * Module 69: Redeem Hirr Credits (or included entitlement) to activate/extend a Featured Job or Campaign Boost
+     */
+    async redeemRecruitmentFeatureWithCredits(payload) {
+        return await apiClient.request('/api/v1/credit-recruitment-features/redeem', {
+            method: 'POST',
+            body: payload
+        });
+    },
+
+    /**
+     * Module 69: List recruitment feature credit redemptions for a company or job
+     */
+    async listRecruitmentFeatureRedemptions(companyId, targetJobId = null, page = 0, size = 20) {
+        const params = new URLSearchParams({ page, size });
+        if (companyId) params.append('companyId', companyId);
+        if (targetJobId) params.append('targetJobId', targetJobId);
+        return await apiClient.request(`/api/v1/credit-recruitment-features/redemptions?${params.toString()}`, { method: 'GET' });
     }
 };

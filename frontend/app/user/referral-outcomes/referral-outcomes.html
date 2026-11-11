@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Rejection, Withdrawal & Early Termination — HirrApp</title>
+    <link rel="stylesheet" href="./referral-outcomes.css">
+</head>
+<body>
+    <div class="outcomes-container">
+        <div class="outcomes-header">
+            <h1>Candidate Rejection, Withdrawal, Cancellation & Early Termination</h1>
+            <p>Centralized recruitment lifecycle negative outcomes, structured taxonomy, referral policy coordination, retention verification, and auditable decision history.</p>
+        </div>
+
+        <!-- Section 1: Application Outcome Actions -->
+        <div class="outcomes-card">
+            <div class="outcomes-card-header">
+                <h2>Application & Recruitment Outcomes</h2>
+            </div>
+            <div class="outcomes-card-body">
+                <div class="outcomes-form-row">
+                    <div class="outcomes-form-group">
+                        <label for="appIdInput">Job Application ID</label>
+                        <input type="number" id="appIdInput" placeholder="e.g. 101" required>
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="reasonCategorySelect">Reason Category</label>
+                        <select id="reasonCategorySelect">
+                            <option value="SKILL_EXPERIENCE_MISALIGNMENT">Skill & Experience Misalignment</option>
+                            <option value="COMPENSATION_MISMATCH">Compensation Mismatch</option>
+                            <option value="ACCEPTED_ANOTHER_OFFER">Accepted Another Offer</option>
+                            <option value="LOCATION_COMMUTE_CONSTRAINTS">Location & Commute Constraints</option>
+                            <option value="CULTURE_VALUES_MISFIT">Culture & Values Misfit</option>
+                            <option value="POSITION_CLOSED_OR_CANCELLED">Position Closed / Cancelled</option>
+                            <option value="INTERVIEW_NO_SHOW">Interview No-Show</option>
+                            <option value="FAILED_PRE_HIRE_VERIFICATION">Failed Pre-Hire Verification</option>
+                            <option value="PERSONAL_OR_HEALTH_REASONS">Personal / Health Reasons</option>
+                            <option value="EARLY_RESIGNATION">Early Resignation</option>
+                            <option value="EARLY_DISCHARGE">Early Discharge</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="reasonDetailsInput">Reason Details / Justification</label>
+                        <input type="text" id="reasonDetailsInput" placeholder="Detailed explanation for audit log" required>
+                    </div>
+                </div>
+
+                <div class="outcomes-form-row">
+                    <div class="outcomes-form-group">
+                        <label for="interviewIdInput">Interview ID (For Cancel / No-Show)</label>
+                        <input type="number" id="interviewIdInput" placeholder="e.g. 50">
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="offerIdInput">Offer ID (For Offer Withdrawal)</label>
+                        <input type="number" id="offerIdInput" placeholder="e.g. 75">
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="jobIdInput">Job ID (For Position Cancellation)</label>
+                        <input type="number" id="jobIdInput" placeholder="e.g. 20">
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                    <button id="btnRejectApp" class="btn-danger">Reject Application</button>
+                    <button id="btnWithdrawApp" class="btn-warning">Candidate Withdrawal</button>
+                    <button id="btnCancelInterview" class="btn-secondary">Cancel Interview</button>
+                    <button id="btnRecordNoShow" class="btn-warning">Record Interview No-Show</button>
+                    <button id="btnWithdrawOffer" class="btn-danger">Withdraw Job Offer</button>
+                    <button id="btnCancelJob" class="btn-secondary">Cancel Entire Job</button>
+                    <button id="btnLookupOutcomes" class="btn-primary">Lookup Outcome History</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Early Employment Termination -->
+        <div class="outcomes-card">
+            <div class="outcomes-card-header">
+                <h2>Record Early Employment Termination (Post-Joining)</h2>
+            </div>
+            <div class="outcomes-card-body">
+                <div class="outcomes-form-row">
+                    <div class="outcomes-form-group">
+                        <label for="joiningConfirmIdInput">Joining Confirmation ID</label>
+                        <input type="number" id="joiningConfirmIdInput" placeholder="e.g. 10">
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="effectiveDateInput">Effective Termination Date</label>
+                        <input type="date" id="effectiveDateInput">
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="termTypeSelect">Termination Type</label>
+                        <select id="termTypeSelect">
+                            <option value="VOLUNTARY_RESIGNATION">Voluntary Resignation</option>
+                            <option value="INVOLUNTARY_TERMINATION">Involuntary Termination</option>
+                            <option value="MUTUAL_SEPARATION">Mutual Separation</option>
+                            <option value="PROBATION_FAILED">Probation Failed</option>
+                            <option value="POSITION_ELIMINATED">Position Eliminated / RIF</option>
+                        </select>
+                    </div>
+                    <div class="outcomes-form-group">
+                        <label for="reqRetentionDaysInput">Required Retention Days</label>
+                        <input type="number" id="reqRetentionDaysInput" value="90">
+                    </div>
+                </div>
+                <div class="outcomes-form-row">
+                    <div class="outcomes-form-group" style="flex: 2;">
+                        <label for="termNotesInput">Termination Notes & HRIS Evidence</label>
+                        <input type="text" id="termNotesInput" placeholder="Official documentation and departure circumstances">
+                    </div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <button id="btnRecordEarlyTerm" class="btn-danger">Record Employment Termination</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Outcomes & Audit Explanation -->
+        <div class="outcomes-card">
+            <div class="outcomes-card-header">
+                <h2>Recorded Recruitment Outcomes & Policy Impact</h2>
+            </div>
+            <div class="outcomes-card-body">
+                <div id="outcomesContainer">
+                    <p class="placeholder-text">Enter an Application ID or Submission ID above to inspect recorded outcomes and referral policy impact.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Admin Review Queue -->
+        <div class="outcomes-card">
+            <div class="outcomes-card-header">
+                <h2>Compliance Review: Early Terminations Before Retention Threshold</h2>
+            </div>
+            <div class="outcomes-card-body">
+                <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                    <button id="btnLoadPendingReviews" class="btn-primary">Refresh Early Termination Reviews</button>
+                </div>
+                <div id="pendingReviewContainer">
+                    <p class="placeholder-text">Click "Refresh Early Termination Reviews" to load pending compliance cases.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Explanation Modal -->
+    <div id="explanationModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-btn" id="btnCloseModal">&times;</span>
+            <div id="explanationContent"></div>
+        </div>
+    </div>
+
+    <script type="module" src="./referral-outcomes.js"></script>
+</body>
+</html>
+

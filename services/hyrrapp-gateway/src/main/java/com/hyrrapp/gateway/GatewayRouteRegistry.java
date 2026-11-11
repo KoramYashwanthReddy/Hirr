@@ -25,6 +25,7 @@ public class GatewayRouteRegistry {
         if (properties.getRoutes() != null && !properties.getRoutes().isEmpty()) {
             properties.getRoutes().forEach(this::registerRoute);
         }
+        enforceCanonicalBillingOwnership();
         log.info("Initialized GatewayRouteRegistry with {} registered routes", routeMap.size());
     }
 
@@ -145,7 +146,59 @@ public class GatewayRouteRegistry {
 
     public void registerRoute(String id, GatewayRouteDefinition route) {
         route.setId(id);
+        enforceCanonicalBillingOwnership(route);
         routeMap.put(id, route);
+    }
+
+    /**
+     * Billing has a single system of record in the core application. Configuration
+     * must not be able to route public customer billing traffic to the compatibility
+     * billing service or weaken authentication on subscription operations.
+     */
+    private void enforceCanonicalBillingOwnership() {
+        routeMap.values().forEach(this::enforceCanonicalBillingOwnership);
+    }
+
+    private void enforceCanonicalBillingOwnership(GatewayRouteDefinition route) {
+        if (route == null || route.getPathPattern() == null) {
+            return;
+        }
+
+        String pattern = route.getPathPattern();
+        if (!isPublicBillingPattern(pattern)) {
+            return;
+        }
+
+        if (!"core".equals(route.getTarget()) || !isBillingAuthenticationPolicy(pattern, route.isAuthRequired())) {
+            log.warn("Overriding non-canonical billing gateway route id='{}', pattern='{}', target='{}', authRequired={}",
+                    route.getId(), pattern, route.getTarget(), route.isAuthRequired());
+        }
+        route.setTarget("core");
+        route.setInternalOnly(false);
+        route.setAuthRequired(requiresAuthentication(pattern));
+    }
+
+    private boolean isPublicBillingPattern(String pattern) {
+        return pattern.startsWith("/api/billing/")
+                || pattern.startsWith("/api/v1/billing/")
+                || pattern.startsWith("/api/subscription/")
+                || pattern.startsWith("/api/subscriptions/")
+                || pattern.startsWith("/api/v1/subscriptions/");
+    }
+
+    private boolean requiresAuthentication(String pattern) {
+        return !isPublicCatalogOrWebhookPattern(pattern);
+    }
+
+    private boolean isBillingAuthenticationPolicy(String pattern, boolean authRequired) {
+        return authRequired == requiresAuthentication(pattern);
+    }
+
+    private boolean isPublicCatalogOrWebhookPattern(String pattern) {
+        return pattern.equals("/api/billing/plans/**")
+                || pattern.equals("/api/v1/billing/plans/**")
+                || pattern.equals("/api/billing/webhook/**")
+                || pattern.equals("/api/v1/billing/webhook/**");
     }
 
     public Optional<GatewayRouteDefinition> findRoute(String id) {

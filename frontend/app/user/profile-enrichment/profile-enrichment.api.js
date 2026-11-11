@@ -141,6 +141,34 @@ export const ProfileEnrichmentApi = {
             headers: getAuthHeaders()
         });
         return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Preview profile enrichment operation quota/credit requirements
+     */
+    async previewCreditEnrichment(documentId, stagingId) {
+        const res = await fetch('/api/v1/credit-resume-operations/preview', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                operationType: 'PROFILE_ENRICHMENT',
+                documentId: Number(documentId),
+                stagingId: Number(stagingId)
+            })
+        });
+        return handleResponse(res);
+    },
+
+    /**
+     * Module 68: Execute profile enrichment operation with credit/entitlement coordination
+     */
+    async executeCreditEnrichment(payload) {
+        const res = await fetch('/api/v1/credit-resume-operations/execute', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return handleResponse(res);
     }
 };
 

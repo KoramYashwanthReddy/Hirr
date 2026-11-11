@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral Audit Logging &amp; Administrative Action History | Module 07</title>
+    <link rel="stylesheet" href="/app/admin/referral/audit.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div>
+                <h1>
+                    Referral Audit Logging &amp; Administrative Action History
+                    <span class="ref-badge badge-module">Module 07</span>
+                    <span class="ref-badge badge-version">Append-Only Ledger</span>
+                    <span id="ref-audit-status-badge" class="ref-badge badge-ready">ENFORCED</span>
+                </h1>
+                <p>
+                    Centralized, tamper-evident, tenant-isolated audit history for referral lifecycle transitions, campaign/policy mutations, and authorized administrative reviews and corrections.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    Table: <span style="font-weight: 600; color: #0f172a;">referral_audit_events (V167_1)</span> |
+                    Immutability Trigger: <span style="font-weight: 600; color: #10b981;">trg_ref_audit_events_immutable</span> |
+                    Sanitizer: <span style="font-weight: 600; color: #0f172a;">ReferralAuditSnapshotSanitizer</span> |
+                    Last Synced: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="Module 02 Domain Model">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="Module 03 Database Schema">
+                    &larr; Mod 03 (Schema)
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="Module 04 API Architecture">
+                    &larr; Mod 04 (API)
+                </a>
+                <a href="/app/admin/referral/permissions.html" class="ref-btn-secondary" title="Module 05 RBAC Permissions">
+                    &larr; Mod 05 (RBAC)
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="Module 06 Multi-Tenant Isolation">
+                    &larr; Mod 06 (Isolation)
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="Module 08 Configuration & Feature Flags">
+                    Mod 08 (Config) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="Module 09 Data Integrity & Migration Safety"
+                    style="border-color: #4f46e5; color: #4f46e5;">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh referral audit history">
+                    <span>Refresh Audit Log</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert" role="alert"></div>
+
+        <!-- METRICS OVERVIEW -->
+        <section class="ref-metrics-grid" aria-label="Referral audit metrics">
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Canonical Event Types</span>
+                <span id="metric-event-types" class="ref-metric-val">16</span>
+                <span class="ref-metric-sub">Across 4 Audit Categories</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Recorded Audit Events</span>
+                <span id="metric-total-events" class="ref-metric-val">0</span>
+                <span class="ref-metric-sub">Scoped to Authorized Tenant</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Append-Only Immutability</span>
+                <span id="metric-immutability-status" class="ref-metric-val" style="color: #10b981;">Locked</span>
+                <span class="ref-metric-sub">JPA + API + PostgreSQL Trigger</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Sensitive Field Redaction</span>
+                <span id="metric-redaction-status" class="ref-metric-val" style="color: #4f46e5;">Allowlisted</span>
+                <span class="ref-metric-sub">Zero Secrets / Tokens / Resumes</span>
+            </div>
+        </section>
+
+        <!-- MAIN TABS CONTAINER -->
+        <section class="ref-tabs-container" aria-label="Referral audit views">
+            <div class="ref-tabs-header" role="tablist">
+                <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="explorer" id="tab-explorer-btn">
+                    Administrative Audit Explorer
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="timeline" id="tab-timeline-btn">
+                    Referral Chronological History
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="workbench" id="tab-workbench-btn">
+                    Audited Action &amp; Immutability Workbench
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="catalogue" id="tab-catalogue-btn">
+                    Event Catalogue &amp; Redaction Rules (<span id="tab-catalogue-count">16</span>)
+                </button>
+            </div>
+
+            <!-- TAB 1: ADMINISTRATIVE AUDIT EXPLORER -->
+            <div class="ref-tab-content" id="tab-content-explorer" role="tabpanel">
+                <div class="ref-filter-bar" role="search" aria-label="Administrative audit history filters">
+                    <div>
+                        <label for="filter-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Company ID (Tenant)</label>
+                        <input type="number" id="filter-company-id" class="ref-input" placeholder="e.g. 101" min="1">
+                    </div>
+                    <div>
+                        <label for="filter-referral-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Referral ID</label>
+                        <input type="number" id="filter-referral-id" class="ref-input" placeholder="e.g. 5001" min="1">
+                    </div>
+                    <div>
+                        <label for="filter-category" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Event Category</label>
+                        <select id="filter-category" class="ref-select">
+                            <option value="ALL">All Categories</option>
+                            <option value="REFERRAL_LIFECYCLE">REFERRAL_LIFECYCLE</option>
+                            <option value="CAMPAIGN_AND_POLICY">CAMPAIGN_AND_POLICY</option>
+                            <option value="ADMINISTRATIVE_ACTION">ADMINISTRATIVE_ACTION</option>
+                            <option value="SECURITY_AND_ACCESS">SECURITY_AND_ACCESS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-outcome" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Outcome</label>
+                        <select id="filter-outcome" class="ref-select">
+                            <option value="ALL">All Outcomes</option>
+                            <option value="SUCCESS">SUCCESS</option>
+                            <option value="REJECTED">REJECTED</option>
+                            <option value="DENIED">DENIED</option>
+                            <option value="FAILURE">FAILURE</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-actor-query" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Actor Name / Role</label>
+                        <input type="text" id="filter-actor-query" class="ref-input" placeholder="Search actor or role...">
+                    </div>
+                    <div>
+                        <label for="filter-from-date" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">From Date (ISO)</label>
+                        <input type="datetime-local" id="filter-from-date" class="ref-input">
+                    </div>
+                    <div>
+                        <label for="filter-to-date" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">To Date (ISO)</label>
+                        <input type="datetime-local" id="filter-to-date" class="ref-input">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-apply-filters" class="ref-btn-primary" style="flex:1;justify-content:center;">Search</button>
+                        <button id="btn-reset-filters" class="ref-btn-secondary">Reset</button>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Administrative referral audit history table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event Type</th>
+                                <th>Category</th>
+                                <th>Actor &amp; Role</th>
+                                <th>Referral / Resource</th>
+                                <th>Company</th>
+                                <th>Outcome</th>
+                                <th>Change Summary</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="explorer-tbody">
+                            <tr><td colspan="9" style="text-align:center;">Loading referral audit records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ref-pagination-bar">
+                    <div>
+                        Showing page <strong id="explorer-page-label">1</strong> of <strong id="explorer-total-pages-label">1</strong>
+                        (<span id="explorer-total-elements-label">0</span> total audit records)
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <label for="explorer-page-size" style="font-size:12px;color:#64748b;">Page Size:</label>
+                        <select id="explorer-page-size" class="ref-select" style="width:auto;">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button id="btn-explorer-prev" class="ref-btn-secondary" disabled>&larr; Previous</button>
+                        <button id="btn-explorer-next" class="ref-btn-secondary" disabled>Next &rarr;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: REFERRAL CHRONOLOGICAL TIMELINE -->
+            <div class="ref-tab-content" id="tab-content-timeline" role="tabpanel" style="display: none;">
+                <div class="ref-filter-bar" aria-label="Referral timeline selector">
+                    <div>
+                        <label for="timeline-referral-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Target Referral ID</label>
+                        <input type="number" id="timeline-referral-id" class="ref-input" value="1" min="1">
+                    </div>
+                    <div>
+                        <label for="timeline-company-id" style="display:block;font-size:11px;font-weight:600;margin-bottom:4px;">Company ID Scope</label>
+                        <input type="number" id="timeline-company-id" class="ref-input" placeholder="Optional tenant ID" min="1">
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:8px;">
+                        <button id="btn-load-timeline" class="ref-btn-primary">Load Referral History</button>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:flex-end;">
+                        <span id="timeline-status-summary" class="ref-badge badge-version">Ready to inspect referral timeline</span>
+                    </div>
+                </div>
+
+                <div id="timeline-container" class="ref-timeline-list" aria-live="polite">
+                    <div class="ref-timeline-card">Select a Referral ID and click "Load Referral History" to inspect chronological lifecycle events and state snapshots.</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: AUDITED ACTION & IMMUTABILITY WORKBENCH -->
+            <div class="ref-tab-content" id="tab-content-workbench" role="tabpanel" style="display: none;">
+                <div class="ref-snapshot-grid">
+                    <div class="ref-timeline-card">
+                        <h3 style="margin-top:0;">Execute Audited Referral Action</h3>
+                        <p style="font-size:13px;color:#64748b;">
+                            Record an authorized status transition, administrative review, or administrative correction on an existing referral within your company scope. Administrative corrections require a non-blank justification.
+                        </p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                            <div>
+                                <label for="wb-referral-id" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Referral ID</label>
+                                <input type="number" id="wb-referral-id" class="ref-input" value="1" min="1">
+                            </div>
+                            <div>
+                                <label for="wb-company-id" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Company ID</label>
+                                <input type="number" id="wb-company-id" class="ref-input" value="101" min="1">
+                            </div>
+                            <div>
+                                <label for="wb-action-type" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Action Type</label>
+                                <select id="wb-action-type" class="ref-select">
+                                    <option value="ADMIN_REVIEW">ADMIN_REVIEW (Mark Reviewed)</option>
+                                    <option value="STATUS_TRANSITION">STATUS_TRANSITION (Transition Status)</option>
+                                    <option value="ADMIN_CORRECTION">ADMIN_CORRECTION (Requires Justification)</option>
+                                    <option value="WITHDRAWAL">WITHDRAWAL (Archive Referral)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="wb-target-status" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Status</label>
+                                <select id="wb-target-status" class="ref-select">
+                                    <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+                                    <option value="ACCEPTED">ACCEPTED</option>
+                                    <option value="DISQUALIFIED">DISQUALIFIED</option>
+                                    <option value="ARCHIVED">ARCHIVED</option>
+                                    <option value="SUBMITTED">SUBMITTED</option>
+                                </select>
+                            </div>
+                            <div style="grid-column:span 2;">
+                                <label for="wb-admin-reason" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Administrative Reason / Justification</label>
+                                <input type="text" id="wb-admin-reason" class="ref-input" placeholder="Required for ADMIN_CORRECTION (e.g. Verified candidate eligibility after manual review)">
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button id="btn-execute-action" class="ref-btn-primary">Execute Audited Action</button>
+                            <button id="btn-test-immutability" class="ref-btn-danger" title="Verify that PUT/DELETE against audit history is rejected">
+                                Test Immutability Guard (Attempt PUT/DELETE)
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ref-timeline-card">
+                        <h3 style="margin-top:0;">Recorded Audit Event / Immutability Verification Output</h3>
+                        <pre id="wb-output-pre" class="ref-code-block">// Execute an audited action or test the immutability guard to inspect the server response...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: EVENT CATALOGUE & REDACTION RULES -->
+            <div class="ref-tab-content" id="tab-content-catalogue" role="tabpanel" style="display: none;">
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Canonical referral audit event catalogue">
+                        <thead>
+                            <tr>
+                                <th>Event Type</th>
+                                <th>Category</th>
+                                <th>Default Resource</th>
+                                <th>Captures State Snapshot</th>
+                                <th>Requires Admin Reason</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalogue-tbody">
+                            <tr><td colspan="6" style="text-align:center;">Loading event catalogue...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- AUDIT EVENT DETAIL DRAWER -->
+    <div id="audit-drawer-backdrop" class="ref-drawer-backdrop"></div>
+    <aside id="audit-detail-drawer" class="ref-drawer" aria-label="Audit event detail drawer">
+        <div class="ref-drawer-header">
+            <h2 id="drawer-event-title" style="margin:0;font-size:18px;">Audit Event Details</h2>
+            <button id="drawer-close-btn" class="ref-btn-secondary" aria-label="Close detail drawer">&times; Close</button>
+        </div>
+        <div id="drawer-event-body"></div>
+    </aside>
+
+    <script type="module" src="/app/admin/referral/audit.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fraud Review Queue & Enforcement Policies | HirrApp</title>
+  <link rel="stylesheet" href="review-queue.css">
+</head>
+<body>
+  <div class="rq-container">
+    <!-- Header -->
+    <header class="rq-header">
+      <div class="rq-title-block">
+        <h1>Fraud Review Queue & Enforcement Policies</h1>
+        <p class="rq-subtitle">Phase 3 · Referral Intelligence & Fraud Prevention · Module 26</p>
+      </div>
+      <div class="rq-header-actions">
+        <button id="btn-refresh" class="rq-btn rq-btn-secondary" title="Refresh all data">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+        <button id="btn-new-case" class="rq-btn rq-btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Create Case
+        </button>
+      </div>
+    </header>
+
+    <!-- Cross-Console Navigation -->
+    <nav class="rq-nav-links" aria-label="Referral Intelligence Modules">
+      <a href="campaigns.html" class="rq-nav-link">Campaigns (18)</a>
+      <a href="risk.html" class="rq-nav-link">Risk Scoring (19)</a>
+      <a href="identity.html" class="rq-nav-link">Self-Referral (20)</a>
+      <a href="duplicates.html" class="rq-nav-link">Duplicates (21)</a>
+      <a href="email-screening.html" class="rq-nav-link">Disposable Email (22)</a>
+      <a href="velocity.html" class="rq-nav-link">Velocity Limiting (23)</a>
+      <a href="anomaly.html" class="rq-nav-link">Anomaly Detection (24)</a>
+      <a href="fraud-rings.html" class="rq-nav-link">Fraud Rings (25)</a>
+      <a href="review-queue.html" class="rq-nav-link active">Review Queue &amp; Enforcement (26)</a>
+      <a href="governance.html" class="rq-nav-link">Rule Governance (27)</a>
+      <a href="audit.html" class="rq-nav-link">Audit History</a>
+      <a href="api.html" class="rq-nav-link">API Registry</a>
+    </nav>
+
+    <!-- KPI Metrics Cards -->
+    <div class="rq-kpi-grid">
+      <div class="rq-kpi-card">
+        <div class="rq-kpi-title">Total Cases</div>
+        <div id="kpi-total-cases" class="rq-kpi-value">-</div>
+        <div class="rq-kpi-sub">All logged cases</div>
+      </div>
+      <div class="rq-kpi-card">
+        <div class="rq-kpi-title">Open Queue</div>
+        <div id="kpi-open-cases" class="rq-kpi-value">-</div>
+        <div class="rq-kpi-sub">Awaiting triage &amp; review</div>
+      </div>
+      <div class="rq-kpi-card rq-kpi-critical">
+        <div class="rq-kpi-title">Critical Priority</div>
+        <div id="kpi-critical-cases" class="rq-kpi-value">-</div>
+        <div class="rq-kpi-sub">High severity alerts</div>
+      </div>
+      <div class="rq-kpi-card rq-kpi-pending">
+        <div class="rq-kpi-title">Pending Dual-Control</div>
+        <div id="kpi-pending-enforcements" class="rq-kpi-value">-</div>
+        <div class="rq-kpi-sub">Enforcements awaiting 2nd approval</div>
+      </div>
+      <div class="rq-kpi-card">
+        <div class="rq-kpi-title">Resolved Cases</div>
+        <div id="kpi-resolved-cases" class="rq-kpi-value">-</div>
+        <div class="rq-kpi-sub">Decided cases (FP, Violation)</div>
+      </div>
+    </div>
+
+    <!-- Toolbar / Filters -->
+    <div class="rq-toolbar">
+      <div class="rq-filter-group">
+        <input id="input-company-id" type="number" class="rq-input" placeholder="Company ID (e.g. 1)" style="width: 140px;">
+        <select id="select-status" class="rq-select">
+          <option value="">All Statuses</option>
+          <option value="NEW">New</option>
+          <option value="QUEUED">Queued</option>
+          <option value="ASSIGNED">Assigned</option>
+          <option value="INVESTIGATING">Investigating</option>
+          <option value="PENDING_DECISION">Pending Decision</option>
+          <option value="RESOLVED">Resolved</option>
+          <option value="REOPENED">Reopened</option>
+        </select>
+        <select id="select-priority" class="rq-select">
+          <option value="">All Priorities</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+        <button id="btn-apply-filters" class="rq-btn rq-btn-secondary">Apply Filters</button>
+      </div>
+      <div class="rq-filter-group">
+        <button id="btn-view-policies" class="rq-btn rq-btn-secondary">View Queue Policies</button>
+      </div>
+    </div>
+
+    <!-- Cases Table Card -->
+    <div class="rq-table-card">
+      <table class="rq-table" id="cases-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Company</th>
+            <th>Subject</th>
+            <th>Primary Signal</th>
+            <th>Risk Score</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+            <th>Alerts</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="cases-tbody">
+          <tr>
+            <td colspan="10" style="text-align: center; color: var(--rq-text-muted); padding: 2rem;">
+              Loading review queue cases...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detail Drawer Backdrop & Panel -->
+  <div id="drawer-backdrop" class="rq-drawer-backdrop"></div>
+  <aside id="case-drawer" class="rq-drawer" aria-labelledby="drawer-case-ref">
+    <div class="rq-drawer-header">
+      <div>
+        <h2 id="drawer-case-ref" style="margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--rq-primary);">FRC-XXXX</h2>
+        <span id="drawer-case-status" class="rq-badge rq-badge-status-new" style="margin-top: 0.35rem;">NEW</span>
+      </div>
+      <button id="btn-close-drawer" class="rq-btn rq-btn-secondary" style="padding: 0.35rem 0.65rem;">&times;</button>
+    </div>
+
+    <div class="rq-drawer-body">
+      <!-- Section 1: Case Details -->
+      <section class="rq-section">
+        <h3 class="rq-section-title">Case Metadata</h3>
+        <div class="rq-meta-grid">
+          <div class="rq-meta-item">
+            <label>Subject</label>
+            <span id="drawer-subject">-</span>
+          </div>
+          <div class="rq-meta-item">
+            <label>Referral ID</label>
+            <span id="drawer-referral-id">-</span>
+          </div>
+          <div class="rq-meta-item">
+            <label>Priority</label>
+            <span id="drawer-priority">-</span>
+          </div>
+          <div class="rq-meta-item">
+            <label>Assigned Investigator</label>
+            <span id="drawer-assigned">-</span>
+          </div>
+          <div class="rq-meta-item">
+            <label>Risk Score &amp; Category</label>
+            <span id="drawer-risk">-</span>
+          </div>
+          <div class="rq-meta-item">
+            <label>Resolution Decision</label>
+            <span id="drawer-decision">-</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Ingested Signals & Alerts -->
+      <section class="rq-section">
+        <h3 class="rq-section-title">Ingested Fraud Signals &amp; Alerts</h3>
+        <div id="drawer-alerts-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <p style="color: var(--rq-text-muted); font-size: 0.85rem;">No alerts linked to this case.</p>
+        </div>
+      </section>
+
+      <!-- Section 3: Notes & Analysis Timeline -->
+      <section class="rq-section">
+        <h3 class="rq-section-title">Investigation Notes &amp; Evidence Timeline</h3>
+        <div id="drawer-notes-timeline" class="rq-timeline" style="margin-bottom: 1.25rem;">
+          <p style="color: var(--rq-text-muted); font-size: 0.85rem;">No notes recorded yet.</p>
+        </div>
+        <!-- Add Note Form -->
+        <form id="form-add-note" style="display: flex; flex-direction: column; gap: 0.5rem; background: #f8fafc; padding: 0.85rem; border-radius: var(--rq-radius); border: 1px solid var(--rq-border);">
+          <div style="display: flex; gap: 0.5rem;">
+            <select id="note-type" class="rq-select" style="width: 150px;">
+              <option value="ANALYSIS">Analysis</option>
+              <option value="EVIDENCE">Evidence</option>
+              <option value="COMMUNICATION">Communication</option>
+            </select>
+            <input id="note-content" type="text" class="rq-input" placeholder="Add investigation findings or comments..." style="flex: 1;" required>
+            <button type="submit" class="rq-btn rq-btn-secondary">Add Note</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Section 4: Adjudication Decision -->
+      <section class="rq-section">
+        <h3 class="rq-section-title">Adjudication &amp; Decision</h3>
+        <div id="drawer-decision-display" style="margin-bottom: 1rem;"></div>
+
+        <form id="form-record-decision" style="background: #f8fafc; padding: 1rem; border-radius: var(--rq-radius); border: 1px solid var(--rq-border); display: flex; flex-direction: column; gap: 0.75rem;">
+          <h4 style="margin: 0; font-size: 0.9rem; color: var(--rq-text-main);">Record Official Resolution Decision</h4>
+          <div>
+            <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Decision Type</label>
+            <select id="decision-type" class="rq-select" style="width: 100%;" required>
+              <option value="FALSE_POSITIVE">FALSE_POSITIVE (Dismiss allegations &amp; clear defensive holds)</option>
+              <option value="POLICY_VIOLATION_CONFIRMED">POLICY_VIOLATION_CONFIRMED (Prove abuse &amp; enable enforcements)</option>
+              <option value="INSUFFICIENT_EVIDENCE">INSUFFICIENT_EVIDENCE (Close without sanctions)</option>
+              <option value="INCONCLUSIVE">INCONCLUSIVE (Evidence conflicting)</option>
+              <option value="NO_ACTION_REQUIRED">NO_ACTION_REQUIRED (Trivial or benign event)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Detailed Rationale</label>
+            <textarea id="decision-rationale" class="rq-input" rows="2" style="width: 100%; resize: vertical;" placeholder="Explain why this decision was reached based on verified signals..." required></textarea>
+          </div>
+          <button type="submit" class="rq-btn rq-btn-primary" style="align-self: flex-start;">Submit Official Decision</button>
+        </form>
+      </section>
+
+      <!-- Section 5: Enforcement Actions & Dual Control -->
+      <section class="rq-section">
+        <h3 class="rq-section-title">Enforcement Actions &amp; Dual-Control Governance</h3>
+        <div class="rq-dual-control-banner">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div style="font-size: 0.85rem;">
+            <strong>Separation of Duties Enforced:</strong> Consequential enforcement actions require independent secondary approval. The proposing investigator cannot approve their own action.
+          </div>
+        </div>
+
+        <div id="drawer-enforcements-list" style="margin-bottom: 1.25rem;">
+          <p style="color: var(--rq-text-muted); font-size: 0.85rem;">No enforcement actions proposed for this case.</p>
+        </div>
+
+        <!-- Propose Enforcement Form -->
+        <form id="form-propose-enforcement" style="background: #f8fafc; padding: 1rem; border-radius: var(--rq-radius); border: 1px solid var(--rq-border); display: flex; flex-direction: column; gap: 0.75rem;">
+          <h4 style="margin: 0; font-size: 0.9rem; color: var(--rq-text-main);">Propose New Enforcement Action</h4>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div>
+              <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Action Type</label>
+              <select id="enf-action-type" class="rq-select" style="width: 100%;" required>
+                <option value="WARNING_ISSUED">Warning Issued</option>
+                <option value="SUSPEND_REFERRAL_PRIVILEGES">Suspend Referral Privileges</option>
+                <option value="REVOKE_REFERRAL_LINK">Revoke Referral Link</option>
+                <option value="REVOKE_BOUNTY_CLAIM">Revoke Bounty Claim</option>
+                <option value="RESTRICT_CAMPAIGN_PARTICIPATION">Restrict Campaign Participation</option>
+                <option value="ACCOUNT_INVESTIGATION_FLAG">Account Investigation Flag</option>
+                <option value="TERMINATE_REFERRAL_ACCOUNT">Terminate Referral Account</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Target ID</label>
+              <input id="enf-target-id" type="text" class="rq-input" placeholder="e.g. ref-102 or user-50" style="width: 100%;" required>
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Policy Basis</label>
+            <input id="enf-policy-basis" type="text" class="rq-input" placeholder="e.g. Terms Sec 4.2 - Self Referral Abuse" style="width: 100%;" required>
+          </div>
+          <div>
+            <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Justification</label>
+            <textarea id="enf-justification" class="rq-input" rows="2" style="width: 100%; resize: vertical;" placeholder="Specific justification and evidence..." required></textarea>
+          </div>
+          <button type="submit" class="rq-btn rq-btn-danger" style="align-self: flex-start;">Propose Enforcement</button>
+        </form>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Create Case Modal -->
+  <dialog id="modal-create-case" style="border: 1px solid var(--rq-border); border-radius: var(--rq-radius); padding: 1.5rem; max-width: 500px; width: 100%; box-shadow: var(--rq-shadow-lg);">
+    <form id="form-create-case" method="dialog" style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <h3 style="margin: 0; color: var(--rq-primary);">Create Investigation Case</h3>
+      <div>
+        <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Company ID</label>
+        <input id="modal-company-id" type="number" class="rq-input" style="width: 100%;" required value="1">
+      </div>
+      <div>
+        <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Subject Type</label>
+        <select id="modal-subject-type" class="rq-select" style="width: 100%;" required>
+          <option value="REFERRAL_SUBMISSION">Referral Submission</option>
+          <option value="USER_ACCOUNT">User Account</option>
+          <option value="CANDIDATE">Candidate</option>
+          <option value="FRAUD_RING_CLUSTER">Fraud Ring Cluster</option>
+          <option value="CAMPAIGN">Campaign</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Subject ID</label>
+        <input id="modal-subject-id" type="text" class="rq-input" style="width: 100%;" placeholder="e.g. 101 or CLU-001" required>
+      </div>
+      <div>
+        <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Priority</label>
+        <select id="modal-priority" class="rq-select" style="width: 100%;">
+          <option value="MEDIUM">Medium</option>
+          <option value="HIGH">High</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="LOW">Low</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size: 0.75rem; color: var(--rq-text-muted); display: block; margin-bottom: 0.25rem;">Objective / Notes</label>
+        <textarea id="modal-objective" class="rq-input" rows="2" style="width: 100%; resize: vertical;" placeholder="Purpose of this investigation..."></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+        <button id="btn-cancel-create" type="button" class="rq-btn rq-btn-secondary">Cancel</button>
+        <button type="submit" class="rq-btn rq-btn-primary">Create Case</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="review-queue.js"></script>
+</body>
+</html>
+

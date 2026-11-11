@@ -18,6 +18,7 @@ public class RenewalExecutionSummaryDto {
     private int paymentRequiredCount;
     private int expiredOrCancelledCount;
     private int reclaimedLeasesCount;
+    private int detailsOmitted;
     private LocalDateTime executedAt;
     @Builder.Default
     private List<String> details = new ArrayList<>();

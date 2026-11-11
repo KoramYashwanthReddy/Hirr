@@ -23,7 +23,11 @@ public class PaymentVerificationRequest {
     private String providerSignature;
 
     @Builder.Default
-    private boolean verifyProviderStatus = false;
+    private Boolean verifyProviderStatus = Boolean.FALSE;
+
+    public boolean isVerifyProviderStatus() {
+        return Boolean.TRUE.equals(verifyProviderStatus);
+    }
 
     private PaymentProviderType provider;
 

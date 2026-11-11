@@ -4,28 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Search Results — HirrApp</title>
+    <title>Search Opportunities & Network — HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <!-- Auth Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-        })();
-    </script>
-
+    <!-- Fonts & Core CSS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="/css/reset.css">
-    <link rel="stylesheet" href="/css/variables.css">
-    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/css/main.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="/js/components/follow/follow-button.css">
     <link rel="stylesheet" href="search.css">
-    <link rel="stylesheet" href="/css/follow.css">
 </head>
 
 <body class="srch-body">
@@ -41,7 +31,7 @@
             <!-- Search Query Input Bar -->
             <div class="srch-input-bar">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" class="srch-search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="srch-query-input" value="bhu" placeholder="Search by title, skill, company, or name..." autocomplete="off">
+                <input type="text" id="srch-query-input" value="" placeholder="Search by title, skill, company, or name..." autocomplete="off">
                 <span class="srch-kbd-shortcut">⌘K</span>
                 <button class="srch-clear-btn" id="srch-btn-clear" title="Clear input">✕</button>
                 <button class="srch-submit-btn" id="srch-btn-submit">Search</button>
@@ -50,17 +40,14 @@
             <!-- Search Results Summary Header -->
             <div class="srch-summary-header">
                 <div class="srch-summary-left">
-                    <h1 class="srch-title" id="srch-summary-text">Showing results for &ldquo;<span id="srch-query-val">bhu</span>&rdquo;</h1>
-                    <span class="srch-count-subtitle" id="srch-count-sub">About 11 total matches in network</span>
+                    <h1 class="srch-title" id="srch-summary-text">Search Results</h1>
+                    <span class="srch-count-subtitle" id="srch-count-sub">Explore opportunities, talent, and companies across HirrApp</span>
                 </div>
 
                 <!-- Recent Searches Chips -->
-                <div class="srch-recent-container" id="srch-recent-box">
+                <div class="srch-recent-container" id="srch-recent-box" style="display: none;">
                     <span class="srch-recent-label">Recent:</span>
-                    <div class="srch-recent-chips" id="srch-recent-chips">
-                        <span class="srch-recent-chip" data-query="bhu">bhu <span class="srch-chip-close">✕</span></span>
-                        <span class="srch-recent-chip" data-query="Bhupal Reddy">Bhupal Reddy <span class="srch-chip-close">✕</span></span>
-                    </div>
+                    <div class="srch-recent-chips" id="srch-recent-chips"></div>
                     <button class="srch-clear-history-btn" id="srch-btn-clear-recent">Clear all</button>
                 </div>
             </div>
@@ -69,65 +56,27 @@
             <div class="srch-cat-tabs" id="srch-category-tabs">
                 <button class="srch-tab-btn active" data-type="ALL">
                     <span>All Results</span>
-                    <span class="srch-tab-badge" id="count-all">11</span>
+                    <span class="srch-tab-badge" id="count-all">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="PEOPLE">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span>People</span>
-                    <span class="srch-tab-badge" id="count-people">1</span>
+                    <span class="srch-tab-badge" id="count-people">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="JOBS">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                     <span>Jobs</span>
-                    <span class="srch-tab-badge" id="count-jobs">3</span>
+                    <span class="srch-tab-badge" id="count-jobs">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="COMPANIES">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
                     <span>Companies</span>
-                    <span class="srch-tab-badge" id="count-companies">2</span>
+                    <span class="srch-tab-badge" id="count-companies">0</span>
                 </button>
-                <button class="srch-tab-btn" data-type="POSTS">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <span>Posts &amp; Discussions</span>
-                    <span class="srch-tab-badge" id="count-posts">4</span>
-                </button>
-                <button class="srch-tab-btn" data-type="GROUPS">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>Groups</span>
-                    <span class="srch-tab-badge" id="count-groups">1</span>
-                </button>
-                <button class="srch-tab-btn" data-type="SCHOOLS">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                    <span>Schools (BHU)</span>
-                    <span class="srch-tab-badge" id="count-schools">1</span>
-                </button>
-            </div>
-
-            <!-- Secondary Quick Filter Pill Dropdowns Bar -->
-            <div class="srch-quick-pills">
-                <button class="srch-pill-dropdown" id="pill-connections">
-                    <span>Connections: All</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-
-                <button class="srch-pill-dropdown active" id="pill-location">
-                    <span>Location: Bengaluru (+1)</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-
-                <button class="srch-pill-dropdown" id="pill-company">
-                    <span>Current Company</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-
-                <button class="srch-pill-dropdown" id="pill-industry">
-                    <span>Industry: Software &amp; IT</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-
-                <button class="srch-btn-all-filters" id="srch-btn-all-filters" style="margin-left:auto;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                    <span>All Filters</span>
+                <button class="srch-tab-btn" data-type="SKILLS">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Skills</span>
+                    <span class="srch-tab-badge" id="count-skills">0</span>
                 </button>
             </div>
         </header>
@@ -135,7 +84,7 @@
         <!-- 2. CONTENT GRID (Left Filters Sidebar, Center Search Results, Right Sidebars) -->
         <div class="srch-content-grid">
 
-            <!-- LEFT SIDEBAR: REFINE RESULTS & SEARCH ALERT -->
+            <!-- LEFT SIDEBAR: REFINE RESULTS -->
             <aside class="srch-col-left">
 
                 <!-- Refine Results Filter Card -->
@@ -148,74 +97,25 @@
                         <button class="srch-reset-link" id="srch-btn-reset-left">Reset all</button>
                     </div>
 
-                    <!-- Filter Section: Network Distance -->
-                    <div class="srch-filter-sec">
-                        <label class="srch-sec-label">Network Distance</label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-conn-1st" checked>
-                            <span>1st connections</span>
-                            <span class="srch-count-tag">1</span>
-                        </label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-conn-2nd" checked>
-                            <span>2nd connections</span>
-                            <span class="srch-count-tag">8</span>
-                        </label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-conn-3rd">
-                            <span>3rd+ connections</span>
-                            <span class="srch-count-tag">2</span>
-                        </label>
-                    </div>
-
                     <!-- Filter Section: Locations -->
                     <div class="srch-filter-sec">
                         <div class="srch-sec-header">
-                            <label class="srch-sec-label">Locations</label>
-                            <span class="srch-add-link">+ Add</span>
+                            <label class="srch-sec-label">Location</label>
                         </div>
                         <div class="srch-input-wrapper">
-                            <input type="text" id="flt-loc-input" class="srch-sub-input" value="Bengaluru, India" placeholder="Add location...">
+                            <input type="text" id="flt-loc-input" class="srch-sub-input" placeholder="Enter city or country...">
                         </div>
                         <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-loc-blr" checked>
-                            <span>Bengaluru, Karnataka</span>
-                            <span class="srch-count-tag">7</span>
+                            <input type="checkbox" id="chk-loc-blr" value="Bengaluru">
+                            <span>Bengaluru, India</span>
                         </label>
                         <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-loc-hyd">
-                            <span>Hyderabad, Telangana</span>
-                            <span class="srch-count-tag">1</span>
+                            <input type="checkbox" id="chk-loc-hyd" value="Hyderabad">
+                            <span>Hyderabad, India</span>
                         </label>
                         <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-loc-rem">
+                            <input type="checkbox" id="chk-loc-rem" value="Remote">
                             <span>Remote</span>
-                            <span class="srch-count-tag">3</span>
-                        </label>
-                    </div>
-
-                    <!-- Filter Section: Current Company -->
-                    <div class="srch-filter-sec">
-                        <label class="srch-sec-label">Current Company</label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-comp-bhu" checked>
-                            <span>BHU Cloud Labs</span>
-                            <span class="srch-count-tag">1</span>
-                        </label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-comp-bhuvan">
-                            <span>Bhuvan Dynamics</span>
-                            <span class="srch-count-tag">1</span>
-                        </label>
-                    </div>
-
-                    <!-- Filter Section: School / Alumni -->
-                    <div class="srch-filter-sec">
-                        <label class="srch-sec-label">School / Alumni</label>
-                        <label class="srch-checkbox-row">
-                            <input type="checkbox" id="chk-school-bhu">
-                            <span>Banaras Hindu Univ (BHU)</span>
-                            <span class="srch-count-tag">1</span>
                         </label>
                     </div>
 
@@ -223,33 +123,56 @@
                     <div class="srch-filter-sec">
                         <label class="srch-sec-label">Work Mode</label>
                         <div class="srch-mode-pills">
-                            <button class="srch-mode-btn" data-mode="onsite">On-site</button>
-                            <button class="srch-mode-btn active" data-mode="hybrid">Hybrid</button>
-                            <button class="srch-mode-btn" data-mode="remote">Remote</button>
+                            <button class="srch-mode-btn active" data-mode="">All</button>
+                            <button class="srch-mode-btn" data-mode="Remote">Remote</button>
+                            <button class="srch-mode-btn" data-mode="Hybrid">Hybrid</button>
+                            <button class="srch-mode-btn" data-mode="On-site">On-site</button>
                         </div>
                     </div>
 
-                    <button class="srch-btn-primary-left" id="srch-btn-apply-left">Apply Filters (3)</button>
-                </div>
+                    <!-- Filter Section: Employment Type -->
+                    <div class="srch-filter-sec">
+                        <label class="srch-sec-label">Employment Type</label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-emptype" value="Full Time" id="chk-emp-full">
+                            <span>Full-time</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-emptype" value="Part Time" id="chk-emp-part">
+                            <span>Part-time</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-emptype" value="Contract" id="chk-emp-contract">
+                            <span>Contract</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-emptype" value="Internship" id="chk-emp-intern">
+                            <span>Internship</span>
+                        </label>
+                    </div>
 
-                <!-- Create Search Alert Card -->
-                <div class="srch-card srch-alert-card">
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <label class="srch-toggle-switch">
-                                <input type="checkbox" id="srch-toggle-alert" checked>
-                                <span class="srch-toggle-slider"></span>
-                            </label>
-                            <h4 style="margin:0; font-size:0.88rem; font-weight:700; color:#0F172A;">Create search alert</h4>
-                        </div>
+                    <!-- Filter Section: Experience Level -->
+                    <div class="srch-filter-sec">
+                        <label class="srch-sec-label">Experience Level</label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-exp" value="Entry" id="chk-exp-entry">
+                            <span>Entry level</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-exp" value="Mid" id="chk-exp-mid">
+                            <span>Mid-Senior level</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-exp" value="Lead" id="chk-exp-lead">
+                            <span>Lead / Principal</span>
+                        </label>
+                        <label class="srch-checkbox-row">
+                            <input type="checkbox" name="flt-exp" value="Director" id="chk-exp-director">
+                            <span>Director / Executive</span>
+                        </label>
                     </div>
-                    <p style="font-size:0.78rem; color:#64748B; margin:0 0 12px; line-height:1.4;">
-                        Receive daily updates for new &ldquo;bhu&rdquo; results.
-                    </p>
-                    <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.76rem; color:#475569;">
-                        <span>Frequency: <strong>Daily email</strong></span>
-                        <a href="javascript:void(0)" class="co-link-btn">Manage</a>
-                    </div>
+
+                    <button class="srch-btn-primary-left" id="srch-btn-apply-left">Apply Filters</button>
                 </div>
 
             </aside>
@@ -259,13 +182,14 @@
 
                 <!-- Results Toolbar Header -->
                 <div class="srch-toolbar-card">
-                    <div class="srch-toolbar-meta" id="srch-toolbar-count">Showing 1 - 11 of 11 matches</div>
+                    <div class="srch-toolbar-meta" id="srch-toolbar-count">Loading results...</div>
                     <div class="srch-toolbar-sort">
                         <label for="srch-sort-select">Sort by:</label>
                         <select id="srch-sort-select">
                             <option value="relevance" selected>Most Relevant</option>
                             <option value="recent">Most Recent</option>
-                            <option value="connections">Connections First</option>
+                            <option value="salary_high">Salary: High to Low</option>
+                            <option value="salary_low">Salary: Low to High</option>
                         </select>
                     </div>
                 </div>
@@ -273,238 +197,68 @@
                 <!-- Results Feed Container -->
                 <div id="srch-results-container" class="srch-feed-container">
 
-                    <!-- SECTION 1: PEOPLE RESULTS (EXACT MATCH) -->
-                    <div class="srch-sec-block" id="srch-sec-people">
-                        <div class="srch-sec-heading">
-                            <span>PEOPLE (1 EXACT PROFILE MATCH)</span>
-                            <a href="javascript:void(0)" class="srch-sec-link" data-type="PEOPLE">View all people results &rsaquo;</a>
-                        </div>
+                    <!-- SECTION 1: PEOPLE RESULTS -->
+                    <div class="srch-sec-block" id="srch-sec-people" style="display: none;"></div>
 
-                        <div class="srch-card srch-person-card">
-                            <div class="srch-person-avatar-wrap">
-                                <div class="srch-avatar-circle" style="background:#0A66C2; color:#FFF;">KB</div>
-                                <span class="srch-online-dot"></span>
-                            </div>
-
-                            <div class="srch-person-info">
-                                <div class="srch-person-name-row">
-                                    <a href="/app/user/view-profile/view-profile.html?name=Koram+Bhupal+Reddy" class="srch-person-name">Koram Bhupal Reddy</a>
-                                    <span class="srch-deg-badge">1st</span>
-                                    <span class="srch-match-tag">exact match</span>
-                                </div>
-                                <div class="srch-person-headline">
-                                    Senior Staff Software Engineer &amp; Distributed Systems Specialist at BHU Cloud Labs | Ex-Google, ex-Flipkart
-                                </div>
-                                <div class="srch-person-meta">
-                                    <span>📍 Bengaluru, Karnataka, India</span>
-                                    <span>&bull;</span>
-                                    <span>500+ connections</span>
-                                </div>
-                                <div class="srch-mutual-line">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                    <span>14 mutual connections including <strong>Priya Sharma</strong> and <strong>Ananya Sen</strong></span>
-                                </div>
-                                <div class="srch-skill-pills">
-                                    <span class="srch-pill">Go</span>
-                                    <span class="srch-pill">Distributed Systems</span>
-                                    <span class="srch-pill">Kubernetes</span>
-                                    <span class="srch-pill">gRPC</span>
-                                </div>
-                            </div>
-
-                            <div class="srch-card-actions-col">
-                                <a href="/app/user/messaging/messaging.html?user=Koram+Bhupal+Reddy" class="srch-btn srch-btn-primary">Message</a>
-                                <a href="/app/user/view-profile/view-profile.html?name=Koram+Bhupal+Reddy" class="srch-btn srch-btn-outline">View Profile</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SECTION 2: JOBS MATCHING "BHU" -->
-                    <div class="srch-sec-block" id="srch-sec-jobs">
-                        <div class="srch-sec-heading">
-                            <span>JOBS MATCHING &ldquo;BHU&rdquo; (3 OPEN ROLES)</span>
-                            <a href="javascript:void(0)" class="srch-sec-link" data-type="JOBS">See all jobs &rsaquo;</a>
-                        </div>
-
-                        <!-- Job Card 1 -->
-                        <div class="srch-card srch-job-card">
-                            <div class="srch-job-logo-box" style="background:#E0F2FE; color:#0284C7;">BHU</div>
-                            <div class="srch-job-details">
-                                <a href="/app/user/job-detail/job-detail.html?id=201" class="srch-job-title">Senior Backend Engineer – Cloud Infrastructure</a>
-                                <div class="srch-job-company">BHU Cloud Labs</div>
-                                <div class="srch-job-meta-row">
-                                    <span>Bengaluru, Karnataka (Hybrid)</span>
-                                    <span>&bull;</span>
-                                    <span style="color:#16A34A; font-weight:600;">₹45L - ₹75L / yr</span>
-                                    <span>&bull;</span>
-                                    <span style="color:#0A66C2; font-weight:600;">⚡ Easy Apply</span>
-                                </div>
-                                <div class="srch-job-footer">
-                                    Posted 3 days ago &bull; 18 applicants &bull; Koram Bhupal Reddy is hiring for this role
-                                </div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">Save</button>
-                        </div>
-
-                        <!-- Job Card 2 -->
-                        <div class="srch-card srch-job-card">
-                            <div class="srch-job-logo-box" style="background:#FEF3C7; color:#D97706;">BD</div>
-                            <div class="srch-job-details">
-                                <a href="/app/user/job-detail/job-detail.html?id=202" class="srch-job-title">Principal Distributed Systems Architect</a>
-                                <div class="srch-job-company">Bhuvan Dynamics India</div>
-                                <div class="srch-job-meta-row">
-                                    <span>Bengaluru (On-site)</span>
-                                    <span>&bull;</span>
-                                    <span style="color:#16A34A; font-weight:600;">Competitive</span>
-                                    <span>&bull;</span>
-                                    <span>1 connection works here</span>
-                                </div>
-                                <div class="srch-job-footer">
-                                    Posted 1 week ago &bull; Actively reviewing applications
-                                </div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">Save</button>
-                        </div>
-                    </div>
+                    <!-- SECTION 2: JOBS -->
+                    <div class="srch-sec-block" id="srch-sec-jobs" style="display: none;"></div>
 
                     <!-- SECTION 3: COMPANIES -->
-                    <div class="srch-sec-block" id="srch-sec-companies">
-                        <div class="srch-sec-heading">
-                            <span>COMPANIES (2 ORGANIZATIONS)</span>
-                        </div>
+                    <div class="srch-sec-block" id="srch-sec-companies" style="display: none;"></div>
 
-                        <!-- Company 1 -->
-                        <div class="srch-card srch-company-card">
-                            <div class="srch-comp-logo-box" style="background:#1E293B; color:#FFF;">BHU</div>
-                            <div class="srch-comp-info">
-                                <a href="/app/user/view-company/view-company.html?name=BHU+Systems" class="srch-comp-name">BHU Systems &amp; Cloud Infotech</a>
-                                <div class="srch-comp-meta">
-                                    Software Development &amp; Cloud Platform Services &bull; 1,240 employees
-                                </div>
-                                <div class="srch-comp-loc">
-                                    Bengaluru, Karnataka &bull; 4 open vacancies
-                                </div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">+ Follow</button>
-                        </div>
+                    <!-- SECTION 4: SKILLS -->
+                    <div class="srch-sec-block" id="srch-sec-skills" style="display: none;"></div>
 
-                        <!-- Company 2 -->
-                        <div class="srch-card srch-company-card">
-                            <div class="srch-comp-logo-box" style="background:#D97706; color:#FFF;">BHU</div>
-                            <div class="srch-comp-info">
-                                <a href="/app/user/view-company/view-company.html?name=Banaras+Hindu+University" class="srch-comp-name">Banaras Hindu University (BHU) – Engineering Alumni</a>
-                                <div class="srch-comp-meta">
-                                    Higher Education &amp; Global Alumni Network &bull; 85,000+ members
-                                </div>
-                                <div class="srch-comp-loc">
-                                    Varanasi, India &bull; 8 connections attended
-                                </div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">+ Join</button>
-                        </div>
+                    <!-- EMPTY STATE -->
+                    <div id="srch-empty-state" class="srch-empty-state" style="display: none;">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <h3 id="srch-empty-title">No results found</h3>
+                        <p id="srch-empty-desc">Try checking your spelling or using more general search terms.</p>
                     </div>
 
-                    <!-- SECTION 4: DISCUSSIONS & POSTS -->
-                    <div class="srch-sec-block" id="srch-sec-posts">
-                        <div class="srch-sec-heading">
-                            <span>DISCUSSIONS &amp; POSTS (RECENT MENTIONS)</span>
-                        </div>
-
-                        <div class="srch-card srch-post-card">
-                            <div class="srch-post-header">
-                                <div class="srch-post-avatar" style="background:#1E293B; color:#FFF;">RK</div>
-                                <div>
-                                    <div class="srch-post-author">Rajesh Kumar &bull; VP of Platform at Zenith</div>
-                                    <div class="srch-post-time">2 days ago &bull; Public</div>
-                                </div>
-                            </div>
-                            <p class="srch-post-text">
-                                &ldquo;Excited to share that our distributed consensus benchmarks are finally out! Special thanks to <strong>Koram Bhupal Reddy</strong> and the team at <strong>BHU Cloud Labs</strong> for setting the high-throughput standard...&rdquo;
-                            </p>
-                            <div class="srch-post-footer">
-                                <span class="srch-post-stats">👍 142 members &bull; 18 comments</span>
-                                <a href="javascript:void(0)" class="co-link-btn">View post &rsaquo;</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SECTION 5: DID YOU MEAN OR SEARCH FOR SUGGESTIONS -->
-                    <div class="srch-suggestions-card">
-                        <div class="srch-sugg-title">Did you mean or search for:</div>
-                        <div class="srch-sugg-pills">
-                            <button class="srch-sugg-pill" data-query="Koram Bhupal Reddy">🔍 Koram Bhupal Reddy</button>
-                            <button class="srch-sugg-pill" data-query="Banaras Hindu University Alumni">🔍 Banaras Hindu University Alumni</button>
-                            <button class="srch-sugg-pill" data-query="Distributed Systems Engineers in Bengaluru">🔍 Distributed Systems Engineers in Bengaluru</button>
-                            <button class="srch-sugg-pill" data-query="Cloud Infrastructure Roles">🔍 Cloud Infrastructure Roles</button>
-                        </div>
-                    </div>
-
-                    <!-- SECTION 6: PAGINATION -->
-                    <div class="srch-pagination-row">
-                        <button class="srch-page-btn active">1</button>
-                        <button class="srch-page-btn">2</button>
-                        <button class="srch-page-btn">3</button>
-                        <button class="srch-page-btn next-btn">Next &rarr;</button>
-                    </div>
+                    <!-- PAGINATION -->
+                    <div id="srch-pagination-wrap" class="srch-pagination-row" style="display: none;"></div>
 
                 </div>
             </main>
 
-            <!-- RIGHT SIDEBAR: PEOPLE ALSO SEARCHED FOR & PREMIUM INSIGHTS -->
+            <!-- RIGHT SIDEBAR: SUGGESTIONS & QUICK ACCESS -->
             <aside class="srch-col-right">
 
-                <!-- People Also Searched For Card -->
-                <div class="srch-card">
+                <!-- Popular Suggestions Card -->
+                <div class="srch-card" id="srch-side-suggestions-card" style="display: none;">
                     <div class="srch-card-header">
-                        <h3 class="srch-card-title" style="font-size:0.88rem;">People also searched for</h3>
+                        <h3 class="srch-card-title" style="font-size:0.88rem;">Suggested Searches</h3>
                     </div>
-
-                    <div style="display:flex; flex-direction:column; gap:12px;">
-                        <!-- Person 1 -->
-                        <div class="srch-side-person">
-                            <div class="srch-side-avatar" style="background:#2563EB; color:#FFF;">BS</div>
-                            <div style="flex:1; min-width:0;">
-                                <a href="/app/user/view-profile/view-profile.html?name=Bhupendar+Singh" class="srch-side-name">Bhupendar Singh</a>
-                                <div class="srch-side-sub">VP of Engineering at NextWave</div>
-                                <div class="srch-side-loc">Bengaluru &bull; 2nd</div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem;">Connect</button>
-                        </div>
-
-                        <!-- Person 2 -->
-                        <div class="srch-side-person">
-                            <div class="srch-side-avatar" style="background:#0D9488; color:#FFF;">BR</div>
-                            <div style="flex:1; min-width:0;">
-                                <a href="/app/user/view-profile/view-profile.html?name=Bhumika+Rao" class="srch-side-name">Bhumika Rao</a>
-                                <div class="srch-side-sub">Lead Infrastructure Architect</div>
-                                <div class="srch-side-loc">Bengaluru &bull; 1st</div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem;">Message</button>
-                        </div>
-
-                        <!-- Person 3 -->
-                        <div class="srch-side-person">
-                            <div class="srch-side-avatar" style="background:#D97706; color:#FFF;">VB</div>
-                            <div style="flex:1; min-width:0;">
-                                <a href="/app/user/view-profile/view-profile.html?name=V.+Bhupathi" class="srch-side-name">V. Bhupathi</a>
-                                <div class="srch-side-sub">Staff SRE at CloudMatrix</div>
-                                <div class="srch-side-loc">Hyderabad &bull; 2nd</div>
-                            </div>
-                            <button class="srch-btn srch-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem;">Connect</button>
-                        </div>
-                    </div>
+                    <div id="srch-side-suggestions" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
 
-                <!-- HirrApp Premium Insights Card -->
-                <div class="srch-card srch-premium-card">
-                    <div style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; color:#B45309; margin-bottom:8px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#D97706" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        <span>HirrApp Premium Insights</span>
+                <!-- Quick Navigation Shortcuts -->
+                <div class="srch-card">
+                    <div class="srch-card-header">
+                        <h3 class="srch-card-title" style="font-size:0.88rem;">Quick Shortcuts</h3>
                     </div>
-                    <p style="font-size:0.8rem; color:#475569; margin:0 0 12px; line-height:1.45;">
-                        <strong>3 recruiters</strong> from <strong>BHU Cloud Labs</strong> viewed your profile in the past 7 days.
-                    </p>
-                    <button class="srch-btn-gold">Try Free for 1 Month</button>
+                    <div style="display:flex; flex-direction:column; gap:10px; font-size:0.85rem;">
+                        <a href="/app/user/jobs/jobs.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                            <span>Saved Jobs</span>
+                        </a>
+                        <a href="/app/user/applications/applications.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>My Applications</span>
+                        </a>
+                        <a href="/app/user/referral-center/referral-center.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12 12 8"/></svg>
+                            <span>Referral Center</span>
+                        </a>
+                        <a href="/app/user/referral-lifecycle/referral-lifecycle.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Referral Lifecycle</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Compact Sidebar Footer -->
@@ -514,13 +268,10 @@
                         <a href="#">Accessibility</a>
                         <a href="#">Help Center</a>
                         <a href="#">Privacy &amp; Terms</a>
-                        <a href="#">Ad Choices</a>
-                        <a href="#">Advertising</a>
-                        <a href="#">Talent Solutions</a>
                     </div>
                     <div class="usr-compact-footer-copy" style="font-size:0.72rem; margin-top:8px;">
                         <span style="font-weight:700; color:#0A66C2;">HirrApp</span>
-                        <span>HirrApp Corporation &copy; 2026</span>
+                        <span>Corporation &copy; 2026</span>
                     </div>
                 </div>
 

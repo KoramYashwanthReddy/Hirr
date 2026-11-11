@@ -4,6 +4,9 @@ import com.hyrrapp.billing.dto.EntitlementResponse;
 import com.hyrrapp.billing.dto.SubscriptionResponseDto;
 import com.hyrrapp.billing.service.BillingService;
 import com.hyrrapp.common.api.ApiResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,13 @@ import java.util.Map;
 
 @Slf4j
 @RestController
+@Profile("billing-compatibility")
+@ConditionalOnProperty(
+        prefix = "hyrrapp.billing.compatibility-api",
+        name = "enabled",
+        havingValue = "true",
+        matchIfMissing = false
+)
 @RequestMapping("/internal/billing")
 @RequiredArgsConstructor
 public class InternalBillingController {

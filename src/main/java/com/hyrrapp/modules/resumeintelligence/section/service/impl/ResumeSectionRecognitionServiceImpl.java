@@ -118,7 +118,11 @@ public class ResumeSectionRecognitionServiceImpl implements ResumeSectionRecogni
 
         Optional<ResumeSectionRecognitionEntity> existing = sectionRecognitionRepository.findByResumeVersionId(version.getId());
         if (existing.isPresent()) {
-            return SectionRecognitionResultDto.fromEntity(existing.get());
+            ResumeSectionRecognitionEntity entity = existing.get();
+            if (entity.getSectionsDetected() == null || !entity.getSectionsDetected().contains("PROJECTS")) {
+                return recognizeSections(principal, documentId);
+            }
+            return SectionRecognitionResultDto.fromEntity(entity);
         }
 
         return recognizeSections(principal, documentId);

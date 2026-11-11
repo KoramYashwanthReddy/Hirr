@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verified Hiring & Joining Confirmation — HirrApp</title>
+    <link rel="stylesheet" href="./referral-hiring.css">
+</head>
+<body>
+    <div class="hiring-container">
+        <div class="hiring-header">
+            <h1>Verified Hiring, Offer Acceptance &amp; Hirr Credits Rewards</h1>
+            <p>Authoritative recruitment outcome verification, Day 1 joining confirmation, and Hirr Credits milestone reward determination.</p>
+            <div class="credits-policy-banner" id="hirr-credits-disclaimer" style="margin-top: 10px; padding: 10px 14px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 6px; font-size: 13px; color: #1e3a8a;">
+                <strong>Hirr Credits Policy:</strong> Referral milestone rewards are issued in <strong>Hirr Credits (HIRR_CREDITS)</strong>. Hirr Credits are internal platform value units for platform features (subscriptions, add-ons, resume intelligence, job campaigns) and are not cash or withdrawable to bank accounts.
+            </div>
+        </div>
+
+        <!-- Section 0: Referrer Hirr Credits Balance & Activity Summary -->
+        <div class="hiring-card" id="hirrCreditsSummaryCard">
+            <div class="hiring-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <h2>Referrer Hirr Credits Balance &amp; Activity Summary</h2>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="number" id="creditUserIdInput" placeholder="Referrer User ID (e.g. 101)" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                    <button id="btnLoadCreditSummary" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;">Load Hirr Credits Position</button>
+                </div>
+            </div>
+            <div class="hiring-card-body">
+                <div id="creditPositionGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                    <div style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="font-size: 12px; color: #64748b;">Pending Hirr Credits</div>
+                        <div id="kpiPendingCredits" style="font-size: 18px; font-weight: 700; color: #d97706;">0.00 Hirr Credits</div>
+                        <div style="font-size: 11px; color: #94a3b8;">Awaiting retention maturation</div>
+                    </div>
+                    <div style="padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;">
+                        <div style="font-size: 12px; color: #166534;">Available Hirr Credits</div>
+                        <div id="kpiAvailableCredits" style="font-size: 18px; font-weight: 700; color: #15803d;">0.00 Hirr Credits</div>
+                        <div style="font-size: 11px; color: #166534;">Matured &amp; eligible for platform use</div>
+                    </div>
+                    <div style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="font-size: 12px; color: #64748b;">Reserved Hirr Credits</div>
+                        <div id="kpiReservedCredits" style="font-size: 18px; font-weight: 700; color: #2563eb;">0.00 Hirr Credits</div>
+                    </div>
+                    <div style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="font-size: 12px; color: #64748b;">Redeemed Hirr Credits</div>
+                        <div id="kpiRedeemedCredits" style="font-size: 18px; font-weight: 700; color: #475569;">0.00 Hirr Credits</div>
+                    </div>
+                    <div style="padding: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+                        <div style="font-size: 12px; color: #991b1b;">Reversed / Cancelled</div>
+                        <div id="kpiReversedCredits" style="font-size: 18px; font-weight: 700; color: #dc2626;">0.00 Hirr Credits</div>
+                    </div>
+                </div>
+                <div id="creditTransactionsContainer" style="display: none;">
+                    <h3 style="font-size: 14px; margin-bottom: 8px; color: #334155;">Hirr Credits Ledger Activity (Non-Monetary Units)</h3>
+                    <table class="hiring-table" id="creditTransactionsTable">
+                        <thead>
+                            <tr>
+                                <th>Transaction Ref</th>
+                                <th>Event Type</th>
+                                <th>Credit Quantity</th>
+                                <th>Lifecycle State</th>
+                                <th>Reason / Reference</th>
+                                <th>Recorded At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="creditTransactionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1: Verification & Joining Action Form -->
+        <div class="hiring-card">
+            <div class="hiring-card-header">
+                <h2>Recruitment Outcome Operations</h2>
+            </div>
+            <div class="hiring-card-body">
+                <div class="hiring-form-row">
+                    <div class="hiring-form-group">
+                        <label for="appIdInput">Job Application ID</label>
+                        <input type="number" id="appIdInput" placeholder="e.g. 101" required>
+                    </div>
+                    <div class="hiring-form-group">
+                        <label for="offerIdInput">Offer ID (Optional)</label>
+                        <input type="number" id="offerIdInput" placeholder="Auto-resolved if blank">
+                    </div>
+                    <div class="hiring-form-group">
+                        <label for="evidenceRefInput">Evidence Reference</label>
+                        <input type="text" id="evidenceRefInput" placeholder="e.g. DOC-OFFER-2026-X">
+                    </div>
+                </div>
+                <div class="hiring-form-row">
+                    <div class="hiring-form-group">
+                        <label for="joiningDateInput">Actual Joining Date</label>
+                        <input type="date" id="joiningDateInput">
+                    </div>
+                    <div class="hiring-form-group">
+                        <label for="confirmSourceSelect">Confirmation Source</label>
+                        <select id="confirmSourceSelect">
+                            <option value="RECRUITER_CONFIRMED">Recruiter Confirmed</option>
+                            <option value="HRIS_EVENT">HRIS Event</option>
+                            <option value="COMPANY_ADMIN_CONFIRMED">Company Admin Confirmed</option>
+                            <option value="OFFER_LETTER_ACCEPTED">Offer Letter Accepted</option>
+                            <option value="SYSTEM_INTEGRATION">System Integration</option>
+                        </select>
+                    </div>
+                    <div class="hiring-form-group">
+                        <label for="notesInput">Operation Notes</label>
+                        <input type="text" id="notesInput" placeholder="Verification or joining notes">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button id="btnVerifyHiring" class="btn-primary">1. Verify Offer Acceptance</button>
+                    <button id="btnConfirmJoining" class="btn-primary" style="background: #059669;">2. Confirm Day 1 Joining</button>
+                    <button id="btnLookupStatus" class="btn-secondary">Lookup Status & Rewards</button>
+                </div>
+                <div id="operationMessage" style="margin-top: 12px; font-size: 14px; font-weight: 500;"></div>
+            </div>
+        </div>
+
+        <!-- Section 2: Active Verification & Joining State -->
+        <div class="hiring-card" id="statusCard" style="display: none;">
+            <div class="hiring-card-header">
+                <h2>Active Recruitment Verification State</h2>
+            </div>
+            <div class="hiring-card-body">
+                <div id="verificationDetails" style="margin-bottom: 16px;"></div>
+                <div id="joiningDetails"></div>
+            </div>
+        </div>
+
+        <!-- Section 3: Reward Eligibilities List -->
+        <div class="hiring-card" id="rewardsCard" style="display: none;">
+            <div class="hiring-card-header">
+                <h2>Associated Referral Rewards &amp; Hirr Credits Eligibility</h2>
+            </div>
+            <div class="hiring-card-body">
+                <table class="hiring-table" id="rewardsTable">
+                    <thead>
+                        <tr>
+                            <th>Milestone</th>
+                            <th>Recruitment Eligibility Status</th>
+                            <th>Hirr Credits Lifecycle State</th>
+                            <th>Reward Quantity (Hirr Credits)</th>
+                            <th>Rule ID</th>
+                            <th>Reason / Details</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rewardsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 4: Audit Decision Explanation Modal / Card -->
+        <div class="hiring-card" id="explanationCard" style="display: none;">
+            <div class="hiring-card-header">
+                <h2>Audit Decision Explanation</h2>
+            </div>
+            <div class="hiring-card-body">
+                <div id="explanationSummary" style="font-weight: 600; margin-bottom: 16px;"></div>
+                <div id="explanationChecklist"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./referral-hiring.js"></script>
+</body>
+</html>
+

@@ -5,6 +5,7 @@ import com.hyrrapp.modules.calendar.entity.ConflictResolutionStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.common.versioning.ApiDeprecationInterceptor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.format.FormatterRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -12,11 +13,17 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
+
+@Slf4j
 @Configuration
 @RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final ApiDeprecationInterceptor apiDeprecationInterceptor;
+    private final Set<String> registeredPaths = new HashSet<>();
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -34,7 +41,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/**")
-                .addResourceLocations("classpath:/static/", "classpath:/public/", "classpath:/resources/", "classpath:/META-INF/resources/");
+                .addResourceLocations("file:./frontend/", "classpath:/static/", "classpath:/public/", "classpath:/resources/", "classpath:/META-INF/resources/");
     }
 
     @Override
@@ -151,6 +158,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
             {"business/subscription-billing", "business/subscription-billing/subscription-billing.html"},
             {"business/usage-limits", "business/usage-limits/usage-limits.html"},
             {"business/invoices", "business/invoices/invoices.html"},
+            {"business/tax-compliance", "business/tax-compliance/tax-compliance.html"},
+            {"business/ledger", "business/ledger/ledger.html"},
             {"security", "security/security.html"},
             {"audit-logs", "audit-logs/audit-logs.html"},
             {"settings", "settings/settings.html"},
@@ -230,6 +239,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
             addRoute(registry, "/user/" + module + ".html", targetView);
         }
 
+        // Subscription view aliases
+        addRoute(registry, "/app/user/subscription/subscription.html", "/app/user/subscription/index.html");
+        addRoute(registry, "/user/subscription/subscription.html", "/app/user/subscription/index.html");
+        addRoute(registry, "/app/user/settings/subscription.html", "/app/user/subscription/index.html");
+
         // ── Recruiter View Mappings ──
         addRoute(registry, "/recruiter", "/app/recruiter/index.html");
         addRoute(registry, "/recruiter/", "/app/recruiter/index.html");
@@ -305,10 +319,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         String[] superAdminModules = {
             "administrators", "analytics", "api-docs", "applications", "audit-logs",
-            "automation", "billing", "cache", "calendar", "communications", "companies", "dashboard",
-            "features", "integrations", "interviews", "jobs", "moderation",
-            "reports", "settings", "system-diagnostics", "users", "verification",
-            "verification-workflow", "verifications"
+            "automation", "billing", "cache", "calendar", "catalog", "communications", "companies", "dashboard",
+            "dependencies", "email-template-studio", "environments", "feature-analytics", "feature-audit",
+            "features", "governance", "integrations", "interviews", "jobs", "messaging", "moderation",
+            "notification-control-center", "observability", "operations", "plan-builder",
+            "recommendation-governance", "referrals", "reports", "rollouts", "schedules",
+            "search-governance", "settings", "system-diagnostics", "targeting", "users", "verification",
+            "verification-workflow", "verifications", "workflow-automation"
         };
         for (String module : superAdminModules) {
             addRoute(registry, "/app/superadmin/" + module, "/app/superadmin/" + module + "/index.html");
@@ -316,6 +333,24 @@ public class WebMvcConfig implements WebMvcConfigurer {
             addRoute(registry, "/superadmin/" + module, "/app/superadmin/" + module + "/index.html");
             addRoute(registry, "/superadmin/" + module + "/", "/app/superadmin/" + module + "/index.html");
         }
+
+        // ── Superadmin Referrals Sub-Consoles Mappings ──
+        String[] referralSubModules = {
+            "analytics", "audit", "disputes", "financial", "investigations", "killswitch", "policies"
+        };
+        for (String sub : referralSubModules) {
+            String targetView = "/app/superadmin/referrals/" + sub + "/index.html";
+            addRoute(registry, "/app/superadmin/referrals/" + sub, targetView);
+            addRoute(registry, "/app/superadmin/referrals/" + sub + "/", targetView);
+            addRoute(registry, "/superadmin/referrals/" + sub, targetView);
+            addRoute(registry, "/superadmin/referrals/" + sub + "/", targetView);
+        }
+
+        // ── Superadmin Dual-Control Approvals Mapping ──
+        addRoute(registry, "/app/superadmin/governance/dual-control", "/app/superadmin/governance/dual-control/index.html");
+        addRoute(registry, "/app/superadmin/governance/dual-control/", "/app/superadmin/governance/dual-control/index.html");
+        addRoute(registry, "/superadmin/governance/dual-control", "/app/superadmin/governance/dual-control/index.html");
+        addRoute(registry, "/superadmin/governance/dual-control/", "/app/superadmin/governance/dual-control/index.html");
 
         // ── Superadmin Billing Sub-Consoles Mappings ──
         String[] billingSubModules = {
@@ -358,9 +393,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/admin/", "/app/admin/index.html");
 
         String[] adminModules = {
-            "api-docs", "applications", "audit-logs", "automation", "billing",
+            "api-docs", "applications", "audit-logs", "automation", "billing", "calendar",
             "communications", "companies", "dashboard", "features", "integrations",
-            "interviews", "navigation", "profile", "reports", "roles-permissions",
+            "interviews", "navigation", "profile", "recommendations", "reports", "roles-permissions",
             "security", "settings", "support", "system-health", "users"
         };
         for (String module : adminModules) {
@@ -380,10 +415,88 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/integrations/readiness", "/app/integrations/readiness/index.html");
         addRoute(registry, "/app/integrations/readiness/", "/app/integrations/readiness/index.html");
 
+        // ── Auto-Discover and Register All Remaining Views ──
+        autoRegisterDiscoveredViews(registry);
+    }
 
+    private void autoRegisterDiscoveredViews(ViewControllerRegistry registry) {
+        File[] candidateRoots = new File[] {
+            new File("./frontend"),
+            new File("./target/classes/static"),
+            new File("./src/main/resources/static")
+        };
+
+        for (File root : candidateRoots) {
+            if (root.exists() && root.isDirectory()) {
+                scanAndRegisterDirectory(root, root, registry);
+                break; // First existing location takes precedence
+            }
+        }
+    }
+
+    private void scanAndRegisterDirectory(File baseDir, File currentDir, ViewControllerRegistry registry) {
+        File[] files = currentDir.listFiles();
+        if (files == null) return;
+
+        for (File f : files) {
+            if (f.isDirectory()) {
+                String name = f.getName();
+                if (!name.equals("node_modules") && !name.equals(".git") && !name.equals("dist")) {
+                    scanAndRegisterDirectory(baseDir, f, registry);
+                }
+            } else if (f.isFile() && f.getName().toLowerCase().endsWith(".html")) {
+                registerHtmlView(baseDir, f, registry);
+            }
+        }
+    }
+
+    private void registerHtmlView(File baseDir, File htmlFile, ViewControllerRegistry registry) {
+        String basePath = baseDir.getAbsolutePath().replace('\\', '/');
+        String filePath = htmlFile.getAbsolutePath().replace('\\', '/');
+        if (!filePath.startsWith(basePath)) return;
+
+        String relPath = filePath.substring(basePath.length());
+        if (!relPath.startsWith("/")) {
+            relPath = "/" + relPath;
+        }
+
+        String targetView = relPath;
+        String fileName = htmlFile.getName();
+        String parentRelPath = relPath.substring(0, relPath.lastIndexOf('/'));
+
+        if (fileName.equalsIgnoreCase("index.html")) {
+            registerVariants(registry, parentRelPath, targetView);
+        } else {
+            String stem = fileName.substring(0, fileName.length() - 5);
+            String stemPath = parentRelPath + "/" + stem;
+            registerVariants(registry, stemPath, targetView);
+
+            File indexFile = new File(htmlFile.getParentFile(), "index.html");
+            if (!indexFile.exists()) {
+                registerVariants(registry, parentRelPath, targetView);
+            }
+        }
+    }
+
+    private void registerVariants(ViewControllerRegistry registry, String path, String targetView) {
+        if (path == null || path.isEmpty() || path.equals("/")) return;
+
+        addRoute(registry, path, targetView);
+        addRoute(registry, path + "/", targetView);
+
+        if (path.startsWith("/app/")) {
+            String shortPath = path.substring(4);
+            addRoute(registry, shortPath, targetView);
+            addRoute(registry, shortPath + "/", targetView);
+        }
     }
 
     private void addRoute(ViewControllerRegistry registry, String urlPath, String targetView) {
-        registry.addViewController(urlPath).setViewName("forward:" + targetView);
+        if (urlPath == null || targetView == null) return;
+        // Never forward a path to itself - causes infinite recursion and StackOverflowError
+        if (urlPath.equalsIgnoreCase(targetView)) return;
+        if (registeredPaths.add(urlPath)) {
+            registry.addViewController(urlPath).setViewName("forward:" + targetView);
+        }
     }
 }

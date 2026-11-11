@@ -50,6 +50,12 @@ public class JobApplicationSubmissionRequest {
      */
     private String notes;
 
+    /**
+     * Optional referral token associated with this job application submission.
+     */
+    @JsonAlias({"referralToken", "referral_token", "ref"})
+    private String referralToken;
+
     public void setResumeDocumentId(Object value) {
         if (value instanceof Number n) {
             this.resumeDocumentId = n.longValue();

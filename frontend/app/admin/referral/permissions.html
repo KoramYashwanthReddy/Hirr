@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Referral Role-Based Access Control & Permission Matrix | Module 05</title>
+    <link rel="stylesheet" href="/app/admin/referral/permissions.css">
+</head>
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div>
+                <h1>
+                    Referral Role-Based Access Control & Permission Matrix
+                    <span class="ref-badge badge-module">Module 05</span>
+                    <span class="ref-badge badge-version">RBAC v1</span>
+                    <span id="ref-rbac-status-badge" class="ref-badge badge-ready">ENFORCED</span>
+                </h1>
+                <p>
+                    Authoritative role-permission matrix, platform-vs-company privilege boundary enforcement, active company membership validation, personal resource ownership checks, and financial disbursement lock for HirrApp's referral subsystem.
+                </p>
+                <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                    SpEL Bean: <span style="font-weight: 600; color: #0f172a;">@referralSecurity</span> |
+                    Identity Models: <span style="font-weight: 600; color: #0f172a;">UserPrincipal (Role + CompanyMember)</span> |
+                    Financial Disbursement: <span style="font-weight: 600; color: #ef4444;">Denied by Default (Mod 46/50/81 Gate)</span> |
+                    Last Verified: <span id="ref-last-audit-label" style="font-weight: 600;">Checking...</span>
+                </div>
+            </div>
+            <div class="ref-header-actions">
+                <a href="/app/admin/referral/referral.html" class="ref-btn-secondary" title="View Module 01 Architecture Audit">
+                    &larr; Mod 01 (Audit)
+                </a>
+                <a href="/app/admin/referral/domain.html" class="ref-btn-secondary" title="View Module 02 Domain Rules">
+                    &larr; Mod 02 (Domain)
+                </a>
+                <a href="/app/admin/referral/schema.html" class="ref-btn-secondary" title="View Module 03 Database Schema">
+                    &larr; Mod 03 (Schema)
+                </a>
+                <a href="/app/admin/referral/api.html" class="ref-btn-secondary" title="View Module 04 API Architecture">
+                    &larr; Mod 04 (API)
+                </a>
+                <a href="/app/admin/referral/isolation.html" class="ref-btn-secondary" title="View Module 06 Multi-Tenant Isolation">
+                    Mod 06 (Isolation) &rarr;
+                </a>
+                <a href="/app/admin/referral/audit.html" class="ref-btn-secondary" title="View Module 07 Referral Audit History">
+                    Mod 07 (Audit Log) &rarr;
+                </a>
+                <a href="/app/admin/referral/config.html" class="ref-btn-secondary" title="View Module 08 Configuration & Feature Flags">
+                    Mod 08 (Config) &rarr;
+                </a>
+                <a href="/app/admin/referral/integrity.html" class="ref-btn-secondary" title="View Module 09 Data Integrity & Migration Safety">
+                    Mod 09 (Integrity) &rarr;
+                </a>
+                <button id="ref-btn-refresh" class="ref-btn-primary" aria-label="Refresh RBAC permission matrix">
+                    <span>Refresh Matrix</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" style="display: none;" class="ref-alert" role="alert"></div>
+
+        <!-- METRICS OVERVIEW -->
+        <section class="ref-metrics-grid" aria-label="RBAC permission metrics">
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Canonical Permissions</span>
+                <span id="metric-total-permissions" class="ref-metric-val">23</span>
+                <span class="ref-metric-sub">REFERRAL_&lt;RESOURCE&gt;_&lt;ACTION&gt;</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Governed Roles</span>
+                <span id="metric-total-roles" class="ref-metric-val">9</span>
+                <span class="ref-metric-sub">4 Platform + 5 Company Roles</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Privilege Isolation</span>
+                <span id="metric-isolation-status" class="ref-metric-val" style="color: #10b981;">Strict</span>
+                <span class="ref-metric-sub">Platform &ne; Company Scope</span>
+            </div>
+            <div class="ref-metric-card">
+                <span class="ref-metric-label">Financial Disbursement</span>
+                <span id="metric-disburse-status" class="ref-metric-val" style="color: #ef4444;">Locked</span>
+                <span class="ref-metric-sub">Default-Deny Until Mod 46/50/81</span>
+            </div>
+        </section>
+
+        <!-- MAIN TABS CONTAINER -->
+        <section class="ref-tabs-container" aria-label="RBAC permission views">
+            <div class="ref-tabs-header" role="tablist">
+                <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="catalogue" id="tab-catalogue-btn">
+                    Permission Catalogue (<span id="tab-permissions-count">23</span>)
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="roles" id="tab-roles-btn">
+                    Role Boundary Matrix (<span id="tab-roles-count">9</span>)
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="effective" id="tab-effective-btn">
+                    Effective User Permissions
+                </button>
+                <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="evaluator" id="tab-evaluator-btn">
+                    Live Access &amp; Escalation Evaluator
+                </button>
+            </div>
+
+            <!-- TAB 1: CANONICAL PERMISSION CATALOGUE -->
+            <div class="ref-tab-content" id="tab-content-catalogue" role="tabpanel">
+                <div class="ref-table-controls">
+                    <input type="text" id="permission-search-input" class="ref-search-input" placeholder="Search permission code, resource, action, or description..." aria-label="Search permissions">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <select id="permission-scope-filter" class="ref-filter-select" aria-label="Filter by scope">
+                            <option value="">All Scopes</option>
+                            <option value="PLATFORM">PLATFORM</option>
+                            <option value="COMPANY">COMPANY</option>
+                            <option value="PERSONAL">PERSONAL</option>
+                            <option value="AUTHENTICATED">AUTHENTICATED</option>
+                        </select>
+                        <select id="permission-category-filter" class="ref-filter-select" aria-label="Filter by category">
+                            <option value="">All Categories</option>
+                            <option value="PLATFORM_GOVERNANCE">PLATFORM_GOVERNANCE</option>
+                            <option value="COMPANY_POLICY">COMPANY_POLICY</option>
+                            <option value="CAMPAIGN_MANAGEMENT">CAMPAIGN_MANAGEMENT</option>
+                            <option value="REFERRAL_LIFECYCLE">REFERRAL_LIFECYCLE</option>
+                            <option value="RECRUITMENT_PIPELINE">RECRUITMENT_PIPELINE</option>
+                            <option value="REWARD_AND_FINANCIAL">REWARD_AND_FINANCIAL</option>
+                            <option value="DISPUTE_AND_COMPLIANCE">DISPUTE_AND_COMPLIANCE</option>
+                            <option value="ANALYTICS_AND_REPORTING">ANALYTICS_AND_REPORTING</option>
+                            <option value="CANDIDATE_SELF_SERVICE">CANDIDATE_SELF_SERVICE</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" id="permissions-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 250px;">Permission Code</th>
+                                <th style="width: 110px;">Scope</th>
+                                <th style="width: 165px;">Category</th>
+                                <th>Description &amp; Guard Semantics</th>
+                                <th style="width: 140px;">Context Flags</th>
+                                <th style="width: 180px;">Allowed Roles</th>
+                                <th style="width: 80px; text-align: right;">Inspect</th>
+                            </tr>
+                        </thead>
+                        <tbody id="permissions-table-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading canonical referral permissions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: ROLE BOUNDARY MATRIX -->
+            <div class="ref-tab-content" id="tab-content-roles" role="tabpanel" style="display: none;">
+                <div class="ref-table-controls">
+                    <input type="text" id="role-search-input" class="ref-search-input" placeholder="Search role name or granted permission..." aria-label="Search roles">
+                    <select id="role-type-filter" class="ref-filter-select" aria-label="Filter by role type">
+                        <option value="">All Role Types</option>
+                        <option value="PLATFORM">Platform Roles (User.role)</option>
+                        <option value="COMPANY">Company Roles (CompanyMember.role)</option>
+                    </select>
+                </div>
+
+                <div class="ref-roles-grid" id="roles-grid-container">
+                    <p style="color: #64748b;">Loading role boundary definitions...</p>
+                </div>
+            </div>
+
+            <!-- TAB 3: EFFECTIVE USER PERMISSIONS INSPECTOR -->
+            <div class="ref-tab-content" id="tab-content-effective" role="tabpanel" style="display: none;">
+                <p style="margin-top: 0; color: #64748b; font-size: 13px;">
+                    Resolve the authenticated principal's effective referral permissions via <code>GET /api/v1/referrals/permissions/effective</code>, combining platform identity (<code>UserPrincipal.role</code>) with active tenant membership (<code>CompanyMember</code>) in the target company context.
+                </p>
+
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Active Tenant Context Resolution</h3>
+                        <form id="effective-permissions-form" style="display: flex; flex-direction: column; gap: 12px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="effective-company-id">Target Company ID (Optional):</label>
+                                <input type="number" id="effective-company-id" class="ref-search-input" style="width: 100%; box-sizing: border-box;" placeholder="e.g. 101 (leave blank for platform/personal only)">
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="submit" class="ref-btn-primary">Resolve Effective Permissions</button>
+                            </div>
+                        </form>
+
+                        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+
+                        <h3>Frontend Guard Preview (<code>referralPermissionGuard</code>)</h3>
+                        <p style="font-size: 12px; color: #64748b;">
+                            Elements below use <code>data-referral-permission</code> attributes. Note: client-side guards are UX helpers only; Spring Security and <code>ReferralAuthorizationService</code> remain authoritative on the backend.
+                        </p>
+                        <div id="guard-preview-container" style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+                            <button type="button" class="ref-btn-secondary" data-referral-permission="REFERRAL_SYSTEM_VIEW" data-permission-mode="disable">
+                                [PLATFORM] View System Readiness (REFERRAL_SYSTEM_VIEW)
+                            </button>
+                            <button type="button" class="ref-btn-secondary" data-referral-permission="REFERRAL_CAMPAIGN_MANAGE" data-permission-mode="disable">
+                                [COMPANY] Manage Referral Campaigns (REFERRAL_CAMPAIGN_MANAGE)
+                            </button>
+                            <button type="button" class="ref-btn-secondary" data-referral-permission="REFERRAL_SUBMISSION_CREATE" data-permission-mode="disable">
+                                [PERSONAL] Create Referral Submission (REFERRAL_SUBMISSION_CREATE)
+                            </button>
+                            <button type="button" class="ref-btn-danger" data-referral-permission="REFERRAL_FINANCIAL_DISBURSE" data-permission-mode="disable">
+                                [LOCKED] Disburse Bounty Payout (REFERRAL_FINANCIAL_DISBURSE)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ref-sandbox-panel">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <h3 style="margin: 0;">Effective Context Output</h3>
+                            <span id="effective-status-pill" class="ref-badge badge-ready">Resolved</span>
+                        </div>
+                        <div id="effective-summary-text" style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+                            Inspecting current principal's effective permissions...
+                        </div>
+                        <pre class="ref-code-block" id="effective-json-output">// Effective permissions payload will appear here...</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: LIVE ACCESS & PRIVILEGE-ESCALATION EVALUATOR -->
+            <div class="ref-tab-content" id="tab-content-evaluator" role="tabpanel" style="display: none;">
+                <p style="margin-top: 0; color: #64748b; font-size: 13px;">
+                    Execute live authorization and privilege-escalation checks against <code>POST /api/v1/referrals/permissions/evaluate</code>. Verify that company roles cannot escalate to platform permissions, cross-company access is blocked without active membership, personal submissions enforce ownership, and financial disbursements remain locked.
+                </p>
+
+                <div class="ref-sandbox-grid">
+                    <div class="ref-sandbox-panel">
+                        <h3>Quick Security Boundary Scenarios</h3>
+                        <div class="ref-btn-group">
+                            <button type="button" class="ref-btn-secondary btn-scenario"
+                                data-perm="REFERRAL_SYSTEM_CONFIGURE" data-plat-role="USER" data-comp-role="COMPANY_OWNER" data-comp-id="101" data-member-active="true" data-owner-id="">
+                                Escalation Test: COMPANY_OWNER &rarr; PLATFORM Config (Deny)
+                            </button>
+                            <button type="button" class="ref-btn-secondary btn-scenario"
+                                data-perm="REFERRAL_CAMPAIGN_MANAGE" data-plat-role="USER" data-comp-role="COMPANY_ADMIN" data-comp-id="101" data-member-active="false" data-owner-id="">
+                                Cross-Tenant Test: Inactive Membership in Company 101 (Deny)
+                            </button>
+                            <button type="button" class="ref-btn-secondary btn-scenario"
+                                data-perm="REFERRAL_CAMPAIGN_MANAGE" data-plat-role="USER" data-comp-role="RECRUITER" data-comp-id="101" data-member-active="true" data-owner-id="">
+                                Company Role Test: Active RECRUITER &rarr; Campaign Manage (Allow)
+                            </button>
+                            <button type="button" class="ref-btn-secondary btn-scenario"
+                                data-perm="REFERRAL_STAGE_EVALUATE" data-plat-role="USER" data-comp-role="INTERVIEWER" data-comp-id="101" data-member-active="true" data-owner-id="">
+                                Least-Privilege Test: INTERVIEWER &rarr; Stage Evaluate (Allow)
+                            </button>
+                            <button type="button" class="ref-btn-secondary btn-scenario"
+                                data-perm="REFERRAL_SUBMISSION_VIEW_OWN" data-plat-role="USER" data-comp-role="" data-comp-id="" data-member-active="false" data-owner-id="999999">
+                                Ownership Test: View Another User's Referral #999999 (Deny)
+                            </button>
+                            <button type="button" class="ref-btn-danger btn-scenario"
+                                data-perm="REFERRAL_FINANCIAL_DISBURSE" data-plat-role="SUPER_ADMIN" data-comp-role="COMPANY_OWNER" data-comp-id="101" data-member-active="true" data-owner-id="">
+                                Financial Lock: SUPER_ADMIN &rarr; Disburse Bounty (Deny REF-AUTH-001)
+                            </button>
+                        </div>
+
+                        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
+
+                        <h3>Custom Access Evaluation Form</h3>
+                        <form id="access-evaluator-form" style="display: flex; flex-direction: column; gap: 10px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="eval-permission-select">Permission Code:</label>
+                                <select id="eval-permission-select" class="ref-filter-select" style="width: 100%; box-sizing: border-box;"></select>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="eval-platform-role">Simulated Platform Role:</label>
+                                    <select id="eval-platform-role" class="ref-filter-select" style="width: 100%; box-sizing: border-box;">
+                                        <option value="">(Use Authenticated Principal)</option>
+                                        <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                                        <option value="ADMIN">ADMIN</option>
+                                        <option value="MODERATOR">MODERATOR</option>
+                                        <option value="USER">USER</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="eval-company-role">Simulated Company Role:</label>
+                                    <select id="eval-company-role" class="ref-filter-select" style="width: 100%; box-sizing: border-box;">
+                                        <option value="">None</option>
+                                        <option value="COMPANY_OWNER">COMPANY_OWNER</option>
+                                        <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
+                                        <option value="RECRUITER">RECRUITER</option>
+                                        <option value="HIRING_MANAGER">HIRING_MANAGER</option>
+                                        <option value="INTERVIEWER">INTERVIEWER</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="eval-company-id">Target Company ID:</label>
+                                    <input type="number" id="eval-company-id" class="ref-search-input" style="width: 100%; box-sizing: border-box;" value="101">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;" for="eval-resource-owner-id">Resource Owner User ID:</label>
+                                    <input type="number" id="eval-resource-owner-id" class="ref-search-input" style="width: 100%; box-sizing: border-box;" placeholder="Optional (for PERSONAL scope)">
+                                </div>
+                            </div>
+                            <div>
+                                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                    <input type="checkbox" id="eval-member-active" checked>
+                                    Simulated Company Membership is ACTIVE (CompanyMemberStatus.ACTIVE)
+                                </label>
+                            </div>
+                            <div style="margin-top: 6px;">
+                                <button type="submit" class="ref-btn-primary">Evaluate Authorization Decision</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="ref-sandbox-panel">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <h3 style="margin: 0;">Authorization Decision</h3>
+                            <span id="eval-decision-pill" class="ref-badge" style="display: none;"></span>
+                        </div>
+                        <div id="eval-decision-summary" style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+                            Select a quick scenario or submit the form to evaluate access.
+                        </div>
+                        <pre class="ref-code-block" id="eval-json-output">// ReferralAccessEvaluationResultDto JSON output will appear here...</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DRAWER MODAL FOR PERMISSION DETAILS -->
+        <div class="ref-drawer-backdrop" id="ref-drawer-backdrop"></div>
+        <aside class="ref-drawer" id="ref-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+            <div class="ref-drawer-header">
+                <h2 id="drawer-title">Permission Contract Detail</h2>
+                <button class="ref-drawer-close" id="drawer-close-btn" aria-label="Close drawer">&times;</button>
+            </div>
+            <div id="drawer-content">
+                <!-- Injected via JavaScript -->
+            </div>
+        </aside>
+    </div>
+
+    <script type="module" src="/app/admin/referral/permissions.js"></script>
+</body>
+</html>
+

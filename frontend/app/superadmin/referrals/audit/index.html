@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Audit Explorer &amp; Compliance Reporting — Hirr Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Defense -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                localStorage.getItem('hyrr_token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/superadmin/referrals/audit/audit.css">
+</head>
+
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE CONTENT -->
+            <main class="sa-content sa-audit-content">
+
+                <!-- Header & Controls -->
+                <div class="sa-audit-header">
+                    <div class="sa-audit-title">
+                        <h1>
+                            Referral Audit Explorer &amp; Compliance Reporting
+                            <span class="sa-badge sa-badge-admin">MODULE 88</span>
+                        </h1>
+                        <p>Enterprise immutable audit exploration, lifecycle timelines, privileged access history, and cryptographic compliance exports.</p>
+                    </div>
+
+                    <div class="sa-audit-actions">
+                        <button type="button" id="btn-open-report-modal" class="sa-btn sa-btn-primary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                            </svg>
+                            Generate Compliance Report
+                        </button>
+                        <button type="button" id="btn-refresh-audit" class="sa-btn sa-btn-secondary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metrics Overview -->
+                <div class="sa-metrics-grid">
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Total Events in Scope</div>
+                        <div class="sa-metric-value" id="metric-total-events">-</div>
+                        <div class="sa-metric-subtext">Append-only audit trail</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Privileged Actions</div>
+                        <div class="sa-metric-value" id="metric-privileged-actions">-</div>
+                        <div class="sa-metric-subtext">Admin &amp; Governance decisions</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Financial &amp; Ledger Ops</div>
+                        <div class="sa-metric-value" id="metric-financial-events">-</div>
+                        <div class="sa-metric-subtext">Hirr Credits movements</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Security &amp; Denials</div>
+                        <div class="sa-metric-value" id="metric-denied-events">-</div>
+                        <div class="sa-metric-subtext">Access &amp; boundary defenses</div>
+                    </div>
+                    <div class="sa-metric-card">
+                        <div class="sa-metric-label">Dispute &amp; Adjudications</div>
+                        <div class="sa-metric-value" id="metric-dispute-events">-</div>
+                        <div class="sa-metric-subtext">Grievances &amp; adjustments</div>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="sa-audit-tabs">
+                    <button class="sa-audit-tab active" data-tab="tab-events">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        Audit Events Stream
+                    </button>
+                    <button class="sa-audit-tab" data-tab="tab-timeline">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Lifecycle Timeline Explorer
+                    </button>
+                    <button class="sa-audit-tab" data-tab="tab-privileged">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Privileged Access Log
+                    </button>
+                    <button class="sa-audit-tab" data-tab="tab-reports">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Compliance Reports &amp; Exports
+                    </button>
+                </div>
+
+                <!-- TAB 1: AUDIT EVENTS STREAM -->
+                <div id="tab-events" class="sa-tab-panel active">
+                    <!-- Filters Card -->
+                    <div class="sa-filters-card">
+                        <div class="sa-filters-grid">
+                            <div class="sa-form-group">
+                                <label for="filter-category">Category</label>
+                                <select id="filter-category" class="sa-select">
+                                    <option value="">All Categories</option>
+                                    <option value="REFERRAL_LIFECYCLE">Referral Lifecycle</option>
+                                    <option value="CAMPAIGN_AND_POLICY">Campaign &amp; Policy</option>
+                                    <option value="ADMINISTRATIVE_ACTION">Administrative Action</option>
+                                    <option value="SECURITY_AND_ACCESS">Security &amp; Access</option>
+                                    <option value="FINANCIAL_AND_CREDITS">Financial &amp; Credits</option>
+                                    <option value="GOVERNANCE_AND_CONTROL">Governance &amp; Control</option>
+                                </select>
+                            </div>
+                            <div class="sa-form-group">
+                                <label for="filter-outcome">Outcome</label>
+                                <select id="filter-outcome" class="sa-select">
+                                    <option value="">All Outcomes</option>
+                                    <option value="SUCCESS">Success</option>
+                                    <option value="DENIED">Denied</option>
+                                    <option value="REJECTED">Rejected</option>
+                                    <option value="FAILURE">Failure</option>
+                                </select>
+                            </div>
+                            <div class="sa-form-group">
+                                <label for="filter-company-id">Company ID</label>
+                                <input type="number" id="filter-company-id" class="sa-input" placeholder="e.g. 101">
+                            </div>
+                            <div class="sa-form-group">
+                                <label for="filter-referral-id">Referral ID</label>
+                                <input type="number" id="filter-referral-id" class="sa-input" placeholder="e.g. 501">
+                            </div>
+                            <div class="sa-form-group">
+                                <label for="filter-query">Search / Ref / Actor</label>
+                                <input type="text" id="filter-query" class="sa-input" placeholder="UUID, actor, CTX-...">
+                            </div>
+                            <div class="sa-form-group">
+                                <button type="button" id="btn-apply-filters" class="sa-btn sa-btn-primary">Filter</button>
+                                <button type="button" id="btn-reset-filters" class="sa-btn sa-btn-outline" style="margin-top:4px;">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Events Table -->
+                    <div class="sa-table-container">
+                        <table class="sa-table" id="events-table">
+                            <thead>
+                                <tr>
+                                    <th>Event UUID</th>
+                                    <th>Occurred At</th>
+                                    <th>Category</th>
+                                    <th>Event Type</th>
+                                    <th>Actor</th>
+                                    <th>Company</th>
+                                    <th>Referral</th>
+                                    <th>Outcome</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="events-tbody">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; color: #94A3B8; padding: 32px;">
+                                        Loading audit events...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                        <span id="events-pagination-info" style="font-size: 0.8125rem; color: #64748B;">Showing 0 of 0</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="btn-events-prev" class="sa-btn sa-btn-secondary" disabled>Previous</button>
+                            <button type="button" id="btn-events-next" class="sa-btn sa-btn-secondary" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: LIFECYCLE TIMELINE EXPLORER -->
+                <div id="tab-timeline" class="sa-tab-panel">
+                    <div class="sa-filters-card">
+                        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+                            <div class="sa-form-group" style="min-width: 180px;">
+                                <label for="timeline-target-type">Target Type</label>
+                                <select id="timeline-target-type" class="sa-select">
+                                    <option value="REFERRAL">Referral ID</option>
+                                    <option value="LEDGER_TRANSACTION">Ledger Transaction Reference (CTX-...)</option>
+                                    <option value="REWARD">Reward ID</option>
+                                    <option value="DISPUTE">Dispute ID</option>
+                                </select>
+                            </div>
+                            <div class="sa-form-group" style="flex: 1; min-width: 200px;">
+                                <label for="timeline-target-ref">Target Reference / Identifier</label>
+                                <input type="text" id="timeline-target-ref" class="sa-input" placeholder="e.g. 501, CTX-202611-00010, 10">
+                            </div>
+                            <button type="button" id="btn-trace-timeline" class="sa-btn sa-btn-primary">
+                                Trace Lifecycle
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="timeline-results-view" style="display: none;">
+                        <div class="sa-timeline-container">
+                            <div class="sa-timeline-header">
+                                <div>
+                                    <h3 id="timeline-title" style="margin: 0 0 4px 0; font-size: 1.1rem; color: #0F172A;">Timeline Trace</h3>
+                                    <span id="timeline-meta" style="font-size: 0.8125rem; color: #64748B;">Target Reference</span>
+                                </div>
+                                <div>
+                                    <span id="timeline-status-badge" class="sa-badge sa-badge-admin">STATUS</span>
+                                </div>
+                            </div>
+
+                            <div id="timeline-coverage-notice" style="margin-bottom: 16px;"></div>
+
+                            <div class="sa-timeline-steps" id="timeline-steps-list">
+                                <!-- Dynamic Steps -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PRIVILEGED ACCESS LOG -->
+                <div id="tab-privileged" class="sa-tab-panel">
+                    <div class="sa-table-container">
+                        <table class="sa-table" id="privileged-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Administrator</th>
+                                    <th>Role</th>
+                                    <th>Action Type</th>
+                                    <th>Target Resource</th>
+                                    <th>Company</th>
+                                    <th>Reason / Justification</th>
+                                    <th>Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody id="privileged-tbody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: #94A3B8; padding: 32px;">
+                                        Loading privileged access logs...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: COMPLIANCE REPORTS & EXPORTS -->
+                <div id="tab-reports" class="sa-tab-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <div>
+                            <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #0F172A;">Generated Compliance Reports</h3>
+                            <p style="margin: 0; font-size: 0.8125rem; color: #64748B;">Audit records of exported reports with cryptographic SHA-256 evidence integrity.</p>
+                        </div>
+                        <button type="button" id="btn-trigger-report-modal" class="sa-btn sa-btn-primary">
+                            New Report Export
+                        </button>
+                    </div>
+
+                    <div class="sa-table-container">
+                        <table class="sa-table" id="reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Report Reference</th>
+                                    <th>Report Type</th>
+                                    <th>Format</th>
+                                    <th>Requesting Admin</th>
+                                    <th>Scope</th>
+                                    <th>Records</th>
+                                    <th>SHA-256 Checksum</th>
+                                    <th>Generated At</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-tbody">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; color: #94A3B8; padding: 32px;">
+                                        Loading compliance report history...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- EVENT DETAIL DRAWER -->
+    <div class="sa-drawer-overlay" id="drawer-overlay"></div>
+    <div class="sa-drawer" id="event-detail-drawer">
+        <div class="sa-drawer-header">
+            <div>
+                <h3 style="margin: 0 0 4px 0; font-size: 1.1rem; color: #0F172A;">Audit Event Details</h3>
+                <span id="drawer-event-uuid" style="font-size: 0.75rem; color: #64748B; font-family: monospace;">-</span>
+            </div>
+            <button type="button" id="btn-close-drawer" class="sa-btn sa-btn-outline" style="padding: 4px 10px;">✕</button>
+        </div>
+        <div class="sa-drawer-body">
+            <div class="sa-detail-section">
+                <h4>Event Classification</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8125rem;">
+                    <div><strong>Category:</strong> <span id="drawer-category">-</span></div>
+                    <div><strong>Event Type:</strong> <span id="drawer-type">-</span></div>
+                    <div><strong>Outcome:</strong> <span id="drawer-outcome">-</span></div>
+                    <div><strong>Occurred At:</strong> <span id="drawer-time">-</span></div>
+                </div>
+            </div>
+
+            <div class="sa-detail-section">
+                <h4>Actor &amp; Correlation</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8125rem;">
+                    <div><strong>Actor:</strong> <span id="drawer-actor">-</span></div>
+                    <div><strong>Role:</strong> <span id="drawer-role">-</span></div>
+                    <div><strong>Correlation ID:</strong> <span id="drawer-correlation" style="font-family: monospace;">-</span></div>
+                    <div><strong>Source Channel:</strong> <span id="drawer-channel">-</span></div>
+                </div>
+            </div>
+
+            <div class="sa-detail-section">
+                <h4>Associated Entities</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8125rem;">
+                    <div><strong>Referral ID:</strong> <span id="drawer-referral-id">-</span></div>
+                    <div><strong>Reward ID:</strong> <span id="drawer-reward-id">-</span></div>
+                    <div><strong>Ledger Reference:</strong> <span id="drawer-ledger-ref" style="font-family: monospace;">-</span></div>
+                    <div><strong>Dispute ID:</strong> <span id="drawer-dispute-id">-</span></div>
+                </div>
+            </div>
+
+            <div class="sa-detail-section">
+                <h4>Summary &amp; Justification</h4>
+                <div style="font-size: 0.8125rem; color: #1E293B; margin-bottom: 8px;" id="drawer-summary">-</div>
+                <div style="font-size: 0.75rem; color: #64748B;">
+                    <strong>Admin Reason:</strong> <span id="drawer-reason">None provided</span>
+                </div>
+            </div>
+
+            <div class="sa-detail-section">
+                <h4>Before &amp; After Snapshots</h4>
+                <label style="font-size: 0.72rem; color: #64748B;">Previous State:</label>
+                <div class="sa-snapshot-box" id="drawer-prev-snapshot">None</div>
+                <label style="font-size: 0.72rem; color: #64748B; margin-top: 8px; display: block;">Resulting State:</label>
+                <div class="sa-snapshot-box" id="drawer-next-snapshot">None</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPLIANCE REPORT GENERATION MODAL -->
+    <div class="sa-modal-overlay" id="report-modal-overlay">
+        <div class="sa-modal">
+            <div class="sa-modal-header">
+                <h3 style="margin: 0; font-size: 1.05rem; color: #0F172A;">Generate Compliance Audit Report</h3>
+                <button type="button" id="btn-close-report-modal" class="sa-btn sa-btn-outline" style="padding: 2px 8px;">✕</button>
+            </div>
+            <div class="sa-modal-body">
+                <form id="form-generate-report">
+                    <div class="sa-form-group" style="margin-bottom: 12px;">
+                        <label for="report-type-select">Report Type *</label>
+                        <select id="report-type-select" class="sa-select" required>
+                            <option value="REFERRAL_LIFECYCLE_AUDIT">Referral Lifecycle Compliance Audit</option>
+                            <option value="CREDIT_FINANCIAL_AUDIT">Hirr Credits Financial &amp; Ledger Audit</option>
+                            <option value="PRIVILEGED_ACCESS_AUDIT">Administrative Privileged Action Audit</option>
+                            <option value="DISPUTE_ADJUSTMENT_AUDIT">Referral Dispute &amp; Credit Adjustment Audit</option>
+                            <option value="POLICY_AND_EMERGENCY_CONTROL_AUDIT">Governance Policy &amp; Emergency Control Audit</option>
+                            <option value="RECONCILIATION_EXCEPTION_AUDIT">Financial Reconciliation Exception Audit</option>
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                        <div class="sa-form-group">
+                            <label for="report-from-date">From Date</label>
+                            <input type="datetime-local" id="report-from-date" class="sa-input">
+                        </div>
+                        <div class="sa-form-group">
+                            <label for="report-to-date">To Date</label>
+                            <input type="datetime-local" id="report-to-date" class="sa-input">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                        <div class="sa-form-group">
+                            <label for="report-format-select">Export Format</label>
+                            <select id="report-format-select" class="sa-select">
+                                <option value="CSV">CSV (RFC 4180 / Sanitized)</option>
+                                <option value="JSON">JSON (Full Structured)</option>
+                            </select>
+                        </div>
+                        <div class="sa-form-group">
+                            <label for="report-company-scope">Company Scope</label>
+                            <input type="number" id="report-company-scope" class="sa-input" placeholder="Global (leave blank)">
+                        </div>
+                    </div>
+
+                    <div class="sa-form-group" style="margin-bottom: 12px;">
+                        <label for="report-notes">Compliance / Regulatory Notes</label>
+                        <textarea id="report-notes" class="sa-input" style="height: 60px; resize: vertical;" placeholder="e.g. Q4 2026 External Financial Audit request"></textarea>
+                    </div>
+
+                    <div style="font-size: 0.72rem; color: #64748B; background: #F1F5F9; padding: 8px 10px; border-radius: 6px;">
+                        <strong>Audit Defense:</strong> Generated reports calculate a SHA-256 checksum and append an immutable event to the audit ledger. CSV cells are sanitized against spreadsheet formula injection (CWE-1236).
+                    </div>
+                </form>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" id="btn-cancel-report" class="sa-btn sa-btn-outline">Cancel</button>
+                <button type="button" id="btn-submit-generate-report" class="sa-btn sa-btn-primary">Generate &amp; Download</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/referrals/audit/audit.api.js"></script>
+    <script src="/app/superadmin/referrals/audit/audit.js"></script>
+</body>
+
+</html>
+

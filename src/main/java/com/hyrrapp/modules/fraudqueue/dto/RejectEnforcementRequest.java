@@ -1,0 +1,18 @@
+package com.hyrrapp.modules.fraudqueue.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class RejectEnforcementRequest {
+
+    @NotBlank(message = "Rejection reason is required")
+    private String rejectionReason;
+}
+

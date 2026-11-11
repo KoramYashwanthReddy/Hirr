@@ -56,6 +56,7 @@ class CheckoutOrchestrationEngineTest {
     @Mock private BillingAuditLogRepository auditLogRepository;
     @Mock private Authentication authentication;
     @Mock private PaymentProviderAdapter paymentProviderAdapter;
+    @Mock private com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
 
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -85,6 +86,23 @@ class CheckoutOrchestrationEngineTest {
                 auditLogRepository,
                 objectMapper
         );
+        checkoutService.setTaxCalculationService(taxCalculationService);
+
+        lenient().when(taxCalculationService.previewTax(any()))
+                .thenAnswer(inv -> {
+                    var request = (com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto) inv.getArgument(0);
+                    BigDecimal tax = BigDecimal.ZERO.setScale(2);
+                    return com.hyrrapp.modules.billing.dto.tax.TaxCalculationResultDto.builder()
+                            .currency(request.getCurrency())
+                            .grossAmount(request.getGrossAmount())
+                            .discountAmount(request.getDiscountAmount())
+                            .effectiveTaxRate(BigDecimal.ZERO.setScale(4))
+                            .totalTaxAmount(tax)
+                            .finalTotalAmount(request.getGrossAmount().subtract(request.getDiscountAmount()))
+                            .build();
+                });
+        lenient().when(checkoutSessionRepository.findByCheckoutReferenceForUpdate(anyString()))
+                .thenAnswer(inv -> checkoutSessionRepository.findByCheckoutReference(inv.getArgument(0)));
 
         testUser = new User();
         testUser.setId(100L);
@@ -190,6 +208,21 @@ class CheckoutOrchestrationEngineTest {
 
             verify(checkoutSessionRepository).save(any(CheckoutSessionEntity.class));
             verify(auditLogRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("Must fail closed when the tax service cannot produce an authoritative quote")
+        void testCreateCheckoutFailsClosedWithoutTaxQuote() {
+            doReturn(null).when(taxCalculationService).previewTax(any());
+            CreateCheckoutSessionRequest req = CreateCheckoutSessionRequest.builder()
+                    .planId(2L)
+                    .billingInterval(BillingInterval.MONTHLY)
+                    .idempotencyKey("tax-quote-unavailable")
+                    .build();
+
+            assertThatThrownBy(() -> checkoutService.createCheckoutSession(req, authentication))
+                    .isInstanceOf(com.hyrrapp.common.exception.ServiceUnavailableException.class);
+            verify(checkoutSessionRepository, never()).save(any(CheckoutSessionEntity.class));
         }
 
         @Test

@@ -6,6 +6,9 @@ import com.hyrrapp.config.redis.CacheService;
 import com.hyrrapp.modules.billing.dto.PlanDefinitionDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -377,10 +380,45 @@ public class SubscriptionCacheServiceImpl implements SubscriptionCacheService {
                 ? CacheCategory.ENTITLEMENTS.getKeyPrefix() + ":" + accountId + ":*"
                 : CacheCategory.ENTITLEMENTS.getKeyPrefix() + ":*";
 
-        evictKeysByPattern(pattern);
+        boolean redisAvailable = isRedisAvailable();
+        boolean keysEvicted = evictKeysByPattern(pattern);
+        boolean invalidated = redisAvailable && keysEvicted;
         invalidationCount.incrementAndGet();
-        recordAudit(CacheCategory.ENTITLEMENTS, pattern, newGen, reason, actor);
-        log.info("Invalidated entitlement cache for account {} pattern {}. New gen: {}", accountId, pattern, newGen);
+        recordAudit(CacheCategory.ENTITLEMENTS, pattern, newGen, reason, actor,
+                invalidated ? "COMPLETED" : "FAILED",
+                invalidated ? null : "Redis invalidation was unavailable or failed; retry is pending.");
+        if (invalidated) {
+            log.info("Invalidated entitlement cache for account {} pattern {}. New gen: {}", accountId, pattern, newGen);
+        } else {
+            log.error("Entitlement cache invalidation failed for account {} pattern {}; durable retry is pending.", accountId, pattern);
+        }
+    }
+
+    @Override
+    @Transactional
+    public int retryFailedInvalidations(int maxRetries, int batchSize) {
+        if (maxRetries <= 0 || batchSize <= 0 || !isRedisAvailable()) return 0;
+        List<CacheInvalidationAuditEntity> retryable = invalidationAuditRepository
+                .findByStatusAndRetryCountLessThanOrderByCreatedAtAsc("FAILED", maxRetries,
+                        PageRequest.of(0, Math.min(batchSize, 500)))
+                .getContent();
+        int completed = 0;
+        for (CacheInvalidationAuditEntity event : retryable) {
+            event.setRetryCount(event.getRetryCount() + 1);
+            long generation = bumpGeneration(event.getCacheCategory(), event.getReason(), event.getTriggeredBy());
+            if (isRedisAvailable() && evictKeysByPattern(event.getCacheKeyPattern())) {
+                event.setGenerationToken(generation);
+                event.setStatus("COMPLETED");
+                event.setCompletedAt(LocalDateTime.now());
+                event.setErrorMessage(null);
+                completed++;
+            } else {
+                event.setStatus("FAILED");
+                event.setErrorMessage("Retry " + event.getRetryCount() + " failed; Redis invalidation remains unavailable.");
+            }
+            invalidationAuditRepository.save(event);
+        }
+        return completed;
     }
 
     @Override
@@ -572,17 +610,32 @@ public class SubscriptionCacheServiceImpl implements SubscriptionCacheService {
         }
     }
 
-    private void evictKeysByPattern(String pattern) {
-        if (isRedisAvailable()) {
+    private boolean evictKeysByPattern(String pattern) {
+        boolean redisAvailable = isRedisAvailable();
+        boolean success = redisAvailable;
+        if (redisAvailable) {
             try {
-                Set<String> keys = stringRedisTemplate.keys(pattern);
-                if (keys != null && !keys.isEmpty()) {
-                    stringRedisTemplate.delete(keys);
-                    log.debug("Evicted {} keys matching pattern '{}' from Redis", keys.size(), pattern);
+                int batchSize = 500;
+                long deletedCount = 0;
+                ScanOptions options = ScanOptions.scanOptions().match(pattern).count(batchSize).build();
+                try (Cursor<String> cursor = stringRedisTemplate.scan(options)) {
+                    List<String> batch = new ArrayList<>(batchSize);
+                    while (cursor.hasNext()) {
+                        batch.add(cursor.next());
+                        if (batch.size() >= batchSize) {
+                            deletedCount += deleteRedisKeyBatch(batch);
+                            batch.clear();
+                        }
+                    }
+                    if (!batch.isEmpty()) {
+                        deletedCount += deleteRedisKeyBatch(batch);
+                    }
                 }
+                log.debug("Evicted {} keys matching pattern '{}' from Redis using bounded SCAN batches", deletedCount, pattern);
             } catch (Exception ex) {
                 redisErrorCount.incrementAndGet();
                 log.warn("Failed to evict keys matching pattern '{}' from Redis: {}", pattern, ex.getMessage());
+                success = false;
             }
         }
 
@@ -590,9 +643,29 @@ public class SubscriptionCacheServiceImpl implements SubscriptionCacheService {
         String prefix = pattern.replace("*", "");
         localCache.keySet().removeIf(k -> k.startsWith(prefix));
         localExpiry.keySet().removeIf(k -> k.startsWith(prefix));
+        return success;
+    }
+
+    private long deleteRedisKeyBatch(List<String> keys) {
+        try {
+            Long deleted = stringRedisTemplate.unlink(keys);
+            if (deleted != null) return deleted;
+        } catch (Exception unlinkFailure) {
+            log.debug("Redis UNLINK unavailable for cache invalidation batch; falling back to DELETE.", unlinkFailure);
+        }
+        Long deleted = stringRedisTemplate.delete(keys);
+        if (deleted == null) {
+            throw new IllegalStateException("Redis returned no result while deleting an entitlement cache batch");
+        }
+        return deleted;
     }
 
     private void recordAudit(CacheCategory category, String keyPattern, long generationToken, String reason, String actor) {
+        recordAudit(category, keyPattern, generationToken, reason, actor, "COMPLETED", null);
+    }
+
+    private void recordAudit(CacheCategory category, String keyPattern, long generationToken, String reason,
+                             String actor, String status, String errorMessage) {
         try {
             CacheInvalidationAuditEntity audit = CacheInvalidationAuditEntity.builder()
                     .invalidationId(UUID.randomUUID().toString())
@@ -600,11 +673,12 @@ public class SubscriptionCacheServiceImpl implements SubscriptionCacheService {
                     .cacheKeyPattern(keyPattern)
                     .generationToken(generationToken)
                     .reason(reason != null ? reason : "Domain event triggered invalidation")
-                    .status("COMPLETED")
+                    .status(status)
                     .retryCount(0)
+                    .errorMessage(errorMessage)
                     .triggeredBy(actor != null ? actor : "system")
                     .createdAt(LocalDateTime.now())
-                    .completedAt(LocalDateTime.now())
+                    .completedAt("COMPLETED".equals(status) ? LocalDateTime.now() : null)
                     .build();
             invalidationAuditRepository.save(audit);
         } catch (Exception ex) {

@@ -43,36 +43,26 @@ public class PaymentWebhookController {
             return ResponseEntity.badRequest().body(ApiResponse.error("Payload exceeds maximum size limit of 256KB"));
         }
 
-        String rawBody = new String(rawBodyBytes, java.nio.charset.StandardCharsets.UTF_8);
         log.info("Received Razorpay Webhook Event: {} (signaturePresent: {})", eventType, signature != null);
 
-        WebhookIngestionResult result = webhookIngestionService.ingestWebhook(
-                PaymentProviderType.RAZORPAY, rawBody, signature, headerEventId
+        WebhookIngestionResult result = webhookIngestionService.ingestWebhookBytes(
+                PaymentProviderType.RAZORPAY, rawBodyBytes, signature, headerEventId
         );
 
-        Map<String, Object> responseData = new LinkedHashMap<>();
-        responseData.put("eventId", result.getEventId());
-        responseData.put("providerEventId", result.getProviderEventId());
-        responseData.put("status", result.isDuplicate() ? "duplicate" : (result.isAccepted() ? "accepted" : "rejected"));
-        responseData.put("message", result.getMessage());
-
-        if (!result.isAccepted()) {
-            if (abuseDetectionEngine != null) {
-                abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
-            }
-            return ResponseEntity.status(result.getHttpStatusCode())
-                    .body(ApiResponse.error(result.getMessage()));
-        }
-
-        return ResponseEntity.ok(ApiResponse.success(result.getMessage(), responseData));
+        return toResponse(result, "/api/v1/billing/webhooks/razorpay");
     }
 
     /** Direct-call compatibility for focused controller tests and existing in-process callers. */
     public ResponseEntity<ApiResponse<Map<String, Object>>> handleRazorpayWebhook(
             String rawBody, String signature, String headerEventId, String eventType) {
-        return handleRazorpayWebhook(
-                rawBody == null ? null : rawBody.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                signature, headerEventId, eventType);
+        if (rawBody == null || rawBody.isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Webhook payload is missing or empty"));
+        }
+        if (rawBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 262144) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Payload exceeds maximum size limit of 256KB"));
+        }
+        return toResponse(webhookIngestionService.ingestWebhook(
+                PaymentProviderType.RAZORPAY, rawBody, signature, headerEventId), "/api/v1/billing/webhooks/razorpay");
     }
 
     @PostMapping("/{provider}")
@@ -98,6 +88,10 @@ public class PaymentWebhookController {
 
         WebhookIngestionResult result = webhookIngestionService.ingestWebhook(provider, rawBody, signature, headerEventId);
 
+        return toResponse(result, "/api/v1/billing/webhooks/" + provider.name().toLowerCase());
+    }
+
+    private ResponseEntity<ApiResponse<Map<String, Object>>> toResponse(WebhookIngestionResult result, String route) {
         Map<String, Object> responseData = new LinkedHashMap<>();
         responseData.put("eventId", result.getEventId());
         responseData.put("providerEventId", result.getProviderEventId());
@@ -106,12 +100,10 @@ public class PaymentWebhookController {
 
         if (!result.isAccepted()) {
             if (abuseDetectionEngine != null) {
-                abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", "/api/v1/billing/webhooks/razorpay", result.getMessage());
+                abuseDetectionEngine.recordWebhookSignatureFailure("0.0.0.0", route, result.getMessage());
             }
-            return ResponseEntity.status(result.getHttpStatusCode())
-                    .body(ApiResponse.error(result.getMessage()));
+            return ResponseEntity.status(result.getHttpStatusCode()).body(ApiResponse.error(result.getMessage()));
         }
-
         return ResponseEntity.ok(ApiResponse.success(result.getMessage(), responseData));
     }
 }

@@ -1,0 +1,22 @@
+package com.hyrrapp.modules.referral.lifecycle.model;
+
+/**
+ * Validation codes for referral lifecycle operations.
+ */
+public enum ReferralLifecycleValidationCode {
+    VALID,
+    REFERRAL_NOT_FOUND,
+    INVALID_SOURCE_STATE,
+    UNREGISTERED_TRANSITION,
+    TERMINAL_STATE_LOCKED,
+    UNAUTHORIZED_ROLE,
+    PREREQUISITE_FAILED,
+    RESUME_ELIGIBILITY_GATE_UNMET,
+    APPLICATION_NOT_LINKED,
+    FRAUD_RESTRICTION_ACTIVE,
+    REASON_REQUIRED,
+    STALE_STATE_MODIFICATION,
+    DUPLICATE_IDEMPOTENT_REQUEST,
+    CROSS_TENANT_FORBIDDEN
+}
+

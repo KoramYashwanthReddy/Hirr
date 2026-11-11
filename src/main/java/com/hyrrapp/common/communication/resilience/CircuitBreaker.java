@@ -146,11 +146,14 @@ public class CircuitBreaker {
         if (throwable == null) {
             return false;
         }
-        if (throwable instanceof com.hyrrapp.common.communication.InternalServiceException ise) {
-            return ise.getStatusCode() != null && ise.getStatusCode().is5xxServerError();
-        }
         if (throwable instanceof CircuitBreakerOpenException || throwable instanceof BulkheadFullException) {
             return false;
+        }
+        if (config.getRecordFailurePredicate() != null) {
+            return config.getRecordFailurePredicate().test(throwable);
+        }
+        if (throwable instanceof com.hyrrapp.common.communication.InternalServiceException ise) {
+            return ise.getStatusCode() != null && ise.getStatusCode().is5xxServerError();
         }
         return true;
     }

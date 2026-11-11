@@ -1,0 +1,567 @@
+/* =========================================================================
+   MODULE 85: Emergency Referral Suspension & Credit Issuance Kill-Switch Management
+   Dark slate enterprise palette with high-visibility circuit-breaker states
+   ========================================================================= */
+
+:root {
+    --ks-bg: #0F172A;
+    --ks-surface: #1E293B;
+    --ks-surface-hover: #27354A;
+    --ks-border: #334155;
+    --ks-border-accent: #475569;
+    --ks-text: #F8FAFC;
+    --ks-text-muted: #94A3B8;
+    --ks-danger: #EF4444;
+    --ks-danger-hover: #DC2626;
+    --ks-danger-bg: rgba(239, 68, 68, 0.12);
+    --ks-danger-border: rgba(239, 68, 68, 0.35);
+    --ks-warning: #F59E0B;
+    --ks-warning-bg: rgba(245, 158, 11, 0.12);
+    --ks-success: #10B981;
+    --ks-success-bg: rgba(16, 185, 129, 0.12);
+    --ks-success-border: rgba(16, 185, 129, 0.35);
+    --ks-blue: #3B82F6;
+    --ks-purple: #8B5CF6;
+    --ks-radius: 8px;
+    --ks-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sa-killswitch-content {
+    padding: 24px 32px;
+    background-color: var(--ks-bg);
+    min-height: calc(100vh - 64px);
+    color: var(--ks-text);
+}
+
+/* Master Circuit Breaker Banner */
+.sa-circuit-breaker-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-radius: var(--ks-radius);
+    margin-bottom: 24px;
+    border: 1px solid var(--ks-border);
+    transition: var(--ks-transition);
+}
+
+.sa-circuit-breaker-banner.normal {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(30, 41, 59, 0.6) 100%);
+    border-color: var(--ks-success-border);
+}
+
+.sa-circuit-breaker-banner.tripped {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(30, 41, 59, 0.9) 100%);
+    border-color: var(--ks-danger-border);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+    animation: pulse-danger-border 2.5s infinite;
+}
+
+@keyframes pulse-danger-border {
+    0%, 100% { border-color: rgba(239, 68, 68, 0.4); }
+    50% { border-color: rgba(239, 68, 68, 0.85); }
+}
+
+.sa-circuit-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.sa-circuit-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+
+.sa-circuit-breaker-banner.normal .sa-circuit-icon {
+    background: var(--ks-success-bg);
+    color: var(--ks-success);
+}
+
+.sa-circuit-breaker-banner.tripped .sa-circuit-icon {
+    background: var(--ks-danger-bg);
+    color: var(--ks-danger);
+    animation: flash-icon 1s infinite alternate;
+}
+
+@keyframes flash-icon {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+}
+
+.sa-circuit-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.sa-circuit-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ks-text);
+}
+
+.sa-circuit-state-badge {
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.sa-circuit-state-badge.normal {
+    background: var(--ks-success-bg);
+    color: var(--ks-success);
+    border: 1px solid var(--ks-success-border);
+}
+
+.sa-circuit-state-badge.tripped {
+    background: var(--ks-danger-bg);
+    color: var(--ks-danger);
+    border: 1px solid var(--ks-danger-border);
+}
+
+.sa-circuit-desc {
+    font-size: 0.875rem;
+    color: var(--ks-text-muted);
+}
+
+/* Header & Actions */
+.sa-ks-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 20px;
+}
+
+.sa-ks-title-area h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ks-text);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 6px 0;
+}
+
+.sa-ks-title-area p {
+    font-size: 0.9rem;
+    color: var(--ks-text-muted);
+    margin: 0;
+}
+
+.sa-ks-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Buttons */
+.sa-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: var(--ks-radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: var(--ks-transition);
+}
+
+.sa-btn-primary {
+    background-color: var(--ks-blue);
+    color: #FFFFFF;
+}
+
+.sa-btn-primary:hover {
+    background-color: #2563EB;
+}
+
+.sa-btn-danger {
+    background-color: var(--ks-danger);
+    color: #FFFFFF;
+}
+
+.sa-btn-danger:hover {
+    background-color: var(--ks-danger-hover);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+}
+
+.sa-btn-secondary {
+    background-color: var(--ks-surface);
+    color: var(--ks-text);
+    border-color: var(--ks-border);
+}
+
+.sa-btn-secondary:hover {
+    background-color: var(--ks-surface-hover);
+    border-color: var(--ks-border-accent);
+}
+
+.sa-btn-outline-danger {
+    background-color: transparent;
+    color: var(--ks-danger);
+    border-color: var(--ks-danger-border);
+}
+
+.sa-btn-outline-danger:hover {
+    background-color: var(--ks-danger-bg);
+}
+
+.sa-btn-sm {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+}
+
+/* KPI Grid */
+.sa-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.sa-kpi-card {
+    background-color: var(--ks-surface);
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-radius);
+    padding: 16px 20px;
+    transition: var(--ks-transition);
+}
+
+.sa-kpi-card:hover {
+    border-color: var(--ks-border-accent);
+}
+
+.sa-kpi-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ks-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+}
+
+.sa-kpi-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ks-text);
+    line-height: 1.2;
+}
+
+.sa-kpi-sub {
+    font-size: 0.75rem;
+    color: var(--ks-text-muted);
+    margin-top: 4px;
+}
+
+/* Section Title */
+.sa-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.sa-section-header h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--ks-text);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Controls Catalog Table / Card Grid */
+.sa-table-container {
+    background-color: var(--ks-surface);
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-radius);
+    overflow: hidden;
+    margin-bottom: 28px;
+}
+
+.sa-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.sa-table th {
+    background-color: #172033;
+    color: var(--ks-text-muted);
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--ks-border);
+}
+
+.sa-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--ks-border);
+    color: var(--ks-text);
+    vertical-align: middle;
+}
+
+.sa-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.sa-table tbody tr:hover {
+    background-color: var(--ks-surface-hover);
+}
+
+/* Status Badges */
+.sa-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.sa-badge-active {
+    background-color: var(--ks-danger-bg);
+    color: var(--ks-danger);
+    border: 1px solid var(--ks-danger-border);
+}
+
+.sa-badge-inactive {
+    background-color: rgba(148, 163, 184, 0.1);
+    color: var(--ks-text-muted);
+    border: 1px solid var(--ks-border);
+}
+
+.sa-badge-pulse::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--ks-danger);
+    box-shadow: 0 0 6px var(--ks-danger);
+    animation: dot-pulse 1.5s infinite;
+}
+
+@keyframes dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.sa-badge-scope {
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #60A5FA;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.sa-control-meta {
+    font-size: 0.75rem;
+    color: var(--ks-text-muted);
+    margin-top: 3px;
+}
+
+/* Modals */
+.sa-modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.sa-modal-backdrop.open {
+    display: flex;
+}
+
+.sa-modal {
+    background-color: var(--ks-surface);
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-radius);
+    width: 100%;
+    max-width: 580px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    animation: modal-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-enter {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.sa-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--ks-border);
+}
+
+.sa-modal-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ks-text);
+}
+
+.sa-modal-close {
+    background: transparent;
+    border: none;
+    color: var(--ks-text-muted);
+    font-size: 1.25rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.sa-modal-close:hover {
+    color: var(--ks-text);
+}
+
+.sa-modal-body {
+    padding: 20px 24px;
+    max-height: calc(85vh - 140px);
+    overflow-y: auto;
+}
+
+.sa-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--ks-border);
+    background-color: #172033;
+}
+
+/* Form Controls */
+.sa-form-group {
+    margin-bottom: 16px;
+}
+
+.sa-form-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ks-text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.sa-form-input, .sa-form-select, .sa-form-textarea {
+    width: 100%;
+    background-color: #0F172A;
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-radius);
+    padding: 10px 12px;
+    color: var(--ks-text);
+    font-size: 0.875rem;
+    font-family: inherit;
+    transition: var(--ks-transition);
+    box-sizing: border-box;
+}
+
+.sa-form-input:focus, .sa-form-select:focus, .sa-form-textarea:focus {
+    outline: none;
+    border-color: var(--ks-blue);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.sa-form-textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.sa-form-help {
+    font-size: 0.75rem;
+    color: var(--ks-text-muted);
+    margin-top: 4px;
+}
+
+/* Callout Warning in Modals */
+.sa-callout-warning {
+    background-color: var(--ks-danger-bg);
+    border: 1px solid var(--ks-danger-border);
+    border-radius: var(--ks-radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.sa-callout-warning svg {
+    color: var(--ks-danger);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.sa-callout-text {
+    font-size: 0.825rem;
+    color: #FECACA;
+    line-height: 1.4;
+}
+
+/* Impact Assessment Preview Box */
+.sa-impact-box {
+    background-color: #0F172A;
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-radius);
+    padding: 14px 16px;
+    margin-top: 14px;
+}
+
+.sa-impact-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+}
+
+.sa-impact-row:last-child {
+    margin-bottom: 0;
+}
+
+.sa-impact-subsystems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.sa-subsystem-tag {
+    background: rgba(148, 163, 184, 0.1);
+    color: var(--ks-text-muted);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+

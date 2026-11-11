@@ -25,6 +25,11 @@ public enum DuplicateCategory {
     POTENTIAL_CANDIDATE,
 
     /**
+     * Active concurrent application duplicate for the same job posting.
+     */
+    ACTIVE_APPLICATION,
+
+    /**
      * Insufficient or conflicting evidence prevents definitive categorization.
      */
     UNCERTAIN_MATCH

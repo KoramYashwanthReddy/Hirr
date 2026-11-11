@@ -16,6 +16,12 @@ public interface WebhookEventProcessingService {
      */
     BillingWebhookEventEntity processEvent(String eventId);
 
+    /** Executes event side effects in an isolated transaction. */
+    BillingWebhookEventEntity processEventInTransaction(String eventId);
+
+    /** Persists a failure after the side-effect transaction has rolled back. */
+    BillingWebhookEventEntity recordProcessingFailure(String eventId, String category, String safeReason, boolean retryable);
+
     /** Starts processing in a committed, isolated transaction after webhook acceptance. */
     BillingWebhookEventEntity processEventAfterCommit(String eventId);
 

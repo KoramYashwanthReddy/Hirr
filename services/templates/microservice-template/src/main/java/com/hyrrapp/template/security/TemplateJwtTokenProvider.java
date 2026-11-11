@@ -18,16 +18,12 @@ public class TemplateJwtTokenProvider {
     private final SecretKey key;
 
     public TemplateJwtTokenProvider(
-            @Value("${hyrrapp.security.jwt.secret:default-secret-key-that-is-at-least-32-bytes-long}") String secret
+            @Value("${hyrrapp.security.jwt.secret:${JWT_SECRET:}}") String secret
     ) {
-        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length < 32) {
-            byte[] padded = new byte[32];
-            System.arraycopy(keyBytes, 0, padded, 0, keyBytes.length);
-            this.key = Keys.hmacShaKeyFor(padded);
-        } else {
-            this.key = Keys.hmacShaKeyFor(keyBytes);
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("A JWT signing secret of at least 32 bytes must be configured");
         }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
     public boolean validateToken(String token) {

@@ -83,6 +83,20 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         this.billingAccountRepository = billingAccountRepository;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.service.ReferralAttributionService> referralAttributionServiceProvider;
+
+    public void setReferralAttributionServiceProvider(org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.service.ReferralAttributionService> provider) {
+        this.referralAttributionServiceProvider = provider;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.linking.service.ReferralApplicationLinkingService> referralApplicationLinkingServiceProvider;
+
+    public void setReferralApplicationLinkingServiceProvider(org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.linking.service.ReferralApplicationLinkingService> provider) {
+        this.referralApplicationLinkingServiceProvider = provider;
+    }
+
     private final java.util.concurrent.ConcurrentHashMap<Long, Object> candidateApplicationLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Map<ApplicationStatus, java.util.Set<ApplicationStatus>> ALLOWED_RECRUITER_TRANSITIONS = java.util.Map.of(
@@ -1026,6 +1040,45 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             } catch (org.springframework.dao.DataIntegrityViolationException dive) {
                 log.warn("Concurrent duplicate active application detected for user {} and job {}: {}", user.getId(), jobId, dive.getMessage());
                 throw new com.hyrrapp.common.exception.DuplicateResourceException("An active application for this job posting already exists.");
+            }
+        }
+
+        // Module 16: Associate first-touch referral attribution if eligible attribution exists or referral token provided
+        if (savedApplication != null && referralAttributionServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.referral.service.ReferralAttributionService attrService = referralAttributionServiceProvider.getIfAvailable();
+                if (attrService != null) {
+                    String refToken = request != null ? request.getReferralToken() : null;
+                    attrService.associateApplication(
+                            user.getId(),
+                            savedApplication.getCompanyId(),
+                            jobId,
+                            savedApplication.getId(),
+                            refToken
+                    );
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to associate referral attribution for application {}: {}", savedApplication.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 30: Establish Candidate Application Attribution & Recruitment Record Linking
+        if (savedApplication != null && referralApplicationLinkingServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.referral.linking.service.ReferralApplicationLinkingService linkingService =
+                        referralApplicationLinkingServiceProvider.getIfAvailable();
+                if (linkingService != null) {
+                    String refToken = request != null ? request.getReferralToken() : null;
+                    linkingService.linkOnApplicationSubmission(
+                            savedApplication.getId(),
+                            user.getId(),
+                            savedApplication.getCompanyId(),
+                            jobId,
+                            refToken
+                    );
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to link referral application for application {}: {}", savedApplication.getId(), ex.getMessage());
             }
         }
 

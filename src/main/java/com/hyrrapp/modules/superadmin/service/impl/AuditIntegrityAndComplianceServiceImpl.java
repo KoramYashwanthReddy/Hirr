@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -21,12 +20,11 @@ import java.util.regex.Pattern;
 @Service
 public class AuditIntegrityAndComplianceServiceImpl implements AuditIntegrityAndComplianceService {
 
-    private static final String DEFAULT_SALT = "HirrApp-Audit-Integrity-Salt-2026";
     private static final Pattern SENSITIVE_KEY_PATTERN = Pattern.compile(
             "(?i)\"(password|secret|rawToken|refreshToken|cvv|token|apiKey|cardNumber)\"\\s*:\\s*\"[^\"]+\""
     );
 
-    @Value("${hyrrapp.audit.integrity.secret:HirrApp-Audit-Integrity-Salt-2026}")
+    @Value("${hyrrapp.audit.integrity.secret:${HYRRAPP_AUDIT_INTEGRITY_SECRET:}}")
     private String integritySecret;
 
     @Override
@@ -42,24 +40,20 @@ public class AuditIntegrityAndComplianceServiceImpl implements AuditIntegrityAnd
         String payload = prev + "|" + ref + "|" + ts + "|" + actor + "|" + action + "|" + outcome + "|" + sev;
 
         try {
+            if (integritySecret == null || integritySecret.isBlank()) {
+                throw new IllegalStateException("Audit integrity secret is not configured");
+            }
             Mac mac = Mac.getInstance("HmacSHA256");
             SecretKeySpec keySpec = new SecretKeySpec(
-                    (integritySecret != null ? integritySecret : DEFAULT_SALT).getBytes(StandardCharsets.UTF_8),
+                    integritySecret.getBytes(StandardCharsets.UTF_8),
                     "HmacSHA256"
             );
             mac.init(keySpec);
             byte[] hmacBytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hmacBytes);
         } catch (Exception ex) {
-            // Fallback to SHA-256 digest
-            try {
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                byte[] digest = md.digest(payload.getBytes(StandardCharsets.UTF_8));
-                return HexFormat.of().formatHex(digest);
-            } catch (Exception e) {
-                log.error("Failed to compute audit integrity hash", e);
-                return "HASH_ERROR";
-            }
+            log.error("Failed to compute audit integrity HMAC; refusing to emit an unkeyed hash", ex);
+            return "HASH_ERROR";
         }
     }
 

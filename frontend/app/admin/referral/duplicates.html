@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Duplicate Candidate, Application &amp; Resume Detection | Module 21</title>
+    <link rel="stylesheet" href="/app/admin/referral/duplicates.css">
+</head>
+
+<body>
+    <div class="ref-container">
+        <!-- HEADER -->
+        <header class="ref-header" role="banner">
+            <div class="ref-header-top">
+                <div>
+                    <h1
+                        style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        Duplicate Candidate, Application &amp; Resume Detection
+                        <span class="ref-badge badge-module">Module 21</span>
+                        <span class="ref-badge badge-version">Authoritative &bull; Multi-Signal &bull;
+                            Explainable</span>
+                        <span id="ref-duplicate-status-badge" class="ref-badge badge-ready">ACTIVE</span>
+                    </h1>
+                    <p style="margin: 0; font-size: 14px; color: #475569;">
+                        Multi-signal detection of duplicate candidate records, concurrent active applications, and
+                        cryptographic resume fingerprints (SHA-256 / Jaccard similarity) with explainable recruiter
+                        evidence.
+                    </p>
+                    <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+                        Engine: <span id="algorithm-version-label" style="font-weight: 600; color: #0f172a;">v1.0.0
+                            (Deterministic)</span> |
+                        Standard: <span style="font-weight: 600; color: #e11d48;">Resume Similarity is Evidence, Not
+                            Automatic Proof of Fraud</span> |
+                        Status: <span id="ref-last-sync-label" style="font-weight: 600;">Live</span>
+                    </div>
+                </div>
+                <div class="ref-header-actions">
+                    <a href="/app/admin/referral/identity.html" class="ref-btn-secondary"
+                        title="Module 20 Identity Relationship Validation">&larr; Mod 20 (Identity)</a>
+                    <a href="/app/admin/referral/email-screening.html" class="ref-btn-secondary"
+                        title="Module 22 Disposable Email & Account Screening">Mod 22 (Email Screening)</a>
+                    <a href="/app/admin/referral/velocity.html" class="ref-btn-secondary"
+                        title="Module 23 Referral Velocity Limiting">Mod 23 (Velocity)</a>
+                    <a href="/app/admin/referral/anomaly.html" class="ref-btn-secondary"
+                        title="Module 24 Device & Network Anomaly Detection">Mod 24 (Anomaly)</a>
+                    <a href="/app/admin/referral/fraud-rings.html" class="ref-btn-secondary"
+                        title="Module 25 Coordinated Fraud Ring Analysis">Mod 25 (Fraud Rings) &rarr;</a>
+                    <a href="/app/admin/referral/risk.html" class="ref-btn-secondary" title="Module 19 Risk Scoring">Mod
+                        19 (Risk Engine)</a>
+                    <a href="/app/admin/referral/campaigns.html" class="ref-btn-secondary"
+                        title="Module 10-18 Referral Campaigns">Mod 10-18 (Campaigns)</a>
+                    <a href="/app/admin/referral/audit.html" class="ref-btn-secondary"
+                        title="Module 07 Audit History">Mod 07 (Audit)</a>
+                    <button id="ref-btn-eval-candidate" class="ref-btn-primary"
+                        aria-label="Evaluate Candidate Duplicates">
+                        <span>+ Check Candidate</span>
+                    </button>
+                    <button id="ref-btn-refresh" class="ref-btn-secondary" aria-label="Refresh duplicate telemetry">
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALERT BANNER -->
+        <div id="ref-alert-banner" class="ref-alert ref-alert-info" role="alert" style="display: none;"></div>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="ref-kpi-grid" aria-label="Duplicate detection metrics">
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Evaluated Cases</span>
+                <div class="ref-kpi-value" id="kpi-total-cases">0</div>
+                <div class="ref-kpi-sub" id="kpi-cases-sub">All tenant detection cases</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Active App Duplicates</span>
+                <div class="ref-kpi-value" id="kpi-active-apps" style="color: #ef4444;">0</div>
+                <div class="ref-kpi-sub">Concurrent submissions prevented</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Resume Collisions</span>
+                <div class="ref-kpi-value" id="kpi-resume-collisions" style="color: #8b5cf6;">0</div>
+                <div class="ref-kpi-sub">Identical SHA-256 text fingerprints</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Candidate Account Matches</span>
+                <div class="ref-kpi-value" id="kpi-candidate-matches" style="color: #f59e0b;">0</div>
+                <div class="ref-kpi-sub">Verified contact / account matches</div>
+            </div>
+            <div class="ref-kpi-card">
+                <span class="ref-kpi-label">Pending Recruiter Review</span>
+                <div class="ref-kpi-value" id="kpi-pending-cases" style="color: #0284c7;">0</div>
+                <div class="ref-kpi-sub">Cases awaiting disposition</div>
+            </div>
+        </section>
+
+        <!-- TAB NAVIGATION -->
+        <nav class="ref-tabs" role="tablist" aria-label="Duplicate detection views">
+            <button class="ref-tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+                Overview &amp; Cases
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="candidate-eval">
+                Candidate Evaluation
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="application-eval">
+                Application Duplicate Check
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="resume-eval">
+                Resume Fingerprint &amp; Similarity
+            </button>
+            <button class="ref-tab-btn" role="tab" aria-selected="false" data-tab="referral-eval">
+                Referral Link Duplicates
+            </button>
+        </nav>
+
+        <!-- TAB 1: OVERVIEW & CASES -->
+        <div id="tab-overview" class="ref-tab-pane active" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 class="ref-panel-title">Detection Cases &amp; Matches</h2>
+                        <p class="ref-panel-subtitle">Authoritative duplicate detection logs across candidates, job
+                            applications, and resumes.</p>
+                    </div>
+                    <div class="ref-filters-toolbar">
+                        <label for="filter-company-id" class="visually-hidden">Company ID</label>
+                        <input type="number" id="filter-company-id" placeholder="Company ID" class="ref-input"
+                            style="width: 120px;">
+
+                        <label for="filter-status" class="visually-hidden">Review Status</label>
+                        <select id="filter-status" class="ref-select">
+                            <option value="">All Review Statuses</option>
+                            <option value="POTENTIAL_DUPLICATE">Potential Duplicate</option>
+                            <option value="CONFIRMED_DUPLICATE">Confirmed Duplicate</option>
+                            <option value="REVIEW_REQUIRED">Review Required</option>
+                            <option value="NOT_DUPLICATE">Not Duplicate</option>
+                            <option value="PENDING_REVIEW">Pending Review</option>
+                        </select>
+
+                        <label for="filter-category" class="visually-hidden">Match Category</label>
+                        <select id="filter-category" class="ref-select">
+                            <option value="">All Categories</option>
+                            <option value="EXACT_ACCOUNT_MATCH">Exact Account Match</option>
+                            <option value="VERIFIED_CONTACT_MATCH">Verified Contact Match</option>
+                            <option value="ACTIVE_APPLICATION_DUPLICATE">Active Application Duplicate</option>
+                            <option value="EXACT_RESUME_FINGERPRINT">Exact Resume Fingerprint</option>
+                            <option value="HIGH_RESUME_SIMILARITY">High Resume Similarity</option>
+                            <option value="UNVERIFIED_PROFILE_OVERLAP">Unverified Profile Overlap</option>
+                        </select>
+
+                        <button id="btn-apply-filters" class="ref-btn-primary">Filter</button>
+                    </div>
+                </div>
+
+                <div class="ref-table-responsive">
+                    <table class="ref-table" aria-label="Duplicate Detection Cases">
+                        <thead>
+                            <tr>
+                                <th>Case Ref</th>
+                                <th>Subject</th>
+                                <th>Classification</th>
+                                <th>Confidence</th>
+                                <th>Matches / Findings</th>
+                                <th>Rationale</th>
+                                <th>Detected At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-cases-body">
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: #64748b; padding: 24px;">Loading
+                                    duplicate detection cases...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ref-pagination" id="cases-pagination"
+                    style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                    <button id="btn-prev-page" class="ref-btn-secondary" disabled>&larr; Previous</button>
+                    <span id="label-page-num" style="align-self: center; font-size: 13px; color: #475569;">Page 1</span>
+                    <button id="btn-next-page" class="ref-btn-secondary" disabled>Next &rarr;</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CANDIDATE EVALUATION -->
+        <div id="tab-candidate-eval" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 class="ref-panel-title">Evaluate Candidate Record Duplicates</h2>
+                        <p class="ref-panel-subtitle">Evaluate a candidate account for authoritative email, verified
+                            phone, or normalized name collisions.</p>
+                    </div>
+                </div>
+                <form id="form-eval-candidate" class="ref-form-grid"
+                    style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 16px; align-items: end;">
+                    <div>
+                        <label for="cand-eval-id" class="ref-label">Candidate ID (User ID) *</label>
+                        <input type="number" id="cand-eval-id" class="ref-input" required placeholder="e.g. 101">
+                    </div>
+                    <div>
+                        <label for="cand-eval-company" class="ref-label">Company ID</label>
+                        <input type="number" id="cand-eval-company" class="ref-input"
+                            placeholder="Optional Company Tenant ID">
+                    </div>
+                    <div>
+                        <label for="cand-eval-correlation" class="ref-label">Correlation ID</label>
+                        <input type="text" id="cand-eval-correlation" class="ref-input" placeholder="e.g. CORR-901">
+                    </div>
+                    <div>
+                        <button type="submit" id="btn-submit-candidate-eval" class="ref-btn-primary">Run Duplicate
+                            Check</button>
+                    </div>
+                </form>
+
+                <div id="candidate-eval-result" style="margin-top: 24px; display: none;">
+                    <div class="ref-card" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+                        <h3
+                            style="margin-top: 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Evaluation Summary</span>
+                            <span id="cand-result-badge" class="ref-badge">COMPLETED</span>
+                        </h3>
+                        <p id="cand-result-summary" style="font-size: 14px; color: #334155; margin-bottom: 16px;"></p>
+                        <div id="cand-matches-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: APPLICATION DUPLICATE CHECK -->
+        <div id="tab-application-eval" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 class="ref-panel-title">Application Duplicate &amp; Concurrency Check</h2>
+                        <p class="ref-panel-subtitle">Validate that a candidate does not have an existing active
+                            application for the same job, while allowing permitted reapplication cycles.</p>
+                    </div>
+                </div>
+                <form id="form-eval-application" class="ref-form-grid"
+                    style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 16px; align-items: end;">
+                    <div>
+                        <label for="app-eval-candidate-id" class="ref-label">Candidate ID *</label>
+                        <input type="number" id="app-eval-candidate-id" class="ref-input" required
+                            placeholder="e.g. 101">
+                    </div>
+                    <div>
+                        <label for="app-eval-job-id" class="ref-label">Job Posting ID *</label>
+                        <input type="number" id="app-eval-job-id" class="ref-input" required placeholder="e.g. 50">
+                    </div>
+                    <div>
+                        <label for="app-eval-company-id" class="ref-label">Company ID</label>
+                        <input type="number" id="app-eval-company-id" class="ref-input" placeholder="e.g. 1">
+                    </div>
+                    <div>
+                        <button type="submit" id="btn-submit-app-eval" class="ref-btn-primary">Check
+                            Application</button>
+                    </div>
+                </form>
+
+                <div id="application-eval-result" style="margin-top: 24px; display: none;">
+                    <div class="ref-card" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+                        <h3
+                            style="margin-top: 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Application Concurrency Result</span>
+                            <span id="app-result-badge" class="ref-badge">EVALUATED</span>
+                        </h3>
+                        <p id="app-result-summary" style="font-size: 14px; color: #334155; margin-bottom: 16px;"></p>
+                        <div id="app-matches-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: RESUME FINGERPRINT & SIMILARITY -->
+        <div id="tab-resume-eval" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 class="ref-panel-title">Resume Fingerprint &amp; Content Similarity</h2>
+                        <p class="ref-panel-subtitle">Evaluate a resume document for deterministic SHA-256 fingerprint
+                            collision and token-set Jaccard similarity across candidate documents.</p>
+                    </div>
+                </div>
+                <form id="form-eval-resume" class="ref-form-grid"
+                    style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end;">
+                    <div>
+                        <label for="res-eval-doc-id" class="ref-label">Resume Document ID *</label>
+                        <input type="number" id="res-eval-doc-id" class="ref-input" required placeholder="e.g. 501">
+                    </div>
+                    <div>
+                        <label for="res-eval-company-id" class="ref-label">Company ID</label>
+                        <input type="number" id="res-eval-company-id" class="ref-input"
+                            placeholder="Optional Company ID">
+                    </div>
+                    <div>
+                        <button type="submit" id="btn-submit-res-eval" class="ref-btn-primary">Evaluate Resume</button>
+                    </div>
+                </form>
+
+                <div id="resume-eval-result" style="margin-top: 24px; display: none;">
+                    <div class="ref-card" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+                        <h3
+                            style="margin-top: 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Resume Analysis Result</span>
+                            <span id="res-result-badge" class="ref-badge">EVALUATED</span>
+                        </h3>
+                        <p id="res-result-summary" style="font-size: 14px; color: #334155; margin-bottom: 16px;"></p>
+                        <div id="res-matches-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: REFERRAL DUPLICATES -->
+        <div id="tab-referral-eval" class="ref-tab-pane" role="tabpanel">
+            <div class="ref-panel">
+                <div class="ref-panel-header">
+                    <div>
+                        <h2 class="ref-panel-title">Referral Multi-Signal Duplicate Evaluation</h2>
+                        <p class="ref-panel-subtitle">Evaluate candidate, active application, and resume duplicate
+                            signals for an active referral submission, linking to Module 19 risk scoring.</p>
+                    </div>
+                </div>
+                <form id="form-eval-referral" class="ref-form-grid"
+                    style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end;">
+                    <div>
+                        <label for="ref-eval-submission-id" class="ref-label">Referral Submission ID *</label>
+                        <input type="number" id="ref-eval-submission-id" class="ref-input" required
+                            placeholder="e.g. 1001">
+                    </div>
+                    <div>
+                        <label for="ref-eval-company-id" class="ref-label">Company ID</label>
+                        <input type="number" id="ref-eval-company-id" class="ref-input"
+                            placeholder="Optional Company ID">
+                    </div>
+                    <div>
+                        <button type="submit" id="btn-submit-ref-eval" class="ref-btn-primary">Evaluate Referral
+                            Duplicates</button>
+                    </div>
+                </form>
+
+                <div id="referral-eval-result" style="margin-top: 24px; display: none;">
+                    <div class="ref-card" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+                        <h3
+                            style="margin-top: 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Referral Duplicate Assessment</span>
+                            <span id="referral-result-badge" class="ref-badge">ASSESSED</span>
+                        </h3>
+                        <p id="referral-result-summary" style="font-size: 14px; color: #334155; margin-bottom: 16px;">
+                        </p>
+                        <div id="referral-matches-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL FOR DETAIL INSPECTION -->
+        <div id="ref-modal-detail" class="ref-modal" style="display: none;" role="dialog" aria-modal="true"
+            aria-labelledby="modal-detail-title">
+            <div class="ref-modal-content">
+                <div class="ref-modal-header">
+                    <h3 id="modal-detail-title" style="margin: 0;">Duplicate Case Detail</h3>
+                    <button id="btn-close-modal" class="ref-btn-close" aria-label="Close modal">&times;</button>
+                </div>
+                <div class="ref-modal-body" id="modal-detail-body">
+                    Loading detail...
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/admin/referral/duplicates.api.js"></script>
+    <script src="/app/admin/referral/duplicates.js"></script>
+</body>
+
+</html>

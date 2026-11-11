@@ -24,7 +24,7 @@ public class InternalServiceProperties {
     /**
      * Shared secret key for authenticating internal service-to-service requests.
      */
-    private String internalServiceKey = "internal-service-secret-key-min-32-chars-long";
+    private String internalServiceKey = "";
 
     /**
      * Default connection timeout in milliseconds for cross-service calls.

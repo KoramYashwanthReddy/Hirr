@@ -264,6 +264,17 @@ public class NotificationServiceImpl implements NotificationService {
         else if (notification.getType() == NotificationType.CALENDAR_PARTICIPANT_INVITED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_PARTICIPANT_INVITED;
         else if (notification.getType() == NotificationType.CALENDAR_INVITATION_ACCEPTED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_INVITATION_ACCEPTED;
         else if (notification.getType() == NotificationType.CALENDAR_INVITATION_DECLINED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_INVITATION_DECLINED;
+        else if (notification.getType() == NotificationType.REFERRAL_SUBMITTED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_SUBMITTED;
+        else if (notification.getType() == NotificationType.REFERRAL_QUALIFIED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_QUALIFIED;
+        else if (notification.getType() == NotificationType.REFERRAL_COMPLETED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_COMPLETED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_AWARD_ISSUED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_AWARD_ISSUED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_AWARD_MATURED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_AWARD_MATURED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_AWARD_EXPIRED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_AWARD_EXPIRED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_CONSUMED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_CONSUMED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_REFUNDED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_REFUNDED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_REDEMPTION_SUCCEEDED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_REDEMPTION_SUCCEEDED;
+        else if (notification.getType() == NotificationType.REFERRAL_CREDIT_REDEMPTION_FAILED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_CREDIT_REDEMPTION_FAILED;
+        else if (notification.getType() == NotificationType.REFERRAL_DISPUTE_ADJUSTED) emailType = com.hyrrapp.modules.email.entity.EmailType.REFERRAL_DISPUTE_ADJUSTED;
 
         String candidateName = user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getEmail();
         String titleStr = notification.getTitle() != null ? notification.getTitle() : "New Notification";
@@ -337,6 +348,12 @@ public class NotificationServiceImpl implements NotificationService {
                     pref.isVerificationNotificationsEnabled();
             case VERIFICATION_SLA_WARNING, VERIFICATION_SLA_BREACHED, VERIFICATION_ESCALATED ->
                     pref.isDeadlineReminderNotificationsEnabled();
+            case REFERRAL_SUBMITTED, REFERRAL_QUALIFIED, REFERRAL_COMPLETED ->
+                    pref.isReferralNotificationsEnabled();
+            case REFERRAL_CREDIT_AWARD_ISSUED, REFERRAL_CREDIT_AWARD_MATURED, REFERRAL_CREDIT_AWARD_EXPIRED,
+                 REFERRAL_CREDIT_CONSUMED, REFERRAL_CREDIT_REFUNDED, REFERRAL_CREDIT_REDEMPTION_SUCCEEDED,
+                 REFERRAL_CREDIT_REDEMPTION_FAILED, REFERRAL_DISPUTE_ADJUSTED ->
+                    pref.isCreditRewardNotificationsEnabled();
             case GENERAL, JOB_ALERT, JOB_PUBLISHED, JOB_CLOSING_SOON, JOB_EXPIRED, COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED,
                     EMAIL_VERIFICATION_COMPLETED, NETWORK_NEW_FOLLOWER, NETWORK_COMPANY_FOLLOWER ->
                     pref.isGeneralNotificationsEnabled();
@@ -387,6 +404,12 @@ public class NotificationServiceImpl implements NotificationService {
         }
         if (request.getCalendarReminderLeadTimeMinutes() != null) {
             preference.setCalendarReminderLeadTimeMinutes(request.getCalendarReminderLeadTimeMinutes());
+        }
+        if (request.getReferralNotificationsEnabled() != null) {
+            preference.setReferralNotificationsEnabled(request.getReferralNotificationsEnabled());
+        }
+        if (request.getCreditRewardNotificationsEnabled() != null) {
+            preference.setCreditRewardNotificationsEnabled(request.getCreditRewardNotificationsEnabled());
         }
 
         NotificationPreference saved = notificationPreferenceRepository.save(preference);

@@ -19,4 +19,6 @@ public interface WebhookIngestionService {
      * @return WebhookIngestionResult indicating accepted, duplicate, or rejected status
      */
     WebhookIngestionResult ingestWebhook(PaymentProviderType provider, String rawPayload, String signature, String headerEventId);
+
+    WebhookIngestionResult ingestWebhookBytes(PaymentProviderType provider, byte[] rawPayloadBytes, String signature, String headerEventId);
 }

@@ -23,7 +23,7 @@ public class InternalRecommendationAuthFilter extends OncePerRequestFilter {
     private final String expectedInternalKey;
 
     public InternalRecommendationAuthFilter(
-            @Value("${hyrrapp.services.internal-service-key:internal-service-secret-key-min-32-chars-long}") String internalKey
+            @Value("${hyrrapp.services.internal-service-key:${HYRRAPP_INTERNAL_SERVICE_KEY:}}") String internalKey
     ) {
         this.expectedInternalKey = internalKey;
     }

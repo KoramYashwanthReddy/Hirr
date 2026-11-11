@@ -77,7 +77,7 @@ management:
 hyrrapp:
   services:
     local-service-name: hirrapp-notification-service
-    internal-service-key: ${INTERNAL_SERVICE_KEY}
+    internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:hyrrapp-identity-service}

@@ -84,7 +84,14 @@ public class ResumeSectionHeadingDictionary {
         register(SectionType.PROJECTS,
                 "projects", "key projects", "personal projects", "academic projects",
                 "side projects", "selected projects", "technical projects",
-                "portfolio projects", "notable projects", "open source projects");
+                "portfolio projects", "notable projects", "open source projects",
+                "software projects", "selected software projects", "software engineering projects",
+                "featured projects", "major projects", "recent projects", "relevant projects",
+                "independent projects", "capstone projects", "course projects", "coursework projects",
+                "engineering projects", "development projects", "systems projects", "hands-on projects",
+                "project work", "project experience", "projects & experience", "projects and experience",
+                "project portfolio", "projects portfolio", "key technical projects", "selected technical projects",
+                "key software projects", "live projects", "client projects", "freelance projects");
 
         // LANGUAGES
         register(SectionType.LANGUAGES,
@@ -242,6 +249,20 @@ public class ResumeSectionHeadingDictionary {
                     matchType,
                     "Matched approved dictionary entry: '" + normalizedKey + "' -> " + type.name()
             );
+        }
+
+        // Fallback rule for variations of project headings (e.g. "software projects", "selected software projects")
+        if (!normalizedKey.contains("management") && !normalizedKey.contains("manager") && !normalizedKey.contains("lead") && !normalizedKey.contains("skills")) {
+            if (normalizedKey.equals("projects") || normalizedKey.endsWith(" projects") || normalizedKey.endsWith(" project")
+                    || (normalizedKey.contains("project") && words.length <= 4)) {
+                return new HeadingEvaluation(
+                        true,
+                        SectionType.PROJECTS,
+                        normalizedKey,
+                        HeadingMatchType.SYNONYM_DICTIONARY,
+                        "Matched projects heading rule: '" + normalizedKey + "' -> PROJECTS"
+                );
+            }
         }
 
         return HeadingEvaluation.notHeading();

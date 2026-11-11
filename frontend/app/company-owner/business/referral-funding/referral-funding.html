@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Funding &amp; Balance — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/referral-shared.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="referral-funding.css">
+</head>
+<body class="co-body">
+    <a href="#co-main-content" class="ref-skip-link">Skip to main content</a>
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body" id="co-main-content">
+                <!-- Page Header -->
+                <div class="co-page-header">
+                    <div>
+                        <h1 class="co-page-title">Company Monetary Referral Funding &amp; Available Budget Balance</h1>
+                        <p class="co-page-subtitle">Inspect enterprise monetary funding balances, reserve campaign budgets (USD/INR), and fund company referral obligations.</p>
+                        <div id="monetary-domain-separation-notice" style="margin-top: 8px; padding: 8px 12px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 6px; font-size: 0.82rem; color: #1e3a8a;">
+                            <strong>Monetary Accounting vs. Hirr Credits Separation:</strong> This screen tracks <strong>Company Monetary Funding &amp; Budget Reservations (USD/INR)</strong>. Referrer milestone rewards are issued separately as <strong>non-monetary Hirr Credits (HIRR_CREDITS)</strong> and are never mixed with company monetary balances.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs across Business modules -->
+                <div class="co-business-tabs" role="tablist">
+                    <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab">Subscription Plan</a>
+                    <a href="/app/company-owner/business/referral-funding/referral-funding.html" class="co-bus-tab active">Referral Funding</a>
+                    <a href="/app/company-owner/business/usage-limits/" class="co-bus-tab">Usage &amp; Limits</a>
+                    <a href="/app/company-owner/business/invoices/" class="co-bus-tab">Invoices &amp; Receipts</a>
+                    <a href="/app/company-owner/business/contracts/" class="co-bus-tab">Enterprise Contract</a>
+                    <a href="/app/company-owner/business/exceptions/" class="co-bus-tab">Overrides &amp; Exceptions</a>
+                </div>
+
+                <!-- Financial Balance Cards Grid -->
+                <div class="rf-stats-grid">
+                    <div class="rf-stat-card">
+                        <span class="rf-stat-label">Available Balance</span>
+                        <span class="rf-stat-value available" id="rf-val-available">$0.00</span>
+                        <span class="rf-stat-subtext">Uncommitted funds ready for campaign budget allocation</span>
+                    </div>
+
+                    <div class="rf-stat-card">
+                        <span class="rf-stat-label">Reserved Balance</span>
+                        <span class="rf-stat-value reserved" id="rf-val-reserved">$0.00</span>
+                        <span class="rf-stat-subtext">Committed to active referral campaigns &amp; micro-rewards</span>
+                    </div>
+
+                    <div class="rf-stat-card">
+                        <span class="rf-stat-label">Total Funded</span>
+                        <span class="rf-stat-value total" id="rf-val-total">$0.00</span>
+                        <span class="rf-stat-subtext">Authoritative verified referral funding deposits</span>
+                    </div>
+
+                    <div class="rf-stat-card">
+                        <span class="rf-stat-label">Account Status</span>
+                        <span class="rf-stat-value" id="rf-val-status" style="font-size: 1.35rem; color: #16a34a;">ACTIVE</span>
+                        <span class="rf-stat-subtext" id="rf-val-acct-num">RFA-LOADING</span>
+                    </div>
+                </div>
+
+                <!-- Actions Bar -->
+                <div class="rf-actions-bar">
+                    <div style="display: flex; gap: 0.75rem; align-items: center;">
+                        <h2 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0;">Funding Transaction History</h2>
+                        <span id="rf-tx-count-badge" style="background: #e2e8f0; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">0</span>
+                    </div>
+                    <button class="rf-btn-primary" id="btn-open-fund-modal">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Add Referral Funds</span>
+                    </button>
+                </div>
+
+                <!-- Transactions History Table -->
+                <div class="rf-table-container ref-table-responsive" tabindex="0" role="region" aria-label="Referral Funding Transactions Table">
+                    <table class="rf-table">
+                        <thead>
+                            <tr>
+                                <th>Transaction Ref</th>
+                                <th>Date &amp; Time</th>
+                                <th>Method</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Gateway ID</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rf-tx-table-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2.5rem; color: #64748b;">
+                                    Loading referral funding transactions...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Deposit Funding Modal -->
+    <div class="rf-modal-backdrop" id="rf-fund-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="rf-modal-title">
+        <div class="rf-modal-card">
+            <div class="rf-modal-header">
+                <h3 class="rf-modal-title" id="rf-modal-title">Deposit Referral Funds</h3>
+                <button type="button" id="btn-close-fund-modal" aria-label="Close funding modal" style="background:none; border:none; cursor:pointer; font-size:1.25rem; color:#64748b;">&times;</button>
+            </div>
+            <div class="rf-modal-body">
+                <div class="rf-form-group">
+                    <label class="rf-form-label" for="rf-input-amount">Funding Amount</label>
+                    <div style="position: relative;">
+                        <span style="position: absolute; left: 12px; top: 9px; font-weight: 600; color: #64748b;">$</span>
+                        <input type="number" class="rf-form-input" id="rf-input-amount" style="padding-left: 28px;" placeholder="500.00" min="1.00" step="0.01">
+                    </div>
+                    <span style="font-size: 0.75rem; color: #64748b; margin-top: 4px; display: block;">Min: $1.00 | Max: $10,000,000.00</span>
+                </div>
+
+                <div class="rf-form-group">
+                    <label class="rf-form-label" for="rf-select-method">Payment Method</label>
+                    <select class="rf-form-select" id="rf-select-method">
+                        <option value="GATEWAY_CHECKOUT">Razorpay Enterprise Gateway</option>
+                        <option value="CORPORATE_CREDIT">Corporate Credit Line</option>
+                        <option value="ACH_TRANSFER">Direct ACH Bank Wire</option>
+                        <option value="SIMULATED_TEST">Sandbox Instant Verification (Test Mode)</option>
+                    </select>
+                </div>
+
+                <div class="rf-form-group">
+                    <label class="rf-form-label" for="rf-input-notes">Reference Notes (Optional)</label>
+                    <input type="text" class="rf-form-input" id="rf-input-notes" placeholder="Q4 Engineering Hiring Referral Pool">
+                </div>
+            </div>
+            <div class="rf-modal-footer">
+                <button type="button" class="rf-btn-secondary" id="btn-cancel-fund-modal">Cancel</button>
+                <button type="button" class="rf-btn-primary" id="btn-submit-fund">Authorize &amp; Deposit</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/referral-i18n.js"></script>
+    <script type="module" src="./referral-funding.js"></script>
+</body>
+</html>
+

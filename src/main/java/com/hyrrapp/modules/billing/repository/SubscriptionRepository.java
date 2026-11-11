@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -43,6 +44,7 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
 
     List<SubscriptionEntity> findBySubscriberType(PlanAudience subscriberType);
     List<SubscriptionEntity> findByStatus(SubscriptionStatus status);
+    List<SubscriptionEntity> findByStatusAndIdGreaterThanOrderByIdAsc(SubscriptionStatus status, Long id, Pageable pageable);
     List<SubscriptionEntity> findByStatusIn(List<SubscriptionStatus> statuses);
     List<SubscriptionEntity> findByCompanyId(Long companyId);
     List<SubscriptionEntity> findByUserId(Long userId);
@@ -59,6 +61,14 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
     long countByStatus(SubscriptionStatus status);
 
     List<SubscriptionEntity> findByNextBillingDateBeforeAndStatusIn(java.time.LocalDateTime cutoff, List<SubscriptionStatus> statuses);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.nextBillingDate < :cutoff AND s.status IN :statuses AND s.id > :afterId ORDER BY s.id ASC")
+    List<SubscriptionEntity> findDueRenewalSweepBatch(
+            @org.springframework.data.repository.query.Param("cutoff") java.time.LocalDateTime cutoff,
+            @org.springframework.data.repository.query.Param("statuses") List<SubscriptionStatus> statuses,
+            @org.springframework.data.repository.query.Param("afterId") Long afterId,
+            org.springframework.data.domain.Pageable pageable
+    );
 
     @Query("SELECT s FROM SubscriptionEntity s WHERE s.status IN :statuses AND s.nextBillingDate <= :cutoff AND s.autoRenew = true ORDER BY s.nextBillingDate ASC")
     org.springframework.data.domain.Page<SubscriptionEntity> findDueRenewals(

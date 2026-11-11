@@ -16,6 +16,10 @@ import java.util.Optional;
 public interface RecruitmentUsagePeriodRepository extends JpaRepository<RecruitmentUsagePeriodEntity, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM RecruitmentUsagePeriodEntity p WHERE p.id = :id")
+    Optional<RecruitmentUsagePeriodEntity> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM RecruitmentUsagePeriodEntity p WHERE p.companyId = :companyId AND p.featureKey = :featureKey AND p.periodStart <= :now AND p.periodEnd >= :now")
     Optional<RecruitmentUsagePeriodEntity> findCurrentPeriodForUpdate(
             @Param("companyId") Long companyId,
