@@ -1,0 +1,9 @@
+hyrrapp:
+  jwt:
+    secret: hyrrapp-super-secret-jwt-signing-key-32-bytes-minimum!
+  services:
+    local-service-name: hirrapp-notification-service
+    internal-service-key: internal-service-secret-key-min-32-chars-long
+  email:
+    webhook-signing-secret: notification-webhook-signing-secret-for-test-only
+    recipient-hmac-secret: notification-recipient-hmac-secret-for-test-only

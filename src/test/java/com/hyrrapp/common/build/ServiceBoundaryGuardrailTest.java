@@ -207,9 +207,9 @@ public class ServiceBoundaryGuardrailTest {
 
             InternalServiceSecurityFilter filter = new InternalServiceSecurityFilter(properties);
 
-            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/internal/legacy-ping");
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/internal/billing/entitlements/4004");
             request.addHeader(InternalTenantContext.HEADER_INTERNAL_KEY, secret);
-            request.addHeader(InternalTenantContext.HEADER_CALLER_SERVICE, "legacy-monolith-caller");
+            request.addHeader(InternalTenantContext.HEADER_CALLER_SERVICE, "hirrapp-monolith");
             request.addHeader(InternalTenantContext.HEADER_TENANT_ID, "4004");
 
             MockHttpServletResponse response = new MockHttpServletResponse();

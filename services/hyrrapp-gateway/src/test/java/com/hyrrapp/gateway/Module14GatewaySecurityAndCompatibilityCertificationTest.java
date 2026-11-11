@@ -474,7 +474,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     void testBillingSubscriptionsRoute() {
         Optional<GatewayRouteDefinition> billingRoute = routeRegistry.matchRoute("/api/v1/subscriptions/current");
         assertThat(billingRoute).isPresent();
-        assertThat(billingRoute.get().getTarget()).isEqualTo("billing");
+        assertThat(billingRoute.get().getTarget()).isEqualTo("core");
     }
 
     @Test

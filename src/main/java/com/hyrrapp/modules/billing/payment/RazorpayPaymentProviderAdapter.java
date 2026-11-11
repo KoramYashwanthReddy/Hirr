@@ -229,16 +229,16 @@ public class RazorpayPaymentProviderAdapter implements PaymentProviderAdapter {
         if (orderId == null || orderId.isBlank()) return true;
         String trimmed = orderId.trim();
         if (trimmed.startsWith("order_sim_") || trimmed.startsWith("order_mock") || trimmed.startsWith("order_dummy")) return true;
-        // Razorpay order IDs use the provider's 14-character identifier suffix.
-        // Locally generated historical UUID fragments must never be queried as provider IDs.
-        return !trimmed.matches("order_[A-Za-z0-9]{14}");
+        // Legacy mock mode generated a 14-character lowercase UUID fragment under
+        // the normal order_ prefix, so the prefix and length alone are insufficient.
+        return !trimmed.matches("order_[A-Za-z0-9]{14}") || trimmed.matches("order_[0-9a-f]{14}");
     }
 
     private boolean isSyntheticOrInvalidPaymentId(String paymentId) {
         if (paymentId == null || paymentId.isBlank()) return false;
         String trimmed = paymentId.trim();
         if (trimmed.startsWith("pay_sim_") || trimmed.startsWith("pay_mock") || trimmed.startsWith("pay_dummy")) return true;
-        return !trimmed.matches("pay_[A-Za-z0-9]{14}");
+        return !trimmed.matches("pay_[A-Za-z0-9]{14}") || trimmed.matches("pay_[0-9a-f]{14}");
     }
 
     @Override

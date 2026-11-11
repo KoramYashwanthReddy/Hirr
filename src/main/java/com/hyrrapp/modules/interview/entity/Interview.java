@@ -3,6 +3,8 @@ package com.hyrrapp.modules.interview.entity;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.auth.entity.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -41,6 +43,7 @@ public class Interview {
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "application_id", nullable = false)
     private JobApplication application;
 

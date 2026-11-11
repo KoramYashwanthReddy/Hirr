@@ -41,7 +41,8 @@ target/
 *.iws
 *.iml
 *.ipr
-.vscode/
+.vscode/*
+!.vscode/settings.json
 
 # STS / Eclipse
 .apt_generated

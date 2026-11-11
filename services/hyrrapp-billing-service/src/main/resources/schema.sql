@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS idx_subscription_company ON company_subscriptions(com
 CREATE INDEX IF NOT EXISTS idx_subscription_status ON company_subscriptions(status);
 CREATE INDEX IF NOT EXISTS idx_subscription_period_end ON company_subscriptions(current_period_end);
 CREATE INDEX IF NOT EXISTS idx_subscription_provider ON company_subscriptions(billing_provider, provider_subscription_id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_checkout_session ON company_subscriptions(provider_checkout_session_id) WHERE provider_checkout_session_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_checkout_session ON company_subscriptions(provider_checkout_session_id);
 
 CREATE TABLE IF NOT EXISTS subscription_lifecycle_history (
     id BIGSERIAL PRIMARY KEY,
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS billing_invoices (
 
 CREATE INDEX IF NOT EXISTS idx_invoice_company ON billing_invoices(company_id);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS subscription_id BIGINT;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_subscription ON billing_invoices(subscription_id) WHERE subscription_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_subscription ON billing_invoices(subscription_id);
 
 CREATE TABLE IF NOT EXISTS payment_records (
     id BIGSERIAL PRIMARY KEY,

@@ -1,0 +1,6 @@
+hyrrapp:
+  jwt:
+    secret: your_jwt_secret_key_minimum_256_bits_for_hmac_sha_test
+  services:
+    local-service-name: hirrapp-gateway
+    internal-service-key: internal-service-secret-key-min-32-chars-long

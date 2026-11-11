@@ -34,6 +34,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
@@ -329,6 +330,7 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
     }
 
     @Test
+    @Transactional
     @DisplayName("Reconcile star count safely restores denormalized count to match active stars")
     void testReconcileStarCount() throws Exception {
         // Alice and Bob star activeJob1

@@ -43,6 +43,7 @@ public class Module06ResilienceAndDiscoveryTest {
     @BeforeEach
     void setUp() {
         properties = new InternalServiceProperties();
+        properties.setInternalServiceKey("integration-test-key-with-at-least-32-characters");
         environment = new MockEnvironment();
         meterRegistry = new SimpleMeterRegistry();
         metrics = new InternalCommunicationMetrics(meterRegistry);

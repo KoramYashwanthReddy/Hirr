@@ -41,7 +41,7 @@ public class JobStarServiceImpl implements JobStarService {
             throw new IllegalArgumentException("User ID and Job ID must not be null");
         }
 
-        JobPosting job = jobPostingRepository.findById(jobId)
+        JobPosting job = jobPostingRepository.findByIdForUpdate(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
         boolean inserted = jobStarRepository.insertIfAbsent(userId, jobId) > 0;
@@ -85,7 +85,7 @@ public class JobStarServiceImpl implements JobStarService {
             throw new IllegalArgumentException("User ID and Job ID must not be null");
         }
 
-        JobPosting job = jobPostingRepository.findById(jobId)
+        JobPosting job = jobPostingRepository.findByIdForUpdate(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
         int deleted = jobStarRepository.deleteByUserIdAndJobId(userId, jobId);

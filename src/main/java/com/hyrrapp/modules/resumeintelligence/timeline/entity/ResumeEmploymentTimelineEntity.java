@@ -73,15 +73,12 @@ public class ResumeEmploymentTimelineEntity {
     @Builder.Default
     private int excludedRolesCount = 0;
 
-    @Lob
     @Column(name = "roles_timeline_json", columnDefinition = "TEXT")
     private String rolesTimelineJson;
 
-    @Lob
     @Column(name = "overlaps_json", columnDefinition = "TEXT")
     private String overlapsJson;
 
-    @Lob
     @Column(name = "gaps_json", columnDefinition = "TEXT")
     private String gapsJson;
 

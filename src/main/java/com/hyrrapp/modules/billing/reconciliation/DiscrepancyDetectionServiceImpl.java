@@ -321,12 +321,16 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
             if (providerRegistry != null && tx.getProvider() != com.hyrrapp.modules.billing.entity.PaymentProviderType.MANUAL && tx.getProviderOrderId() != null && !tx.getProviderOrderId().isBlank()) {
                 if (tx.getProvider() == com.hyrrapp.modules.billing.entity.PaymentProviderType.RAZORPAY) {
                     String oid = tx.getProviderOrderId().trim();
-                    if (!oid.startsWith("order_") || oid.startsWith("order_sim_") || oid.startsWith("order_mock") || oid.startsWith("zero_order_")) {
+                    if (!oid.startsWith("order_") || oid.startsWith("order_sim_") || oid.startsWith("order_mock") ||
+                            oid.startsWith("order_dummy") || oid.startsWith("zero_order_") ||
+                            !oid.matches("order_[A-Za-z0-9]{14}") || oid.matches("order_[0-9a-f]{14}")) {
                         continue;
                     }
                     if (tx.getProviderPaymentId() != null && !tx.getProviderPaymentId().isBlank()) {
                         String pid = tx.getProviderPaymentId().trim();
-                        if (!pid.startsWith("pay_") || pid.startsWith("pay_sim_") || pid.startsWith("pay_mock")) {
+                        if (!pid.startsWith("pay_") || pid.startsWith("pay_sim_") || pid.startsWith("pay_mock") ||
+                                pid.startsWith("pay_dummy") || !pid.matches("pay_[A-Za-z0-9]{14}") ||
+                                pid.matches("pay_[0-9a-f]{14}")) {
                             continue;
                         }
                     }
