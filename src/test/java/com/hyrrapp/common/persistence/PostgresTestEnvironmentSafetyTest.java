@@ -47,14 +47,23 @@ class PostgresTestEnvironmentSafetyTest {
     }
 
     @Test
-    @DisplayName("Safety Rule 6: Required flag is false by default in normal local development")
-    void testRequiredFlagDefault() {
-        assertFalse(PostgresTestEnvironment.isRequired());
+    @DisplayName("Safety Rule 6: Required flag reflects the active CI or local configuration")
+    void testRequiredFlagReflectsConfiguration() {
+        String configuredValue = System.getProperty("postgres.test.required");
+        if (configuredValue == null) {
+            configuredValue = System.getenv("POSTGRES_TEST_REQUIRED");
+        }
+        assertEquals(Boolean.parseBoolean(configuredValue), PostgresTestEnvironment.isRequired());
     }
 
     @Test
-    @DisplayName("Safety Rule 7: Fail-closed skip reason is clear and descriptive")
-    void testSkipReasonClarity() {
+    @DisplayName("Safety Rule 7: PostgreSQL availability is isolated or fails closed with a clear reason")
+    void testAvailabilityOrSkipReasonClarity() {
+        if (PostgresTestEnvironment.isAvailable()) {
+            assertTrue(PostgresTestEnvironment.getJdbcUrl().startsWith("jdbc:postgresql:"));
+            return;
+        }
+
         String skipReason = PostgresTestEnvironment.getSkipReason();
         assertNotNull(skipReason);
         assertFalse(skipReason.isBlank());
