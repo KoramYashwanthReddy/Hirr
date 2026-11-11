@@ -10,6 +10,7 @@ import com.hyrrapp.billing.repository.BillingInvoiceRepository;
 import com.hyrrapp.billing.repository.CompanySubscriptionRepository;
 import com.hyrrapp.billing.repository.PaymentRecordRepository;
 import com.hyrrapp.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.billing.service.BillingService;
 import com.hyrrapp.common.communication.InternalHmacSigner;
 import com.hyrrapp.common.communication.InternalTenantContext;
 import io.jsonwebtoken.Jwts;
@@ -57,6 +58,9 @@ class BillingServiceIntegrationTest {
 
     @Autowired
     private PaymentRecordRepository paymentRepository;
+
+    @Autowired
+    private BillingService billingService;
 
     @Autowired
     private com.hyrrapp.billing.repository.SubscriptionLifecycleHistoryRepository historyRepository;
@@ -143,7 +147,7 @@ class BillingServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("Checkout workflow creates ACTIVE subscription and generates preliminary invoice")
+    @DisplayName("Checkout workflow creates PENDING subscription and preliminary invoice")
     void testCheckoutAndSubscriptionCreation() throws Exception {
         CheckoutRequest request = CheckoutRequest.builder()
                 .companyId(101L)
@@ -158,7 +162,7 @@ class BillingServiceIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.companyId").value(101))
                 .andExpect(jsonPath("$.data.planCode").value("PREMIUM"))
-                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+                .andExpect(jsonPath("$.data.status").value("PENDING"));
 
         assertThat(subscriptionRepository.findAll()).hasSize(1);
         assertThat(invoiceRepository.findAll()).hasSize(1);
@@ -168,6 +172,7 @@ class BillingServiceIntegrationTest {
     @Test
     @DisplayName("Payment webhook enforces strict idempotency on repeated replays")
     void testPaymentWebhookIdempotency() throws Exception {
+        billingService.checkout(CheckoutRequest.builder().companyId(202L).planCode("PRO").build());
         PaymentWebhookRequest request = PaymentWebhookRequest.builder()
                 .transactionId("txn_order_999999")
                 .companyId(202L)
@@ -178,7 +183,8 @@ class BillingServiceIntegrationTest {
                 .build();
 
         long now = System.currentTimeMillis();
-        String payloadToVerify = request.getIdempotencyKey() + ":" + request.getTransactionId() + ":" + request.getAmountInr();
+        String payloadToVerify = String.join("\n", request.getIdempotencyKey(), request.getTransactionId(),
+                request.getCompanyId().toString(), request.getAmountInr().toString(), request.getGatewayProvider(), request.getPlanCode());
         String sig = InternalHmacSigner.sign(request.getGatewayProvider(), now, "POST", payloadToVerify, webhookSecret);
 
         // First attempt -> Success (Payment record created)
@@ -211,6 +217,7 @@ class BillingServiceIntegrationTest {
     @Test
     @DisplayName("Payment webhook verifies cryptographic HMAC signature and rejects invalid tampering")
     void testWebhookCryptographicSignatureVerification() throws Exception {
+        billingService.checkout(CheckoutRequest.builder().companyId(202L).planCode("PRO").build());
         PaymentWebhookRequest request = PaymentWebhookRequest.builder()
                 .transactionId("txn_sig_verified_123")
                 .companyId(202L)
@@ -221,7 +228,8 @@ class BillingServiceIntegrationTest {
                 .build();
 
         long now = System.currentTimeMillis();
-        String payloadToVerify = request.getIdempotencyKey() + ":" + request.getTransactionId() + ":" + request.getAmountInr();
+        String payloadToVerify = String.join("\n", request.getIdempotencyKey(), request.getTransactionId(),
+                request.getCompanyId().toString(), request.getAmountInr().toString(), request.getGatewayProvider(), request.getPlanCode());
         String validSig = InternalHmacSigner.sign("RAZORPAY", now, "POST", payloadToVerify, webhookSecret);
 
         // 1. Valid signature -> Accepted
@@ -280,6 +288,15 @@ class BillingServiceIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
+
+        billingService.processPaymentWebhook(PaymentWebhookRequest.builder()
+                .transactionId("entitlement-payment-303")
+                .companyId(303L)
+                .amountInr(5)
+                .gatewayProvider("RAZORPAY")
+                .idempotencyKey("entitlement-idem-303")
+                .planCode("PREMIUM")
+                .build());
 
         long now = System.currentTimeMillis();
         String path = "/internal/billing/entitlements/303";

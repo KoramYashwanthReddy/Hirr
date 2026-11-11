@@ -12,7 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentMatchers;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
@@ -172,17 +176,12 @@ public class SearchRelevanceAndQueryUnitTest {
                 .publicProfile(true)
                 .build();
 
-        CandidateSearchProjection privateCandidate = CandidateSearchProjection.builder()
-                .id(2L)
-                .userId(2L)
-                .fullName("Bob Secret")
-                .headline("Staff SRE")
-                .skills("Java, Kubernetes")
-                .searchable(false) // hidden
-                .publicProfile(false)
-                .build();
-
-        when(candidateRepository.findAll()).thenReturn(List.of(publicCandidate, privateCandidate));
+        // The repository applies the visibility specification before returning rows.
+        when(candidateRepository.findAll(
+                ArgumentMatchers.<Specification<CandidateSearchProjection>>any(),
+                ArgumentMatchers.<Pageable>any()))
+                .thenReturn(new PageImpl<>(List.of(publicCandidate)));
+        when(candidateRepository.count(ArgumentMatchers.<Specification<CandidateSearchProjection>>any())).thenReturn(1L);
 
         CategoryResultDto result = searchService.searchCandidates("Java", null, null, null, 0, 10, recruiter);
 

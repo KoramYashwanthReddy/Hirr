@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.billing.dto.CancelSubscriptionRequest;
 import com.hyrrapp.billing.dto.ChangePlanRequest;
 import com.hyrrapp.billing.dto.CheckoutRequest;
+import com.hyrrapp.billing.dto.PaymentWebhookRequest;
 import com.hyrrapp.billing.dto.ReverseCancellationRequest;
 import com.hyrrapp.billing.entity.*;
 import com.hyrrapp.billing.exception.IllegalSubscriptionStateTransitionException;
@@ -125,8 +126,23 @@ class Module26SubscriptionLifecycleAndBillingTest {
         InternalTenantContext.clear();
     }
 
+    private CompanySubscription activateCheckout(Long companyId, String planCode) {
+        CompanySubscription pending = billingService.checkout(CheckoutRequest.builder()
+                .companyId(companyId).planCode(planCode).build());
+        int amount = planRepository.findByPlanCode(planCode).orElseThrow().getPriceInr();
+        billingService.processPaymentWebhook(PaymentWebhookRequest.builder()
+                .transactionId("test-payment-" + companyId)
+                .companyId(companyId)
+                .amountInr(amount)
+                .gatewayProvider("RAZORPAY")
+                .idempotencyKey("test-idem-" + companyId)
+                .planCode(planCode)
+                .build());
+        return subscriptionRepository.findById(pending.getId()).orElseThrow();
+    }
+
     @Test
-    @DisplayName("Lifecycle: Checkout creates ACTIVE subscription with audit history, versioning, and outbox events")
+    @DisplayName("Lifecycle: Checkout remains PENDING until payment confirmation")
     void testSubscriptionCreationAndActivation() throws Exception {
         CheckoutRequest request = CheckoutRequest.builder()
                 .companyId(1001L)
@@ -139,32 +155,31 @@ class Module26SubscriptionLifecycleAndBillingTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
                 .andExpect(jsonPath("$.data.planCode").value("PRO"))
                 .andExpect(jsonPath("$.data.billingProvider").value("MOCK"));
 
         CompanySubscription sub = subscriptionRepository.findTopByCompanyIdOrderByCurrentPeriodEndDesc(1001L).orElseThrow();
-        assertThat(sub.getStatus()).isEqualTo(CompanySubscription.Status.ACTIVE);
+        assertThat(sub.getStatus()).isEqualTo(CompanySubscription.Status.PENDING);
         assertThat(sub.getPlanVersion()).isEqualTo(1);
-        assertThat(sub.isEntitled()).isTrue();
+        assertThat(sub.isEntitled()).isFalse();
         assertThat(sub.getProviderSubscriptionId()).startsWith("mock_sub_");
 
         // Verify lifecycle history audit record
         List<SubscriptionLifecycleHistory> history = historyRepository.findByCompanyIdOrderByCreatedAtDesc(1001L);
         assertThat(history).hasSize(1);
-        assertThat(history.get(0).getNewStatus()).isEqualTo(CompanySubscription.Status.ACTIVE);
-        assertThat(history.get(0).getTransitionReason()).contains("Initial checkout");
+        assertThat(history.get(0).getNewStatus()).isEqualTo(CompanySubscription.Status.PENDING);
+        assertThat(history.get(0).getTransitionReason()).contains("awaiting verified payment");
 
         // Verify outbox events queued
         List<BillingOutboxEvent> outboxEvents = outboxEventRepository.findAll();
-        assertThat(outboxEvents).extracting(BillingOutboxEvent::getEventType)
-                .contains("subscription.created", "subscription.activated");
+        assertThat(outboxEvents).extracting(BillingOutboxEvent::getEventType).contains("subscription.created");
     }
 
     @Test
     @DisplayName("Lifecycle: Cancel-at-period-end transitions to CANCEL_SCHEDULED and retains entitlement")
     void testCancelAtPeriodEndMaintainsEntitlement() throws Exception {
-        billingService.checkout(CheckoutRequest.builder().companyId(1002L).planCode("PREMIUM").build());
+        activateCheckout(1002L, "PREMIUM");
 
         CancelSubscriptionRequest cancelReq = CancelSubscriptionRequest.builder()
                 .companyId(1002L)
@@ -190,7 +205,7 @@ class Module26SubscriptionLifecycleAndBillingTest {
 
         // Verify history
         List<SubscriptionLifecycleHistory> history = historyRepository.findByCompanyIdOrderByCreatedAtDesc(1002L);
-        assertThat(history).hasSize(2); // checkout + cancel_scheduled
+        assertThat(history).hasSize(3); // checkout + payment activation + cancel_scheduled
         assertThat(history.get(0).getNewStatus()).isEqualTo(CompanySubscription.Status.CANCEL_SCHEDULED);
         assertThat(history.get(0).getPreviousStatus()).isEqualTo(CompanySubscription.Status.ACTIVE);
 
@@ -202,7 +217,7 @@ class Module26SubscriptionLifecycleAndBillingTest {
     @Test
     @DisplayName("Lifecycle: Reverse cancellation restores ACTIVE status and clears cancellation timestamps")
     void testReverseCancellation() throws Exception {
-        billingService.checkout(CheckoutRequest.builder().companyId(1003L).planCode("PREMIUM").build());
+        activateCheckout(1003L, "PREMIUM");
         billingService.cancelSubscription(1003L, false, "Considering alternatives", "USER");
 
         ReverseCancellationRequest reverseReq = ReverseCancellationRequest.builder()
@@ -232,7 +247,7 @@ class Module26SubscriptionLifecycleAndBillingTest {
     @Test
     @DisplayName("Lifecycle: Immediate cancellation terminates entitlement immediately")
     void testImmediateCancellation() throws Exception {
-        billingService.checkout(CheckoutRequest.builder().companyId(1004L).planCode("PRO").build());
+        activateCheckout(1004L, "PRO");
 
         CancelSubscriptionRequest cancelReq = CancelSubscriptionRequest.builder()
                 .companyId(1004L)

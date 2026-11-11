@@ -2,6 +2,9 @@ package com.hyrrapp.billing.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.billing.BillingServiceApplication;
+import com.hyrrapp.billing.dto.CheckoutRequest;
+import com.hyrrapp.billing.entity.CompanySubscription;
+import com.hyrrapp.billing.service.BillingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,9 @@ public class RazorpayWebhookSecurityTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private BillingService billingService;
+
     @Value("${hyrrapp.billing.webhook-secret:billing_webhook_signing_secret_dev_safe_2026}")
     private String webhookSecret;
 
@@ -64,7 +70,8 @@ public class RazorpayWebhookSecurityTest {
         }
     }
 
-    private String createPaymentCapturedPayload(String eventId, String paymentId, Long companyId, String planCode) throws Exception {
+    private String createPaymentCapturedPayload(String eventId, String paymentId, Long companyId, String planCode,
+                                               String orderId, int amountInr) throws Exception {
         Map<String, Object> payload = Map.of(
                 "entity", "event",
                 "account_id", "acc_test_123",
@@ -75,10 +82,10 @@ public class RazorpayWebhookSecurityTest {
                                 "entity", Map.of(
                                         "id", paymentId,
                                         "entity", "payment",
-                                        "amount", 500,
+                                        "amount", amountInr * 100,
                                         "currency", "INR",
                                         "status", "captured",
-                                        "order_id", "order_" + UUID.randomUUID().toString().substring(0, 8),
+                                        "order_id", orderId,
                                         "notes", Map.of(
                                                 "company_id", String.valueOf(companyId),
                                                 "plan_code", planCode
@@ -200,7 +207,8 @@ public class RazorpayWebhookSecurityTest {
         String paymentId = "pay_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         Long companyId = 601L;
 
-        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PREMIUM");
+        CompanySubscription checkout = billingService.checkout(CheckoutRequest.builder().companyId(companyId).planCode("PREMIUM").build());
+        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PREMIUM", checkout.getProviderCheckoutSessionId(), 5);
         byte[] body = json.getBytes(StandardCharsets.UTF_8);
         String signature = calculateHmacSha256(body, webhookSecret);
 
@@ -221,7 +229,8 @@ public class RazorpayWebhookSecurityTest {
         String paymentId = "pay_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         Long companyId = 602L;
 
-        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PRO");
+        CompanySubscription checkout = billingService.checkout(CheckoutRequest.builder().companyId(companyId).planCode("PRO").build());
+        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PRO", checkout.getProviderCheckoutSessionId(), 15);
         byte[] body = json.getBytes(StandardCharsets.UTF_8);
         String signature = calculateHmacSha256(body, webhookSecret);
 
@@ -252,7 +261,8 @@ public class RazorpayWebhookSecurityTest {
         String paymentId = "pay_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         Long companyId = 603L;
 
-        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PREMIUM");
+        CompanySubscription checkout = billingService.checkout(CheckoutRequest.builder().companyId(companyId).planCode("PREMIUM").build());
+        String json = createPaymentCapturedPayload(eventId, paymentId, companyId, "PREMIUM", checkout.getProviderCheckoutSessionId(), 5);
         byte[] body = json.getBytes(StandardCharsets.UTF_8);
         String signature = calculateHmacSha256(body, webhookSecret);
 
