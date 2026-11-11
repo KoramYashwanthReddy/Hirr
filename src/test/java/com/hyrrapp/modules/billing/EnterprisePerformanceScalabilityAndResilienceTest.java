@@ -247,10 +247,10 @@ class EnterprisePerformanceScalabilityAndResilienceTest {
     class PostgresqlIndexInvariantsTests {
 
         @Test
-        @DisplayName("B1. Verify high-performance composite indexes are defined in schema.sql")
+        @DisplayName("B1. Verify high-performance composite indexes are defined in db/schema.sql")
         void testCompositeIndexesExistInSchema() throws Exception {
-            InputStream is = getClass().getResourceAsStream("/schema.sql");
-            assertNotNull(is, "schema.sql must be accessible from classpath");
+            InputStream is = getClass().getResourceAsStream("/db/schema.sql");
+            assertNotNull(is, "db/schema.sql must be accessible from classpath");
             String schemaContent = new String(is.readAllBytes(), StandardCharsets.UTF_8);
 
             // Verify Module 37 indexes

@@ -1,4 +1,4 @@
-﻿# Backend architecture
+# Backend architecture
 
 ## Current structure
 
@@ -27,7 +27,7 @@ Most domains use controllers, DTOs, services, repositories, entities, and polici
 
 ## Persistence and migrations
 
-The core configuration uses Hibernate validation and references `schema.sql` for SQL initialization; versioned SQL also exists under `src/main/resources/db`. Confirm the production migration mechanism before changing schema behavior. Every change must support rolling deployment and have a tested upgrade path.
+The core configuration uses Hibernate validation and initializes `classpath:db/schema.sql`; manually applied versioned SQL lives under `src/main/resources/db/manual`. Confirm the production migration mechanism before changing schema behavior. Every change must support rolling deployment and have a tested upgrade path.
 
 ## Security boundaries
 

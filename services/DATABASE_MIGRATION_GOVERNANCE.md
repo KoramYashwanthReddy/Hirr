@@ -20,15 +20,17 @@ In the HirrApp microservices architecture, each domain microservice possesses **
 ## 3. Migration and Baseline Strategy
 
 ### 3.1 Service-Owned DDL Baseline
-Each extracted microservice defines its own DDL schema under `src/main/resources/schema.sql`:
-- **`hyrrapp-notification-service/src/main/resources/schema.sql`**:
+Each extracted microservice defines its own DDL schema under `src/main/resources/db/schema.sql`:
+- **`hyrrapp-notification-service/src/main/resources/db/schema.sql`**:
   - `notification_events`: Event UUID, tenant ID, recipient email, template code, status (`PENDING`, `SENT`, `FAILED`), retry counter, timestamps.
   - `webhook_deliveries`: Delivery UUID, target URL, payload, HTTP status code, delivered flag.
-- **`hyrrapp-billing-service/src/main/resources/schema.sql`**:
+- **`hyrrapp-billing-service/src/main/resources/db/schema.sql`**:
   - `billing_plans`: Invariant tier codes (`FREE` ₹1, `PREMIUM` ₹5, `PRO` ₹15), billing cycles, quotas.
   - `company_subscriptions`: Company tenant ID, plan code, status (`ACTIVE`, `EXPIRED`, `CANCELLED`), period timestamps.
   - `billing_invoices`: Invoice number, company tenant ID, currency (`INR`), amounts, payment status.
   - `payment_records`: Transaction reference, payment provider (`RAZORPAY`, `STRIPE`), idempotency key unique index, gateway status.
+
+The core application baseline is `src/main/resources/db/schema.sql`. Its manually applied, versioned SQL files live in `src/main/resources/db/manual/` and use `V<major>_<minor>__<lower_snake_case_description>.sql`. The notification service's separately versioned scripts live under `src/main/resources/db/migration/` and use `V<version>__<lower_snake_case_description>.sql`. Keep schema baselines separate from versioned scripts; a file's directory alone does not mean Spring applies it automatically.
 
 ### 3.2 Backward and Forward Compatibility
 - **Expand-Contract Pattern**: When adding fields, column additions must default to nullable or have safe defaults before application code references them.

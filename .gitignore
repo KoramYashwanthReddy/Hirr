@@ -66,6 +66,10 @@ build/
 # Log files
 *.log
 logs/
+!src/main/java/com/hyrrapp/modules/integration/logs/
+!src/main/java/com/hyrrapp/modules/integration/logs/**
+!src/test/java/com/hyrrapp/modules/integration/logs/
+!src/test/java/com/hyrrapp/modules/integration/logs/**
 
 # Frontend
 frontend/node_modules/

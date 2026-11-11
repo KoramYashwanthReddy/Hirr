@@ -261,15 +261,15 @@ public class ProfileDatabaseSchemaAndIntegrityTest {
     }
 
     @Test
-    @DisplayName("4.2 schema.sql Section 88 is in complete parity with V62_2")
+    @DisplayName("4.2 db/schema.sql Section 88 is in complete parity with V62_2")
     void schemaSqlParity() throws IOException {
-        Path schemaPath = Paths.get("src/main/resources/schema.sql");
-        assertTrue(Files.exists(schemaPath), "schema.sql must exist");
+        Path schemaPath = Paths.get("src/main/resources/db/schema.sql");
+        assertTrue(Files.exists(schemaPath), "db/schema.sql must exist");
 
         String sql = Files.readString(schemaPath);
-        assertTrue(sql.contains("SECTION 88: PROFILES PLATFORM MODULE 04 - CANDIDATE SECTIONS"), "schema.sql must contain Section 88");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_experiences"), "schema.sql must contain user_experiences");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_job_preferences"), "schema.sql must contain user_job_preferences");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_onboarding_progress"), "schema.sql must contain user_onboarding_progress");
+        assertTrue(sql.contains("SECTION 88: PROFILES PLATFORM MODULE 04 - CANDIDATE SECTIONS"), "db/schema.sql must contain Section 88");
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_experiences"), "db/schema.sql must contain user_experiences");
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_job_preferences"), "db/schema.sql must contain user_job_preferences");
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_onboarding_progress"), "db/schema.sql must contain user_onboarding_progress");
     }
 }

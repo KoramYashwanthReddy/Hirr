@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 2. All 67 migration versions are unique with zero duplicates.
  * 3. Migration versions are strictly monotonically orderable.
  * 4. Zero destructive DROP TABLE / DROP COLUMN / TRUNCATE operations exist in the manual migrations.
- * 5. Baseline schema.sql maintains the statement separator ^^^ expected by spring.sql.init.
+ * 5. Baseline db/schema.sql maintains the statement separator ^^^ expected by spring.sql.init.
  * 6. Migration scripts are non-empty and UTF-8 valid.
  */
 @DisplayName("WS1.18: Database Migration Governance & Inventory Integrity Suite")
@@ -75,11 +75,11 @@ public class DatabaseMigrationGovernanceTest {
         // Sort versions
         versionList.sort(Comparator.comparingInt(MigrationVersion::major).thenComparingInt(MigrationVersion::minor));
 
-        // Verify starting bound (V19.1) and current bound (V142.1)
+        // Verify starting bound (V19.1) and current bound (V221.1)
         assertEquals(19, versionList.get(0).major(), "Expected migration sequence to begin at V19");
         assertEquals(1, versionList.get(0).minor(), "Expected first migration to be V19_1");
-        assertEquals(142, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V142");
-        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V142_1");
+        assertEquals(221, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V221");
+        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V221_1");
     }
 
     @Test
@@ -120,13 +120,13 @@ public class DatabaseMigrationGovernanceTest {
     }
 
     @Test
-    @DisplayName("WS1.18-05: Verify baseline schema.sql exists, is non-empty, and contains statement delimiter ^^^")
+    @DisplayName("WS1.18-05: Verify baseline db/schema.sql exists, is non-empty, and contains statement delimiter ^^^")
     void testBaselineSchemaContainsDelimiter() throws Exception {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-        Resource schemaResource = resolver.getResource("classpath:schema.sql");
+        Resource schemaResource = resolver.getResource("classpath:db/schema.sql");
 
-        assertTrue(schemaResource.exists(), "classpath:schema.sql must exist");
-        assertTrue(schemaResource.contentLength() > 100000, "schema.sql must be a substantial DDL file");
+        assertTrue(schemaResource.exists(), "classpath:db/schema.sql must exist");
+        assertTrue(schemaResource.contentLength() > 100000, "db/schema.sql must be a substantial DDL file");
 
         boolean hasDelimiter = false;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(schemaResource.getInputStream(), StandardCharsets.UTF_8))) {
@@ -138,7 +138,7 @@ public class DatabaseMigrationGovernanceTest {
                 }
             }
         }
-        assertTrue(hasDelimiter, "schema.sql must contain delimiter ^^^ matching application.yaml sql.init.separator");
+        assertTrue(hasDelimiter, "db/schema.sql must contain delimiter ^^^ matching application.yaml sql.init.separator");
     }
 
     @Test

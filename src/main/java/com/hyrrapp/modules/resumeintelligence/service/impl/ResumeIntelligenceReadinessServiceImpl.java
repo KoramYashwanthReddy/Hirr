@@ -183,7 +183,7 @@ public class ResumeIntelligenceReadinessServiceImpl implements ResumeIntelligenc
                 .knownLimitations("Entities lack provenance metadata (distinguishing user-typed vs resume-extracted records) and optimistic locking (@Version).")
                 .integrationOpportunities("Target entities for Module 16 (Candidate Profile Auto-Enrichment).")
                 .requiredChanges("Add extraction provenance flags and staging approval flow in Module 15 & 16.")
-                .verificationEvidence("Entities and tables verified in schema.sql and JPA mappings.")
+                .verificationEvidence("Entities and tables verified in db/schema.sql and JPA mappings.")
                 .build());
 
         // CAP-06: Candidate-Job Matching Engine
@@ -220,7 +220,7 @@ public class ResumeIntelligenceReadinessServiceImpl implements ResumeIntelligenc
                 .knownLimitations("CandidateResumeServiceImpl emits candidate.resume.uploaded event, but NO worker or consumer subscribes to it.")
                 .integrationOpportunities("Module 14 will implement ResumeParsingEventListener consuming this event.")
                 .requiredChanges("Register @EventListener / async consumer for candidate.resume.uploaded in Module 14.")
-                .verificationEvidence("Outbox tables verified in schema.sql; unconsumed event pattern confirmed in codebase.")
+                .verificationEvidence("Outbox tables verified in db/schema.sql; unconsumed event pattern confirmed in codebase.")
                 .build());
 
         // CAP-08: Subscription Entitlements & Metering
@@ -257,7 +257,7 @@ public class ResumeIntelligenceReadinessServiceImpl implements ResumeIntelligenc
                 .knownLimitations("Schema currently lacks staging table and parsing status columns on user_documents.")
                 .integrationOpportunities("Assigned to Module 04 (Domain Model & Persistence) and Module 15 (Candidate Review Workflow).")
                 .requiredChanges("Create migration V147_1__resume_parsing_intelligence.sql in Module 04.")
-                .verificationEvidence("Verified schema.sql up to V146; candidate_resume_extractions table is absent.")
+                .verificationEvidence("Verified db/schema.sql up to V146; candidate_resume_extractions table is absent.")
                 .build());
 
         // CAP-10: Experience Duration Calculator
@@ -647,7 +647,7 @@ public class ResumeIntelligenceReadinessServiceImpl implements ResumeIntelligenc
         risks.add(IntegrationRiskDto.builder()
                 .riskId("RSK-03")
                 .title("Missing Quota Enforcement & Subscription Plan Divergence")
-                .description("EntitlementService has no canParseResume() method. matrix.md specifies 4 tiers (Free:10, Starter:100, Pro:500, Enterprise:2500), but authoritative schema.sql defines 3 commercial tiers (FREE, PREMIUM, PRO).")
+                .description("EntitlementService has no canParseResume() method. matrix.md specifies 4 tiers (Free:10, Starter:100, Pro:500, Enterprise:2500), but authoritative db/schema.sql defines 3 commercial tiers (FREE, PREMIUM, PRO).")
                 .category(RiskCategory.BILLING_QUOTA)
                 .severity(RiskSeverity.HIGH)
                 .affectedModules(List.of(2, 17))

@@ -144,7 +144,7 @@ public final class PostgresTestEnvironment {
     }
 
     /**
-     * Ensures that the baseline schema.sql is applied to the isolated database.
+     * Ensures that the baseline db/schema.sql is applied to the isolated database.
      * Uses separator ^^^ matching application.yaml sql.init configuration.
      */
     private static volatile boolean baseSchemaApplied = false;
@@ -156,10 +156,10 @@ public final class PostgresTestEnvironment {
         if (!isAvailable()) {
             return;
         }
-        log.info("PostgresTestEnvironment: Applying baseline schema.sql to isolated PostgreSQL instance...");
-        applyMigrationScripts("schema.sql");
+        log.info("PostgresTestEnvironment: Applying baseline db/schema.sql to isolated PostgreSQL instance...");
+        applyMigrationScripts("db/schema.sql");
         baseSchemaApplied = true;
-        log.info("PostgresTestEnvironment: Baseline schema.sql applied successfully.");
+        log.info("PostgresTestEnvironment: Baseline db/schema.sql applied successfully.");
     }
 
     /**

@@ -1,4 +1,4 @@
-﻿# Codebase audit
+# Codebase audit
 
 **Scope:** backend, services, frontend, persistence/configuration, security boundaries, and documentation.  
 **Evidence date:** 2026-11-11.  
@@ -40,7 +40,7 @@ Static search found 3,444 `innerHTML` assignments under `frontend/app`. This cou
 
 ### P1 â€” Database initialization ownership is unclear
 
-The core config uses Hibernate validation and Spring SQL initialization with `schema.sql`, while versioned SQL files also exist. Confirm the production migration authority, prevent unexpected schema replay during startup, and document clean-install, upgrade, and rollback behavior.
+The core config uses Hibernate validation and Spring SQL initialization with `db/schema.sql`, while manually applied versioned SQL files live in `src/main/resources/db/manual`. Confirm the production migration authority, prevent unexpected schema replay during startup, and document clean-install, upgrade, and rollback behavior.
 
 ### P2 â€” Core and service ownership overlap
 

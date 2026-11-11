@@ -330,7 +330,7 @@ class CanonicalBillingDatabaseMigrationTest {
     }
 
     @Test
-    @DisplayName("Module 08.6: Database migration script V142_1 governance and schema.sql synchronization")
+    @DisplayName("Module 08.6: Database migration script V142_1 governance and db/schema.sql synchronization")
     void testMigrationScriptV142GovernanceAndSchemaSynchronization() throws Exception {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
 
@@ -353,9 +353,9 @@ class CanonicalBillingDatabaseMigrationTest {
             }
         }
 
-        // Verify cumulative schema.sql contains V142_1 migration and statement delimiter ^^^
-        Resource schemaResource = resolver.getResource("classpath:schema.sql");
-        assertTrue(schemaResource.exists(), "classpath:schema.sql must exist");
+        // Verify cumulative db/schema.sql contains V142_1 migration and statement delimiter ^^^
+        Resource schemaResource = resolver.getResource("classpath:db/schema.sql");
+        assertTrue(schemaResource.exists(), "classpath:db/schema.sql must exist");
 
         boolean hasV142Marker = false;
         boolean hasActiveCompanyIndex = false;
@@ -376,9 +376,9 @@ class CanonicalBillingDatabaseMigrationTest {
             }
         }
 
-        assertTrue(hasV142Marker, "schema.sql must contain V142_1 migration header");
-        assertTrue(hasActiveCompanyIndex, "schema.sql must declare uq_billing_sub_active_company index");
-        assertTrue(hasProviderPaymentIndex, "schema.sql must declare uq_billing_tx_provider_payment index");
+        assertTrue(hasV142Marker, "db/schema.sql must contain V142_1 migration header");
+        assertTrue(hasActiveCompanyIndex, "db/schema.sql must declare uq_billing_sub_active_company index");
+        assertTrue(hasProviderPaymentIndex, "db/schema.sql must declare uq_billing_tx_provider_payment index");
     }
 }
 

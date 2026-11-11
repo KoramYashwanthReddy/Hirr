@@ -50,7 +50,7 @@ public class JobApplicationLedgerPostgresIntegrationTest {
             assertTrue(version.toLowerCase().contains("postgresql"));
 
             // Apply baseline schema and prerequisite migrations in deterministic order:
-            // 1. Base schema.sql (users, job_applications, etc.)
+            // 1. Base db/schema.sql (users, job_applications, etc.)
             // 2. V68.1 for job_applications table enhancements
             // 3. V74.1 for cumulative job application submission ledger
             PostgresTestEnvironment.ensureBaseSchema();

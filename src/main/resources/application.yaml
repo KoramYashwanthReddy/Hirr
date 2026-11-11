@@ -45,7 +45,7 @@ spring:
   sql:
     init:
       mode: ${SPRING_SQL_INIT_MODE:always}
-      schema-locations: classpath:schema.sql
+      schema-locations: classpath:db/schema.sql
       separator: ^^^
       continue-on-error: false
   mail:

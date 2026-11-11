@@ -247,7 +247,7 @@ public class ReferralSchemaReadinessServiceImpl implements ReferralSchemaReadine
                 .overallStatus("READY")
                 .databaseEngine("PostgreSQL 15+ (Production Standard)")
                 .migrationFramework("Spring SQL Schema Init / Versioned DDL Ledger")
-                .schemaSourceOfTruth("classpath:schema.sql & src/main/resources/db/manual/")
+                .schemaSourceOfTruth("classpath:db/schema.sql & src/main/resources/db/manual/")
                 .totalManagedTables(MANAGED_TABLES.size())
                 .readyTablesCount(MANAGED_TABLES.size())
                 .appliedMigrationsCount(migrations.size())

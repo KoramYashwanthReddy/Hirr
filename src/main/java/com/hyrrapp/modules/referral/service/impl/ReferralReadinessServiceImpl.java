@@ -282,7 +282,7 @@ public class ReferralReadinessServiceImpl implements ReferralReadinessService {
                 .requiredApis(List.of("/api/v1/billing/quotas", "/api/v1/subscriptions/current"))
                 .tenantIsolationRequirement("Company tenant subscription limits.")
                 .securityRequirement("Feature flags and quota guards prevent unauthorized campaign creation.")
-                .verificationEvidence("EntitlementAdminController and schema.sql plan_entitlements audited.")
+                .verificationEvidence("EntitlementAdminController and db/schema.sql plan_entitlements audited.")
                 .remediationRequired("Add REFERRAL_CAMPAIGNS_ACTIVE and REFERRAL_REWARDS_MONTHLY entitlements in Module 04.")
                 .build());
 
@@ -389,12 +389,12 @@ public class ReferralReadinessServiceImpl implements ReferralReadinessService {
                 .category(ReferralIntegrationCategory.PERSISTENCE_AND_SECURITY)
                 .existingComponentReference("com.hyrrapp.config.RedisConfig")
                 .status(ReferralComponentStatus.VERIFIED_EXISTING)
-                .responsibility("ACID persistence in PostgreSQL with single-truth schema.sql; sub-millisecond Redis token caching.")
+                .responsibility("ACID persistence in PostgreSQL with single-truth db/schema.sql; sub-millisecond Redis token caching.")
                 .reusedEntities(List.of("DataSource", "RedisTemplate", "CacheManager"))
                 .requiredApis(List.of("jdbc:postgresql", "redis:6379"))
                 .tenantIsolationRequirement("Logical database isolation; Redis key namespacing (hirr:cache:referral:).")
                 .securityRequirement("No plain-text credentials in logs or responses.")
-                .verificationEvidence("schema.sql execution with ^^^ separator and Redis connection pool tested.")
+                .verificationEvidence("db/schema.sql execution with ^^^ separator and Redis connection pool tested.")
                 .remediationRequired("Add referral cache regions to application.yaml in Module 05.")
                 .build());
 
