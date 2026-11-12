@@ -7,10 +7,10 @@ with the strict 5-file maximum per folder rule, while honoring documented
 technical exceptions and architectural guardrails.
 
 Usage:
-    python scripts/validate-structure.py
-    python scripts/validate-structure.py --root . --max-files 5
-    python scripts/validate-structure.py --json
-    python scripts/validate-structure.py --strict
+    python scripts/audit/validate-structure.py
+    python scripts/audit/validate-structure.py --root . --max-files 5
+    python scripts/audit/validate-structure.py --json
+    python scripts/audit/validate-structure.py --strict
 """
 
 import os

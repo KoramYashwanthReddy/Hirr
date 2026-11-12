@@ -158,11 +158,11 @@ class Module50CicdPipelineAndDeploymentTest {
         @Test
         @DisplayName("Smoke test runners exist and cover core health, security, and catalog routes")
         void shouldVerifySmokeTestRunnerSpecification() throws IOException {
-            Path nodeRunner = PROJECT_ROOT.resolve("scripts/smoke-test.mjs");
-            Path psRunner = PROJECT_ROOT.resolve("scripts/smoke-test.ps1");
+            Path nodeRunner = PROJECT_ROOT.resolve("scripts/testing/smoke-test.mjs");
+            Path psRunner = PROJECT_ROOT.resolve("scripts/testing/smoke-test.ps1");
 
-            assertTrue(Files.exists(nodeRunner), "scripts/smoke-test.mjs must exist");
-            assertTrue(Files.exists(psRunner), "scripts/smoke-test.ps1 must exist");
+            assertTrue(Files.exists(nodeRunner), "scripts/testing/smoke-test.mjs must exist");
+            assertTrue(Files.exists(psRunner), "scripts/testing/smoke-test.ps1 must exist");
 
             String nodeContent = Files.readString(nodeRunner);
 

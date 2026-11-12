@@ -40,7 +40,7 @@ import java.util.Map;
 
 @RestController
 @Slf4j
-@RequestMapping("/api/jobs")
+@RequestMapping({"/api/jobs", "/api/user/jobs"})
 @ApiDeprecated(since = "2026-10-01", sunset = "Wed, 30 Jun 2027 00:00:00 GMT", successor = "/api/v1/jobs", docUrl = "https://hyrrapp.com/docs/api-governance/migration")
 public class UserJobController {
 

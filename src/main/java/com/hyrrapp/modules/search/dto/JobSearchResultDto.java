@@ -87,6 +87,12 @@ public class JobSearchResultDto implements java.io.Serializable {
     @Builder.Default
     private List<JobBadgeDto> badges = new ArrayList<>();
 
+    // Module 14 — Job Freshness, Data Completeness & Stale Information Detection
+    private com.hyrrapp.modules.jobs.quality.JobInformationQualityDto informationQuality;
+
+    // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
+    private com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessment;
+
     @Data
     @Builder
     @NoArgsConstructor

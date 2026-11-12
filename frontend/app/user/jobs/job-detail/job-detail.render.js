@@ -253,6 +253,9 @@ export function renderJobDetailHTML(job) {
 
                 <p class="lk-detail-submeta-line">
                     ${escapeHtml(location)} &bull; ${escapeHtml(postedTime)} &bull; ${applicantsCount} applicant${applicantsCount === 1 ? '' : 's'}
+                    ${job.informationQuality && job.informationQuality.freshnessStatus === 'FRESH' ? ` &bull; <span style="color:#057642; font-weight:600;">✓ Recently Confirmed</span>` : ''}
+                    ${job.informationQuality && job.informationQuality.freshnessStatus === 'STALE' ? ` &bull; <span style="color:#B45309; font-weight:600;">⏳ Information may need refresh</span>` : ''}
+                    ${job.trustAssessment && job.trustAssessment.consistencyStatus === 'CONFLICTING' ? ` &bull; <span style="color:#DC2626; font-weight:600;" title="Conflicting verification signals detected">⚠️ Verification Discrepancy</span>` : ''}
                 </p>
 
                 <div class="lk-detail-pills-row">

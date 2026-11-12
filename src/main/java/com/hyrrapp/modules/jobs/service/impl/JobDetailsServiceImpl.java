@@ -59,6 +59,8 @@ public class JobDetailsServiceImpl implements JobDetailsService {
     private final ObjectProvider<DynamicJobFormService> dynamicJobFormServiceProvider;
     private final ObjectProvider<CacheService> cacheServiceProvider;
     private final ObjectProvider<RedisKeyService> redisKeyServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.quality.JobQualityEvaluationService> jobQualityEvaluationServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.trust.TrustConsistencyValidationService> trustConsistencyValidationServiceProvider;
 
     @Override
     @Transactional(readOnly = true)
@@ -317,6 +319,26 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         String companyClass = "comp-color-" + Math.abs((employer.getName() != null ? employer.getName().hashCode() : 0) % 6);
         String logoText = employer.getLogoText();
 
+        // Module 14 — Job Freshness, Data Completeness & Stale Information Detection
+        com.hyrrapp.modules.jobs.quality.JobInformationQualityDto qualityDto = null;
+        if (jobQualityEvaluationServiceProvider != null && jobQualityEvaluationServiceProvider.getIfAvailable() != null) {
+            try {
+                qualityDto = jobQualityEvaluationServiceProvider.getIfAvailable().evaluateQuality(job);
+            } catch (Exception ex) {
+                log.debug("Failed to evaluate job quality for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
+        com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessmentDto = null;
+        if (trustConsistencyValidationServiceProvider != null && trustConsistencyValidationServiceProvider.getIfAvailable() != null) {
+            try {
+                trustAssessmentDto = trustConsistencyValidationServiceProvider.getIfAvailable().evaluateTrustConsistency(job);
+            } catch (Exception ex) {
+                log.debug("Failed to evaluate trust consistency for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
         return JobDetailDto.builder()
                 .id(job.getId())
                 .companyId(job.getCompanyId())
@@ -412,6 +434,8 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 .employerVerificationStatus(employerVerifStatus)
                 .jobAuthenticityStatus(jobAuthStatus)
                 .trustBadgeLabel(trustLabel)
+                .informationQuality(qualityDto)
+                .trustAssessment(trustAssessmentDto)
                 .build();
     }
 

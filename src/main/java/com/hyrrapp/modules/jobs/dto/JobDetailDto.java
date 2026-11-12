@@ -165,4 +165,10 @@ public class JobDetailDto implements java.io.Serializable {
     private String employerVerificationStatus;
     private String jobAuthenticityStatus;
     private String trustBadgeLabel;
+
+    // Module 14 — Job Freshness, Data Completeness & Stale Information Detection
+    private com.hyrrapp.modules.jobs.quality.JobInformationQualityDto informationQuality;
+
+    // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
+    private com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessment;
 }

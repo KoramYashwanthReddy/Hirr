@@ -49,6 +49,12 @@ public class JobSearchServiceImpl implements JobSearchService {
     @Autowired(required = false)
     private JobStarRepository jobStarRepository;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.quality.JobQualityEvaluationService jobQualityEvaluationService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.trust.TrustConsistencyValidationService trustConsistencyValidationService;
+
     // Resilient in-memory cache fallback for high-concurrency filter counts
     private final Map<String, CacheEntry<JobSearchFilterSummaryDto>> inMemoryFilterCache = new ConcurrentHashMap<>();
 
@@ -527,6 +533,26 @@ public class JobSearchServiceImpl implements JobSearchService {
         Integer salaryMin = (isDisclosed && j.getSalaryMin() != null) ? j.getSalaryMin().intValue() : null;
         Integer salaryMax = (isDisclosed && j.getSalaryMax() != null) ? j.getSalaryMax().intValue() : null;
 
+        // Module 14 — Job Freshness, Data Completeness & Stale Information Detection
+        com.hyrrapp.modules.jobs.quality.JobInformationQualityDto qualityDto = null;
+        if (jobQualityEvaluationService != null) {
+            try {
+                qualityDto = jobQualityEvaluationService.evaluateQuality(j);
+            } catch (Exception ex) {
+                log.debug("Failed to evaluate job quality in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
+        com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessmentDto = null;
+        if (trustConsistencyValidationService != null) {
+            try {
+                trustAssessmentDto = trustConsistencyValidationService.evaluateTrustConsistency(j);
+            } catch (Exception ex) {
+                log.debug("Failed to evaluate trust consistency in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
         return JobSearchResultDto.builder()
                 .id(j.getId())
                 .companyId(j.getCompanyId())
@@ -583,6 +609,8 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .promotionTier(hasPromotion ? j.getPromotionTier() : null)
                 .promotionExpiresAt(hasPromotion ? j.getPromotionExpiresAt() : null)
                 .badges(badges)
+                .informationQuality(qualityDto)
+                .trustAssessment(trustAssessmentDto)
                 .build();
     }
 

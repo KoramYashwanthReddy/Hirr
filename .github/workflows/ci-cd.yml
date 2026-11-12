@@ -210,7 +210,7 @@ jobs:
 
       - name: Run Automated Smoke Test Verification
         run: |
-          node scripts/smoke-test.mjs --target=http://localhost:8080
+          node scripts/testing/smoke-test.mjs --target=http://localhost:8080
 
       - name: Execute Real-Browser Playwright E2E Tests
         env:

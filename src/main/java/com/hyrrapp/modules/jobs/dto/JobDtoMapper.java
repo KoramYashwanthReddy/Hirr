@@ -71,6 +71,28 @@ public final class JobDtoMapper {
             trustLabel = "Standard Listing";
         }
 
+        // Module 14 — Job Freshness, Data Completeness & Stale Information Detection
+        com.hyrrapp.modules.jobs.quality.JobQualityEvaluationServiceImpl defaultQualityEvaluator =
+                new com.hyrrapp.modules.jobs.quality.JobQualityEvaluationServiceImpl();
+        com.hyrrapp.modules.jobs.quality.JobInformationQualityDto qualityDto =
+                defaultQualityEvaluator.evaluateQuality(entity);
+
+        // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
+        com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessmentDto =
+                com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto.builder()
+                        .jobId(entity.getId())
+                        .companyStatus(isEmpVerified ? "VERIFIED" : "UNVERIFIED")
+                        .publisherStatus("AUTHORIZED")
+                        .jobLifecycleStatus(entity.getStatus() != null ? entity.getStatus().toUpperCase() : "ACTIVE")
+                        .freshnessStatus(qualityDto != null && qualityDto.getFreshnessStatus() != null ? qualityDto.getFreshnessStatus().name() : "UNKNOWN")
+                        .completenessStatus(qualityDto != null && qualityDto.getCompletenessStatus() != null ? qualityDto.getCompletenessStatus().name() : "UNEVALUABLE")
+                        .consistencyStatus("CONSISTENT")
+                        .overallAssessment(isEmpVerified ? "CONSISTENT_EVIDENCE" : "LIMITED_EVIDENCE")
+                        .reasonCodes(java.util.List.of(isEmpVerified ? "COMPANY_VERIFIED_BY_AUTHORITY" : "COMPANY_UNVERIFIED"))
+                        .evaluatedAt(java.time.LocalDateTime.now())
+                        .policyVersion("v15.0-trust-consistency")
+                        .build();
+
         return JobResponse.builder()
                 .id(entity.getId())
                 .reqCode(formatReqCode(entity.getId()))
@@ -150,6 +172,8 @@ public final class JobDtoMapper {
                 .employerVerificationStatus(employerVerifStatus)
                 .jobAuthenticityStatus(jobAuthStatus)
                 .trustBadgeLabel(trustLabel)
+                .informationQuality(qualityDto)
+                .trustAssessment(trustAssessmentDto)
                 .build();
     }
 

@@ -66,11 +66,19 @@ export const MatchExplanationApi = {
      * Retrieve job posting details for context header
      */
     async getJobDetail(jobId) {
-        const res = await fetch(`/api/user/jobs/${jobId}`, {
+        const res = await fetch(`/api/jobs/${jobId}/details`, {
             method: 'GET',
             headers: getAuthHeaders()
         });
-        return handleResponse(res);
+        if (res.ok) {
+            return handleResponse(res);
+        }
+        // Fallback to /api/jobs/${jobId}
+        const fallbackRes = await fetch(`/api/jobs/${jobId}`, {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+        return handleResponse(fallbackRes);
     }
 };
 

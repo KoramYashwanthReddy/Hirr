@@ -4,12 +4,14 @@ export const jobDetailApi = {
     async getJobDetail(jobId) {
         try {
             const token = storage.getToken();
-            const response = await fetch(`/api/user/jobs/${jobId}`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+            let response = await fetch(`/api/jobs/${jobId}/details`, { headers });
+            if (!response.ok) {
+                response = await fetch(`/api/jobs/${jobId}`, { headers });
+            }
             if (!response.ok) return null;
             return await response.json();
         } catch (err) {

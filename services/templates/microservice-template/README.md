@@ -27,6 +27,6 @@ java -jar target/hyrrapp-template-service-0.0.1-SNAPSHOT.jar
 
 Use the platform provisioning tool to generate a new service from this template:
 ```powershell
-.\scripts\provision-microservice.ps1 -ServiceName "analytics-service" -PackageName "com.hyrrapp.analytics" -Port 8085
+.\scripts\services\provision-microservice.ps1 -ServiceName "analytics-service" -PackageName "com.hyrrapp.analytics" -Port 8085
 ```
 
