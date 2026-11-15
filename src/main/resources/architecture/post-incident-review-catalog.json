@@ -1,0 +1,101 @@
+{
+  "module": {
+    "id": 80,
+    "phase": 16,
+    "name": "Post-Incident Reviews, Root Cause Reports & Preventive Action Management",
+    "canonicalTitle": "Post-Incident Reviews, Root Cause Reports & Preventive Action Management",
+    "databaseMigration": "V291_1",
+    "status": "IMPLEMENTED",
+    "version": "1.0.0",
+    "dependencies": [
+      "Module 76 — Major Incident Management Service & Critical Case Coordination",
+      "Module 77 — Customer Impact Assessment & Cross-Department Incident Response",
+      "Module 78 — Escalation Manager Workspace, Executive Complaints & Critical Case Ownership",
+      "Module 79 — Incident Communications, Service Status & Recovery Updates"
+    ]
+  },
+  "reviewLifecycleStatuses": [
+    "INITIATED",
+    "INVESTIGATING",
+    "REPORT_DRAFT",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "ACTIONS_IN_PROGRESS",
+    "COMPLETED",
+    "BLOCKED",
+    "REJECTED",
+    "CANCELLED"
+  ],
+  "findingTypes": [
+    "ROOT_CAUSE",
+    "CONTRIBUTING_FACTOR",
+    "DETECTION_GAP",
+    "MITIGATION_GAP",
+    "SYSTEMIC_CAUSE",
+    "TRIGGERING_EVENT",
+    "UNKNOWN_CAUSE"
+  ],
+  "rootCauseCategories": [
+    "APPLICATION_DEFECT",
+    "CONFIGURATION_ERROR",
+    "INFRASTRUCTURE_FAILURE",
+    "CAPACITY_LIMITATION",
+    "DEPENDENCY_FAILURE",
+    "DEPLOYMENT_RELEASE_ISSUE",
+    "SECURITY_CONTROL_FAILURE",
+    "MONITORING_DETECTION_GAP",
+    "OPERATIONAL_PROCESS_FAILURE",
+    "HUMAN_COORDINATION_ISSUE",
+    "UNDETERMINED"
+  ],
+  "confidenceLevels": [
+    "CONFIRMED",
+    "PROBABLE",
+    "HYPOTHESIS",
+    "UNKNOWN"
+  ],
+  "actionCategories": [
+    "CORRECTIVE",
+    "PREVENTIVE",
+    "DETECTION_IMPROVEMENT",
+    "MITIGATION_IMPROVEMENT",
+    "PROCESS_IMPROVEMENT"
+  ],
+  "actionLifecycleStatuses": [
+    "OPEN",
+    "IN_PROGRESS",
+    "IMPLEMENTED",
+    "PENDING_VERIFICATION",
+    "VERIFIED",
+    "CLOSED",
+    "BLOCKED",
+    "REJECTED_FOR_REWORK",
+    "CANCELLED"
+  ],
+  "actionEffectivenessOutcomes": [
+    "EFFECTIVE",
+    "PARTIALLY_EFFECTIVE",
+    "INEFFECTIVE",
+    "NOT_YET_VERIFIED",
+    "NOT_APPLICABLE"
+  ],
+  "participantRoles": [
+    "REVIEW_LEAD",
+    "INCIDENT_COMMANDER",
+    "SCRIBE",
+    "SUBJECT_MATTER_EXPERT",
+    "EXECUTIVE_SPONSOR",
+    "OBSERVER"
+  ],
+  "securityInvariants": [
+    "AUDITOR_ZERO_MUTATION_GUARD",
+    "FROZEN_ROADMAP_BOUNDARY_V291",
+    "INDEPENDENT_ACTION_VERIFICATION",
+    "APPROVED_REPORT_VERSION_LOCK",
+    "REVIEW_CLOSURE_GATE_ENFORCEMENT",
+    "EXPLICIT_UNCERTAINTY_REPRESENTATION",
+    "TENANT_ISOLATION_PROTECTION",
+    "AUTHORITATIVE_INCIDENT_REUSE"
+  ]
+}
+

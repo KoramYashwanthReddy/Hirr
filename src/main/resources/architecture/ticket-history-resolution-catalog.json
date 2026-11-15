@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/ticket-history-resolution-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "25",
+  "phase": "Phase 5 — Ticket Lifecycle & Interaction Management",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T18:30:00Z",
+  "summary": {
+    "totalActivityTypes": 12,
+    "totalVisibilityLevels": 2,
+    "totalResolutionCategories": 6,
+    "totalResolutionMethods": 4
+  },
+  "securityInvariants": [
+    "Append-Only Immutability: Ticket history records cannot be modified or deleted via ordinary application APIs; historical facts are permanent",
+    "Server-Enforced Activity Visibility: Activities marked INTERNAL_ONLY are strictly filtered on the server before responses reach customer clients",
+    "Atomic Mutation & History Persistence: Every state change, classification modification, and resolution must be persisted atomically with its corresponding history record",
+    "Anti-IDOR & Scope-Aware Timeline Access: Requesters can only access history for their own or authorized company tickets; cross-tenant access is prohibited",
+    "Sensitive Data Redaction & Privacy Guardrails: Credentials, tokens, and raw secrets are strictly redacted before serialization into timeline metadata"
+  ],
+  "activityTypes": [
+    {
+      "code": "TICKET_CREATED",
+      "name": "Ticket Created",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "plus-circle",
+      "description": "Initial ticket ingestion into the support system"
+    },
+    {
+      "code": "STATUS_CHANGED",
+      "name": "Status Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "arrow-path",
+      "description": "Validated lifecycle state machine transition"
+    },
+    {
+      "code": "CATEGORY_CHANGED",
+      "name": "Category Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "folder",
+      "description": "Ticket category or subcategory reassigned"
+    },
+    {
+      "code": "TAGS_CHANGED",
+      "name": "Tags Modified",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "tag",
+      "description": "Associated search and triage tags updated"
+    },
+    {
+      "code": "CUSTOM_FIELDS_CHANGED",
+      "name": "Custom Fields Updated",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "document-text",
+      "description": "Configurable custom field values modified"
+    },
+    {
+      "code": "PRIORITY_CHANGED",
+      "name": "Priority Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "flag",
+      "description": "Operational SLA priority level changed"
+    },
+    {
+      "code": "SEVERITY_CHANGED",
+      "name": "Severity Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "exclamation-triangle",
+      "description": "Authoritative defect severity reclassified"
+    },
+    {
+      "code": "URGENCY_CHANGED",
+      "name": "Urgency Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "clock",
+      "description": "Time-sensitivity classification modified"
+    },
+    {
+      "code": "CUSTOMER_IMPACT_CHANGED",
+      "name": "Customer Impact Changed",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "users",
+      "description": "Affected blast radius or user scope adjusted"
+    },
+    {
+      "code": "TICKET_RESOLVED",
+      "name": "Ticket Resolved",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "check-circle",
+      "description": "Remediation deployed and resolution summary recorded"
+    },
+    {
+      "code": "RESOLUTION_UPDATED",
+      "name": "Resolution Updated",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "pencil-square",
+      "description": "Resolution summary or outcome details updated with new revision"
+    },
+    {
+      "code": "TICKET_REOPENED",
+      "name": "Ticket Reopened",
+      "defaultVisibility": "CUSTOMER_VISIBLE",
+      "icon": "arrow-uturn-left",
+      "description": "Ticket reopened due to recurring issue or incomplete resolution"
+    }
+  ],
+  "resolutionCategories": [
+    {
+      "code": "PERMANENT_FIX",
+      "name": "Permanent Code / Config Fix",
+      "description": "Defect fixed and deployed to production environment"
+    },
+    {
+      "code": "WORKAROUND_PROVIDED",
+      "name": "Operational Workaround",
+      "description": "Interim workaround supplied to unblock customer operation"
+    },
+    {
+      "code": "CONFIGURATION_CORRECTED",
+      "name": "Configuration Correction",
+      "description": "Tenant or system settings corrected to restore behavior"
+    },
+    {
+      "code": "USER_GUIDANCE",
+      "name": "User Education & Guidance",
+      "description": "Assistance or clarification provided on intended platform behavior"
+    },
+    {
+      "code": "VENDOR_PATCH_DEPLOYED",
+      "name": "Third-Party Vendor Patch",
+      "description": "Upstream infrastructure or vendor dependency issue resolved"
+    },
+    {
+      "code": "DUPLICATE_OR_INVALID",
+      "name": "Duplicate or Not Reproducible",
+      "description": "Ticket consolidated into primary incident or closed as invalid"
+    }
+  ],
+  "resolutionMethods": [
+    {
+      "code": "IN_APP_CONFIGURATION",
+      "name": "In-App Configuration Adjustment"
+    },
+    {
+      "code": "INFRASTRUCTURE_UPDATE",
+      "name": "Cloud Infrastructure / Service Restart"
+    },
+    {
+      "code": "DATA_CORRECTION",
+      "name": "Database Data Repair / Reconciliation"
+    },
+    {
+      "code": "DOCUMENTATION_PROVIDED",
+      "name": "Knowledge Base & User Instructions"
+    }
+  ]
+}
+

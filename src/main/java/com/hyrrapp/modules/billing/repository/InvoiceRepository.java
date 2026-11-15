@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Long> {
     Optional<InvoiceEntity> findByInvoiceNumber(String invoiceNumber);
     Optional<InvoiceEntity> findByTransactionId(Long transactionId);
+    List<InvoiceEntity> findBySubscriptionId(Long subscriptionId);
     List<InvoiceEntity> findByBillingAccountId(Long billingAccountId);
     List<InvoiceEntity> findByCompanyId(Long companyId);
     List<InvoiceEntity> findByUserId(Long userId);

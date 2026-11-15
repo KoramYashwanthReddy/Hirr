@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-queue-routing-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_32",
+  "name": "Support Queue Management, Routing & Assignment Service",
+  "phase": "PHASE_7_AGENT_WORKSPACE_QUEUE_MANAGEMENT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T21:10:00Z",
+  "summary": {
+    "totalStandardQueues": 6,
+    "totalRoutingRules": 7,
+    "defaultFallbackQueueKey": "QUEUE-GENERAL-INTAKE",
+    "supportedConditionFields": [
+      "category",
+      "subcategory",
+      "priority",
+      "severity",
+      "customerImpact",
+      "companyId",
+      "channel"
+    ],
+    "supportedOperators": [
+      "EQUALS",
+      "NOT_EQUALS",
+      "IN",
+      "NOT_IN",
+      "EXISTS",
+      "IS_NULL"
+    ]
+  },
+  "securityInvariants": [
+    "Role-Aware Queue Administration: Only authenticated administrators with ROLE_ADMIN, ROLE_SUPER_ADMIN, ROLE_SUPPORT_ADMIN or support.queue.manage can create/update queues and routing rules.",
+    "Tenant-Bounded Routing Integrity: Tickets can only be routed to queues within their authorized organizational scope (Global or assigned Company).",
+    "Deterministic Precedence & Tie-Breaking: Routing rules are evaluated strictly by ascending priority rank, using rule ID ascending as a secondary tie-breaker.",
+    "Non-Destructive Routing Persistence: A ticket's queue assignment does not silently alter individual agent ownership (deferred to Module 33) or ticket lifecycle status (Module 24).",
+    "Authoritative Audit & Routing Explainability: Every automatic or manual routing decision records the matching rule ID, destination queue, actor, and rationale."
+  ],
+  "queues": [
+    {
+      "queueId": "QUEUE-GENERAL-INTAKE",
+      "name": "General Intake & Triage",
+      "description": "Default landing queue for standard inquiries and untriaged tickets",
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "enabled": true,
+      "isDefault": true,
+      "supportedCategories": ["ALL"],
+      "allowedRoles": ["ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_SPECIALIST", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    },
+    {
+      "queueId": "QUEUE-TECHNICAL-ESCALATIONS",
+      "name": "Technical Escalations & Defect Triage",
+      "description": "Engineering and second-tier troubleshooting for system defects and SEV-1/SEV-2 incidents",
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "enabled": true,
+      "isDefault": false,
+      "supportedCategories": ["BUG_DEFECT", "SYSTEM_OUTAGE", "API_INTEGRATION"],
+      "allowedRoles": ["ROLE_SUPPORT_SPECIALIST", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    },
+    {
+      "queueId": "QUEUE-BILLING-FINANCE",
+      "name": "Billing, Payments & Invoices",
+      "description": "Dedicated queue for billing reconciliations, payment issues, and tax adjustments",
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "enabled": true,
+      "isDefault": false,
+      "supportedCategories": ["BILLING", "PAYMENTS", "SUBSCRIPTIONS"],
+      "allowedRoles": ["ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_SPECIALIST", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    },
+    {
+      "queueId": "QUEUE-ACCOUNT-VERIFICATION",
+      "name": "Identity & Account Verification",
+      "description": "Sensitive customer verification challenges, SSO anomalies, and credential recovery",
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "enabled": true,
+      "isDefault": false,
+      "supportedCategories": ["VERIFICATION", "AUTHENTICATION", "SECURITY"],
+      "allowedRoles": ["ROLE_SUPPORT_SPECIALIST", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    },
+    {
+      "queueId": "QUEUE-ENTERPRISE-ACME",
+      "name": "Acme Corp Dedicated Support",
+      "description": "Company-isolated support queue for enterprise tenant Acme Corp",
+      "scopeType": "COMPANY",
+      "companyId": "COMP-ACME-CORP",
+      "enabled": true,
+      "isDefault": false,
+      "supportedCategories": ["ALL"],
+      "allowedRoles": ["ROLE_SUPPORT_AGENT", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    },
+    {
+      "queueId": "QUEUE-VIP-HIGH-IMPACT",
+      "name": "High Severity & Critical Incident Queue",
+      "description": "High-urgency queue for organization-blocking outages and critical priority tickets",
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "enabled": true,
+      "isDefault": false,
+      "supportedCategories": ["ALL"],
+      "allowedRoles": ["ROLE_SUPPORT_SPECIALIST", "ROLE_SUPPORT_MANAGER", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"]
+    }
+  ],
+  "routingRules": [
+    {
+      "ruleId": "RULE-CRITICAL-SEV1",
+      "name": "Critical & SEV-1 Platform Outages",
+      "description": "Routes any ticket with CRITICAL priority or SEV_1 severity to the VIP High Impact queue",
+      "evaluationPriority": 10,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [
+        {
+          "field": "severity",
+          "operator": "EQUALS",
+          "value": "SEV_1"
+        }
+      ],
+      "destinationQueueId": "QUEUE-VIP-HIGH-IMPACT",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-ENTERPRISE-ACME",
+      "name": "Acme Enterprise Scope Direct Route",
+      "description": "Routes all tickets originating from Acme Corp to their dedicated company queue",
+      "evaluationPriority": 20,
+      "enabled": true,
+      "scopeType": "COMPANY",
+      "companyId": "COMP-ACME-CORP",
+      "conditions": [
+        {
+          "field": "companyId",
+          "operator": "EQUALS",
+          "value": "COMP-ACME-CORP"
+        }
+      ],
+      "destinationQueueId": "QUEUE-ENTERPRISE-ACME",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-BILLING-CATEGORY",
+      "name": "Billing & Financial Operations Routing",
+      "description": "Directs invoices, payment disputes, and billing category tickets to Finance queue",
+      "evaluationPriority": 30,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [
+        {
+          "field": "category",
+          "operator": "IN",
+          "value": "BILLING,PAYMENTS,SUBSCRIPTIONS"
+        }
+      ],
+      "destinationQueueId": "QUEUE-BILLING-FINANCE",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-VERIFICATION-CATEGORY",
+      "name": "Identity & Security Verification Routing",
+      "description": "Directs verification and authentication requests to Identity Specialist queue",
+      "evaluationPriority": 40,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [
+        {
+          "field": "category",
+          "operator": "IN",
+          "value": "VERIFICATION,AUTHENTICATION,SECURITY"
+        }
+      ],
+      "destinationQueueId": "QUEUE-ACCOUNT-VERIFICATION",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-TECH-DEFECTS",
+      "name": "Technical Defect & Bug Triage",
+      "description": "Directs bug reports and tech inquiries to Technical Escalations queue",
+      "evaluationPriority": 50,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [
+        {
+          "field": "category",
+          "operator": "IN",
+          "value": "BUG_DEFECT,SYSTEM_OUTAGE,API_INTEGRATION"
+        }
+      ],
+      "destinationQueueId": "QUEUE-TECHNICAL-ESCALATIONS",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-HIGH-PRIORITY-GENERAL",
+      "name": "Urgent and High Priority Escalation",
+      "description": "Routes general tickets with URGENT priority to Technical Escalations",
+      "evaluationPriority": 60,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [
+        {
+          "field": "priority",
+          "operator": "IN",
+          "value": "CRITICAL,URGENT"
+        }
+      ],
+      "destinationQueueId": "QUEUE-TECHNICAL-ESCALATIONS",
+      "stopProcessing": true
+    },
+    {
+      "ruleId": "RULE-DEFAULT-FALLBACK",
+      "name": "Standard Intake Catch-All Rule",
+      "description": "Routes all remaining unrouted tickets to General Intake queue",
+      "evaluationPriority": 999,
+      "enabled": true,
+      "scopeType": "GLOBAL",
+      "companyId": null,
+      "conditions": [],
+      "destinationQueueId": "QUEUE-GENERAL-INTAKE",
+      "stopProcessing": true
+    }
+  ]
+}
+

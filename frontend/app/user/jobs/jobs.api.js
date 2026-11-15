@@ -1,7 +1,7 @@
-import { apiClient } from '/js/core/api-client.js';
+import { apiClient } from '../../../js/core/api-client.js';
 
 export const jobsApi = {
-    async searchJobs(query = '', location = '', page = 0, size = 50, filters = {}) {
+    async searchJobs(query = '', location = '', page = 0, size = 50, filters = {}, options = {}) {
         const params = new URLSearchParams();
         if (typeof query === 'object' && query !== null) {
             const p = query;
@@ -14,11 +14,15 @@ export const jobsApi = {
             if (p.categorySlug) params.set('categorySlug', p.categorySlug);
             if (p.workplace && Array.isArray(p.workplace)) p.workplace.forEach(w => params.append('workplace', w));
             else if (p.workplace || p.workMode) params.set('workMode', p.workplace || p.workMode);
-            if (p.experienceLevel) params.set('experienceLevel', p.experienceLevel);
+            const exp = p.experienceLevels || p.experienceLevel;
+            if (Array.isArray(exp)) exp.forEach(e => params.append('experienceLevels', e));
+            else if (exp) params.set('experienceLevel', exp);
             if (p.minExperience !== undefined) params.set('minExperience', p.minExperience);
             if (p.maxExperience !== undefined) params.set('maxExperience', p.maxExperience);
             if (p.educationLevel) params.set('educationLevel', p.educationLevel);
-            if (p.employmentType) params.set('employmentType', p.employmentType);
+            const emp = p.employmentTypes || p.employmentType;
+            if (Array.isArray(emp)) emp.forEach(et => params.append('employmentTypes', et));
+            else if (emp) params.set('employmentType', emp);
             if (p.skills) params.set('skills', Array.isArray(p.skills) ? p.skills.join(',') : p.skills);
             if (p.skillIds) params.set('skillIds', Array.isArray(p.skillIds) ? p.skillIds.join(',') : p.skillIds);
             if (p.company) params.set('company', p.company);
@@ -34,7 +38,7 @@ export const jobsApi = {
             if (p.under10Applicants) params.set('under10Applicants', 'true');
             if (p.easyApply) params.set('easyApply', 'true');
             if (p.isFeatured !== undefined) params.set('isFeatured', String(p.isFeatured));
-            return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET' });
+            return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET', signal: p.signal || options.signal });
         }
 
         params.set('page', page);
@@ -46,11 +50,15 @@ export const jobsApi = {
             if (filters.locationId) params.set('locationId', filters.locationId);
             if (filters.workplace && Array.isArray(filters.workplace)) filters.workplace.forEach(w => params.append('workplace', w));
             else if (filters.workplace || filters.workMode) params.set('workMode', filters.workplace || filters.workMode);
-            if (filters.experienceLevel) params.set('experienceLevel', filters.experienceLevel);
+            const exp = filters.experienceLevels || filters.experienceLevel;
+            if (Array.isArray(exp)) exp.forEach(e => params.append('experienceLevels', e));
+            else if (exp) params.set('experienceLevel', exp);
             if (filters.minExperience !== undefined) params.set('minExperience', filters.minExperience);
             if (filters.maxExperience !== undefined) params.set('maxExperience', filters.maxExperience);
             if (filters.educationLevel) params.set('educationLevel', filters.educationLevel);
-            if (filters.employmentType) params.set('employmentType', filters.employmentType);
+            const emp = filters.employmentTypes || filters.employmentType;
+            if (Array.isArray(emp)) emp.forEach(et => params.append('employmentTypes', et));
+            else if (emp) params.set('employmentType', emp);
             if (filters.skills) params.set('skills', Array.isArray(filters.skills) ? filters.skills.join(',') : filters.skills);
             if (filters.company) params.set('company', filters.company);
             if (filters.minSalary !== undefined) params.set('minSalary', filters.minSalary);
@@ -65,7 +73,7 @@ export const jobsApi = {
             if (filters.easyApply) params.set('easyApply', 'true');
             if (filters.isFeatured !== undefined) params.set('isFeatured', String(filters.isFeatured));
         }
-        return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET' });
+        return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET', signal: (filters && filters.signal) || options.signal });
     },
     async getSearchFilterSummary(companyId = null) {
         let url = '/api/v1/jobs/search/filters';
@@ -77,6 +85,9 @@ export const jobsApi = {
     },
     async getJobById(jobId) {
         return await apiClient.request(`/api/jobs/${jobId}`, { method: 'GET' });
+    },
+    async getVerificationEvidence(jobId) {
+        return await apiClient.request(`/api/v1/jobs/${jobId}/verification-evidence`, { method: 'GET' });
     },
     async getJobStats() {
         return await apiClient.request('/api/jobs/stats', { method: 'GET' });
@@ -123,7 +134,7 @@ export const jobsApi = {
     async getApplications() {
         return await apiClient.request('/api/applications', { method: 'GET' });
     },
-    async getRecommendedJobs(params = {}, legacySize = 20) {
+    async getRecommendedJobs(params = {}, legacySize = 20, options = {}) {
         let queryParams = new URLSearchParams();
         if (typeof params === 'number') {
             queryParams.append('page', params);
@@ -140,7 +151,10 @@ export const jobsApi = {
             queryParams.append('page', 0);
             queryParams.append('size', 20);
         }
-        return await apiClient.request(`/api/v1/recommendations/jobs?${queryParams.toString()}`, { method: 'GET' });
+        return await apiClient.request(`/api/v1/recommendations/jobs?${queryParams.toString()}`, {
+            method: 'GET',
+            signal: (params && params.signal) || (options && options.signal)
+        });
     },
     async getRecommendedJobDetail(jobId) {
         return await apiClient.request(`/api/v1/recommendations/jobs/${jobId}`, { method: 'GET' });
@@ -311,5 +325,19 @@ export const jobsApi = {
         return await apiClient.request(`/api/users/me/job-alerts/${id}/evaluate`, {
             method: 'POST'
         });
+    },
+    async getFeatureCapabilities() {
+        try {
+            const res = await apiClient.request('/api/v1/jobs/features/capabilities', { method: 'GET' });
+            return (res && res.data) ? res.data : (res || {});
+        } catch (e) {
+            // Fail-safe defaults: core search active, features degraded gracefully
+            return {
+                verificationBadges: true,
+                explainableMatch: true,
+                responseCommitments: true,
+                enhancedFilters: true
+            };
+        }
     }
 };

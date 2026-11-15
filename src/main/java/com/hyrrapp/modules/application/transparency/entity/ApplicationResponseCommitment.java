@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_app_resp_commit_app_id", columnList = "application_id"),
                 @Index(name = "idx_app_resp_commit_comp_status", columnList = "company_id, status"),
                 @Index(name = "idx_app_resp_commit_expected_date", columnList = "expected_response_date"),
-                @Index(name = "idx_app_resp_commit_app_created", columnList = "application_id, created_at")
+                @Index(name = "idx_app_resp_commit_app_created", columnList = "application_id, created_at"),
+                @Index(name = "idx_arc_app_status", columnList = "application_id, status")
         }
 )
 @Getter
@@ -32,6 +33,7 @@ public class ApplicationResponseCommitment {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "application_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private JobApplication application;
 
     @Column(name = "company_id", nullable = false)

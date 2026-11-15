@@ -22,20 +22,81 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/jobs")
 public class JobSearchController {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.recommendation.service.RecommendationFeedbackService recommendationFeedbackService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.featureflag.service.FeatureEvaluationEngine> featureEvaluationEngineProvider;
+
+    private boolean isFeatureEnabled(String flagKey, UserPrincipal principal) {
+        if (featureEvaluationEngineProvider == null) return true;
+        var engine = featureEvaluationEngineProvider.getIfAvailable();
+        if (engine == null) return true;
+        try {
+            if (principal != null) {
+                var ctx = com.hyrrapp.modules.featureflag.dto.FeatureEvaluationContext.builder()
+                        .userId(principal.getId())
+                        .role(principal.getRole() != null ? principal.getRole().name() : null)
+                        .build();
+                return engine.isEnabled(flagKey, ctx);
+            }
+            return engine.isEnabled(flagKey);
+        } catch (Exception ex) {
+            return true;
+        }
+    }
+
+    private UserPrincipal resolvePrincipal(UserPrincipal principal) {
+        if (principal != null && principal.getId() != null) {
+            return principal;
+        }
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            String email = auth.getName();
+            if (userRepository != null && email != null) {
+                var userOpt = userRepository.findByEmail(email);
+                if (userOpt.isPresent()) {
+                    var u = userOpt.get();
+                    return UserPrincipal.builder()
+                            .id(u.getId())
+                            .email(u.getEmail())
+                            .firstName(u.getFirstName())
+                            .lastName(u.getLastName())
+                            .role(u.getRole())
+                            .enabled(u.isActive())
+                            .authorities(auth.getAuthorities())
+                            .build();
+                }
+            }
+        }
+        return principal;
+    }
 
     private final JobSearchService jobSearchService;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.service.JobDetailsService> jobDetailsServiceProvider;
+    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceService> verificationEvidenceServiceProvider;
 
     @org.springframework.beans.factory.annotation.Autowired
     public JobSearchController(
             JobSearchService jobSearchService,
-            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.service.JobDetailsService> jobDetailsServiceProvider) {
+            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.service.JobDetailsService> jobDetailsServiceProvider,
+            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceService> verificationEvidenceServiceProvider) {
         this.jobSearchService = jobSearchService;
         this.jobDetailsServiceProvider = jobDetailsServiceProvider;
+        this.verificationEvidenceServiceProvider = verificationEvidenceServiceProvider;
+    }
+
+    public JobSearchController(
+            JobSearchService jobSearchService,
+            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.service.JobDetailsService> jobDetailsServiceProvider) {
+        this(jobSearchService, jobDetailsServiceProvider, null);
     }
 
     public JobSearchController(JobSearchService jobSearchService) {
-        this(jobSearchService, null);
+        this(jobSearchService, null, null);
     }
 
     @GetMapping({"", "/search"})
@@ -118,6 +179,17 @@ public class JobSearchController {
                 .size(size)
                 .build();
 
+        userPrincipal = resolvePrincipal(userPrincipal);
+        boolean enhancedFilters = isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_ENHANCED_FILTERS, userPrincipal);
+        if (!enhancedFilters) {
+            criteria.setSalaryMin(null);
+            criteria.setSalaryMax(null);
+            criteria.setMinSalary(null);
+            criteria.setMaxSalary(null);
+            criteria.setWorkplace(null);
+            criteria.setWorkMode(null);
+            criteria.setUnder10Applicants(null);
+        }
         Long userId = (userPrincipal != null) ? userPrincipal.getId() : null;
         PageResponse<JobSearchResultDto> results = jobSearchService.searchJobs(criteria, userId);
         return ResponseEntity.ok(ApiResponse.success("Jobs retrieved successfully", results));
@@ -144,11 +216,13 @@ public class JobSearchController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.jobs.dto.JobDetailDto>> getJobById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         com.hyrrapp.modules.jobs.service.JobDetailsService detailsService = jobDetailsServiceProvider.getIfAvailable();
         if (detailsService != null) {
             com.hyrrapp.modules.jobs.dto.JobDetailDto job = detailsService.getJobDetails(id, userPrincipal);
             return ResponseEntity.ok(ApiResponse.success("Job retrieved successfully", job));
         }
+        userPrincipal = resolvePrincipal(userPrincipal);
         Long userId = (userPrincipal != null) ? userPrincipal.getId() : null;
         JobSearchResultDto legacy = jobSearchService.getJobById(id, userId);
         com.hyrrapp.modules.jobs.dto.JobDetailDto fallback = com.hyrrapp.modules.jobs.dto.JobDetailDto.builder()
@@ -164,10 +238,29 @@ public class JobSearchController {
         return ResponseEntity.ok(ApiResponse.success("Job retrieved successfully", fallback));
     }
 
+    @GetMapping("/{id:[0-9]+}/verification-evidence")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceDto>> getVerificationEvidence(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE, userPrincipal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.error("Verification evidence feature is currently disabled"));
+        }
+        com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceService evidenceService = verificationEvidenceServiceProvider != null
+                ? verificationEvidenceServiceProvider.getIfAvailable() : null;
+        if (evidenceService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Verification evidence unavailable", null));
+        }
+        com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceDto evidence = evidenceService.resolveVerificationEvidence(id);
+        return ResponseEntity.ok(ApiResponse.success("Verification evidence retrieved successfully", evidence));
+    }
+
     @PostMapping("/{id:[0-9]+}/save")
     public ResponseEntity<ApiResponse<Boolean>> saveJob(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to save jobs");
         }
@@ -179,6 +272,7 @@ public class JobSearchController {
     public ResponseEntity<ApiResponse<Boolean>> unsaveJob(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to unsave jobs");
         }
@@ -191,11 +285,47 @@ public class JobSearchController {
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to view saved jobs");
         }
         PageResponse<JobSearchResultDto> savedJobs = jobSearchService.getSavedJobs(userPrincipal.getId(), page, size);
         return ResponseEntity.ok(ApiResponse.success("Saved jobs retrieved successfully", savedJobs));
+    }
+
+    @PostMapping("/{id:[0-9]+}/dismiss")
+    public ResponseEntity<ApiResponse<Boolean>> dismissJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
+        if (userPrincipal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required to dismiss jobs");
+        }
+        if (recommendationFeedbackService != null) {
+            com.hyrrapp.modules.recommendation.dto.request.RecommendationDismissalRequest req =
+                    com.hyrrapp.modules.recommendation.dto.request.RecommendationDismissalRequest.builder()
+                            .category(com.hyrrapp.modules.recommendation.enums.RecommendationCategory.JOBS)
+                            .targetId(id)
+                            .reason(reason)
+                            .build();
+            recommendationFeedbackService.dismissRecommendation(userPrincipal, req);
+        }
+        return ResponseEntity.ok(ApiResponse.success("Job dismissed successfully", true));
+    }
+
+    @PostMapping("/{id:[0-9]+}/undo-dismiss")
+    public ResponseEntity<ApiResponse<Boolean>> undoDismissJob(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
+        if (userPrincipal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required to undo dismissal");
+        }
+        if (recommendationFeedbackService != null) {
+            recommendationFeedbackService.restoreDismissal(userPrincipal, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.JOBS, id);
+        }
+        return ResponseEntity.ok(ApiResponse.success("Job dismissal undone successfully", true));
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -209,6 +339,7 @@ public class JobSearchController {
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to access recommendations");
         }
@@ -225,8 +356,13 @@ public class JobSearchController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.recommendation.dto.response.JobCompatibilityResponseDto>> getJobMatch(
             @PathVariable Long jobId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to view job match");
+        }
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH, userPrincipal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Explainable match scoring is currently disabled"));
         }
         if (candidateJobMatchingService == null) {
             return ResponseEntity.status(404).body(ApiResponse.error("Matching service unavailable"));
@@ -239,8 +375,13 @@ public class JobSearchController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto>> getJobSkillsGap(
             @PathVariable Long jobId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        userPrincipal = resolvePrincipal(userPrincipal);
         if (userPrincipal == null) {
             throw new org.springframework.security.access.AccessDeniedException("Authentication required to view skills gap");
+        }
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH, userPrincipal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Explainable match scoring is currently disabled"));
         }
         if (candidateJobMatchingService == null) {
             return ResponseEntity.status(404).body(ApiResponse.error("Skills gap service unavailable"));

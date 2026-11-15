@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.auth.service.impl;
 
 import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.BusinessException;
 import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.dto.AuthResponse;
@@ -62,6 +63,9 @@ public class AuthServiceImpl implements AuthService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.credits.service.HirrCreditWalletService> creditWalletServiceProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.common.sso.service.EnterpriseSsoService> enterpriseSsoServiceProvider;
 
     private static final int MAX_RESET_TOKENS = 10_000;
 
@@ -181,6 +185,14 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String identifier = request.getEmail().trim();
+
+        // Module 133: Enforce company SSO policy (INV-SSO-06)
+        if (enterpriseSsoServiceProvider != null && enterpriseSsoServiceProvider.getIfAvailable() != null) {
+            if (enterpriseSsoServiceProvider.getIfAvailable().isSsoRequiredForEmail(identifier)) {
+                log.warn("Password login rejected for [{}] due to enforced corporate SSO policy (INV-SSO-06)", identifier);
+                throw new BusinessException("SSO_REQUIRED: Enterprise Single Sign-On is required for this account. Please authenticate via your company identity provider.");
+            }
+        }
 
         Authentication authentication;
         try {

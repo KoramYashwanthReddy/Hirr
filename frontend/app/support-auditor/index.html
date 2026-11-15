@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Auditor &mdash; Compliance & Governance Portal</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <style>
+        .auditor-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .zero-mutation-callout {
+            background: rgba(59, 130, 246, 0.08);
+            border-left: 3px solid #3b82f6;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 16px;">
+                    SA
+                </div>
+                <div>
+                    <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Support Auditor &mdash; Compliance Portal</h1>
+                    <span class="auditor-badge">Role: SUPPORT_AUDITOR</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">🔒 Zero-Mutation Verified</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-auditor-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- Zero Mutation Notice -->
+        <div class="zero-mutation-callout">
+            <strong style="color: #60a5fa;">Read-Only Compliance Invariant:</strong>
+            As a <span style="color: #f8fafc;">SUPPORT_AUDITOR</span>, all mutating actions (ticket status updates, reassignments, template edits, message creation) are strictly disabled and blocked at the API security layer. All access logs, findings, and evidence verification hashes are immutable.
+        </div>
+
+        <!-- Audit Summary KPIs -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Total Audit Runs</div>
+                <div class="ticket-kpi-value" id="count-audit-runs" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Compliance evaluation cycles</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Critical Findings</div>
+                <div class="ticket-kpi-value" id="count-critical-findings" style="color: #ef4444;">0</div>
+                <div class="ticket-kpi-subtitle">Immediate policy breaches</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Warning Findings</div>
+                <div class="ticket-kpi-value" id="count-warning-findings" style="color: #f59e0b;">0</div>
+                <div class="ticket-kpi-subtitle">SLA or metadata warnings</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Verified Status</div>
+                <div class="ticket-kpi-value" id="status-compliance" style="color: #10b981;">COMPLIANT</div>
+                <div class="ticket-kpi-subtitle">Cryptographic evidence audit</div>
+            </div>
+        </div>
+
+        <!-- Audit Runs Table -->
+        <div class="ticket-table-card" style="margin-bottom: 24px;">
+            <div class="ticket-table-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 15px; font-weight: 700; color: #f8fafc; margin: 0;">System Audit Runs</h2>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-audit-runs" style="padding: 4px 10px; font-size: 11px;">Refresh</button>
+            </div>
+            <table class="ticket-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Run ID</th>
+                        <th>Triggered By</th>
+                        <th>Scope</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-audit-runs">
+                    <tr><td colspan="6" style="text-align: center; color: #64748b;">Loading audit runs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Evidence Integrity Verification Tool -->
+        <div class="ticket-table-card">
+            <div class="ticket-table-header">
+                <h2 style="font-size: 15px; font-weight: 700; color: #f8fafc; margin: 0;">Evidence SHA-256 Hash Integrity Verification</h2>
+            </div>
+            <div style="padding: 16px;">
+                <form id="form-verify-integrity" style="display: flex; gap: 12px; align-items: flex-end; max-width: 600px;">
+                    <div style="flex: 1;">
+                        <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Attachment UUID</label>
+                        <input type="text" id="input-attachment-id" class="ticket-input" placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" required style="width: 100%;">
+                    </div>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="padding: 8px 16px; white-space: nowrap;">Verify Hash</button>
+                </form>
+                <div id="integrity-result-box" style="margin-top: 16px; display: none; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; font-size: 12px; font-family: monospace;"></div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "module": {
+    "id": 81,
+    "phase": 17,
+    "canonicalTitle": "AI Support Service, Model Integration & Privacy Controls",
+    "description": "Enterprise-grade, provider-independent AI support integration platform providing controlled execution, privacy-policy evaluation, prompt safety, data minimization, audit logging, operational metrics, and administrative governance.",
+    "migration": "V292_1__ai_support_service_model_integration_and_privacy_controls.sql"
+  },
+  "supportedProviders": [
+    "OPENAI",
+    "ANTHROPIC",
+    "GEMINI",
+    "MOCK_INTERNAL"
+  ],
+  "supportedOperationTypes": [
+    "TICKET_CLASSIFICATION",
+    "DUPLICATE_DETECTION",
+    "KNOWLEDGE_SEARCH",
+    "AGENT_REPLY_ASSIST",
+    "CONVERSATION_SUMMARIZATION",
+    "TROUBLESHOOTING_RECOMMENDATION",
+    "DIAGNOSTIC_ANALYSIS",
+    "CONNECTIVITY_PROBE"
+  ],
+  "dataClassifications": [
+    "PUBLIC",
+    "INTERNAL",
+    "CONFIDENTIAL",
+    "RESTRICTED"
+  ],
+  "privacyEnforcementModes": [
+    "STRICT_FAIL_CLOSED",
+    "REDACT_AND_ALLOW",
+    "LOCAL_ONLY"
+  ],
+  "errorCategories": [
+    "PROVIDER_TIMEOUT",
+    "PROVIDER_AUTH_FAILURE",
+    "PROVIDER_RATE_LIMITED",
+    "PROVIDER_CONNECTIVITY_ERROR",
+    "PRIVACY_POLICY_VIOLATION",
+    "INPUT_VALIDATION_ERROR",
+    "MALFORMED_RESPONSE",
+    "CIRCUIT_OPEN",
+    "SERVICE_DISABLED"
+  ],
+  "securityRoles": {
+    "viewAiStatus": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_LEAD",
+      "ROLE_SUPPORT_AUDITOR",
+      "ROLE_SUPPORT_QUALITY_AUDITOR"
+    ],
+    "manageAiConfig": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER"
+    ],
+    "managePrivacyPolicy": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN"
+    ],
+    "runDiagnostics": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER"
+    ],
+    "executeAiOperation": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_LEAD",
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_TECHNICAL_SUPPORT_SPECIALIST",
+      "ROLE_BILLING_SUPPORT_SPECIALIST"
+    ]
+  }
+}
+

@@ -1,0 +1,112 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 30,
+  "module": {
+    "id": 134,
+    "code": "MODULE-134",
+    "name": "Enterprise Audit Integrity, Evidence Retention & Compliance Reporting",
+    "canonicalTitle": "Enterprise Audit Integrity, Evidence Retention & Compliance Reporting",
+    "phase": 30,
+    "phaseName": "Enterprise Audit Integrity, Evidence Retention & Compliance Reporting",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "hashAlgorithm": "SHA-256",
+    "eventCategories": [
+      "AUTHENTICATION",
+      "AUTHORIZATION",
+      "ACCOUNT_LIFECYCLE",
+      "COMPANY_MEMBERSHIP",
+      "ADMINISTRATIVE_ACTION",
+      "CONFIGURATION_CHANGE",
+      "BUSINESS_TRANSACTION",
+      "DATA_ACCESS",
+      "DATA_EXPORT",
+      "DATA_DELETION",
+      "SECURITY_INCIDENT",
+      "EVIDENCE_MANAGEMENT",
+      "COMPLIANCE_REPORTING"
+    ],
+    "evidenceLifecycles": [
+      "CREATED",
+      "VERIFIED",
+      "UNDER_REVIEW",
+      "APPROVED",
+      "EXPIRED",
+      "SUBJECT_TO_LEGAL_HOLD",
+      "RETENTION_ELIGIBLE",
+      "DELETION_PENDING",
+      "DELETED"
+    ],
+    "policyApprovalStatuses": [
+      "PROPOSED",
+      "APPROVED",
+      "DEPRECATED"
+    ],
+    "reportTypes": [
+      "AUDIT_ACTIVITY",
+      "PRIVILEGED_ACCESS",
+      "COMPANY_ADMINISTRATION",
+      "EVIDENCE_INVENTORY",
+      "RETENTION_EXECUTION",
+      "INTEGRITY_VERIFICATION",
+      "COMPLIANCE_CONTROL_STATUS",
+      "SECURITY_EVENT_SUMMARY"
+    ],
+    "invariants": [
+      {
+        "code": "INV-AUD-01",
+        "name": "Unified Enterprise Audit Event Schema & Immutability",
+        "description": "Every protected audit event contains a standardized, versioned structure with distinct event_timestamp and recorded_at. Direct SQL update or deletion of protected audit records is structurally forbidden.",
+        "enforcement": "AuditPlatformEventEntity schema constraints and append-only repository operations"
+      },
+      {
+        "code": "INV-AUD-02",
+        "name": "Cryptographic Deterministic Hash Chaining & Tamper Detection",
+        "description": "Each protected event derives its integrity_hash deterministically via SHA-256(canonicalEventData + ':' + previous_record_hash). Chain partition keys isolate tenant streams and allow mathematical tamper verification.",
+        "enforcement": "EnterpriseAuditIntegrityService canonicalizer and hash chain state machine"
+      },
+      {
+        "code": "INV-AUD-03",
+        "name": "Atomic Concurrency & Sequence Gap Prevention",
+        "description": "Chain sequencing is allocated atomically within a pessimistic lock transaction on the partition state, preventing sequence gaps, duplicate sequence numbers, and chain bifurcation.",
+        "enforcement": "AuditChainPartitionRepository pessimistic write locks and unique composite indexes"
+      },
+      {
+        "code": "INV-AUD-04",
+        "name": "Auditor Zero-Mutation Guard & Operational Segregation",
+        "description": "Read-only audit personnel (ROLE_SUPPORT_AUDITOR, ROLE_SUPPORT_QUALITY_AUDITOR) are strictly barred from modifying retention policies, releasing legal holds, deleting evidence, or creating records.",
+        "enforcement": "SupportSecurityEvaluator and EnterpriseAuditIntegrityServiceImpl.assertNotAuditor"
+      },
+      {
+        "code": "INV-AUD-05",
+        "name": "Evidence Registry & SHA-256 Content Hash Verification",
+        "description": "All evidence artifacts are cataloged with source references, format, lifecycle state, and cryptographic SHA-256 checksums. Retrieval verifies the payload against the checksum to prevent silent corruption.",
+        "enforcement": "AuditEvidenceRepository and EnterpriseAuditIntegrityService.verifyEvidenceContent"
+      },
+      {
+        "code": "INV-AUD-06",
+        "name": "Legal Hold Absolute Deletion Override",
+        "description": "Active legal holds unconditionally override automated and manual retention purges, preventing deletion, archival, or anonymization of affected records and evidence.",
+        "enforcement": "AuditLegalHoldRepository check in evaluateRetentionEligibility and purge execution"
+      },
+      {
+        "code": "INV-AUD-07",
+        "name": "Bounded, Retry-Safe, Audited Retention Execution",
+        "description": "Retention jobs evaluate records against approved policies in bounded batches (max 500 per batch). Every execution records a detailed audit ledger and dry-run preview is mandatory prior to live purge.",
+        "enforcement": "EnterpriseAuditIntegrityService batching logic and AuditRetentionRunEntity"
+      },
+      {
+        "code": "INV-AUD-08",
+        "name": "Evidence-Based Compliance Reporting & CSV Injection Protection",
+        "description": "Compliance reports are generated from real underlying audit and evidence data, explicitly noting completeness status. CSV exports neutralize spreadsheet formula injection vulnerabilities.",
+        "enforcement": "EnterpriseAuditIntegrityService report generator and CSV cell sanitizer"
+      }
+    ]
+  }
+}
+

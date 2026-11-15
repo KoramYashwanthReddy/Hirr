@@ -83,16 +83,29 @@ document.addEventListener('DOMContentLoaded', () => {
             return `/app/onboarding/role-activation.html?token=${encodeURIComponent(inviteToken)}`;
         }
         switch (role) {
-            case 'SUPER_ADMIN':   return '/app/superadmin/';
-            case 'ADMIN':         return '/app/admin/';
+            case 'SUPER_ADMIN': return '/app/superadmin/';
+            case 'ADMIN': return '/app/admin/';
             case 'COMPANY_OWNER': return '/app/company-owner/dashboard/dashboard.html';
             case 'COMPANY_ADMIN': return '/app/company-admin/';
-            case 'RECRUITER':     return '/app/recruiter/';
-            case 'HIRING_MANAGER':return '/app/hiring-manager/';
-            case 'INTERVIEWER':   return '/app/interviewer/';
-            case 'USER':          return '/app/user/';
-            case 'CANDIDATE':     return '/app/user/';
-            default:              return '/app/user/';
+            case 'RECRUITER': return '/app/recruiter/';
+            case 'HIRING_MANAGER': return '/app/hiring-manager/';
+            case 'INTERVIEWER': return '/app/interviewer/';
+            case 'SUPPORT_AGENT':      return '/app/support-agent/';
+            case 'SUPPORT_SPECIALIST': return '/app/support-specialist/';
+            case 'SUPPORT_LEAD':       return '/app/support-lead/';
+            case 'SUPPORT_MANAGER':    return '/app/support-manager/';
+            case 'SUPPORT_ADMIN':      return '/app/support-admin/';
+            case 'SUPPORT_AUDITOR':    return '/app/support-auditor/';
+            case 'TECHNICAL_SUPPORT_SPECIALIST': return '/app/technical-support-specialist/';
+            case 'BILLING_SUPPORT_SPECIALIST': return '/app/billing-support-specialist/';
+            case 'TRUST_SAFETY_SPECIALIST': return '/app/trust-safety-specialist/';
+            case 'SUPPORT_TEAM_LEAD': return '/app/support-team-lead/';
+            case 'ESCALATION_MANAGER': return '/app/escalation-manager/';
+            case 'CUSTOMER_SUCCESS_MANAGER': return '/app/customer-success-manager/';
+            case 'SUPPORT_QUALITY_AUDITOR': return '/app/support-quality-auditor/';
+            case 'USER': return '/app/user/';
+            case 'CANDIDATE': return '/app/user/';
+            default: return '/app/user/';
         }
     }
 
@@ -207,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 const user = (res && res.data && res.data.user) || storage.getUser();
-                
+
                 const urlParams = new URLSearchParams(window.location.search);
                 const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
 
@@ -296,6 +309,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (btnGoogle) btnGoogle.addEventListener('click', () => handleOAuthStart('google'));
-    if (btnApple)  btnApple.addEventListener('click', () => handleOAuthStart('apple'));
-    if (btnMs)     btnMs.addEventListener('click', () => handleOAuthStart('microsoft'));
+    if (btnApple) btnApple.addEventListener('click', () => handleOAuthStart('apple'));
+    if (btnMs) btnMs.addEventListener('click', () => handleOAuthStart('microsoft'));
 });

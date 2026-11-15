@@ -123,4 +123,14 @@ public final class SensitiveDataRedactor {
         }
         return redact(msg);
     }
+
+    /**
+     * Sanitizes a log message by redacting sensitive data and neutralizing carriage returns
+     * and newlines to prevent CWE-117 log injection / log forging.
+     */
+    public static String sanitizeLogMessage(String msg) {
+        if (msg == null) return "";
+        String redacted = redact(msg);
+        return redacted.replace('\r', ' ').replace('\n', ' ');
+    }
 }

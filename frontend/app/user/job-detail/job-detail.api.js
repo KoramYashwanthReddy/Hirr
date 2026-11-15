@@ -1,40 +1,98 @@
 import { storage } from '/js/core/storage.js';
 
+/**
+ * Resolves the active backend API base URL with strict precedence:
+ * 1. window.HIRR_CONFIG.API_BASE_URL (runtime window injection)
+ * 2. <meta name="hyrr-api-base-url" content="..."> (HTML head deployment tag)
+ * 3. '' (empty string, relative origin for reverse proxy / same-origin builds)
+ */
+function getBaseUrl() {
+    if (typeof window !== 'undefined' && window.HIRR_CONFIG && typeof window.HIRR_CONFIG.API_BASE_URL === 'string') {
+        return window.HIRR_CONFIG.API_BASE_URL.replace(/\/+$/, '');
+    }
+    if (typeof document !== 'undefined' && document.querySelector) {
+        const metaTag = document.querySelector('meta[name="hyrr-api-base-url"]');
+        if (metaTag && metaTag.getAttribute('content')) {
+            return metaTag.getAttribute('content').replace(/\/+$/, '');
+        }
+    }
+    return '';
+}
+
 export const jobDetailApi = {
+    getBaseUrl() {
+        return getBaseUrl();
+    },
+
     async getJobDetail(jobId) {
         try {
-            const token = storage.getToken();
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : null;
             const headers = {
-                'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
             };
-            let response = await fetch(`/api/jobs/${jobId}/details`, { headers });
-            if (!response.ok) {
-                response = await fetch(`/api/jobs/${jobId}`, { headers });
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
             }
-            if (!response.ok) return null;
-            return await response.json();
+
+            // Prioritize canonical modern endpoint: /api/v1/jobs/{jobId}
+            let response = await fetch(`${getBaseUrl()}/api/v1/jobs/${jobId}`, { headers });
+            if (!response.ok && response.status === 404) {
+                // Fallback to legacy endpoint if v1 route not found
+                try {
+                    const legacy = await fetch(`${getBaseUrl()}/api/jobs/${jobId}/details`, { headers });
+                    if (legacy.ok) response = legacy;
+                } catch (_) {}
+            }
+
+            if (!response.ok) {
+                const errData = await response.json().catch(() => null);
+                const error = new Error((errData && errData.message) ? errData.message : `Failed to fetch job details (${response.status})`);
+                error.status = response.status;
+                error.data = errData;
+                throw error;
+            }
+
+            const res = await response.json();
+            return res.data || res;
         } catch (err) {
             console.warn('[JobDetailAPI] Error fetching job detail:', err);
+            throw err;
+        }
+    },
+
+    async getVerificationEvidence(jobId) {
+        try {
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : null;
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const response = await fetch(`${getBaseUrl()}/api/v1/jobs/${jobId}/verification-evidence`, { headers });
+            if (!response.ok) return null;
+            const res = await response.json();
+            return res.data || res;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error fetching verification evidence:', err);
             return null;
         }
     },
 
     async getJobCompatibility(jobId) {
         try {
-            const token = storage.getToken();
-            const response = await fetch(`/api/jobs/${jobId}/match`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : (typeof localStorage !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('hyrr_access_token')) : null);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            // Priority: Module 23 canonical matching endpoint
+            const canonicalRes = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}/canonical`, { headers });
+            if (canonicalRes.ok) {
+                const cJson = await canonicalRes.json();
+                return cJson.data || cJson;
+            }
+
+            const response = await fetch(`${getBaseUrl()}/api/jobs/${jobId}/match`, { headers });
             if (!response.ok) {
                 // Fallback to v1 endpoint
-                const fb = await fetch(`/api/v1/recommendations/match/jobs/${jobId}`, {
-                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-                });
-                if (!fb.ok) return null;
+                const fb = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}`, { headers });
+                if (!fb.ok) throw new Error(`Eligibility check failed (${fb.status})`);
                 const fbRes = await fb.json();
                 return fbRes.data || fbRes;
             }
@@ -42,25 +100,68 @@ export const jobDetailApi = {
             return res.data || res;
         } catch (err) {
             console.warn('[JobDetailAPI] Error fetching job compatibility:', err);
+            throw err;
+        }
+    },
+
+    async getCanonicalJobMatch(jobId) {
+        try {
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : (typeof localStorage !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('hyrr_access_token')) : null);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const res = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}/canonical`, { headers });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.data || json;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error fetching canonical match:', err);
+            return null;
+        }
+    },
+
+    async getExplainableMatch(jobId) {
+        try {
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : (typeof localStorage !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('hyrr_access_token')) : null);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const res = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}/explanation`, { headers });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.data || json;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error fetching explainable match:', err);
+            return null;
+        }
+    },
+
+    async recomputeMatch(jobId) {
+        try {
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : (typeof localStorage !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('hyrr_access_token')) : null);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const res = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}/recompute`, {
+                method: 'POST',
+                headers
+            });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.data || json;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error recomputing match:', err);
             return null;
         }
     },
 
     async getJobSkillsGap(jobId) {
         try {
-            const token = storage.getToken();
-            const response = await fetch(`/api/jobs/${jobId}/skills-gap`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
+            const token = (typeof storage !== 'undefined' && storage.getToken) ? storage.getToken() : (typeof localStorage !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('hyrr_access_token')) : null);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const response = await fetch(`${getBaseUrl()}/api/jobs/${jobId}/skills-gap`, { headers });
             if (!response.ok) {
                 // Fallback to v1 endpoint
-                const fb = await fetch(`/api/v1/recommendations/match/jobs/${jobId}/skills-gap`, {
-                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-                });
-                if (!fb.ok) return null;
+                const fb = await fetch(`${getBaseUrl()}/api/v1/recommendations/match/jobs/${jobId}/skills-gap`, { headers });
+                if (!fb.ok) throw new Error(`Eligibility check failed (${fb.status})`);
                 const fbRes = await fb.json();
                 return fbRes.data || fbRes;
             }
@@ -73,27 +174,26 @@ export const jobDetailApi = {
     },
 
     async getJobForm(jobId) {
-        try {
-            const token = storage.getToken();
-            const response = await fetch(`/api/jobs/${jobId}/application-form`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-            if (!response.ok) return null;
-            const res = await response.json();
-            return res.data || null;
-        } catch (err) {
-            console.warn('[JobDetailAPI] Error fetching job form:', err);
-            return null;
+        const token = storage.getToken();
+        const response = await fetch(`${getBaseUrl()}/api/v1/jobs/manage/${jobId}/screening-questions`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        const res = await response.json().catch(() => null);
+        if (!response.ok) {
+            throw new Error((res && res.message) || `Failed to load application questions (${response.status})`);
         }
+        const data = res && res.data;
+        const fields = Array.isArray(data) ? data : (Array.isArray(data && data.fields) ? data.fields : []);
+        return { id: data && !Array.isArray(data) ? data.id || null : null, fields };
     },
 
     async getMyResumes() {
         try {
             const token = storage.getToken();
-            const response = await fetch('/api/v1/candidates/me/resumes', {
+            const response = await fetch(`${getBaseUrl()}/api/v1/candidates/me/resumes`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -107,6 +207,7 @@ export const jobDetailApi = {
             return [];
         }
     },
+
     async uploadResume(file, description = '', isPrimary = false) {
         const token = storage.getToken();
         const formData = new FormData();
@@ -114,7 +215,7 @@ export const jobDetailApi = {
         if (description) formData.append('description', description);
         if (isPrimary) formData.append('isPrimary', 'true');
 
-        const response = await fetch('/api/v1/candidates/me/resumes', {
+        const response = await fetch(`${getBaseUrl()}/api/v1/candidates/me/resumes`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`
@@ -137,7 +238,7 @@ export const jobDetailApi = {
         if (idempotencyKey) {
             headers['Idempotency-Key'] = idempotencyKey;
         }
-        const response = await fetch(`/api/jobs/${jobId}/applications`, {
+        const response = await fetch(`${getBaseUrl()}/api/jobs/${jobId}/applications`, {
             method: 'POST',
             headers: headers,
             body: JSON.stringify(payload || {})
@@ -153,17 +254,17 @@ export const jobDetailApi = {
     async checkEligibility(jobId) {
         try {
             const token = storage.getToken();
-            const response = await fetch(`/api/v1/applications/jobs/${jobId}/eligibility`, {
+            const response = await fetch(`${getBaseUrl()}/api/v1/applications/jobs/${jobId}/eligibility`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 }
             });
             if (!response.ok) {
-                const fb = await fetch(`/api/jobs/${jobId}/eligibility`, {
+                const fb = await fetch(`${getBaseUrl()}/api/applications/jobs/${jobId}/eligibility`, {
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
                 });
-                if (!fb.ok) return null;
+                if (!fb.ok) throw new Error(`Eligibility check failed (${fb.status})`);
                 const fbRes = await fb.json();
                 return fbRes.data || fbRes;
             }
@@ -171,14 +272,14 @@ export const jobDetailApi = {
             return res.data || res;
         } catch (err) {
             console.warn('[JobDetailAPI] Error checking application eligibility:', err);
-            return null;
+            throw err;
         }
     },
 
     async checkExistingApplication(jobId) {
         try {
             const token = storage.getToken();
-            const response = await fetch('/api/applications?size=100', {
+            const response = await fetch(`${getBaseUrl()}/api/applications?size=100`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -195,7 +296,7 @@ export const jobDetailApi = {
 
     async toggleSaveJob(jobId, currentlySaved) {
         const token = storage.getToken();
-        const url = `/api/jobs/${jobId}/star`;
+        const url = `${getBaseUrl()}/api/jobs/${jobId}/star`;
         const method = currentlySaved ? 'DELETE' : 'PUT';
         const response = await fetch(url, {
             method: method,
@@ -212,7 +313,7 @@ export const jobDetailApi = {
 
     async getStarStatus(jobId) {
         const token = storage.getToken();
-        const response = await fetch(`/api/jobs/${jobId}/star-status`, {
+        const response = await fetch(`${getBaseUrl()}/api/jobs/${jobId}/star-status`, {
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
@@ -220,5 +321,30 @@ export const jobDetailApi = {
         });
         if (!response.ok) return { data: { starred: false, savedCount: 0 } };
         return await response.json();
+    },
+
+    async getFeatureCapabilities() {
+        try {
+            const response = await fetch(`${getBaseUrl()}/api/v1/jobs/features/capabilities`, {
+                headers: { 'Content-Type': 'application/json' }
+            });
+            if (!response.ok) {
+                return {
+                    verificationBadges: true,
+                    explainableMatch: true,
+                    responseCommitments: true,
+                    enhancedFilters: true
+                };
+            }
+            const res = await response.json();
+            return (res && res.data) ? res.data : (res || {});
+        } catch (e) {
+            return {
+                verificationBadges: true,
+                explainableMatch: true,
+                responseCommitments: true,
+                enhancedFilters: true
+            };
+        }
     }
 };

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Secrets, Encryption & Service Identity (Module 104)</title>
+    <link rel="stylesheet" href="security-protection.css">
+</head>
+<body>
+    <div class="workspace-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="title-section">
+                <h1>
+                    <span>Secrets, Encryption & Service Identity</span>
+                    <span class="badge badge-purple">Module 104</span>
+                    <span class="badge badge-blue">AES-256-GCM</span>
+                    <span class="badge badge-green">SHA-256 Workload Auth</span>
+                </h1>
+                <p style="color: var(--text-secondary); font-size: 13px; margin-top: 4px;">
+                    Phase 21: Security, Privacy & Compliance &bull; Zero-Plaintext Storage &bull; Replay Defense
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" id="btn-refresh-health">Refresh Health</button>
+                <button class="btn btn-primary" id="btn-open-rotate-modal">Rotate Key</button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="health">Secret Health & Discovery</button>
+            <button class="tab-btn" data-tab="keys">Encryption Keys & Rotation</button>
+            <button class="tab-btn" data-tab="services">Service Identities</button>
+            <button class="tab-btn" data-tab="encryption">Encryption Studio & AAD</button>
+            <button class="tab-btn" data-tab="webhooks">Webhook Replay & HMAC</button>
+            <button class="tab-btn" data-tab="catalog">Architecture Catalog</button>
+        </nav>
+
+        <!-- TAB 1: Secret Health & Discovery -->
+        <section id="health" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-title">Database Credentials</span>
+                    <span class="stat-value" id="stat-db-status">-</span>
+                    <span class="stat-meta">Datasource Auth</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title">JWT Active Key ID</span>
+                    <span class="stat-value mono" style="font-size: 16px;" id="stat-jwt-kid">-</span>
+                    <span class="stat-meta" id="stat-jwt-status">-</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title">Encryption Key ID</span>
+                    <span class="stat-value mono" style="font-size: 16px;" id="stat-enc-kid">-</span>
+                    <span class="stat-meta" id="stat-enc-status">-</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title">Production Validation</span>
+                    <span class="stat-value" id="stat-prod-check">-</span>
+                    <span class="stat-meta" id="stat-env-name">Environment</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Secret Health Overview & Discovery Audit</div>
+                <div id="health-warnings-container"></div>
+                <div class="table-responsive">
+                    <table id="secret-inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Config Source</th>
+                                <th>Owning Component</th>
+                                <th>Environment</th>
+                                <th>Rotation Method</th>
+                                <th>Logging Protection</th>
+                            </tr>
+                        </thead>
+                        <tbody id="secret-inventory-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Encryption Keys & Rotation -->
+        <section id="keys" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <span>Application Encryption Keys (AES-256-GCM)</span>
+                    <button class="btn btn-primary" id="btn-trigger-enc-rotation">Rotate Application Key</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Key Identifier</th>
+                                <th>Algorithm</th>
+                                <th>Bits</th>
+                                <th>Status</th>
+                                <th>Checksum Prefix</th>
+                                <th>Activated At</th>
+                                <th>Retained Until</th>
+                            </tr>
+                        </thead>
+                        <tbody id="encryption-keys-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Recent Key Rotation History</div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rotation ID</th>
+                                <th>Category</th>
+                                <th>Previous Key ID</th>
+                                <th>New Key ID</th>
+                                <th>Status</th>
+                                <th>Initiated By</th>
+                                <th>Completed At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rotation-history-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Service Identities -->
+        <section id="services" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <span>Authenticated Machine-to-Machine Service Identities</span>
+                    <button class="btn btn-primary" id="btn-open-create-service-modal">Register Service</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Service Code</th>
+                                <th>Service Name</th>
+                                <th>API Key Prefix</th>
+                                <th>Scopes</th>
+                                <th>Rate Limit (RPM)</th>
+                                <th>Status</th>
+                                <th>Last Authenticated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="service-identities-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: Encryption Studio & AAD -->
+        <section id="encryption" class="tab-content">
+            <div class="card">
+                <div class="card-title">Authenticated Encryption Studio (AES-256-GCM with AAD)</div>
+                <div class="alert-box alert-warning">
+                    Additional Authenticated Data (AAD) cryptographically binds ciphertext to a specific resource identifier. If the ciphertext is moved to another entity or field, decryption will fail closed.
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--accent-blue);">Encrypt Data</h4>
+                        <div class="form-group">
+                            <label class="form-label">Plaintext Input</label>
+                            <textarea id="encrypt-plaintext" class="form-textarea" placeholder="Enter sensitive payload to encrypt..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">AAD Context Binding (e.g. SUPPORT_TICKET:TCK-1001:note)</label>
+                            <input type="text" id="encrypt-aad" class="form-input" placeholder="SUPPORT_TICKET:TCK-1001:internal_note">
+                        </div>
+                        <button class="btn btn-primary" id="btn-run-encrypt">Execute AES-256-GCM Encryption</button>
+                        
+                        <div style="margin-top: 16px;">
+                            <label class="form-label">Output Ciphertext Envelope</label>
+                            <textarea id="encrypt-output" class="form-textarea" readonly style="color: var(--accent-green);"></textarea>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--accent-purple);">Decrypt & Verify Context</h4>
+                        <div class="form-group">
+                            <label class="form-label">Ciphertext Envelope (v1:{kid}:{iv}:{ciphertext})</label>
+                            <textarea id="decrypt-envelope" class="form-textarea" placeholder="Paste envelope string..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Expected AAD Context Binding</label>
+                            <input type="text" id="decrypt-aad" class="form-input" placeholder="Enter matching AAD context...">
+                        </div>
+                        <button class="btn btn-secondary" id="btn-run-decrypt">Verify & Decrypt</button>
+
+                        <div style="margin-top: 16px;">
+                            <label class="form-label">Decrypted Plaintext Output</label>
+                            <textarea id="decrypt-output" class="form-textarea" readonly style="color: var(--text-primary);"></textarea>
+                            <div id="decrypt-status" style="margin-top: 8px; font-size: 13px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: Webhook Replay & HMAC -->
+        <section id="webhooks" class="tab-content">
+            <div class="card">
+                <div class="card-title">Webhook Signature & Replay Defense Verification</div>
+                <div class="alert-box alert-success">
+                    Enforces HMAC-SHA256 signature verification using constant-time byte comparison and a strict 300-second timestamp drift window to prevent replay attacks.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Webhook Raw Payload</label>
+                    <textarea id="webhook-payload" class="form-textarea" placeholder='{"event":"payment.captured","id":"pay_99210"}'>{"event":"support.ticket.escalated","ticketReference":"TCK-2026-9921","priority":"URGENT"}</textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="form-group">
+                        <label class="form-label">Signature Header (X-Hyrr-Signature-256)</label>
+                        <input type="text" id="webhook-signature" class="form-input" placeholder="sha256=...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Timestamp Header (Unix Epoch Seconds/Millis)</label>
+                        <input type="number" id="webhook-timestamp" class="form-input" placeholder="Current timestamp...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Explicit Secret (Optional Test Secret)</label>
+                    <input type="text" id="webhook-secret" class="form-input" value="hyrrapp-default-webhook-verification-test-secret-256">
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn btn-primary" id="btn-verify-webhook">Verify Signature & Timestamp</button>
+                    <button class="btn btn-secondary" id="btn-generate-webhook-sig">Generate Test Signature</button>
+                </div>
+                <div id="webhook-result-container" style="margin-top: 16px;"></div>
+            </div>
+        </section>
+
+        <!-- TAB 6: Architecture Catalog -->
+        <section id="catalog" class="tab-content">
+            <div class="card">
+                <div class="card-title">Security Domains & Architectural Invariants</div>
+                <div id="catalog-domains-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px;"></div>
+                
+                <h4 style="font-size: 15px; margin-bottom: 12px;">Mandatory Security Invariants</h4>
+                <ul id="catalog-invariants-list" style="padding-left: 20px; color: var(--text-secondary); font-size: 13px; line-height: 1.8;"></ul>
+            </div>
+        </section>
+
+        <!-- MODAL: Key Issuance (Raw Key Shown ONCE) -->
+        <div class="modal-overlay" id="modal-key-issued">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <div class="modal-title" style="color: var(--accent-yellow);">⚠️ Secure API Key Issued</div>
+                    <button class="close-btn" id="btn-close-issued-modal">&times;</button>
+                </div>
+                <div class="alert-box alert-warning">
+                    This raw secret API key will <strong>NEVER</strong> be displayed again and is not stored in plaintext in the database. Copy and store it in your secrets vault immediately.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Service Code</label>
+                    <input type="text" id="issued-service-code" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Raw Secret API Key</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="issued-raw-key" class="form-input mono" readonly style="color: var(--accent-green);">
+                        <button class="btn btn-primary" id="btn-copy-raw-key">Copy</button>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                    <button class="btn btn-secondary" id="btn-dismiss-issued-modal">I Have Saved This Key</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Create Service Identity -->
+        <div class="modal-overlay" id="modal-create-service">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <div class="modal-title">Register Machine-to-Machine Service</div>
+                    <button class="close-btn" id="btn-close-create-modal">&times;</button>
+                </div>
+                <form id="form-create-service">
+                    <div class="form-group">
+                        <label class="form-label">Service Code (Unique)</label>
+                        <input type="text" id="new-svc-code" class="form-input" placeholder="SVC-LOGS-ARCHIVER" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Service Name</label>
+                        <input type="text" id="new-svc-name" class="form-input" placeholder="Logs Archival Workload" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Allowed Scopes (comma-separated)</label>
+                        <input type="text" id="new-svc-scopes" class="form-input" value="support:audit:read,support:export:write" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Rate Limit (RPM)</label>
+                        <input type="number" id="new-svc-rpm" class="form-input" value="120" min="10" max="10000">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary" id="btn-cancel-create-service">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Generate Credentials</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: Rotate Key -->
+        <div class="modal-overlay" id="modal-rotate-key">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <div class="modal-title">Initiate Key Rotation Workflow</div>
+                    <button class="close-btn" id="btn-close-rotate-modal">&times;</button>
+                </div>
+                <form id="form-rotate-key">
+                    <div class="form-group">
+                        <label class="form-label">Key Category</label>
+                        <select id="rotate-category" class="form-select">
+                            <option value="APP_ENCRYPTION_KEY">Application Encryption Key (AES-256-GCM)</option>
+                            <option value="JWT_SIGNING_KEY">JWT Signing Key (HMAC)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Retained Grace Period (Days)</label>
+                        <input type="number" id="rotate-grace-days" class="form-input" value="7" min="1" max="90">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary" id="btn-cancel-rotate-key">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Execute Rotation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="security-protection.api.js"></script>
+    <script src="security-protection.js"></script>
+</body>
+</html>

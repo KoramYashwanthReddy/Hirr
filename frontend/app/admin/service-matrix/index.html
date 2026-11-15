@@ -1,0 +1,177 @@
+<div class="service-matrix-container" id="service-matrix-root">
+    <div class="service-matrix-header">
+        <div class="service-matrix-title">
+            <h2>Service Responsibility, Dependency & Ownership Matrix</h2>
+            <p>Phase 1 · Module 4 of 120 · Master Service Inventory, Exclusions, Dependencies, Failure Behavior & Interaction Contracts</p>
+        </div>
+        <div class="service-matrix-actions">
+            <button class="btn btn-secondary" id="btn-refresh-matrix-data">
+                <i class="fas fa-sync-alt"></i> Refresh Matrix
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="service-matrix-metrics-grid">
+        <div class="matrix-metric-card">
+            <div class="metric-label">Total Services</div>
+            <div class="metric-value" id="metric-matrix-services">--</div>
+            <div class="metric-sub">Master Service Catalog</div>
+        </div>
+        <div class="matrix-metric-card">
+            <div class="metric-label">Verified Existing</div>
+            <div class="metric-value" id="metric-matrix-existing">--</div>
+            <div class="metric-sub">HirrApp Auth, Company, Billing</div>
+        </div>
+        <div class="matrix-metric-card">
+            <div class="metric-label">Proposed Support</div>
+            <div class="metric-value" id="metric-matrix-proposed">--</div>
+            <div class="metric-sub">Core, Queues, KB, Trust, Incident, Audit</div>
+        </div>
+        <div class="matrix-metric-card">
+            <div class="metric-label">Directed Dependencies</div>
+            <div class="metric-value" id="metric-matrix-dependencies">--</div>
+            <div class="metric-sub">Zero Circular Synchronous Calls</div>
+        </div>
+        <div class="matrix-metric-card">
+            <div class="metric-label">Interaction Contracts</div>
+            <div class="metric-value" id="metric-matrix-contracts">--</div>
+            <div class="metric-sub">REST & Asynchronous Event Specs</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="service-matrix-nav-tabs">
+        <button class="service-matrix-tab-btn active" data-tab="tab-mat-inventory">Service Inventory</button>
+        <button class="service-matrix-tab-btn" data-tab="tab-mat-responsibilities">Responsibility & Exclusions</button>
+        <button class="service-matrix-tab-btn" data-tab="tab-mat-dependencies">Dependency Matrix</button>
+        <button class="service-matrix-tab-btn" data-tab="tab-mat-contracts">Interaction Contracts</button>
+        <button class="service-matrix-tab-btn" data-tab="tab-mat-validation">Matrix Validation</button>
+    </div>
+
+    <!-- Tab 1: Service Inventory -->
+    <div class="tab-panel active" id="tab-mat-inventory">
+        <div class="matrix-filter-bar">
+            <select id="filter-mat-classification">
+                <option value="">All Classifications</option>
+                <option value="EXISTING_SERVICE_TO_REUSE">Existing Services to Reuse</option>
+                <option value="PROPOSED_COMBINED_SERVICE">Proposed Combined Services</option>
+                <option value="PROPOSED_INDEPENDENT_SERVICE">Proposed Independent Services</option>
+            </select>
+            <select id="filter-mat-status">
+                <option value="">All Implementation Statuses</option>
+                <option value="VERIFIED_EXISTING">Verified Existing</option>
+                <option value="SPECIFIED_AND_MAPPED">Specified & Mapped</option>
+            </select>
+        </div>
+        <div class="matrix-table-wrapper">
+            <table class="matrix-table" id="table-mat-services">
+                <thead>
+                    <tr>
+                        <th>Service ID</th>
+                        <th>Service Name</th>
+                        <th>Owning Context</th>
+                        <th>Classification</th>
+                        <th>Status</th>
+                        <th>Deployment Boundary</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-mat-services">
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading master service inventory...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Responsibility & Exclusions -->
+    <div class="tab-panel" id="tab-mat-responsibilities" style="display:none;">
+        <div class="matrix-table-wrapper">
+            <table class="matrix-table" id="table-mat-resp">
+                <thead>
+                    <tr>
+                        <th>Service ID & Name</th>
+                        <th>Primary Responsibilities</th>
+                        <th>Explicit Exclusions</th>
+                        <th>Security Responsibilities</th>
+                        <th>Operational Responsibilities</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-mat-resp">
+                    <tr><td colspan="5" style="text-align:center; padding: 2rem;">Loading responsibilities...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Dependency Matrix -->
+    <div class="tab-panel" id="tab-mat-dependencies" style="display:none;">
+        <div class="matrix-table-wrapper">
+            <table class="matrix-table" id="table-mat-deps">
+                <thead>
+                    <tr>
+                        <th>Dependency ID</th>
+                        <th>Source Service</th>
+                        <th>Target Service</th>
+                        <th>Communication Style</th>
+                        <th>Business Purpose</th>
+                        <th>Failure Impact</th>
+                        <th>Fallback Behavior</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-mat-deps">
+                    <tr><td colspan="8" style="text-align:center; padding: 2rem;">Loading service dependencies...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 4: Interaction Contracts -->
+    <div class="tab-panel" id="tab-mat-contracts" style="display:none;">
+        <div class="matrix-table-wrapper">
+            <table class="matrix-table" id="table-mat-contracts">
+                <thead>
+                    <tr>
+                        <th>Contract ID</th>
+                        <th>Contract Name</th>
+                        <th>Producer / Caller</th>
+                        <th>Consumer / Receiver</th>
+                        <th>Type</th>
+                        <th>Endpoint or Topic</th>
+                        <th>Auth Requirement</th>
+                        <th>Tenant Context</th>
+                        <th>Version</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-mat-contracts">
+                    <tr><td colspan="9" style="text-align:center; padding: 2rem;">Loading interaction contracts...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 5: Matrix Validation -->
+    <div class="tab-panel" id="tab-mat-validation" style="display:none;">
+        <div id="matrix-validation-container">
+            <div style="padding: 2rem; color:#64748b;">Loading matrix validation report...</div>
+        </div>
+    </div>
+
+    <!-- Detail Drawer Overlay -->
+    <div class="support-req-drawer-overlay" id="matrix-drawer-overlay">
+        <div class="support-req-drawer">
+            <div class="support-req-drawer-header">
+                <h3 id="matrix-drawer-title" style="margin:0; font-size: 1.15rem; color:#0f172a;">Service Responsibility Details</h3>
+                <button type="button" class="btn btn-sm btn-secondary" id="matrix-drawer-close-btn">&times;</button>
+            </div>
+            <div class="support-req-drawer-body" id="matrix-drawer-body">
+                <!-- Content injected dynamically -->
+            </div>
+            <div class="support-req-drawer-footer">
+                <button type="button" class="btn btn-secondary" id="matrix-drawer-footer-close">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backup &amp; Disaster Recovery Verification | HirrApp Support</title>
+    <link rel="stylesheet" href="/app/support-recovery/recovery.css">
+</head>
+<body>
+    <div class="recovery-app-shell">
+        <!-- Navigation Header -->
+        <header class="recovery-header">
+            <div class="recovery-brand">
+                <div class="recovery-icon">🔄</div>
+                <div>
+                    <h1>Backup, Disaster Recovery &amp; Service Resilience</h1>
+                    <span class="recovery-subtitle">HirrApp Phase 22 &bull; Module 110 SRE Disaster Recovery Operations</span>
+                </div>
+            </div>
+            <div class="recovery-actions">
+                <span class="status-pill status-ready" id="readinessBadge">READY</span>
+                <button class="btn btn-secondary" id="btnRefresh">Refresh Metrics</button>
+                <button class="btn btn-secondary" id="btnTriggerBackup">⚡ Trigger Backup</button>
+                <button class="btn btn-primary" id="btnExecuteDrill">🧪 Run Recovery Drill</button>
+            </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="recovery-metrics-bar">
+            <div class="metric-card">
+                <span class="metric-label">Disaster Recovery Readiness</span>
+                <span class="metric-value" id="kpiReadinessStatus">READY</span>
+                <span class="metric-foot" id="kpiGapsCount">0 Critical Gaps Detected</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">RPO Compliance Rate</span>
+                <span class="metric-value" id="kpiRpoRate">100%</span>
+                <span class="metric-foot">Target: &le; 30m &bull; Verified Points</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">RTO Compliance Rate</span>
+                <span class="metric-value" id="kpiRtoRate">100%</span>
+                <span class="metric-foot">Measured &le; 15s in Isolated Drills</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Verified Recovery Points</span>
+                <span class="metric-value" id="kpiVerifiedCount">24</span>
+                <span class="metric-foot">Cryptographic SHA-256 Validated</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Active Policies</span>
+                <span class="metric-value" id="kpiActivePolicies">4 / 4</span>
+                <span class="metric-foot">100% Automated Scheduling</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="recovery-tabs">
+            <button class="tab-link active" data-tab="tab-policies">Backup Policies</button>
+            <button class="tab-link" data-tab="tab-executions">Executions &amp; Integrity</button>
+            <button class="tab-link" data-tab="tab-plans">Recovery Plans &amp; Approvals</button>
+            <button class="tab-link" data-tab="tab-drills">Recovery Drills</button>
+            <button class="tab-link" data-tab="tab-objectives">RPO / RTO Objectives &amp; Gaps</button>
+            <button class="tab-link" data-tab="tab-catalog">Architecture &amp; Invariants</button>
+        </nav>
+
+        <!-- Tab 1: Policies -->
+        <main class="recovery-tab-panel active" id="tab-policies">
+            <div class="panel-header">
+                <h2>Automated Backup Policies</h2>
+                <button class="btn btn-primary btn-sm" id="btnNewPolicy">+ Create Policy</button>
+            </div>
+            <div class="table-container">
+                <table class="recovery-table" id="policiesTable">
+                    <thead>
+                        <tr>
+                            <th>Policy ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Strategy</th>
+                            <th>Schedule (Cron)</th>
+                            <th>Retention</th>
+                            <th>Encryption</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policiesTableBody">
+                        <tr><td colspan="8" class="text-center">Loading backup policies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 2: Executions & Verification -->
+        <main class="recovery-tab-panel" id="tab-executions">
+            <div class="panel-header">
+                <h2>Backup Job Executions &amp; SHA-256 Integrity Verification</h2>
+                <span class="section-desc">Tamper-evident verification of size, structure, and cryptographic checksums.</span>
+            </div>
+            <div class="table-container">
+                <table class="recovery-table" id="executionsTable">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Policy</th>
+                            <th>Category</th>
+                            <th>Size</th>
+                            <th>Duration</th>
+                            <th>SHA-256 Checksum</th>
+                            <th>Verification</th>
+                            <th>Status</th>
+                            <th>Started</th>
+                        </tr>
+                    </thead>
+                    <tbody id="executionsTableBody">
+                        <tr><td colspan="9" class="text-center">Loading execution history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 3: Recovery Plans & Approvals -->
+        <main class="recovery-tab-panel" id="tab-plans">
+            <div class="panel-header">
+                <h2>Controlled Disaster Recovery Plans (Two-Person Approval)</h2>
+                <button class="btn btn-primary btn-sm" id="btnNewPlan">+ Create Recovery Plan</button>
+            </div>
+            <div class="table-container">
+                <table class="recovery-table" id="plansTable">
+                    <thead>
+                        <tr>
+                            <th>Plan ID</th>
+                            <th>Title</th>
+                            <th>Target Environment</th>
+                            <th>Selected Point</th>
+                            <th>Initiator</th>
+                            <th>Approver</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="plansTableBody">
+                        <tr><td colspan="8" class="text-center">Loading recovery plans...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 4: Recovery Drills -->
+        <main class="recovery-tab-panel" id="tab-drills">
+            <div class="panel-header">
+                <h2>Isolated Restoration Drills History</h2>
+                <p class="section-desc">Non-destructive recovery tests executed in isolated sandboxes measuring actual RTO.</p>
+            </div>
+            <div class="table-container">
+                <table class="recovery-table" id="drillsTable">
+                    <thead>
+                        <tr>
+                            <th>Drill ID</th>
+                            <th>Plan ID</th>
+                            <th>Drill Type</th>
+                            <th>Recovery Point</th>
+                            <th>Measured Duration</th>
+                            <th>RPO Met</th>
+                            <th>RTO Met</th>
+                            <th>Schema Verified</th>
+                            <th>Operator</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drillsTableBody">
+                        <tr><td colspan="10" class="text-center">Loading recovery drills...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 5: Objectives & Gaps -->
+        <main class="recovery-tab-panel" id="tab-objectives">
+            <div class="panel-header">
+                <h2>Recovery Point (RPO) &amp; Recovery Time (RTO) Objectives</h2>
+            </div>
+            <div class="table-container mb-4">
+                <table class="recovery-table" id="objectivesTable">
+                    <thead>
+                        <tr>
+                            <th>Objective ID</th>
+                            <th>Data Category</th>
+                            <th>Target RPO</th>
+                            <th>Target RTO</th>
+                            <th>Last Recovery Point</th>
+                            <th>Last Measured RTO</th>
+                            <th>RPO Status</th>
+                            <th>RTO Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="objectivesTableBody">
+                        <tr><td colspan="8" class="text-center">Loading recovery objectives...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h3 class="mt-4">Active Recovery Gaps &amp; Warnings</h3>
+            <div class="gaps-container" id="gapsContainer">
+                <div class="gap-card gap-empty">No active recovery gaps detected. All categories are fully compliant.</div>
+            </div>
+        </main>
+
+        <!-- Tab 6: Architecture Catalog & Invariants -->
+        <main class="recovery-tab-panel" id="tab-catalog">
+            <div class="panel-header">
+                <h2>Architecture Domains &amp; Recovery Invariants</h2>
+                <p class="section-desc">Formal verification specifications defined in Module 110 Architecture Governance.</p>
+            </div>
+            <div class="catalog-grid" id="catalogDomainsContainer"></div>
+            <h3 class="mt-4">Core Architectural Invariants (INV-BDR-01 to INV-BDR-08)</h3>
+            <div class="invariants-list" id="catalogInvariantsContainer"></div>
+        </main>
+
+        <!-- Modal: Trigger Backup -->
+        <div class="recovery-modal" id="modalTriggerBackup">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>⚡ Trigger Manual Backup Execution</h3>
+                    <button class="modal-close" data-close="modalTriggerBackup">&times;</button>
+                </div>
+                <form id="formTriggerBackup">
+                    <div class="form-group">
+                        <label for="tbPolicySelect">Select Backup Policy</label>
+                        <select id="tbPolicySelect" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tbBackupType">Backup Type</label>
+                        <select id="tbBackupType" class="form-control">
+                            <option value="FULL" selected>FULL (Complete logical snapshot)</option>
+                            <option value="INCREMENTAL">INCREMENTAL (Delta since last verified point)</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalTriggerBackup">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSubmitTrigger">Execute Backup</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Create Recovery Plan -->
+        <div class="recovery-modal" id="modalCreatePlan">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>📋 Create Disaster Recovery Plan</h3>
+                    <button class="modal-close" data-close="modalCreatePlan">&times;</button>
+                </div>
+                <form id="formCreatePlan">
+                    <div class="form-group">
+                        <label for="planIdInput">Plan ID</label>
+                        <input type="text" id="planIdInput" class="form-control" placeholder="PLAN-DR-2026-01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="planTitleInput">Title</label>
+                        <input type="text" id="planTitleInput" class="form-control" placeholder="Sandbox Disaster Recovery Simulation" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="planTargetEnv">Target Environment</label>
+                            <select id="planTargetEnv" class="form-control">
+                                <option value="ISOLATED_SANDBOX" selected>ISOLATED_SANDBOX (Safe)</option>
+                                <option value="STAGING">STAGING</option>
+                                <option value="PRODUCTION">PRODUCTION (Requires 2 Approvals)</option>
+                            </select>
+                        </div>
+                        <div class="form-group col">
+                            <label for="planRecoveryPoint">Selected Recovery Point</label>
+                            <input type="text" id="planRecoveryPoint" class="form-control" placeholder="JOB-SEED-001">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalCreatePlan">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Submit for Approval</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Approve Plan -->
+        <div class="recovery-modal" id="modalApprovePlan">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>🛡️ Multi-Person Approval for Recovery Plan</h3>
+                    <button class="modal-close" data-close="modalApprovePlan">&times;</button>
+                </div>
+                <form id="formApprovePlan">
+                    <input type="hidden" id="approvePlanId">
+                    <p id="approvePlanPrompt" style="color: var(--recovery-text-muted); font-size: 13px;"></p>
+                    <div class="form-group">
+                        <label for="approveDecision">Decision</label>
+                        <select id="approveDecision" class="form-control">
+                            <option value="APPROVE" selected>APPROVE Plan</option>
+                            <option value="REJECT">REJECT Plan</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="rejectReasonGroup" style="display: none;">
+                        <label for="rejectReason">Rejection Reason</label>
+                        <input type="text" id="rejectReason" class="form-control" placeholder="Provide reason for rejection">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalApprovePlan">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Submit Decision</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Execute Recovery Drill -->
+        <div class="recovery-modal" id="modalExecuteDrill">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>🧪 Run Isolated Recovery Drill</h3>
+                    <button class="modal-close" data-close="modalExecuteDrill">&times;</button>
+                </div>
+                <form id="formExecuteDrill">
+                    <div class="form-group">
+                        <label for="drillPlanSelect">Approved Recovery Plan (Optional)</label>
+                        <select id="drillPlanSelect" class="form-control">
+                            <option value="">-- Standalone Isolated Drill --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="drillTargetEnv">Target Environment</label>
+                        <select id="drillTargetEnv" class="form-control" required>
+                            <option value="ISOLATED_SANDBOX" selected>ISOLATED_SANDBOX (Non-destructive)</option>
+                            <option value="STAGING">STAGING</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalExecuteDrill">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Run Restoration Drill</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Imports -->
+    <script type="module" src="/app/support-recovery/recovery.js"></script>
+</body>
+</html>
+

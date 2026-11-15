@@ -7,8 +7,10 @@ package com.hyrrapp.modules.recommendation.explainability.enums;
 public enum RequirementEvaluationStatus {
     MATCHED,
     PARTIALLY_MATCHED,
+    NOT_DEMONSTRATED,
     UNMET,
     UNKNOWN,
+    UNVERIFIED,
     NOT_APPLICABLE
 }
 

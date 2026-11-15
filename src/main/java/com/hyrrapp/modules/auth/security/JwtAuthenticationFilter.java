@@ -51,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked() && userDetails.isAccountNonExpired()) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -62,7 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Register/update active session
                     userSessionService.registerSession(email, request);
                 } else {
-                    log.warn("User account '{}' is disabled or locked. Rejecting authentication.", email);
+                    log.warn("User account '{}' is disabled, expired, or locked. Rejecting authentication.", email);
                 }
             }
         } catch (Exception ex) {

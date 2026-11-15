@@ -1,0 +1,391 @@
+{
+  "system": "HirrApp Enterprise Support Platform",
+  "phase": 1,
+  "module": 3,
+  "roadmapTotalModules": 120,
+  "roadmapTotalPhases": 24,
+  "version": "1.0.0",
+  "generatedAt": "2026-11-13T11:48:00Z",
+  "boundedContexts": [
+    {
+      "contextId": "CTX-TICKET-CORE",
+      "name": "Support Ticket & Case Management",
+      "businessPurpose": "Authoritative lifecycle management, categorization, priority, status FSM, and metadata for support tickets.",
+      "responsibilities": [
+        "Issue unique ticket identifiers",
+        "Enforce 14-state ticket lifecycle state machine",
+        "Classify priority, severity, and skill category",
+        "Maintain ticket audit activity history",
+        "Enforce tenant-level company isolation"
+      ],
+      "explicitExclusions": [
+        "Internal agent workspace UI",
+        "Authoritative conversation/message storage",
+        "Authoritative financial ledger modifications"
+      ],
+      "candidateServiceBoundary": "SVC-SUPPORT-CORE",
+      "serviceClassification": "PROPOSED_COMBINED_SERVICE",
+      "ownedData": ["support_tickets", "ticket_status_history", "ticket_tags"],
+      "referencedExternalData": ["hyrr_users.id", "companies.id", "job_applications.id"],
+      "upstreamContexts": ["CTX-CUSTOMER-PORTAL"],
+      "downstreamContexts": ["CTX-CONVERSATIONS", "CTX-QUEUE-ROUTING", "CTX-SLA-ENGINE", "CTX-AUDIT-PRIVACY"],
+      "relevantRoadmapModules": [21, 22, 23, 24, 25]
+    },
+    {
+      "contextId": "CTX-CONVERSATIONS",
+      "name": "Support Conversation & Collaboration",
+      "businessPurpose": "Multi-party immutable message timelines, internal agent notes, and file attachment security.",
+      "responsibilities": [
+        "Manage chronological conversation timelines",
+        "Distinguish customer-visible messages from internal-only notes",
+        "Associate attachment metadata and enforce presigned URL expiries",
+        "Produce immutable event streams for message creation"
+      ],
+      "explicitExclusions": [
+        "Ticket state transitions (delegated to CTX-TICKET-CORE)",
+        "Antivirus scanning execution (delegated to CTX-CONTENT-SECURITY)"
+      ],
+      "candidateServiceBoundary": "SVC-SUPPORT-CORE",
+      "serviceClassification": "PROPOSED_COMBINED_SERVICE",
+      "ownedData": ["support_conversations", "support_messages", "support_attachment_metadata"],
+      "referencedExternalData": ["support_tickets.id", "hyrr_users.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-CONTENT-SECURITY", "CTX-AUDIT-PRIVACY"],
+      "relevantRoadmapModules": [41, 42, 43, 44, 45, 46, 47, 48, 49, 50]
+    },
+    {
+      "contextId": "CTX-QUEUE-ROUTING",
+      "name": "Queue Management & Intelligent Routing",
+      "businessPurpose": "Queue definitions, agent capacity, skill-based allocation, collision prevention, and ownership transfer.",
+      "responsibilities": [
+        "Define support queues and membership",
+        "Match incoming tickets to available agent skills and current workload",
+        "Detect agent collisions when multiple agents view/edit tickets",
+        "Track queue reassignment history"
+      ],
+      "explicitExclusions": [
+        "Modifying ticket status directly",
+        "Managing agent authentication credentials"
+      ],
+      "candidateServiceBoundary": "SVC-QUEUE-ROUTER",
+      "serviceClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "ownedData": ["support_queues", "queue_memberships", "agent_workload_state", "routing_rules"],
+      "referencedExternalData": ["support_tickets.id", "hyrr_users.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-TICKET-CORE", "CTX-AGENT-WORKSPACE"],
+      "relevantRoadmapModules": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    },
+    {
+      "contextId": "CTX-SLA-ENGINE",
+      "name": "SLA Policies & Automated Escalation",
+      "businessPurpose": "Real-time calculation of response and resolution deadlines, business calendar hours, breach warnings, and escalations.",
+      "responsibilities": [
+        "Maintain SLA policies by subscription tier (Enterprise, Pro, Free)",
+        "Compute elapsed active business hours excluding paused states",
+        "Emit warning events at 75% elapsed SLA threshold",
+        "Trigger automatic tier escalation upon breach"
+      ],
+      "explicitExclusions": [
+        "Assigning tickets to individual humans",
+        "Direct email/SMS dispatch (delegated to CTX-NOTIFICATIONS)"
+      ],
+      "candidateServiceBoundary": "SVC-SUPPORT-CORE",
+      "serviceClassification": "PROPOSED_COMBINED_SERVICE",
+      "ownedData": ["support_sla_policies", "ticket_sla_clocks", "sla_escalation_records"],
+      "referencedExternalData": ["support_tickets.id", "subscriptions.plan_tier"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-QUEUE-ROUTING", "CTX-NOTIFICATIONS"],
+      "relevantRoadmapModules": [51, 52, 53, 54, 55]
+    },
+    {
+      "contextId": "CTX-KNOWLEDGE-BASE",
+      "name": "Knowledge Base & Deflection CMS",
+      "businessPurpose": "Customer-facing articles, recruiter playbooks, category taxonomy, article versioning, and auto-deflection search.",
+      "responsibilities": [
+        "Publish and version support articles and FAQs",
+        "Enforce role-specific article visibility (Candidate vs Recruiter vs Internal)",
+        "Provide full-text search and keyword matching during ticket submission",
+        "Track article helpfulness ratings and deflection metrics"
+      ],
+      "explicitExclusions": [
+        "Authoritative customer ticket management",
+        "System configuration storage"
+      ],
+      "candidateServiceBoundary": "SVC-KNOWLEDGE-BASE",
+      "serviceClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "ownedData": ["kb_articles", "kb_categories", "kb_article_versions", "kb_feedback"],
+      "referencedExternalData": ["hyrr_users.id"],
+      "upstreamContexts": ["CTX-CUSTOMER-PORTAL"],
+      "downstreamContexts": ["CTX-CUSTOMER-PORTAL", "CTX-ANALYTICS"],
+      "relevantRoadmapModules": [61, 62, 63, 64, 65]
+    },
+    {
+      "contextId": "CTX-BILLING-SUPPORT",
+      "name": "Billing & Financial Dispute Governance",
+      "businessPurpose": "Handling invoice discrepancies, subscription queries, and dual-control refund approvals without owning the financial ledger.",
+      "responsibilities": [
+        "Track billing inquiry tickets and invoice references",
+        "Enforce dual-control approvals for refunds exceeding threshold ($250/$1,000)",
+        "Integrate with existing HirrApp billing/subscription subsystem",
+        "Record cryptographic audit memos for financial adjustments"
+      ],
+      "explicitExclusions": [
+        "Owning the authoritative Stripe/payment ledger",
+        "Direct credit card processing"
+      ],
+      "candidateServiceBoundary": "SVC-SUPPORT-CORE",
+      "serviceClassification": "EXISTING_COMPONENT_TO_EXTEND",
+      "ownedData": ["billing_support_cases", "refund_approval_records"],
+      "referencedExternalData": ["billing_invoices.id", "subscriptions.id", "company_owners.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-HIRRAPP-BILLING", "CTX-AUDIT-PRIVACY"],
+      "relevantRoadmapModules": [66, 67, 68, 69, 70]
+    },
+    {
+      "contextId": "CTX-TRUST-SAFETY",
+      "name": "Trust, Safety & Recruitment Fraud Investigation",
+      "businessPurpose": "Confidential investigation of fraudulent job postings, recruiter impersonation, payment fee scams, and candidate abuse.",
+      "responsibilities": [
+        "Provide cryptographically isolated investigation vaults",
+        "Capture evidence hashes, IP logs, and disputed job posting snapshots",
+        "Enforce restricted-case authorization (invisible to regular Tier 1 agents)",
+        "Coordinate temporary hiring account suspension"
+      ],
+      "explicitExclusions": [
+        "Standard customer ticket triage",
+        "General candidate profile editing"
+      ],
+      "candidateServiceBoundary": "SVC-TRUST-SAFETY",
+      "serviceClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "ownedData": ["ts_investigations", "ts_evidence_records", "ts_account_holds"],
+      "referencedExternalData": ["job_postings.id", "companies.id", "hyrr_users.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-AUDIT-PRIVACY", "CTX-HIRRAPP-MODERATION"],
+      "relevantRoadmapModules": [71, 72, 73, 74, 75]
+    },
+    {
+      "contextId": "CTX-TECH-PROBLEM",
+      "name": "Technical Diagnostics & Problem Management",
+      "businessPurpose": "Deep technical troubleshooting for video rooms, code assessment environments, error reproductions, and engineering defect links.",
+      "responsibilities": [
+        "Aggregate correlation IDs, telemetry traces, and server log snippets",
+        "Link multiple customer tickets to an authoritative engineering problem record",
+        "Track reproduction steps and engineering patch validation",
+        "Coordinate customer communication upon defect resolution"
+      ],
+      "explicitExclusions": [
+        "Primary source code compilation or deployment",
+        "Primary application error logging"
+      ],
+      "candidateServiceBoundary": "SVC-SUPPORT-CORE",
+      "serviceClassification": "PROPOSED_COMBINED_SERVICE",
+      "ownedData": ["tech_diagnostic_cases", "problem_records", "ticket_problem_links"],
+      "referencedExternalData": ["support_tickets.id", "video_interview_sessions.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE"],
+      "downstreamContexts": ["CTX-MAJOR-INCIDENTS"],
+      "relevantRoadmapModules": [76, 77, 78, 79, 80]
+    },
+    {
+      "contextId": "CTX-MAJOR-INCIDENTS",
+      "name": "Major Incident & Status Communications",
+      "businessPurpose": "Platform outage coordination, mass ticket linking, public/private status communications, and post-mortem tracking.",
+      "responsibilities": [
+        "Declare P1 major platform incidents",
+        "Trigger degraded service warning banners on candidate/recruiter portals",
+        "Aggregate incoming ticket surges into parent incident queue",
+        "Coordinate bulk ticket resolution upon service restoration"
+      ],
+      "explicitExclusions": [
+        "Individual ticket triage",
+        "Infrastructure disaster recovery execution"
+      ],
+      "candidateServiceBoundary": "SVC-INCIDENT-MANAGER",
+      "serviceClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "ownedData": ["major_incidents", "incident_status_updates", "incident_ticket_links", "incident_postmortems"],
+      "referencedExternalData": ["support_tickets.id", "system_health_metrics"],
+      "upstreamContexts": ["CTX-TECH-PROBLEM"],
+      "downstreamContexts": ["CTX-CUSTOMER-PORTAL", "CTX-NOTIFICATIONS"],
+      "relevantRoadmapModules": [86, 87, 88, 89, 90]
+    },
+    {
+      "contextId": "CTX-AUDIT-PRIVACY",
+      "name": "Security Audit, Privacy & Compliance Vault",
+      "businessPurpose": "Tamper-evident audit logging for sensitive access, PII redaction/DLP enforcement, and GDPR/CCPA data export/purge.",
+      "responsibilities": [
+        "Maintain immutable audit log records via append-only tables",
+        "Sanitize sensitive customer PII before persistence",
+        "Coordinate right-to-be-forgotten privacy erasure workflows",
+        "Provide cryptographic verification of audit trail integrity"
+      ],
+      "explicitExclusions": [
+        "Routine business metrics reporting",
+        "Direct user authentication"
+      ],
+      "candidateServiceBoundary": "SVC-SECURITY-AUDIT",
+      "serviceClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "ownedData": ["support_audit_events", "privacy_redaction_logs", "compliance_export_jobs"],
+      "referencedExternalData": ["support_tickets.id", "hyrr_users.id"],
+      "upstreamContexts": ["CTX-TICKET-CORE", "CTX-CONVERSATIONS", "CTX-BILLING-SUPPORT", "CTX-TRUST-SAFETY"],
+      "downstreamContexts": [],
+      "relevantRoadmapModules": [111, 112, 113, 114, 115]
+    }
+  ],
+  "candidateServices": [
+    {
+      "serviceId": "SVC-SUPPORT-CORE",
+      "name": "Support Ticket & Core Lifecycle Service",
+      "classification": "PROPOSED_COMBINED_SERVICE",
+      "rationale": "Keeps high-frequency transactional entities (tickets, conversations, SLA clocks, diagnostics) in a cohesive modular service to prevent distributed latency and two-phase commits.",
+      "includedContexts": ["CTX-TICKET-CORE", "CTX-CONVERSATIONS", "CTX-SLA-ENGINE", "CTX-TECH-PROBLEM", "CTX-BILLING-SUPPORT"],
+      "scalingStrategy": "Horizontal scale based on HTTP request volume and active WebSocket connections.",
+      "storageIsolation": "PostgreSQL partitioned by company_id with read-replica offloading.",
+      "operationalRisk": "Medium; core nexus of support workflows. Requires strict package-level decoupling before physical extraction."
+    },
+    {
+      "serviceId": "SVC-QUEUE-ROUTER",
+      "name": "Intelligent Queue & Agent Router Service",
+      "classification": "PROPOSED_INDEPENDENT_SERVICE",
+      "rationale": "High memory/CPU-intensive real-time assignment algorithms, presence tracking, and collision locks benefit from independent deployment and Redis cluster cache.",
+      "includedContexts": ["CTX-QUEUE-ROUTING"],
+      "scalingStrategy": "Stateless worker nodes coordinated via Redis pub/sub and distributed locks.",
+      "storageIsolation": "Redis for active agent presence and queues; PostgreSQL for persistent configuration.",
+      "operationalRisk": "Low; failure gracefully falls back to FIFO unassigned triage queue."
+    },
+    {
+      "serviceId": "SVC-KNOWLEDGE-BASE",
+      "name": "Knowledge Base & Content Delivery Service",
+      "classification": "PROPOSED_INDEPENDENT_SERVICE",
+      "rationale": "Read-heavy workload (99% reads, 1% writes) with full-text search indexing, edge caching, and public CDN distribution.",
+      "includedContexts": ["CTX-KNOWLEDGE-BASE"],
+      "scalingStrategy": "Aggressive HTTP cache headers, CDN caching, and read-replica search queries.",
+      "storageIsolation": "PostgreSQL with tsvector full-text search indexing.",
+      "operationalRisk": "Low; completely read-isolated from core ticket transactions."
+    },
+    {
+      "serviceId": "SVC-TRUST-SAFETY",
+      "name": "Trust, Safety & Security Investigations Service",
+      "classification": "PROPOSED_INDEPENDENT_SERVICE",
+      "rationale": "Confidentiality boundary: requires dedicated encryption keys, strict isolation from regular support staff, and specialized audit isolation.",
+      "includedContexts": ["CTX-TRUST-SAFETY"],
+      "scalingStrategy": "Low-volume, high-security compute with hardware security module (HSM) key references.",
+      "storageIsolation": "PostgreSQL with row-level encryption and separate database schema credentials.",
+      "operationalRisk": "High security impact; breach of this context exposes confidential fraud investigations."
+    },
+    {
+      "serviceId": "SVC-INCIDENT-MANAGER",
+      "name": "Major Incident & Status Communications Service",
+      "classification": "PROPOSED_INDEPENDENT_SERVICE",
+      "rationale": "Must remain operational even when core recruitment platform or ticket intake suffers severe outages (independent multi-region failure domain).",
+      "includedContexts": ["CTX-MAJOR-INCIDENTS"],
+      "scalingStrategy": "Independent static hosting / secondary cloud region deployment.",
+      "storageIsolation": "Independent persistent storage to ensure availability during primary DB failover.",
+      "operationalRisk": "High operational availability priority during disaster scenarios."
+    },
+    {
+      "serviceId": "SVC-SECURITY-AUDIT",
+      "name": "Security Audit, Privacy & Compliance Service",
+      "classification": "PROPOSED_INDEPENDENT_SERVICE",
+      "rationale": "Append-only compliance vault requiring immutable log records, cryptographic checksums, and strict segregation from operational application updates.",
+      "includedContexts": ["CTX-AUDIT-PRIVACY"],
+      "scalingStrategy": "Asynchronous event ingestion queue workers with batch write optimizations.",
+      "storageIsolation": "Append-only database tables with restricted DELETE and UPDATE grants.",
+      "operationalRisk": "Regulatory compliance requirement (GDPR/CCPA/SOC2)."
+    }
+  ],
+  "domainEvents": [
+    {
+      "eventId": "EVT-TICKET-SUBMITTED-V1",
+      "name": "support.ticket.submitted",
+      "producerContext": "CTX-TICKET-CORE",
+      "consumerContexts": ["CTX-QUEUE-ROUTING", "CTX-SLA-ENGINE", "CTX-AUDIT-PRIVACY"],
+      "businessMeaning": "A customer or company user has created a new support ticket.",
+      "version": 1,
+      "payloadSummary": "ticketId, companyId, category, priority, requesterId, timestamp",
+      "sensitivity": "LOW_PII_PROTECTED"
+    },
+    {
+      "eventId": "EVT-TICKET-ASSIGNED-V1",
+      "name": "support.ticket.assigned",
+      "producerContext": "CTX-QUEUE-ROUTING",
+      "consumerContexts": ["CTX-TICKET-CORE", "CTX-AGENT-WORKSPACE", "CTX-NOTIFICATIONS"],
+      "businessMeaning": "Ticket allocated to a specific queue or agent.",
+      "version": 1,
+      "payloadSummary": "ticketId, queueId, assignedAgentId, previousAgentId, timestamp",
+      "sensitivity": "INTERNAL_OPERATIONAL"
+    },
+    {
+      "eventId": "EVT-TICKET-STATUS-CHANGED-V1",
+      "name": "support.ticket.status_changed",
+      "producerContext": "CTX-TICKET-CORE",
+      "consumerContexts": ["CTX-SLA-ENGINE", "CTX-CONVERSATIONS", "CTX-NOTIFICATIONS", "CTX-AUDIT-PRIVACY"],
+      "businessMeaning": "Ticket lifecycle status transitioned to a new valid state.",
+      "version": 1,
+      "payloadSummary": "ticketId, oldStatus, newStatus, actorId, reason, timestamp",
+      "sensitivity": "INTERNAL_OPERATIONAL"
+    },
+    {
+      "eventId": "EVT-SLA-BREACH-WARNING-V1",
+      "name": "support.sla.breach_warning",
+      "producerContext": "CTX-SLA-ENGINE",
+      "consumerContexts": ["CTX-QUEUE-ROUTING", "CTX-NOTIFICATIONS"],
+      "businessMeaning": "Elapsed active time reached 75% of first-response or resolution SLA.",
+      "version": 1,
+      "payloadSummary": "ticketId, slaPolicyId, remainingMinutes, companyTier, timestamp",
+      "sensitivity": "INTERNAL_OPERATIONAL"
+    },
+    {
+      "eventId": "EVT-SLA-BREACHED-V1",
+      "name": "support.sla.breached",
+      "producerContext": "CTX-SLA-ENGINE",
+      "consumerContexts": ["CTX-TICKET-CORE", "CTX-QUEUE-ROUTING", "CTX-NOTIFICATIONS", "CTX-AUDIT-PRIVACY"],
+      "businessMeaning": "SLA deadline exceeded; automated escalation triggered.",
+      "version": 1,
+      "payloadSummary": "ticketId, slaPolicyId, targetType, breachDurationMinutes, timestamp",
+      "sensitivity": "HIGH_COMPLIANCE"
+    },
+    {
+      "eventId": "EVT-REFUND-APPROVED-V1",
+      "name": "support.billing.refund_approved",
+      "producerContext": "CTX-BILLING-SUPPORT",
+      "consumerContexts": ["CTX-HIRRAPP-BILLING", "CTX-AUDIT-PRIVACY", "CTX-NOTIFICATIONS"],
+      "businessMeaning": "Dual-control billing adjustment approved for execution by billing gateway.",
+      "version": 1,
+      "payloadSummary": "caseId, invoiceId, amount, approvedByLead, memo, timestamp",
+      "sensitivity": "CRITICAL_FINANCIAL"
+    },
+    {
+      "eventId": "EVT-FRAUD-REPORTED-V1",
+      "name": "support.trust.fraud_reported",
+      "producerContext": "CTX-TRUST-SAFETY",
+      "consumerContexts": ["CTX-HIRRAPP-MODERATION", "CTX-AUDIT-PRIVACY"],
+      "businessMeaning": "High-risk recruitment scam or fake company flagged for restricted investigation.",
+      "version": 1,
+      "payloadSummary": "investigationId, companyId, riskScore, reportedBy, timestamp",
+      "sensitivity": "CONFIDENTIAL_SECURITY"
+    },
+    {
+      "eventId": "EVT-INCIDENT-DECLARED-V1",
+      "name": "support.incident.declared",
+      "producerContext": "CTX-MAJOR-INCIDENTS",
+      "consumerContexts": ["CTX-CUSTOMER-PORTAL", "CTX-TICKET-CORE", "CTX-NOTIFICATIONS"],
+      "businessMeaning": "Platform P1 major outage officially declared; portal switches to alert mode.",
+      "version": 1,
+      "payloadSummary": "incidentId, severity, title, affectedServices, publicMessage, timestamp",
+      "sensitivity": "PUBLIC_COMMUNICATION"
+    }
+  ],
+  "dataOwnership": [
+    { "entity": "SupportTicket", "owningContext": "CTX-TICKET-CORE", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "COMPANY_OR_USER", "sensitivity": "RESTRICTED" },
+    { "entity": "TicketStatusHistory", "owningContext": "CTX-TICKET-CORE", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "COMPANY_OR_USER", "sensitivity": "INTERNAL" },
+    { "entity": "SupportConversation", "owningContext": "CTX-CONVERSATIONS", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "COMPANY_OR_USER", "sensitivity": "RESTRICTED" },
+    { "entity": "SupportMessage", "owningContext": "CTX-CONVERSATIONS", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "COMPANY_OR_USER", "sensitivity": "RESTRICTED_PII" },
+    { "entity": "SupportQueue", "owningContext": "CTX-QUEUE-ROUTING", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "PLATFORM_GLOBAL", "sensitivity": "INTERNAL" },
+    { "entity": "SlaPolicy", "owningContext": "CTX-SLA-ENGINE", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "PLATFORM_GLOBAL", "sensitivity": "INTERNAL" },
+    { "entity": "KnowledgeArticle", "owningContext": "CTX-KNOWLEDGE-BASE", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "PLATFORM_GLOBAL", "sensitivity": "PUBLIC_OR_ROLE" },
+    { "entity": "BillingSupportCase", "owningContext": "CTX-BILLING-SUPPORT", "authoritativeSystem": "HirrApp PostgreSQL", "tenantScope": "COMPANY_TENANT", "sensitivity": "CONFIDENTIAL_FINANCIAL" },
+    { "entity": "TrustSafetyInvestigation", "owningContext": "CTX-TRUST-SAFETY", "authoritativeSystem": "HirrApp PostgreSQL Isolated", "tenantScope": "RESTRICTED_SECURITY", "sensitivity": "HIGH_CONFIDENTIAL" },
+    { "entity": "MajorIncidentRecord", "owningContext": "CTX-MAJOR-INCIDENTS", "authoritativeSystem": "HirrApp PostgreSQL / Multi-Region", "tenantScope": "PLATFORM_GLOBAL", "sensitivity": "PUBLIC_OR_INTERNAL" },
+    { "entity": "SecurityAuditEvent", "owningContext": "CTX-AUDIT-PRIVACY", "authoritativeSystem": "HirrApp PostgreSQL Append-Only", "tenantScope": "PLATFORM_GLOBAL", "sensitivity": "COMPLIANCE_IMMUTABLE" }
+  ]
+}
+

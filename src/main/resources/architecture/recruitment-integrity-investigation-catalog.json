@@ -1,0 +1,104 @@
+{
+  "module": "72",
+  "phase": "Phase 15 — Trust, Safety & Confidential Investigations",
+  "name": "Fraudulent Jobs, Suspicious Companies & Recruitment Scam Investigations",
+  "system": "Ultimate Enterprise Support System",
+  "status": "IMPLEMENTED",
+  "frozenRoadmapPosition": 72,
+  "specification": {
+    "coreCapabilities": [
+      "Specialized recruitment-integrity case workflows extending Module 71 foundations",
+      "Fraudulent job posting investigation with historical state snapshot",
+      "Suspicious company profile investigation with ownership and verification analysis",
+      "Recruitment scam and fake employment opportunity investigation",
+      "Structured allegation records with applicant payment request documentation",
+      "Explainable risk indicator generation, review, and dismissal lifecycle",
+      "Report intake and triage integration with existing job feedbacks and referrals",
+      "Related investigation and cross-case linking without destructive auto-merging",
+      "Controlled protective-action recommendations with separation of duties enforcement",
+      "Authorized moderation integration with existing job and company update hooks",
+      "Structured investigation findings distinct from allegations and preliminary signals",
+      "Specialized recruitment integrity investigator queues and dashboard metrics",
+      "Strict company isolation preventing company owners/recruiters from viewing internal investigations",
+      "Candidate privacy protection shielding candidate PII from investigation views",
+      "Auditor Zero-Mutation Guard enforcing strictly read-only access for auditor roles",
+      "Tamper-resistant append-only audit event logging for all recruitment integrity actions"
+    ],
+    "investigationSubTypes": [
+      "FRAUDULENT_JOB",
+      "SUSPICIOUS_COMPANY",
+      "RECRUITMENT_SCAM",
+      "EMPLOYMENT_OFFER_FRAUD"
+    ],
+    "allegationCategories": [
+      "ADVANCE_FEE_SCAM",
+      "APPLICANT_PAYMENT_REQUEST",
+      "FAKE_JOB_OFFER",
+      "MISLEADING_COMPENSATION",
+      "IMPERSONATING_EMPLOYER",
+      "SUSPICIOUS_APPLICATION_DESTINATION",
+      "CREDENTIAL_SOLICITATION",
+      "SENSITIVE_INFO_REQUEST",
+      "DECEPTIVE_COMMUNICATION",
+      "OTHER_RECRUITMENT_SCAM"
+    ],
+    "indicatorTypes": [
+      "MULTIPLE_JOB_REPORTS",
+      "MULTIPLE_SUSPICIOUS_COMPANY_JOBS",
+      "PAYMENT_REQUEST_ALLEGED",
+      "CONFLICTING_COMPANY_INFO",
+      "SUSPICIOUS_APPLICATION_DESTINATION",
+      "UNVERIFIED_RECRUITMENT_DOMAIN",
+      "FREQUENT_JOB_DATA_MUTATIONS",
+      "RELATED_INVESTIGATION_CONCERNS"
+    ],
+    "findingCategories": [
+      "INSUFFICIENT_INFORMATION",
+      "UNABLE_TO_SUBSTANTIATE",
+      "POLICY_CONCERN_IDENTIFIED",
+      "VIOLATION_SUBSTANTIATED",
+      "REFERRED_FOR_REVIEW",
+      "NO_VIOLATION_IDENTIFIED",
+      "INCONCLUSIVE"
+    ],
+    "recommendationTypes": [
+      "REQUEST_COMPANY_VERIFICATION",
+      "REQUEST_ADDITIONAL_INFO",
+      "REFER_MODERATION_REVIEW",
+      "RESTRICT_JOB_POSTING",
+      "REMOVE_JOB_POSTING",
+      "REVIEW_COMPANY_PROFILE",
+      "FURTHER_INVESTIGATION",
+      "CLOSE_WITHOUT_ACTION"
+    ],
+    "relationshipTypes": [
+      "RELATED_TO",
+      "SAME_COMPANY",
+      "SAME_JOB",
+      "SHARED_REPORT",
+      "DUPLICATE_REPORT",
+      "FOLLOW_UP",
+      "REFERRED_FROM",
+      "PARENT_INVESTIGATION"
+    ],
+    "queues": [
+      "RECRUITMENT_ALL",
+      "JOB_INVESTIGATIONS",
+      "COMPANY_INVESTIGATIONS",
+      "SCAM_INVESTIGATIONS",
+      "AWAITING_REVIEW",
+      "PENDING_RECOMMENDATIONS",
+      "OVERDUE",
+      "RESOLVED"
+    ],
+    "security": {
+      "objectLevelAuthorization": true,
+      "separationOfDuties": true,
+      "companyCrossIsolation": true,
+      "candidatePrivacy": true,
+      "auditorZeroMutationGuard": true,
+      "honestSystemBehavior": true
+    }
+  }
+}
+

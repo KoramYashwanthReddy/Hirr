@@ -1,0 +1,147 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 26,
+  "module": {
+    "id": 126,
+    "code": "MODULE-126",
+    "name": "Regulatory Compliance Verification & Automated Evidence Management",
+    "canonicalTitle": "Regulatory Compliance Verification & Automated Evidence Management",
+    "phase": 26,
+    "phaseName": "Continuous Compliance, Automated Auditing & Enterprise Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "complianceEngine": "Evidence-Driven Automated Verification, Continuous Gap Tracking & Traceable Audit Reporting",
+    "supportedFrameworks": [
+      {
+        "frameworkId": "SOC2_TYPE_II",
+        "name": "SOC 2 Type II Trust Services Criteria",
+        "version": "2017",
+        "publisher": "AICPA",
+        "categories": ["Security", "Confidentiality", "Availability", "Privacy"]
+      },
+      {
+        "frameworkId": "ISO_27001_2022",
+        "name": "ISO/IEC 27001:2022 Information Security Management",
+        "version": "2022",
+        "publisher": "ISO/IEC",
+        "categories": ["Organizational", "People", "Physical", "Technological"]
+      },
+      {
+        "frameworkId": "GDPR_DPDP",
+        "name": "EU GDPR & India DPDP Act Data Protection Standards",
+        "version": "2023",
+        "publisher": "EU / MeitY",
+        "categories": ["Data Subject Rights", "Storage Limitation", "Security Safeguards"]
+      },
+      {
+        "frameworkId": "OWASP_ASVS_4",
+        "name": "OWASP Application Security Verification Standard",
+        "version": "4.0.3",
+        "publisher": "OWASP Foundation",
+        "categories": ["Architecture", "Authentication", "Access Control", "Data Protection"]
+      }
+    ],
+    "auditorZeroMutationGuard": true
+  },
+  "invariants": [
+    {
+      "code": "INV-CMP-01",
+      "name": "Authoritative Multi-Framework & Requirement Registry",
+      "description": "Compliance frameworks, versions, and discrete requirements are maintained in a version-controlled registry with stable identifiers, publisher metadata, and immutable version history.",
+      "enforcement": "app_compliance_frameworks and app_compliance_requirements tables with version tracking."
+    },
+    {
+      "code": "INV-CMP-02",
+      "name": "Grounded Control Inventory Derived from Real Subsystems",
+      "description": "Internal security and governance controls are derived strictly from actual codebase implementations (Modules 121-125, authentication, RBAC, tenant isolation, SBOM, secrets rotation, data deletion) rather than hypothetical declarations.",
+      "enforcement": "app_compliance_controls registry mapping directly to implemented Spring Boot services and database entities."
+    },
+    {
+      "code": "INV-CMP-03",
+      "name": "Many-to-Many Control-to-Requirement Traceability & Gap Detection",
+      "description": "Controls map to multiple framework requirements and vice-versa, with explicit tracking of unmapped requirements, orphaned controls, and stale mappings.",
+      "enforcement": "app_compliance_control_mappings table and automated gap detection queries."
+    },
+    {
+      "code": "INV-CMP-04",
+      "name": "Contextual Organization Applicability Governance",
+      "description": "Framework applicability is evaluated based on real organization attributes, processing geography, customer commitments, and sensitive data types, requiring authorized sign-off.",
+      "enforcement": "Applicability state machine with justification records and operator authorization."
+    },
+    {
+      "code": "INV-CMP-05",
+      "name": "Evidence-Based Automated Verification & Distinct Evaluation States",
+      "description": "System explicitly separates a control being documented, implemented, tested, passing an automated test, operating over time, or certified, with distinct execution outcomes (PASS, FAIL, INCONCLUSIVE, NOT_RUN, NOT_APPLICABLE).",
+      "enforcement": "ComplianceVerificationEngine and app_compliance_verification_results state separation."
+    },
+    {
+      "code": "INV-CMP-06",
+      "name": "Cryptographic Evidence Integrity, Provenance & Freshness Governance",
+      "description": "Collected verification evidence (test reports, SBOM metadata, config checks, audit samples) is immutably indexed with SHA-256 checksums, collection source timestamps, and configurable freshness rules.",
+      "enforcement": "app_compliance_evidence registry with SHA-256 verification and stale evidence identification."
+    },
+    {
+      "code": "INV-CMP-07",
+      "name": "Controlled Risk-Prioritized Gap & Exception Lifecycle",
+      "description": "Failed controls generate structured compliance gaps prioritized by exploitability and impact, supporting time-bounded exceptions approved only by authorized administrative roles.",
+      "enforcement": "app_compliance_gaps and app_compliance_exceptions workflows with expiration monitoring."
+    },
+    {
+      "code": "INV-CMP-08",
+      "name": "Immutable Assessment History, Non-Repudiation & Zero-Mutation Auditor Guard",
+      "description": "Historical compliance assessments are append-only and cannot be overwritten. ROLE_SUPPORT_AUDITOR has strictly read-only inspection access without mutation capabilities.",
+      "enforcement": "SupportSecurityEvaluator auditor guard and immutable app_compliance_assessments table."
+    }
+  ],
+  "controlStatuses": [
+    "NOT_ASSESSED",
+    "NOT_IMPLEMENTED",
+    "IMPLEMENTED",
+    "EVIDENCE_PENDING",
+    "VERIFICATION_PENDING",
+    "VERIFIED",
+    "FAILED",
+    "EXCEPTION_APPROVED",
+    "NOT_APPLICABLE",
+    "STALE_EVIDENCE"
+  ],
+  "verificationResults": [
+    "PASS",
+    "FAIL",
+    "INCONCLUSIVE",
+    "NOT_RUN",
+    "NOT_APPLICABLE"
+  ],
+  "gapStatuses": [
+    "OPEN",
+    "TRIAGED",
+    "ASSIGNED",
+    "REMEDIATION_IN_PROGRESS",
+    "PENDING_VERIFICATION",
+    "RESOLVED",
+    "ACCEPTED_EXCEPTION",
+    "REOPENED"
+  ],
+  "evidenceFreshnessStates": [
+    "CURRENT",
+    "NEARING_REVIEW",
+    "EXPIRED",
+    "MISSING",
+    "INVALID",
+    "SUPERSEDED"
+  ],
+  "evidenceTypes": [
+    "TEST_REPORT",
+    "SBOM_METADATA",
+    "CONFIG_CHECK",
+    "AUDIT_LOG_SAMPLE",
+    "MIGRATION_RECORD",
+    "MANUAL_ASSESSMENT"
+  ]
+}
+

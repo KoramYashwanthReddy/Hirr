@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support Identity & Role Management Center - HirrApp Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="identity-container">
+    <div class="identity-header">
+      <div>
+        <h2>Support Identity & Role Management Center</h2>
+        <p>Canonical user identity binding, support role assignments, lifecycle state transitions & security audit trails</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <button id="btn-open-grant" class="btn-primary">+ Grant Support Role</button>
+        <button id="btn-refresh" class="btn-secondary">Refresh State</button>
+      </div>
+    </div>
+
+    <div class="identity-metric-grid">
+      <div class="identity-metric-card">
+        <div class="metric-title">Active Support Roles</div>
+        <div id="stat-active" class="metric-value" style="color: #15803d;">6 Active</div>
+        <div id="stat-total" class="metric-subtitle">8 Total Registered Assignments</div>
+      </div>
+      <div class="identity-metric-card">
+        <div class="metric-title">Suspended / Revoked</div>
+        <div id="stat-suspended" class="metric-value" style="color: #b45309;">1 Suspended</div>
+        <div id="stat-revoked" class="metric-subtitle">1 Revoked | 0 Expired</div>
+      </div>
+      <div class="identity-metric-card">
+        <div class="metric-title">Scope Distribution</div>
+        <div id="stat-global" class="metric-value">5 Global</div>
+        <div id="stat-company" class="metric-subtitle">3 Company Scoped</div>
+      </div>
+      <div class="identity-metric-card">
+        <div class="metric-title">Canonical Authority</div>
+        <div id="stat-authority" class="metric-value" style="font-size: 1.1rem; color: #0284c7; padding-top: 0.5rem;">HirrApp Users Table</div>
+        <div id="stat-auth-policy" class="metric-subtitle">Zero secondary passwords</div>
+      </div>
+    </div>
+
+    <div class="identity-tabs">
+      <button class="identity-tab-btn active" data-tab="assignments">Role Assignments Registry</button>
+      <button class="identity-tab-btn" data-tab="catalog">Support Roles Catalog</button>
+      <button class="identity-tab-btn" data-tab="audit">Lifecycle Audit Trail</button>
+      <button class="identity-tab-btn" data-tab="guardrails">Security & Architecture</button>
+    </div>
+
+    <!-- TAB 1: ASSIGNMENTS REGISTRY -->
+    <div id="tab-assignments" class="identity-tab-panel active">
+      <div class="filter-bar">
+        <input type="text" id="filter-search" class="filter-input" placeholder="Search by User Email, Assignment ID, or Scope...">
+        <select id="filter-status" class="filter-select">
+          <option value="">All Statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="SUSPENDED">Suspended</option>
+          <option value="REVOKED">Revoked</option>
+          <option value="EXPIRED">Expired</option>
+        </select>
+        <select id="filter-role" class="filter-select">
+          <option value="">All Roles</option>
+          <option value="SUPPORT_AGENT">SUPPORT_AGENT</option>
+          <option value="SUPPORT_SPECIALIST">SUPPORT_SPECIALIST</option>
+          <option value="SUPPORT_MANAGER">SUPPORT_MANAGER</option>
+          <option value="SUPPORT_ADMIN">SUPPORT_ADMIN</option>
+          <option value="SUPPORT_AUDITOR">SUPPORT_AUDITOR</option>
+        </select>
+        <select id="filter-scope" class="filter-select">
+          <option value="">All Scopes</option>
+          <option value="GLOBAL">Global</option>
+          <option value="COMPANY">Company Scoped</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Assignment ID</th>
+              <th>User & Email</th>
+              <th>Support Role</th>
+              <th>Scope</th>
+              <th>Status</th>
+              <th>Effective From</th>
+              <th>Assigned By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="assignments-table-body">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: ROLES CATALOG -->
+    <div id="tab-catalog" class="identity-tab-panel">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Role Identifier</th>
+              <th>Title & Description</th>
+              <th>Eligible Users</th>
+              <th>Supported Scopes</th>
+              <th>Approval Req.</th>
+              <th>Restrictions</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-table-body">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: AUDIT TRAIL -->
+    <div id="tab-audit" class="identity-tab-panel">
+      <div class="info-card">
+        <h4>Support Role Lifecycle Audit History</h4>
+        <p style="color: #64748b; font-size: 0.875rem; margin-bottom: 1rem;">
+          Immutable audit record of all role assignments, status changes, suspensions, and revocations with administrative business justification.
+        </p>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Audit ID</th>
+                <th>Assignment ID</th>
+                <th>Action</th>
+                <th>Transition</th>
+                <th>Acting Admin</th>
+                <th>Reason</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SECURITY & ARCHITECTURE -->
+    <div id="tab-guardrails" class="identity-tab-panel">
+      <div class="info-card">
+        <h4>1. Canonical Identity Authority (No Secondary User Database)</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          All support agents and administrators are canonical HirrApp users in the <code>users</code> relational table. Support role assignments strictly link via foreign key <code>user_id REFERENCES users(id)</code>. No separate credentials or passwords exist for support operations.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>2. Immediate Revocation & Token Freshness Guardrails</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Privileged support endpoints check authoritative assignment status at request time. If an assignment is marked <code>SUSPENDED</code> or <code>REVOKED</code>, access is denied immediately regardless of JWT token expiration.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>3. Prevention of Self-Promotion & Privilege Escalation</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Ordinary users cannot assign support roles to themselves. Support agents cannot promote their peers to <code>SUPPORT_ADMIN</code> without explicit authorized administrative credentials.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>4. Scope Separation (Global vs Company)</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Company-scoped support roles (e.g. dedicated enterprise agents) are restricted to their assigned company tenant and cannot view platform-wide tickets or customer accounts.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-IN ASSIGNMENT DRAWER -->
+  <div id="identity-drawer" class="drawer">
+    <div class="drawer-header">
+      <h3 id="drawer-title" class="drawer-title">Assignment Details</h3>
+      <button id="btn-close-drawer" class="btn-close-drawer">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">Assignment Identity</div>
+        <div id="drawer-identity-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Role & Scope</div>
+        <div id="drawer-scope-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Lifecycle Status</div>
+        <div id="drawer-status-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Assignment Business Justification</div>
+        <div id="drawer-reason-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div id="drawer-actions" style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+        <!-- Lifecycle action buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- GRANT ROLE MODAL DRAWER -->
+  <div id="grant-drawer" class="drawer">
+    <div class="drawer-header">
+      <h3 class="drawer-title">Grant Support Role</h3>
+      <button id="btn-close-grant" class="btn-close-drawer">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <form id="form-grant-role">
+        <div class="form-group">
+          <label class="form-label" for="grant-user-id">Canonical User ID *</label>
+          <input type="number" id="grant-user-id" class="form-control" placeholder="e.g. 10" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="grant-user-email">User Email Address *</label>
+          <input type="email" id="grant-user-email" class="form-control" placeholder="agent@hyrrapp.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="grant-role">Support Role *</label>
+          <select id="grant-role" class="form-control" required>
+            <option value="SUPPORT_AGENT">Tier 1 Support Agent (SUPPORT_AGENT)</option>
+            <option value="SUPPORT_SPECIALIST">Tier 2 Technical Specialist (SUPPORT_SPECIALIST)</option>
+            <option value="SUPPORT_MANAGER">Support Team Lead (SUPPORT_MANAGER)</option>
+            <option value="SUPPORT_ADMIN">Support Operations Admin (SUPPORT_ADMIN)</option>
+            <option value="SUPPORT_AUDITOR">Compliance Auditor (SUPPORT_AUDITOR)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="grant-scope-type">Scope Type *</label>
+          <select id="grant-scope-type" class="form-control" required>
+            <option value="GLOBAL">Global (Platform-wide)</option>
+            <option value="COMPANY">Company Scoped</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-scope-id" style="display: none;">
+          <label class="form-label" for="grant-scope-id">Company Identifier</label>
+          <input type="text" id="grant-scope-id" class="form-control" placeholder="e.g. COMP-ACME-CORP">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="grant-reason">Business Justification & Reason *</label>
+          <textarea id="grant-reason" class="form-control" rows="3" placeholder="Provide business reason for granting support access..." required></textarea>
+        </div>
+        <div style="margin-top: 1.5rem;">
+          <button type="submit" class="btn-primary" style="width: 100%; padding: 0.65rem;">Submit Role Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

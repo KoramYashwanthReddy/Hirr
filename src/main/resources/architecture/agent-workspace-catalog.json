@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/agent-workspace-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_31",
+  "name": "Support Agent Workspace & Unified Ticket Inbox",
+  "phase": "PHASE_7_AGENT_WORKSPACE_QUEUE_MANAGEMENT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T20:45:00Z",
+  "summary": {
+    "totalSupportedViews": 6,
+    "supportedViews": ["ALL", "OPEN", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"],
+    "supportedSortFields": ["updatedAt", "createdAt", "priority", "severity", "status", "id"],
+    "defaultSortField": "updatedAt",
+    "defaultSortDirection": "DESC",
+    "maxPageSize": 100,
+    "defaultPageSize": 10,
+    "authoritativeCountMetrics": 8
+  },
+  "securityInvariants": [
+    "Role-Aware Access Enforcement: Only authenticated users with SUPPORT_AGENT, SUPPORT_SPECIALIST, SUPPORT_MANAGER, ADMIN, SUPER_ADMIN roles or support.ticket.read permission can access agent workspace endpoints.",
+    "Tenant Isolation & Scoped Visibility: Support agents assigned to specific company/tenant scopes can only query and view tickets within their authorized scope.",
+    "Server-Enforced Search & Filtering: All search predicates, status filters, and sorting criteria are validated and executed on the backend.",
+    "Real-Time Authoritative Counts: Operational summary counts are computed directly from real persisted data matching agent authorization scope.",
+    "Customer & Agent Boundary Separation: Customer-facing endpoints remain strictly isolated and customer-authorized; agent inbox endpoints do not expose unreleased internal notes or future module capabilities."
+  ],
+  "inboxViews": [
+    {
+      "code": "ALL",
+      "name": "All Accessible Tickets",
+      "description": "Entire pool of support tickets accessible within agent scope"
+    },
+    {
+      "code": "OPEN",
+      "name": "Open",
+      "description": "Newly ingested tickets awaiting triage or active resolution"
+    },
+    {
+      "code": "IN_PROGRESS",
+      "name": "In Progress",
+      "description": "Tickets actively undergoing remediation by support staff"
+    },
+    {
+      "code": "WAITING",
+      "name": "Waiting",
+      "description": "Tickets waiting on customer response or external support dependency"
+    },
+    {
+      "code": "RESOLVED",
+      "name": "Resolved",
+      "description": "Remediation deployed; awaiting customer confirmation or closure"
+    },
+    {
+      "code": "CLOSED",
+      "name": "Closed",
+      "description": "Terminal state; ticket resolution verified and permanently completed"
+    }
+  ],
+  "allowedSortFields": [
+    "updatedAt",
+    "createdAt",
+    "priority",
+    "severity",
+    "status",
+    "id"
+  ],
+  "apiEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/support/agent/inbox",
+      "description": "Retrieve unified paginated, sorted, and filtered ticket inbox visible to authenticated agent."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/agent/inbox/counts",
+      "description": "Retrieve real-time operational ticket counts categorized by status and urgency within agent scope."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/agent/tickets/{reference}",
+      "description": "Retrieve comprehensive support ticket details for an authorized agent."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/agent/tickets/{reference}/history",
+      "description": "Retrieve auditable chronological activity timeline for a ticket in agent workspace."
+    }
+  ]
+}
+

@@ -276,7 +276,7 @@ function renderFullJobDetailPage(job, otherJobs = []) {
                         <h2 class="jd-section-heading">More jobs in database</h2>
                         <div class="jd-more-jobs-grid">
                             ${otherJobs.map(other => `
-                                <a href="/app/user/jobs/job-detail/job-detail.html?id=${other.id}" class="jd-grid-job-item">
+                                <a href="/app/user/job-detail/job-detail.html?id=${other.id}" class="jd-grid-job-item">
                                     <div>
                                         <div class="jd-grid-job-head">
                                             <div class="jd-grid-logo ${other.companyClass}">${other.logoText}</div>
@@ -370,7 +370,7 @@ async function loadSimilarJobs(jobId) {
                             <div class="jd-rec-card-header">
                                 <div>
                                     <h4 class="jd-rec-card-title">
-                                        <a href="/app/user/jobs/job-detail/job-detail.html?id=${sim.jobId}">${sim.title}</a>
+                                        <a href="/app/user/job-detail/job-detail.html?id=${sim.jobId}">${sim.title}</a>
                                     </h4>
                                     <p class="jd-rec-card-company">${sim.companyName || 'Enterprise'}</p>
                                 </div>
@@ -385,7 +385,7 @@ async function loadSimilarJobs(jobId) {
                             ${skillsBadges ? `<div class="jd-rec-card-skills">${skillsBadges}</div>` : ''}
                         </div>
                         <div class="jd-rec-card-actions">
-                            <a href="/app/user/jobs/job-detail/job-detail.html?id=${sim.jobId}" class="jd-rec-btn-view">View Details</a>
+                            <a href="/app/user/job-detail/job-detail.html?id=${sim.jobId}" class="jd-rec-btn-view">View Details</a>
                         </div>
                     </div>
                 `;
@@ -430,7 +430,7 @@ async function loadAlternativeOpportunities(jobId, jobStatus) {
                             <div class="jd-rec-card-header">
                                 <div>
                                     <h4 class="jd-rec-card-title">
-                                        <a href="/app/user/jobs/job-detail/job-detail.html?id=${alt.jobId}">${alt.title}</a>
+                                        <a href="/app/user/job-detail/job-detail.html?id=${alt.jobId}">${alt.title}</a>
                                     </h4>
                                     <p class="jd-rec-card-company" style="color:#059669;">${alt.companyName || 'Enterprise'}</p>
                                 </div>
@@ -445,7 +445,7 @@ async function loadAlternativeOpportunities(jobId, jobStatus) {
                             ${matchedBadges ? `<div class="jd-rec-card-skills">${matchedBadges}</div>` : ''}
                         </div>
                         <div class="jd-rec-card-actions">
-                            <a href="/app/user/jobs/job-detail/job-detail.html?id=${alt.jobId}" class="jd-rec-btn-view" style="background:#059669;">View Opportunity</a>
+                            <a href="/app/user/job-detail/job-detail.html?id=${alt.jobId}" class="jd-rec-btn-view" style="background:#059669;">View Opportunity</a>
                         </div>
                     </div>
                 `;

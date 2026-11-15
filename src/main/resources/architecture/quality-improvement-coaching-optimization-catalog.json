@@ -1,0 +1,146 @@
+{
+  "module": {
+    "id": 90,
+    "code": "MODULE-90",
+    "name": "Quality Improvement Plans, Agent Coaching & Support Process Optimization",
+    "phase": 18,
+    "phaseName": "Customer Success & Quality Assurance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "qualityImprovementPlans": {
+      "enabled": true,
+      "nonDisciplinaryPrinciple": true,
+      "planTypes": [
+        "INDIVIDUAL_AGENT_IMPROVEMENT",
+        "TEAM_PERFORMANCE_IMPROVEMENT",
+        "SUPPORT_PROCESS_IMPROVEMENT",
+        "KNOWLEDGE_OR_TRAINING_IMPROVEMENT",
+        "CUSTOMER_EXPERIENCE_IMPROVEMENT",
+        "QUALITY_CONTROL_IMPROVEMENT"
+      ],
+      "lifecycleStates": [
+        "DRAFT",
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "ACTIVE",
+        "ON_HOLD",
+        "UNDER_REVIEW",
+        "COMPLETED",
+        "CANCELLED"
+      ],
+      "completionRequiresVerification": true,
+      "inconclusiveOutcomePreserved": true
+    },
+    "measurableObjectivesAndActions": {
+      "enabled": true,
+      "measurementDirections": [
+        "INCREASE",
+        "DECREASE",
+        "MAINTAIN_RANGE",
+        "PROCESS_COMPLETION"
+      ],
+      "measurementSources": [
+        "MODULE_88_QUALITY_SCORECARD",
+        "MODULE_88_ACCURACY_RATE",
+        "MODULE_89_CSAT_AVERAGE",
+        "MODULE_89_CES_AVERAGE",
+        "MODULE_89_REPEAT_CONTACT_RATE",
+        "OPERATIONAL_SLA_ADHERENCE",
+        "CUSTOM_VERIFIED_METRIC"
+      ],
+      "actionLifecycleStates": [
+        "OPEN",
+        "IN_PROGRESS",
+        "BLOCKED",
+        "COMPLETED",
+        "CANCELLED"
+      ],
+      "requiresCompletionEvidence": true
+    },
+    "agentCoachingWorkflows": {
+      "enabled": true,
+      "sessionTypes": [
+        "QUALITY_REVIEW_COACHING",
+        "TROUBLESHOOTING_COACHING",
+        "COMMUNICATION_COACHING",
+        "KNOWLEDGE_COACHING",
+        "CUSTOMER_EXPERIENCE_COACHING",
+        "PROCESS_ADHERENCE_COACHING",
+        "GENERAL_DEVELOPMENT"
+      ],
+      "lifecycleStates": [
+        "PLANNED",
+        "SCHEDULED",
+        "IN_PROGRESS",
+        "COMPLETED",
+        "CANCELLED",
+        "RESCHEDULED"
+      ],
+      "privateManagerNotesSeparated": true,
+      "agentVisibleAgreedActions": true,
+      "timezoneAware": true
+    },
+    "evidenceProvenance": {
+      "enabled": true,
+      "module88Reused": true,
+      "module89Reused": true,
+      "engineDuplicationProhibited": true,
+      "sourceAccessRestrictionsEnforced": true
+    },
+    "followUpAssessments": {
+      "enabled": true,
+      "outcomes": [
+        "ACHIEVED",
+        "PARTIALLY_ACHIEVED",
+        "NOT_ACHIEVED",
+        "INSUFFICIENT_DATA",
+        "NOT_APPLICABLE"
+      ],
+      "beforeAfterComparison": true,
+      "zeroBaselineHandledSafely": true,
+      "independentVerificationEnforced": true
+    },
+    "processOptimization": {
+      "enabled": true,
+      "lifecycleStates": [
+        "DRAFT",
+        "SUBMITTED",
+        "UNDER_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "PLANNED",
+        "IN_PROGRESS",
+        "VALIDATING",
+        "COMPLETED",
+        "ROLLED_BACK",
+        "CANCELLED"
+      ],
+      "riskAssessmentRequired": true,
+      "rollbackAuditTracked": true,
+      "automaticUntrustedExecutionProhibited": true
+    },
+    "securityAndGovernance": {
+      "auditorZeroMutationGuard": true,
+      "roleSupportAuditorReadOnly": true,
+      "separationOfDutiesEnforced": true,
+      "authorCannotApproveOwnProposal": true,
+      "agentCannotApproveOwnVerification": true,
+      "tenantIsolationStrict": true,
+      "tamperEvidentAuditLedger": true
+    }
+  },
+  "roles": {
+    "SUPER_ADMIN": ["VIEW_ALL", "MANAGE_ALL", "APPROVE_PLANS", "APPROVE_PROCESS", "VERIFY_OUTCOMES", "VIEW_PRIVATE_NOTES"],
+    "ADMIN": ["VIEW_ALL", "MANAGE_ALL", "APPROVE_PLANS", "APPROVE_PROCESS", "VERIFY_OUTCOMES", "VIEW_PRIVATE_NOTES"],
+    "SUPPORT_ADMIN": ["VIEW_ALL", "MANAGE_PLANS", "APPROVE_PLANS", "APPROVE_PROCESS", "VERIFY_OUTCOMES", "VIEW_PRIVATE_NOTES"],
+    "SUPPORT_MANAGER": ["VIEW_TEAM_PLANS", "CREATE_PLANS", "APPROVE_PLANS", "SCHEDULE_COACHING", "VIEW_PRIVATE_NOTES", "VERIFY_OUTCOMES"],
+    "SUPPORT_TEAM_LEAD": ["VIEW_TEAM_PLANS", "CREATE_PLANS", "SCHEDULE_COACHING", "VIEW_PRIVATE_NOTES"],
+    "CUSTOMER_SUCCESS_MANAGER": ["VIEW_COMPANY_PLANS", "CREATE_PROCESS_PROPOSALS"],
+    "SUPPORT_QUALITY_AUDITOR": ["VIEW_ALL", "VIEW_EVIDENCE"],
+    "SUPPORT_AGENT": ["VIEW_OWN_PLAN", "VIEW_OWN_COACHING", "VIEW_AGENT_VISIBLE_NOTES", "UPDATE_OWN_ACTIONS"],
+    "SUPPORT_AUDITOR": ["READ_ONLY_AUDIT_ALL", "ZERO_MUTATION"]
+  }
+}
+

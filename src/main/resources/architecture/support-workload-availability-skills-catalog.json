@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-workload-availability-skills-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_35",
+  "name": "Agent Workload, Availability, Skills & Productivity Management",
+  "phase": "PHASE_7_AGENT_WORKSPACE_QUEUE_MANAGEMENT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T22:30:00Z",
+  "summary": {
+    "defaultMaxCapacity": 5,
+    "maxAllowedCapacity": 50,
+    "minAllowedCapacity": 1,
+    "supportedAvailabilityStates": [
+      "AVAILABLE",
+      "BUSY",
+      "AWAY",
+      "OFFLINE"
+    ],
+    "activeTicketStatuses": [
+      "OPEN",
+      "IN_PROGRESS",
+      "PENDING_CUSTOMER",
+      "WAITING_EXTERNAL"
+    ],
+    "closedTicketStatuses": [
+      "RESOLVED",
+      "CLOSED",
+      "CANCELLED"
+    ],
+    "skillProficiencies": [
+      "NOVICE",
+      "INTERMEDIATE",
+      "EXPERT"
+    ],
+    "verificationStatuses": [
+      "PROPOSED",
+      "VERIFIED",
+      "REJECTED"
+    ],
+    "allowedRoles": [
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_SUPPORT_SPECIALIST",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPER_ADMIN"
+    ]
+  },
+  "securityInvariants": [
+    "Canonical Workload Derivation: Active workload metrics are derived dynamically from the authoritative ticket assignment registry and lifecycle state machine, not drifting counter fields.",
+    "Server-Enforced Availability & Self-Management: Agents can only modify their own availability status unless caller possesses manager or admin authorization.",
+    "Audited Skill Verification: Agent skill profiles differentiate between proposed and verified proficiencies. Only authorized support leads or managers can verify or reject agent skills.",
+    "Capacity-Aware Recommendation & Non-Mutation: Assignment recommendations evaluate real-time capacity, skills, availability, and queue membership deterministically, but never directly mutate ticket ownership without invoking Module 33 authoritative workflow.",
+    "Tenant Scope Isolation: Workload metrics, team dashboards, and assignment eligibility strictly honor multi-tenant company boundaries, preventing cross-tenant visibility or assignment leaks."
+  ],
+  "skillsCatalogue": [
+    {
+      "id": 1,
+      "skillCode": "SKILL-BILLING-PAYMENTS",
+      "skillName": "Billing, Invoicing, Tax & Payment Processing",
+      "description": "Expertise in Stripe webhooks, subscription lifecycle, invoice reconciliation, and tax disputes.",
+      "companyScope": "GLOBAL",
+      "active": true
+    },
+    {
+      "id": 2,
+      "skillCode": "SKILL-AUTH-SECURITY",
+      "skillName": "SAML/SSO, 2FA, OAuth2 & Identity Verification",
+      "description": "Identity provider troubleshooting, Okta/Azure AD SAML assertions, and multi-factor auth challenges.",
+      "companyScope": "GLOBAL",
+      "active": true
+    },
+    {
+      "id": 3,
+      "skillCode": "SKILL-API-INTEGRATIONS",
+      "skillName": "REST APIs, Webhooks & Enterprise Integration",
+      "description": "Partner integrations, webhook payload debugging, rate limiting, and SDK troubleshooting.",
+      "companyScope": "GLOBAL",
+      "active": true
+    },
+    {
+      "id": 4,
+      "skillCode": "SKILL-DATABASE-PERF",
+      "skillName": "Database Replication, Latency & Query Optimization",
+      "description": "PostgreSQL replication lag, connection pooling, indexing anomalies, and latency remediation.",
+      "companyScope": "GLOBAL",
+      "active": true
+    },
+    {
+      "id": 5,
+      "skillCode": "SKILL-VIP-ENTERPRISE",
+      "skillName": "VIP SLA Handling & Dedicated Enterprise Management",
+      "description": "High-touch customer handling, rapid escalation triage, and SLA incident response.",
+      "companyScope": "GLOBAL",
+      "active": true
+    },
+    {
+      "id": 6,
+      "skillCode": "SKILL-GENERAL-TRIAGE",
+      "skillName": "General Customer Intake & First-Contact Resolution",
+      "description": "Ticket taxonomy verification, basic troubleshooting, and rapid queue dispatch.",
+      "companyScope": "GLOBAL",
+      "active": true
+    }
+  ],
+  "initialAgentProfiles": [
+    {
+      "userId": 101,
+      "email": "agent@hyrrapp.com",
+      "displayName": "Sarah Agent",
+      "role": "ROLE_SUPPORT_AGENT",
+      "companyScope": "GLOBAL",
+      "status": "AVAILABLE",
+      "statusReason": "Online and accepting cases",
+      "maxCapacity": 5,
+      "assignedQueues": [
+        "QUEUE-GENERAL-INTAKE",
+        "QUEUE-TECHNICAL-ESCALATIONS",
+        "QUEUE-ENTERPRISE-ACME"
+      ],
+      "skills": [
+        {
+          "skillCode": "SKILL-GENERAL-TRIAGE",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-BILLING-PAYMENTS",
+          "proficiencyLevel": "INTERMEDIATE",
+          "verificationStatus": "VERIFIED"
+        }
+      ]
+    },
+    {
+      "userId": 102,
+      "email": "tech.lead@hyrrapp.com",
+      "displayName": "Alex Tier2",
+      "role": "ROLE_SUPPORT_SPECIALIST",
+      "companyScope": "GLOBAL",
+      "status": "AVAILABLE",
+      "statusReason": "Ready for escalations",
+      "maxCapacity": 4,
+      "assignedQueues": [
+        "QUEUE-TECHNICAL-ESCALATIONS",
+        "QUEUE-VIP-HIGH-IMPACT"
+      ],
+      "skills": [
+        {
+          "skillCode": "SKILL-API-INTEGRATIONS",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-DATABASE-PERF",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-AUTH-SECURITY",
+          "proficiencyLevel": "INTERMEDIATE",
+          "verificationStatus": "VERIFIED"
+        }
+      ]
+    },
+    {
+      "userId": 103,
+      "email": "lead@hyrrapp.com",
+      "displayName": "David Manager",
+      "role": "ROLE_SUPPORT_MANAGER",
+      "companyScope": "GLOBAL",
+      "status": "BUSY",
+      "statusReason": "Reviewing queue routing metrics",
+      "maxCapacity": 3,
+      "assignedQueues": [
+        "QUEUE-GENERAL-INTAKE",
+        "QUEUE-BILLING-FINANCE",
+        "QUEUE-ACCOUNT-VERIFICATION",
+        "QUEUE-ENTERPRISE-ACME",
+        "QUEUE-VIP-HIGH-IMPACT"
+      ],
+      "skills": [
+        {
+          "skillCode": "SKILL-VIP-ENTERPRISE",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-BILLING-PAYMENTS",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        }
+      ]
+    },
+    {
+      "userId": 104,
+      "email": "marcus.lead@hyrrapp.com",
+      "displayName": "Marcus Lead",
+      "role": "ROLE_SUPPORT_MANAGER",
+      "companyScope": "GLOBAL",
+      "status": "AVAILABLE",
+      "statusReason": "Managing shift assignments",
+      "maxCapacity": 5,
+      "assignedQueues": [
+        "QUEUE-GENERAL-INTAKE",
+        "QUEUE-TECHNICAL-ESCALATIONS",
+        "QUEUE-VIP-HIGH-IMPACT"
+      ],
+      "skills": [
+        {
+          "skillCode": "SKILL-AUTH-SECURITY",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-VIP-ENTERPRISE",
+          "proficiencyLevel": "INTERMEDIATE",
+          "verificationStatus": "VERIFIED"
+        }
+      ]
+    },
+    {
+      "userId": 105,
+      "email": "acme.agent@hyrrapp.com",
+      "displayName": "Elena Acme Specialist",
+      "role": "ROLE_SUPPORT_AGENT",
+      "companyScope": "COMP-ACME-CORP",
+      "status": "AVAILABLE",
+      "statusReason": "Dedicated Acme support online",
+      "maxCapacity": 6,
+      "assignedQueues": [
+        "QUEUE-ENTERPRISE-ACME"
+      ],
+      "skills": [
+        {
+          "skillCode": "SKILL-VIP-ENTERPRISE",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        },
+        {
+          "skillCode": "SKILL-GENERAL-TRIAGE",
+          "proficiencyLevel": "EXPERT",
+          "verificationStatus": "VERIFIED"
+        }
+      ]
+    }
+  ]
+}
+

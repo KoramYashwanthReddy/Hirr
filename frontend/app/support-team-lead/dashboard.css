@@ -1,0 +1,42 @@
+/* Support Team Lead Stylesheet */
+.lead-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.agent-roster-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.agent-roster-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.status-dot-available { background: #10b981; }
+.status-dot-busy { background: #f59e0b; }
+.status-dot-away { background: #eab308; }
+.status-dot-offline { background: #64748b; }

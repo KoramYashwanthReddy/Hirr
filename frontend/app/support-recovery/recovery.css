@@ -1,0 +1,473 @@
+/* ==========================================================================
+   HirrApp Module 110: Backup, Disaster Recovery & Verification Styling
+   ========================================================================== */
+
+:root {
+    --recovery-bg: #0b1329;
+    --recovery-card-bg: #152238;
+    --recovery-card-border: #233554;
+    --recovery-text-main: #f8fafc;
+    --recovery-text-muted: #8892b0;
+    --recovery-primary: #64ffda;
+    --recovery-primary-hover: #52e3c2;
+    --recovery-success: #10b981;
+    --recovery-warning: #f59e0b;
+    --recovery-danger: #ef4444;
+    --recovery-info: #38bdf8;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--recovery-bg);
+    color: var(--recovery-text-main);
+}
+
+.recovery-app-shell {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* Header */
+.recovery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--recovery-card-border);
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+}
+
+.recovery-brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.recovery-icon {
+    font-size: 32px;
+    background: #1e3a5f;
+    padding: 10px;
+    border-radius: 12px;
+}
+
+.recovery-brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.recovery-subtitle {
+    font-size: 13px;
+    color: var(--recovery-text-muted);
+}
+
+.recovery-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* KPI Summary Cards */
+.recovery-metrics-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.metric-card {
+    background-color: var(--recovery-card-bg);
+    border: 1px solid var(--recovery-card-border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-label {
+    font-size: 13px;
+    color: var(--recovery-text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.metric-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--recovery-text-main);
+    font-family: var(--font-mono);
+}
+
+.metric-foot {
+    font-size: 12px;
+    color: var(--recovery-text-muted);
+    margin-top: 6px;
+}
+
+/* Status Pills */
+.status-pill {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.status-ready {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: var(--recovery-success);
+    border: 1px solid var(--recovery-success);
+}
+
+.status-degraded {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: var(--recovery-warning);
+    border: 1px solid var(--recovery-warning);
+}
+
+.status-not-ready {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: var(--recovery-danger);
+    border: 1px solid var(--recovery-danger);
+}
+
+/* Tabs */
+.recovery-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--recovery-card-border);
+    margin-bottom: 20px;
+}
+
+.tab-link {
+    background: none;
+    border: none;
+    color: var(--recovery-text-muted);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.tab-link:hover {
+    color: var(--recovery-text-main);
+}
+
+.tab-link.active {
+    color: var(--recovery-primary);
+    border-bottom-color: var(--recovery-primary);
+}
+
+.recovery-tab-panel {
+    display: none;
+}
+
+.recovery-tab-panel.active {
+    display: block;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.section-desc {
+    color: var(--recovery-text-muted);
+    font-size: 13px;
+    margin: 4px 0 0 0;
+}
+
+/* Tables */
+.table-container {
+    background-color: var(--recovery-card-bg);
+    border: 1px solid var(--recovery-card-border);
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.recovery-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.recovery-table th {
+    background-color: #1a2a44;
+    color: var(--recovery-text-muted);
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--recovery-card-border);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+}
+
+.recovery-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(35, 53, 84, 0.4);
+    color: var(--recovery-text-main);
+}
+
+.recovery-table tr:last-child td {
+    border-bottom: none;
+}
+
+.recovery-table tr:hover td {
+    background-color: rgba(35, 53, 84, 0.3);
+}
+
+.badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge-info {
+    background-color: rgba(100, 255, 218, 0.15);
+    color: var(--recovery-primary);
+}
+
+.badge-success {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: var(--recovery-success);
+}
+
+.badge-danger {
+    background-color: rgba(239, 68, 68, 0.15);
+    color: var(--recovery-danger);
+}
+
+.badge-warning {
+    background-color: rgba(245, 158, 11, 0.15);
+    color: var(--recovery-warning);
+}
+
+/* Buttons */
+.btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-primary {
+    background-color: var(--recovery-primary);
+    color: #0b1329;
+}
+
+.btn-primary:hover {
+    background-color: var(--recovery-primary-hover);
+}
+
+.btn-secondary {
+    background-color: #233554;
+    color: var(--recovery-text-main);
+}
+
+.btn-secondary:hover {
+    background-color: #33486c;
+}
+
+/* Modals */
+.recovery-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(11, 19, 41, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.recovery-modal.open {
+    display: flex;
+}
+
+.modal-content {
+    background-color: var(--recovery-card-bg);
+    border: 1px solid var(--recovery-card-border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 520px;
+    padding: 24px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: var(--recovery-text-muted);
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.form-group.col {
+    flex: 1;
+}
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--recovery-text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+}
+
+.form-control {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--recovery-card-border);
+    background-color: #0b1329;
+    color: var(--recovery-text-main);
+    font-size: 13px;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--recovery-primary);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.catalog-card {
+    background-color: var(--recovery-card-bg);
+    border: 1px solid var(--recovery-card-border);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.catalog-card h4 {
+    margin: 0 0 8px 0;
+    color: var(--recovery-primary);
+}
+
+.catalog-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--recovery-text-muted);
+    line-height: 1.4;
+}
+
+.invariants-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.invariant-item {
+    background-color: var(--recovery-card-bg);
+    border: 1px solid var(--recovery-card-border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    gap: 16px;
+}
+
+.invariant-id {
+    font-family: var(--font-mono);
+    color: var(--recovery-primary);
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.invariant-content strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.invariant-content p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--recovery-text-muted);
+    line-height: 1.4;
+}
+
+.gaps-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gap-card {
+    background-color: rgba(245, 158, 11, 0.1);
+    border: 1px solid var(--recovery-warning);
+    color: var(--recovery-warning);
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.gap-empty {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: var(--recovery-success);
+    color: var(--recovery-success);
+}
+
+.text-center {
+    text-align: center;
+}

@@ -80,8 +80,3 @@ data/documents/users/*
 !data/documents/users/61/
 data/company-branding/*
 data/invoices/*
-
-# Personal, local-only engineering rules (not shared with the repository)
-/docs/rules/
-/AGENTS.md
-

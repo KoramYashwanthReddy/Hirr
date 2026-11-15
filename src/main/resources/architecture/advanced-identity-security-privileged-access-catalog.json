@@ -1,0 +1,130 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 25,
+  "module": {
+    "id": 122,
+    "code": "MODULE-122",
+    "name": "Advanced Identity Security, Privileged Access & Authorization Verification",
+    "canonicalTitle": "Advanced Identity Security, Privileged Access & Authorization Verification",
+    "phase": 25,
+    "phaseName": "Enterprise Tenant Security, Advanced Isolation & Cross-Company Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "securityModel": "Spring Security JWT with Multi-Layer Authorization, PAM & Step-Up Reauth",
+    "antiEscalationStrategy": "Strict least privilege, immutable role hierarchies, and dual-control approvals",
+    "auditorZeroMutationGuard": true
+  },
+  "invariants": [
+    {
+      "code": "INV-IAM-01",
+      "name": "Authoritative Multi-Layer Permission Enforcement",
+      "description": "Frontend UI role checks are for presentation only. All authorization and permission decisions are strictly enforced on backend HTTP security filters, REST controller pre-authorizations, and service-layer business boundaries.",
+      "enforcement": "Spring Security method security (@PreAuthorize) and AdvancedIdentitySecurityService assert permissions at service boundaries."
+    },
+    {
+      "code": "INV-IAM-02",
+      "name": "Anti-Privilege Escalation & Self-Promotion Guard",
+      "description": "Users cannot assign themselves a higher role, modify their own protected permissions, change roles via profile updates, promote themselves to administrator, or retain revoked privileges.",
+      "enforcement": "AdvancedIdentitySecurityService.assertPrivilegedOperation() checks actor role vs target role and strictly blocks self-promotion."
+    },
+    {
+      "code": "INV-IAM-03",
+      "name": "Privileged Operations & Least Privilege Governance",
+      "description": "High-impact administrative actions (account suspension, admin role assignment, security configuration changes) require explicitly defined, minimal permissions and dual-control approval for critical changes.",
+      "enforcement": "iam_privileged_operation_policies table and PrivilegedAccessRequest workflows."
+    },
+    {
+      "code": "INV-IAM-04",
+      "name": "Critical Administrative Account Protection",
+      "description": "Safeguards prevent the accidental or malicious removal/demotion of the last active platform Super Admin, disabling critical administrative accounts, or self-approving privilege changes.",
+      "enforcement": "SuperAdminServiceImpl and AdvancedIdentitySecurityService assert active Super Admin count > 1 before modification."
+    },
+    {
+      "code": "INV-IAM-05",
+      "name": "Step-Up Reauthentication Assurance",
+      "description": "High-risk administrative operations require backend-verified recent reauthentication within 15 minutes (900 seconds) or an explicit step-up authentication challenge.",
+      "enforcement": "iam_step_up_authorizations table tracks time-bounded, single-use step-up tokens validated by service guards."
+    },
+    {
+      "code": "INV-IAM-06",
+      "name": "Real-Time Account Lifecycle & Immediate Revocation Enforcement",
+      "description": "Suspended, locked, or deleted accounts, as well as revoked company memberships, are immediately blocked on subsequent authenticated requests without waiting for JWT expiration.",
+      "enforcement": "JwtAuthenticationFilter and CustomUserDetailsService check account status and active memberships on every request."
+    },
+    {
+      "code": "INV-IAM-07",
+      "name": "Token, Session & Device Security",
+      "description": "Enforces strict token signing algorithms, prevents token replay attacks, tracks active user sessions, and immediately revokes all existing sessions when credentials or roles are modified.",
+      "enforcement": "UserSessionService and TokenBlacklistService invalidate active credentials upon password reset or role mutation."
+    },
+    {
+      "code": "INV-IAM-08",
+      "name": "Immutable Cryptographic IAM Security Audit Ledger",
+      "description": "All privilege modifications, authentication failures, escalation attempts, and step-up validations are recorded into an append-only ledger with SHA-256 event chaining.",
+      "enforcement": "iam_security_audit_ledger table stores cryptographic digests of all IAM security events."
+    }
+  ],
+  "privilegedOperations": [
+    {
+      "operationCode": "OP_ASSIGN_ADMIN_ROLE",
+      "name": "Assign Administrative Role",
+      "requiredPermission": "iam.admin.assign",
+      "requiresStepUpReauth": true,
+      "maxReauthAgeSeconds": 900,
+      "disallowSelfModification": true,
+      "disallowLastAdminDemotion": true
+    },
+    {
+      "operationCode": "OP_SUSPEND_ACCOUNT",
+      "name": "Suspend User Account",
+      "requiredPermission": "iam.account.suspend",
+      "requiresStepUpReauth": true,
+      "maxReauthAgeSeconds": 900,
+      "disallowSelfModification": true,
+      "disallowLastAdminDemotion": true
+    },
+    {
+      "operationCode": "OP_MODIFY_SECURITY_CONFIG",
+      "name": "Modify Security Configuration",
+      "requiredPermission": "iam.config.modify",
+      "requiresStepUpReauth": true,
+      "maxReauthAgeSeconds": 900,
+      "disallowSelfModification": false,
+      "disallowLastAdminDemotion": false
+    },
+    {
+      "operationCode": "OP_TRANSFER_OWNERSHIP",
+      "name": "Transfer Company Ownership",
+      "requiredPermission": "company.ownership.transfer",
+      "requiresStepUpReauth": true,
+      "maxReauthAgeSeconds": 900,
+      "disallowSelfModification": true,
+      "disallowLastAdminDemotion": false
+    },
+    {
+      "operationCode": "OP_REVOKE_SESSIONS",
+      "name": "Bulk Revoke User Sessions",
+      "requiredPermission": "iam.session.revoke",
+      "requiresStepUpReauth": false,
+      "maxReauthAgeSeconds": 1800,
+      "disallowSelfModification": false,
+      "disallowLastAdminDemotion": false
+    }
+  ],
+  "securityPolicies": [
+    {
+      "policyId": "POL-IAM-STRICT",
+      "name": "Strict Privileged Access & Anti-Escalation Policy",
+      "stepUpReauthEnabled": true,
+      "stepUpTimeoutSeconds": 900,
+      "dualControlRequired": true,
+      "auditDigestAlgorithm": "SHA-256"
+    }
+  ]
+}
+

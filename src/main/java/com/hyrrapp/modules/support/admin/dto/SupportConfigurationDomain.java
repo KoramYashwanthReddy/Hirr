@@ -1,0 +1,16 @@
+package com.hyrrapp.modules.support.admin.dto;
+
+public enum SupportConfigurationDomain {
+    SLA_POLICIES,
+    BUSINESS_HOURS,
+    HOLIDAY_CALENDARS,
+    ESCALATION_POLICIES,
+    TICKET_CATEGORIES,
+    PRIORITY_SEVERITY,
+    SUPPORT_QUEUES,
+    SUPPORT_TEAMS,
+    IDENTITY_RESOLUTION,
+    DELIVERY_POLICIES,
+    SUPPORT_WORKFLOW
+}
+

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Customer Self-Service Portal, Knowledge Base &amp; Guided Troubleshooting</title>
+    <link rel="stylesheet" href="./portal.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to Self-Service Portal Content</a>
+
+    <header class="ssp-header" role="banner">
+        <div>
+            <h1>HirrApp Customer Self-Service Portal &amp; Knowledge Center</h1>
+            <p class="ssp-subtitle">Module 137 — Permission-Aware Knowledge Base, Version-Pinned Guided Troubleshooting &amp; Context-Preserving Support Escalation</p>
+        </div>
+        <div class="ssp-context-bar" aria-label="Tenant and Feature Context Controls">
+            <label for="ssp-company-scope">Company Scope:</label>
+            <input type="text" id="ssp-company-scope" placeholder="e.g. COMP-ACME-01" value="COMP-ACME-01" aria-label="Company Scope Identifier">
+            <span id="ssp-auth-badge" class="ssp-badge">Scope: COMP-ACME-01</span>
+            <button type="button" id="ssp-refresh-home-btn" class="ssp-btn ssp-btn-secondary">Refresh Portal</button>
+        </div>
+    </header>
+
+    <main id="main-content" class="ssp-container" role="main">
+        <div id="ssp-status-banner" class="ssp-status-banner" role="status" aria-live="polite">
+            Ready. Browse approved help categories, search troubleshooting guides, or start a version-pinned diagnostic flow.
+        </div>
+
+        <nav class="ssp-tabs" role="tablist" aria-label="Self-Service Portal Sections">
+            <button type="button" role="tab" id="tab-home" class="ssp-tab-btn" aria-selected="true" aria-controls="panel-home" tabindex="0">
+                1. Self-Service Home &amp; Contextual Help
+            </button>
+            <button type="button" role="tab" id="tab-search" class="ssp-tab-btn" aria-selected="false" aria-controls="panel-search" tabindex="-1">
+                2. Knowledge Base Search &amp; Reader
+            </button>
+            <button type="button" role="tab" id="tab-troubleshooting" class="ssp-tab-btn" aria-selected="false" aria-controls="panel-troubleshooting" tabindex="-1">
+                3. Guided Troubleshooting Runner
+            </button>
+            <button type="button" role="tab" id="tab-escalation" class="ssp-tab-btn" aria-selected="false" aria-controls="panel-escalation" tabindex="-1">
+                4. Escalate to Support Ticket
+            </button>
+            <button type="button" role="tab" id="tab-governance" class="ssp-tab-btn" aria-selected="false" aria-controls="panel-governance" tabindex="-1">
+                5. Content Governance &amp; Effectiveness
+            </button>
+        </nav>
+
+        <!-- TAB 1: SELF-SERVICE HOME & CONTEXTUAL HELP -->
+        <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+            <div class="ssp-grid">
+                <div class="ssp-card">
+                    <h2>Browse Approved Knowledge Categories</h2>
+                    <p>Only published articles authorized for your role and company scope are displayed.</p>
+                    <ul id="ssp-categories-list" class="ssp-list" aria-label="Knowledge Base Categories"></ul>
+                </div>
+
+                <div class="ssp-card">
+                    <h2>Featured &amp; Recently Reviewed Articles</h2>
+                    <ul id="ssp-featured-articles-list" class="ssp-list" aria-label="Featured Knowledge Articles"></ul>
+                </div>
+
+                <div class="ssp-card">
+                    <h2>Contextual Help by HirrApp Feature</h2>
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-feature-context-select">Select Application Feature</label>
+                            <select id="ssp-feature-context-select">
+                                <option value="ACCOUNT_ACCESS">Account Access, Login, SSO &amp; MFA</option>
+                                <option value="PROFILE_MANAGEMENT">Profile Management</option>
+                                <option value="RESUME_DOCUMENTS">Resume &amp; Document Uploads</option>
+                                <option value="JOB_SEARCH">Job Search &amp; Saved Jobs</option>
+                                <option value="JOB_APPLICATIONS">Job Applications</option>
+                                <option value="RECRUITMENT_WORKFLOWS">Recruitment Workflows &amp; Pipelines</option>
+                                <option value="COMPANY_MANAGEMENT">Company Management &amp; Team Access</option>
+                                <option value="COMPANY_VERIFICATION">Company Verification</option>
+                                <option value="SUBSCRIPTION_BILLING">Subscription, Billing &amp; Invoices</option>
+                                <option value="INTERVIEW_SCHEDULING">Interview Scheduling &amp; Calendar</option>
+                                <option value="NOTIFICATIONS">Notifications &amp; Email Delivery</option>
+                                <option value="PRIVACY_SETTINGS">Privacy &amp; Data Settings</option>
+                                <option value="SUPPORT_TROUBLESHOOTING">Support &amp; Troubleshooting</option>
+                            </select>
+                        </div>
+                        <button type="button" id="ssp-load-contextual-help-btn" class="ssp-btn">Load Contextual Help</button>
+                    </div>
+                    <ul id="ssp-contextual-help-list" class="ssp-list" aria-label="Contextual Help Recommendations"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: KNOWLEDGE SEARCH & ARTICLE READER -->
+        <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+            <div class="ssp-card" style="margin-bottom: 1.25rem;">
+                <h2>Multi-Signal Permission-Aware Knowledge Search</h2>
+                <form id="ssp-search-form" class="ssp-form-row">
+                    <div class="ssp-field">
+                        <label for="ssp-search-query">Keywords or Question</label>
+                        <input type="search" id="ssp-search-query" maxlength="250" placeholder="e.g. SAML SSO clock skew, resume PDF upload, invoice">
+                    </div>
+                    <div class="ssp-field">
+                        <label for="ssp-search-category">Category Filter</label>
+                        <input type="text" id="ssp-search-category" placeholder="e.g. ACCOUNT_ACCESS">
+                    </div>
+                    <div class="ssp-field">
+                        <label for="ssp-search-audience">Audience Filter</label>
+                        <select id="ssp-search-audience">
+                            <option value="">All Authorized Audiences</option>
+                            <option value="CANDIDATE">Candidate</option>
+                            <option value="RECRUITER">Recruiter / Hiring Team</option>
+                            <option value="COMPANY_ADMIN">Company Admin / Owner</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; align-items:flex-end;">
+                        <button type="submit" id="ssp-search-submit-btn" class="ssp-btn">Search Knowledge Base</button>
+                    </div>
+                </form>
+                <div id="ssp-search-empty-guidance" class="ssp-status-banner" hidden></div>
+                <ul id="ssp-search-results-list" class="ssp-list" aria-label="Knowledge Search Results"></ul>
+            </div>
+
+            <div class="ssp-card" id="ssp-article-reader-card">
+                <h2 id="ssp-article-title">Select an Article to Read</h2>
+                <div id="ssp-article-meta" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;"></div>
+                <p id="ssp-article-summary" style="color:var(--ssp-text-muted);"></p>
+                <div id="ssp-article-content" class="ssp-article-body">Choose an article from Search or Self-Service Home to view its full troubleshooting instructions.</div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; margin-top:1rem;">
+                    <span>Was this article helpful?</span>
+                    <button type="button" id="ssp-feedback-helpful-btn" class="ssp-btn">Yes, Helpful</button>
+                    <button type="button" id="ssp-feedback-not-helpful-btn" class="ssp-btn ssp-btn-secondary">No, Needs Improvement</button>
+                    <button type="button" id="ssp-escalate-from-article-btn" class="ssp-btn ssp-btn-danger">Still Need Help? Create Support Ticket</button>
+                </div>
+
+                <h3 style="margin-top:1.5rem;">Related Authorized Articles</h3>
+                <ul id="ssp-related-articles-list" class="ssp-list" aria-label="Related Articles"></ul>
+            </div>
+        </section>
+
+        <!-- TAB 3: VERSION-PINNED GUIDED TROUBLESHOOTING RUNNER -->
+        <section id="panel-troubleshooting" role="tabpanel" aria-labelledby="tab-troubleshooting" hidden>
+            <div class="ssp-grid">
+                <div class="ssp-card">
+                    <h2>Start a Guided Diagnostic Flow</h2>
+                    <p>Active sessions are version-pinned so concurrent admin flow edits never disrupt your in-progress troubleshooting steps.</p>
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-flow-id-input">Published Troubleshooting Flow ID</label>
+                            <input type="text" id="ssp-flow-id-input" value="FLOW-SSO-LOGIN-01" placeholder="e.g. FLOW-SSO-LOGIN-01">
+                        </div>
+                        <button type="button" id="ssp-start-flow-btn" class="ssp-btn">Start Diagnostic Session</button>
+                    </div>
+                    <ul id="ssp-available-flows-list" class="ssp-list" aria-label="Available Troubleshooting Flows"></ul>
+                </div>
+
+                <div class="ssp-card" id="ssp-session-runner-card">
+                    <h2>Active Diagnostic Step</h2>
+                    <div id="ssp-session-badges" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;"></div>
+                    <h3 id="ssp-current-node-title">No Active Session</h3>
+                    <p id="ssp-current-node-prompt">Start a diagnostic flow on the left to step through guided troubleshooting.</p>
+                    <div id="ssp-current-node-guidance" class="ssp-article-body"></div>
+                    <div id="ssp-node-options-container" style="display:flex; flex-direction:column; gap:0.5rem; margin:1rem 0;"></div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:1rem;">
+                        <button type="button" id="ssp-confirm-resolved-btn" class="ssp-btn">Confirm My Issue Is Resolved</button>
+                        <button type="button" id="ssp-escalate-session-btn" class="ssp-btn ssp-btn-danger">Still Unresolved — Escalate Session to Ticket</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: CONTEXT-PRESERVING SUPPORT TICKET ESCALATION -->
+        <section id="panel-escalation" role="tabpanel" aria-labelledby="tab-escalation" hidden>
+            <div class="ssp-card">
+                <h2>Escalate Unresolved Self-Service Issue to Support Ticket</h2>
+                <p>Your viewed articles, selected category, feature context, and guided troubleshooting answers are automatically attached so you never have to repeat yourself.</p>
+                <form id="ssp-escalation-form">
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-esc-category">Issue Category</label>
+                            <input type="text" id="ssp-esc-category" value="ACCOUNT_ACCESS" required>
+                        </div>
+                        <div class="ssp-field">
+                            <label for="ssp-esc-feature">Feature Context</label>
+                            <input type="text" id="ssp-esc-feature" value="ACCOUNT_ACCESS">
+                        </div>
+                        <div class="ssp-field">
+                            <label for="ssp-esc-urgency">Customer-Reported Urgency</label>
+                            <select id="ssp-esc-urgency">
+                                <option value="NORMAL">Normal</option>
+                                <option value="HIGH">High</option>
+                                <option value="LOW">Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-esc-summary">Concise Problem Summary</label>
+                            <input type="text" id="ssp-esc-summary" required minlength="5" maxlength="500" placeholder="Describe the unresolved issue in one sentence">
+                        </div>
+                    </div>
+
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-esc-steps">Steps Already Attempted</label>
+                            <textarea id="ssp-esc-steps" rows="3" placeholder="Steps you tried from the knowledge base or diagnostic flow"></textarea>
+                        </div>
+                        <div class="ssp-field">
+                            <label for="ssp-esc-observations">Confirmed Observations / Error Codes</label>
+                            <textarea id="ssp-esc-observations" rows="3" placeholder="Exact error messages or behaviors observed"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="ssp-form-row">
+                        <div class="ssp-field">
+                            <label for="ssp-esc-viewed-articles">Viewed Article IDs (Comma-Separated)</label>
+                            <input type="text" id="ssp-esc-viewed-articles" readonly>
+                        </div>
+                        <div class="ssp-field">
+                            <label for="ssp-esc-session-id">Linked Troubleshooting Session ID</label>
+                            <input type="text" id="ssp-esc-session-id" readonly>
+                        </div>
+                        <div class="ssp-field">
+                            <label for="ssp-esc-idempotency-key">Idempotency Key (Prevents Duplicate Tickets)</label>
+                            <input type="text" id="ssp-esc-idempotency-key" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="ssp-submit-escalation-btn" class="ssp-btn">Submit Context-Preserving Support Ticket</button>
+                </form>
+
+                <div id="ssp-escalation-result" class="ssp-article-body" style="margin-top:1rem;">
+                    No escalation submitted in this session yet.
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: CONTENT GOVERNANCE & EFFECTIVENESS ANALYTICS -->
+        <section id="panel-governance" role="tabpanel" aria-labelledby="tab-governance" hidden>
+            <div class="ssp-grid">
+                <div class="ssp-card">
+                    <h2>Controlled Article Lifecycle &amp; Separation-of-Duties Gate</h2>
+                    <p>Articles must progress through <code>DRAFT -&gt; IN_REVIEW -&gt; APPROVED -&gt; PUBLISHED</code>. Authors cannot approve their own drafts.</p>
+                    <form id="ssp-governance-form">
+                        <div class="ssp-form-row">
+                            <div class="ssp-field">
+                                <label for="ssp-gov-action">Lifecycle Action</label>
+                                <select id="ssp-gov-action">
+                                    <option value="CREATE_DRAFT">Create Draft</option>
+                                    <option value="UPDATE_DRAFT">Update Draft</option>
+                                    <option value="SUBMIT_FOR_REVIEW">Submit for Review</option>
+                                    <option value="APPROVE">Approve (Reviewer Only)</option>
+                                    <option value="REQUEST_REVISION">Request Revision</option>
+                                    <option value="PUBLISH">Publish Approved Article</option>
+                                    <option value="ARCHIVE">Archive Article</option>
+                                </select>
+                            </div>
+                            <div class="ssp-field">
+                                <label for="ssp-gov-article-id">Article ID</label>
+                                <input type="text" id="ssp-gov-article-id" placeholder="e.g. KB-SSP-301">
+                            </div>
+                            <div class="ssp-field">
+                                <label for="ssp-gov-visibility">Visibility Scope</label>
+                                <select id="ssp-gov-visibility">
+                                    <option value="PUBLIC">PUBLIC</option>
+                                    <option value="AUTHENTICATED_CUSTOMERS">AUTHENTICATED_CUSTOMERS</option>
+                                    <option value="ROLE_SCOPED">ROLE_SCOPED</option>
+                                    <option value="COMPANY_SCOPED">COMPANY_SCOPED</option>
+                                    <option value="INTERNAL_SUPPORT">INTERNAL_SUPPORT</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ssp-form-row">
+                            <div class="ssp-field">
+                                <label for="ssp-gov-title">Article Title</label>
+                                <input type="text" id="ssp-gov-title" placeholder="Article title">
+                            </div>
+                            <div class="ssp-field">
+                                <label for="ssp-gov-feature">Supported Feature</label>
+                                <input type="text" id="ssp-gov-feature" value="ACCOUNT_ACCESS">
+                            </div>
+                        </div>
+                        <div class="ssp-form-row">
+                            <div class="ssp-field">
+                                <label for="ssp-gov-summary">Summary</label>
+                                <input type="text" id="ssp-gov-summary" placeholder="Concise article summary">
+                            </div>
+                        </div>
+                        <div class="ssp-form-row">
+                            <div class="ssp-field">
+                                <label for="ssp-gov-content">Body Content</label>
+                                <textarea id="ssp-gov-content" rows="3" placeholder="Step-by-step verified instructions"></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" id="ssp-gov-submit-btn" class="ssp-btn">Execute Governance Action</button>
+                    </form>
+                </div>
+
+                <div class="ssp-card">
+                    <h2>Self-Service Effectiveness &amp; Content Gap Telemetry</h2>
+                    <button type="button" id="ssp-load-effectiveness-btn" class="ssp-btn ssp-btn-secondary" style="margin-bottom:1rem;">Load Effectiveness Report</button>
+                    <ul id="ssp-effectiveness-metrics-list" class="ssp-list" aria-label="Self-Service Effectiveness Metrics"></ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./portal.js"></script>
+</body>
+</html>
+

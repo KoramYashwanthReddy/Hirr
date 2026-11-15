@@ -1,0 +1,106 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 31,
+  "module": {
+    "id": 135,
+    "code": "MODULE-135",
+    "name": "Production Operations Governance, Incident Runbooks & Operational Readiness",
+    "canonicalTitle": "Production Operations Governance, Incident Runbooks & Operational Readiness",
+    "phase": 31,
+    "phaseName": "Production Operations Governance, Incident Runbooks & Operational Readiness",
+    "status": "ACTIVE",
+    "version": "1.0.0",
+    "isFinalModule": true
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "readinessCategories": [
+      "APPLICATION",
+      "DATABASE",
+      "SECURITY",
+      "OBSERVABILITY",
+      "RECOVERY",
+      "OPERATIONAL"
+    ],
+    "runbookCategories": [
+      "APP_STARTUP",
+      "AUTH_OUTAGE",
+      "DATABASE_FAILURE",
+      "HIGH_ERROR_RATE",
+      "LATENCY_DEGRADATION",
+      "JOB_BACKLOG",
+      "RECOVERY_DISASTER",
+      "SECURITY_BREACH",
+      "SSO_OUTAGE"
+    ],
+    "drillTypes": [
+      "DOCUMENTATION_REVIEW",
+      "STATIC_PROCEDURE_REVIEW",
+      "AUTOMATED_TEST",
+      "CONTROLLED_SIMULATION",
+      "NON_PROD_DRILL"
+    ],
+    "assessmentLifecycles": [
+      "DRAFT",
+      "IN_REVIEW",
+      "BLOCKED",
+      "APPROVED",
+      "REJECTED",
+      "EXCEPTION_APPROVED",
+      "SUPERSEDED"
+    ],
+    "invariants": [
+      {
+        "code": "INV-OPS-01",
+        "name": "Evidence-Grounded Operational Readiness Assessment",
+        "description": "Every readiness assessment evaluates prerequisites against actual repository configuration, verified service integrations (Modules 127–134), and recorded evidence. Prerequisites cannot be marked PASS with missing or stale evidence.",
+        "enforcement": "ProductionOperationsService evaluation engine and evidence hash linkage"
+      },
+      {
+        "code": "INV-OPS-02",
+        "name": "Non-Bypassing Blocker Gate & Decision Integrity",
+        "description": "A high numerical readiness score or non-critical item success cannot override a failed BLOCKING prerequisite. An assessment is strictly BLOCKED if any required blocking item fails or lacks approved time-bounded exceptions.",
+        "enforcement": "ProductionOperationsServiceImpl.calculateReadinessScore and lifecycle transition guard"
+      },
+      {
+        "code": "INV-OPS-03",
+        "name": "Controlled Runbook Lifecycle & Immutability of Active Procedures",
+        "description": "Runbooks follow an explicit lifecycle (DRAFT, IN_REVIEW, APPROVED, ACTIVE, DEPRECATED, ARCHIVED). Active approved procedures are version-immutable; edits create a new DRAFT version and cannot silently rewrite active runbooks referenced by incidents.",
+        "enforcement": "ProductionRunbookEntity and app_ops_runbook_versions audit table"
+      },
+      {
+        "code": "INV-OPS-04",
+        "name": "Auditor Zero-Mutation Guard & Governance Separation",
+        "description": "Personnel holding ROLE_SUPPORT_AUDITOR or ROLE_SUPPORT_QUALITY_AUDITOR have strictly read-only inspection access. They are structurally barred from approving readiness reviews, approving runbook drafts, granting exceptions, or closing operational risks.",
+        "enforcement": "SupportSecurityEvaluator and ProductionOperationsServiceImpl.assertNotAuditor"
+      },
+      {
+        "code": "INV-OPS-05",
+        "name": "Operational Drill & Simulation Non-Destructive Safety",
+        "description": "Operational drills, runbook exercises, and simulations must run in non-destructive dry-run mode or isolated test environments. Destructive operations against live production tenants are prohibited.",
+        "enforcement": "ProductionOperationsService drill executor and environment isolation checks"
+      },
+      {
+        "code": "INV-OPS-06",
+        "name": "Multi-Module Operational Interlock & Incident Linkage",
+        "description": "Readiness assessments integrate with existing operational foundations without duplication: Security Incidents (Module 127), Disaster Recovery (Module 130), SLO & Error Budgets (Module 132), SSO Configuration (Module 133), and Cryptographic Audit Evidence (Module 134).",
+        "enforcement": "ProductionOperationsService dependency interlock methods"
+      },
+      {
+        "code": "INV-OPS-07",
+        "name": "Time-Bounded Operational Risk & Exception Tracking",
+        "description": "Readiness exceptions must specify an authorized approver, residual risk rating, compensating controls, and explicit expiration timestamp. Expired exceptions automatically revert the assessment status to BLOCKED.",
+        "enforcement": "ProductionOperationsService exception evaluator and risk management engine"
+      },
+      {
+        "code": "INV-OPS-08",
+        "name": "Auditable Operational Governance Ledger & Cryptographic Evidence Anchoring",
+        "description": "All operational state transitions, readiness sign-offs, runbook approvals, and drill outcomes generate immutable audit records with SHA-256 evidence content hashes anchored to the enterprise audit subsystem.",
+        "enforcement": "EnterpriseAuditIntegrityService bridge and app_audit_platform_events"
+      }
+    ]
+  }
+}
+

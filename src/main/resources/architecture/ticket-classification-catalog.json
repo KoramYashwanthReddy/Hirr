@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/ticket-classification-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "22",
+  "phase": "Phase 5 — Ticket Lifecycle & Interaction Management",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T17:00:00Z",
+  "summary": {
+    "totalCategories": 8,
+    "activeCategories": 8,
+    "totalSubcategories": 18,
+    "activeSubcategories": 18,
+    "totalTags": 6,
+    "activeTags": 6,
+    "totalCustomFields": 6,
+    "activeCustomFields": 6
+  },
+  "securityInvariants": [
+    "Hierarchical Category/Subcategory Validation: Subcategories must strictly belong to the specified parent category",
+    "Active Classification Invariant: Inactive categories, subcategories, or tags cannot be used for new ticket submissions",
+    "Server-Side Custom Field Enforcement: Required, type, length, range, and select option constraints are evaluated server-side",
+    "Audience Isolation: Agent-only custom fields are strictly filtered out from customer-facing APIs and submissions",
+    "Historical Data Preservation: Deactivating categories, subcategories, tags, or fields never deletes or corrupts historical ticket values",
+    "Tag Normalization & Deduplication: Tags are stored in canonical lower-case normalized form; duplicate associations are rejected"
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "code": "ACCOUNT_PROFILE",
+      "name": "Account & Profile",
+      "description": "User profile, contact details, account settings",
+      "isActive": true,
+      "displayOrder": 1,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 2,
+      "code": "LOGIN_AUTH",
+      "name": "Login & Authentication",
+      "description": "SSO, passwords, 2FA challenges, session issues",
+      "isActive": true,
+      "displayOrder": 2,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 3,
+      "code": "COMPANY_MGMT",
+      "name": "Company Management",
+      "description": "Company verification, team member roles, organization settings",
+      "isActive": true,
+      "displayOrder": 3,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 4,
+      "code": "JOB_POSTING",
+      "name": "Job Posting & Management",
+      "description": "Requisitions, job status, candidate matching",
+      "isActive": true,
+      "displayOrder": 4,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 5,
+      "code": "RECRUITMENT",
+      "name": "Recruitment & Applications",
+      "description": "Applications, interviews, candidate communications",
+      "isActive": true,
+      "displayOrder": 5,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 6,
+      "code": "PAYMENTS_SUBSCRIPTIONS",
+      "name": "Payments & Subscriptions",
+      "description": "Billing invoices, subscription tiers, payment failures",
+      "isActive": true,
+      "displayOrder": 6,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 7,
+      "code": "TECHNICAL_ISSUES",
+      "name": "Technical Issues",
+      "description": "Webhooks, API keys, system errors, integrations",
+      "isActive": true,
+      "displayOrder": 7,
+      "applicableScope": "ALL"
+    },
+    {
+      "id": 8,
+      "code": "TRUST_SAFETY",
+      "name": "Trust & Safety",
+      "description": "Compliance, GDPR data export, abuse reporting",
+      "isActive": true,
+      "displayOrder": 8,
+      "applicableScope": "ALL"
+    }
+  ],
+  "subcategories": [
+    { "id": 1, "categoryId": 1, "code": "PROFILE_UPDATES", "name": "Profile Updates", "isActive": true, "displayOrder": 1 },
+    { "id": 2, "categoryId": 1, "code": "EMAIL_VERIFICATION", "name": "Email Verification", "isActive": true, "displayOrder": 2 },
+    { "id": 3, "categoryId": 2, "code": "LOGIN_PROBLEMS", "name": "Login Problems", "isActive": true, "displayOrder": 1 },
+    { "id": 4, "categoryId": 2, "code": "PASSWORD_RESET", "name": "Password Reset", "isActive": true, "displayOrder": 2 },
+    { "id": 5, "categoryId": 2, "code": "2FA_DEVICE_TRUST", "name": "2FA & Device Trust", "isActive": true, "displayOrder": 3 },
+    { "id": 6, "categoryId": 3, "code": "VERIFICATION_STATUS", "name": "Verification Status", "isActive": true, "displayOrder": 1 },
+    { "id": 7, "categoryId": 3, "code": "SIGNATORY_TRANSFER", "name": "Signatory Transfer", "isActive": true, "displayOrder": 2 },
+    { "id": 8, "categoryId": 4, "code": "REQUISITION_APPROVAL", "name": "Requisition Approval", "isActive": true, "displayOrder": 1 },
+    { "id": 9, "categoryId": 4, "code": "JOB_VISIBILITY", "name": "Job Visibility", "isActive": true, "displayOrder": 2 },
+    { "id": 10, "categoryId": 5, "code": "APPLICATION_PIPELINE", "name": "Application Pipeline", "isActive": true, "displayOrder": 1 },
+    { "id": 11, "categoryId": 5, "code": "INTERVIEW_SCHEDULE", "name": "Interview Scheduling", "isActive": true, "displayOrder": 2 },
+    { "id": 12, "categoryId": 6, "code": "PAYMENT_FAILURE", "name": "Payment Failure", "isActive": true, "displayOrder": 1 },
+    { "id": 13, "categoryId": 6, "code": "INVOICE_REQUEST", "name": "Invoice Request", "isActive": true, "displayOrder": 2 },
+    { "id": 14, "categoryId": 6, "code": "SUBSCRIPTION_UPGRADE", "name": "Subscription Upgrade", "isActive": true, "displayOrder": 3 },
+    { "id": 15, "categoryId": 7, "code": "WEBHOOK_TIMEOUT", "name": "Webhook Timeout", "isActive": true, "displayOrder": 1 },
+    { "id": 16, "categoryId": 7, "code": "API_RATE_LIMIT", "name": "API Rate Limit", "isActive": true, "displayOrder": 2 },
+    { "id": 17, "categoryId": 8, "code": "GDPR_EXPORT", "name": "GDPR Export", "isActive": true, "displayOrder": 1 },
+    { "id": 18, "categoryId": 8, "code": "DISPUTE_INVESTIGATION", "name": "Dispute Investigation", "isActive": true, "displayOrder": 2 }
+  ],
+  "tags": [
+    { "id": 1, "tagKey": "login-issue", "name": "Login Issue", "description": "Authentication and login failure problems", "isActive": true, "scope": "GLOBAL" },
+    { "id": 2, "tagKey": "payment-failure", "name": "Payment Failure", "description": "Failed payment transaction or invoice processing", "isActive": true, "scope": "GLOBAL" },
+    { "id": 3, "tagKey": "billing-dispute", "name": "Billing Dispute", "description": "Signatory or invoice billing disputes", "isActive": true, "scope": "GLOBAL" },
+    { "id": 4, "tagKey": "technical-error", "name": "Technical Error", "description": "Internal 500 error or gateway timeout", "isActive": true, "scope": "GLOBAL" },
+    { "id": 5, "tagKey": "company-verification", "name": "Company Verification", "description": "Corporate identity and trust center validation", "isActive": true, "scope": "GLOBAL" },
+    { "id": 6, "tagKey": "gdpr-compliance", "name": "GDPR Compliance", "description": "Regulatory privacy and compliance requests", "isActive": true, "scope": "GLOBAL" }
+  ],
+  "customFields": [
+    {
+      "id": 1,
+      "fieldKey": "error_code",
+      "label": "Error Code",
+      "helpText": "HTTP or system error code e.g. 504 Gateway Timeout",
+      "fieldType": "TEXT",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 1,
+      "categoryId": 7,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "minLength": 1,
+      "maxLength": 64,
+      "version": 1
+    },
+    {
+      "id": 2,
+      "fieldKey": "invoice_number",
+      "label": "Invoice Number",
+      "helpText": "Applicable billing invoice identifier e.g. INV-2026-001",
+      "fieldType": "TEXT",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 1,
+      "categoryId": 6,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "minLength": 3,
+      "maxLength": 64,
+      "version": 1
+    },
+    {
+      "id": 3,
+      "fieldKey": "affected_amount",
+      "label": "Disputed Amount (USD)",
+      "helpText": "Total monetary amount in question",
+      "fieldType": "NUMBER",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 2,
+      "categoryId": 6,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "minValue": 0.0,
+      "maxValue": 1000000.0,
+      "version": 1
+    },
+    {
+      "id": 4,
+      "fieldKey": "is_urgent_billing",
+      "label": "Immediate Service Risk",
+      "helpText": "Risk of account suspension or service disruption",
+      "fieldType": "BOOLEAN",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 3,
+      "categoryId": 6,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "defaultValue": "false",
+      "version": 1
+    },
+    {
+      "id": 5,
+      "fieldKey": "incident_date",
+      "label": "Incident First Observed",
+      "helpText": "Date issue was first encountered (YYYY-MM-DD)",
+      "fieldType": "DATE",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 2,
+      "categoryId": 7,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "version": 1
+    },
+    {
+      "id": 6,
+      "fieldKey": "deployment_env",
+      "label": "Affected Environment",
+      "helpText": "Target HirrApp environment",
+      "fieldType": "SINGLE_SELECT",
+      "isRequired": false,
+      "isActive": true,
+      "displayOrder": 0,
+      "categoryId": null,
+      "subcategoryId": null,
+      "audience": "ALL",
+      "options": [
+        { "id": "PROD", "label": "Production" },
+        { "id": "STAGING", "label": "Staging" },
+        { "id": "DEV", "label": "Development" }
+      ],
+      "defaultValue": "PROD",
+      "version": 1
+    }
+  ]
+}
+

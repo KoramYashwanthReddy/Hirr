@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/communication-delivery-tracking-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_45",
+  "moduleId": "MODULE_45",
+  "name": "Communication Delivery Tracking, Retry Policies & Failure Recovery",
+  "phase": "PHASE_9_OMNICHANNEL_COMMUNICATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T09:50:00Z",
+  "supportedChannels": [
+    "IN_APP",
+    "EMAIL",
+    "LIVE_CHAT"
+  ],
+  "deliveryStates": [
+    "PENDING",
+    "PROCESSING",
+    "ACCEPTED_BY_PROVIDER",
+    "DELIVERED",
+    "RETRY_SCHEDULED",
+    "FAILED_RETRYABLE",
+    "FAILED_PERMANENT",
+    "DEAD_LETTERED",
+    "CANCELLED",
+    "UNKNOWN_OUTCOME"
+  ],
+  "failureClassifications": [
+    { "category": "TRANSIENT_NETWORK", "retryable": true, "description": "Socket timeout, connection reset, or transient DNS failure" },
+    { "category": "PROVIDER_THROTTLED", "retryable": true, "description": "HTTP 429 Too Many Requests or provider rate limit reached" },
+    { "category": "SERVICE_UNAVAILABLE", "retryable": true, "description": "HTTP 500/502/503/504 downstream service or gateway error" },
+    { "category": "INVALID_RECIPIENT", "retryable": false, "description": "Mailbox not found, malformed email/user reference, or unresolvable address" },
+    { "category": "PROVIDER_REJECTED", "retryable": false, "description": "Spam rejection, terminal authentication failure, or provider policy drop" },
+    { "category": "SESSION_EXPIRED", "retryable": false, "description": "Live chat session expired or connection handshake expired" },
+    { "category": "TERMINAL_POLICY_VIOLATION", "retryable": false, "description": "Content policy violation or blocked domain/tenant boundary violation" },
+    { "category": "AMBIGUOUS_TIMEOUT", "retryable": false, "description": "Timeout occurred after provider accepted payload; manual reconciliation required" },
+    { "category": "UNCLASSIFIED", "retryable": false, "description": "Uncategorized error requiring diagnostic review" }
+  ],
+  "retryPolicies": {
+    "EMAIL": {
+      "channel": "EMAIL",
+      "maxAttempts": 4,
+      "initialDelayMs": 1000,
+      "multiplier": 2.0,
+      "maxDelayMs": 60000,
+      "jitterEnabled": true
+    },
+    "IN_APP": {
+      "channel": "IN_APP",
+      "maxAttempts": 3,
+      "initialDelayMs": 500,
+      "multiplier": 2.0,
+      "maxDelayMs": 15000,
+      "jitterEnabled": true
+    },
+    "LIVE_CHAT": {
+      "channel": "LIVE_CHAT",
+      "maxAttempts": 3,
+      "initialDelayMs": 250,
+      "multiplier": 2.0,
+      "maxDelayMs": 5000,
+      "jitterEnabled": false
+    }
+  },
+  "backoffFormula": "delay = min(initialDelay * multiplier^(attempt - 1), maxDelay) + (jitterEnabled ? random(-0.15, +0.15) * delay : 0)",
+  "securityInvariants": [
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot trigger retries, cancel deliveries, or resolve failures.",
+    "Tenant Boundary Preservation: Cross-tenant delivery access and recovery execution is rejected at the security evaluator and service layer.",
+    "Deterministic Idempotency: Duplicate delivery requests sharing the same channel and communication identifier return the existing delivery record without double sending.",
+    "Bounded Retries: Automatic retries never exceed configured maxAttempts threshold and transition deterministically to DEAD_LETTERED upon exhaustion.",
+    "Diagnostic Sanitization: Delivery logs, attempts, and API responses never expose raw passwords, provider tokens, secrets, or internal stack traces."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/communication-delivery/records", "description": "Paged list of delivery tracking records with status/channel filters" },
+    { "method": "GET", "path": "/api/v1/support/communication-delivery/records/{deliveryId}", "description": "Delivery tracking record details and attempt history" },
+    { "method": "POST", "path": "/api/v1/support/communication-delivery/records", "description": "Register or track a new communication delivery" },
+    { "method": "POST", "path": "/api/v1/support/communication-delivery/records/{deliveryId}/retry", "description": "Trigger authorized manual retry for an eligible failed delivery" },
+    { "method": "POST", "path": "/api/v1/support/communication-delivery/records/{deliveryId}/cancel", "description": "Cancel an eligible pending or retry-scheduled delivery" },
+    { "method": "POST", "path": "/api/v1/support/communication-delivery/records/{deliveryId}/dead-letter", "description": "Quarantine a delivery directly into dead-letter state" },
+    { "method": "GET", "path": "/api/v1/support/communication-delivery/summary", "description": "Operational summary of delivery counts across states and channels" },
+    { "method": "GET", "path": "/api/v1/support/communication-delivery/policies", "description": "List channel retry policies and backoff configuration" }
+  ],
+  "seedDeliveries": [
+    {
+      "id": "CDEL-9001-EML",
+      "communicationId": "MSG-9001",
+      "channel": "EMAIL",
+      "ticketReference": "TCK-4001",
+      "recipient": "sarah.connor@example.com",
+      "status": "DELIVERED",
+      "attemptCount": 1,
+      "maxAttempts": 4,
+      "providerReference": "SES-MSG-77491",
+      "providerIdempotencyKey": "IDEMP-EML-MSG-9001",
+      "tenantId": "global",
+      "correlationId": "CORR-DEL-9001"
+    },
+    {
+      "id": "CDEL-9002-EML",
+      "communicationId": "MSG-9002",
+      "channel": "EMAIL",
+      "ticketReference": "TCK-4002",
+      "recipient": "alex.chen@example.com",
+      "status": "RETRY_SCHEDULED",
+      "attemptCount": 2,
+      "maxAttempts": 4,
+      "lastFailureClassification": "PROVIDER_THROTTLED",
+      "lastErrorMessage": "HTTP 429 Too Many Requests - Provider rate limit exceeded",
+      "providerIdempotencyKey": "IDEMP-EML-MSG-9002",
+      "tenantId": "global",
+      "correlationId": "CORR-DEL-9002"
+    },
+    {
+      "id": "CDEL-9003-CHT",
+      "communicationId": "CHAT-MSG-3001",
+      "channel": "LIVE_CHAT",
+      "ticketReference": "TCK-4003",
+      "recipient": "elena.rostova@example.com",
+      "status": "DEAD_LETTERED",
+      "attemptCount": 3,
+      "maxAttempts": 3,
+      "lastFailureClassification": "SESSION_EXPIRED",
+      "lastErrorMessage": "Chat WebSocket connection closed - Handshake expired",
+      "providerIdempotencyKey": "IDEMP-CHT-MSG-3001",
+      "tenantId": "global",
+      "correlationId": "CORR-DEL-9003"
+    },
+    {
+      "id": "CDEL-9004-APP",
+      "communicationId": "NOTIF-7001",
+      "channel": "IN_APP",
+      "ticketReference": "TCK-4004",
+      "recipient": "michael.scott@example.com",
+      "status": "ACCEPTED_BY_PROVIDER",
+      "attemptCount": 1,
+      "maxAttempts": 3,
+      "providerReference": "INAPP-ACK-8812",
+      "providerIdempotencyKey": "IDEMP-APP-NOTIF-7001",
+      "tenantId": "global",
+      "correlationId": "CORR-DEL-9004"
+    },
+    {
+      "id": "CDEL-9005-EML",
+      "communicationId": "MSG-9005",
+      "channel": "EMAIL",
+      "ticketReference": "TCK-4005",
+      "recipient": "invalid-address@nonexistent-domain-404.org",
+      "status": "FAILED_PERMANENT",
+      "attemptCount": 1,
+      "maxAttempts": 4,
+      "lastFailureClassification": "INVALID_RECIPIENT",
+      "lastErrorMessage": "550 5.1.1 Recipient address rejected: User unknown in virtual mailbox table",
+      "providerIdempotencyKey": "IDEMP-EML-MSG-9005",
+      "tenantId": "global",
+      "correlationId": "CORR-DEL-9005"
+    }
+  ]
+}
+

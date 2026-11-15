@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Security, Performance, Reliability & Recovery Acceptance Testing (Module 118)</title>
+    <link rel="stylesheet" href="acceptance.css">
+</head>
+<body>
+    <div class="acceptance-container">
+        <!-- Header -->
+        <header class="acceptance-header">
+            <div class="acceptance-title">
+                <h1>Security, Performance, Reliability & Recovery Acceptance Testing</h1>
+                <p>Enterprise Production Readiness Verification across 4 Dimensions: Security, Latency, Concurrency & Disaster Recovery (Module 118)</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+                <button id="btn-open-benchmark" class="btn btn-secondary">Run Benchmark</button>
+                <button id="btn-open-trigger" class="btn btn-primary">+ Trigger Acceptance Campaign</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Total Acceptance Campaigns</span>
+                <span id="kpi-total-campaigns" class="kpi-value">0</span>
+                <span class="kpi-sub">Multi-dimensional campaigns</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Passed Campaigns</span>
+                <span id="kpi-passed-campaigns" class="kpi-value">0</span>
+                <span class="kpi-sub">100% boundary compliance</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Total Executions</span>
+                <span id="kpi-total-executions" class="kpi-value">0</span>
+                <span class="kpi-sub">Empirical test assertions</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Overall Pass Rate</span>
+                <span id="kpi-pass-rate" class="kpi-value">100%</span>
+                <span class="kpi-sub">Execution success rate</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Production Acceptance Gate</span>
+                <span id="kpi-acceptance-verdict" class="kpi-value badge badge-accepted">ACCEPTED</span>
+                <span class="kpi-sub">Release gate readiness (INV-ACC-01)</span>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="scorecards">Dimension Scorecards</button>
+            <button class="tab-btn" data-tab="campaigns">Acceptance Campaigns</button>
+            <button class="tab-btn" data-tab="executions">Executions & Evidence</button>
+            <button class="tab-btn" data-tab="defects">Defect Ledger</button>
+            <button class="tab-btn" data-tab="audit">Audit Trail</button>
+            <button class="tab-btn" data-tab="architecture">Architecture & Invariants</button>
+        </nav>
+
+        <!-- Tab 1: Dimension Scorecards -->
+        <div id="tab-scorecards" class="tab-pane active">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Operational Dimension Scorecards (4 Dimensions)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-scorecards">
+                        <thead>
+                            <tr>
+                                <th>Dimension</th>
+                                <th>Dimension Name</th>
+                                <th>Verdict</th>
+                                <th>Scenarios</th>
+                                <th>Passed</th>
+                                <th>Failed</th>
+                                <th>Open Defects</th>
+                                <th>Compliance</th>
+                                <th>Measured Evidence Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-scorecards">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Acceptance Campaigns -->
+        <div id="tab-campaigns" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Executed Acceptance Campaigns</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-campaigns">
+                        <thead>
+                            <tr>
+                                <th>Campaign ID</th>
+                                <th>Campaign Name</th>
+                                <th>Target Dimension</th>
+                                <th>Verdict</th>
+                                <th>Total</th>
+                                <th>Passed</th>
+                                <th>Failed</th>
+                                <th>Duration</th>
+                                <th>Executed At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-campaigns">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Executions & Evidence -->
+        <div id="tab-executions" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Empirical Executions, Metrics & Payloads</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-executions">
+                        <thead>
+                            <tr>
+                                <th>Execution ID</th>
+                                <th>Dimension</th>
+                                <th>Test Name</th>
+                                <th>Target Component</th>
+                                <th>Verdict</th>
+                                <th>Measured Metric</th>
+                                <th>Latency</th>
+                                <th>Observed Behavior</th>
+                                <th>Invariant</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-executions">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Defect Ledger -->
+        <div id="tab-defects" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Acceptance Defect Ledger & Remediation Evidence (INV-ACC-01)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-defects">
+                        <thead>
+                            <tr>
+                                <th>Defect ID</th>
+                                <th>Campaign ID</th>
+                                <th>Title</th>
+                                <th>Dimension</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Root Cause</th>
+                                <th>Remediation & Regression Test</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-defects">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Audit Trail -->
+        <div id="tab-audit" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Immutable Acceptance Audit Trail (INV-ACC-08)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-audit">
+                        <thead>
+                            <tr>
+                                <th>Audit ID</th>
+                                <th>Campaign ID</th>
+                                <th>Event Type</th>
+                                <th>Actor</th>
+                                <th>Timestamp</th>
+                                <th>Audit Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-audit">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 6: Architecture & Invariants -->
+        <div id="tab-architecture" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Acceptance Testing Domains (7 Domains)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-domains">
+                        <thead>
+                            <tr>
+                                <th>Domain Key</th>
+                                <th>Domain Name</th>
+                                <th>Service Boundary</th>
+                                <th>Core Components</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-domains">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Critical System Invariants (INV-ACC-01 to INV-ACC-08)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-invariants">
+                        <thead>
+                            <tr>
+                                <th>Invariant ID</th>
+                                <th>Name</th>
+                                <th>Severity</th>
+                                <th>Enforcement Rule</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-invariants">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trigger Campaign Modal -->
+        <div id="modal-trigger-campaign" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Trigger Acceptance Testing Campaign</h3>
+                    <button class="modal-close" id="btn-close-trigger-modal">&times;</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Campaign Name</label>
+                    <input type="text" id="campaign-name" class="form-control" value="Pre-Release Monolith Acceptance Campaign">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Dimension</label>
+                    <select id="target-dimension" class="form-control">
+                        <option value="ALL_DIMENSIONS">All Dimensions (Full Monolith)</option>
+                        <option value="SECURITY">Security & Attack Surface</option>
+                        <option value="PERFORMANCE">Performance & Latency Baselines</option>
+                        <option value="RELIABILITY">Reliability & Concurrency</option>
+                        <option value="FAILURE_RECOVERY">Failure Recovery & State Reconciliation</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Environment</label>
+                    <input type="text" id="campaign-env" class="form-control" value="STAGING" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="simulate-defect"> Inject Simulated Critical Defect (Gate Verification)
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button id="btn-cancel-trigger" class="btn btn-secondary">Cancel</button>
+                    <button id="btn-submit-trigger" class="btn btn-primary">Execute Campaign</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Benchmark Modal -->
+        <div id="modal-benchmark" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Execute Performance Latency Benchmark</h3>
+                    <button class="modal-close" id="btn-close-benchmark-modal">&times;</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Workflow</label>
+                    <select id="benchmark-workflow" class="form-control">
+                        <option value="OLTP_TICKET_LOOKUP">OLTP Single Ticket Retrieval (Budget: 250ms)</option>
+                        <option value="COMPOSITE_ANALYTICS">Composite Support Queue Analytics (Budget: 500ms)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Concurrency Level (Virtual Users)</label>
+                    <input type="number" id="benchmark-concurrency" class="form-control" value="50" min="1" max="500">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Latency Budget (p95 ms)</label>
+                    <input type="number" id="benchmark-budget" class="form-control" value="250.0" step="10.0">
+                </div>
+                <div id="benchmark-result-box" style="display: none; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 13px;"></div>
+                <div class="modal-actions">
+                    <button id="btn-cancel-benchmark" class="btn btn-secondary">Close</button>
+                    <button id="btn-submit-benchmark" class="btn btn-primary">Run Benchmark</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module" src="acceptance.js"></script>
+</body>
+</html>
+

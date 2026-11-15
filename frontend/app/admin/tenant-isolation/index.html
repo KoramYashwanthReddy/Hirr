@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tenant Isolation & Security Boundary Control Center | HirrApp Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="tenant-iso-container">
+    <!-- Header -->
+    <header class="tenant-iso-header">
+      <div class="header-title-area">
+        <h1>
+          Tenant Isolation &amp; Security Boundary Control Center
+          <span class="header-badge">Module 20 &bull; Phase 4</span>
+        </h1>
+        <p class="header-subtitle">
+          Server-enforced company tenant boundaries, anti-IDOR resource ownership verification, and internal cross-service authorization contracts.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          Refresh Data
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Metrics -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Boundary Status</span>
+        <span id="kpi-status" class="kpi-value" style="color: var(--accent-emerald); font-size: 20px;">STRICT_ISOLATION</span>
+        <span class="kpi-desc">Server-enforced active boundary</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Isolation Policies</span>
+        <span id="kpi-policies" class="kpi-value">-</span>
+        <span class="kpi-desc" id="kpi-policies-desc">Active / Total</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Cross-Service Contracts</span>
+        <span id="kpi-contracts" class="kpi-value">-</span>
+        <span class="kpi-desc">Module boundary contracts</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Violations Blocked</span>
+        <span id="kpi-violations" class="kpi-value" style="color: var(--accent-rose);">-</span>
+        <span class="kpi-desc">IDOR &amp; cross-tenant rejections</span>
+      </div>
+    </div>
+
+    <!-- Security Model Invariants -->
+    <div class="card" style="border-left: 4px solid var(--accent-emerald); background: rgba(30, 41, 59, 0.7);">
+      <div class="card-header">
+        <h2 class="card-title" style="color: var(--accent-emerald); display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Cardinal Tenant Boundary Invariants
+        </h2>
+      </div>
+      <ul id="security-guarantees-list" class="security-guarantee-list">
+        <li class="security-guarantee-item">
+          <span class="security-guarantee-icon">&bull;</span>
+          <span>Loading tenant security invariants...</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-policies">Policies &amp; Boundary Rules</button>
+      <button class="tab-btn" data-tab="tab-contracts">Cross-Service Contracts</button>
+      <button class="tab-btn" data-tab="tab-simulator">Boundary &amp; IDOR Verification</button>
+      <button class="tab-btn" data-tab="tab-audits">Security Boundary Audit Ledger</button>
+    </nav>
+
+    <!-- Tab 1: Policies & Boundary Rules -->
+    <section id="tab-policies" class="tab-content active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Registered Tenant Security Policies</h2>
+        </div>
+        <div class="table-wrapper">
+          <table id="policies-table">
+            <thead>
+              <tr>
+                <th>Policy ID</th>
+                <th>Policy Name</th>
+                <th>Domain</th>
+                <th>Enforcement Mode</th>
+                <th>Description</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading policies...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Known Company Tenant Scopes</h2>
+        </div>
+        <div class="table-wrapper">
+          <table id="scopes-table">
+            <thead>
+              <tr>
+                <th>Company ID</th>
+                <th>Company Name</th>
+                <th>Numeric ID</th>
+                <th>Authorized Teams</th>
+                <th>Active Members</th>
+                <th>Platform Admin</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading tenant scopes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Cross-Service Contracts -->
+    <section id="tab-contracts" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Internal Module &amp; Cross-Service Authorization Contracts</h2>
+        </div>
+        <div class="table-wrapper">
+          <table id="contracts-table">
+            <thead>
+              <tr>
+                <th>Contract ID</th>
+                <th>Caller Service</th>
+                <th>Target Service</th>
+                <th>Allowed Operations</th>
+                <th>Required Tenant Scope</th>
+                <th>Signature Required</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading cross-service contracts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Boundary & IDOR Verification Console -->
+    <section id="tab-simulator" class="tab-content">
+      <div class="simulator-grid">
+        <!-- Input Form -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Security Boundary Evaluation Engine</h2>
+          </div>
+          <form id="form-verify-boundary">
+            <div class="form-group">
+              <label class="form-label" for="sim-scenario">Quick Preset Scenario</label>
+              <select id="sim-scenario" class="form-control">
+                <option value="custom">-- Custom Verification Parameters --</option>
+                <option value="valid-same-tenant">Authorized Same-Tenant Team Inspection (Acme -> Acme)</option>
+                <option value="idor-cross-tenant">Cross-Tenant IDOR Attack Attempt (Acme -> Beta)</option>
+                <option value="missing-tenant-context">Missing Tenant Scope On Company Protected Resource</option>
+                <option value="admin-global-override">Audited Platform Administrator Cross-Tenant Inspection</option>
+              </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="sim-actor-id">Actor User ID</label>
+                <input type="number" id="sim-actor-id" class="form-control" value="4" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sim-actor-company">Actor Company Scope</label>
+                <input type="text" id="sim-actor-company" class="form-control" value="COMP-ACME-CORP">
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="sim-target-company">Target Resource Company</label>
+                <input type="text" id="sim-target-company" class="form-control" value="COMP-ACME-CORP">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sim-resource-type">Resource Type</label>
+                <input type="text" id="sim-resource-type" class="form-control" value="SUPPORT_TEAM" required>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="sim-resource-id">Resource ID</label>
+                <input type="text" id="sim-resource-id" class="form-control" value="STM-ENTERPRISE-ACME" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sim-operation">Operation</label>
+                <input type="text" id="sim-operation" class="form-control" value="team.read" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sim-caller-service">Caller Service Identity</label>
+              <input type="text" id="sim-caller-service" class="form-control" value="WEB_GATEWAY" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+              Execute Security Boundary Evaluation
+            </button>
+          </form>
+        </div>
+
+        <!-- Inspector Output -->
+        <div class="card" style="display: flex; flex-direction: column;">
+          <div class="card-header">
+            <h2 class="card-title">Boundary Evaluation Inspector &amp; Decision Logs</h2>
+            <button id="btn-clear-inspector" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+          <div id="inspector-stream" class="code-output" style="flex: 1; min-height: 380px;">
+[SYSTEM READY] Tenant security boundary engine active.
+Awaiting boundary verification evaluation...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Audit & Boundary Violation Log -->
+    <section id="tab-audits" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Tenant Security Boundary &amp; Violation Audits</h2>
+          <div style="display: flex; gap: 8px;">
+            <select id="filter-audit-result" class="form-control" style="width: auto; padding: 6px 12px;">
+              <option value="">All Results</option>
+              <option value="ALLOWED">ALLOWED</option>
+              <option value="DENIED">DENIED (Violations)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table id="audits-table">
+            <thead>
+              <tr>
+                <th>Audit ID</th>
+                <th>Result</th>
+                <th>Violation Reason</th>
+                <th>Actor</th>
+                <th>Caller Service</th>
+                <th>Target Tenant</th>
+                <th>Attempted Tenant</th>
+                <th>Resource</th>
+                <th>Operation</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Loading audit log...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

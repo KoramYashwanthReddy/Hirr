@@ -1,0 +1,159 @@
+<div class="deployment-container">
+  <div class="deployment-header">
+    <div>
+      <h2>HirrApp Deployment & Environment Management Center</h2>
+      <p>Module 10: Containerization, Service Deployment Baseline & Environment Provisioning</p>
+    </div>
+    <button id="btn-refresh-deployment" class="btn-primary">Refresh Baseline</button>
+  </div>
+
+  <div class="deployment-tabs">
+    <button class="deployment-tab-btn active" data-tab="tab-deploy-overview">Overview</button>
+    <button class="deployment-tab-btn" data-tab="tab-deploy-units">Deployable Units</button>
+    <button class="deployment-tab-btn" data-tab="tab-deploy-infra">Backing Infrastructure</button>
+    <button class="deployment-tab-btn" data-tab="tab-deploy-envs">Environment Comparison</button>
+    <button class="deployment-tab-btn" data-tab="tab-deploy-validation">Validation & Invariants</button>
+  </div>
+
+  <!-- Tab 1: Overview -->
+  <div id="tab-deploy-overview" class="deployment-tab-panel active">
+    <div class="deployment-metric-grid">
+      <div class="deployment-card">
+        <div class="deployment-card-title">Deployment Strategy</div>
+        <div class="deployment-card-value" id="summary-strategy" style="font-size: 1rem; word-break: break-all;">Containerized Modular Monolith</div>
+        <div class="deployment-card-subtext">ADR-0001 Baseline with Docker Compose</div>
+      </div>
+      <div class="deployment-card">
+        <div class="deployment-card-title">Deployable Units</div>
+        <div class="deployment-card-value" id="summary-units-count">0</div>
+        <div class="deployment-card-subtext">Core Monolith + Static Frontend</div>
+      </div>
+      <div class="deployment-card">
+        <div class="deployment-card-title">Backing Services</div>
+        <div class="deployment-card-value" id="summary-infra-count">0</div>
+        <div class="deployment-card-subtext">PostgreSQL 16 & Redis 7</div>
+      </div>
+      <div class="deployment-card">
+        <div class="deployment-card-title">Configured Envs</div>
+        <div class="deployment-card-value" id="summary-envs-count">0</div>
+        <div class="deployment-card-subtext">dev, test, staging, prod</div>
+      </div>
+      <div class="deployment-card">
+        <div class="deployment-card-title">Non-Root Execution</div>
+        <div class="deployment-card-value" id="summary-nonroot-status" style="color: #10b981;">ENFORCED</div>
+        <div class="deployment-card-subtext">UID 10001 (Least Privilege)</div>
+      </div>
+      <div class="deployment-card">
+        <div class="deployment-card-title">Graceful Shutdown</div>
+        <div class="deployment-card-value" id="summary-shutdown-status" style="color: #10b981;">ACTIVE</div>
+        <div class="deployment-card-subtext">30-second Grace Period</div>
+      </div>
+    </div>
+
+    <div class="deployment-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Deployment Architecture Rationale</h3>
+      <p id="summary-rationale" style="color: #475569; line-height: 1.6;"></p>
+    </div>
+
+    <div class="deployment-card">
+      <h3 style="margin-top:0;">Security & Operational Safeguards</h3>
+      <div id="summary-safeguards-container"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Deployable Units -->
+  <div id="tab-deploy-units" class="deployment-tab-panel">
+    <div class="deployment-table-container">
+      <table class="deployment-table">
+        <thead>
+          <tr>
+            <th>Unit ID</th>
+            <th>Name</th>
+            <th>Repository Path</th>
+            <th>Build Method</th>
+            <th>Runtime</th>
+            <th>Port</th>
+            <th>User</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="units-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Backing Infrastructure -->
+  <div id="tab-deploy-infra" class="deployment-tab-panel">
+    <div class="deployment-table-container">
+      <table class="deployment-table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Identifier</th>
+            <th>Container Image</th>
+            <th>Port</th>
+            <th>Persistence Volume</th>
+            <th>Health Check</th>
+            <th>Architectural Role</th>
+          </tr>
+        </thead>
+        <tbody id="infra-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 4: Environment Comparison -->
+  <div id="tab-deploy-envs" class="deployment-tab-panel">
+    <div class="deployment-table-container">
+      <table class="deployment-table">
+        <thead>
+          <tr>
+            <th>Environment</th>
+            <th>Spring Profile</th>
+            <th>Database Host</th>
+            <th>Redis Enabled</th>
+            <th>CORS Allowed Origins</th>
+            <th>Secret Injection Strategy</th>
+            <th>DDL Mode</th>
+          </tr>
+        </thead>
+        <tbody id="envs-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 5: Validation & Invariants -->
+  <div id="tab-deploy-validation" class="deployment-tab-panel">
+    <div class="deployment-card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin:0;">Deployment Configuration Invariants</h3>
+          <p style="margin:0.25rem 0 0; color: #64748b;">Automated verification of Dockerfiles, Compose files, and environment safety</p>
+        </div>
+        <div id="validation-badge"></div>
+      </div>
+    </div>
+
+    <div class="deployment-card" style="margin-bottom: 1.5rem;">
+      <h4 style="margin-top:0;">Verified Invariants & Controls</h4>
+      <div id="verified-invariants-container"></div>
+    </div>
+
+    <div class="deployment-card">
+      <h4 style="margin-top:0;">Diagnostics & Warnings</h4>
+      <div id="validation-warnings-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Deployable Unit Slide-in Drawer -->
+<div id="deploy-drawer-overlay" class="drawer-overlay"></div>
+<div id="deploy-drawer" class="drawer-content">
+  <div class="drawer-header">
+    <h3 id="drawer-unit-title">Deployable Unit</h3>
+    <button id="btn-close-deploy-drawer" class="close-drawer-btn">&times;</button>
+  </div>
+  <div id="drawer-unit-body"></div>
+</div>
+

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_61",
+  "name": "Technical Support Workspace & Diagnostic Case Management",
+  "phase": "PHASE_13_TECHNICAL_SUPPORT_AND_PROBLEM_MANAGEMENT",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade Technical Support Workspace and Diagnostic Case Management system enabling authorized technical-support engineers to investigate, document, coordinate, and resolve complex technical issues through a structured case-management workflow.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.technical",
+    "workspacePath": "/api/v1/support/technical/workspace",
+    "casesPath": "/api/v1/support/technical/cases",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-support-agent"
+  },
+  "capabilities": [
+    "DIAGNOSTIC_CASE_MANAGEMENT",
+    "STRUCTURED_INVESTIGATION_WORKFLOW",
+    "TECHNICAL_EVIDENCE_REPOSITORY",
+    "CASE_RELATIONSHIPS_AND_BLOCKERS",
+    "CONTROLLED_TECHNICAL_HANDOFFS",
+    "TECHNICAL_RESOLUTION_GOVERNANCE",
+    "TECHNICAL_WORKSPACE_DASHBOARD",
+    "AUDIT_TRAIL_AND_ACTIVITY_HISTORY"
+  ],
+  "caseStatuses": [
+    "OPEN",
+    "TRIAGED",
+    "IN_PROGRESS",
+    "WAITING_FOR_INFORMATION",
+    "WAITING_FOR_INTERNAL_HANDOFF",
+    "RESOLVED",
+    "CLOSED"
+  ],
+  "caseSeverities": [
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW"
+  ],
+  "casePriorities": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "investigationEntryTypes": [
+    "OBSERVATION",
+    "HYPOTHESIS",
+    "REPRODUCTION_ATTEMPT",
+    "TEST_RESULT",
+    "FINDING",
+    "INVESTIGATION_NOTE",
+    "HANDOFF_NOTE",
+    "RESOLUTION_NOTE"
+  ],
+  "evidenceTypes": [
+    "LOG_SNIPPET",
+    "STACK_TRACE",
+    "HTTP_PAYLOAD",
+    "REPRODUCTION_STEPS",
+    "SCREENSHOT_OR_FILE",
+    "DATABASE_QUERY_RESULT",
+    "METRIC_SNAPSHOT",
+    "EXTERNAL_URL"
+  ],
+  "relationshipTypes": [
+    "RELATED_TO",
+    "DUPLICATE_OF",
+    "BLOCKED_BY",
+    "BLOCKS",
+    "FOLLOW_UP_TO",
+    "SAME_SYMPTOM_AS"
+  ],
+  "handoffStatuses": [
+    "PENDING",
+    "ACCEPTED",
+    "REJECTED",
+    "COMPLETED"
+  ],
+  "resolutionCauseTypes": [
+    "CONFIRMED_DEFECT",
+    "SUSPECTED_CAUSE",
+    "WORKAROUND_APPLIED",
+    "CONFIGURATION_CORRECTION",
+    "USER_GUIDANCE",
+    "UNABLE_TO_REPRODUCE",
+    "THIRD_PARTY_ISSUE",
+    "NOT_A_DEFECT"
+  ],
+  "entryVisibilities": [
+    "INTERNAL_ONLY",
+    "CUSTOMER_VISIBLE"
+  ],
+  "invariants": {
+    "TICKET_REFERENCE_INTEGRITY": "Diagnostic cases must be associated with valid support ticket references or explicit standalone technical cases.",
+    "CONCURRENT_SAFE_REFERENCE_GENERATION": "Human-readable case reference TC-YYYY-XXXXX format with unique database constraint and collision-free generation.",
+    "LIFECYCLE_STATE_MACHINE_VALIDATION": "Strict case status transitions enforcing validated flow (OPEN -> TRIAGED -> IN_PROGRESS -> WAITING -> RESOLVED -> CLOSED).",
+    "RESOLUTION_DOCUMENTATION_COMPLETENESS": "Case cannot be resolved without a valid resolutionCauseType and non-empty resolutionNotes.",
+    "AUDITOR_ZERO_MUTATION_GUARD": "SUPPORT_QUALITY_AUDITOR and SUPPORT_AUDITOR roles have read-only inspection access; prohibited from creating, modifying, resolving, or reassigning diagnostic cases.",
+    "INTERNAL_NOTE_VISIBILITY_ISOLATION": "Internal diagnostic notes and sensitive evidence are strictly segregated and never exposed to customer or unauthorized roles.",
+    "ACYCLIC_DEPENDENCY_GUARD": "Case relationship dependencies cannot be self-referential or introduce cyclic dependency loops for BLOCKED_BY relationships."
+  }
+}
+

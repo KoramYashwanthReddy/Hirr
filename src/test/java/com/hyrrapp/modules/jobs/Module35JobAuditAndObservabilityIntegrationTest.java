@@ -472,7 +472,9 @@ public class Module35JobAuditAndObservabilityIntegrationTest {
                     .build();
 
             when(auditLogRepository.count()).thenReturn(1L);
-            when(auditLogRepository.findAll()).thenReturn(List.of(oldLog));
+            when(auditLogRepository.findOldestTimestamp()).thenReturn(Optional.of(oldLog.getTimestamp()));
+            when(auditLogRepository.countPurgeableBefore(any(), any())).thenReturn(1L);
+            when(auditLogRepository.findPurgeableBefore(any(), any(), any())).thenReturn(List.of(oldLog));
 
             var summary = retentionService.getRetentionSummary();
             assertThat(summary.getTotalAuditRecords()).isEqualTo(1L);

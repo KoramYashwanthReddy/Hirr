@@ -138,7 +138,7 @@ public class TrustConsistencyValidationServiceImpl implements TrustConsistencyVa
                             .authoritativeSource("IndividualPosterVerificationRepository")
                             .sourceEntityId(pv.getId())
                             .sourceEntityType("IndividualPosterVerification")
-                            .evidenceTimestamp(pv.getVerifiedAt())
+                            .evidenceTimestamp(pv.getReviewedAt() != null ? pv.getReviewedAt() : pv.getUpdatedAt())
                             .verificationRule("POSTER_IDENTITY_AND_QUOTA")
                             .isCurrentValid(true)
                             .notes("Publisher verified and authorized")

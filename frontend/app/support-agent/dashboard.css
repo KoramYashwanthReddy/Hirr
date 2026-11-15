@@ -1,0 +1,69 @@
+/* Support Agent Workspace Stylesheet */
+.agent-role-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #fff;
+    font-size: 15px;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+}
+
+.ticket-tab-content {
+    animation: fadeIn 0.15s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-bubble-customer {
+    align-self: flex-start;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px 8px 8px 2px;
+    padding: 10px 14px;
+    max-width: 80%;
+    color: #f1f5f9;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.chat-bubble-agent {
+    align-self: flex-end;
+    background: #0369a1;
+    border: 1px solid #0284c7;
+    border-radius: 8px 8px 2px 8px;
+    padding: 10px 14px;
+    max-width: 80%;
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.internal-note-card {
+    background: #0b1120;
+    border-left: 3px solid #f59e0b;
+    border-top: 1px solid #1e293b;
+    border-right: 1px solid #1e293b;
+    border-bottom: 1px solid #1e293b;
+    border-radius: 0 6px 6px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+.attachment-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #0b1120;
+    border-radius: 6px;
+    border: 1px solid #1e293b;
+    margin-bottom: 6px;
+}

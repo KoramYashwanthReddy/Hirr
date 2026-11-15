@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Quality Auditor Dashboard &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <link rel="stylesheet" href="/app/common/support-nav.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="auditor-badge">
+                QA
+            </div>
+            <div>
+                <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Support Quality Auditor Workspace</h1>
+                <span style="font-size: 12px; color: #94a3b8; font-weight: 600;">Role: SUPPORT_QUALITY_AUDITOR (Read-Only Compliance &amp; Review)</span>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="ticket-badge-pill" style="background: rgba(148, 163, 184, 0.2); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.4);">Zero-Mutation Audit Invariant</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-support-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Navigation Bar Container -->
+    <div id="support-nav-container"></div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- Top KPI Cards -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Cases Available for Audit</div>
+                <div class="ticket-kpi-value" id="metric-qa-total" style="color: #94a3b8;">0</div>
+                <div class="ticket-kpi-subtitle">Eligible resolved &amp; closed cases</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Critical Tier Cases</div>
+                <div class="ticket-kpi-value" id="metric-qa-critical" style="color: #ef4444;">0</div>
+                <div class="ticket-kpi-subtitle">High priority SLA compliance items</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Active Audit Runs</div>
+                <div class="ticket-kpi-value" id="metric-qa-runs" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Compliance scan executions</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Audit Mode</div>
+                <div class="ticket-kpi-value" id="metric-qa-mode" style="color: #10b981;">READ-ONLY</div>
+                <div class="ticket-kpi-subtitle">Strict non-mutation boundary</div>
+            </div>
+        </div>
+
+        <!-- Quality Audit Review Queue -->
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">Quality Assurance Review Queue</h2>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0;">Independent evaluation of ticket communication quality, policy compliance, and resolution accuracy.</p>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="select-qa-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="RESOLVED">Resolved Only</option>
+                        <option value="CLOSED">Closed Only</option>
+                        <option value="OPEN">Open (Live Triage)</option>
+                    </select>
+                    <input type="text" id="input-qa-search" class="ticket-input" placeholder="Search reference, subject..." style="padding: 6px 10px; font-size: 12px; width: 220px;">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-qa">Refresh Queue</button>
+                </div>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-qa-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Category</th>
+                            <th>Resolution Owner</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-qa-tickets-body">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">Loading audit review queue...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Compliance & Evidence Integrity Check Form -->
+        <div class="ticket-card">
+            <h2 class="ticket-card-title" style="margin-bottom: 6px;">Cryptographic Attachment Integrity Verification</h2>
+            <p style="color: #94a3b8; font-size: 12px; margin: 0 0 16px 0;">Verify SHA-256 evidence integrity without mutating support records.</p>
+            <form id="form-verify-integrity" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="input-verify-attachment-id" class="ticket-input" placeholder="Enter Attachment ID (e.g. ATT-XXXX)" style="flex: 1; min-width: 260px; font-size: 12px; padding: 6px 10px;" required>
+                <button type="submit" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 16px; border-color: #38bdf8; color: #38bdf8;">Verify Integrity</button>
+            </form>
+            <div id="container-verify-result" style="margin-top: 12px; font-size: 12px; display: none;"></div>
+        </div>
+    </main>
+
+    <!-- Drawer: Quality Audit Inspection -->
+    <div id="drawer-qa-inspect" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 900px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-qa-ref" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">TCK-XXXX</span>
+                    <h2 id="inspect-qa-subject" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Subject</h2>
+                    <span id="inspect-qa-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-qa-inspect" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Read-Only Notice -->
+            <div style="background: rgba(148, 163, 184, 0.1); border: 1px solid #475569; padding: 8px 12px; border-radius: 6px; margin-bottom: 16px; font-size: 11px; color: #cbd5e1;">
+                ℹ️ <strong>Auditor Zero-Mutation Safeguard Active</strong>: Case details, conversations, and internal notes are rendered in read-only inspection mode.
+            </div>
+
+            <!-- Internal Notes Review -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #94a3b8; text-transform: uppercase; margin: 0 0 8px 0;">Auditable Internal Notes</h4>
+                <div id="container-qa-notes" style="max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="color: #64748b;">Loading internal notes...</span>
+                </div>
+            </div>
+
+            <!-- Case History & Ownership Timeline -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #94a3b8; text-transform: uppercase; margin: 0 0 8px 0;">Activity &amp; Transition History</h4>
+                <div id="container-qa-history" style="max-height: 150px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading history...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

@@ -35,6 +35,20 @@ public class RecommendationMapper {
         List<String> requiredSkills = parseSkillsList(job.getSkills());
         int clampedScore = clampScore(matchScore);
 
+        // Module 20 — Consolidated Transparency across Recommendation Feeds & Search
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto =
+                new com.hyrrapp.modules.jobs.compensation.JobCompensationServiceImpl().resolveCompensation(job, false);
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto =
+                new com.hyrrapp.modules.jobs.workplace.JobWorkplaceServiceImpl().resolveWorkplaceArrangement(job);
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto =
+                new com.hyrrapp.modules.jobs.requirements.JobRequirementsServiceImpl().resolveRequirements(job);
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto =
+                new com.hyrrapp.modules.jobs.information.JobInformationHandlingServiceImpl().evaluateInformationHandling(job, false);
+
+        String displaySalary = (compensationDto != null && compensationDto.getDisplayLabel() != null)
+                ? compensationDto.getDisplayLabel()
+                : (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) ? "Salary not disclosed" : "Competitive");
+
         List<String> reasonCodes = new ArrayList<>();
         List<String> reasonDescriptions = new ArrayList<>();
         if (matchedSkills != null && !matchedSkills.isEmpty()) {
@@ -56,6 +70,21 @@ public class RecommendationMapper {
             }
         }
 
+        // Module 23 — Candidate Job Matching API Integration & Match Score Standardization
+        com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto canonicalMatchResult =
+                com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.builder()
+                        .jobId(job.getId())
+                        .matchScore((double) clampedScore)
+                        .compatibilityTier(clampedScore >= 85 ? "EXCELLENT_MATCH" : (clampedScore >= 70 ? "STRONG_MATCH" : (clampedScore >= 55 ? "MODERATE_MATCH" : "DEVELOPING_FIT")))
+                        .scoreAvailable(true)
+                        .ruleVersion(com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.SCORING_RULE_VERSION)
+                        .scoreInterpretation(com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.DEFAULT_INTERPRETATION)
+                        .matchedRequiredSkills(matchedSkills != null ? matchedSkills : Collections.emptyList())
+                        .missingRequiredSkills(Collections.emptyList())
+                        .summaryExplanation(explanation != null ? explanation : "Matches your profile and career preferences")
+                        .calculatedAt(LocalDateTime.now())
+                        .build();
+
         return JobRecommendationDto.builder()
                 .id(UUID.randomUUID().toString())
                 .category(RecommendationCategory.JOBS)
@@ -66,11 +95,16 @@ public class RecommendationMapper {
                 .companyName(job.getCompany())
                 .companyLogoUrl(null)
                 .location(job.getLocation())
-                .workMode(deriveWorkMode(job.getLocation()))
-                .employmentType(job.getEmploymentType())
+                .workMode(workplaceDto != null && workplaceDto.getWorkModeDisplay() != null ? workplaceDto.getWorkModeDisplay() : deriveWorkMode(job.getLocation()))
+                .employmentType(workplaceDto != null && workplaceDto.getEmploymentTypeDisplay() != null ? workplaceDto.getEmploymentTypeDisplay() : job.getEmploymentType())
                 .department(job.getDepartment())
                 .experienceLevel(job.getExperienceLevel())
-                .salaryRange(job.getSalaryRange())
+                .salaryRange(displaySalary)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
+                .canonicalMatchResult(canonicalMatchResult)
                 .requiredSkills(requiredSkills)
                 .matchedSkills(matchedSkills != null ? matchedSkills : Collections.emptyList())
                 .matchScore(clampedScore)
@@ -102,6 +136,19 @@ public class RecommendationMapper {
 
         int clampedScore = clampScore(similarityScore);
 
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto =
+                new com.hyrrapp.modules.jobs.compensation.JobCompensationServiceImpl().resolveCompensation(job, false);
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto =
+                new com.hyrrapp.modules.jobs.workplace.JobWorkplaceServiceImpl().resolveWorkplaceArrangement(job);
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto =
+                new com.hyrrapp.modules.jobs.requirements.JobRequirementsServiceImpl().resolveRequirements(job);
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto =
+                new com.hyrrapp.modules.jobs.information.JobInformationHandlingServiceImpl().evaluateInformationHandling(job, false);
+
+        String displaySalary = (compensationDto != null && compensationDto.getDisplayLabel() != null)
+                ? compensationDto.getDisplayLabel()
+                : (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) ? "Salary not disclosed" : "Competitive");
+
         return SimilarJobDto.builder()
                 .jobId(job.getId())
                 .title(job.getTitle())
@@ -109,9 +156,13 @@ public class RecommendationMapper {
                 .companyName(job.getCompany())
                 .companyLogoUrl(null)
                 .location(job.getLocation())
-                .workMode(deriveWorkMode(job.getLocation()))
-                .employmentType(job.getEmploymentType())
-                .salaryRange(job.getSalaryRange())
+                .workMode(workplaceDto != null && workplaceDto.getWorkModeDisplay() != null ? workplaceDto.getWorkModeDisplay() : deriveWorkMode(job.getLocation()))
+                .employmentType(workplaceDto != null && workplaceDto.getEmploymentTypeDisplay() != null ? workplaceDto.getEmploymentTypeDisplay() : job.getEmploymentType())
+                .salaryRange(displaySalary)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
                 .similarityScore(clampedScore)
                 .commonSkills(commonSkills != null ? commonSkills : Collections.emptyList())
                 .similarityReason(similarityReason != null ? similarityReason : "Similar technical requirements and role responsibilities")
@@ -136,6 +187,34 @@ public class RecommendationMapper {
         List<String> requiredSkills = parseSkillsList(job.getSkills());
         int clampedScore = clampScore(matchScore);
 
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto =
+                new com.hyrrapp.modules.jobs.compensation.JobCompensationServiceImpl().resolveCompensation(job, false);
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto =
+                new com.hyrrapp.modules.jobs.workplace.JobWorkplaceServiceImpl().resolveWorkplaceArrangement(job);
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto =
+                new com.hyrrapp.modules.jobs.requirements.JobRequirementsServiceImpl().resolveRequirements(job);
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto =
+                new com.hyrrapp.modules.jobs.information.JobInformationHandlingServiceImpl().evaluateInformationHandling(job, false);
+
+        String displaySalary = (compensationDto != null && compensationDto.getDisplayLabel() != null)
+                ? compensationDto.getDisplayLabel()
+                : (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) ? "Salary not disclosed" : "Competitive");
+
+        // Module 23 — Candidate Job Matching API Integration & Match Score Standardization
+        com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto canonicalMatchResult =
+                com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.builder()
+                        .jobId(job.getId())
+                        .matchScore((double) clampedScore)
+                        .compatibilityTier(clampedScore >= 85 ? "EXCELLENT_MATCH" : (clampedScore >= 70 ? "STRONG_MATCH" : (clampedScore >= 55 ? "MODERATE_MATCH" : "DEVELOPING_FIT")))
+                        .scoreAvailable(true)
+                        .ruleVersion(com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.SCORING_RULE_VERSION)
+                        .scoreInterpretation(com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.DEFAULT_INTERPRETATION)
+                        .matchedRequiredSkills(matchedSkills != null ? matchedSkills : Collections.emptyList())
+                        .missingRequiredSkills(Collections.emptyList())
+                        .summaryExplanation(explanation != null ? explanation : "Matches your profile and career preferences")
+                        .calculatedAt(LocalDateTime.now())
+                        .build();
+
         return JobRecommendationDto.builder()
                 .id(UUID.randomUUID().toString())
                 .category(RecommendationCategory.SIMILAR_JOBS)
@@ -146,11 +225,16 @@ public class RecommendationMapper {
                 .companyName(job.getCompany())
                 .companyLogoUrl(null)
                 .location(job.getLocation())
-                .workMode(deriveWorkMode(job.getLocation()))
-                .employmentType(job.getEmploymentType())
+                .workMode(workplaceDto != null && workplaceDto.getWorkModeDisplay() != null ? workplaceDto.getWorkModeDisplay() : deriveWorkMode(job.getLocation()))
+                .employmentType(workplaceDto != null && workplaceDto.getEmploymentTypeDisplay() != null ? workplaceDto.getEmploymentTypeDisplay() : job.getEmploymentType())
                 .department(job.getDepartment())
                 .experienceLevel(job.getExperienceLevel())
-                .salaryRange(job.getSalaryRange())
+                .salaryRange(displaySalary)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
+                .canonicalMatchResult(canonicalMatchResult)
                 .requiredSkills(requiredSkills)
                 .matchedSkills(matchedSkills != null ? matchedSkills : Collections.emptyList())
                 .matchScore(clampedScore)

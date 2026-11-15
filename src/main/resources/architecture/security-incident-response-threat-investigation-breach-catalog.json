@@ -1,0 +1,124 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 26,
+  "module": {
+    "id": 127,
+    "code": "MODULE-127",
+    "name": "Security Incident Response, Threat Investigation & Breach Management",
+    "canonicalTitle": "Security Incident Response, Threat Investigation & Breach Management",
+    "phase": 26,
+    "phaseName": "Continuous Compliance, Automated Auditing & Enterprise Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "incidentEngine": "Telemetry-Driven Incident Ingestion, Deduplication, Forensic Evidence & Breach Response",
+    "supportedSeverities": [
+      { "level": "SEV-1", "name": "Critical", "description": "Immediate catastrophic threat to platform integrity, massive breach or widespread outage" },
+      { "level": "SEV-2", "name": "High", "description": "Active attack against sensitive service, potential localized breach, or elevated privilege compromise" },
+      { "level": "SEV-3", "name": "Medium", "description": "Suspicious anomaly, single account compromise attempt, or isolated policy violation" },
+      { "level": "SEV-4", "name": "Low", "description": "Low-impact hygiene issue, scanning anomaly, or minor security alert" },
+      { "level": "INFORMATIONAL", "name": "Informational", "description": "Telemetry event or audit finding logged for context without immediate risk" }
+    ],
+    "supportedConfidenceLevels": ["LOW", "MEDIUM", "HIGH", "CONFIRMED"],
+    "lifecycleStates": [
+      "NEW",
+      "TRIAGED",
+      "INVESTIGATING",
+      "CONTAINMENT_IN_PROGRESS",
+      "CONTAINED",
+      "ERADICATION_IN_PROGRESS",
+      "RECOVERY_IN_PROGRESS",
+      "MONITORING",
+      "RESOLVED",
+      "CLOSED",
+      "REOPENED"
+    ],
+    "breachLifecycleStates": [
+      "NOT_ASSESSED",
+      "ASSESSMENT_IN_PROGRESS",
+      "BREACH_SUSPECTED",
+      "BREACH_CONFIRMED",
+      "BREACH_NOT_CONFIRMED",
+      "IMPACT_ASSESSMENT_COMPLETE",
+      "NOTIFICATION_REVIEW_REQUIRED",
+      "RESPONSE_COMPLETE"
+    ],
+    "containmentActions": [
+      "REVOKE_USER_SESSIONS",
+      "SUSPEND_USER_ACCOUNT",
+      "BLOCK_CLIENT_PATTERN",
+      "REVOKE_TENANT_ACCESS",
+      "QUARANTINE_VULNERABLE_COMPONENT",
+      "REVERSE_CONTAINMENT"
+    ],
+    "categories": [
+      "AUTHENTICATION_ATTACK",
+      "ACCOUNT_COMPROMISE",
+      "PRIVILEGE_ESCALATION",
+      "TENANT_ISOLATION_VIOLATION",
+      "DATA_EXPOSURE",
+      "DATA_BREACH_SUSPECTED",
+      "MALICIOUS_DEPENDENCY",
+      "CONFIGURATION_EXPOSURE",
+      "SECURITY_CONTROL_FAILURE",
+      "SUSPICIOUS_ADMIN_ACTIVITY",
+      "ABUSE_OR_AUTOMATION",
+      "OTHER_SECURITY_INCIDENT"
+    ],
+    "invariants": [
+      {
+        "code": "INV-INC-01",
+        "name": "Multi-Source Telemetry Intake & Cryptographic Event Fingerprinting",
+        "description": "Security events from authentication, tenant isolation, secrets, supply chain, and audit subsystems are normalized, fingerprinted, and deduplicated.",
+        "enforcement": "SecurityEventIngestionEngine & SHA-256 fingerprint deduplication filter"
+      },
+      {
+        "code": "INV-INC-02",
+        "name": "Validated State-Machine Lifecycle & Explicit Reopening Guard",
+        "description": "Strict directed state machine for incident transitions. Closed incidents cannot be mutated without an explicit authorized reopen transition.",
+        "enforcement": "IncidentLifecycleValidator in service layer"
+      },
+      {
+        "code": "INV-INC-03",
+        "name": "Decoupled Risk-Based Severity & Evidentiary Confidence",
+        "description": "Severity reflects maximum potential impact, while confidence measures certainty. Severity changes require explicit justification and actor tracking.",
+        "enforcement": "SecurityIncidentTriageService"
+      },
+      {
+        "code": "INV-INC-04",
+        "name": "Immutable Chronological Investigation Timeline & Non-Destructive Notes",
+        "description": "All triage, evidence collection, notes, and containment operations append to an immutable timeline with reliable UTC timestamps and actor metadata.",
+        "enforcement": "IncidentTimelineRepository append-only policy"
+      },
+      {
+        "code": "INV-INC-05",
+        "name": "Verifiable SHA-256 Forensic Evidence & Least-Privilege Locker",
+        "description": "All evidence attachments compute a 64-character SHA-256 payload checksum. Sensitive forensic references require explicit role-based access.",
+        "enforcement": "IncidentEvidenceService & Sha256ChecksumVerifier"
+      },
+      {
+        "code": "INV-INC-06",
+        "name": "Safe Bounded Containment Execution with Reversal Pathway & Tenant Isolation",
+        "description": "Containment actions invoke actual domain services, check tenant scope (company users cannot trigger platform-wide containment), and provide a safe rollback path.",
+        "enforcement": "IncidentContainmentDispatcher & SupportSecurityEvaluator"
+      },
+      {
+        "code": "INV-INC-07",
+        "name": "Formal Personal Data Breach Assessment & Controlled Approval Notifications",
+        "description": "Suspected breach state is strictly decoupled from confirmed breach. External notifications require explicit authorized approval and are never auto-sent.",
+        "enforcement": "BreachAssessmentService & NotificationApprovalGuard"
+      },
+      {
+        "code": "INV-INC-08",
+        "name": "Auditor Zero-Mutation Guard & Mandatory Recovery Verification Criteria",
+        "description": "Auditor role (ROLE_SUPPORT_AUDITOR) has read-only access. Resolving or closing incidents requires mandatory recovery verification checks.",
+        "enforcement": "SupportSecurityEvaluator zero-mutation guard & RecoveryVerificationValidator"
+      }
+    ]
+  }
+}
+

@@ -1,0 +1,144 @@
+{
+  "module": {
+    "id": 89,
+    "code": "MODULE-89",
+    "name": "Customer Satisfaction, Customer Effort & Repeat-Contact Analytics",
+    "phase": 18,
+    "phaseName": "Customer Success & Quality Assurance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "customerSatisfactionMeasurement": {
+      "enabled": true,
+      "scalesSupported": ["FIVE_POINT", "SEVEN_POINT", "NUMERIC_10", "CUSTOM_LABELED"],
+      "dimensions": [
+        "OVERALL_SATISFACTION",
+        "RESOLUTION_SATISFACTION",
+        "COMMUNICATION_SATISFACTION",
+        "EASE_OF_GETTING_HELP",
+        "SOLUTION_CONFIDENCE"
+      ],
+      "normalizationSupported": true,
+      "optionalQualitativeComments": true,
+      "privacyAccessRestrictedComments": true
+    },
+    "customerEffortScore": {
+      "enabled": true,
+      "questionStyles": [
+        "HOW_EASY_WAS_IT",
+        "HOW_MUCH_EFFORT_DID_IT_TAKE"
+      ],
+      "scaleDirections": [
+        "HIGHER_IS_EASIER",
+        "HIGHER_IS_MORE_EFFORT"
+      ],
+      "directionalNormalizationSupported": true,
+      "categoryLevelBreakdown": true,
+      "queueLevelBreakdown": true
+    },
+    "configurableSurveys": {
+      "enabled": true,
+      "questionTypes": [
+        "CSAT_RATING",
+        "CUSTOMER_EFFORT_RATING",
+        "SINGLE_CHOICE",
+        "YES_NO",
+        "OPTIONAL_TEXT",
+        "NUMERIC_RATING"
+      ],
+      "versioningSupported": true,
+      "immutablePublishedSnapshots": true,
+      "validationRulesEnforced": true
+    },
+    "feedbackInvitations": {
+      "enabled": true,
+      "triggerEvents": ["TICKET_RESOLVED", "TICKET_CLOSED"],
+      "channels": ["EMAIL", "IN_APP", "SMS", "PORTAL"],
+      "lifecycleStates": [
+        "PENDING",
+        "SCHEDULED",
+        "SENT",
+        "OPENED",
+        "RESPONDED",
+        "EXPIRED",
+        "CANCELLED",
+        "FAILED"
+      ],
+      "frequencyCappingEnabled": true,
+      "defaultFrequencyDays": 7,
+      "secureRandomTokensHashed": true,
+      "idempotentCreation": true
+    },
+    "feedbackResponses": {
+      "enabled": true,
+      "validatedAgainstPublishedVersion": true,
+      "noSilentOverwrites": true,
+      "unansweredExcludedFromZero": true,
+      "submissionAcknowledgment": true
+    },
+    "repeatContactDetection": {
+      "enabled": true,
+      "notAutomaticallyResolutionFailure": true,
+      "matchingDimensions": [
+        "CANONICAL_CUSTOMER",
+        "COMPANY_TENANT",
+        "PREVIOUS_TICKET_REF",
+        "SUPPORT_CATEGORY",
+        "CONTACT_REASON",
+        "PRODUCT_AREA",
+        "ELAPSED_WINDOW"
+      ],
+      "supportedTimeWindowsDays": [7, 14, 30],
+      "confidenceLevels": [
+        "CONFIRMED_REPEAT",
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ],
+      "provenancePreserved": true,
+      "manualCorrectionAudited": true,
+      "idempotentDetection": true
+    },
+    "customerExperienceAnalytics": {
+      "enabled": true,
+      "responseRateFormula": "(completed_responses / eligible_sent_invitations) * 100",
+      "repeatContactRateFormula": "(repeat_contacts / eligible_customer_contacts) * 100",
+      "zeroDenominatorHandled": true,
+      "timeSeriesAggregation": ["DAILY", "WEEKLY", "MONTHLY"],
+      "segmentationFilters": [
+        "DATE_RANGE",
+        "COMPANY_ID",
+        "SUPPORT_CATEGORY",
+        "QUEUE_ID",
+        "SURVEY_ID",
+        "SURVEY_VERSION",
+        "CHANNEL",
+        "RESOLUTION_STATUS"
+      ]
+    },
+    "securityAndAuditing": {
+      "auditorZeroMutationGuard": true,
+      "roleSupportAuditorReadOnly": true,
+      "tenantIsolationEnforced": true,
+      "sensitiveCommentRestrictions": true,
+      "tokenLeakPrevention": true,
+      "auditEventsPersisted": true
+    }
+  },
+  "roles": {
+    "SUPER_ADMIN": ["VIEW_ALL", "MANAGE_SURVEYS", "PUBLISH_SURVEYS", "MANAGE_INVITATIONS", "VIEW_DETAILED_COMMENTS", "CORRECT_REPEAT_CONTACTS", "EXPORT_ANALYTICS"],
+    "ADMIN": ["VIEW_ALL", "MANAGE_SURVEYS", "PUBLISH_SURVEYS", "MANAGE_INVITATIONS", "VIEW_DETAILED_COMMENTS", "CORRECT_REPEAT_CONTACTS", "EXPORT_ANALYTICS"],
+    "SUPPORT_ADMIN": ["VIEW_ALL", "MANAGE_SURVEYS", "PUBLISH_SURVEYS", "MANAGE_INVITATIONS", "VIEW_DETAILED_COMMENTS", "CORRECT_REPEAT_CONTACTS", "EXPORT_ANALYTICS"],
+    "CUSTOMER_SUCCESS_MANAGER": ["VIEW_ALL", "VIEW_DETAILED_COMMENTS", "CORRECT_REPEAT_CONTACTS", "VIEW_COMPANY_CX"],
+    "CUSTOMER_SUCCESS_LEAD": ["VIEW_ALL", "VIEW_DETAILED_COMMENTS", "VIEW_COMPANY_CX"],
+    "SUPPORT_MANAGER": ["VIEW_ALL", "MANAGE_INVITATIONS", "VIEW_DETAILED_COMMENTS", "CORRECT_REPEAT_CONTACTS", "VIEW_TEAM_CX"],
+    "SUPPORT_TEAM_LEAD": ["VIEW_TEAM_CX", "VIEW_DETAILED_COMMENTS", "VIEW_INVITATIONS"],
+    "SUPPORT_QUALITY_AUDITOR": ["VIEW_ALL", "VIEW_DETAILED_COMMENTS"],
+    "SUPPORT_SPECIALIST": ["VIEW_OWN_CX"],
+    "SUPPORT_AGENT": ["VIEW_OWN_CX"],
+    "SUPPORT_AUDITOR": ["READ_ONLY_AUDIT_ALL", "ZERO_MUTATION"],
+    "CUSTOMER": ["SUBMIT_FEEDBACK", "VIEW_OWN_INVITATION"]
+  }
+}
+

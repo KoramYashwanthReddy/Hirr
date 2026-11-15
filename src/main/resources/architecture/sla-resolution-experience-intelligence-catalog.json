@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/sla-resolution-experience-intelligence-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "98",
+  "phase": "Phase 20 — Analytics & Business Intelligence",
+  "system": "HirrApp Enterprise Support System",
+  "title": "SLA, Resolution, Escalation & Customer Experience Intelligence",
+  "lastUpdated": "2026-11-15T10:25:00Z",
+  "summary": {
+    "moduleCode": "MOD-98",
+    "primaryDomain": "SUPPORT_INTELLIGENCE_ANALYTICS",
+    "totalDomains": 5,
+    "domains": ["SLA", "RESOLUTION", "ESCALATION", "CUSTOMER_EXPERIENCE", "CROSS_DOMAIN"],
+    "supportedPresets": ["TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_30_DAYS", "THIS_MONTH", "LAST_MONTH", "ALL_TIME"]
+  },
+  "invariants": [
+    "Authoritative SLA Integration: SLA compliance and breach calculations rely strictly on verified SLA timers and breach records without guessing",
+    "Explicit Denominators: Compliance and escalation rates explicitly document numerators, denominators, and excluded unknown-outcome tickets",
+    "Event vs Ticket Distinction: Escalation events and reopening transitions are strictly differentiated from unique ticket counts",
+    "Descriptive Non-Causal Analysis: Cross-domain insights present correlations without asserting unsupported causation",
+    "No Fabricated Feedback: Customer satisfaction and effort ratings are derived only from authentic survey responses; missing feedback is never treated as negative",
+    "Tenant Isolation: Non-admin callers can only view intelligence analytics within their authorized company scope",
+    "Auditor Read-Only Enforcement: Support Auditors have comprehensive analytics visibility with zero mutation privileges"
+  ],
+  "metrics": [
+    {
+      "metricKey": "SLA_COMPLIANCE_RATE",
+      "displayName": "SLA Compliance Rate",
+      "category": "SLA",
+      "description": "Percentage of eligible tickets that met their resolution SLA target",
+      "formula": "(compliantCount / (compliantCount + breachedCount)) * 100",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "FIRST_RESPONSE_COMPLIANCE_RATE",
+      "displayName": "First Response SLA Compliance",
+      "category": "SLA",
+      "description": "Percentage of eligible tickets meeting first-response SLA targets",
+      "formula": "(firstResponseMetCount / eligibleFirstResponseCount) * 100",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "REOPENING_RATE_PERCENT",
+      "displayName": "Ticket Reopening Rate",
+      "category": "RESOLUTION",
+      "description": "Percentage of resolved tickets that experienced reopening",
+      "formula": "(uniqueReopenedTickets / totalResolvedTickets) * 100",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "ESCALATION_RATE_PERCENT",
+      "displayName": "Ticket Escalation Rate",
+      "category": "ESCALATION",
+      "description": "Percentage of eligible tickets with at least one escalation event",
+      "formula": "(uniqueEscalatedTickets / totalEligibleTickets) * 100",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "CSAT_POSITIVE_RATE",
+      "displayName": "CSAT Positive Feedback Rate",
+      "category": "CUSTOMER_EXPERIENCE",
+      "description": "Percentage of survey respondents rating 4 or 5 out of 5",
+      "formula": "(positiveResponses / totalResponses) * 100",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "REPEAT_CONTACT_RATE",
+      "displayName": "Repeat Contact Rate",
+      "category": "CUSTOMER_EXPERIENCE",
+      "description": "Percentage of customers creating more than one ticket within 14 days",
+      "formula": "(repeatContactCustomers / totalContactingCustomers) * 100",
+      "unit": "PERCENT"
+    }
+  ]
+}
+

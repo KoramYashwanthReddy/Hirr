@@ -1,0 +1,78 @@
+{
+  "module": "Module 37 — Secure Attachment Service, File Storage & Access-Controlled Downloads",
+  "version": "1.0.0",
+  "subsystem": "Customer Support & Enterprise Service Operations",
+  "principles": {
+    "canonicalTicketBinding": "Every support attachment is strictly bound to an authoritative canonical ticket reference (TICK-...).",
+    "strictVisibilityPartitioning": "Attachments with visibility = 'INTERNAL' (e.g. attached to internal notes or private agent diagnostics) are strictly inaccessible to customers.",
+    "authenticatedServerAttribution": "Uploader userId, email, role, and type (CUSTOMER, AGENT, SYSTEM) are derived exclusively from the authenticated SecurityContext, not from client request inputs.",
+    "tenantScopeEnforcement": "Attachments inherit companyId from the parent ticket. Cross-company access is blocked at the service boundary with ResourceNotFoundException to prevent enumeration.",
+    "opaqueStorageKeys": "Files are stored with generated opaque keys independent of user-provided filenames, with full directory traversal validation.",
+    "allowedMediaTypes": [
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "image/gif",
+      "application/pdf",
+      "text/plain",
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/json"
+    ],
+    "maxFileSizeBytes": 10485760,
+    "safeDownloadHeaders": {
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-cache, no-store, must-revalidate",
+      "Content-Disposition": "attachment; filename=\"...\""
+    }
+  },
+  "seedAttachments": [
+    {
+      "attachmentId": "ATT-HIRR-001",
+      "ticketReference": "HIRR-1X9C4V3B",
+      "conversationId": "CONV-HIRR-1X9C4V3B",
+      "messageId": "MSG-001",
+      "uploaderUserId": 2,
+      "uploaderEmail": "candidate@hirrapp.com",
+      "uploaderType": "CUSTOMER",
+      "companyId": "GLOBAL",
+      "originalFilename": "oauth-login-error.png",
+      "mediaType": "image/png",
+      "fileSize": 1048576,
+      "visibility": "PUBLIC",
+      "status": "AVAILABLE"
+    },
+    {
+      "attachmentId": "ATT-HIRR-002",
+      "ticketReference": "HIRR-2Y8D5W4C",
+      "conversationId": "CONV-HIRR-2Y8D5W4C",
+      "messageId": "MSG-004",
+      "uploaderUserId": 3,
+      "uploaderEmail": "acme.recruiter@acmecorp.com",
+      "uploaderType": "CUSTOMER",
+      "companyId": "COMP-ACME-CORP",
+      "originalFilename": "vat-exemption-certificate.pdf",
+      "mediaType": "application/pdf",
+      "fileSize": 524288,
+      "visibility": "PUBLIC",
+      "status": "AVAILABLE"
+    },
+    {
+      "attachmentId": "ATT-HIRR-003",
+      "ticketReference": "HIRR-2Y8D5W4C",
+      "conversationId": "CONV-HIRR-2Y8D5W4C",
+      "messageId": null,
+      "uploaderUserId": 105,
+      "uploaderEmail": "acme.agent@hyrrapp.com",
+      "uploaderType": "AGENT",
+      "companyId": "COMP-ACME-CORP",
+      "originalFilename": "tax-audit-investigation.log",
+      "mediaType": "text/plain",
+      "fileSize": 12288,
+      "visibility": "INTERNAL",
+      "status": "AVAILABLE"
+    }
+  ]
+}
+

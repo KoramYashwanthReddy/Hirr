@@ -53,12 +53,16 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     private final ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
     private final ObjectProvider<CacheManager> cacheManagerProvider;
     private final ObjectProvider<DocumentMalwareScanner> malwareScannerProvider;
+    private final ObjectProvider<com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService> auditLogServiceProvider;
 
     @Autowired(required = false)
     private ResumeDocumentValidator resumeDocumentValidator;
 
     @Autowired(required = false)
     private ResumeIngestionProperties ingestionProperties;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
 
     public void setResumeDocumentValidator(ResumeDocumentValidator resumeDocumentValidator) {
         this.resumeDocumentValidator = resumeDocumentValidator;
@@ -110,7 +114,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             JobApplicationRepository jobApplicationRepository,
             ObjectProvider<TransactionalOutboxService> outboxServiceProvider,
             ObjectProvider<CacheManager> cacheManagerProvider,
-            ObjectProvider<DocumentMalwareScanner> malwareScannerProvider
+            ObjectProvider<DocumentMalwareScanner> malwareScannerProvider,
+            ObjectProvider<com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService> auditLogServiceProvider
     ) {
         this.userRepository = userRepository;
         this.userDocumentRepository = userDocumentRepository;
@@ -119,6 +124,19 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
         this.outboxServiceProvider = outboxServiceProvider;
         this.cacheManagerProvider = cacheManagerProvider;
         this.malwareScannerProvider = malwareScannerProvider;
+        this.auditLogServiceProvider = auditLogServiceProvider;
+    }
+
+    public CandidateResumeServiceImpl(
+            UserRepository userRepository,
+            UserDocumentRepository userDocumentRepository,
+            ProfileDocumentStorageService documentStorageService,
+            JobApplicationRepository jobApplicationRepository,
+            ObjectProvider<TransactionalOutboxService> outboxServiceProvider,
+            ObjectProvider<CacheManager> cacheManagerProvider,
+            ObjectProvider<DocumentMalwareScanner> malwareScannerProvider
+    ) {
+        this(userRepository, userDocumentRepository, documentStorageService, jobApplicationRepository, outboxServiceProvider, cacheManagerProvider, malwareScannerProvider, null);
     }
 
     public CandidateResumeServiceImpl(
@@ -129,7 +147,7 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             ObjectProvider<TransactionalOutboxService> outboxServiceProvider,
             ObjectProvider<CacheManager> cacheManagerProvider
     ) {
-        this(userRepository, userDocumentRepository, documentStorageService, jobApplicationRepository, outboxServiceProvider, cacheManagerProvider, null);
+        this(userRepository, userDocumentRepository, documentStorageService, jobApplicationRepository, outboxServiceProvider, cacheManagerProvider, null, null);
     }
 
     @Override
@@ -465,6 +483,26 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
         }
 
+        if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
+            try {
+                auditLogServiceProvider.getIfAvailable().logAction(
+                        user.getId(),
+                        user.getEmail(),
+                        doc.getId(),
+                        user.getEmail(),
+                        "RESUME_DOWNLOADED",
+                        "Candidate downloaded own resume document #" + doc.getId(),
+                        "DATA_ACCESS",
+                        com.hyrrapp.modules.superadmin.entity.AuditSeverity.LOW,
+                        "SUCCESS",
+                        null,
+                        "{\"resumeId\":" + doc.getId() + ",\"action\":\"download\"}"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to record audit log for candidate resume download: {}", e.getMessage());
+            }
+        }
+
         return documentStorageService.retrieveDocument(doc.getStorageReference());
     }
 
@@ -497,8 +535,14 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
                 interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId).stream()
                         .anyMatch(iv -> iv.getInterviewer() != null && iv.getInterviewer().getId().equals(recruiterPrincipal.getId()));
 
-        if (!isSuperAdmin && !isRecruiter && !isAssignedToInterview) {
-            throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
+        if (!isSuperAdmin) {
+            if (isRecruiter) {
+                if (applicationRecruiterAuthorization != null) {
+                    applicationRecruiterAuthorization.authorizeApplication(application, recruiterPrincipal.getUsername(), "VIEW_APPLICATIONS");
+                }
+            } else if (!isAssignedToInterview) {
+                throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
+            }
         }
 
         if (fairHiringService != null && !fairHiringService.isResumeDownloadAllowed(application, recruiterPrincipal.getUsername(), recruiterPrincipal.getAuthorities())) {
@@ -510,6 +554,28 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
 
         if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
             throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
+        }
+
+        if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
+            try {
+                Long tenantId = application.getCompanyId();
+                String targetEmail = application.getCandidateEmailSnapshot() != null ? application.getCandidateEmailSnapshot() : (application.getUser() != null ? application.getUser().getEmail() : null);
+                auditLogServiceProvider.getIfAvailable().logAction(
+                        recruiterPrincipal.getId(),
+                        recruiterPrincipal.getUsername(),
+                        doc.getId(),
+                        targetEmail,
+                        "APPLICATION_RESUME_DOWNLOADED",
+                        "Recruiter downloaded resume #" + doc.getId() + " for application #" + applicationId,
+                        "DATA_ACCESS",
+                        com.hyrrapp.modules.superadmin.entity.AuditSeverity.MEDIUM,
+                        "SUCCESS",
+                        tenantId,
+                        "{\"applicationId\":" + applicationId + ",\"resumeId\":" + doc.getId() + ",\"action\":\"recruiter_download\"}"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to record audit log for recruiter resume download: {}", e.getMessage());
+            }
         }
 
         return documentStorageService.retrieveDocument(doc.getStorageReference());

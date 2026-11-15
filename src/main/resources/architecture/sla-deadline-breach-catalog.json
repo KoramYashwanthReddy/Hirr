@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/sla-deadline-breach-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_48",
+  "moduleId": "MODULE_48",
+  "name": "First-Response, Resolution Deadline & SLA Breach Detection",
+  "phase": "PHASE_10_SLA_AND_ESCALATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T10:35:00Z",
+  "deadlineStatuses": [
+    "PENDING",
+    "RUNNING",
+    "PAUSED",
+    "MET",
+    "OVERDUE",
+    "BREACHED",
+    "CANCELLED"
+  ],
+  "breachReasons": [
+    "FIRST_RESPONSE_TARGET_EXCEEDED",
+    "RESOLUTION_DEADLINE_EXCEEDED",
+    "LATE_FIRST_RESPONSE",
+    "LATE_RESOLUTION"
+  ],
+  "breachStatuses": [
+    "CONFIRMED",
+    "RESOLVED_LATE",
+    "CANCELLED"
+  ],
+  "qualifyingResponseDefinition": {
+    "qualifyingMessageTypes": [
+      "PUBLIC_AGENT_REPLY",
+      "PUBLIC_STAFF_REPLY",
+      "OUTBOUND_EMAIL_DISPATCH"
+    ],
+    "disqualifiedMessageTypes": [
+      "INTERNAL_NOTE",
+      "SYSTEM_ACK",
+      "AUTOMATED_NOTIFICATION",
+      "CUSTOMER_REPLY"
+    ],
+    "rules": [
+      "Internal notes strictly do not count as qualifying first responses under any circumstance.",
+      "Customer-visible public replies sent by an agent or staff member satisfy the first-response commitment.",
+      "The authoritative server event timestamp of the qualifying message determines compliance."
+    ]
+  },
+  "recalculationTriggers": [
+    "SLA_CLOCK_INITIALIZED",
+    "CLOCK_PAUSED",
+    "CLOCK_RESUMED",
+    "FIRST_RESPONSE_COMPLETED",
+    "TICKET_RESOLVED",
+    "TICKET_REOPENED",
+    "TICKET_CANCELLED",
+    "MANUAL_ADMIN_RECALCULATION"
+  ],
+  "breachEvaluationInvariants": [
+    "Overdue vs Breached Distinction: A deadline that has passed wall-clock time is flagged as OVERDUE until conclusively evaluated against clock pause state and eligible business time.",
+    "Historical Breach Preservation: When a ticket is completed after its target deadline, the confirmed breach record is permanently preserved with completion metadata rather than deleted or overwritten.",
+    "Uniqueness & Deduplication: Exactly one active breach record per ticket and commitment type is permitted. Repeated evaluations or replayed events must not create duplicate breach records.",
+    "Zero-Leakage Invariant: Internal notes and privileged escalation details are strictly isolated from customer-facing views."
+  ],
+  "securityInvariants": [
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot trigger deadline recalculation, manually confirm breaches, or dismiss SLA records.",
+    "Tenant Isolation: Queries for deadlines and breach records strictly enforce tenant boundaries based on ticket companyId and user scope.",
+    "Authoritative Derivation: SLA deadline state and breach confirmation are computed server-side from verified domain events; client status overrides are rejected."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/sla/deadlines/tickets/{ticketReference}", "description": "Get SLA deadlines overview for a ticket" },
+    { "method": "GET", "path": "/api/v1/support/sla/deadlines", "description": "List operational SLA deadlines with filtering by status and commitment type" },
+    { "method": "POST", "path": "/api/v1/support/sla/deadlines/tickets/{ticketReference}/recalculate", "description": "Trigger authorized recalculation of ticket deadlines with audit logging" },
+    { "method": "GET", "path": "/api/v1/support/sla/breaches", "description": "List confirmed SLA breach records with pagination and filtering" },
+    { "method": "GET", "path": "/api/v1/support/sla/breaches/{breachId}", "description": "Get details of an individual SLA breach record" },
+    { "method": "POST", "path": "/api/v1/support/sla/breaches/evaluate", "description": "Trigger scheduled or on-demand breach evaluation across active tickets" }
+  ]
+}

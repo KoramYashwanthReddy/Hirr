@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Notification Service & Delivery Governance | HirrApp</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <div class="notif-container">
+        <!-- Header -->
+        <header class="notif-header">
+            <div class="notif-header-left">
+                <span class="notif-badge-pill">NOTIFICATION GOVERNANCE</span>
+                <div>
+                    <h1>Support Notification Service, Templates & Delivery Governance</h1>
+                    <p>Module 92 &bull; Versioned templates, safe variable interpolation, recipient channel preferences & delivery tracking</p>
+                </div>
+            </div>
+            <div class="notif-header-actions">
+                <button class="notif-btn" id="btnRefresh">Refresh Data</button>
+                <button class="notif-btn" id="btnTestPreview">Safe Template Preview</button>
+                <button class="notif-btn notif-btn-primary" id="btnOpenDispatchModal">+ Dispatch Notification</button>
+            </div>
+        </header>
+
+        <!-- Governance Principle Banner -->
+        <div class="notif-banner">
+            <strong>Delivery Governance:</strong> Templates are versioned and immutable once published. Variable rendering enforces HTML entity escaping, strips dangerous URI schemes, and rejects script injection. Mandatory compliance notifications cannot be suppressed by user preferences.
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <section class="notif-kpi-grid">
+            <div class="notif-kpi-card">
+                <div class="notif-kpi-label">Total Notifications</div>
+                <div class="notif-kpi-value" id="kpiTotalNotifications">--</div>
+                <div class="notif-kpi-sub">Total canonical event dispatches</div>
+            </div>
+            <div class="notif-kpi-card">
+                <div class="notif-kpi-label">Total Deliveries</div>
+                <div class="notif-kpi-value" id="kpiTotalDeliveries">--</div>
+                <div class="notif-kpi-sub">In-App & Email channels combined</div>
+            </div>
+            <div class="notif-kpi-card">
+                <div class="notif-kpi-label">Delivery Success Rate</div>
+                <div class="notif-kpi-value" id="kpiSuccessRate">--%</div>
+                <div class="notif-kpi-sub">Target: &gt;99.5% for critical channels</div>
+            </div>
+            <div class="notif-kpi-card">
+                <div class="notif-kpi-label">Suppressed Deliveries</div>
+                <div class="notif-kpi-value" id="kpiSuppressed">--</div>
+                <div class="notif-kpi-sub">Quiet hours or user channel opt-outs</div>
+            </div>
+            <div class="notif-kpi-card">
+                <div class="notif-kpi-label">Failed Deliveries</div>
+                <div class="notif-kpi-value notif-text-danger" id="kpiFailed">--</div>
+                <div class="notif-kpi-sub">Missing emails or provider errors</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="notif-tabs">
+            <button class="notif-tab active" data-tab="tabTemplates">Templates & Versions</button>
+            <button class="notif-tab" data-tab="tabPreferences">Preferences & Policies</button>
+            <button class="notif-tab" data-tab="tabDeliveries">Delivery Ledger</button>
+            <button class="notif-tab" data-tab="tabInbox">Recipient Inbox (<span id="inboxBadge">0</span>)</button>
+        </nav>
+
+        <!-- Tab 1: Templates & Versions -->
+        <section class="notif-tab-content active" id="tabTemplates">
+            <div class="notif-toolbar">
+                <div class="notif-filter-group">
+                    <span class="notif-filter-label">Category:</span>
+                    <select class="notif-select" id="filterTemplateCategory">
+                        <option value="">All Categories</option>
+                        <option value="TICKET_LIFECYCLE">Ticket Lifecycle</option>
+                        <option value="AGENT_ASSIGNMENT">Agent Assignment</option>
+                        <option value="SLA_BREACH">SLA Breach</option>
+                        <option value="SECURITY_COMPLIANCE">Security Compliance</option>
+                        <option value="AUTOMATION_DISPATCH">Automation Dispatch</option>
+                    </select>
+                </div>
+                <div class="notif-filter-group">
+                    <span class="notif-filter-label">Status:</span>
+                    <select class="notif-select" id="filterTemplateStatus">
+                        <option value="">All Statuses</option>
+                        <option value="PUBLISHED">Published</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="RETIRED">Retired</option>
+                    </select>
+                </div>
+                <button class="notif-btn notif-btn-primary" id="btnCreateTemplateModal">+ New Template Draft</button>
+            </div>
+
+            <div class="notif-table-wrapper">
+                <table class="notif-table">
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Channel</th>
+                            <th>Version</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="templateTableBody">
+                        <tr><td colspan="7" class="notif-loading">Loading templates...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: Preferences & Policies -->
+        <section class="notif-tab-content" id="tabPreferences">
+            <div class="notif-split-layout">
+                <div class="notif-split-left">
+                    <h3>User Channel Preferences</h3>
+                    <p class="notif-subtext">Manage opt-in and quiet hours for recipient. Mandatory categories cannot be disabled.</p>
+                    <div id="preferencesContainer" class="notif-pref-list">
+                        <div class="notif-loading">Loading preferences...</div>
+                    </div>
+                </div>
+                <div class="notif-split-right">
+                    <h3>System Delivery Policies</h3>
+                    <p class="notif-subtext">Platform governance rules enforcing non-suppressible mandatory notifications.</p>
+                    <div id="policiesContainer" class="notif-policy-list">
+                        <div class="notif-loading">Loading policies...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: Delivery Ledger -->
+        <section class="notif-tab-content" id="tabDeliveries">
+            <div class="notif-toolbar">
+                <span class="notif-subtext">Real-time delivery status, channel routing, and failure classification ledger.</span>
+            </div>
+            <div class="notif-table-wrapper">
+                <table class="notif-table">
+                    <thead>
+                        <tr>
+                            <th>Delivery ID</th>
+                            <th>Notification ID</th>
+                            <th>Channel</th>
+                            <th>Destination</th>
+                            <th>Status</th>
+                            <th>Failure Category</th>
+                            <th>Summary / Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deliveryTableBody">
+                        <tr><td colspan="7" class="notif-loading">Loading delivery records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 4: Recipient Inbox -->
+        <section class="notif-tab-content" id="tabInbox">
+            <div class="notif-toolbar">
+                <div class="notif-filter-group">
+                    <label><input type="checkbox" id="chkUnreadOnly"> Show Unread Only</label>
+                </div>
+                <button class="notif-btn" id="btnMarkAllRead">Mark All as Read</button>
+            </div>
+            <div id="inboxListContainer" class="notif-inbox-list">
+                <div class="notif-loading">Loading inbox...</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal: Safe Template Preview -->
+    <div class="notif-modal" id="modalPreview">
+        <div class="notif-modal-content">
+            <div class="notif-modal-header">
+                <h2>Safe Template Preview & Variable Sandbox</h2>
+                <button class="notif-modal-close" id="btnClosePreview">&times;</button>
+            </div>
+            <div class="notif-modal-body">
+                <div class="notif-form-group">
+                    <label>Subject Template:</label>
+                    <input type="text" id="previewSubjectTmpl" class="notif-input" value="Ticket {{ticketReference}}: {{ticketSubject}}">
+                </div>
+                <div class="notif-form-group">
+                    <label>Title Template:</label>
+                    <input type="text" id="previewTitleTmpl" class="notif-input" value="Update for {{ticketReference}}">
+                </div>
+                <div class="notif-form-group">
+                    <label>Body Template:</label>
+                    <textarea id="previewBodyTmpl" class="notif-textarea" rows="4">Hello {{recipientName}}, your ticket {{ticketReference}} has been updated. Details: <script>alert('xss')</script> Safe view.</textarea>
+                </div>
+                <div class="notif-form-group">
+                    <label>Sample Variables JSON:</label>
+                    <textarea id="previewVarsJson" class="notif-textarea" rows="4">{"ticketReference":"TCK-9921","recipientName":"Jane Doe","ticketSubject":"Login issue"}</textarea>
+                </div>
+                <button class="notif-btn notif-btn-primary" id="btnExecutePreview">Render Preview</button>
+
+                <div class="notif-preview-output" id="previewOutputBox" style="display:none; margin-top:16px;">
+                    <h4>Rendered Subject:</h4>
+                    <p id="outRenderedSubject" class="notif-rendered-text"></p>
+                    <h4>Rendered Title:</h4>
+                    <p id="outRenderedTitle" class="notif-rendered-text"></p>
+                    <h4>Rendered Body (HTML Escaped / Script Stripped):</h4>
+                    <div id="outRenderedBody" class="notif-rendered-box"></div>
+                    <div id="previewWarnings" class="notif-text-warning"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Dispatch Notification -->
+    <div class="notif-modal" id="modalDispatch">
+        <div class="notif-modal-content">
+            <div class="notif-modal-header">
+                <h2>Dispatch Support Notification</h2>
+                <button class="notif-modal-close" id="btnCloseDispatch">&times;</button>
+            </div>
+            <div class="notif-modal-body">
+                <form id="formDispatch">
+                    <div class="notif-form-group">
+                        <label>Recipient ID:</label>
+                        <input type="number" id="dispRecipientId" class="notif-input" value="1" required>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Recipient Email:</label>
+                        <input type="email" id="dispRecipientEmail" class="notif-input" value="user@example.com">
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Category:</label>
+                        <select id="dispCategory" class="notif-select" required>
+                            <option value="TICKET_LIFECYCLE">TICKET_LIFECYCLE</option>
+                            <option value="AGENT_ASSIGNMENT">AGENT_ASSIGNMENT</option>
+                            <option value="SLA_BREACH">SLA_BREACH</option>
+                            <option value="SECURITY_COMPLIANCE">SECURITY_COMPLIANCE (Mandatory)</option>
+                            <option value="AUTOMATION_DISPATCH">AUTOMATION_DISPATCH</option>
+                        </select>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Template Key (Optional):</label>
+                        <select id="dispTemplateKey" class="notif-select">
+                            <option value="">-- No Template / Direct Content --</option>
+                            <option value="NOTIF-TMPL-TICKET-CREATED">NOTIF-TMPL-TICKET-CREATED</option>
+                            <option value="NOTIF-TMPL-TICKET-ASSIGNED">NOTIF-TMPL-TICKET-ASSIGNED</option>
+                            <option value="NOTIF-TMPL-TICKET-RESOLVED">NOTIF-TMPL-TICKET-RESOLVED</option>
+                            <option value="NOTIF-TMPL-SLA-WARNING">NOTIF-TMPL-SLA-WARNING</option>
+                            <option value="NOTIF-TMPL-SECURITY-ALERT">NOTIF-TMPL-SECURITY-ALERT</option>
+                        </select>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Title (Direct or Fallback):</label>
+                        <input type="text" id="dispTitle" class="notif-input" value="Urgent Notification">
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Content (Direct or Fallback):</label>
+                        <textarea id="dispContent" class="notif-textarea" rows="3">Action required on your account.</textarea>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Template Variables JSON:</label>
+                        <textarea id="dispVars" class="notif-textarea" rows="3">{"ticketReference":"TCK-1002","recipientName":"Alex Smith","ticketSubject":"SSO Error"}</textarea>
+                    </div>
+                    <button type="submit" class="notif-btn notif-btn-primary">Dispatch</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Create Template Draft -->
+    <div class="notif-modal" id="modalCreateTemplate">
+        <div class="notif-modal-content">
+            <div class="notif-modal-header">
+                <h2>Create Notification Template Draft</h2>
+                <button class="notif-modal-close" id="btnCloseCreateTemplate">&times;</button>
+            </div>
+            <div class="notif-modal-body">
+                <form id="formCreateTemplate">
+                    <div class="notif-form-group">
+                        <label>Template Key:</label>
+                        <input type="text" id="tmplKey" class="notif-input" placeholder="NOTIF-TMPL-CUSTOM-EVENT" required>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Name:</label>
+                        <input type="text" id="tmplName" class="notif-input" placeholder="Custom Event Alert" required>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Category:</label>
+                        <select id="tmplCategory" class="notif-select" required>
+                            <option value="TICKET_LIFECYCLE">TICKET_LIFECYCLE</option>
+                            <option value="AGENT_ASSIGNMENT">AGENT_ASSIGNMENT</option>
+                            <option value="SLA_BREACH">SLA_BREACH</option>
+                            <option value="SECURITY_COMPLIANCE">SECURITY_COMPLIANCE</option>
+                            <option value="AUTOMATION_DISPATCH">AUTOMATION_DISPATCH</option>
+                        </select>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Channel:</label>
+                        <select id="tmplChannel" class="notif-select">
+                            <option value="MULTI_CHANNEL">MULTI_CHANNEL</option>
+                            <option value="IN_APP">IN_APP</option>
+                            <option value="EMAIL">EMAIL</option>
+                        </select>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Subject Template:</label>
+                        <input type="text" id="tmplSubject" class="notif-input" placeholder="Notice regarding {{ticketReference}}" required>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Title Template:</label>
+                        <input type="text" id="tmplTitle" class="notif-input" placeholder="Alert: {{ticketReference}}" required>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Body Template:</label>
+                        <textarea id="tmplBody" class="notif-textarea" rows="4" placeholder="Hello {{recipientName}}, ..." required></textarea>
+                    </div>
+                    <div class="notif-form-group">
+                        <label>Variable Schema (Comma-separated):</label>
+                        <input type="text" id="tmplVariables" class="notif-input" value="ticketReference,recipientName,ticketSubject">
+                    </div>
+                    <button type="submit" class="notif-btn notif-btn-primary">Save Draft</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.api.js"></script>
+    <script src="dashboard.js"></script>
+</body>
+</html>
+

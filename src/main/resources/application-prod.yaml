@@ -25,6 +25,8 @@ spring:
       mode: ${SPRING_SQL_INIT_MODE:never}
 
 app:
+  feature:
+    environment: production
   redis:
     enabled: ${REDIS_ENABLED:true}
     host: ${REDIS_HOST:localhost}
@@ -50,8 +52,28 @@ hyrrapp:
     secret: ${JWT_SECRET}
   services:
     internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY}
+    endpoints:
+      support-core:
+        base-url: ${HYRRAPP_ENDPOINT_SUPPORT_CORE:in-process}
+      trust-safety:
+        base-url: ${HYRRAPP_ENDPOINT_TRUST_SAFETY:https://trustsafety.internal.hyrrapp.com}
+      support-ai:
+        base-url: ${HYRRAPP_ENDPOINT_SUPPORT_AI:https://supportai.internal.hyrrapp.com}
   gateway:
     block-direct-internal-access: true
+  support:
+    tickets:
+      default-sla-hours: ${SUPPORT_DEFAULT_SLA_HOURS:24}
+      max-attachment-size-mb: ${SUPPORT_MAX_ATTACHMENT_SIZE_MB:25}
+    refunds:
+      dual-control-threshold: ${SUPPORT_DUAL_CONTROL_REFUND_THRESHOLD:250}
+    ai:
+      copilot-enabled: ${SUPPORT_AI_COPILOT_ENABLED:true}
+      confidence-threshold: ${SUPPORT_AI_CONFIDENCE_THRESHOLD:0.85}
+    trust-safety:
+      encryption-key-alias: ${SUPPORT_TNS_KEY_ALIAS}
+    governance:
+      strict-validation: ${SUPPORT_CONFIG_STRICT_VALIDATION:true}
   calendar:
     enabled: ${CALENDAR_ENABLED:true}
     google:

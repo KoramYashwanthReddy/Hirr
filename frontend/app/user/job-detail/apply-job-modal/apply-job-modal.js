@@ -12,6 +12,7 @@ let submissionIdempotencyKey = null;
 let submissionFingerprint = null;
 
 export async function openApplyJobModal(job, onSuccess) {
+    if (modalOverlay && modalOverlay.classList.contains('active')) return false;
     currentJob = job;
     onCompleteCallback = onSuccess;
     submissionIdempotencyKey = null;
@@ -29,7 +30,11 @@ export async function openApplyJobModal(job, onSuccess) {
             jobDetailApi.getJobForm(job.id)
         ]);
 
-        if (eligibility && !eligibility.eligible) {
+        if (!eligibility) {
+            renderError('Application eligibility could not be verified. Please try again.');
+            return;
+        }
+        if (!eligibility.eligible) {
             renderIneligible(eligibility);
             return;
         }

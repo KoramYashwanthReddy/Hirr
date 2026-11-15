@@ -139,7 +139,7 @@ class TrustConsistencyValidationServiceTest {
                     .id(201L)
                     .userId(501L)
                     .status(PosterVerificationStatus.VERIFIED)
-                    .verifiedAt(now.minusDays(10))
+                    .reviewedAt(now.minusDays(10))
                     .expiresAt(now.plusDays(80))
                     .build();
 

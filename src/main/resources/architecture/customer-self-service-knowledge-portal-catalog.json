@@ -1,0 +1,127 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 32,
+  "module": {
+    "id": 137,
+    "code": "MODULE-137",
+    "name": "Customer Self-Service Portal, Knowledge Base & Guided Troubleshooting",
+    "status": "ACTIVE",
+    "version": "1.0.0",
+    "mission": "Empower candidates, recruiters, company owners, company admins, hiring managers, interviewers, and support users to discover approved answers, follow version-pinned guided troubleshooting flows, access contextual help, and escalate unresolved issues into the existing support ticket workflow with full context and strict tenant isolation."
+  },
+  "governance": {
+    "invariants": [
+      {
+        "code": "INV-SSP-01",
+        "title": "Strict Visibility, Role & Tenant Isolation Across Search, Detail & Related Articles",
+        "description": "Every article retrieval, search query, contextual help lookup, and related-article recommendation must enforce publication status (PUBLISHED only for customers), visibility scope (PUBLIC, AUTHENTICATED_USERS, ROLE_SCOPED, COMPANY_SCOPED, INTERNAL_SUPPORT), and tenant match (companyId). Internal support articles and operational runbooks are never exposed to ordinary users."
+      },
+      {
+        "code": "INV-SSP-02",
+        "title": "Controlled Content Lifecycle, Approval Gate & Version History Preservation",
+        "description": "Articles follow a controlled lifecycle (DRAFT -> IN_REVIEW -> APPROVED -> PUBLISHED -> NEEDS_REVISION / ARCHIVED). Unapproved drafts cannot be published to customers, every published change preserves an immutable revision snapshot, and separation of duties prevents authors from self-approving without admin authority."
+      },
+      {
+        "code": "INV-SSP-03",
+        "title": "Guided Troubleshooting Safety & Session Version Pinning",
+        "description": "Troubleshooting flows are validated against secret solicitation (passwords, tokens, keys), security-disabling instructions, and executable scripts. Active troubleshooting sessions pin the flow's nodes snapshot and version at session start so mid-flight flow edits never corrupt an in-progress user session."
+      },
+      {
+        "code": "INV-SSP-04",
+        "title": "Resolution Integrity & Non-Fabrication of Deflection",
+        "description": "Viewing an article or starting a flow is never treated as proof of issue resolution and never automatically closes an existing support ticket. User-confirmed self-service resolution is tracked distinctly from agent-verified technical ticket resolution."
+      },
+      {
+        "code": "INV-SSP-05",
+        "title": "Idempotent Context-Preserving Escalation into Existing Support Ticket System",
+        "description": "When self-service does not resolve an issue, escalation creates a ticket through the existing SupportTicketService, preserving category, viewed article IDs, troubleshooting flow ID/version, user-selected answers, and steps attempted, while enforcing idempotency keys to prevent duplicate tickets."
+      },
+      {
+        "code": "INV-SSP-06",
+        "title": "Multi-Signal Search Ranking & Bounded Query Execution",
+        "description": "Knowledge search ranks published, authorized articles using text relevance (title, summary, body, tags), category/feature match, freshness, and validated helpfulness—never raw view counts alone—with bounded query lengths and pagination."
+      },
+      {
+        "code": "INV-SSP-07",
+        "title": "Resilient Optional Module 136 AI Integration Without Visibility Bypass",
+        "description": "Optional AI-assisted article recommendations and ticket context preparation respect all visibility and tenant boundaries, never fabricate article IDs, honestly distinguish deterministic metadata matches from AI-assisted retrieval, and degrade gracefully if AI services are unavailable."
+      },
+      {
+        "code": "INV-SSP-08",
+        "title": "Abuse-Protected Feedback, Real Effectiveness Analytics & Auditor Read-Only Guard",
+        "description": "Article and troubleshooting feedback enforces per-user idempotency/deduplication, records article/flow version, and drives real effectiveness metrics (zero-result searches, high-escalation flows, overdue reviews, negative-feedback articles) without fabricated statistics."
+      }
+    ],
+    "visibilityScopes": [
+      "PUBLIC",
+      "AUTHENTICATED_CUSTOMERS",
+      "AUTHENTICATED_USERS",
+      "ROLE_SCOPED",
+      "COMPANY_SCOPED",
+      "INTERNAL_SUPPORT",
+      "RESTRICTED_SPECIALISTS"
+    ],
+    "lifecycleStates": [
+      "DRAFT",
+      "IN_REVIEW",
+      "APPROVED",
+      "PUBLISHED",
+      "NEEDS_REVISION",
+      "UNPUBLISHED",
+      "ARCHIVED"
+    ],
+    "supportedCategories": [
+      "ACCOUNT_ACCESS",
+      "PROFILE_MANAGEMENT",
+      "RESUME_DOCUMENTS",
+      "JOB_SEARCH",
+      "JOB_APPLICATIONS",
+      "RECRUITMENT_WORKFLOWS",
+      "COMPANY_MANAGEMENT",
+      "COMPANY_VERIFICATION",
+      "SUBSCRIPTION_BILLING",
+      "INTERVIEW_SCHEDULING",
+      "NOTIFICATIONS",
+      "PRIVACY_SETTINGS",
+      "SUPPORT_TROUBLESHOOTING"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "CAP-SSP-HOME",
+      "name": "Self-Service Portal Home & Category Discovery",
+      "endpoint": "/api/v1/support/self-service-portal/home"
+    },
+    {
+      "id": "CAP-SSP-SEARCH",
+      "name": "Permission-Aware Multi-Signal Knowledge Search",
+      "endpoint": "/api/v1/support/self-service-portal/articles/search"
+    },
+    {
+      "id": "CAP-SSP-ARTICLE",
+      "name": "Authorized Article Detail & Related Articles",
+      "endpoint": "/api/v1/support/self-service-portal/articles/{identifier}"
+    },
+    {
+      "id": "CAP-SSP-CONTEXTUAL",
+      "name": "Contextual In-App Help & Guided Flow Discovery",
+      "endpoint": "/api/v1/support/self-service-portal/contextual-help"
+    },
+    {
+      "id": "CAP-SSP-TROUBLESHOOT",
+      "name": "Version-Pinned Guided Troubleshooting Flows & Sessions",
+      "endpoint": "/api/v1/support/self-service-portal/troubleshooting/sessions"
+    },
+    {
+      "id": "CAP-SSP-ESCALATE",
+      "name": "Idempotent Context-Preserving Support Ticket Escalation",
+      "endpoint": "/api/v1/support/self-service-portal/escalate"
+    },
+    {
+      "id": "CAP-SSP-GOVERNANCE",
+      "name": "Article Lifecycle Governance, Review Scheduling & Effectiveness Analytics",
+      "endpoint": "/api/v1/support/self-service-portal/admin/effectiveness"
+    }
+  ]
+}
+

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_60",
+  "name": "Knowledge Quality Auditing, Feedback & Content Effectiveness Analytics",
+  "phase": "PHASE_12_KNOWLEDGE_BASE_AND_SELF_SERVICE",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade knowledge quality auditing, reader feedback collection, review scheduling, deterministic quality scoring, content gap detection, corrective action governance, and evidence-based content effectiveness analytics.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.knowledge.quality",
+    "publicFeedbackPath": "/api/v1/support/knowledge/articles/{articleId}/feedback",
+    "adminQualityPath": "/api/v1/support/admin/knowledge/quality",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-knowledge-base"
+  },
+  "capabilities": [
+    "ARTICLE_FEEDBACK_COLLECTION",
+    "FEEDBACK_MODERATION_AND_TRIAGE",
+    "KNOWLEDGE_QUALITY_AUDITING",
+    "AUDIT_FINDINGS_MANAGEMENT",
+    "REVIEW_SCHEDULING_AND_FRESHNESS",
+    "TRANSPARENT_QUALITY_SCORING",
+    "CONTENT_EFFECTIVENESS_ANALYTICS",
+    "TROUBLESHOOTING_EFFECTIVENESS_MEASUREMENT",
+    "CONTENT_GAP_DETECTION",
+    "CORRECTIVE_ACTION_GOVERNANCE"
+  ],
+  "feedbackCategories": [
+    "HELPFUL",
+    "NOT_HELPFUL",
+    "OUTDATED_INFORMATION",
+    "UNCLEAR_INSTRUCTIONS",
+    "MISSING_INFORMATION",
+    "INCORRECT_INFORMATION",
+    "BROKEN_INSTRUCTIONS_OR_LINKS",
+    "OTHER"
+  ],
+  "feedbackStatuses": [
+    "NEW",
+    "UNDER_REVIEW",
+    "ACTION_REQUIRED",
+    "RESOLVED",
+    "DISMISSED"
+  ],
+  "auditStatuses": [
+    "DRAFT",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "ACTION_REQUIRED"
+  ],
+  "findingSeverities": [
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+  ],
+  "reviewStatuses": [
+    "CURRENT",
+    "DUE_SOON",
+    "OVERDUE",
+    "UNDER_REVIEW",
+    "ACTION_REQUIRED"
+  ],
+  "gapCategories": [
+    "MISSING_TOPIC",
+    "HIGH_ESCALATION",
+    "UNRESOLVED_TROUBLESHOOTING",
+    "NEGATIVE_FEEDBACK_CLUSTER",
+    "SEARCH_ZERO_RESULTS"
+  ],
+  "correctiveActionStatuses": [
+    "OPEN",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "invariants": [
+    "AUTHENTICATED_FEEDBACK_IDEMPOTENCY: Authenticated user feedback allows one active record per article with upsert/re-evaluation semantics to prevent spam.",
+    "REVISION_PINNED_AUDITS: Quality audits and findings are pinned to the specific article revision evaluated and never silently rolled over.",
+    "DETERMINISTIC_SCORING_ENGINE: Quality scores are computed using explicit, reproducible rules with transparent breakdowns and clear missing-data disclaimers.",
+    "HONEST_EFFECTIVENESS_ATTRIBUTION: Abandoned troubleshooting sessions and simple page views are never counted as confirmed resolutions or proofs of efficacy.",
+    "AUDITOR_ZERO_MUTATION_GUARD: Quality auditors can evaluate and audit content, but cannot directly alter live article content or bypass publishing governance.",
+    "CORRECTIVE_ACTION_VERIFICATION: Marking a corrective action complete does not automatically verify content; verification requires audit confirmation."
+  ]
+}
+

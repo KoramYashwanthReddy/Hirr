@@ -1,0 +1,168 @@
+<div class="cgc-container">
+    <div class="cgc-header">
+        <h1>Configuration Governance Center</h1>
+        <p>Phase 2 (Module 7) — Centralized configuration management, environment-specific overrides, secret handling, and property validation.</p>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="cgc-kpi-grid">
+        <div class="cgc-kpi-card">
+            <span class="kpi-label">Total Properties</span>
+            <span class="kpi-value" id="cgc-kpi-total-properties">--</span>
+            <span class="kpi-badge">Cataloged Settings</span>
+        </div>
+        <div class="cgc-kpi-card">
+            <span class="kpi-label">Required Properties</span>
+            <span class="kpi-value" id="cgc-kpi-required-properties">--</span>
+            <span class="kpi-badge">Startup Mandatory</span>
+        </div>
+        <div class="cgc-kpi-card">
+            <span class="kpi-label">Secret Properties</span>
+            <span class="kpi-value" id="cgc-kpi-secret-properties">--</span>
+            <span class="kpi-badge">Masked &amp; Protected</span>
+        </div>
+        <div class="cgc-kpi-card">
+            <span class="kpi-label">Environments</span>
+            <span class="kpi-value" id="cgc-kpi-total-environments">--</span>
+            <span class="kpi-badge">Dev, Test, Staging, Prod</span>
+        </div>
+        <div class="cgc-kpi-card">
+            <span class="kpi-label">Centralization Mode</span>
+            <span class="kpi-value" style="font-size:1.15rem;margin-top:0.35rem;" id="cgc-kpi-strategy">GIT_GOVERNED</span>
+            <span class="kpi-badge">ADR-0001 Compliant</span>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="cgc-tabs">
+        <button class="cgc-tab-btn active" data-tab="inventory">Configuration Inventory</button>
+        <button class="cgc-tab-btn" data-tab="environments">Environment Comparison</button>
+        <button class="cgc-tab-btn" data-tab="secrets">Secret Governance</button>
+        <button class="cgc-tab-btn" data-tab="strategy">Precedence &amp; Strategy</button>
+        <button class="cgc-tab-btn" data-tab="validation">Integrity Validation</button>
+    </div>
+
+    <!-- Tab 1: Configuration Inventory -->
+    <div class="cgc-tab-content active" id="cgc-tab-inventory">
+        <div class="cgc-filter-bar">
+            <input type="text" id="cgc-property-search" class="cgc-search-input" placeholder="Search by property key, description, or owner...">
+            <select id="cgc-category-filter" class="cgc-select">
+                <option value="ALL">All Categories</option>
+                <option value="APPLICATION">Application</option>
+                <option value="INFRASTRUCTURE">Infrastructure</option>
+                <option value="SECURITY">Security</option>
+                <option value="INTEGRATION">Integration</option>
+                <option value="OPERATIONAL">Operational</option>
+                <option value="BUSINESS">Business</option>
+                <option value="SECRET">Secret</option>
+            </select>
+            <select id="cgc-env-filter" class="cgc-select">
+                <option value="ALL">All Environments</option>
+                <option value="dev">Development</option>
+                <option value="test">Testing</option>
+                <option value="staging">Staging</option>
+                <option value="prod">Production</option>
+            </select>
+        </div>
+        <div class="cgc-table-wrapper">
+            <table class="cgc-table" id="cgc-properties-table">
+                <thead>
+                    <tr>
+                        <th>Property Key</th>
+                        <th>Category</th>
+                        <th>Owner</th>
+                        <th>Classification</th>
+                        <th>Required</th>
+                        <th>Source</th>
+                        <th>Risk</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="cgc-properties-tbody">
+                    <tr><td colspan="8">Loading configuration properties...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Environment Comparison -->
+    <div class="cgc-tab-content" id="cgc-tab-environments">
+        <div class="cgc-table-wrapper">
+            <table class="cgc-table" id="cgc-env-table">
+                <thead>
+                    <tr>
+                        <th>Property Key</th>
+                        <th>Category</th>
+                        <th>Owner</th>
+                        <th>Development</th>
+                        <th>Testing</th>
+                        <th>Staging</th>
+                        <th>Production</th>
+                    </tr>
+                </thead>
+                <tbody id="cgc-env-tbody">
+                    <tr><td colspan="7">Loading environment matrix...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Secret Governance -->
+    <div class="cgc-tab-content" id="cgc-tab-secrets">
+        <div class="cgc-table-wrapper">
+            <table class="cgc-table" id="cgc-secrets-table">
+                <thead>
+                    <tr>
+                        <th>Secret Key</th>
+                        <th>Owning Module</th>
+                        <th>Classification</th>
+                        <th>Injection Source</th>
+                        <th>Rotation Policy</th>
+                        <th>Masked Mask</th>
+                        <th>Compliance</th>
+                    </tr>
+                </thead>
+                <tbody id="cgc-secrets-tbody">
+                    <tr><td colspan="7">Loading secret governance catalog...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 4: Precedence & Strategy -->
+    <div class="cgc-tab-content" id="cgc-tab-strategy">
+        <div class="cgc-validation-card">
+            <h3>Configuration Resolution Precedence</h3>
+            <ol style="line-height:1.8;color:#334155;">
+                <li><strong>Command Line Arguments:</strong> Highest precedence runtime overrides (<code>--key=value</code>).</li>
+                <li><strong>Spring Cloud / Container JSON:</strong> <code>SPRING_APPLICATION_JSON</code> for container orchestration.</li>
+                <li><strong>OS / Container Environment Variables:</strong> Standard platform environment variables (<code>DB_PASSWORD</code>, <code>JWT_SECRET</code>).</li>
+                <li><strong>Java System Properties:</strong> JVM launch flags (<code>-Dkey=value</code>).</li>
+                <li><strong>Profile-Specific YAML:</strong> <code>application-{profile}.yaml</code> loaded based on active profile.</li>
+                <li><strong>Master Default YAML:</strong> <code>application.yaml</code> baseline configuration.</li>
+                <li><strong>Dotenv Fallback (.env):</strong> Local workstation development only; <em>strictly bypassed in staging/prod/test</em>.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Tab 5: Validation Report -->
+    <div class="cgc-tab-content" id="cgc-tab-validation">
+        <div class="cgc-validation-card" id="cgc-validation-summary">
+            <h3>Automated Configuration Integrity &amp; Secret Audit</h3>
+            <div id="cgc-validation-results">Running configuration checks...</div>
+        </div>
+    </div>
+
+    <!-- Slide-in Detail Drawer -->
+    <div class="cgc-drawer-overlay" id="cgc-drawer-overlay"></div>
+    <div class="cgc-drawer" id="cgc-drawer">
+        <div class="cgc-drawer-header">
+            <h2 id="cgc-drawer-title">Property Details</h2>
+            <button class="cgc-drawer-close" id="cgc-drawer-close">&times;</button>
+        </div>
+        <div class="cgc-drawer-body" id="cgc-drawer-body">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+</div>
+

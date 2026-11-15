@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Agent Copilot & Reply Assistance — HirrApp Support</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="copilot.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="copilot-body">
+    <div class="copilot-container">
+        <!-- Header -->
+        <header class="copilot-header">
+            <div class="header-badge">
+                <span class="badge-dot"></span> PHASE 17 &bull; MODULE 84 &bull; AGENT PRODUCTIVITY COPILOT
+            </div>
+            <h1>Agent Reply Assistance & Conversation Copilot</h1>
+            <p class="header-subtitle">AI-assisted draft reply composition, structured conversation summarization, and diagnostic troubleshooting recommendations.</p>
+        </header>
+
+        <!-- KPI Metrics Grid (8 KPI Cards) -->
+        <section class="copilot-metrics-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Drafts Generated</div>
+                <div class="kpi-val" id="m-drafts-total">--</div>
+                <div class="kpi-sub">Across active tickets</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Drafts Inserted</div>
+                <div class="kpi-val highlight-blue" id="m-drafts-inserted">--</div>
+                <div class="kpi-sub">Inserted into composer</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Adoption Rate</div>
+                <div class="kpi-val highlight-green" id="m-draft-rate">--%</div>
+                <div class="kpi-sub">Agent review acceptance</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Summaries Active</div>
+                <div class="kpi-val highlight-cyan" id="m-summaries-total">--</div>
+                <div class="kpi-sub">Structured overviews</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Troubleshooting Recs</div>
+                <div class="kpi-val" id="m-recs-total">--</div>
+                <div class="kpi-sub">Diagnostic playbooks</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Rec Acceptance</div>
+                <div class="kpi-val highlight-green" id="m-recs-rate">--%</div>
+                <div class="kpi-sub">Grounding precision</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">No-Auto-Send Invariant</div>
+                <div class="kpi-val highlight-gold">ENFORCED</div>
+                <div class="kpi-sub">Drafts require manual dispatch</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Internal Separation</div>
+                <div class="kpi-val highlight-gold">PROTECTED</div>
+                <div class="kpi-sub">Zero internal notes leaked</div>
+            </div>
+        </section>
+
+        <!-- Ticket Selector & Quick Inspector Bar -->
+        <section class="ticket-inspector-bar">
+            <div class="inspector-item">
+                <label for="ticket-ref-input">Active Ticket Reference:</label>
+                <input type="text" id="ticket-ref-input" value="HIRR-TK-1001" />
+                <button type="button" id="btn-load-ticket" class="btn-primary">Inspect Copilot Workspace</button>
+            </div>
+            <div class="staleness-indicator" id="summary-staleness-badge" style="display: none;">
+                <span class="warning-icon">&excl;</span> Conversation Updated — Summary Stale
+            </div>
+        </section>
+
+        <!-- 3-Column Workspace Grid -->
+        <main class="copilot-workspace-grid">
+            <!-- Column 1: Conversation Summary Panel -->
+            <section class="panel summary-panel">
+                <div class="panel-header">
+                    <h2>Conversation Summary</h2>
+                    <button type="button" id="btn-refresh-summary" class="btn-refresh" title="Regenerate Summary">&#x21bb; Refresh</button>
+                </div>
+                <div class="summary-body" id="summary-content">
+                    <div class="summary-section">
+                        <h4>Issue Overview</h4>
+                        <p id="sum-issue">Loading...</p>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Customer Objective</h4>
+                        <p id="sum-objective">Loading...</p>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Important Facts</h4>
+                        <p id="sum-facts">Loading...</p>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Attempted Actions</h4>
+                        <p id="sum-actions">Loading...</p>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Current Status</h4>
+                        <span class="status-badge" id="sum-status">OPEN</span>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Outstanding Questions</h4>
+                        <p id="sum-questions">Loading...</p>
+                    </div>
+                    <div class="summary-section">
+                        <h4>Suggested Next Steps</h4>
+                        <p id="sum-steps">Loading...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Column 2: Agent Reply Assistance Composer Panel -->
+            <section class="panel reply-panel">
+                <div class="panel-header">
+                    <h2>Reply Draft Assistance</h2>
+                    <span class="badge badge-accent" id="draft-status-badge">READY</span>
+                </div>
+                <p class="panel-desc">Generate an editable customer reply. Review and edit before inserting into composer.</p>
+
+                <div class="refinement-controls">
+                    <button type="button" class="btn-refine" data-type="MAKE_SHORTER">Shorter</button>
+                    <button type="button" class="btn-refine" data-type="MAKE_DETAILED">Detailed</button>
+                    <button type="button" class="btn-refine" data-type="MORE_PROFESSIONAL">Professional</button>
+                    <button type="button" class="btn-refine" data-type="MORE_EMPATHETIC">Empathetic</button>
+                    <button type="button" class="btn-refine" data-type="REQUEST_CLARIFICATION">Clarify</button>
+                </div>
+
+                <div class="draft-editor-wrap">
+                    <label for="ai-draft-textarea">AI Suggested Draft (Editable):</label>
+                    <textarea id="ai-draft-textarea" rows="8"></textarea>
+                </div>
+
+                <div class="draft-actions">
+                    <button type="button" id="btn-insert-composer" class="btn-action btn-insert">Insert into Reply Composer</button>
+                    <button type="button" id="btn-discard-draft" class="btn-action btn-discard">Discard Draft</button>
+                    <button type="button" id="btn-regenerate-draft" class="btn-action btn-regenerate">Regenerate</button>
+                </div>
+
+                <!-- Simulation of Existing Canonical Reply Composer -->
+                <div class="canonical-composer-wrap">
+                    <h3>Canonical Ticket Reply Composer (Simulated)</h3>
+                    <textarea id="canonical-composer" rows="5" placeholder="Composer waiting for agent review or manual editing..."></textarea>
+                    <div class="composer-footer">
+                        <span class="composer-hint">Manual Send Button dispatches via SupportConversationService.postMessage(...)</span>
+                        <button type="button" id="btn-manual-send" class="btn-send">Send Message to Customer</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Column 3: Troubleshooting Recommendations Panel -->
+            <section class="panel troubleshooting-panel">
+                <div class="panel-header">
+                    <h2>Troubleshooting Steps</h2>
+                    <span class="badge" id="recs-count-badge">0 steps</span>
+                </div>
+                <p class="panel-desc">Diagnostic steps grounded in published knowledge base articles and error patterns.</p>
+
+                <div class="troubleshooting-list" id="troubleshooting-list">
+                    <!-- Cards injected by JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="copilot.js"></script>
+</body>
+</html>
+

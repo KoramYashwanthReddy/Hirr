@@ -56,6 +56,7 @@
     <link rel="stylesheet" href="/app/admin/security/style.css">
     <link rel="stylesheet" href="/app/admin/integrations/style.css">
     <link rel="stylesheet" href="/app/admin/support/style.css">
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
     <link rel="stylesheet" href="/app/admin/communications/style.css">
     <link rel="stylesheet" href="/app/admin/profile/style.css">
     <link rel="stylesheet" href="/app/admin/settings/style.css">
@@ -118,6 +119,7 @@
                 'api-docs': function() { if (typeof window.ensureApiDocsViewLoaded === 'function') window.ensureApiDocsViewLoaded(); else if (typeof window.loadApiDocsView === 'function') window.loadApiDocsView(); },
                 'integrations': function() { if (typeof window.ensureIntegrationsViewLoaded === 'function') window.ensureIntegrationsViewLoaded(); else if (typeof window.loadIntegrationsView === 'function') window.loadIntegrationsView(); },
                 'support': function() { if (typeof window.ensureSupportViewLoaded === 'function') window.ensureSupportViewLoaded(); else if (typeof window.loadSupportView === 'function') window.loadSupportView(); },
+                'support-tickets': function() { if (typeof window.ensureSupportTicketsViewLoaded === 'function') window.ensureSupportTicketsViewLoaded(); },
                 'communications': function() { if (typeof window.ensureCommunicationsViewLoaded === 'function') window.ensureCommunicationsViewLoaded(); else if (typeof window.loadCommunicationsView === 'function') window.loadCommunicationsView(); },
                 'profile': function() { if (typeof window.ensureProfileViewLoaded === 'function') window.ensureProfileViewLoaded(); else if (typeof window.loadAdminProfileView === 'function') window.loadAdminProfileView(); }
             };
@@ -289,6 +291,10 @@
 
                     <!-- SUPPORT -->
                     <div class="nav-section-label">SUPPORT</div>
+                    <a class="admin-nav-item" data-view="support-tickets" id="nav-support-tickets" data-title="Support Operations" data-route="/app/support-agent/" href="/app/support-agent/">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+                        Support Operations &rarr;
+                    </a>
                     <a class="admin-nav-item" data-view="support" id="nav-support" data-title="Support & Feedback" data-route="/app/admin/support" href="javascript:void(0)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                         Support & Feedback
@@ -870,6 +876,7 @@
                 <div class="admin-view" id="view-api-docs"></div>
                 <div class="admin-view" id="view-integrations"></div>
                 <div class="admin-view" id="view-support"></div>
+                <div class="admin-view" id="view-support-tickets"></div>
                 <div class="admin-view" id="view-communications"></div>
                 <div class="admin-view admin-late-view" id="view-profile"></div>
             </div>

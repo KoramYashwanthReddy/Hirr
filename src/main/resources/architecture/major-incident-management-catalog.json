@@ -1,0 +1,84 @@
+{
+  "moduleId": "module-76-major-incident-management-service-critical-case-coordination",
+  "system": "Ultimate Enterprise Support System",
+  "phase": "Phase 16 — Major Incidents & Enterprise Escalations",
+  "moduleNumber": 76,
+  "canonicalTitle": "Major Incident Management Service & Critical Case Coordination",
+  "specificationVersion": "1.0.0",
+  "status": "IMPLEMENTED",
+  "dependencies": [
+    "module-21-support-ticket-lifecycle-management",
+    "module-49-escalation-routing-management",
+    "module-64-problem-management-rca-recurring-issues",
+    "module-75-appeals-repeat-offender-analysis-audit-reporting"
+  ],
+  "capabilities": [
+    "MAJOR_INCIDENT_DECLARATION_AND_RECORDING",
+    "SEVERITY_CLASSIFICATION_AND_JUSTIFICATION",
+    "INCIDENT_LIFECYCLE_STATE_MACHINE",
+    "CRITICAL_SUPPORT_CASE_COORDINATION_AND_LINKING",
+    "INCIDENT_COMMANDER_ASSIGNMENT_AND_HISTORY",
+    "CHRONOLOGICAL_INCIDENT_TIMELINE_TRACKING",
+    "OPERATIONAL_TASK_MANAGEMENT",
+    "INTERNAL_INCIDENT_NOTES_AND_LOGGING",
+    "DUPLICATE_AND_RELATED_INCIDENT_ASSOCIATION",
+    "INCIDENT_RESOLUTION_AND_FORMAL_CLOSURE",
+    "INCIDENT_SEARCH_FILTERING_AND_DASHBOARD_METRICS",
+    "DEDICATED_MAJOR_INCIDENT_WORKSPACE_UI"
+  ],
+  "severityLevels": [
+    "SEV1",
+    "SEV2",
+    "SEV3",
+    "SEV4"
+  ],
+  "priorityLevels": [
+    "P1_CRITICAL",
+    "P2_HIGH",
+    "P3_MEDIUM",
+    "P4_LOW"
+  ],
+  "lifecycleStatuses": [
+    "DECLARED",
+    "TRIAGED",
+    "ACTIVE",
+    "MONITORING",
+    "RESOLVED",
+    "CLOSED",
+    "CANCELLED"
+  ],
+  "incidentCategories": [
+    "SERVICE_OUTAGE",
+    "DATA_INTEGRITY",
+    "SECURITY_INCIDENT",
+    "PERFORMANCE_DEGRADATION",
+    "PAYMENT_GATEWAY_FAILURE",
+    "API_FAILURE",
+    "AUTHENTICATION_FAILURE",
+    "THIRD_PARTY_INTEGRATION",
+    "OTHER"
+  ],
+  "relationshipTypes": [
+    "RELATES_TO",
+    "DUPLICATE_OF",
+    "CAUSED_BY",
+    "DEPENDS_ON"
+  ],
+  "taskStatuses": [
+    "PENDING",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "securityInvariants": [
+    "COMMANDER_ASSIGNMENT_VERIFICATION",
+    "SEVERITY_JUSTIFICATION_ENFORCEMENT",
+    "NON_MUTATING_CASE_LINKING",
+    "IMMUTABLE_TIMELINE_PRESERVATION",
+    "AUDITOR_ZERO_MUTATION_GUARD",
+    "CONCURRENCY_OPTIMISTIC_LOCKING",
+    "FROZEN_ROADMAP_BOUNDARY_V287"
+  ]
+}
+

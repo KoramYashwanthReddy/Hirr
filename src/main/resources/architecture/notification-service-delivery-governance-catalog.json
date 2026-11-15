@@ -1,0 +1,101 @@
+{
+  "module": {
+    "id": 92,
+    "code": "MODULE-92",
+    "name": "Notification Service, Templates, Preferences & Delivery Governance",
+    "phase": 19,
+    "phaseName": "Automation, Notifications & Integrations",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "templateGovernance": {
+      "enabled": true,
+      "lifecycleStates": [
+        "DRAFT",
+        "VALIDATED",
+        "PUBLISHED",
+        "RETIRED"
+      ],
+      "immutableVersionedPublication": true,
+      "safeRendering": {
+        "htmlEscaping": true,
+        "scriptTagStripping": true,
+        "forbiddenSchemes": [
+          "javascript:",
+          "data:",
+          "vbscript:"
+        ],
+        "arbitraryExecutionBlocked": true
+      },
+      "allowlistedVariables": [
+        "ticketReference",
+        "recipientName",
+        "ticketSubject",
+        "ticketStatus",
+        "ticketPriority",
+        "queueName",
+        "actionUrl",
+        "companyId",
+        "assignedAgentName",
+        "timestamp",
+        "slaBreachTime"
+      ]
+    },
+    "supportedChannels": [
+      "IN_APP",
+      "EMAIL",
+      "MULTI_CHANNEL"
+    ],
+    "notificationCategories": [
+      "TICKET_LIFECYCLE",
+      "AUTOMATION_DISPATCH",
+      "SLA_BREACH",
+      "AGENT_ASSIGNMENT",
+      "INCIDENT_UPDATE",
+      "SECURITY_COMPLIANCE",
+      "SYSTEM_ALERT"
+    ],
+    "preferenceGovernance": {
+      "channelPreferencesEnabled": true,
+      "quietHoursEnabled": true,
+      "timezoneAware": true,
+      "mandatoryOverrideCategories": [
+        "SECURITY_COMPLIANCE",
+        "SYSTEM_ALERT"
+      ]
+    },
+    "deliveryGovernance": {
+      "trackingEnabled": true,
+      "deliveryStatuses": [
+        "PENDING",
+        "DELIVERED",
+        "FAILED",
+        "SUPPRESSED"
+      ],
+      "failureCategories": [
+        "NONE",
+        "TIMEOUT",
+        "PROVIDER_UNAVAILABLE",
+        "INVALID_RECIPIENT",
+        "POLICY_SUPPRESSED",
+        "QUIET_HOURS_SUPPRESSED"
+      ],
+      "safeFailureSummaries": true,
+      "correlationIdPreserved": true
+    },
+    "security": {
+      "auditorZeroMutationGuard": true,
+      "tenantCompanyIsolation": true,
+      "recipientOwnershipEnforced": true,
+      "roles": {
+        "admin": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN"],
+        "manager": ["ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_TEAM_LEAD"],
+        "agent": ["ROLE_SUPPORT_AGENT", "ROLE_AGENT"],
+        "auditor": ["ROLE_SUPPORT_AUDITOR", "ROLE_SUPPORT_QUALITY_AUDITOR"],
+        "user": ["ROLE_USER", "ROLE_CUSTOMER"]
+      }
+    }
+  }
+}
+

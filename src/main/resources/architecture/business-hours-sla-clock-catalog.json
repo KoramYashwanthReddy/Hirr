@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/business-hours-sla-clock-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_47",
+  "moduleId": "MODULE_47",
+  "name": "Business Hours, Holiday Calendars & SLA Clock Management",
+  "phase": "PHASE_10_SLA_AND_ESCALATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T10:15:00Z",
+  "schedules": {
+    "supportedStatuses": [
+      "DRAFT",
+      "ACTIVE",
+      "INACTIVE",
+      "ARCHIVED"
+    ],
+    "supportedScopes": [
+      "GLOBAL",
+      "TENANT"
+    ],
+    "seededSchedules": [
+      {
+        "id": "SCHED-GLOBAL-STANDARD",
+        "name": "Global Standard Business Hours (Mon-Fri 09:00-18:00 IST)",
+        "timezone": "Asia/Kolkata",
+        "isDefault": true,
+        "holidayCalendarId": "CAL-GLOBAL-2026"
+      },
+      {
+        "id": "SCHED-24X7",
+        "name": "Continuous 24x7 Coverage",
+        "timezone": "UTC",
+        "isDefault": false,
+        "holidayCalendarId": null
+      },
+      {
+        "id": "SCHED-US-STANDARD",
+        "name": "US Eastern Business Hours (Mon-Fri 09:00-17:00 EST)",
+        "timezone": "America/New_York",
+        "isDefault": false,
+        "holidayCalendarId": "CAL-US-2026"
+      }
+    ]
+  },
+  "holidayCalendars": {
+    "seededCalendars": [
+      {
+        "id": "CAL-GLOBAL-2026",
+        "name": "Global Standard Holidays 2026",
+        "timezone": "UTC"
+      },
+      {
+        "id": "CAL-US-2026",
+        "name": "US Corporate Holidays 2026",
+        "timezone": "America/New_York"
+      }
+    ]
+  },
+  "slaClocks": {
+    "supportedCommitmentTypes": [
+      "FIRST_RESPONSE",
+      "RESOLUTION"
+    ],
+    "clockStates": [
+      "RUNNING",
+      "PAUSED",
+      "COMPLETED",
+      "CANCELLED"
+    ],
+    "stateTransitions": [
+      { "from": "RUNNING", "to": "PAUSED", "trigger": "WAITING_ON_CUSTOMER_OR_HOLD" },
+      { "from": "PAUSED", "to": "RUNNING", "trigger": "TICKET_RESUMED" },
+      { "from": "RUNNING", "to": "COMPLETED", "trigger": "RESPONSE_OR_RESOLUTION_MET" },
+      { "from": "PAUSED", "to": "COMPLETED", "trigger": "RESOLUTION_MET_WHILE_PAUSED" },
+      { "from": "RUNNING", "to": "CANCELLED", "trigger": "TICKET_CANCELLED" },
+      { "from": "PAUSED", "to": "CANCELLED", "trigger": "TICKET_CANCELLED" }
+    ]
+  },
+  "calculationInvariants": [
+    "Deterministic Minute Precision: Business time calculation computes exact operating minutes within [start, end) intervals.",
+    "Holiday & Weekend Exclusion: Full calendar days identified as holidays or days without defined operating periods are excluded.",
+    "Split Shifts Support: Multiple non-overlapping daily periods (e.g. 09:00-12:30 and 13:30-18:00) are accurately summed.",
+    "Timezone & DST Awareness: All business calculations use the schedule's configured IANA ZoneId, correctly handling daylight saving transitions.",
+    "Off-Hours Advance: Calculations starting outside operating hours automatically advance to the next valid business opening minute."
+  ],
+  "securityInvariants": [
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot create schedules, modify holidays, or manually pause/resume SLA clocks.",
+    "Tenant Isolation: Non-global schedules and calendars are isolated by tenantId.",
+    "Idempotent Event Processing: Duplicate ticket events do not corrupt clock state or double-accumulate business minutes."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/business-hours/schedules", "description": "List business hours schedules with optional tenant filtering" },
+    { "method": "GET", "path": "/api/v1/support/business-hours/schedules/{id}", "description": "Get detailed schedule by ID with operating periods" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/schedules", "description": "Create a new business hours schedule" },
+    { "method": "PUT", "path": "/api/v1/support/business-hours/schedules/{id}", "description": "Update an existing business hours schedule" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/schedules/{id}/activate", "description": "Activate schedule" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/schedules/{id}/deactivate", "description": "Deactivate schedule" },
+    { "method": "GET", "path": "/api/v1/support/business-hours/calendars", "description": "List holiday calendars" },
+    { "method": "GET", "path": "/api/v1/support/business-hours/calendars/{id}", "description": "Get holiday calendar by ID with holiday dates" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/calendars", "description": "Create new holiday calendar" },
+    { "method": "PUT", "path": "/api/v1/support/business-hours/calendars/{id}", "description": "Update holiday calendar" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/calendars/{id}/holidays", "description": "Add holiday entry" },
+    { "method": "DELETE", "path": "/api/v1/support/business-hours/calendars/{id}/holidays/{holidayId}", "description": "Remove holiday entry" },
+    { "method": "POST", "path": "/api/v1/support/business-hours/calculate/preview", "description": "Preview business time calculation between two timestamps or target business minutes" },
+    { "method": "GET", "path": "/api/v1/support/sla/clocks/tickets/{ticketReference}", "description": "Get all active and past SLA clocks for a ticket" },
+    { "method": "GET", "path": "/api/v1/support/sla/clocks/{clockId}", "description": "Get single SLA clock by clockId" },
+    { "method": "POST", "path": "/api/v1/support/sla/clocks/{clockId}/transition", "description": "Manually pause, resume, complete, or cancel an SLA clock" },
+    { "method": "POST", "path": "/api/v1/support/sla/clocks/initialize/{ticketReference}", "description": "Initialize or synchronize SLA clocks for a ticket" }
+  ]
+}

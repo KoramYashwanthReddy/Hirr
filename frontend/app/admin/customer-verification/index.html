@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Identity Verification & Sensitive Operations | HirrApp Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="verification-container">
+    <!-- Header -->
+    <header class="verification-header">
+      <div class="header-title-area">
+        <h1>
+          Customer Identity Verification &amp; Sensitive Operations
+          <span class="header-badge">Module 19 &bull; Phase 4</span>
+        </h1>
+        <p class="header-subtitle">
+          Cryptographically salt-and-hashed challenge verification, purpose-bound single-use authorization, and zero-plaintext step-up security.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          Refresh Data
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Metrics -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Policies Active</span>
+        <span id="kpi-policies" class="kpi-value">-</span>
+        <span class="kpi-desc" id="kpi-policies-desc">Risk-governed operations</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Live Challenges</span>
+        <span id="kpi-challenges" class="kpi-value">-</span>
+        <span class="kpi-desc" id="kpi-challenges-desc">Pending &amp; Verified</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Consumed Tokens</span>
+        <span id="kpi-consumed" class="kpi-value">-</span>
+        <span class="kpi-desc">Single-use invalidated</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Replay &amp; Abuse Blocks</span>
+        <span id="kpi-abuse-blocks" class="kpi-value">-</span>
+        <span class="kpi-desc">Lockouts &amp; replayed requests</span>
+      </div>
+    </div>
+
+    <!-- Security Guarantees Banner -->
+    <div class="card" style="border-left: 4px solid var(--accent-cyan); background: rgba(30, 41, 59, 0.7);">
+      <div class="card-header">
+        <h2 class="card-title" style="color: var(--accent-cyan); display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Cardinal Architectural Security Invariants
+        </h2>
+      </div>
+      <ul id="security-guarantees-list" class="security-guarantee-list">
+        <li class="security-guarantee-item">
+          <span class="security-guarantee-icon">&bull;</span>
+          <span>Loading security guarantees...</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-policies">Policies &amp; Risk Matrix</button>
+      <button class="tab-btn" data-tab="tab-challenges">Live Challenges</button>
+      <button class="tab-btn" data-tab="tab-console">Step-Up Action Console</button>
+      <button class="tab-btn" data-tab="tab-audit">Audit &amp; Non-Repudiation Trail</button>
+    </nav>
+
+    <!-- Tab 1: Policies & Risk Matrix -->
+    <section id="tab-policies" class="tab-content active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Registered Customer Verification Policies</h2>
+        </div>
+        <div class="table-wrapper">
+          <table id="policies-table">
+            <thead>
+              <tr>
+                <th>Policy ID</th>
+                <th>Operation</th>
+                <th>Description</th>
+                <th>Risk Level</th>
+                <th>Assurance Level</th>
+                <th>Methods</th>
+                <th>TTL / Max Attempts</th>
+                <th>Single-Use</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Loading policies...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Live Challenges Registry -->
+    <section id="tab-challenges" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Verification Challenges</h2>
+          <div style="display: flex; gap: 8px;">
+            <select id="filter-challenge-status" class="form-control" style="width: auto; padding: 6px 12px;">
+              <option value="">All Statuses</option>
+              <option value="PENDING">PENDING</option>
+              <option value="VERIFIED">VERIFIED</option>
+              <option value="CONSUMED">CONSUMED</option>
+              <option value="EXPIRED">EXPIRED</option>
+              <option value="REVOKED">REVOKED</option>
+              <option value="FAILED">FAILED</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table id="challenges-table">
+            <thead>
+              <tr>
+                <th>Challenge ID</th>
+                <th>Operation</th>
+                <th>Requester</th>
+                <th>Subject User</th>
+                <th>Target Resource</th>
+                <th>Scope</th>
+                <th>Status</th>
+                <th>Attempts</th>
+                <th>Expires</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Loading challenges...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Step-Up Action Console -->
+    <section id="tab-console" class="tab-content">
+      <div class="console-grid">
+        <!-- Execution Stepper -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">3-Step Verification &amp; Execution Simulator</h2>
+          </div>
+
+          <!-- Step 1: Initiate Challenge -->
+          <div class="step-box">
+            <div class="step-header">
+              <span class="step-num">1</span>
+              <span>Initiate Customer Verification Challenge</span>
+            </div>
+            <form id="form-initiate">
+              <div class="form-group">
+                <label class="form-label" for="init-operation">Sensitive Operation</label>
+                <select id="init-operation" class="form-control" required>
+                  <option value="account.email.change">account.email.change (CRITICAL - Account Email Modification)</option>
+                  <option value="account.credential.reset">account.credential.reset (CRITICAL - Security Credential Reset)</option>
+                  <option value="company.ownership.transfer">company.ownership.transfer (CRITICAL - Company Ownership Transfer)</option>
+                  <option value="billing.refund.approve">billing.refund.approve (HIGH - Billing Refund Authorization)</option>
+                  <option value="support.data.unredacted_export">support.data.unredacted_export (HIGH - Export Unredacted Customer Data)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="init-subject-id">Subject User ID</label>
+                <input type="number" id="init-subject-id" class="form-control" value="4" required>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label class="form-label" for="init-resource-type">Resource Type</label>
+                  <input type="text" id="init-resource-type" class="form-control" value="USER_ACCOUNT" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="init-resource-id">Resource ID</label>
+                  <input type="text" id="init-resource-id" class="form-control" value="USER-4" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Dispatch Verification Challenge
+              </button>
+            </form>
+          </div>
+
+          <!-- Step 2: Verify Code -->
+          <div class="step-box">
+            <div class="step-header">
+              <span class="step-num">2</span>
+              <span>Submit &amp; Validate Security Code</span>
+            </div>
+            <form id="form-verify">
+              <div class="form-group">
+                <label class="form-label" for="verify-challenge-id">Active Challenge ID</label>
+                <input type="text" id="verify-challenge-id" class="form-control" placeholder="CHL-BOOT-103" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="verify-code">6-Digit Customer Verification Code</label>
+                <input type="text" id="verify-code" class="form-control" placeholder="741852" maxlength="6" required>
+              </div>
+              <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                Verify Security Code
+              </button>
+            </form>
+          </div>
+
+          <!-- Step 3: Execute Sensitive Operation -->
+          <div class="step-box">
+            <div class="step-header">
+              <span class="step-num">3</span>
+              <span>Execute Sensitive Operation (Single-Use Token)</span>
+            </div>
+            <form id="form-execute">
+              <div class="form-group">
+                <label class="form-label" for="exec-challenge-id">Verified Challenge ID</label>
+                <input type="text" id="exec-challenge-id" class="form-control" placeholder="CHL-BOOT-101" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="exec-operation-id">Operation ID</label>
+                <input type="text" id="exec-operation-id" class="form-control" value="account.email.change" required>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label class="form-label" for="exec-resource-type">Resource Type</label>
+                  <input type="text" id="exec-resource-type" class="form-control" value="USER_ACCOUNT" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="exec-resource-id">Resource ID</label>
+                  <input type="text" id="exec-resource-id" class="form-control" value="USER-4" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%; background: var(--accent-emerald); color: #0f172a;">
+                Execute Authorized Operation
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Real-time Console Log -->
+        <div class="card" style="display: flex; flex-direction: column;">
+          <div class="card-header">
+            <h2 class="card-title">Security Console &amp; Response Inspector</h2>
+            <button id="btn-clear-console" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+          <div id="console-stream" class="code-output" style="flex: 1; min-height: 400px;">
+[SYSTEM INITIALIZED] Customer verification engine active.
+Awaiting operator input...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Audit & Non-Repudiation Trail -->
+    <section id="tab-audit" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Verification Audit &amp; Non-Repudiation Trail</h2>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="audit-filter-challenge" class="form-control" placeholder="Filter Challenge ID" style="width: 180px; padding: 6px 12px;">
+            <button id="btn-filter-audit" class="btn btn-secondary btn-sm">Filter</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table id="audit-table">
+            <thead>
+              <tr>
+                <th>Audit ID</th>
+                <th>Challenge ID</th>
+                <th>Action</th>
+                <th>Result</th>
+                <th>Actor</th>
+                <th>Subject</th>
+                <th>Operation</th>
+                <th>Target Resource</th>
+                <th>Failure Reason</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Loading audit log...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

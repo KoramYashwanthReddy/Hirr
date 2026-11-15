@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Agent Workspace &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <link rel="stylesheet" href="/app/common/support-nav.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="ticket-portal-body">
+    <!-- Top Support Navigation Bar (Injected dynamically) -->
+    <div id="support-nav-container"></div>
+
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="agent-role-avatar">SA</div>
+                <div>
+                    <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Support Agent Workspace</h1>
+                    <span style="font-size: 12px; color: #38bdf8; font-weight: 600;">Role: SUPPORT_AGENT &bull; Tier 1 Inquiries &amp; Triage</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px; background: #0f172a; padding: 4px 10px; border-radius: 6px; border: 1px solid #334155;">
+                <span id="agent-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                <select id="agent-status-select" class="ticket-select" style="background: transparent; border: none; font-size: 12px; color: #f8fafc; cursor: pointer; padding: 2px;">
+                    <option value="AVAILABLE">Available</option>
+                    <option value="BUSY">Busy</option>
+                    <option value="AWAY">Away</option>
+                    <option value="OFFLINE">Offline</option>
+                </select>
+            </div>
+            <span id="agent-capacity-pill" class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">Workload: 0/5</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-agent-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Agent Workspace Container -->
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- KPI Cards -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 20px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Assigned To Me</div>
+                <div class="ticket-kpi-value" id="count-assigned-to-me" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Active cases in your queue</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Unassigned Pool</div>
+                <div class="ticket-kpi-value" id="count-unassigned" style="color: #f59e0b;">0</div>
+                <div class="ticket-kpi-subtitle">Available for triage pickup</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Awaiting Customer</div>
+                <div class="ticket-kpi-value" id="count-awaiting-cust" style="color: #a855f7;">0</div>
+                <div class="ticket-kpi-subtitle">Pending customer reply</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">High / Critical Urgency</div>
+                <div class="ticket-kpi-value" id="count-urgent" style="color: #ef4444;">0</div>
+                <div class="ticket-kpi-subtitle">Escalated SLA attention</div>
+            </div>
+        </div>
+
+        <!-- Unified Inbox Table Card -->
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; gap: 8px;" id="agent-inbox-view-tabs">
+                    <button type="button" class="ticket-tab-btn active" data-inbox-view="ALL">All Tickets</button>
+                    <button type="button" class="ticket-tab-btn" data-inbox-view="ASSIGNED_TO_ME">My Tickets</button>
+                    <button type="button" class="ticket-tab-btn" data-inbox-view="UNASSIGNED">Unassigned</button>
+                    <button type="button" class="ticket-tab-btn" data-inbox-view="HIGH_PRIORITY">High Priority</button>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="input-search-tickets" class="ticket-input" placeholder="Search reference, subject..." style="padding: 6px 10px; font-size: 12px; width: 220px;">
+                    <select id="select-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="NEW">New</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="AWAITING_CUSTOMER">Awaiting Customer</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                    </select>
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-inbox">Refresh Inbox</button>
+                </div>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-agent-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Requester</th>
+                            <th>Created</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-agent-tickets">
+                        <tr><td colspan="8" class="ticket-empty">Loading tickets...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Side Drawer / Modal for Ticket Detail & Operations -->
+    <div id="drawer-ticket-detail" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 950px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span id="drawer-ticket-reference" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">TCK-XXXX</span>
+                        <span id="drawer-header-status-badge" class="ticket-badge-pill" style="font-size: 11px;">OPEN</span>
+                        <span id="drawer-header-priority-badge" class="ticket-badge-pill" style="font-size: 11px;">MEDIUM</span>
+                    </div>
+                    <h2 id="drawer-ticket-subject" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Subject</h2>
+                    <span id="drawer-ticket-requester-info" style="font-size: 12px; color: #94a3b8;">Requester: Customer</span>
+                </div>
+                <button type="button" id="btn-close-ticket-detail" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Lifecycle Actions Bar -->
+            <div id="drawer-lifecycle-bar" style="background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 12px; font-weight: 600; color: #94a3b8;">Lifecycle Transitions:</span>
+                    <button type="button" class="btn-lifecycle-action ticket-btn-secondary" data-target-status="IN_PROGRESS" style="font-size: 11px; padding: 4px 10px;">▶ In Progress</button>
+                    <button type="button" class="btn-lifecycle-action ticket-btn-secondary" data-target-status="AWAITING_CUSTOMER" style="font-size: 11px; padding: 4px 10px;">⏳ Await Customer</button>
+                    <button type="button" class="btn-lifecycle-action ticket-btn-secondary" data-target-status="RESOLVED" style="font-size: 11px; padding: 4px 10px; color: #34d399; border-color: #059669;">✓ Resolve</button>
+                    <button type="button" class="btn-lifecycle-action ticket-btn-secondary" data-target-status="REOPENED" style="font-size: 11px; padding: 4px 10px; color: #fbbf24; border-color: #d97706;">↺ Reopen</button>
+                </div>
+                <button type="button" id="btn-toggle-escalation-panel" class="ticket-btn-secondary" style="font-size: 11px; padding: 4px 10px; color: #f59e0b; border-color: #d97706;">⚡ Escalate / Reroute</button>
+            </div>
+
+            <!-- Specialized Capability & Context Card (Technical, Billing, Trust & Safety) -->
+            <div id="drawer-specialized-context" style="background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span id="drawer-category-badge" class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; font-weight: 700;">GENERAL</span>
+                        <span id="drawer-subcategory-badge" class="ticket-badge-pill" style="background: #1e293b; color: #94a3b8;">-</span>
+                        <span id="drawer-severity-badge" class="ticket-badge-pill" style="background: rgba(239, 68, 68, 0.15); color: #f87171; display: none;">CRITICAL</span>
+                    </div>
+                </div>
+
+                <!-- Trust & Safety Immediate Service Risk Alert -->
+                <div id="drawer-risk-alert" style="display: none; background: rgba(239, 68, 68, 0.15); border-left: 3px solid #ef4444; padding: 8px 12px; margin-bottom: 10px; border-radius: 0 4px 4px 0; font-size: 12px; color: #fca5a5;">
+                    ⚠️ <strong>Immediate Service Risk:</strong> High-priority dispute or security incident detected. Escalate immediately.
+                </div>
+
+                <!-- Dynamic Grid for Specialized Fields -->
+                <div id="drawer-custom-fields-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;"></div>
+
+                <!-- Escalation & Rerouting Inline Panel (Hidden by default) -->
+                <div id="panel-escalation-reroute" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px dashed #334155;">
+                    <h4 style="font-size: 12px; font-weight: 700; color: #fbbf24; margin: 0 0 8px 0; text-transform: uppercase;">Case Escalation & Handoff</h4>
+                    <form id="form-escalate-case" style="display: flex; flex-direction: column; gap: 8px;">
+                        <div>
+                            <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px;">Target Specialized Queue</label>
+                            <select id="select-escalation-queue" class="ticket-select" style="width: 100%; font-size: 12px;" required>
+                                <option value="">-- Select Specialist Queue --</option>
+                            </select>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <div>
+                                <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px;">Escalation Severity</label>
+                                <select id="select-escalation-severity" class="ticket-select" style="width: 100%; font-size: 12px;">
+                                    <option value="CRITICAL">BLOCKER / CRITICAL</option>
+                                    <option value="HIGH">MAJOR / HIGH</option>
+                                    <option value="MEDIUM">MODERATE / MEDIUM</option>
+                                    <option value="LOW">MINOR / LOW</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px;">Escalation Rationale / Handoff Notes *</label>
+                            <textarea id="input-escalation-reason" class="ticket-input" rows="2" placeholder="Provide investigation findings and handoff justification..." style="width: 100%; font-size: 12px;" required></textarea>
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+                            <button type="button" id="btn-cancel-escalation" class="ticket-btn-secondary" style="font-size: 11px; padding: 4px 10px;">Cancel</button>
+                            <button type="submit" id="btn-submit-escalation" class="ticket-btn-primary" style="font-size: 11px; padding: 4px 14px; background: #d97706; border-color: #b45309;">Confirm Escalation</button>
+                        </div>
+                    </form>
+                    <div id="escalation-status-feedback" style="margin-top: 6px; font-size: 11px; display: none;"></div>
+                </div>
+
+                <!-- Escalation & Routing History -->
+                <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #1e293b;">
+                    <details style="font-size: 11px; color: #94a3b8; cursor: pointer;">
+                        <summary style="font-weight: 600; color: #cbd5e1;">📜 View Routing & Ownership History</summary>
+                        <div id="container-routing-history" style="margin-top: 6px; padding: 6px; background: #0b1120; border-radius: 4px; max-height: 120px; overflow-y: auto;">
+                            Loading history...
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Diagnostic Attachments & Evidence Section -->
+            <div id="drawer-evidence-section" style="background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h4 style="font-size: 12px; color: #38bdf8; text-transform: uppercase; margin: 0;">Diagnostic Evidence &amp; Attachments</h4>
+                    <span id="evidence-count-pill" class="ticket-badge-pill" style="font-size: 10px;">0 Files</span>
+                </div>
+                <div id="container-evidence-list" style="font-size: 12px; color: #94a3b8;">
+                    No diagnostic evidence attached.
+                </div>
+            </div>
+
+            <!-- Multi-Tab Work Area: Customer Conversation vs Internal Notes -->
+            <div class="ticket-detail-tabs" style="display: flex; gap: 4px; border-bottom: 1px solid #334155; margin-bottom: 16px;">
+                <button type="button" class="ticket-tab-btn active" id="tab-nav-conversation" data-tab-target="section-conversation">Customer Conversation</button>
+                <button type="button" class="ticket-tab-btn" id="tab-nav-notes" data-tab-target="section-notes">🔒 Internal Support Notes</button>
+                <button type="button" class="ticket-tab-btn" id="tab-nav-attachments" data-tab-target="section-attachments">📎 Upload Attachments</button>
+            </div>
+
+            <!-- Tab 1: Customer Conversation Section -->
+            <div id="section-conversation" class="ticket-tab-content">
+                <div id="drawer-conversation-messages" style="max-height: 280px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="color: #64748b; font-size: 12px; text-align: center;">No messages yet.</div>
+                </div>
+                <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 12px; color: #38bdf8; font-weight: 600;">Compose Customer Reply</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label for="select-saved-reply-customer" style="font-size: 11px; color: #94a3b8;">Insert Template:</label>
+                            <select id="select-saved-reply-customer" class="ticket-select" style="font-size: 11px; padding: 3px 8px;">
+                                <option value="">-- Choose Saved Reply --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <textarea id="input-agent-reply-content" class="ticket-input" rows="3" placeholder="Compose clear, professional reply to customer..." style="width: 100%; box-sizing: border-box;"></textarea>
+                    <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 8px;">
+                        <button type="button" id="btn-send-agent-reply" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px;">Send Reply to Customer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Internal Staff Notes Section -->
+            <div id="section-notes" class="ticket-tab-content" style="display: none;">
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #d97706; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; color: #fbbf24;">
+                    🔒 <strong>Strict Staff Privacy:</strong> 🔒 Internal Support Notes are visible only to support staff and management. Requesters cannot view these notes.
+                </div>
+                <div id="container-internal-notes-list" style="max-height: 240px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="color: #64748b; font-size: 12px; text-align: center;">No internal notes yet.</div>
+                </div>
+                <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 12px; color: #fbbf24; font-weight: 600;">Record Internal Investigation Note</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label for="select-saved-reply-note" style="font-size: 11px; color: #94a3b8;">Template:</label>
+                            <select id="select-saved-reply-note" class="ticket-select" style="font-size: 11px; padding: 3px 8px;">
+                                <option value="">-- Choose Note Template --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <textarea id="input-internal-note-content" class="ticket-input" rows="3" placeholder="Technical diagnostic details, billing transaction references, private notes..." style="width: 100%; box-sizing: border-box;"></textarea>
+                    <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 8px;">
+                        <button type="button" id="btn-submit-internal-note" class="ticket-btn" style="font-size: 12px; padding: 6px 16px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #d97706;">Save Internal Note</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Upload Attachments Section -->
+            <div id="section-attachments" class="ticket-tab-content" style="display: none;">
+                <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                    <h4 style="font-size: 12px; color: #f8fafc; margin: 0 0 10px 0;">Upload Attachment or Diagnostic Evidence</h4>
+                    <form id="form-upload-attachment" style="display: flex; flex-direction: column; gap: 10px;">
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <input type="file" id="input-attachment-file" class="ticket-input" style="font-size: 12px; padding: 6px;" required>
+                            <div>
+                                <label style="font-size: 11px; color: #94a3b8; margin-right: 6px;">Visibility:</label>
+                                <select id="select-attachment-visibility" class="ticket-select" style="font-size: 12px; padding: 4px 8px;">
+                                    <option value="PUBLIC">Customer Visible</option>
+                                    <option value="INTERNAL_ONLY">Staff Only (Private)</option>
+                                </select>
+                            </div>
+                            <button type="submit" id="btn-submit-upload" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 14px;">Upload File</button>
+                        </div>
+                    </form>
+                    <div id="upload-status-feedback" style="margin-top: 6px; font-size: 11px; display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reason Modal for Lifecycle Transitions -->
+    <div id="modal-lifecycle-reason" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 20px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 440px; margin: auto;">
+            <h3 id="modal-transition-title" style="margin: 0 0 8px 0; font-size: 15px; color: #f8fafc;">Transition Ticket Status</h3>
+            <p id="modal-transition-desc" style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Please provide justification or operational rationale for this status update.</p>
+            <textarea id="modal-input-transition-reason" class="ticket-input" rows="3" placeholder="Enter reason (optional)..." style="width: 100%; box-sizing: border-box;"></textarea>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+                <button type="button" id="btn-cancel-transition" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                <button type="button" id="btn-confirm-transition" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px;">Apply Status</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

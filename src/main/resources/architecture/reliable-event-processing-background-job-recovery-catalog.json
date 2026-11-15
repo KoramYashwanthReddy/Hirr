@@ -1,0 +1,106 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 26,
+  "module": {
+    "id": 129,
+    "code": "MODULE-129",
+    "name": "Reliable Event Processing, Background Job Recovery & Duplicate Prevention",
+    "canonicalTitle": "Reliable Event Processing, Background Job Recovery & Duplicate Prevention",
+    "phase": 26,
+    "phaseName": "Continuous Compliance, Automated Auditing & Enterprise Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "processingEngine": "Transactional Outbox, Idempotent Consumer Ledger, Lease-Based Job Claiming & Dead-Letter Replay Engine",
+    "jobLifecycleStates": [
+      "QUEUED",
+      "CLAIMED",
+      "RUNNING",
+      "RETRY_WAIT",
+      "SUCCEEDED",
+      "FAILED_PERMANENTLY",
+      "DEAD_LETTERED",
+      "CANCELLED"
+    ],
+    "outboxStates": [
+      "PENDING",
+      "CLAIMED",
+      "PUBLISHED",
+      "FAILED",
+      "DEAD_LETTER"
+    ],
+    "failureCategories": [
+      "TRANSIENT_NETWORK_FAILURE",
+      "EXTERNAL_SERVICE_UNAVAILABLE",
+      "RATE_LIMITED",
+      "TEMPORARY_DATABASE_FAILURE",
+      "INVALID_EVENT",
+      "SCHEMA_VALIDATION_FAILURE",
+      "AUTHORIZATION_FAILURE",
+      "BUSINESS_RULE_VIOLATION",
+      "UNKNOWN_FAILURE"
+    ],
+    "retryPolicy": {
+      "defaultMaxAttempts": 5,
+      "initialBackoffSeconds": 2,
+      "maxBackoffSeconds": 300,
+      "backoffMultiplier": 2.0,
+      "jitterFraction": 0.2
+    },
+    "invariants": [
+      {
+        "code": "INV-REL-PROC-01",
+        "name": "Transactional Outbox Atomic Commit",
+        "description": "Business state changes and outbox event records commit within the identical database transaction boundary. Events are never published before commit, and business changes never persist without their outbox record.",
+        "enforcement": "TransactionalOutboxService and database transaction boundaries"
+      },
+      {
+        "code": "INV-REL-PROC-02",
+        "name": "Idempotent Consumer & Duplicate Prevention Ledger",
+        "description": "Consumers verify event identity records before execution. Repeated webhook deliveries, replay actions, or re-deliveries detect existing entries and exit idempotently without repeating business effects.",
+        "enforcement": "ConsumerInboxDeduplicationManager and unique constraint on (consumer_id, event_id, handler_name)"
+      },
+      {
+        "code": "INV-REL-PROC-03",
+        "name": "Explicit Job Lifecycle State Machine",
+        "description": "Background jobs follow a strict, validated lifecycle: QUEUED, CLAIMED, RUNNING, RETRY_WAIT, SUCCEEDED, FAILED_PERMANENTLY, DEAD_LETTERED, CANCELLED. Direct invalid transitions are rejected.",
+        "enforcement": "BackgroundJobStateMachineValidator in service layer"
+      },
+      {
+        "code": "INV-REL-PROC-04",
+        "name": "Concurrency-Safe Job Claiming & Fencing Protection",
+        "description": "Workers acquire jobs atomically with lease durations and fencing tokens. Stale workers whose leases expired cannot overwrite newer execution outcomes.",
+        "enforcement": "LeaseLockClaimManager and fencing token check"
+      },
+      {
+        "code": "INV-REL-PROC-05",
+        "name": "Classified Failures & Exponential Backoff with Jitter",
+        "description": "Failures are classified into permanent and transient. Transient failures retry with bounded exponential backoff and jitter; permanent failures transition immediately to DEAD_LETTERED.",
+        "enforcement": "JobFailureClassificationEngine and BackoffScheduler"
+      },
+      {
+        "code": "INV-REL-PROC-06",
+        "name": "Scheduled Task Overlap Protection & Catch-Up Recovery",
+        "description": "Critical scheduled tasks acquire database-backed execution locks preventing concurrent multi-instance execution. Essential missed executions during downtime are safely caught up upon restart.",
+        "enforcement": "ScheduledTaskLockService and CatchUpExecutionCoordinator"
+      },
+      {
+        "code": "INV-REL-PROC-07",
+        "name": "Bounded Resource Backpressure & Sensitive Payload Sanitization",
+        "description": "Background workers use bounded queues, thread pools, and batch sizes to prevent memory exhaustion. Job payloads never contain raw credentials, tokens, or plaintext secrets.",
+        "enforcement": "BoundedExecutorConfig and JobPayloadSanitizer"
+      },
+      {
+        "code": "INV-REL-PROC-08",
+        "name": "Administrative Dead-Letter Replay & Auditor Zero-Mutation Guard",
+        "description": "Dead-lettered jobs and events can be inspected and manually replayed by authorized administrators with idempotency guarantees. Personnel with ROLE_SUPPORT_AUDITOR are strictly read-only.",
+        "enforcement": "DeadLetterReplayManager and SupportSecurityEvaluator auditor guard"
+      }
+    ]
+  }
+}
+

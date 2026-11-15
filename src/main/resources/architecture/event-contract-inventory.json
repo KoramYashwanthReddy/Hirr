@@ -1,0 +1,197 @@
+{
+  "inventoryVersion": "1.0.0",
+  "generatedAt": "2026-11-13T12:00:00Z",
+  "roadmapModule": "Module 12: Event-Driven Architecture, Message Broker & Event Contract Governance",
+  "phase": "Phase 3: Service Contracts & Distributed Data Architecture",
+  "eventArchitectureDecision": {
+    "selectedStrategy": "IN_PROCESS_ENTERPRISE_EVENT_BUS_WITH_CLOUD_EVENTS_ENVELOPE",
+    "rationale": "In alignment with ADR-0001 (Modular Monolith Baseline) and ADR-0002 (In-Process Domain Event Bus), HirrApp utilizes an in-process, asynchronous Enterprise Event Bus backed by CloudEvents-compliant envelopes (EventEnvelope<T>). Operating an external message broker (Kafka/RabbitMQ) for monolith-hosted modules introduces unwarranted operational cost, network latency, and infrastructure failure points. External broker topics remain designated for candidate microservice cutovers (SVC-TRUST-SAFETY, SVC-SUPPORT-AI) when independently deployed.",
+    "rejectedStrategies": [
+      {
+        "strategy": "MANDATORY_EXTERNAL_KAFKA_CLUSTER",
+        "rejectionReason": "Operational burden, partition management overhead, and unnecessary network hops within the verified modular monolith baseline."
+      },
+      {
+        "strategy": "DIRECT_SYNCHRONOUS_IN_PROCESS_COUPLING",
+        "rejectionReason": "Violates domain boundaries and creates tight compile-time coupling between bounded contexts (e.g. Jobs, Applications, Billing, Support)."
+      }
+    ]
+  },
+  "eventContracts": [
+    {
+      "eventCode": "EVT-JOB-002",
+      "eventName": "JobPublished",
+      "eventType": "job.published",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Job Domain",
+      "producer": "hyrrapp-job-service",
+      "consumers": ["hyrrapp-application-service", "hyrrapp-notification-service", "hyrrapp-billing-service"],
+      "topic": "hyrrapp.jobs.lifecycle.v1",
+      "aggregateType": "JOB",
+      "payloadClass": "JobPublishedPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when a job posting transitions to ACTIVE/PUBLISHED state, binding the active application form version."
+    },
+    {
+      "eventCode": "EVT-APP-001",
+      "eventName": "ApplicationSubmitted",
+      "eventType": "application.submitted",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Application Domain",
+      "producer": "hyrrapp-application-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-recruiter-service", "hyrrapp-support-service"],
+      "topic": "hyrrapp.applications.lifecycle.v1",
+      "aggregateType": "APPLICATION",
+      "payloadClass": "ApplicationSubmittedPayload",
+      "dataSensitivity": "PII",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when a candidate submits an application for an active job posting, initiating recruiter timeline commitments."
+    },
+    {
+      "eventCode": "EVT-APP-002",
+      "eventName": "ApplicationStageChanged",
+      "eventType": "application.stage.changed",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Application Domain",
+      "producer": "hyrrapp-application-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-candidate-service", "hyrrapp-analytics-service"],
+      "topic": "hyrrapp.applications.lifecycle.v1",
+      "aggregateType": "APPLICATION",
+      "payloadClass": "ApplicationStageChangedPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when an applicant's stage transitions (e.g. SCREENING, INTERVIEW, OFFER, REJECTED)."
+    },
+    {
+      "eventCode": "EVT-BILL-001",
+      "eventName": "SubscriptionActivated",
+      "eventType": "billing.subscription.activated",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Billing Domain",
+      "producer": "hyrrapp-billing-service",
+      "consumers": ["hyrrapp-company-service", "hyrrapp-notification-service"],
+      "topic": "hyrrapp.billing.lifecycle.v1",
+      "aggregateType": "SUBSCRIPTION",
+      "payloadClass": "SubscriptionActivatedPayload",
+      "dataSensitivity": "FINANCIAL",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when a company workspace completes payment and unlocks subscription tier entitlements."
+    },
+    {
+      "eventCode": "EVT-AUTH-001",
+      "eventName": "UserRegistered",
+      "eventType": "user.registered",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Identity Domain",
+      "producer": "hyrrapp-auth-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-candidate-service"],
+      "topic": "hyrrapp.auth.lifecycle.v1",
+      "aggregateType": "USER",
+      "payloadClass": "UserRegisteredPayload",
+      "dataSensitivity": "PII",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published upon successful registration of a candidate or company recruiter account."
+    },
+    {
+      "eventCode": "EVT-INTV-001",
+      "eventName": "InterviewScheduled",
+      "eventType": "interview.scheduled",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Interview Domain",
+      "producer": "hyrrapp-interview-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-calendar-service"],
+      "topic": "hyrrapp.interviews.lifecycle.v1",
+      "aggregateType": "INTERVIEW",
+      "payloadClass": "InterviewScheduledPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when an interview slot is confirmed between candidate and hiring panel."
+    },
+    {
+      "eventCode": "EVT-NOTIF-001",
+      "eventName": "NotificationDispatched",
+      "eventType": "notification.dispatched",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Notification Domain",
+      "producer": "hyrrapp-notification-service",
+      "consumers": ["hyrrapp-audit-service"],
+      "topic": "hyrrapp.notifications.events.v1",
+      "aggregateType": "NOTIFICATION",
+      "payloadClass": "NotificationDispatchedPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "IMPLEMENTED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Published when an email, in-app notification, or SMS is successfully transmitted to recipient."
+    },
+    {
+      "eventCode": "EVT-SUPP-001",
+      "eventName": "SupportTicketCreated",
+      "eventType": "support.ticket.created",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Support Domain",
+      "producer": "hyrrapp-support-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-support-ai-service"],
+      "topic": "hyrrapp.support.tickets.v1",
+      "aggregateType": "SUPPORT_TICKET",
+      "payloadClass": "SupportTicketCreatedPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "PLANNED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Planned Module 21 event published when a user or recruiter files a support ticket."
+    },
+    {
+      "eventCode": "EVT-SUPP-002",
+      "eventName": "SupportTicketResolved",
+      "eventType": "support.ticket.resolved",
+      "schemaVersion": "1.0.0",
+      "owningDomain": "Support Domain",
+      "producer": "hyrrapp-support-service",
+      "consumers": ["hyrrapp-notification-service", "hyrrapp-audit-service"],
+      "topic": "hyrrapp.support.tickets.v1",
+      "aggregateType": "SUPPORT_TICKET",
+      "payloadClass": "SupportTicketResolvedPayload",
+      "dataSensitivity": "INTERNAL",
+      "lifecycleStatus": "PLANNED",
+      "deliveryRequirement": "AT_LEAST_ONCE_ASYNC",
+      "compatibilityPolicy": "BACKWARD_ADDITIVE",
+      "description": "Planned Module 25 event published when a support agent resolves a support ticket case."
+    }
+  ],
+  "envelopeSpecification": {
+    "standard": "CloudEvents-aligned EventEnvelope<T>",
+    "fields": [
+      { "name": "eventId", "type": "String (UUIDv4)", "required": true, "purpose": "Deduplication identifier" },
+      { "name": "eventType", "type": "String", "required": true, "purpose": "Canonical event type (e.g. job.published)" },
+      { "name": "eventVersion", "type": "int", "required": true, "purpose": "Contract schema evolution version" },
+      { "name": "occurredAt", "type": "Instant (UTC)", "required": true, "purpose": "Exact timestamp of occurrence" },
+      { "name": "producer", "type": "String", "required": true, "purpose": "Originating service or module name" },
+      { "name": "correlationId", "type": "String (UUID)", "required": false, "purpose": "Distributed W3C trace correlation" },
+      { "name": "causationId", "type": "String (UUID)", "required": false, "purpose": "Triggering command or parent event ID" },
+      { "name": "tenantId", "type": "String", "required": false, "purpose": "Verified company tenant identifier" },
+      { "name": "payload", "type": "T (Generic DTO)", "required": true, "purpose": "Explicit domain event payload" }
+    ]
+  },
+  "governancePolicies": [
+    "All domain events must be wrapped in EventEnvelope<T> to preserve correlation, causation, and tenancy context",
+    "JPA persistence entities must NEVER be serialized as event payloads (strict DTO boundary enforced)",
+    "TenantContextHolder context must be propagated during publish and sanitized post-consumption",
+    "Consumers must be designed for at-least-once delivery (idempotency guard integration)",
+    "Failed event executions must be isolated to poison-message quarantine (quarantine registry) without crashing worker pools"
+  ]
+}
+

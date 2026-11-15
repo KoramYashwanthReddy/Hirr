@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reliable Event Delivery & Recovery Center - HirrApp Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="delivery-container">
+    <div class="delivery-header">
+      <div>
+        <h2>Reliable Event Delivery & Recovery Center</h2>
+        <p>Transactional outbox ledger, persistent consumer idempotency inbox, failure quarantine & controlled retry operations</p>
+      </div>
+      <div>
+        <button id="btn-refresh" class="btn-secondary">Refresh Delivery State</button>
+      </div>
+    </div>
+
+    <div class="delivery-metric-grid">
+      <div class="delivery-metric-card">
+        <div class="metric-title">Published Outbox Events</div>
+        <div id="stat-published" class="metric-value">38</div>
+        <div id="stat-total-outbox" class="metric-subtitle">42 Total Outbox Events</div>
+      </div>
+      <div class="delivery-metric-card">
+        <div class="metric-title">Pending / In-Flight</div>
+        <div id="stat-pending" class="metric-value" style="color: #0284c7;">2 Pending</div>
+        <div id="stat-processing" class="metric-subtitle">1 In Processing (Claimed)</div>
+      </div>
+      <div class="delivery-metric-card">
+        <div class="metric-title">Consumer Inbox Records</div>
+        <div id="stat-inbox-total" class="metric-value">76</div>
+        <div id="stat-duplicates-prevented" class="metric-subtitle">14 Duplicates Prevented</div>
+      </div>
+      <div class="delivery-metric-card">
+        <div class="metric-title">Delivery Failures</div>
+        <div id="stat-failed" class="metric-value" style="color: #b91c1c;">1 Failed</div>
+        <div id="stat-dead-letter" class="metric-subtitle">0 Dead-Letter Quarantined</div>
+      </div>
+    </div>
+
+    <div class="delivery-tabs">
+      <button class="delivery-tab-btn active" data-tab="outbox">Outbox Events Ledger</button>
+      <button class="delivery-tab-btn" data-tab="inbox">Consumer Inbox & Idempotency</button>
+      <button class="delivery-tab-btn" data-tab="failures">Failures & Quarantine</button>
+      <button class="delivery-tab-btn" data-tab="architecture">Reliability Architecture</button>
+    </div>
+
+    <!-- TAB 1: OUTBOX LEDGER -->
+    <div id="tab-outbox" class="delivery-tab-panel active">
+      <div class="filter-bar">
+        <input type="text" id="filter-outbox-search" class="filter-input" placeholder="Search by Event ID, Type or Aggregate...">
+        <select id="filter-outbox-status" class="filter-select">
+          <option value="">All Statuses</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="PENDING">Pending</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="FAILED">Failed</option>
+        </select>
+        <select id="filter-outbox-type" class="filter-select">
+          <option value="">All Event Types</option>
+          <option value="support.ticket.created">support.ticket.created</option>
+          <option value="support.ticket.escalated">support.ticket.escalated</option>
+          <option value="support.ticket.resolved">support.ticket.resolved</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Event Type</th>
+              <th>Aggregate</th>
+              <th>Tenant</th>
+              <th>Status</th>
+              <th>Attempts</th>
+              <th>Occurred At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="outbox-table-body">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: CONSUMER INBOX -->
+    <div id="tab-inbox" class="delivery-tab-panel">
+      <div class="info-card">
+        <h4>Persistent Consumer Idempotency Inbox</h4>
+        <p style="color: #64748b; font-size: 0.875rem; margin-bottom: 1rem;">
+          Guarantees at-least-once deliveries do not trigger duplicate business operations via unique composite constraint <code>(event_id, consumer_name)</code>.
+        </p>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Consumer Name</th>
+                <th>Event ID</th>
+                <th>Tenant ID</th>
+                <th>Status</th>
+                <th>Duplicates Blocked</th>
+                <th>First Received</th>
+                <th>Processed At</th>
+              </tr>
+            </thead>
+            <tbody id="inbox-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: FAILURES & QUARANTINE -->
+    <div id="tab-failures" class="delivery-tab-panel">
+      <div class="info-card">
+        <h4>Delivery Failure Ledger & Manual Recovery</h4>
+        <p style="color: #64748b; font-size: 0.875rem; margin-bottom: 1rem;">
+          Events that encounter transient network timeouts or reach retry thresholds. Authorized administrators can inspect diagnostic messages and trigger controlled re-dispatch.
+        </p>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event ID</th>
+                <th>Event Type</th>
+                <th>Failure Category</th>
+                <th>Error Message</th>
+                <th>Attempts</th>
+                <th>Last Attempt</th>
+                <th>Next Retry</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="failures-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: ARCHITECTURE & POLICIES -->
+    <div id="tab-architecture" class="delivery-tab-panel">
+      <div class="info-card">
+        <h4>1. Transactional Outbox Local Atomicity</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          The business domain change (e.g. ticket creation) and creation of the outbox record commit together within the same local PostgreSQL transaction. This eliminates the dual-write window where database writes succeed but event publication fails.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>2. Concurrent Dispatcher with FOR UPDATE SKIP LOCKED</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Multiple background dispatcher workers safely claim outbox batches using PostgreSQL <code>FOR UPDATE SKIP LOCKED</code> with 60-second claim leases, completely preventing worker contention and double-dispatch.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>3. Consumer Idempotency Inbox</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Independent consumers write to their local <code>support_consumer_inbox</code> within their business transaction. Repeated deliveries are deduplicated deterministically by <code>(event_id, consumer_name)</code>.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>4. Exponential Backoff & Dead-Letter Quarantine</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Transient network errors retry up to 5 times with exponential backoff (2.0x multiplier with jitter). Unrecoverable permanent failures route to <code>support_dead_letter_events</code>, preventing queue blockage.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-IN OUTBOX DETAILS DRAWER -->
+  <div id="delivery-drawer" class="drawer">
+    <div class="drawer-header">
+      <h3 id="drawer-event-title" class="drawer-title">Event Outbox Details</h3>
+      <button id="btn-close-drawer" class="btn-close-drawer">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">Event Identity & Routing</div>
+        <div id="drawer-meta-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Delivery Status & Progress</div>
+        <div id="drawer-status-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Failure Diagnostic Details</div>
+        <div id="drawer-failure-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Payload Preview</div>
+        <pre id="drawer-payload-content" class="code-block"></pre>
+      </div>
+      <div id="drawer-actions" style="margin-top: 1rem;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

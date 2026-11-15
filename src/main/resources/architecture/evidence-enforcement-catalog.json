@@ -1,0 +1,77 @@
+{
+  "module": "74",
+  "name": "Investigation Evidence, Confidentiality Controls & Authorized Enforcement",
+  "phase": "15",
+  "phaseName": "Trust, Safety & Confidential Investigations",
+  "canonicalTitle": "Investigation Evidence, Confidentiality Controls & Authorized Enforcement",
+  "specificationVersion": "1.0.0",
+  "implementationType": "FULL_STACK",
+  "migration": "V285_1__investigation_evidence_confidentiality_controls_and_authorized_enforcement.sql",
+  "prefix": {
+    "evidence": "EVD",
+    "grant": "GRNT",
+    "enforcement": "ENF"
+  },
+  "evidenceTypes": [
+    "COMMUNICATION_RECORD",
+    "USER_PROFILE_SNAPSHOT",
+    "JOB_POSTING_SNAPSHOT",
+    "REPORT_ATTACHMENT",
+    "INVESTIGATOR_OBSERVATION",
+    "SYSTEM_AUDIT_LOG",
+    "AUTHORIZED_DOCUMENT",
+    "OTHER"
+  ],
+  "sourceTypes": [
+    "USER_SUBMITTED",
+    "PLATFORM_RECORD",
+    "INVESTIGATOR_OBSERVATION",
+    "IMPORTED_RECORD",
+    "EXTERNAL_SOURCE"
+  ],
+  "sensitivityLevels": [
+    "STANDARD_INTERNAL",
+    "CONFIDENTIAL",
+    "HIGHLY_RESTRICTED"
+  ],
+  "evidenceStatuses": [
+    "REGISTERED",
+    "UNDER_REVIEW",
+    "ACCEPTED_FOR_CONSIDERATION",
+    "REJECTED_FOR_CONSIDERATION",
+    "RESTRICTED",
+    "ARCHIVED"
+  ],
+  "permittedOperations": [
+    "VIEW_METADATA",
+    "RETRIEVE_CONTENT",
+    "VERIFY_INTEGRITY",
+    "ALL_PERMITTED"
+  ],
+  "enforcementActionTypes": [
+    "REMOVE_JOB_POSTING",
+    "RESTRICT_COMPANY_POSTING",
+    "SUSPEND_USER_MESSAGING",
+    "REQUIRE_ADDITIONAL_VERIFICATION",
+    "FLAG_ACCOUNT_FOR_MONITORING",
+    "CLOSE_WITHOUT_ACTION"
+  ],
+  "enforcementStatuses": [
+    "DRAFT",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "REJECTED",
+    "CANCELLED",
+    "EXECUTION_PENDING",
+    "EXECUTED",
+    "EXECUTION_FAILED"
+  ],
+  "securityInvariants": {
+    "evidenceNonPresumption": true,
+    "cryptographicContentIntegrity": true,
+    "separationOfDuties": true,
+    "auditorZeroMutationGuard": true,
+    "crossTenantIsolation": true,
+    "idempotentExecution": true
+  }
+}

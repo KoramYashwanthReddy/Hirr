@@ -2,9 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=/app/user/job-detail/job-detail.html">
-    <title>Job Details — HirrApp</title>
-    <script>window.location.replace('/app/user/job-detail/job-detail.html' + window.location.search + window.location.hash);</script>
+    <title>Redirecting to Job Details...</title>
+    <script>
+        (function() {
+            var search = window.location.search || '';
+            var hash = window.location.hash || '';
+            window.location.replace('/app/user/job-detail/job-detail.html' + search + hash);
+        })();
+    </script>
 </head>
-<body></body>
+<body>
+    <p>Redirecting to job details...</p>
+</body>
 </html>

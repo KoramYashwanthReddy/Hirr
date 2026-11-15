@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/cross-channel-identity-continuity-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_44",
+  "moduleId": "MODULE_44",
+  "name": "Cross-Channel Identity Resolution & Unified Conversation Continuity",
+  "phase": "PHASE_9_OMNICHANNEL_COMMUNICATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T09:45:00Z",
+  "supportedChannels": [
+    "IN_APP",
+    "EMAIL",
+    "LIVE_CHAT"
+  ],
+  "configuration": {
+    "autoVerifyInAppSession": true,
+    "requirePinForSecondaryEmail": true,
+    "allowAnonymousChatLinking": true,
+    "maxLinkedIdentitiesPerCustomer": 10,
+    "conflictAutoResolution": false,
+    "continuityTimelineWindowDays": 90,
+    "supportedVerificationMethods": [
+      "PRIMARY_AUTHENTICATED_SESSION",
+      "EMAIL_CONFIRMATION_PIN",
+      "LIVE_CHAT_HANDSHAKE",
+      "STAFF_MANUAL_VERIFICATION"
+    ]
+  },
+  "securityInvariants": [
+    "Evidence-Based Identity Resolution: Identities are linked only through explicit, deterministic verification evidence, never through loose name matching or heuristic inference.",
+    "Safe Against False Matches: Conflicts where a channel identifier is already linked to another canonical customer are placed in CONFLICT_DETECTED status and never silently overwritten.",
+    "Customer Conversation Privacy & Isolation: Customers can only view their own channel identities and unified conversation timeline. Cross-customer leakage is blocked at evaluator and service layers.",
+    "Auditor Zero-Mutation Guard: SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot link, unlink, verify, or resolve channel identity conflicts.",
+    "Tenant Boundary Preservation: Cross-channel identity linking and conversation continuity respects company/tenant isolation and cannot bridge distinct organization boundaries."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/identity-resolution/customers/{customerId}/identities", "description": "Get linked channel identities for a customer" },
+    { "method": "POST", "path": "/api/v1/support/identity-resolution/customers/{customerId}/identities/link", "description": "Link a new channel identity to a customer" },
+    { "method": "POST", "path": "/api/v1/support/identity-resolution/identities/{identityId}/verify", "description": "Verify a pending channel identity" },
+    { "method": "POST", "path": "/api/v1/support/identity-resolution/identities/{identityId}/revoke", "description": "Revoke or unlink a channel identity" },
+    { "method": "GET", "path": "/api/v1/support/identity-resolution/customers/{customerId}/continuity", "description": "Get unified cross-channel conversation timeline" },
+    { "method": "GET", "path": "/api/v1/support/identity-resolution/conflicts", "description": "List pending cross-channel identity conflicts" },
+    { "method": "POST", "path": "/api/v1/support/identity-resolution/conflicts/{conflictId}/resolve", "description": "Resolve an identity conflict (authorized staff only)" },
+    { "method": "POST", "path": "/api/v1/support/identity-resolution/conversations/associate", "description": "Associate an interaction to an existing ticket context" },
+    { "method": "GET", "path": "/api/v1/support/identity-resolution/lookup", "description": "Lookup canonical customer by channel identifier" }
+  ],
+  "seedIdentities": [
+    {
+      "identityId": "CHID-A101-EMAIL",
+      "customerId": 2,
+      "customerEmail": "candidate@hirrapp.com",
+      "channelType": "EMAIL",
+      "channelIdentifier": "candidate@hirrapp.com",
+      "verificationStatus": "VERIFIED",
+      "verificationMethod": "PRIMARY_AUTHENTICATED_SESSION",
+      "isPrimary": true,
+      "companyId": "GLOBAL"
+    },
+    {
+      "identityId": "CHID-A102-INAPP",
+      "customerId": 2,
+      "customerEmail": "candidate@hirrapp.com",
+      "channelType": "IN_APP",
+      "channelIdentifier": "user-2",
+      "verificationStatus": "VERIFIED",
+      "verificationMethod": "PRIMARY_AUTHENTICATED_SESSION",
+      "isPrimary": true,
+      "companyId": "GLOBAL"
+    },
+    {
+      "identityId": "CHID-A103-CHAT",
+      "customerId": 2,
+      "customerEmail": "candidate@hirrapp.com",
+      "channelType": "LIVE_CHAT",
+      "channelIdentifier": "CHAT-9K2M4P7X",
+      "verificationStatus": "VERIFIED",
+      "verificationMethod": "LIVE_CHAT_HANDSHAKE",
+      "isPrimary": false,
+      "companyId": "GLOBAL"
+    },
+    {
+      "identityId": "CHID-B201-EMAIL",
+      "customerId": 10,
+      "customerEmail": "recruiter@acme.corp",
+      "channelType": "EMAIL",
+      "channelIdentifier": "recruiter@acme.corp",
+      "verificationStatus": "VERIFIED",
+      "verificationMethod": "PRIMARY_AUTHENTICATED_SESSION",
+      "isPrimary": true,
+      "companyId": "COMPANY-ACME"
+    }
+  ]
+}
+

@@ -93,6 +93,30 @@ public final class JobDtoMapper {
                         .policyVersion("v15.0-trust-consistency")
                         .build();
 
+        // Module 16 — Salary Disclosure, Compensation Range, Currency & Negotiability Standardization
+        com.hyrrapp.modules.jobs.compensation.JobCompensationServiceImpl defaultCompensationService =
+                new com.hyrrapp.modules.jobs.compensation.JobCompensationServiceImpl();
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto =
+                defaultCompensationService.resolveCompensation(entity, true);
+
+        // Module 17 — Employment Type, Work Mode, Workplace Location & Working Conditions Integration
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceServiceImpl defaultWorkplaceService =
+                new com.hyrrapp.modules.jobs.workplace.JobWorkplaceServiceImpl();
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto =
+                defaultWorkplaceService.resolveWorkplaceArrangement(entity);
+
+        // Module 18 — Benefits, Experience Requirements, Qualifications & Job Requirement Completeness
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsServiceImpl defaultRequirementsService =
+                new com.hyrrapp.modules.jobs.requirements.JobRequirementsServiceImpl();
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto =
+                defaultRequirementsService.resolveRequirements(entity);
+
+        // Module 19 — Missing, Unavailable, Unverified & Conflicting Job Information Handling
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingServiceImpl defaultInfoService =
+                new com.hyrrapp.modules.jobs.information.JobInformationHandlingServiceImpl();
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto =
+                defaultInfoService.evaluateInformationHandling(entity, true);
+
         return JobResponse.builder()
                 .id(entity.getId())
                 .reqCode(formatReqCode(entity.getId()))
@@ -174,6 +198,10 @@ public final class JobDtoMapper {
                 .trustBadgeLabel(trustLabel)
                 .informationQuality(qualityDto)
                 .trustAssessment(trustAssessmentDto)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
                 .build();
     }
 

@@ -1,0 +1,65 @@
+{
+  "module": "67",
+  "phase": "Phase 14 — Billing & Subscription Support",
+  "name": "Payment Failures, Invoices, Receipts & Transaction Investigation",
+  "system": "Ultimate Enterprise Support System",
+  "status": "IMPLEMENTED",
+  "frozenRoadmapPosition": 67,
+  "specification": {
+    "coreCapabilities": [
+      "Payment failure investigation and safe classification",
+      "Authoritative transaction status verification and provider comparison",
+      "Invoice discovery, detail verification, and relationship auditing",
+      "Payment receipt lookup, verification, and controlled generation",
+      "Transaction relationship graph inspection and missing link detection",
+      "Payment event and webhook failure investigation",
+      "Potential duplicate and anomalous transaction detection",
+      "Dedicated persistent investigation records and confidential notes",
+      "Integration with Module 66 billing-support case management",
+      "Auditor Zero-Mutation Guard and PCI-DSS data protection"
+    ],
+    "failureClassifications": [
+      "CUSTOMER_ACTION_REQUIRED",
+      "PAYMENT_METHOD_REJECTED",
+      "INSUFFICIENT_FUNDS",
+      "PROVIDER_UNAVAILABLE",
+      "NETWORK_TIMEOUT",
+      "CONFIGURATION_AUTHENTICATION_FAILURE",
+      "INVALID_PAYMENT_REQUEST",
+      "WEBHOOK_VERIFICATION_FAILURE",
+      "INTERNAL_PROCESSING_FAILURE",
+      "UNKNOWN_FAILURE"
+    ],
+    "discrepancyTypes": [
+      "INTERNAL_PENDING_EXTERNAL_SUCCESS",
+      "INTERNAL_SUCCESS_EXTERNAL_FAILED",
+      "SUCCESS_NO_INVOICE",
+      "INVOICE_NO_TRANSACTION",
+      "RECEIPT_NO_TRANSACTION",
+      "SUBSCRIPTION_INACTIVE_PAID",
+      "DUPLICATE_CHARGE_SUSPECTED",
+      "AMOUNT_MISMATCH",
+      "CURRENCY_MISMATCH",
+      "NONE"
+    ],
+    "investigationStatuses": [
+      "OPEN",
+      "INVESTIGATING",
+      "DISCREPANCY_FOUND",
+      "ESCALATED",
+      "RESOLVED",
+      "CLOSED"
+    ],
+    "receiptStatuses": [
+      "ISSUED",
+      "VOID",
+      "SUPERSEDED"
+    ],
+    "security": {
+      "auditorZeroMutationGuard": true,
+      "pciDssCardMasking": true,
+      "sensitiveTokenRedaction": true,
+      "tenantScopingEnforced": true
+    }
+  }
+}

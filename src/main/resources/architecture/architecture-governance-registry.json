@@ -1,0 +1,223 @@
+{
+  "system": "HirrApp Enterprise Support Platform",
+  "phase": 1,
+  "module": 5,
+  "roadmapTotalModules": 120,
+  "roadmapTotalPhases": 24,
+  "version": "1.0.0",
+  "generatedAt": "2026-11-13T12:01:00Z",
+  "adrs": [
+    {
+      "adrId": "ADR-0001",
+      "title": "Initial In-Process Modular Monolith Strategy for Support Core",
+      "status": "ACCEPTED",
+      "owner": "Principal Enterprise Architect",
+      "category": "Service Boundaries & Deployment",
+      "problemStatement": "Premature microservice extraction creates operational complexity, distributed transactions (2PC), and latency without workload justification.",
+      "decisionRationale": "Implement CTX-TICKET-CORE, CTX-CONVERSATIONS, CTX-SLA-ENGINE, and CTX-TECH-PROBLEM initially inside the primary Spring Boot application using strict package boundaries, deferring independent network deployment until scale dictates.",
+      "alternativesConsidered": [
+        "Immediate full microservice decomposition with 10 independent deployables",
+        "Single undivided monolithic package with shared tables"
+      ],
+      "consequences": "Zero distributed transaction overhead in Phase 1-5; easy local integration testing; requires strict package isolation enforcement to prevent leaking domain models.",
+      "relatedRoadmapModules": [1, 2, 3, 4, 5, 21, 31, 41]
+    },
+    {
+      "adrId": "ADR-0002",
+      "title": "Transactional Outbox Pattern for Zero-Loss Domain Events",
+      "status": "ACCEPTED",
+      "owner": "Distributed Systems Engineer",
+      "category": "Event-Driven Communication",
+      "problemStatement": "Dual-write inconsistency between PostgreSQL database transactions and message brokers during server crashes.",
+      "decisionRationale": "All domain events (support.ticket.submitted, support.sla.breached, support.ticket.assigned) must persist into a local PostgreSQL transactional outbox table within the same ACID transaction as the entity state mutation.",
+      "alternativesConsidered": [
+        "Direct synchronous broker publishing inside Spring transaction",
+        "Periodic batch polling of updated entity timestamps"
+      ],
+      "consequences": "Guaranteed at-least-once event delivery; consumers must enforce idempotency keys.",
+      "relatedRoadmapModules": [12, 15, 91, 113]
+    },
+    {
+      "adrId": "ADR-0003",
+      "title": "Strict Multi-Tenant Company Partitioning and IDOR Prevention",
+      "status": "ACCEPTED",
+      "owner": "Application Security Architect",
+      "category": "Tenant Isolation & Security",
+      "problemStatement": "Recruitment customers (companies, recruiters, candidates) must never access cross-tenant support records or conversation attachments.",
+      "decisionRationale": "Every support database query for company-scoped accounts must enforce WHERE company_id = :currentCompanyId. Direct ID lookups that mismatch authenticated tenant context return HTTP 404/403.",
+      "alternativesConsidered": [
+        "Separate physical database per company tenant (too costly for thousands of companies)",
+        "Application-layer filtering after fetching all records"
+      ],
+      "consequences": "Robust multi-tenant defense in depth; all repository methods must accept tenant context.",
+      "relatedRoadmapModules": [1, 11, 21, 26, 111]
+    },
+    {
+      "adrId": "ADR-0004",
+      "title": "Dual-Control Governance for Financial Refund Approvals",
+      "status": "ACCEPTED",
+      "owner": "Database & Security Architect",
+      "category": "Financial Authority & Compliance",
+      "problemStatement": "Support agents executing unilateral refunds or credit adjustments without financial auditing create revenue leakage and fraud risk.",
+      "decisionRationale": "Support Tier 1 agents cannot execute refunds. Billing Specialists may execute adjustments up to $250. Adjustments > $250 require dual-control approval from a Support Lead or Super Admin. Authoritative financial ledger remains in com.hyrrapp.modules.billing.",
+      "alternativesConsidered": [
+        "Full financial ledger replication in support database",
+        "Unrestricted agent refunds with post-hoc auditing"
+      ],
+      "consequences": "Separation of duties; audit memos record financial transaction ID, justification memo, and approver identity.",
+      "relatedRoadmapModules": [14, 66, 68, 69]
+    },
+    {
+      "adrId": "ADR-0005",
+      "title": "Isolated Cryptographic Security Vault for Trust & Safety Investigations",
+      "status": "ACCEPTED",
+      "owner": "Application Security Architect",
+      "category": "Confidential Security & Compliance",
+      "problemStatement": "Confidential investigations into recruitment fraud, fake employers, and harassment must be invisible to regular support agents.",
+      "decisionRationale": "SVC-TRUST-SAFETY is isolated with dedicated encryption keys and restricted RBAC. Only ROLE_TRUST_SAFETY_SPECIALIST and ROLE_SUPER_ADMIN may view investigation records.",
+      "alternativesConsidered": [
+        "Storing fraud reports as ordinary tickets with a private flag",
+        "External third-party investigation portal"
+      ],
+      "consequences": "Zero unauthorized visibility; specialized evidence hashing and compliance isolation.",
+      "relatedRoadmapModules": [71, 72, 73, 74, 75]
+    },
+    {
+      "adrId": "ADR-0006",
+      "title": "AI Copilot Guardrails and Human-in-the-Loop Decision Authority",
+      "status": "UNDER_REVIEW",
+      "owner": "AI Governance Architect",
+      "category": "AI Support & Automated Deflection",
+      "problemStatement": "Autonomous AI actions in customer support risk generating hallucinatory policies, unauthorized refunds, or erroneous candidate rejections.",
+      "decisionRationale": "AI components (Phase 17) act strictly in an advisory copilot role (auto-drafting replies, suggested knowledge articles, ticket classification suggestions). No financial action, account suspension, or ticket closure may occur without human agent review or explicit candidate confirmation.",
+      "alternativesConsidered": [
+        "Autonomous agentic auto-resolution without human oversight",
+        "No AI integration whatsoever"
+      ],
+      "consequences": "Prevents automated liability and policy violations; preserves auditability of human decisions.",
+      "relatedRoadmapModules": [81, 82, 83, 84, 85]
+    }
+  ],
+  "nfrs": [
+    {
+      "nfrId": "SUP-NFR-0001",
+      "title": "API Response Time for Support Ticket Operations",
+      "qualityAttribute": "Performance",
+      "priority": "P1",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "p95 < 250ms for ticket reads; p95 < 500ms for ticket creation under peak concurrency",
+      "measurementMethod": "Automated JMeter / k6 load test simulating 500 concurrent users against GET /api/v1/support/tickets and POST /api/v1/support/tickets",
+      "verificationStrategy": "Performance test execution against staging cluster with realistic 500,000 ticket database dataset",
+      "verificationStatus": "VERIFIED_TEST_BASELINE",
+      "relatedRoadmapModules": [21, 26, 117]
+    },
+    {
+      "nfrId": "SUP-NFR-0002",
+      "title": "Zero-Loss Transactional Outbox Event Delivery",
+      "qualityAttribute": "Reliability & Durability",
+      "priority": "P0",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "100% event durability; 0 lost domain events during network partition or database restart",
+      "measurementMethod": "Chaos test injecting sudden broker failure during active ticket mutation; verify outbox table buffers events and publisher retries upon reconnection",
+      "verificationStrategy": "Integration test with embedded PostgreSQL verifying outbox row persistence and idempotency headers",
+      "verificationStatus": "VERIFIED_TEST_BASELINE",
+      "relatedRoadmapModules": [12, 15, 91, 113]
+    },
+    {
+      "nfrId": "SUP-NFR-0003",
+      "title": "Multi-Tenant Data Isolation & IDOR Immunity",
+      "qualityAttribute": "Security",
+      "priority": "P0",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "0 unauthorized cross-tenant data exposures; 100% of IDOR test probes return HTTP 403 or 404",
+      "measurementMethod": "Automated security test suite simulating Company A user attempting to access Company B ticket ID, attachments, and internal notes",
+      "verificationStrategy": "Automated JUnit integration test asserting HTTP 403 / 404 on mismatched company_id and cross-user lookups",
+      "verificationStatus": "VERIFIED_TEST_BASELINE",
+      "relatedRoadmapModules": [11, 21, 26, 111]
+    },
+    {
+      "nfrId": "SUP-NFR-0004",
+      "title": "Automated DLP Scanning & PII Redaction",
+      "qualityAttribute": "Privacy & Compliance",
+      "priority": "P0",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "100% masking of credit card numbers, SSNs, and government IDs prior to storage in audit and conversation logs",
+      "measurementMethod": "Regex and pattern matching unit tests evaluating sample payloads containing simulated PANs, SSNs, and tax IDs",
+      "verificationStrategy": "Unit test suite verifying masking regex replaces sensitive sequences with [REDACTED_PII]",
+      "verificationStatus": "VERIFIED_TEST_BASELINE",
+      "relatedRoadmapModules": [38, 112]
+    },
+    {
+      "nfrId": "SUP-NFR-0005",
+      "title": "High Availability for Major Incident Communications",
+      "qualityAttribute": "Availability & Resilience",
+      "priority": "P1",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "99.99% availability of public status banner and emergency portal during core application failure",
+      "measurementMethod": "Multi-region failover drill simulating primary cluster shutdown; verify status portal remains accessible via independent edge route",
+      "verificationStrategy": "Static health check probing secondary edge CDN status endpoint",
+      "verificationStatus": "PROPOSED",
+      "relatedRoadmapModules": [86, 88, 116]
+    },
+    {
+      "nfrId": "SUP-NFR-0006",
+      "title": "Responsive Vanilla JS Admin UI with Sub-100ms View Switching",
+      "qualityAttribute": "Usability & Accessibility",
+      "priority": "P2",
+      "approvalStatus": "APPROVED",
+      "targetThreshold": "View switching latency < 100ms; WCAG 2.1 AA keyboard navigation and accessible focus outlines",
+      "measurementMethod": "Automated browser performance measurement via Chrome DevTools Lighthouse audit and keyboard navigation test suite",
+      "verificationStrategy": "Frontend Node.js test suite asserting presence of tab controls, keyboard focus states, and semantic HTML",
+      "verificationStatus": "VERIFIED_TEST_BASELINE",
+      "relatedRoadmapModules": [1, 2, 3, 4, 5, 31]
+    }
+  ],
+  "moduleAcceptanceCriteria": [
+    {
+      "moduleNumber": 1,
+      "moduleName": "Complete Support System Repository Audit & Existing Functionality Assessment",
+      "scope": "Comprehensive repository audit, baseline establishment, technology verification, audit dashboard.",
+      "prerequisites": "HirrApp Core Repository",
+      "acceptanceStatus": "PASS",
+      "releaseBlockingCriteria": "Failure to discover real PostgreSQL, JWT, or frontend structure; fabricating results.",
+      "verificationEvidence": "SupportAuditServiceTest (8 passed), SupportAuditControllerTest (8 passed), support-system-audit-dashboard.test.mjs (5 passed)"
+    },
+    {
+      "moduleNumber": 2,
+      "moduleName": "Enterprise Support Requirements & End-to-End Workflow Specification",
+      "scope": "Functional, nonfunctional, security requirements, role-permission matrix, 14-state ticket lifecycle, Requirements Dashboard.",
+      "prerequisites": "Module 1 Audit Baseline",
+      "acceptanceStatus": "PASS",
+      "releaseBlockingCriteria": "Unmapped requirements; broken RBAC matrix; missing acceptance criteria; broken existing auth.",
+      "verificationEvidence": "SupportRequirementsServiceTest (8 passed), SupportRequirementsControllerTest (6 passed), support-requirements-dashboard.test.mjs (5 passed)"
+    },
+    {
+      "moduleNumber": 3,
+      "moduleName": "Support Microservices Domain Decomposition & Bounded Context Definition",
+      "scope": "10 bounded contexts, 6 candidate services, data ownership, domain events catalog, Architecture Explorer dashboard.",
+      "prerequisites": "Module 1 & 2 Deliverables",
+      "acceptanceStatus": "PASS",
+      "releaseBlockingCriteria": "Duplicate data ownership; circular dependencies; unmapped roadmap modules.",
+      "verificationEvidence": "SupportArchitectureServiceTest (5 passed), SupportArchitectureControllerTest (4 passed), support-architecture-dashboard.test.mjs (5 passed)"
+    },
+    {
+      "moduleNumber": 4,
+      "moduleName": "Service Responsibility, Dependency & Ownership Matrix",
+      "scope": "9 master services, explicit exclusions, directed dependencies, interaction contracts, Service Matrix Explorer.",
+      "prerequisites": "Module 1-3 Deliverables",
+      "acceptanceStatus": "PASS",
+      "releaseBlockingCriteria": "Direct database coupling; circular synchronous calls; missing failure fallbacks.",
+      "verificationEvidence": "ServiceMatrixServiceTest (5 passed), ServiceMatrixControllerTest (5 passed), service-matrix-dashboard.test.mjs (5 passed)"
+    },
+    {
+      "moduleNumber": 5,
+      "moduleName": "Architecture Decision Records, Nonfunctional Requirements & Acceptance Criteria",
+      "scope": "Formal ADR governance, measurable NFR catalog, roadmap acceptance framework, drift validation, Governance Center UI.",
+      "prerequisites": "Module 1-4 Deliverables",
+      "acceptanceStatus": "PASS",
+      "releaseBlockingCriteria": "Unverified NFR claims; missing measurement methods; broken traceability links.",
+      "verificationEvidence": "ArchitectureGovernanceServiceTest, ArchitectureGovernanceControllerTest, architecture-governance-dashboard.test.mjs"
+    }
+  ]
+}
+

@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.application.transparency.dto;
 
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
+import com.hyrrapp.modules.jobs.responsiveness.dto.JobResponsivenessSignalDto;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -39,5 +40,13 @@ public class ApplicationTransparencySummaryDto {
     private Long resumeDocumentId;
     private Map<String, Object> formAnswers;
     private boolean isTerminal;
+
+    // ─── MODULE 40 NEXT STEPS, DEADLINES & DATA TRANSPARENCY EXTENSIONS ───
+    private List<ApplicationNextStepDto> nextSteps;
+    private List<ApplicationDeadlineDto> deadlines;
+    private ApplicationDeadlineDto primaryDeadline;
+    private Boolean hasConfirmedDeadlines;
+    private JobResponsivenessSignalDto historicalResponsiveness;
+    private List<DataProvenanceIndicatorDto> provenanceIndicators;
 }
 

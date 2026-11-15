@@ -24,7 +24,7 @@ public final class CorrelationContext {
     public static final String HEADER_CORRELATION_ID = "X-Correlation-ID";
     public static final String HEADER_TRACEPARENT = "traceparent";
 
-    private static final Pattern SAFE_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_]{8,64}$");
+    private static final Pattern SAFE_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_]{4,64}$");
 
     private CorrelationContext() {
         // utility class

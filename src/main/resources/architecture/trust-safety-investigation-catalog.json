@@ -1,0 +1,93 @@
+{
+  "module": "71",
+  "phase": "Phase 15 — Trust, Safety & Confidential Investigations",
+  "name": "Trust and Safety Service & Restricted Investigation Management",
+  "system": "Ultimate Enterprise Support System",
+  "status": "IMPLEMENTED",
+  "frozenRoadmapPosition": 71,
+  "specification": {
+    "coreCapabilities": [
+      "Trust and Safety case registration and restricted investigation management (TSI-YYYY-XXXX)",
+      "Strict object-level authorization preventing unauthorized support or company access",
+      "Multi-state investigation lifecycle with server-side transition validation",
+      "Controlled classification (Recruitment Integrity, User Safety, Company Conduct, Platform Abuse, Impersonation, Policy Violation)",
+      "Confidentiality level tiering (Standard Internal, Confidential, Highly Restricted)",
+      "Investigator and team assignment with conflict-of-interest safeguards and audited overrides",
+      "Restricted investigation queues (Unassigned, My Assignments, Team, Awaiting Review, Escalated, Overdue, Recently Updated, Reopened)",
+      "Confidential investigation notes with immutable retention and audit logging",
+      "Related platform entity references (User, Company, Job, Recruiter, Support Case) without duplicate storage",
+      "Preliminary evidence references and forensic metadata capture",
+      "Investigation deadlines, due dates, and overdue detection",
+      "Controlled investigation closure with mandatory resolution summary and closure categorization",
+      "Authorized case reopening preserving previous closure history and recording justification",
+      "Confidential investigation notifications with zero sensitive detail leakage",
+      "Auditor Zero-Mutation Guard enforcing strictly read-only access for auditor roles",
+      "Tamper-resistant append-only audit event logging for all investigation mutations"
+    ],
+    "investigationStatuses": [
+      "OPEN",
+      "AWAITING_TRIAGE",
+      "ASSIGNED",
+      "IN_INVESTIGATION",
+      "AWAITING_INTERNAL_REVIEW",
+      "AWAITING_EXTERNAL_INFO",
+      "ESCALATED",
+      "RESOLVED",
+      "CLOSED",
+      "REOPENED"
+    ],
+    "caseCategories": [
+      "RECRUITMENT_INTEGRITY",
+      "USER_SAFETY",
+      "COMPANY_CONDUCT",
+      "PLATFORM_ABUSE",
+      "IDENTITY_IMPERSONATION",
+      "POLICY_VIOLATION",
+      "OTHER_TRUST_SAFETY_CONCERN"
+    ],
+    "confidentialityLevels": [
+      "STANDARD_INTERNAL",
+      "CONFIDENTIAL",
+      "HIGHLY_RESTRICTED"
+    ],
+    "severityLevels": [
+      "LOW",
+      "MEDIUM",
+      "HIGH",
+      "CRITICAL"
+    ],
+    "priorityLevels": [
+      "LOW",
+      "MEDIUM",
+      "HIGH",
+      "URGENT"
+    ],
+    "closureReasons": [
+      "POLICY_ENFORCED",
+      "NO_VIOLATION_FOUND",
+      "INSUFFICIENT_EVIDENCE",
+      "DUPLICATE_REPORT",
+      "REFERRED_TO_LEGAL",
+      "ADMINISTRATIVELY_RESOLVED"
+    ],
+    "queues": [
+      "UNASSIGNED",
+      "MY_ASSIGNMENTS",
+      "TEAM_INVESTIGATIONS",
+      "AWAITING_REVIEW",
+      "ESCALATED",
+      "OVERDUE",
+      "RECENTLY_UPDATED",
+      "REOPENED"
+    ],
+    "security": {
+      "objectLevelAuthorization": true,
+      "separationOfDuties": true,
+      "conflictOfInterestSafeguards": true,
+      "auditorZeroMutationGuard": true,
+      "companyCrossIsolation": true,
+      "generalSupportIsolation": true
+    }
+  }
+}
+

@@ -1,0 +1,48 @@
+{
+  "module": "MODULE_38",
+  "name": "Attachment Validation, Malware Scanning & Sensitive Data Protection",
+  "phase": "PHASE_8_CONVERSATION_ATTACHMENT_SERVICES",
+  "version": "1.0.0",
+  "securityPrinciples": [
+    "FAIL_CLOSED_INVARIANT: An attachment must never become downloadable merely because validation or scanning failed, timed out, or was skipped.",
+    "BOUNDED_CONTENT_INSPECTION: File signatures and magic bytes are inspected to prevent MIME spoofing.",
+    "REAL_SCANNER_ABSTRACTION: Multi-tier scanning supporting ClamAV network daemon (zINSTREAM) and heuristic rule-based deep inspection.",
+    "QUARANTINE_ISOLATION: Infected or suspicious attachments are quarantined immediately and permanently barred from normal customer and agent download paths.",
+    "SENSITIVE_DATA_SAFEGUARDS: Personal identifiers, payment card PANs, and private keys are flagged without logging raw document contents or leaking diagnostic internals to customers.",
+    "VERSION_BOUND_RELEASE: Scans are bound to the exact content hash (SHA-256) of the uploaded file."
+  ],
+  "lifecycleStates": [
+    "PENDING_VALIDATION",
+    "VALIDATING",
+    "PENDING_SCAN",
+    "SCANNING",
+    "AVAILABLE",
+    "QUARANTINED",
+    "REJECTED",
+    "SCAN_FAILED",
+    "DELETED"
+  ],
+  "scanOutcomes": [
+    "CLEAN",
+    "INFECTED",
+    "SUSPICIOUS",
+    "UNSUPPORTED",
+    "ERROR",
+    "TIMEOUT"
+  ],
+  "fileSignatures": {
+    "png": "89504E470D0A1A0A",
+    "jpg": "FFD8FFE0",
+    "jpeg": "FFD8FFE1",
+    "gif": "47494638",
+    "pdf": "25504446",
+    "zip": "504B0304"
+  },
+  "sensitiveDataCategories": [
+    "PAYMENT_CARD",
+    "PERSONAL_IDENTIFIER",
+    "PRIVATE_KEY",
+    "CREDENTIAL"
+  ]
+}
+

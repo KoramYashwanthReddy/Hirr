@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — SLA, Resolution, Escalation & Customer Experience Intelligence</title>
+    <link rel="stylesheet" href="support-intelligence.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Support Intelligence & Analytics</h1>
+                <div class="header-badges">
+                    <span class="badge badge-module">Module 98</span>
+                    <span class="badge badge-phase">Phase 20: Analytics & BI</span>
+                    <span class="badge badge-env">Enterprise Production</span>
+                </div>
+            </div>
+            <div>
+                <button id="btnMetricCatalog" class="btn btn-secondary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    Metric Catalog
+                </button>
+            </div>
+        </header>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label for="filterPreset">Date Preset</label>
+                <select id="filterPreset" class="filter-control">
+                    <option value="TODAY">Today</option>
+                    <option value="LAST_7_DAYS">Last 7 Days</option>
+                    <option value="LAST_30_DAYS" selected>Last 30 Days</option>
+                    <option value="THIS_MONTH">This Month</option>
+                    <option value="ALL_TIME">All Time</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterCompany">Company Scope</label>
+                <input type="text" id="filterCompany" class="filter-control" placeholder="All / Company ID">
+            </div>
+            <div class="filter-group">
+                <button id="btnApplyFilter" class="btn btn-primary">Apply Filters</button>
+            </div>
+            <div class="filter-group">
+                <button id="btnResetFilter" class="btn btn-secondary">Reset</button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="sla">SLA Performance</button>
+            <button class="tab-btn" data-tab="resolution">Resolution Intelligence</button>
+            <button class="tab-btn" data-tab="escalations">Escalation Analytics</button>
+            <button class="tab-btn" data-tab="experience">Customer Experience</button>
+            <button class="tab-btn" data-tab="crossdomain">Cross-Domain Insights</button>
+        </nav>
+
+        <!-- Tab 1: SLA Performance -->
+        <div id="tab-sla" class="tab-content active">
+            <div class="metric-grid" id="slaMetricGrid">
+                <div class="metric-card">
+                    <div class="metric-title">Compliance Rate</div>
+                    <div class="metric-value" id="valSlaComplianceRate">--%</div>
+                    <div class="metric-subtitle">Compliant vs Total Evaluated</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Compliant Tickets</div>
+                    <div class="metric-value metric-rate-good" id="valSlaCompliant">--</div>
+                    <div class="metric-subtitle">Within SLA Target</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Breached Tickets</div>
+                    <div class="metric-value metric-rate-danger" id="valSlaBreached">--</div>
+                    <div class="metric-subtitle">Exceeded SLA Target</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Excluded Unknown</div>
+                    <div class="metric-value" id="valSlaExcluded">--</div>
+                    <div class="metric-subtitle">In-Flight or No Target Set</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">SLA Compliance by Priority</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Priority</th>
+                            <th>Total Evaluated</th>
+                            <th>Compliant</th>
+                            <th>Breached</th>
+                            <th>Compliance Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="slaPriorityTableBody">
+                        <tr><td colspan="5" class="empty-state">Loading SLA breakdown...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">SLA Daily Trend (Last 7 Days)</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Bucket</th>
+                            <th>Evaluated</th>
+                            <th>Compliant</th>
+                            <th>Breached</th>
+                            <th>Compliance Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="slaTrendsTableBody">
+                        <tr><td colspan="5" class="empty-state">Loading SLA trends...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Resolution Intelligence -->
+        <div id="tab-resolution" class="tab-content">
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-title">Mean Resolution Time</div>
+                    <div class="metric-value" id="valMeanResolution">-- hrs</div>
+                    <div class="metric-subtitle">Arithmetic average</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Median Resolution Time</div>
+                    <div class="metric-value" id="valMedianResolution">-- hrs</div>
+                    <div class="metric-subtitle">50th percentile (outlier-resilient)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">First-Contact Resolution</div>
+                    <div class="metric-value metric-rate-good" id="valFcrRate">--%</div>
+                    <div class="metric-subtitle" id="valFcrCount">0 / 0 tickets</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Reopening Rate</div>
+                    <div class="metric-value metric-rate-warning" id="valReopenRate">--%</div>
+                    <div class="metric-subtitle" id="valReopenCount">0 reopened tickets</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">Resolution Distribution Insights</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Count</th>
+                            <th>Rate</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Total Resolved Tickets</strong></td>
+                            <td id="rowTotalResolved">--</td>
+                            <td>100%</td>
+                            <td>All resolved support tickets in scope</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Single-Touch (FCR)</strong></td>
+                            <td id="rowSingleTouch">--</td>
+                            <td id="rowSingleTouchRate">--%</td>
+                            <td>Resolved with exactly one agent touchpoint</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Multi-Touch Resolutions</strong></td>
+                            <td id="rowMultiTouch">--</td>
+                            <td id="rowMultiTouchRate">--%</td>
+                            <td>Required two or more interactions to resolve</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Reopened Post-Resolution</strong></td>
+                            <td id="rowReopened">--</td>
+                            <td id="rowReopenedRate">--%</td>
+                            <td>Customer or agent reopened ticket after resolution</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Escalation Analytics -->
+        <div id="tab-escalations" class="tab-content">
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-title">Escalation Rate</div>
+                    <div class="metric-value metric-rate-warning" id="valEscalationRate">--%</div>
+                    <div class="metric-subtitle">Unique tickets escalated</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Total Escalation Events</div>
+                    <div class="metric-value" id="valEscalationEvents">--</div>
+                    <div class="metric-subtitle">Includes multi-hop escalations</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Escalated SLA Breach Rate</div>
+                    <div class="metric-value metric-rate-danger" id="valEscalatedBreachRate">--%</div>
+                    <div class="metric-subtitle">Breached among escalated</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Escalated Reopen Rate</div>
+                    <div class="metric-value" id="valEscalatedReopenRate">--%</div>
+                    <div class="metric-subtitle">Reopened among escalated</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">Escalations by Reason</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Reason</th>
+                            <th>Count</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="escalationReasonsTableBody">
+                        <tr><td colspan="3" class="empty-state">Loading escalation reasons...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Customer Experience -->
+        <div id="tab-experience" class="tab-content">
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-title">Average CSAT</div>
+                    <div class="metric-value metric-rate-good" id="valCsatAverage">-- / 5.0</div>
+                    <div class="metric-subtitle" id="valCsatResponses">0 responses</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Positive CSAT Share</div>
+                    <div class="metric-value metric-rate-good" id="valCsatPositiveRate">--%</div>
+                    <div class="metric-subtitle">Ratings 4 & 5</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Average Customer Effort (CES)</div>
+                    <div class="metric-value" id="valCesAverage">-- / 5.0</div>
+                    <div class="metric-subtitle" id="valCesResponses">0 responses</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Repeat Contact Rate</div>
+                    <div class="metric-value metric-rate-warning" id="valRepeatContactRate">--%</div>
+                    <div class="metric-subtitle" id="valRepeatContactCount">0 repeat contacts</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">CSAT & CES Sentiment Distribution</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Count</th>
+                            <th>Distribution %</th>
+                            <th>Classification</th>
+                        </tr>
+                    </thead>
+                    <tbody id="experienceDistributionTableBody">
+                        <tr><td colspan="4" class="empty-state">Loading sentiment distribution...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 5: Cross-Domain Insights -->
+        <div id="tab-crossdomain" class="tab-content">
+            <div class="notice-banner" id="crossDomainDisclaimer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Notice: Cross-domain correlations reflect descriptive historical associations across recorded outcomes and do not establish direct causation.</span>
+            </div>
+
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-title">CSAT on SLA Breached</div>
+                    <div class="metric-value metric-rate-danger" id="valCsatOnBreach">--</div>
+                    <div class="metric-subtitle">vs compliant average</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">CSAT on Escalated</div>
+                    <div class="metric-value metric-rate-warning" id="valCsatOnEscalated">--</div>
+                    <div class="metric-subtitle">Tickets that underwent escalation</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">CSAT on Reopened</div>
+                    <div class="metric-value metric-rate-danger" id="valCsatOnReopened">--</div>
+                    <div class="metric-subtitle">Tickets reopened after resolution</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">CES on Escalated</div>
+                    <div class="metric-value" id="valCesOnEscalated">--</div>
+                    <div class="metric-subtitle">Customer effort score on escalations</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">Cross-Domain Descriptive Summary</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Dimension A</th>
+                            <th>Dimension B</th>
+                            <th>Observed Metric</th>
+                            <th>Descriptive Pattern</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crossDomainTableBody">
+                        <tr>
+                            <td>SLA Outcome</td>
+                            <td>CSAT Score</td>
+                            <td id="crossSlaCsat">--</td>
+                            <td>Breached tickets show lower satisfaction scores</td>
+                        </tr>
+                        <tr>
+                            <td>Escalation Event</td>
+                            <td>CSAT Score</td>
+                            <td id="crossEscCsat">--</td>
+                            <td>Escalated tickets show decreased satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td>Ticket Reopen</td>
+                            <td>CSAT Score</td>
+                            <td id="crossReopenCsat">--</td>
+                            <td>Reopened tickets report reduced satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td>Escalation Event</td>
+                            <td>Customer Effort (CES)</td>
+                            <td id="crossEscCes">--</td>
+                            <td>Escalated tickets correlate with higher effort</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Metric Catalog Modal -->
+        <div id="metricCatalogModal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Support Intelligence Metric Definitions</h2>
+                    <button id="modalCloseBtn" class="modal-close">&times;</button>
+                </div>
+                <div id="metricDefinitionsList">
+                    <div class="empty-state">Loading metric definitions...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="support-intelligence.js"></script>
+</body>
+</html>
+

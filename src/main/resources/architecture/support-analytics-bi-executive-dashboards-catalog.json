@@ -1,0 +1,161 @@
+{
+  "moduleId": "MODULE_140",
+  "moduleName": "Support Analytics, Business Intelligence & Executive Performance Dashboards",
+  "version": "1.0.0",
+  "packageRoot": "com.hyrrapp.modules.support.analytics.bi",
+  "apiBasePath": "/api/v1/support/analytics/bi",
+  "frontendWorkspace": "/app/support-bi-executive-dashboard/",
+  "migrationVersion": "V295_54",
+  "invariants": [
+    {
+      "id": "INV-ABI-01",
+      "title": "Role-Specific Dashboard Scoping & Server-Side Tenant Isolation",
+      "description": "Every BI dashboard, drill-down, comparison, and export enforces server-side tenant scope resolution. Support agents view only their assigned or team-permitted metrics; company owners/admins view only their own company scope; platform admins view global aggregates without exposing raw customer message contents."
+    },
+    {
+      "id": "INV-ABI-02",
+      "title": "Honest Empty-Cohort & Zero-Denominator SLA/CSAT Semantics",
+      "description": "When eligible ticket count or survey sample size is zero, SLA compliance percentage and CSAT score return null with dataStatus UNAVAILABLE_NO_ELIGIBLE_RECORDS rather than fabricating 100% compliance or default ratings. Missing feedback is never counted as negative feedback."
+    },
+    {
+      "id": "INV-ABI-03",
+      "title": "Human First-Response Attribution & Automated Acknowledgment Exclusion",
+      "description": "First-response time measures duration from ticket creation to the first public human support response. Automated system acknowledgments (senderRole AUTOMATED or SYSTEM) and internal notes are explicitly excluded from human first-response metrics."
+    },
+    {
+      "id": "INV-ABI-04",
+      "title": "Resolution Duration Integrity & Impossible-Timestamp Quarantine",
+      "description": "Resolution-time metrics (initial resolution, final resolution, time to closure, reopened resolution) include only resolved/closed tickets and automatically exclude and report records with impossible negative durations (resolvedAt < createdAt)."
+    },
+    {
+      "id": "INV-ABI-05",
+      "title": "Deterministic 5-Bucket Backlog Aging & Period-Over-Period Comparison",
+      "description": "Unresolved tickets are classified into five canonical age buckets (UNDER_4_HOURS, HOURS_4_TO_24, DAYS_1_TO_3, DAYS_4_TO_7, OVER_7_DAYS) and period-over-period deltas compare the selected window against the immediately preceding window of equal duration."
+    },
+    {
+      "id": "INV-ABI-06",
+      "title": "Cross-Module Effectiveness Integration (Modules 137, 138, 139)",
+      "description": "Aggregates real telemetry from Module 137 (Self-Service sessions, confirmed resolutions vs escalations, overdue article reviews), Module 138 (Omnichannel channel volumes, delivery failure/reconciliation rates, verified handoffs), and Module 139 (Automation execution success, partial/failed runs, retry counts, and SLA escalations)."
+    },
+    {
+      "id": "INV-ABI-07",
+      "title": "Tenant-Scoped Cache Key Isolation & Bounded Query Windows",
+      "description": "Aggregated BI cache entries are keyed by authorized companyScope, dashboardRole, and normalized filter hash so cross-tenant cache pollution is impossible. Date ranges exceeding 366 days or with startDate > endDate are rejected."
+    },
+    {
+      "id": "INV-ABI-08",
+      "title": "Formula-Safe Idempotent Exports, Zero Raw Message Leakage & Audit Ledger",
+      "description": "CSV exports neutralize spreadsheet formula injection prefixes (=, +, -, @, tab, CR), deduplicate repeated export submissions via idempotencyKey, omit raw customer message bodies, and record an immutable audit trail."
+    }
+  ],
+  "roleDashboards": [
+    {
+      "roleCode": "AGENT",
+      "displayName": "Support Agent Performance & Workload Dashboard",
+      "allowedAuthorities": ["ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_SPECIALIST", "ROLE_SUPPORT_TEAM_LEAD", "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_ADMIN", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"],
+      "keyWidgets": ["MY_OPEN_TICKETS", "AWAITING_MY_RESPONSE", "APPROACHING_SLA_DEADLINE", "OVERDUE_TICKETS", "RESOLVED_IN_PERIOD", "MY_FIRST_RESPONSE_PERFORMANCE", "MY_REOPENED_TICKETS", "RECENT_AUTHORIZED_FEEDBACK"]
+    },
+    {
+      "roleCode": "TEAM_LEAD_MANAGER",
+      "displayName": "Team Lead & Support Manager Operational Dashboard",
+      "allowedAuthorities": ["ROLE_SUPPORT_TEAM_LEAD", "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_DIRECTOR", "ROLE_SUPPORT_ADMIN", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"],
+      "keyWidgets": ["TOTAL_TICKET_VOLUME", "UNASSIGNED_AND_PENDING_QUEUE", "SLA_COMPLIANCE_DISTRIBUTION", "FIRST_RESPONSE_AND_RESOLUTION_PERCENTILES", "QUEUE_BACKLOG_5_BUCKET_AGING", "TEAM_AGENT_WORKLOAD_BALANCE", "ESCALATION_AND_REOPEN_TRENDS", "PERIOD_OVER_PERIOD_DELTAS"]
+    },
+    {
+      "roleCode": "COMPANY_OWNER_ADMIN",
+      "displayName": "Company Owner & Administrator Executive Support Dashboard",
+      "allowedAuthorities": ["ROLE_COMPANY_OWNER", "ROLE_COMPANY_ADMIN", "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_ADMIN", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"],
+      "keyWidgets": ["COMPANY_SUPPORT_DEMAND", "COMPANY_SLA_ATTAINMENT", "DEPARTMENT_RESOLUTION_PERFORMANCE", "CSAT_AND_EFFORT_SUMMARY", "SELF_SERVICE_DEFLECTION_EFFECTIVENESS", "OMNICHANNEL_CONTINUITY_SUMMARY", "AUTOMATION_WORKFLOW_EFFECTIVENESS"]
+    },
+    {
+      "roleCode": "PLATFORM_ADMIN",
+      "displayName": "Platform Support Administration & Global Executive Dashboard",
+      "allowedAuthorities": ["ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_DIRECTOR", "ROLE_SUPPORT_AUDITOR", "ROLE_SUPPORT_QUALITY_AUDITOR", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"],
+      "keyWidgets": ["GLOBAL_TICKET_VOLUME_AND_BACKLOG", "GLOBAL_SLA_ATTAINMENT", "TENANT_AGGREGATE_BENCHMARKS", "WORKFLOW_EXECUTION_HEALTH_AND_FAILURES", "OMNICHANNEL_DELIVERY_HEALTH", "DATA_QUALITY_AND_ANOMALY_TELEMETRY"]
+    }
+  ],
+  "metrics": [
+    {
+      "metricKey": "TICKET_VOLUME_CREATED",
+      "displayName": "Inbound Ticket Volume",
+      "category": "VOLUME",
+      "numerator": "Unique tickets with createdAt within [startDate, endDate]",
+      "denominator": "N/A (Count metric)",
+      "timeBasis": "ticket.createdAt",
+      "unit": "TICKETS"
+    },
+    {
+      "metricKey": "TICKET_VOLUME_RESOLVED",
+      "displayName": "Resolved Ticket Volume",
+      "category": "THROUGHPUT",
+      "numerator": "Unique tickets with resolvedAt within [startDate, endDate]",
+      "denominator": "N/A (Count metric)",
+      "timeBasis": "ticket.resolvedAt",
+      "unit": "TICKETS"
+    },
+    {
+      "metricKey": "FIRST_RESPONSE_TIME_MINUTES",
+      "displayName": "Human First-Response Time (Avg / Median / P90)",
+      "category": "RESPONSIVENESS",
+      "numerator": "Duration in minutes from ticket.createdAt to earliest public human agent response",
+      "denominator": "Tickets created in window with a verified human first response (excludes AUTOMATED/SYSTEM acknowledgments)",
+      "timeBasis": "ticket.createdAt",
+      "unit": "MINUTES"
+    },
+    {
+      "metricKey": "RESOLUTION_TIME_MINUTES",
+      "displayName": "Resolution Time (Avg / Median / P90)",
+      "category": "RESOLUTION",
+      "numerator": "Duration in minutes from ticket.createdAt to ticket.resolvedAt (where resolvedAt >= createdAt)",
+      "denominator": "Tickets resolved in window with valid timestamps (excludes open tickets and impossible negative durations)",
+      "timeBasis": "ticket.resolvedAt",
+      "unit": "MINUTES"
+    },
+    {
+      "metricKey": "SLA_COMPLIANCE_RATE_PERCENT",
+      "displayName": "SLA Compliance Rate",
+      "category": "SLA",
+      "numerator": "Eligible tickets meeting SLA target within window",
+      "denominator": "Eligible tickets with an active/completed SLA policy target (excludes EXEMPT/NO_POLICY; returns null when denominator is 0)",
+      "timeBasis": "ticket.resolvedAt / slaClock.deadline",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "CSAT_POSITIVE_RATE_PERCENT",
+      "displayName": "Customer Satisfaction (CSAT) Positive Rate",
+      "category": "CUSTOMER_EXPERIENCE",
+      "numerator": "Submitted feedback responses with rating >= 4",
+      "denominator": "Total submitted feedback responses in window (unanswered surveys are never counted as negative)",
+      "timeBasis": "surveyResponse.submittedAt",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "SELF_SERVICE_RESOLUTION_RATE_PERCENT",
+      "displayName": "Self-Service Confirmed Resolution Rate",
+      "category": "SELF_SERVICE_MODULE_137",
+      "numerator": "Self-service sessions with explicit user-confirmed RESOLVED outcome",
+      "denominator": "Total completed or escalated self-service troubleshooting sessions",
+      "timeBasis": "session.createdAt",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "OMNICHANNEL_DELIVERY_SUCCESS_RATE_PERCENT",
+      "displayName": "Omnichannel Outbound Delivery Success Rate",
+      "category": "OMNICHANNEL_MODULE_138",
+      "numerator": "Outbound messages in SENT, DELIVERED, or READ status",
+      "denominator": "Total outbound messages dispatched across configured channels",
+      "timeBasis": "message.createdAt",
+      "unit": "PERCENT"
+    },
+    {
+      "metricKey": "AUTOMATION_EXECUTION_SUCCESS_RATE_PERCENT",
+      "displayName": "Support Automation Rule Execution Success Rate",
+      "category": "AUTOMATION_MODULE_139",
+      "numerator": "Live automation executions with overallOutcome == COMPLETED",
+      "denominator": "Total live automation executions (excluding DRY_RUN)",
+      "timeBasis": "execution.startTime",
+      "unit": "PERCENT"
+    }
+  ]
+}
+

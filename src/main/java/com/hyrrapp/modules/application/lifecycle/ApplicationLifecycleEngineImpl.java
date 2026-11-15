@@ -49,6 +49,8 @@ public class ApplicationLifecycleEngineImpl implements ApplicationLifecycleEngin
     private final ObjectProvider<CompanyMemberRepository> companyMemberRepositoryProvider;
     private final ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
     private final ObjectProvider<CacheManager> cacheManagerProvider;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ObjectProvider<com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService> auditLogServiceProvider;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -160,6 +162,34 @@ public class ApplicationLifecycleEngineImpl implements ApplicationLifecycleEngin
                 ? "job_application.withdrawn"
                 : "job_application.status_changed";
         publishOutboxEvent(eventType, saved, actor, currentStatus, targetStatus, auditReason);
+
+        // Security & Audit Log
+        if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
+            try {
+                String auditAction = targetStatus == ApplicationStatus.WITHDRAWN
+                        ? "APPLICATION_WITHDRAWN"
+                        : "APPLICATION_STATUS_UPDATED";
+                com.hyrrapp.modules.superadmin.entity.AuditSeverity severity = targetStatus == ApplicationStatus.WITHDRAWN
+                        ? com.hyrrapp.modules.superadmin.entity.AuditSeverity.LOW
+                        : com.hyrrapp.modules.superadmin.entity.AuditSeverity.MEDIUM;
+
+                auditLogServiceProvider.getIfAvailable().logAction(
+                        actor.getId(),
+                        actor.getEmail(),
+                        saved.getId(),
+                        saved.getCandidateEmailSnapshot(),
+                        auditAction,
+                        "Application #" + saved.getId() + " transitioned from " + currentStatus + " to " + targetStatus + " by " + actor.getEmail() + " (" + resolvedRole + ")",
+                        "APPLICATION_LIFECYCLE",
+                        severity,
+                        "SUCCESS",
+                        saved.getCompanyId(),
+                        "{\"applicationId\":" + saved.getId() + ",\"fromStatus\":\"" + currentStatus + "\",\"toStatus\":\"" + targetStatus + "\",\"role\":\"" + resolvedRole + "\"}"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to record lifecycle audit log for application {}: {}", saved.getId(), e.getMessage());
+            }
+        }
 
         // 10. Cache Invalidation
         evictApplicationCaches(

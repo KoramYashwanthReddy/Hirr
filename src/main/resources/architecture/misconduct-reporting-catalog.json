@@ -1,0 +1,131 @@
+{
+  "module": "73",
+  "phase": "Phase 15 — Trust, Safety & Confidential Investigations",
+  "name": "Harassment, Abuse, Impersonation & Misconduct Reporting",
+  "system": "Ultimate Enterprise Support System",
+  "status": "IMPLEMENTED",
+  "frozenRoadmapPosition": 73,
+  "specification": {
+    "coreCapabilities": [
+      "User-facing report submission with target validation against existing platform entities",
+      "Structured report classifications across Harassment, Abuse, Impersonation, and Misconduct",
+      "Report intake and secure persistence with reference generation (MCR-YYYY-XXXX)",
+      "Urgency and safety indicators with explanation and human review requirement",
+      "Confidentiality and restricted-access controls preventing unauthorized company access",
+      "Multi-stage report triage workspace with server-side filtering, sorting, and pagination",
+      "Triage decisions: accept for review, request info, link to investigation, refer to Module 72, escalate, or close",
+      "Integration with Module 71 investigations without duplicate case infrastructure",
+      "Integration with Module 72 recruitment-integrity workflows for overlapping scam reports",
+      "Reporter status visibility and safe communication without leaking investigator notes or internal indicators",
+      "Additional information request and response workflow with participant audit logging",
+      "Duplicate report detection as a review aid without automated dismissal",
+      "Authorized protective-action recommendations with strict separation of duties enforcement",
+      "Fair and neutral processing preserving allegation status until evidentiary review",
+      "Auditor Zero-Mutation Guard enforcing strictly read-only access for auditor roles",
+      "Tamper-resistant append-only audit event logging for all report mutations"
+    ],
+    "reportTypes": [
+      "HARASSMENT",
+      "ABUSE",
+      "IMPERSONATION",
+      "MISCONDUCT",
+      "OTHER_POLICY_CONCERN"
+    ],
+    "reportCategories": [
+      "REPEATED_UNWANTED_CONTACT",
+      "INTIMIDATING_BEHAVIOR",
+      "HARASSING_RECRUITMENT_COMMUNICATION",
+      "RETALIATION",
+      "ABUSIVE_MESSAGES",
+      "THREATENING_COMMUNICATIONS",
+      "TARGETED_HOSTILE_BEHAVIOR",
+      "POLICY_DEFINED_ABUSE",
+      "FAKE_CANDIDATE_IDENTITY",
+      "FAKE_RECRUITER_IDENTITY",
+      "COMPANY_AFFILIATION_MISREPRESENTATION",
+      "UNAUTHORIZED_COMPANY_REPRESENTATION",
+      "SUSPECTED_IDENTITY_THEFT",
+      "INAPPROPRIATE_RECRUITMENT_CONDUCT",
+      "MISUSE_OF_RECRUITMENT_AUTHORITY",
+      "COERCIVE_HIRING_BEHAVIOR",
+      "INAPPROPRIATE_INFO_REQUEST",
+      "RECRUITMENT_POLICY_VIOLATION"
+    ],
+    "targetTypes": [
+      "USER",
+      "RECRUITER",
+      "COMPANY",
+      "JOB_POSTING",
+      "COMMUNICATION_MESSAGE",
+      "OTHER"
+    ],
+    "reportStatuses": [
+      "SUBMITTED",
+      "AWAITING_TRIAGE",
+      "UNDER_REVIEW",
+      "ADDITIONAL_INFO_REQUESTED",
+      "LINKED_TO_INVESTIGATION",
+      "RESOLVED",
+      "CLOSED"
+    ],
+    "userVisibleStatuses": [
+      "RECEIVED",
+      "UNDER_REVIEW",
+      "INFORMATION_REQUESTED",
+      "RESOLVED",
+      "CLOSED"
+    ],
+    "urgencyIndicators": [
+      "CREDIBLE_THREAT_ALLEGED",
+      "INTIMIDATION_OR_RETALIATION",
+      "REPEATED_UNWANTED_CONTACT",
+      "SENSITIVE_INFO_HARVESTING",
+      "ONGOING_IMMINENT_HARM",
+      "NONE"
+    ],
+    "priorityLevels": [
+      "STANDARD",
+      "ELEVATED",
+      "HIGH",
+      "URGENT"
+    ],
+    "triageDecisions": [
+      "ACCEPT_FOR_REVIEW",
+      "REQUEST_ADDITIONAL_INFO",
+      "LINK_TO_INVESTIGATION",
+      "REFER_TO_MODULE_72",
+      "ESCALATE_TO_SENIOR",
+      "CLOSE_OUT_OF_SCOPE",
+      "CLOSE_DUPLICATE",
+      "CLOSE_AFTER_REVIEW"
+    ],
+    "recommendationTypes": [
+      "REQUEST_ADDITIONAL_VERIFICATION",
+      "REFER_PROFILE_FOR_REVIEW",
+      "REFER_COMPANY_FOR_VERIFICATION",
+      "REFER_JOB_FOR_MODERATION",
+      "RECOMMEND_CONTACT_RESTRICTION",
+      "RECOMMEND_ACCOUNT_RESTRICTION",
+      "REFER_TO_TRUST_SAFETY_WORKFLOW",
+      "CLOSE_WITHOUT_ENFORCEMENT"
+    ],
+    "queues": [
+      "ALL_REPORTS",
+      "AWAITING_TRIAGE",
+      "URGENT_PRIORITY",
+      "UNDER_REVIEW",
+      "INFO_REQUESTED",
+      "CLOSED_REPORTS"
+    ],
+    "security": {
+      "objectLevelAuthorization": true,
+      "reporterIsolation": true,
+      "investigatorConfidentiality": true,
+      "companyCrossIsolation": true,
+      "separationOfDuties": true,
+      "auditorZeroMutationGuard": true,
+      "honestSystemBehavior": true
+    }
+  }
+}
+

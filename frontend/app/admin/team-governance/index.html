@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HirrApp Support Organization &amp; Team Management Center</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="team-gov-container">
+    <!-- Header -->
+    <header class="team-gov-header">
+      <div class="header-title-block">
+        <h1>
+          <span>👥</span> HirrApp Support Organization &amp; Team Management Center
+          <span class="header-badge">MODULE 18</span>
+        </h1>
+        <p>Manage support teams, operational agent rosters, departmental boundaries, and multi-tenant organizational scope.</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-create-team" class="btn btn-primary">➕ Create Support Team</button>
+        <button id="btn-refresh" class="btn btn-secondary">🔄 Refresh Roster</button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card purple">
+        <div class="kpi-label">Total Support Teams</div>
+        <div class="kpi-value" id="kpi-total-teams">--</div>
+        <div class="kpi-subtext">Across 5 specialized departments</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Active Support Teams</div>
+        <div class="kpi-value" id="kpi-active-teams">--</div>
+        <div class="kpi-subtext">Operating within designated boundaries</div>
+      </div>
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Total Team Memberships</div>
+        <div class="kpi-value" id="kpi-total-memberships">--</div>
+        <div class="kpi-subtext">Canonical user assignments</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Active Members on Duty</div>
+        <div class="kpi-value" id="kpi-active-memberships">--</div>
+        <div class="kpi-subtext">Enforced by Module 17 authorization</div>
+      </div>
+    </section>
+
+    <!-- Tabs Navigation -->
+    <nav class="tabs-navigation">
+      <button class="tab-btn active" data-tab="tab-teams">🏢 Teams Directory</button>
+      <button class="tab-btn" data-tab="tab-roster">👥 All Agent Memberships</button>
+      <button class="tab-btn" data-tab="tab-scopes">🌐 Organizational Scope &amp; Boundaries</button>
+      <button class="tab-btn" data-tab="tab-audit">📜 Governance Audit Trail</button>
+    </nav>
+
+    <!-- Tab 1: Teams Directory -->
+    <div id="tab-teams" class="tab-pane active">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Support Teams Registry</h3>
+          <span style="font-size: 12px; color: var(--text-muted);" id="teams-count-badge">Showing 5 teams</span>
+        </div>
+
+        <div class="toolbar-row">
+          <input type="text" id="filter-team-search" class="search-input" placeholder="Search by team ID, name, or description...">
+          <select id="filter-team-department" class="select-filter">
+            <option value="">All Departments</option>
+            <option value="CUSTOMER_SUPPORT">Customer Support</option>
+            <option value="TECHNICAL_OPERATIONS">Technical Operations</option>
+            <option value="BILLING_OPERATIONS">Billing Operations</option>
+            <option value="ENTERPRISE_ACCOUNTS">Enterprise Accounts</option>
+            <option value="COMPLIANCE">Compliance</option>
+          </select>
+          <select id="filter-team-scope" class="select-filter">
+            <option value="">All Scopes</option>
+            <option value="GLOBAL">Global Platform Scope</option>
+            <option value="COMPANY">Company-Scoped Tenant</option>
+          </select>
+          <select id="filter-team-status" class="select-filter">
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Team ID</th>
+                <th>Team Name &amp; Description</th>
+                <th>Department</th>
+                <th>Scope Boundary</th>
+                <th>Manager</th>
+                <th>Active Members</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teams-table-body">
+              <tr><td colspan="8" style="text-align: center;">Loading teams...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Agent Memberships -->
+    <div id="tab-roster" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Global Support Agent Roster &amp; Memberships</h3>
+          <span style="font-size: 12px; color: var(--text-muted);" id="roster-count-badge">Total memberships</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+          Active relationship mapping between canonical HirrApp users and support operational teams. 
+          Note: Team membership dictates workload allocation, while fine-grained permissions remain governed by Module 17 policies.
+        </p>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Membership ID</th>
+                <th>User / Agent</th>
+                <th>Team</th>
+                <th>Team Role</th>
+                <th>Status</th>
+                <th>Effective From</th>
+                <th>Expires At</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="roster-table-body">
+              <tr><td colspan="8" style="text-align: center;">Loading roster...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Scopes & Boundaries -->
+    <div id="tab-scopes" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Organizational Scope &amp; Tenant Isolation Model</h3>
+          <span class="badge badge-scope-global">AUTHORITATIVE BOUNDARIES</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+          To guarantee zero cross-tenant data contamination, teams are explicitly classified into <strong>GLOBAL</strong> or <strong>COMPANY</strong> scopes. 
+          Agents belonging to a company-scoped team are mathematically prohibited from inspecting or routing tickets belonging to other organizations.
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div style="background: var(--bg-surface); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <h4 style="color: var(--accent-cyan); margin-bottom: 8px;">🌐 Global Platform Scope</h4>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Covers universal customer inquiries, platform outages, and candidate support across all registered companies.
+              Assigned only to internal HirrApp personnel holding global support roles.
+            </p>
+          </div>
+          <div style="background: var(--bg-surface); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <h4 style="color: var(--accent-purple); margin-bottom: 8px;">🏢 Company-Scoped Tenant Scope</h4>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Dedicated teams handling exclusive enterprise contracts (e.g. Acme Corp). 
+              Team members can only view, update, and manage tickets explicitly tagged with their assigned company ID.
+            </p>
+          </div>
+        </div>
+
+        <h4 style="font-size: 14px; color: var(--accent-cyan); margin-bottom: 12px; text-transform: uppercase;">Separation of Duties Guarantees</h4>
+        <ul style="list-style: none; font-size: 13px; color: var(--text-muted); line-height: 2;">
+          <li>🛡️ <strong>Identity Independence:</strong> Support personnel are canonical <code>users</code> records. Zero duplicate credentials.</li>
+          <li>🛡️ <strong>Role Decoupling:</strong> Adding an agent to a team does NOT automatically grant support privileges; permissions require an active Module 16 support role grant.</li>
+          <li>🛡️ <strong>Manager Boundaries:</strong> Team managers can administer their designated team roster, but cannot grant global platform privileges or elevate permissions.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab 4: Audit Trail -->
+    <div id="tab-audit" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Team Lifecycle &amp; Membership Audit Log</h3>
+          <span class="badge badge-role">IMMUTABLE FORENSICS</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+          Complete audit trail of all team creations, metadata updates, status transitions, member additions, suspensions, and removals.
+        </p>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Audit ID</th>
+                <th>Timestamp</th>
+                <th>Entity Type</th>
+                <th>Action</th>
+                <th>Team ID</th>
+                <th>Acting Administrator</th>
+                <th>Transition</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <tr><td colspan="8" style="text-align: center;">Loading audit records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-out Drawer: Team Detail & Member Roster -->
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+  <aside id="team-drawer" class="drawer">
+    <div class="drawer-header">
+      <div>
+        <h3 id="drawer-team-name" style="font-size: 18px; font-weight: 700;">Team Details</h3>
+        <p id="drawer-team-id" style="font-size: 12px; color: var(--text-muted);"></p>
+      </div>
+      <button id="btn-close-drawer" class="drawer-close">&times;</button>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <p id="drawer-team-desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;"></p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <span id="drawer-team-dept" class="badge badge-role">DEPARTMENT</span>
+        <span id="drawer-team-scope" class="badge badge-scope-global">SCOPE</span>
+        <span id="drawer-team-status" class="badge badge-active">ACTIVE</span>
+      </div>
+    </div>
+
+    <!-- Team Actions -->
+    <div style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-bottom: 20px;">
+      <h4 style="font-size: 13px; color: var(--accent-cyan); text-transform: uppercase; margin-bottom: 10px;">Team Status Governance</h4>
+      <div style="display: flex; gap: 8px;">
+        <button id="btn-toggle-team-status" class="btn btn-secondary">Deactivate Team</button>
+        <button id="btn-archive-team" class="btn btn-danger">Archive Team</button>
+      </div>
+    </div>
+
+    <!-- Members Section -->
+    <div style="border-top: 1px solid var(--border-color); padding-top: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h4 style="font-size: 13px; color: var(--accent-purple); text-transform: uppercase;">Team Members Roster</h4>
+        <button id="btn-open-add-member" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px;">+ Add Agent</button>
+      </div>
+
+      <!-- Add Member Form (collapsible) -->
+      <div id="add-member-panel" style="display: none; background: var(--bg-card); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color-light); margin-bottom: 16px;">
+        <h5 style="font-size: 12px; margin-bottom: 10px;">Assign Agent to Roster</h5>
+        <form id="add-member-form">
+          <div class="form-group">
+            <label for="mem-user-id">Canonical User ID</label>
+            <input type="number" id="mem-user-id" class="form-control" required placeholder="e.g. 4">
+          </div>
+          <div class="form-group">
+            <label for="mem-user-email">User Email</label>
+            <input type="email" id="mem-user-email" class="form-control" required placeholder="agent@hyrrapp.com">
+          </div>
+          <div class="form-group">
+            <label for="mem-role">Team Role</label>
+            <select id="mem-role" class="form-control">
+              <option value="MEMBER">MEMBER (Staff Agent)</option>
+              <option value="SPECIALIST">SPECIALIST (Technical Specialist)</option>
+              <option value="LEAD">LEAD (Team Lead)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mem-reason">Justification Reason</label>
+            <input type="text" id="mem-reason" class="form-control" required minlength="10" placeholder="Operational intake onboarding...">
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button type="button" id="btn-cancel-add-member" class="btn btn-secondary" style="font-size: 12px;">Cancel</button>
+            <button type="submit" class="btn btn-primary" style="font-size: 12px;">Confirm Assignment</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Member List Table -->
+      <div style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="drawer-members-body">
+            <tr><td colspan="4" style="text-align: center;">Loading team roster...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Create Team Modal -->
+  <div id="create-team-modal" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 style="font-size: 16px; font-weight: 700;">Create Support Team</h3>
+        <button id="btn-close-modal" class="drawer-close">&times;</button>
+      </div>
+      <form id="create-team-form">
+        <div class="form-group">
+          <label for="team-name">Team Name</label>
+          <input type="text" id="team-name" class="form-control" required placeholder="e.g. Global Escalation Response">
+        </div>
+        <div class="form-group">
+          <label for="team-description">Description</label>
+          <textarea id="team-description" class="form-control" rows="2" required placeholder="Purpose and operational responsibilities..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="team-dept">Department</label>
+          <select id="team-dept" class="form-control" required>
+            <option value="CUSTOMER_SUPPORT">Customer Support Operations</option>
+            <option value="TECHNICAL_OPERATIONS">Technical Operations</option>
+            <option value="BILLING_OPERATIONS">Billing Operations</option>
+            <option value="ENTERPRISE_ACCOUNTS">Enterprise Accounts</option>
+            <option value="COMPLIANCE">Compliance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="team-scope-type">Organizational Scope Type</label>
+          <select id="team-scope-type" class="form-control" required>
+            <option value="GLOBAL">GLOBAL (Universal platform access)</option>
+            <option value="COMPANY">COMPANY (Restricted to specific tenant)</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-scope-id" style="display: none;">
+          <label for="team-scope-id">Company Identifier (Tenant ID)</label>
+          <input type="text" id="team-scope-id" class="form-control" placeholder="e.g. COMP-ACME-CORP">
+        </div>
+        <div class="form-group">
+          <label for="team-manager-id">Designated Manager User ID (Optional)</label>
+          <input type="number" id="team-manager-id" class="form-control" placeholder="e.g. 2">
+        </div>
+        <div class="form-group">
+          <label for="team-reason">Creation Justification</label>
+          <input type="text" id="team-reason" class="form-control" required minlength="10" placeholder="Business operational need...">
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

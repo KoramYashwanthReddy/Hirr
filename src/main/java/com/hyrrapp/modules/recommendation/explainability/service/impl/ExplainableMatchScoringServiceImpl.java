@@ -278,12 +278,12 @@ public class ExplainableMatchScoringServiceImpl implements ExplainableMatchScori
                     reqEarned += (reqUnitWeight * 0.5);
                     reqPartial++;
                 } else {
-                    reqDto.setStatus(RequirementEvaluationStatus.UNKNOWN);
+                    reqDto.setStatus(RequirementEvaluationStatus.NOT_DEMONSTRATED);
                     reqDto.setEarnedContribution(0.0);
                     reqDto.setCandidateEvidence(null);
                     reqDto.setEvidenceSource("UNSTATED");
                     reqDto.setConfidenceLevel("UNVERIFIED");
-                    reqDto.setRationale("This skill is not listed in your profile. It is treated as unknown, not as a confirmed deficiency.");
+                    reqDto.setRationale("This skill is not listed in your profile. It is treated as not demonstrated, not as a confirmed deficiency.");
                     reqUnknown++;
                     gapsToAddress.add(capitalize(req) + " is required but not currently evidenced in your profile.");
                 }
@@ -348,11 +348,11 @@ public class ExplainableMatchScoringServiceImpl implements ExplainableMatchScori
                     prefEarned += (prefUnitWeight * 0.5);
                     prefPartial++;
                 } else {
-                    prefDto.setStatus(RequirementEvaluationStatus.UNKNOWN);
+                    prefDto.setStatus(RequirementEvaluationStatus.NOT_DEMONSTRATED);
                     prefDto.setEarnedContribution(0.0);
                     prefDto.setEvidenceSource("UNSTATED");
                     prefDto.setConfidenceLevel("UNVERIFIED");
-                    prefDto.setRationale("Preferred skill not listed on profile; preferred skills are optional.");
+                    prefDto.setRationale("Preferred skill not listed on profile. Preferred skills are desirable additions and never disqualifying conditions.");
                     prefUnknown++;
                 }
                 evaluatedRequirements.add(prefDto);

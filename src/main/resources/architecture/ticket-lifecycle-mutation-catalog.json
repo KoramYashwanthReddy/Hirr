@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/ticket-lifecycle-mutation-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_29",
+  "name": "Ticket Reopening, Cancellation, Follow-Up & Resolution Confirmation",
+  "phase": "PHASE_6_CUSTOMER_SUPPORT_EXPERIENCE",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T20:00:00Z",
+  "summary": {
+    "totalOperations": 4,
+    "operations": ["REOPEN", "CANCEL", "FOLLOW_UP", "RESOLUTION_CONFIRMATION"],
+    "concurrencyControl": "OPTIMISTIC_LOCKING_AND_VERSION_CHECK",
+    "idempotencySupport": true
+  },
+  "securityInvariants": [
+    "Strict Anti-IDOR & Tenant Authorization: Requesters can only reopen, cancel, follow up, or confirm resolution for their own or authorized company tickets",
+    "Authoritative State Machine Delegation: All status transitions (reopening, cancellation) MUST be delegated to the canonical Module 24 lifecycle state machine without bypass",
+    "Historical Resolution Preservation: Reopening does NOT delete, overwrite, or purge previous resolution records; historical resolutions are archived with new revisions",
+    "Distinct Lifecycle Actions: Follow-ups do not fabricate fake chat messages or alter priority; resolution confirmation does not fabricate CSAT survey ratings",
+    "Optimistic Locking & Mid-Air Collision Guardrails: Concurrent state mutations are checked with expectedVersion and expectedCurrentStatus"
+  ],
+  "operationsPolicy": {
+    "reopening": {
+      "eligibleStatuses": ["RESOLVED"],
+      "targetStatus": "IN_PROGRESS",
+      "requiresReason": true,
+      "minReasonLength": 5,
+      "maxReasonLength": 1000,
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN"],
+      "resolutionEffect": "PRESERVE_HISTORY_RESET_ACTIVE_FLAG",
+      "activityRecorded": "TICKET_REOPENED"
+    },
+    "cancellation": {
+      "eligibleStatuses": ["OPEN", "WAITING_FOR_CUSTOMER", "WAITING_FOR_SUPPORT"],
+      "targetStatus": "CANCELLED",
+      "requiresReason": true,
+      "minReasonLength": 5,
+      "maxReasonLength": 1000,
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN"],
+      "physicalDeletion": false,
+      "activityRecorded": "TICKET_CANCELLED"
+    },
+    "followUp": {
+      "eligibleStatuses": ["OPEN", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_SUPPORT"],
+      "autoTransition": {
+        "fromStatus": "WAITING_FOR_CUSTOMER",
+        "toStatus": "IN_PROGRESS"
+      },
+      "requiresMessage": true,
+      "minMessageLength": 5,
+      "maxMessageLength": 2000,
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN"],
+      "activityRecorded": "FOLLOW_UP_SUBMITTED"
+    },
+    "resolutionConfirmation": {
+      "eligibleStatuses": ["RESOLVED"],
+      "supportedOutcomes": ["CONFIRMED_RESOLVED", "NOT_RESOLVED"],
+      "outcomeEffects": {
+        "CONFIRMED_RESOLVED": {
+          "targetStatus": "CLOSED",
+          "requiresReason": false,
+          "activityRecorded": "RESOLUTION_CONFIRMED"
+        },
+        "NOT_RESOLVED": {
+          "targetStatus": "IN_PROGRESS",
+          "requiresReason": true,
+          "minReasonLength": 5,
+          "activityRecorded": "RESOLUTION_REJECTED"
+        }
+      },
+      "allowedRoles": ["CUSTOMER", "ADMIN"]
+    }
+  },
+  "apiEndpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/{reference}/reopen",
+      "description": "Reopen a resolved ticket with mandatory justification reason."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/{reference}/cancel",
+      "description": "Cancel an open or waiting ticket with documented cancellation reason."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/{reference}/follow-ups",
+      "description": "Submit a structured follow-up request on an active ticket."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/{reference}/resolution-confirmations",
+      "description": "Confirm or dispute recorded ticket resolution."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/tickets/{reference}/lifecycle-options",
+      "description": "Query available customer lifecycle action permissions and eligibility."
+    }
+  ]
+}
+

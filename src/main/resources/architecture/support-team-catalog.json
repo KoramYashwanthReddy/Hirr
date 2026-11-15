@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-team-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "18",
+  "phase": "Phase 4 — Core Support Service Foundations & Identity",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T16:05:00Z",
+  "summary": {
+    "totalTeams": 5,
+    "activeTeams": 5,
+    "inactiveTeams": 0,
+    "archivedTeams": 0,
+    "totalMemberships": 5,
+    "activeMemberships": 5,
+    "suspendedMemberships": 0,
+    "globalTeamsCount": 4,
+    "companyTeamsCount": 1
+  },
+  "departments": [
+    {
+      "code": "CUSTOMER_SUPPORT",
+      "name": "Customer Support Operations",
+      "description": "General intake, candidate assistance, and triage"
+    },
+    {
+      "code": "TECHNICAL_OPERATIONS",
+      "name": "Technical Support & Engineering",
+      "description": "Deep bug analysis, logs diagnosis, and second-tier troubleshooting"
+    },
+    {
+      "code": "BILLING_OPERATIONS",
+      "name": "Billing & Financial Operations",
+      "description": "Subscription reconciliations, invoice adjustments, and payments"
+    },
+    {
+      "code": "ENTERPRISE_ACCOUNTS",
+      "name": "Enterprise Dedicated Support",
+      "description": "Company-scoped dedicated account representatives"
+    },
+    {
+      "code": "COMPLIANCE",
+      "name": "Regulatory & Support Compliance",
+      "description": "Read-only inspection, SLA auditing, and security compliance"
+    }
+  ],
+  "teams": [
+    {
+      "teamId": "STM-GLOBAL-TIER1",
+      "name": "Tier 1 Global Intake & Triage",
+      "description": "Primary intake team for general candidate and user inquiries across the platform.",
+      "department": "CUSTOMER_SUPPORT",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "managerUserId": 2,
+      "managerEmail": "lead.support@hyrrapp.com",
+      "status": "ACTIVE",
+      "activeMemberCount": 2,
+      "createdAt": "2026-11-01T00:00:00Z",
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "createdBy": "SYSTEM_BOOTSTRAP"
+    },
+    {
+      "teamId": "STM-TECH-ESCALATIONS",
+      "name": "Tier 2 Technical Escalations",
+      "description": "Engineering-focused support team for complex system errors and integration issues.",
+      "department": "TECHNICAL_OPERATIONS",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "managerUserId": 2,
+      "managerEmail": "lead.support@hyrrapp.com",
+      "status": "ACTIVE",
+      "activeMemberCount": 1,
+      "createdAt": "2026-11-01T00:00:00Z",
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "createdBy": "SYSTEM_BOOTSTRAP"
+    },
+    {
+      "teamId": "STM-BILLING-OPERATIONS",
+      "name": "Billing & Financial Inquiries",
+      "description": "Specialized team resolving invoicing, subscription adjustments, and payment questions.",
+      "department": "BILLING_OPERATIONS",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "managerUserId": 1,
+      "managerEmail": "admin@hyrrapp.com",
+      "status": "ACTIVE",
+      "activeMemberCount": 0,
+      "createdAt": "2026-11-01T00:00:00Z",
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "createdBy": "SYSTEM_BOOTSTRAP"
+    },
+    {
+      "teamId": "STM-ACME-DEDICATED",
+      "name": "Acme Corp Dedicated Support",
+      "description": "Company-scoped enterprise support team dedicated exclusively to Acme Corp.",
+      "department": "ENTERPRISE_ACCOUNTS",
+      "scopeType": "COMPANY",
+      "scopeId": "COMP-ACME-CORP",
+      "managerUserId": 2,
+      "managerEmail": "lead.support@hyrrapp.com",
+      "status": "ACTIVE",
+      "activeMemberCount": 1,
+      "createdAt": "2026-11-02T10:00:00Z",
+      "updatedAt": "2026-11-02T10:00:00Z",
+      "createdBy": "SYSTEM_BOOTSTRAP"
+    },
+    {
+      "teamId": "STM-AUDIT-COMPLIANCE",
+      "name": "Support Compliance & Auditing",
+      "description": "Read-only compliance and audit observation team.",
+      "department": "COMPLIANCE",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "managerUserId": 1,
+      "managerEmail": "admin@hyrrapp.com",
+      "status": "ACTIVE",
+      "activeMemberCount": 1,
+      "createdAt": "2026-11-03T11:00:00Z",
+      "updatedAt": "2026-11-03T11:00:00Z",
+      "createdBy": "SYSTEM_BOOTSTRAP"
+    }
+  ],
+  "memberships": [
+    {
+      "membershipId": "MEM-1001",
+      "teamId": "STM-GLOBAL-TIER1",
+      "teamName": "Tier 1 Global Intake & Triage",
+      "userId": 2,
+      "userEmail": "lead.support@hyrrapp.com",
+      "teamRole": "LEAD",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-01T00:00:00Z",
+      "expiresAt": null,
+      "addedBy": "SYSTEM_BOOTSTRAP",
+      "reason": "Assigned as Lead of Tier 1 Global Intake",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "membershipId": "MEM-1002",
+      "teamId": "STM-GLOBAL-TIER1",
+      "teamName": "Tier 1 Global Intake & Triage",
+      "userId": 4,
+      "userEmail": "agent.triage@hyrrapp.com",
+      "teamRole": "MEMBER",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-01T00:00:00Z",
+      "expiresAt": null,
+      "addedBy": "lead.support@hyrrapp.com",
+      "reason": "Onboarded Tier 1 support agent",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "membershipId": "MEM-1003",
+      "teamId": "STM-TECH-ESCALATIONS",
+      "teamName": "Tier 2 Technical Escalations",
+      "userId": 3,
+      "userEmail": "specialist.tech@hyrrapp.com",
+      "teamRole": "SPECIALIST",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-01T00:00:00Z",
+      "expiresAt": null,
+      "addedBy": "lead.support@hyrrapp.com",
+      "reason": "Assigned technical escalations specialist",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "membershipId": "MEM-1004",
+      "teamId": "STM-ACME-DEDICATED",
+      "teamName": "Acme Corp Dedicated Support",
+      "userId": 6,
+      "userEmail": "enterprise.support@partner.com",
+      "teamRole": "MEMBER",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-02T10:00:00Z",
+      "expiresAt": "2026-12-31T23:59:59Z",
+      "addedBy": "lead.support@hyrrapp.com",
+      "reason": "Designated Acme Corp enterprise support rep",
+      "createdAt": "2026-11-02T10:00:00Z"
+    },
+    {
+      "membershipId": "MEM-1005",
+      "teamId": "STM-AUDIT-COMPLIANCE",
+      "teamName": "Support Compliance & Auditing",
+      "userId": 5,
+      "userEmail": "auditor.compliance@hyrrapp.com",
+      "teamRole": "SPECIALIST",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-03T11:00:00Z",
+      "expiresAt": null,
+      "addedBy": "admin@hyrrapp.com",
+      "reason": "Quarterly compliance auditor assignment",
+      "createdAt": "2026-11-03T11:00:00Z"
+    }
+  ],
+  "auditRecords": [
+    {
+      "auditId": "AUD-TM-001",
+      "entityType": "TEAM",
+      "entityId": "STM-GLOBAL-TIER1",
+      "teamId": "STM-GLOBAL-TIER1",
+      "userId": 2,
+      "action": "TEAM_CREATED",
+      "previousState": "NONE",
+      "newState": "ACTIVE",
+      "actingAdmin": "SYSTEM_BOOTSTRAP",
+      "reason": "Bootstrap initial Tier 1 Support Team",
+      "timestamp": "2026-11-01T00:00:00Z"
+    },
+    {
+      "auditId": "AUD-TM-002",
+      "entityType": "MEMBERSHIP",
+      "entityId": "MEM-1002",
+      "teamId": "STM-GLOBAL-TIER1",
+      "userId": 4,
+      "action": "MEMBER_ADDED",
+      "previousState": "NONE",
+      "newState": "ACTIVE",
+      "actingAdmin": "lead.support@hyrrapp.com",
+      "reason": "Agent added to Tier 1 roster",
+      "timestamp": "2026-11-01T00:00:00Z"
+    }
+  ]
+}
+

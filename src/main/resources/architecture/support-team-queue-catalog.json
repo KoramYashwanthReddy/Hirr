@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-team-queue-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_52",
+  "moduleId": "MODULE_52",
+  "name": "Support Team, Department & Specialist Queue Management",
+  "phase": "PHASE_11_ADVANCED_SUPPORT_ADMINISTRATION",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T12:20:00Z",
+  "departments": [
+    {
+      "departmentId": "DEPT-CUSTOMER-SUPPORT",
+      "code": "CUSTOMER_SUPPORT",
+      "name": "General Customer Support",
+      "description": "Primary customer care, inquiry triage, candidate support, and general troubleshooting",
+      "status": "ACTIVE",
+      "managerEmail": "lead.support@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-TECHNICAL-OPERATIONS",
+      "code": "TECHNICAL_OPERATIONS",
+      "name": "Technical Support & Engineering Escalations",
+      "description": "Second-tier technical debugging, defect triaging, and system integrations",
+      "status": "ACTIVE",
+      "managerEmail": "specialist.tech@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-BILLING-OPERATIONS",
+      "code": "BILLING_OPERATIONS",
+      "name": "Billing, Payments & Financial Operations",
+      "description": "Subscription billing, payment anomalies, tax invoicing, and credit reconciliation",
+      "status": "ACTIVE",
+      "managerEmail": "admin@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-TRUST-SAFETY",
+      "code": "TRUST_SAFETY",
+      "name": "Trust, Safety & Security Investigations",
+      "description": "Identity verification challenges, fraud detection, account takeovers, and safety policy violations",
+      "status": "ACTIVE",
+      "managerEmail": "admin@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-ESCALATIONS",
+      "code": "ESCALATION_OPERATIONS",
+      "name": "Support Escalations & Critical Response",
+      "description": "Multi-level operational escalation routing, critical incident management, and ownership handoffs",
+      "status": "ACTIVE",
+      "managerEmail": "lead.support@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-CUSTOMER-SUCCESS",
+      "code": "CUSTOMER_SUCCESS",
+      "name": "Customer Success & Enterprise Accounts",
+      "description": "Dedicated enterprise accounts, tenant-scoped onboarding, and account health oversight",
+      "status": "ACTIVE",
+      "managerEmail": "enterprise.support@partner.com",
+      "scopeType": "GLOBAL"
+    },
+    {
+      "departmentId": "DEPT-SUPPORT-QUALITY",
+      "code": "SUPPORT_QUALITY",
+      "name": "Support Quality & Audit Governance",
+      "description": "Independent support quality auditing, conversation sampling, and SLA compliance review",
+      "status": "ACTIVE",
+      "managerEmail": "auditor.compliance@hyrrapp.com",
+      "scopeType": "GLOBAL"
+    }
+  ],
+  "invariants": [
+    {
+      "code": "INV-01-DEPT-TEAM-CONSISTENCY",
+      "description": "Every support team must be associated with an active, registered department."
+    },
+    {
+      "code": "INV-02-QUEUE-TEAM-CONSISTENCY",
+      "description": "Specialist queues tied to a support team require assigned queue members to be active members of that team."
+    },
+    {
+      "code": "INV-03-DEACTIVATION-INTEGRITY",
+      "description": "Departments and queues cannot be deactivated if active dependent entities or open tickets remain without safe reassignment."
+    },
+    {
+      "code": "INV-04-AUDITOR-MUTATION-GUARD",
+      "description": "Users with ROLE_SUPPORT_QUALITY_AUDITOR have strictly read-only access and cannot mutate departments, teams, memberships, or queues."
+    }
+  ]
+}
+

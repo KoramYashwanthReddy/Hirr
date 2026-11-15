@@ -1,0 +1,146 @@
+<div class="support-arch-container" id="support-architecture-root">
+    <div class="support-arch-header">
+        <div class="support-arch-title">
+            <h2>Support Microservices Domain Decomposition & Bounded Contexts</h2>
+            <p>Phase 1 · Module 3 of 120 · Architecture Discovery, Bounded Contexts, Candidate Services & Domain Event Engine</p>
+        </div>
+        <div class="support-arch-actions">
+            <button class="btn btn-secondary" id="btn-refresh-arch-data">
+                <i class="fas fa-sync-alt"></i> Refresh Catalog
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="support-arch-metrics-grid">
+        <div class="arch-metric-card">
+            <div class="metric-label">Bounded Contexts</div>
+            <div class="metric-value" id="metric-total-contexts">--</div>
+            <div class="metric-sub">Strict DDD Domain Boundaries</div>
+        </div>
+        <div class="arch-metric-card">
+            <div class="metric-label">Candidate Services</div>
+            <div class="metric-value" id="metric-total-services">--</div>
+            <div class="metric-sub">Combined & Independent Units</div>
+        </div>
+        <div class="arch-metric-card">
+            <div class="metric-label">Domain Events</div>
+            <div class="metric-value" id="metric-total-events">--</div>
+            <div class="metric-sub">Outbox & Async Message Contracts</div>
+        </div>
+        <div class="arch-metric-card">
+            <div class="metric-label">Data Ownership Records</div>
+            <div class="metric-value" id="metric-total-ownership">--</div>
+            <div class="metric-sub">Authoritative Storage Mappings</div>
+        </div>
+        <div class="arch-metric-card">
+            <div class="metric-label">Roadmap Alignment</div>
+            <div class="metric-value" id="metric-arch-roadmap">120</div>
+            <div class="metric-sub">Frozen 120 Modules in 24 Phases</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="support-arch-nav-tabs">
+        <button class="support-arch-tab-btn active" data-tab="tab-arch-contexts">Bounded Contexts</button>
+        <button class="support-arch-tab-btn" data-tab="tab-arch-services">Candidate Services</button>
+        <button class="support-arch-tab-btn" data-tab="tab-arch-events">Domain Event Catalog</button>
+        <button class="support-arch-tab-btn" data-tab="tab-arch-data">Data Ownership</button>
+        <button class="support-arch-tab-btn" data-tab="tab-arch-validation">Architecture Validation</button>
+    </div>
+
+    <!-- Tab 1: Bounded Contexts -->
+    <div class="tab-panel active" id="tab-arch-contexts">
+        <div class="arch-table-wrapper">
+            <table class="arch-table" id="table-contexts">
+                <thead>
+                    <tr>
+                        <th>Context ID</th>
+                        <th>Context Name</th>
+                        <th>Business Purpose</th>
+                        <th>Candidate Service</th>
+                        <th>Classification</th>
+                        <th>Roadmap Modules</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-contexts">
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading bounded contexts...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Candidate Services -->
+    <div class="tab-panel" id="tab-arch-services" style="display:none;">
+        <div class="services-grid" id="grid-candidate-services">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Tab 3: Domain Event Catalog -->
+    <div class="tab-panel" id="tab-arch-events" style="display:none;">
+        <div class="arch-table-wrapper">
+            <table class="arch-table" id="table-events">
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Event Name</th>
+                        <th>Producer Context</th>
+                        <th>Consumer Contexts</th>
+                        <th>Business Meaning</th>
+                        <th>Sensitivity</th>
+                        <th>Version</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-events">
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading domain events...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 4: Data Ownership -->
+    <div class="tab-panel" id="tab-arch-data" style="display:none;">
+        <div class="arch-table-wrapper">
+            <table class="arch-table" id="table-data-ownership">
+                <thead>
+                    <tr>
+                        <th>Authoritative Entity</th>
+                        <th>Owning Bounded Context</th>
+                        <th>Authoritative System</th>
+                        <th>Tenant Scope</th>
+                        <th>Sensitivity</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-data-ownership">
+                    <tr><td colspan="5" style="text-align:center; padding: 2rem;">Loading data ownership catalog...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 5: Architecture Validation -->
+    <div class="tab-panel" id="tab-arch-validation" style="display:none;">
+        <div id="validation-report-container">
+            <div style="padding: 2rem; color:#64748b;">Loading architecture validation results...</div>
+        </div>
+    </div>
+
+    <!-- Detail Drawer Overlay -->
+    <div class="support-req-drawer-overlay" id="arch-drawer-overlay">
+        <div class="support-req-drawer">
+            <div class="support-req-drawer-header">
+                <h3 id="arch-drawer-title" style="margin:0; font-size: 1.15rem; color:#0f172a;">Bounded Context Details</h3>
+                <button type="button" class="btn btn-sm btn-secondary" id="arch-drawer-close-btn">&times;</button>
+            </div>
+            <div class="support-req-drawer-body" id="arch-drawer-body">
+                <!-- Content injected dynamically -->
+            </div>
+            <div class="support-req-drawer-footer">
+                <button type="button" class="btn btn-secondary" id="arch-drawer-footer-close">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+

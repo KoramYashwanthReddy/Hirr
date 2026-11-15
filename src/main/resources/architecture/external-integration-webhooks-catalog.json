@@ -1,0 +1,102 @@
+{
+  "module": {
+    "id": 94,
+    "code": "MODULE-94",
+    "name": "External Integration Service, Webhooks & Integration Contract Governance",
+    "phase": 19,
+    "phaseName": "Automation, Notifications & Integrations",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "integrationGovernance": {
+      "enabled": true,
+      "lifecycleStates": [
+        "DRAFT",
+        "ACTIVE",
+        "SUSPENDED",
+        "DEGRADED",
+        "REVOKED",
+        "ARCHIVED"
+      ],
+      "supportedIntegrationTypes": [
+        "OUTBOUND_WEBHOOK",
+        "INBOUND_WEBHOOK",
+        "BIDIRECTIONAL"
+      ],
+      "tenantScopingEnforced": true,
+      "secretLifecycle": {
+        "hmacAlgorithm": "HmacSHA256",
+        "signatureHeader": "X-HirrApp-Signature",
+        "timestampHeader": "X-HirrApp-Timestamp",
+        "replayWindowSeconds": 300,
+        "maskSecretsInApi": true
+      }
+    },
+    "webhookSubscriptions": {
+      "endpointValidation": {
+        "ssrfProtectionEnabled": true,
+        "blockLoopback": true,
+        "blockPrivateIpv4": true,
+        "blockCloudMetadata": true,
+        "allowHttpInDev": false,
+        "enforceHttpsInProd": true
+      },
+      "rateLimiting": {
+        "defaultRequestsPerMinute": 120,
+        "concurrencyCeiling": 10
+      }
+    },
+    "eventContracts": {
+      "versioning": true,
+      "supportedEventTypes": [
+        "TICKET_CREATED",
+        "TICKET_STATUS_CHANGED",
+        "TICKET_PRIORITY_CHANGED",
+        "TICKET_ASSIGNED",
+        "TICKET_RESOLVED",
+        "INCIDENT_DECLARED",
+        "SLA_BREACH_WARNING",
+        "AUTOMATION_ACTION_EXECUTED"
+      ],
+      "dataMinimization": true,
+      "envelopeFormat": {
+        "eventId": "UUID",
+        "eventType": "String",
+        "eventVersion": "String",
+        "occurredAt": "ISO-8601",
+        "correlationId": "String",
+        "tenantId": "Long",
+        "payload": "Object"
+      }
+    },
+    "deliveryGovernance": {
+      "module93Integration": true,
+      "jobType": "WEBHOOK_OUTBOUND_DELIVERY",
+      "retrySeparation": {
+        "module94OwnsOutcomeClassification": true,
+        "module93OwnsRetryScheduling": true
+      },
+      "statuses": [
+        "QUEUED",
+        "PROCESSING",
+        "SUCCEEDED",
+        "RETRY_WAIT",
+        "FAILED",
+        "CANCELLED"
+      ]
+    },
+    "security": {
+      "auditorZeroMutationGuard": true,
+      "tenantIsolation": true,
+      "roles": {
+        "admin": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN"],
+        "manager": ["ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_TEAM_LEAD"],
+        "agent": ["ROLE_SUPPORT_AGENT", "ROLE_AGENT"],
+        "auditor": ["ROLE_SUPPORT_AUDITOR", "ROLE_SUPPORT_QUALITY_AUDITOR"],
+        "user": ["ROLE_USER", "ROLE_CUSTOMER"]
+      }
+    }
+  }
+}
+

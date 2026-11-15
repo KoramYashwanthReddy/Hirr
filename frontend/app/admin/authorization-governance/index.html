@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HirrApp Authorization Policy & Access Governance Center</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="auth-gov-container">
+    <!-- Header -->
+    <header class="auth-gov-header">
+      <div class="header-title-block">
+        <h1>
+          <span>🛡️</span> HirrApp Authorization Policy &amp; Access Governance Center
+          <span class="header-badge">MODULE 17</span>
+        </h1>
+        <p>Server-enforced fine-grained permissions, RBAC taxonomy, scoped resource boundaries, and dynamic diagnostic simulation.</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-evict-cache" class="btn btn-secondary">⚡ Flush Decision Cache</button>
+        <button id="btn-refresh" class="btn btn-primary">🔄 Refresh Registry</button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Registered Permissions</div>
+        <div class="kpi-value" id="kpi-total-permissions">--</div>
+        <div class="kpi-subtext">Across 8 operational support domains</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Mapped Support Roles</div>
+        <div class="kpi-value" id="kpi-total-roles">--</div>
+        <div class="kpi-subtext">Tier 1-3 agents, admins &amp; auditors</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Active Role Mappings</div>
+        <div class="kpi-value" id="kpi-total-mappings">--</div>
+        <div class="kpi-subtext">Strictly evaluated by backend engine</div>
+      </div>
+      <div class="kpi-card rose">
+        <div class="kpi-label">Access Denials Logged</div>
+        <div class="kpi-value" id="kpi-total-denials">--</div>
+        <div class="kpi-subtext">Fail-closed audit trail enforcement</div>
+      </div>
+    </section>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs-navigation">
+      <button class="tab-btn active" data-tab="tab-overview">📊 Policy Overview</button>
+      <button class="tab-btn" data-tab="tab-permissions">🔑 Permissions Catalog</button>
+      <button class="tab-btn" data-tab="tab-matrix">🔀 Role-Permission Matrix</button>
+      <button class="tab-btn" data-tab="tab-simulator">🧪 Authorization Simulator</button>
+      <button class="tab-btn" data-tab="tab-denials">🛑 Access Denial Log</button>
+    </nav>
+
+    <!-- Tab 1: Overview -->
+    <div id="tab-overview" class="tab-pane active">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>System Policy Architecture &amp; Baseline Rules</h3>
+          <span class="badge badge-low" id="badge-default-decision">DENY_BY_DEFAULT</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+          The HirrApp Enterprise Support authorization subsystem enforces strict server-side evaluation. 
+          Authentication establishes user identity, while fine-grained policies dictate whether that identity can execute actions on target resources within designated tenant boundaries.
+        </p>
+
+        <h4 style="font-size: 14px; color: var(--accent-cyan); margin-bottom: 12px; text-transform: uppercase;">Supported Scopes &amp; Tenant Boundaries</h4>
+        <div style="overflow-x: auto; margin-bottom: 24px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Scope Type</th>
+                <th>Display Name</th>
+                <th>Boundary Description</th>
+                <th>Eligible Support Roles</th>
+              </tr>
+            </thead>
+            <tbody id="scopes-table-body">
+              <tr><td colspan="4" style="text-align: center;">Loading scopes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="font-size: 14px; color: var(--accent-cyan); margin-bottom: 12px; text-transform: uppercase;">Contextual Security Guardrails</h4>
+        <ul class="rule-list">
+          <li><strong>Mandatory Active Identity:</strong> Canonical account in <code>users</code> table must be non-locked, non-suspended, and verified.</li>
+          <li><strong>Live State Verification:</strong> Support role assignment in <code>support_role_assignments</code> must hold <code>ACTIVE</code> status. Suspended or revoked roles fail closed immediately.</li>
+          <li><strong>Dynamic Expiration Validation:</strong> If a role assignment has an <code>expires_at</code> timestamp, it is verified against <code>Instant.now()</code> at request execution time.</li>
+          <li><strong>Tenant Scope Isolation:</strong> Agents with <code>COMPANY</code> scope are strictly prohibited from viewing or mutating tickets belonging to foreign companies (IDOR protection).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab 2: Permissions Catalog -->
+    <div id="tab-permissions" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Canonical Permission Registry</h3>
+          <span style="font-size: 12px; color: var(--text-muted);" id="perm-count-badge">Showing 18 permissions</span>
+        </div>
+
+        <div class="toolbar-row">
+          <input type="text" id="filter-perm-search" class="search-input" placeholder="Search by permission ID, name, or description...">
+          <select id="filter-perm-domain" class="select-filter">
+            <option value="">All Domains</option>
+            <option value="TICKET">Ticket Management</option>
+            <option value="CONVERSATION">Conversations</option>
+            <option value="NOTE">Internal Notes</option>
+            <option value="ATTACHMENT">Attachments</option>
+            <option value="IDENTITY">Support Identity</option>
+            <option value="AUTHORIZATION">Authorization Policies</option>
+            <option value="AUDIT">Audit Trail</option>
+            <option value="DASHBOARD">Dashboard</option>
+          </select>
+          <select id="filter-perm-sensitivity" class="select-filter">
+            <option value="">All Sensitivities</option>
+            <option value="LOW">Low</option>
+            <option value="STANDARD">Standard</option>
+            <option value="HIGH">High</option>
+            <option value="CRITICAL">Critical</option>
+          </select>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Permission ID</th>
+                <th>Domain</th>
+                <th>Action</th>
+                <th>Name &amp; Description</th>
+                <th>Sensitivity</th>
+                <th>Scopes</th>
+                <th>Audit</th>
+              </tr>
+            </thead>
+            <tbody id="permissions-table-body">
+              <tr><td colspan="7" style="text-align: center;">Loading permissions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Role-Permission Matrix -->
+    <div id="tab-matrix" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Role-to-Permission Cross-Tabulation Matrix</h3>
+          <span style="font-size: 12px; color: var(--text-muted);">Authoritative server mappings</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+          Matrix illustrating canonical support roles and platform administrators mapped against the 18 registered support permissions.
+        </p>
+        <div class="matrix-container" id="matrix-container-wrapper">
+          <div style="padding: 20px; text-align: center; color: var(--text-muted);">Generating matrix view...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Simulator -->
+    <div id="tab-simulator" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Diagnostic Policy Simulation Console</h3>
+          <span class="badge badge-standard">DRY-RUN EVALUATION</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+          Simulate authorization decisions without executing operational mutations. Validates role inheritance, permission mapping, and tenant scope boundaries against server rules.
+        </p>
+
+        <form id="simulation-form">
+          <div class="simulation-form-grid">
+            <div class="form-group">
+              <label for="sim-role">Simulated Support Role</label>
+              <select id="sim-role" class="form-control" required>
+                <option value="SUPPORT_AGENT">SUPPORT_AGENT (Tier 1)</option>
+                <option value="SUPPORT_SPECIALIST">SUPPORT_SPECIALIST (Tier 2)</option>
+                <option value="SUPPORT_MANAGER">SUPPORT_MANAGER (Lead)</option>
+                <option value="SUPPORT_ADMIN">SUPPORT_ADMIN (Platform Ops)</option>
+                <option value="SUPPORT_AUDITOR">SUPPORT_AUDITOR (Read-Only Compliance)</option>
+                <option value="ADMIN">ADMIN (Platform Administrator)</option>
+                <option value="SUPER_ADMIN">SUPER_ADMIN (Super Administrator)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-permission">Requested Permission</label>
+              <select id="sim-permission" class="form-control" required>
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-scope-type">Principal Scope Type</label>
+              <select id="sim-scope-type" class="form-control" required>
+                <option value="GLOBAL">GLOBAL (All Tenants)</option>
+                <option value="COMPANY">COMPANY (Scoped Tenant)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-scope-id">Principal Assigned Company ID</label>
+              <input type="text" id="sim-scope-id" class="form-control" placeholder="e.g. COMP-ACME-CORP" value="COMP-ACME-CORP">
+            </div>
+
+            <div class="form-group">
+              <label for="sim-resource-company">Target Resource Company ID</label>
+              <input type="text" id="sim-resource-company" class="form-control" placeholder="e.g. COMP-ACME-CORP" value="COMP-ACME-CORP">
+            </div>
+
+            <div class="form-group">
+              <label for="sim-resource-id">Target Resource ID (Optional)</label>
+              <input type="text" id="sim-resource-id" class="form-control" placeholder="e.g. TCK-9941" value="TCK-9941">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 10px;">
+            <button type="submit" class="btn btn-primary">🚀 Run Policy Simulation</button>
+            <button type="button" id="btn-reset-sim" class="btn btn-secondary">Reset Form</button>
+          </div>
+        </form>
+
+        <!-- Simulation Result Output -->
+        <div id="sim-result-box" style="display: none;" class="sim-result-card">
+          <div class="sim-result-header">
+            <h4>Evaluation Verdict</h4>
+            <span id="sim-verdict-pill" class="status-indicator-pill pill-permitted">PERMITTED</span>
+          </div>
+          <p id="sim-reason-text" style="font-size: 14px; margin-bottom: 12px; font-weight: 500;"></p>
+          
+          <h5 style="font-size: 12px; color: var(--accent-cyan); text-transform: uppercase; margin-top: 16px;">Applied Evaluation Rules</h5>
+          <ul class="rule-list" id="sim-rules-list"></ul>
+
+          <h5 style="font-size: 12px; color: var(--accent-emerald); text-transform: uppercase; margin-top: 16px;">Active Security Guarantees</h5>
+          <ul class="rule-list" id="sim-guarantees-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Denials -->
+    <div id="tab-denials" class="tab-pane">
+      <div class="content-card">
+        <div class="card-title-row">
+          <h3>Recorded Access Denials &amp; Policy Violations</h3>
+          <span class="badge badge-critical">SECURITY FORENSICS</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+          Chronological ledger of rejected requests triggered by invalid role assignments, missing permissions, suspended grants, or cross-tenant scope violations.
+        </p>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Denial ID</th>
+                <th>Timestamp</th>
+                <th>User / Principal</th>
+                <th>Permission</th>
+                <th>Resource</th>
+                <th>Scope</th>
+                <th>Denial Reason</th>
+                <th>Client IP</th>
+              </tr>
+            </thead>
+            <tbody id="denials-table-body">
+              <tr><td colspan="8" style="text-align: center;">Loading denial log...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

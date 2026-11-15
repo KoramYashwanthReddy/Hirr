@@ -1,0 +1,410 @@
+{
+  "system": "HirrApp Enterprise Support Platform",
+  "phase": 1,
+  "module": 4,
+  "roadmapTotalModules": 120,
+  "roadmapTotalPhases": 24,
+  "version": "1.0.0",
+  "generatedAt": "2026-11-13T11:55:00Z",
+  "services": [
+    {
+      "serviceId": "SVC-SUPPORT-CORE",
+      "name": "Support Ticket & Core Lifecycle Service",
+      "implementationClassification": "PROPOSED_COMBINED_SERVICE",
+      "owningContext": "CTX-TICKET-CORE",
+      "candidateDeploymentUnit": "Modular Spring Boot Monolith (Initial) -> Target Independent Deployable",
+      "businessPurpose": "Authoritative ticket lifecycle, metadata, conversations, SLA clocks, and diagnostic links.",
+      "primaryResponsibilities": [
+        "Issue authoritative ticket IDs (TICK-YYYYMMDD-UUID8)",
+        "Enforce 14-state ticket lifecycle state machine",
+        "Enforce company_id tenant data partitioning",
+        "Manage chronological conversation timelines and distinguish internal notes",
+        "Maintain SLA clocks and calculate active business hours"
+      ],
+      "explicitExclusions": [
+        "Must NOT own financial transactions, invoices, or direct credit card charges",
+        "Must NOT independently modify subscription entitlements",
+        "Must NOT directly modify private tables of hyrr_users, companies, or billing"
+      ],
+      "ownedEntities": ["SupportTicket", "TicketStatusHistory", "SupportConversation", "SupportMessage", "SlaPolicy", "TicketSlaClock", "TechDiagnosticCase"],
+      "ownedApis": [
+        "POST /api/v1/support/tickets",
+        "GET /api/v1/support/tickets/{id}",
+        "PUT /api/v1/support/tickets/{id}/status",
+        "POST /api/v1/support/tickets/{id}/messages"
+      ],
+      "publishedEvents": ["support.ticket.submitted", "support.ticket.status_changed", "support.sla.breach_warning", "support.sla.breached"],
+      "consumedEvents": ["support.ticket.assigned"],
+      "securityResponsibilities": "Enforce company-scoped RBAC and prevent IDOR cross-tenant access",
+      "operationalResponsibilities": "Maintain p95 query latency < 250ms; guarantee transactional outbox persistence",
+      "relatedRoadmapModules": [21, 22, 23, 24, 25, 41, 42, 43, 44, 45, 51, 52, 53, 54, 55],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-QUEUE-ROUTER",
+      "name": "Intelligent Queue & Agent Router Service",
+      "implementationClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "owningContext": "CTX-QUEUE-ROUTING",
+      "candidateDeploymentUnit": "Independent Spring Boot Service + Redis Cluster",
+      "businessPurpose": "Real-time queue distribution, agent workload presence, skills-based allocation, and collision prevention.",
+      "primaryResponsibilities": [
+        "Maintain support queue definitions and skill routing rules",
+        "Track active agent presence and concurrent ticket load",
+        "Prevent concurrent edit collisions using distributed locks",
+        "Issue assignment decisions via support.ticket.assigned events"
+      ],
+      "explicitExclusions": [
+        "Must NOT mutate ticket lifecycle status directly",
+        "Must NOT authenticate agents (relies on JWT UserPrincipal from Auth subsystem)"
+      ],
+      "ownedEntities": ["SupportQueue", "QueueMembership", "AgentWorkloadState", "CollisionLock"],
+      "ownedApis": [
+        "GET /api/v1/support/queues",
+        "POST /api/v1/support/queues/{id}/assign",
+        "POST /api/v1/support/queues/heartbeat",
+        "POST /api/v1/support/queues/collision-check"
+      ],
+      "publishedEvents": ["support.ticket.assigned"],
+      "consumedEvents": ["support.ticket.submitted", "support.sla.breached"],
+      "securityResponsibilities": "Authorize queue management to ROLE_SUPPORT_LEAD and agent pickup to ROLE_SUPPORT_AGENT",
+      "operationalResponsibilities": "Sub-50ms routing evaluations; fallback to unassigned FIFO queue on Redis delay",
+      "relatedRoadmapModules": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-KNOWLEDGE-BASE",
+      "name": "Knowledge Base & Content Delivery Service",
+      "implementationClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "owningContext": "CTX-KNOWLEDGE-BASE",
+      "candidateDeploymentUnit": "Independent Spring Boot Service + Edge CDN",
+      "businessPurpose": "Customer-facing FAQs, recruiter playbooks, article versioning, full-text search, and deflection engine.",
+      "primaryResponsibilities": [
+        "Maintain versioned knowledge articles and categories",
+        "Enforce role-based article visibility (Candidate, Recruiter, Internal)",
+        "Provide full-text search during ticket submission for deflection",
+        "Track article helpfulness votes and search deflection rates"
+      ],
+      "explicitExclusions": [
+        "Must NOT store customer support tickets",
+        "Must NOT store user accounts or passwords"
+      ],
+      "ownedEntities": ["KnowledgeArticle", "KnowledgeCategory", "ArticleVersion", "KnowledgeFeedback"],
+      "ownedApis": [
+        "GET /api/v1/support/kb/articles",
+        "GET /api/v1/support/kb/articles/{slug}",
+        "POST /api/v1/support/kb/search",
+        "POST /api/v1/support/kb/articles/{id}/feedback"
+      ],
+      "publishedEvents": ["support.kb.article_published"],
+      "consumedEvents": [],
+      "securityResponsibilities": "Enforce role-gated content; sanitize rich-text HTML against XSS",
+      "operationalResponsibilities": "Serve 99% of read requests from edge cache; sub-100ms full-text search",
+      "relatedRoadmapModules": [61, 62, 63, 64, 65],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-TRUST-SAFETY",
+      "name": "Trust, Safety & Security Investigations",
+      "implementationClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "owningContext": "CTX-TRUST-SAFETY",
+      "candidateDeploymentUnit": "Isolated Spring Boot Service + Dedicated Schema",
+      "businessPurpose": "Confidential investigation of recruitment fraud, fake employers, payment scams, and abusive behavior.",
+      "primaryResponsibilities": [
+        "Maintain cryptographically isolated investigation vaults",
+        "Capture immutable digital evidence, IP records, and job posting snapshots",
+        "Enforce restricted-case authorization (invisible to general support agents)",
+        "Coordinate company account holds with moderation authorities"
+      ],
+      "explicitExclusions": [
+        "Must NOT perform routine customer support ticketing",
+        "Must NOT expose investigation records in general ticket searches or analytics"
+      ],
+      "ownedEntities": ["TrustSafetyInvestigation", "InvestigationEvidence", "AccountHoldRecord"],
+      "ownedApis": [
+        "POST /api/v1/support/trust/investigations",
+        "GET /api/v1/support/trust/investigations/{id}",
+        "POST /api/v1/support/trust/investigations/{id}/evidence"
+      ],
+      "publishedEvents": ["support.trust.fraud_reported", "support.trust.account_held"],
+      "consumedEvents": ["support.ticket.submitted"],
+      "securityResponsibilities": "Zero-trust restricted authorization: only ROLE_TRUST_SAFETY_SPECIALIST and ROLE_SUPER_ADMIN",
+      "operationalResponsibilities": "Maintain hardware-backed encryption keys and tamper-evident evidence digests",
+      "relatedRoadmapModules": [71, 72, 73, 74, 75],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-INCIDENT-MANAGER",
+      "name": "Major Incident & Status Communications",
+      "implementationClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "owningContext": "CTX-MAJOR-INCIDENTS",
+      "candidateDeploymentUnit": "Multi-Region Independent Service / Status Portal",
+      "businessPurpose": "Platform outage coordination, mass ticket linkage, public/internal service health communications, and post-mortems.",
+      "primaryResponsibilities": [
+        "Declare P1 major incidents and broadcast outage alerts",
+        "Activate degraded service warning banners on candidate/recruiter web apps",
+        "Aggregate incoming ticket surges into parent incident queue",
+        "Coordinate bulk ticket resolution upon service restoration"
+      ],
+      "explicitExclusions": [
+        "Must NOT perform single-ticket customer triage",
+        "Must NOT execute infrastructure cloud recovery automation directly"
+      ],
+      "ownedEntities": ["MajorIncidentRecord", "IncidentStatusUpdate", "IncidentTicketLink", "PostMortemReport"],
+      "ownedApis": [
+        "POST /api/v1/support/incidents",
+        "GET /api/v1/support/incidents/active",
+        "POST /api/v1/support/incidents/{id}/updates",
+        "POST /api/v1/support/incidents/{id}/bulk-resolve"
+      ],
+      "publishedEvents": ["support.incident.declared", "support.incident.resolved"],
+      "consumedEvents": [],
+      "securityResponsibilities": "Restricted declaration to ROLE_SUPPORT_LEAD and ROLE_SUPER_ADMIN",
+      "operationalResponsibilities": "Multi-region resilience; guaranteed availability during primary app cluster outage",
+      "relatedRoadmapModules": [86, 87, 88, 89, 90],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-SECURITY-AUDIT",
+      "name": "Security Audit, Privacy & Compliance Vault",
+      "implementationClassification": "PROPOSED_INDEPENDENT_SERVICE",
+      "owningContext": "CTX-AUDIT-PRIVACY",
+      "candidateDeploymentUnit": "Append-Only Service + Compliance Data Vault",
+      "businessPurpose": "Tamper-evident audit logging for sensitive access, PII redaction/DLP enforcement, and GDPR/CCPA data export/purge.",
+      "primaryResponsibilities": [
+        "Consume domain events and persist immutable audit trail entries",
+        "Execute automated DLP scanning and PII masking on message contents",
+        "Coordinate GDPR/CCPA data export and right-to-be-forgotten deletion workflows",
+        "Provide cryptographic verification of audit trail integrity"
+      ],
+      "explicitExclusions": [
+        "Must NOT allow UPDATE or DELETE operations on security audit tables",
+        "Must NOT replace operational reporting or business intelligence queries"
+      ],
+      "ownedEntities": ["SecurityAuditEvent", "PrivacyRedactionLog", "ComplianceExportJob"],
+      "ownedApis": [
+        "GET /api/v1/support/audit/events",
+        "POST /api/v1/support/audit/verify-integrity",
+        "POST /api/v1/support/privacy/export",
+        "POST /api/v1/support/privacy/purge"
+      ],
+      "publishedEvents": ["support.privacy.export_completed", "support.privacy.purged"],
+      "consumedEvents": [
+        "support.ticket.submitted",
+        "support.ticket.status_changed",
+        "support.sla.breached",
+        "support.billing.refund_approved",
+        "support.trust.fraud_reported"
+      ],
+      "securityResponsibilities": "Strict write-only grants for operational callers; read access restricted to auditors",
+      "operationalResponsibilities": "Zero message loss; batch ingestion with sub-second durability",
+      "relatedRoadmapModules": [111, 112, 113, 114, 115],
+      "implementationStatus": "SPECIFIED_AND_MAPPED"
+    },
+    {
+      "serviceId": "SVC-HIRRAPP-AUTH",
+      "name": "HirrApp Identity & Authentication Subsystem",
+      "implementationClassification": "EXISTING_SERVICE_TO_REUSE",
+      "owningContext": "CTX-HIRRAPP-CORE",
+      "candidateDeploymentUnit": "Existing com.hyrrapp.modules.auth",
+      "businessPurpose": "Authoritative user accounts, password hashing, JWT token issuance, and global role management.",
+      "primaryResponsibilities": [
+        "Authenticate users and issue signed JWT access tokens",
+        "Validate user credentials and password policies",
+        "Maintain authoritative user directory in hyrr_users table"
+      ],
+      "explicitExclusions": [
+        "Must NOT store support tickets or support queue configurations",
+        "Must NOT evaluate support SLA clocks"
+      ],
+      "ownedEntities": ["User", "Role", "UserPrincipal", "RefreshToken"],
+      "ownedApis": [
+        "POST /api/v1/auth/login",
+        "POST /api/v1/auth/refresh",
+        "GET /api/v1/auth/me"
+      ],
+      "publishedEvents": ["user.authenticated", "user.role_changed"],
+      "consumedEvents": [],
+      "securityResponsibilities": "Cryptographic signature validation and BCrypt password encryption",
+      "operationalResponsibilities": "Sub-50ms token verification; 99.99% uptime",
+      "relatedRoadmapModules": [1, 11, 16],
+      "implementationStatus": "VERIFIED_EXISTING"
+    },
+    {
+      "serviceId": "SVC-HIRRAPP-COMPANY",
+      "name": "HirrApp Company & Membership Subsystem",
+      "implementationClassification": "EXISTING_SERVICE_TO_REUSE",
+      "owningContext": "CTX-HIRRAPP-CORE",
+      "candidateDeploymentUnit": "Existing com.hyrrapp.modules.company",
+      "businessPurpose": "Authoritative company profiles, tenant membership boundaries, and recruiter seat allocations.",
+      "primaryResponsibilities": [
+        "Maintain company entity records in companies table",
+        "Authorize company members (COMPANY_OWNER, COMPANY_ADMIN, RECRUITER)",
+        "Enforce multi-tenant organizational boundaries"
+      ],
+      "explicitExclusions": [
+        "Must NOT store support tickets or conversation timelines",
+        "Must NOT manage support agent queues"
+      ],
+      "ownedEntities": ["Company", "CompanyMembership", "CompanyVerification"],
+      "ownedApis": [
+        "GET /api/company/{id}",
+        "GET /api/company/{id}/members"
+      ],
+      "publishedEvents": ["company.created", "company.member_added"],
+      "consumedEvents": ["support.trust.account_held"],
+      "securityResponsibilities": "Strict tenant isolation: company members can only access their own company context",
+      "operationalResponsibilities": "Maintain company tenant lookup caches",
+      "relatedRoadmapModules": [1, 11, 16],
+      "implementationStatus": "VERIFIED_EXISTING"
+    },
+    {
+      "serviceId": "SVC-HIRRAPP-BILLING",
+      "name": "HirrApp Billing, Invoicing & Subscriptions Subsystem",
+      "implementationClassification": "EXISTING_SERVICE_TO_REUSE",
+      "owningContext": "CTX-HIRRAPP-CORE",
+      "candidateDeploymentUnit": "Existing com.hyrrapp.modules.billing",
+      "businessPurpose": "Authoritative billing ledger, subscription plan tiers, invoices, and Stripe payment gateway integration.",
+      "primaryResponsibilities": [
+        "Maintain customer invoices, payment methods, and financial transactions",
+        "Authorize and calculate subscription plan entitlements",
+        "Execute monetary refund transactions on payment gateways"
+      ],
+      "explicitExclusions": [
+        "Must NOT evaluate support ticket SLAs or queue distribution",
+        "Must NOT store support conversations"
+      ],
+      "ownedEntities": ["BillingInvoice", "SubscriptionPlan", "PaymentTransaction", "EntitlementRecord"],
+      "ownedApis": [
+        "GET /api/v1/billing/invoices",
+        "POST /api/v1/billing/refunds"
+      ],
+      "publishedEvents": ["billing.subscription_updated", "billing.payment_failed"],
+      "consumedEvents": ["support.billing.refund_approved"],
+      "securityResponsibilities": "PCI-DSS compliance; secure tokenized payment gateway credentials",
+      "operationalResponsibilities": "Financial ledger consistency; zero duplicate refund transactions",
+      "relatedRoadmapModules": [1, 14, 66],
+      "implementationStatus": "VERIFIED_EXISTING"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependencyId": "DEP-CORE-TO-AUTH",
+      "sourceService": "SVC-SUPPORT-CORE",
+      "targetService": "SVC-HIRRAPP-AUTH",
+      "businessPurpose": "JWT authentication validation and user principal resolution for ticket operations",
+      "communicationStyle": "SHARED_PLATFORM_CAPABILITY",
+      "failureImpact": "HIGH; unauthenticated requests rejected with HTTP 401",
+      "fallbackBehavior": "Stateless verification using cached public verification keys",
+      "status": "VERIFIED_EXISTING"
+    },
+    {
+      "dependencyId": "DEP-CORE-TO-COMPANY",
+      "sourceService": "SVC-SUPPORT-CORE",
+      "targetService": "SVC-HIRRAPP-COMPANY",
+      "businessPurpose": "Validates company tenancy and membership roles for company-scoped tickets",
+      "communicationStyle": "SYNCHRONOUS_API",
+      "failureImpact": "HIGH; cannot verify company membership; fallback to candidate scope only",
+      "fallbackBehavior": "Read from local Redis company-membership cache with 5-minute TTL",
+      "status": "VERIFIED_EXISTING"
+    },
+    {
+      "dependencyId": "DEP-CORE-TO-ROUTER",
+      "sourceService": "SVC-SUPPORT-CORE",
+      "targetService": "SVC-QUEUE-ROUTER",
+      "businessPurpose": "Notifies router of new tickets requiring skill-based queue assignment",
+      "communicationStyle": "ASYNCHRONOUS_EVENT",
+      "failureImpact": "MEDIUM; tickets remain in unassigned triage queue",
+      "fallbackBehavior": "Transactional outbox retries; fallback cron polling of unassigned tickets",
+      "status": "PROPOSED"
+    },
+    {
+      "dependencyId": "DEP-ROUTER-TO-CORE",
+      "sourceService": "SVC-QUEUE-ROUTER",
+      "targetService": "SVC-SUPPORT-CORE",
+      "businessPurpose": "Updates ticket with assigned agent and transitions state to ASSIGNED",
+      "communicationStyle": "ASYNCHRONOUS_EVENT",
+      "failureImpact": "LOW; agent assignment event retried until acknowledged",
+      "fallbackBehavior": "Idempotent event processing by ticket service",
+      "status": "PROPOSED"
+    },
+    {
+      "dependencyId": "DEP-CORE-TO-BILLING",
+      "sourceService": "SVC-SUPPORT-CORE",
+      "targetService": "SVC-HIRRAPP-BILLING",
+      "businessPurpose": "Retrieves invoice status and submits dual-control approved refund requests",
+      "communicationStyle": "SYNCHRONOUS_API",
+      "failureImpact": "MEDIUM; billing case creation deferred or marked PENDING_SYNC",
+      "fallbackBehavior": "Circuit breaker opens after 3 consecutive timeouts; UI informs user of sync delay",
+      "status": "PROPOSED"
+    },
+    {
+      "dependencyId": "DEP-CORE-TO-AUDIT",
+      "sourceService": "SVC-SUPPORT-CORE",
+      "targetService": "SVC-SECURITY-AUDIT",
+      "businessPurpose": "Asynchronously streams ticket creation, status changes, and message events to audit vault",
+      "communicationStyle": "ASYNCHRONOUS_EVENT",
+      "failureImpact": "LOW; events buffer in PostgreSQL transactional outbox table",
+      "fallbackBehavior": "Outbox publisher retries delivery with exponential backoff",
+      "status": "PROPOSED"
+    },
+    {
+      "dependencyId": "DEP-TRUST-TO-AUDIT",
+      "sourceService": "SVC-TRUST-SAFETY",
+      "targetService": "SVC-SECURITY-AUDIT",
+      "businessPurpose": "Streams restricted investigation evidence hashes to compliance audit vault",
+      "communicationStyle": "ASYNCHRONOUS_EVENT",
+      "failureImpact": "LOW; buffered in local investigation outbox",
+      "fallbackBehavior": "Outbox publisher retries delivery",
+      "status": "PROPOSED"
+    },
+    {
+      "dependencyId": "DEP-INCIDENT-TO-CORE",
+      "sourceService": "SVC-INCIDENT-MANAGER",
+      "targetService": "SVC-SUPPORT-CORE",
+      "businessPurpose": "Links ticket surges to active major incident and coordinates bulk status resolution",
+      "communicationStyle": "SYNCHRONOUS_API",
+      "failureImpact": "LOW; bulk resolution can be re-executed asynchronously",
+      "fallbackBehavior": "Batch processing with progress checkpointing",
+      "status": "PROPOSED"
+    }
+  ],
+  "contracts": [
+    {
+      "contractId": "CTR-TICKET-INTAKE-V1",
+      "name": "Ticket Intake Contract",
+      "producerService": "SVC-CUSTOMER-PORTAL",
+      "consumerService": "SVC-SUPPORT-CORE",
+      "contractType": "SYNCHRONOUS_REST",
+      "endpointOrTopic": "POST /api/v1/support/tickets",
+      "authRequirement": "Bearer JWT (ROLE_USER, ROLE_RECRUITER, ROLE_COMPANY_ADMIN)",
+      "tenantContext": "Extracted from UserPrincipal and optional company_id header",
+      "failureBehavior": "HTTP 400 on validation error, HTTP 403 on tenancy mismatch, HTTP 500 on DB failure",
+      "version": "1.0.0"
+    },
+    {
+      "contractId": "CTR-QUEUE-ASSIGNMENT-V1",
+      "name": "Queue Assignment Event Contract",
+      "producerService": "SVC-QUEUE-ROUTER",
+      "consumerService": "SVC-SUPPORT-CORE",
+      "contractType": "ASYNCHRONOUS_EVENT",
+      "endpointOrTopic": "support.ticket.assigned",
+      "authRequirement": "Service-to-service internal HMAC token",
+      "tenantContext": "companyId payload field",
+      "failureBehavior": "Idempotent event retry on consumer failure; dead-letter queue after 5 retries",
+      "version": "1.0.0"
+    },
+    {
+      "contractId": "CTR-REFUND-APPROVAL-V1",
+      "name": "Dual-Control Refund Approval Contract",
+      "producerService": "SVC-SUPPORT-CORE",
+      "consumerService": "SVC-HIRRAPP-BILLING",
+      "contractType": "SYNCHRONOUS_REST",
+      "endpointOrTopic": "POST /api/v1/billing/refunds",
+      "authRequirement": "Service-to-service internal mTLS / secret + approver audit header",
+      "tenantContext": "companyId and invoiceId required",
+      "failureBehavior": "HTTP 409 on duplicate transaction ID; HTTP 422 if invoice already refunded",
+      "version": "1.0.0"
+    }
+  ]
+}
+

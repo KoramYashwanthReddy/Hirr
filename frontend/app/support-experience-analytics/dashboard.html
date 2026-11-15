@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Satisfaction, Customer Effort & Repeat-Contact Analytics | HirrApp</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <div class="cx-container">
+        <!-- Header -->
+        <header class="cx-header">
+            <div class="cx-header-left">
+                <span class="cx-badge-pill">CX</span>
+                <div>
+                    <h1>Customer Satisfaction, Customer Effort & Repeat-Contact Analytics</h1>
+                    <p>Module 89 &bull; Real-time CSAT, CES, feedback collection, and repeat-contact intelligence</p>
+                </div>
+            </div>
+            <div class="cx-header-actions">
+                <button class="cx-btn" id="btnRefresh">Refresh Data</button>
+                <button class="cx-btn" id="btnCreateSurvey">+ New Survey</button>
+                <button class="cx-btn cx-btn-primary" id="btnSendInvitation">Send Feedback Invitation</button>
+            </div>
+        </header>
+
+        <!-- Global Filter Bar -->
+        <section class="cx-filter-bar">
+            <div class="cx-filter-group">
+                <span class="cx-filter-label">Date Range:</span>
+                <input type="date" class="cx-input" id="filterStartDate">
+                <span>to</span>
+                <input type="date" class="cx-input" id="filterEndDate">
+            </div>
+            <div class="cx-filter-group">
+                <span class="cx-filter-label">Company ID:</span>
+                <input type="text" class="cx-input" id="filterCompanyId" placeholder="e.g. CMP-001">
+            </div>
+            <div class="cx-filter-group">
+                <span class="cx-filter-label">Category:</span>
+                <select class="cx-select" id="filterCategory">
+                    <option value="">All Categories</option>
+                    <option value="BILLING">Billing & Accounts</option>
+                    <option value="TECHNICAL">Technical Support</option>
+                    <option value="ACCOUNT_ACCESS">Account Access</option>
+                    <option value="PLATFORM">Platform Integration</option>
+                </select>
+            </div>
+            <button class="cx-btn cx-btn-sm" id="btnApplyFilters">Apply</button>
+            <button class="cx-btn cx-btn-sm" id="btnResetFilters">Reset</button>
+        </section>
+
+        <!-- KPI Cards Grid -->
+        <section class="cx-kpi-grid">
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">Average CSAT</div>
+                <div class="cx-kpi-value text-green" id="kpiAvgCsat">--%</div>
+                <div class="cx-kpi-subtext">Normalized 0-100% scale</div>
+            </div>
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">CSAT Positive Rate</div>
+                <div class="cx-kpi-value text-blue" id="kpiCsatPositive">--%</div>
+                <div class="cx-kpi-subtext">Responses rating &ge; 80%</div>
+            </div>
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">Customer Effort Score</div>
+                <div class="cx-kpi-value text-purple" id="kpiAvgEffort">--%</div>
+                <div class="cx-kpi-subtext">Normalized (100% = effortless)</div>
+            </div>
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">Response Rate</div>
+                <div class="cx-kpi-value text-amber" id="kpiResponseRate">--%</div>
+                <div class="cx-kpi-subtext"><span id="kpiResponsesCount">0</span> / <span id="kpiSentCount">0</span> invitations</div>
+            </div>
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">Repeat Contact Rate</div>
+                <div class="cx-kpi-value text-red" id="kpiRepeatRate">--%</div>
+                <div class="cx-kpi-subtext"><span id="kpiRepeatCount">0</span> repeat contacts</div>
+            </div>
+            <div class="cx-kpi-card">
+                <div class="cx-kpi-title">Confirmed Resolution Failures</div>
+                <div class="cx-kpi-value text-red" id="kpiResolutionFailures">0</div>
+                <div class="cx-kpi-subtext">Repeat contacts confirmed as failed</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="cx-tabs">
+            <button class="cx-tab-btn active" data-tab="tabOverview">Overview & Trends</button>
+            <button class="cx-tab-btn" data-tab="tabResponses">Feedback Responses</button>
+            <button class="cx-tab-btn" data-tab="tabSurveys">Survey Builder & Rubrics</button>
+            <button class="cx-tab-btn" data-tab="tabInvitations">Invitations Queue</button>
+            <button class="cx-tab-btn" data-tab="tabRepeats">Repeat Contacts Explorer</button>
+        </nav>
+
+        <!-- Tab 1: Overview & Trends -->
+        <main id="tabOverview" class="cx-tab-view active">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <div class="cx-table-container" style="padding: 16px;">
+                    <h3 style="margin-top: 0;">Experience Metric Trends</h3>
+                    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                        <button class="cx-btn cx-btn-sm" id="btnTrendDaily">Daily</button>
+                        <button class="cx-btn cx-btn-sm" id="btnTrendWeekly">Weekly</button>
+                        <button class="cx-btn cx-btn-sm" id="btnTrendMonthly">Monthly</button>
+                    </div>
+                    <table class="cx-table">
+                        <thead>
+                            <tr>
+                                <th>Period</th>
+                                <th>CSAT Avg</th>
+                                <th>CSAT Positive %</th>
+                                <th>Avg Effort</th>
+                                <th>Response Rate</th>
+                                <th>Repeat Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyTrends">
+                            <tr><td colspan="6" style="text-align: center; color: var(--cx-text-muted);">Loading trend metrics...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="cx-table-container" style="padding: 16px;">
+                    <h3 style="margin-top: 0;">Category Breakdown</h3>
+                    <table class="cx-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Responses</th>
+                                <th>CSAT</th>
+                                <th>Effort</th>
+                                <th>Repeat %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyCategories">
+                            <tr><td colspan="5" style="text-align: center; color: var(--cx-text-muted);">Loading category breakdowns...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab 2: Feedback Responses -->
+        <section id="tabResponses" class="cx-tab-view">
+            <div class="cx-table-container">
+                <table class="cx-table">
+                    <thead>
+                        <tr>
+                            <th>Ticket Ref</th>
+                            <th>Customer</th>
+                            <th>CSAT Rating</th>
+                            <th>Effort Rating</th>
+                            <th>Sentiment</th>
+                            <th>Qualitative Feedback</th>
+                            <th>Submitted At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyResponses">
+                        <tr><td colspan="7" style="text-align: center; color: var(--cx-text-muted);">No responses loaded</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 3: Surveys -->
+        <section id="tabSurveys" class="cx-tab-view">
+            <div id="surveysList">
+                <!-- Dynamically populated survey cards -->
+            </div>
+        </section>
+
+        <!-- Tab 4: Invitations -->
+        <section id="tabInvitations" class="cx-tab-view">
+            <div class="cx-table-container">
+                <table class="cx-table">
+                    <thead>
+                        <tr>
+                            <th>Invitation Code</th>
+                            <th>Ticket Ref</th>
+                            <th>Customer Email</th>
+                            <th>Survey Version</th>
+                            <th>Status</th>
+                            <th>Sent At</th>
+                            <th>Expires At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyInvitations">
+                        <tr><td colspan="8" style="text-align: center; color: var(--cx-text-muted);">No invitations found</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 5: Repeat Contacts -->
+        <section id="tabRepeats" class="cx-tab-view">
+            <div class="cx-table-container">
+                <table class="cx-table">
+                    <thead>
+                        <tr>
+                            <th>Repeat Ticket</th>
+                            <th>Prior Ticket</th>
+                            <th>Customer / Company</th>
+                            <th>Elapsed (Days)</th>
+                            <th>Confidence</th>
+                            <th>Matching Dimension</th>
+                            <th>Resolution Failure?</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRepeatContacts">
+                        <tr><td colspan="8" style="text-align: center; color: var(--cx-text-muted);">No repeat contacts identified</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal: Create Survey -->
+    <div class="cx-modal-overlay" id="modalCreateSurvey">
+        <div class="cx-modal">
+            <div class="cx-modal-header">
+                <h2>Create Feedback Survey</h2>
+                <button class="cx-modal-close" data-close="modalCreateSurvey">&times;</button>
+            </div>
+            <form id="formCreateSurvey">
+                <div class="cx-form-group">
+                    <label>Survey Code</label>
+                    <input type="text" id="inputSurveyCode" required placeholder="e.g. CXS-STANDARD-POST-RESOLUTION">
+                </div>
+                <div class="cx-form-group">
+                    <label>Survey Title</label>
+                    <input type="text" id="inputSurveyTitle" required placeholder="Post-Resolution Customer Satisfaction">
+                </div>
+                <div class="cx-form-group">
+                    <label>Description</label>
+                    <textarea id="inputSurveyDesc" rows="3" placeholder="Brief survey collected after ticket resolution"></textarea>
+                </div>
+                <div class="cx-form-group">
+                    <label>Survey Type</label>
+                    <select id="inputSurveyType">
+                        <option value="POST_RESOLUTION">Post-Resolution</option>
+                        <option value="CSAT_ONLY">CSAT Only</option>
+                        <option value="CES_ONLY">Customer Effort (CES) Only</option>
+                        <option value="PERIODIC_RELATIONSHIP">Periodic Relationship</option>
+                    </select>
+                </div>
+                <div class="cx-modal-footer">
+                    <button type="button" class="cx-btn" data-close="modalCreateSurvey">Cancel</button>
+                    <button type="submit" class="cx-btn cx-btn-primary">Create Draft Survey</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Send Feedback Invitation -->
+    <div class="cx-modal-overlay" id="modalSendInvitation">
+        <div class="cx-modal">
+            <div class="cx-modal-header">
+                <h2>Send Feedback Invitation</h2>
+                <button class="cx-modal-close" data-close="modalSendInvitation">&times;</button>
+            </div>
+            <form id="formSendInvitation">
+                <div class="cx-form-group">
+                    <label>Survey Code</label>
+                    <input type="text" id="invSurveyCode" required value="CXS-STANDARD-POST-RESOLUTION">
+                </div>
+                <div class="cx-form-group">
+                    <label>Ticket Reference</label>
+                    <input type="text" id="invTicketRef" required placeholder="e.g. TCK-1001">
+                </div>
+                <div class="cx-form-group">
+                    <label>Customer Email</label>
+                    <input type="email" id="invEmail" required placeholder="customer@acme.com">
+                </div>
+                <div class="cx-form-group">
+                    <label>Customer Name</label>
+                    <input type="text" id="invName" placeholder="Jane Doe">
+                </div>
+                <div class="cx-form-group">
+                    <label>Dispatch Channel</label>
+                    <select id="invChannel">
+                        <option value="EMAIL">Email</option>
+                        <option value="IN_APP">In-App Notification</option>
+                        <option value="SMS">SMS</option>
+                    </select>
+                </div>
+                <div class="cx-modal-footer">
+                    <button type="button" class="cx-btn" data-close="modalSendInvitation">Cancel</button>
+                    <button type="submit" class="cx-btn cx-btn-primary">Send Invitation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Repeat Contact Correction -->
+    <div class="cx-modal-overlay" id="modalRepeatCorrection">
+        <div class="cx-modal">
+            <div class="cx-modal-header">
+                <h2>Correct Repeat Contact Classification</h2>
+                <button class="cx-modal-close" data-close="modalRepeatCorrection">&times;</button>
+            </div>
+            <form id="formRepeatCorrection">
+                <input type="hidden" id="rcId">
+                <div class="cx-form-group">
+                    <label>Ticket Reference</label>
+                    <input type="text" id="rcTicketRef" readonly style="opacity: 0.7;">
+                </div>
+                <div class="cx-form-group">
+                    <label>Is Repeat Contact?</label>
+                    <select id="rcIsRepeat">
+                        <option value="true">Yes, Valid Repeat Contact</option>
+                        <option value="false">No, Not a Repeat (Unrelated Issue)</option>
+                    </select>
+                </div>
+                <div class="cx-form-group">
+                    <label>Confidence Level</label>
+                    <select id="rcConfidence">
+                        <option value="CONFIRMED_REPEAT">Confirmed Repeat</option>
+                        <option value="HIGH">High Confidence</option>
+                        <option value="MEDIUM">Medium Confidence</option>
+                        <option value="LOW">Low Confidence</option>
+                    </select>
+                </div>
+                <div class="cx-form-group">
+                    <label>Is Resolution Failure?</label>
+                    <select id="rcIsFailure">
+                        <option value="false">No (Legitimate Follow-up / New Request)</option>
+                        <option value="true">Yes (Previous Solution Was Ineffective / Failed)</option>
+                    </select>
+                </div>
+                <div class="cx-form-group">
+                    <label>Correction Reason</label>
+                    <textarea id="rcReason" rows="3" required placeholder="Explain why the classification or failure flag is being corrected..."></textarea>
+                </div>
+                <div class="cx-modal-footer">
+                    <button type="button" class="cx-btn" data-close="modalRepeatCorrection">Cancel</button>
+                    <button type="submit" class="cx-btn cx-btn-primary">Save Correction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>
+

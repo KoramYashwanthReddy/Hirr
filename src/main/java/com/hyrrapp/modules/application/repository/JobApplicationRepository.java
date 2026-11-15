@@ -106,6 +106,9 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByJobIdAndUserIdAndStatusNotIn(Long jobId, Long userId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
 
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT a.jobId FROM JobApplication a WHERE a.user.id = :userId AND a.jobId IS NOT NULL AND a.status != com.hyrrapp.modules.application.entity.ApplicationStatus.WITHDRAWN")
+    java.util.List<Long> findAppliedJobIdsByUserId(@org.springframework.data.repository.query.Param("userId") Long userId);
+
     long countByJobId(Long jobId);
 
     long countByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status);

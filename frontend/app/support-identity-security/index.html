@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Advanced Identity Security & Privileged Access (Module 122)</title>
+    <link rel="stylesheet" href="identity-security.css">
+</head>
+<body>
+    <div class="iam-container">
+        <!-- Header -->
+        <header class="iam-header">
+            <div class="iam-title">
+                <h1>Advanced Identity Security & Privileged Access Management</h1>
+                <p>Least Privilege Enforcement, Step-Up Reauthentication & Anti-Privilege Escalation (Module 122 — Phase 25)</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+                <button id="btn-open-request-modal" class="btn btn-primary">Request Privileged Access</button>
+                <button id="btn-open-stepup-modal" class="btn btn-success">Step-Up Reauthentication</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">PAM Policy Mode</div>
+                <div id="stat-pam-mode" class="metric-value">STRICT</div>
+                <div class="metric-subtext">Least Privilege & Dual-Control Active</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Privileged Policies</div>
+                <div id="stat-total-policies" class="metric-value">6 / 6 ENFORCED</div>
+                <div class="metric-subtext">INV-IAM-01 to INV-IAM-08</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Pending Approvals</div>
+                <div id="stat-pending-requests" class="metric-value">0 PENDING</div>
+                <div class="metric-subtext">Dual-Control Separation of Duties</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Blocked Violations</div>
+                <div id="stat-blocked-violations" class="metric-value text-success">0 BLOCKED</div>
+                <div class="metric-subtext">Self-Promotion & Escalation Prevented</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tab-nav">
+            <button class="tab-btn active" data-tab="tab-policies">Privileged Operation Policies</button>
+            <button class="tab-btn" data-tab="tab-requests">Privileged Access Requests</button>
+            <button class="tab-btn" data-tab="tab-stepup">Step-Up Reauthentication</button>
+            <button class="tab-btn" data-tab="tab-profiles">User Security Profiles</button>
+            <button class="tab-btn" data-tab="tab-ledger">Cryptographic Audit Ledger</button>
+        </div>
+
+        <!-- Tab: Policies -->
+        <div id="tab-policies" class="tab-content active">
+            <h2>Governed Privileged Operation Policies</h2>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Operation Code</th>
+                            <th>Operation Name</th>
+                            <th>Required Permission</th>
+                            <th>Step-Up Required</th>
+                            <th>Timeout</th>
+                            <th>Self-Mod Blocked</th>
+                            <th>Last Admin Protection</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policies-table-body">
+                        <tr><td colspan="7" class="text-center">Loading privileged policies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab: Privileged Access Requests -->
+        <div id="tab-requests" class="tab-content">
+            <h2>Dual-Control Privileged Access Requests</h2>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Requester</th>
+                            <th>Target User</th>
+                            <th>Requested Role</th>
+                            <th>Status</th>
+                            <th>Expires At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-table-body">
+                        <tr><td colspan="7" class="text-center">Loading privileged access requests...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab: Step-Up Reauthentication -->
+        <div id="tab-stepup" class="tab-content">
+            <h2>Step-Up Reauthentication Verification Sandbox (15-Minute Validity)</h2>
+            <div class="card p-4">
+                <form id="stepup-form">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="stepup-scope">Operation Scope</label>
+                            <select id="stepup-scope" class="form-control">
+                                <option value="OP_ASSIGN_ADMIN_ROLE">OP_ASSIGN_ADMIN_ROLE</option>
+                                <option value="OP_SUSPEND_ACCOUNT">OP_SUSPEND_ACCOUNT</option>
+                                <option value="OP_MODIFY_SECURITY_CONFIG">OP_MODIFY_SECURITY_CONFIG</option>
+                                <option value="OP_TRANSFER_OWNERSHIP">OP_TRANSFER_OWNERSHIP</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="stepup-credential">Reauthentication Credential (Password or 6-digit OTP)</label>
+                            <input type="password" id="stepup-credential" class="form-control" placeholder="Enter password or OTP" required>
+                        </div>
+                        <div class="form-group col-md-4" style="align-self: flex-end;">
+                            <button type="submit" class="btn btn-primary" id="btn-verify-stepup">Verify & Issue Step-Up Token</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="stepup-result-container" class="mt-4" style="display: none;">
+                    <h3>Step-Up Verification Result</h3>
+                    <div id="stepup-result-box" class="alert"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: User Security Profiles -->
+        <div id="tab-profiles" class="tab-content">
+            <h2>User Security & Account Lifecycle Profiles</h2>
+            <div class="form-row mb-3">
+                <div class="form-group col-md-4">
+                    <label for="lookup-user-id">Inspect User ID</label>
+                    <input type="number" id="lookup-user-id" class="form-control" value="1" placeholder="User ID">
+                </div>
+                <div class="form-group col-md-2" style="align-self: flex-end;">
+                    <button type="button" class="btn btn-secondary" id="btn-lookup-user">Lookup Profile</button>
+                </div>
+            </div>
+            <div id="profile-details-container" class="card p-3" style="display: none;">
+                <div id="profile-details-box"></div>
+            </div>
+        </div>
+
+        <!-- Tab: Cryptographic Audit Ledger -->
+        <div id="tab-ledger" class="tab-content">
+            <h2>Immutable Cryptographic IAM Security Audit Ledger (SHA-256)</h2>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Audit ID</th>
+                            <th>Timestamp</th>
+                            <th>Event Type</th>
+                            <th>Actor</th>
+                            <th>Target User</th>
+                            <th>Scope</th>
+                            <th>Outcome</th>
+                            <th>SHA-256 Digest</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledger-table-body">
+                        <tr><td colspan="8" class="text-center">Loading audit ledger...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Modal: Request Privileged Access -->
+        <div id="modal-request" class="modal">
+            <div class="modal-content">
+                <span class="close" id="modal-request-close">&times;</span>
+                <h2>Request Elevated Privileged Access</h2>
+                <form id="request-form">
+                    <div class="form-group">
+                        <label for="req-target-user-id">Target User ID</label>
+                        <input type="number" id="req-target-user-id" class="form-control" required placeholder="e.g. 102">
+                    </div>
+                    <div class="form-group mt-2">
+                        <label for="req-target-user-email">Target User Email</label>
+                        <input type="email" id="req-target-user-email" class="form-control" required placeholder="e.g. engineer@example.com">
+                    </div>
+                    <div class="form-group mt-2">
+                        <label for="req-requested-role">Requested Role</label>
+                        <select id="req-requested-role" class="form-control">
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                            <option value="SUPPORT_ADMIN">SUPPORT_ADMIN</option>
+                            <option value="MODERATOR">MODERATOR</option>
+                        </select>
+                    </div>
+                    <div class="form-group mt-2">
+                        <label for="req-duration-hours">Duration (Hours, default 24)</label>
+                        <input type="number" id="req-duration-hours" class="form-control" value="24" min="1" max="720" required>
+                    </div>
+                    <div class="form-group mt-2">
+                        <label for="req-purpose">Audited Purpose & Business Justification</label>
+                        <textarea id="req-purpose" class="form-control" rows="3" required placeholder="Explain why elevated access is required..."></textarea>
+                    </div>
+                    <div class="modal-footer mt-4">
+                        <button type="button" class="btn btn-secondary" id="modal-request-cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btn-submit-request">Submit Request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="identity-security.api.js"></script>
+    <script src="identity-security.js"></script>
+</body>
+</html>
+

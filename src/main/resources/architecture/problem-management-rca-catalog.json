@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_64",
+  "name": "Problem Management, Root Cause Analysis & Recurring Issue Detection",
+  "phase": "PHASE_13_TECHNICAL_SUPPORT_AND_PROBLEM_MANAGEMENT",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade problem management, structured root cause analysis, recurring issue pattern detection, incident correlation, workaround governance, and corrective action tracking.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.technical.problem",
+    "problemPath": "/api/v1/support/technical/problems",
+    "detectionPath": "/api/v1/support/technical/problem-detections",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-technical-support"
+  },
+  "capabilities": [
+    "PROBLEM_RECORD_LIFECYCLE",
+    "INCIDENT_AND_CASE_CORRELATION",
+    "RECURRING_ISSUE_DETECTION",
+    "STRUCTURED_ROOT_CAUSE_ANALYSIS",
+    "FIVE_WHYS_INVESTIGATION",
+    "HYPOTHESIS_EVIDENCE_EVALUATION",
+    "WORKAROUND_MANAGEMENT",
+    "CORRECTIVE_ACTION_TRACKING",
+    "PROBLEM_AUDIT_LOGGING"
+  ],
+  "problemStatuses": [
+    "IDENTIFIED",
+    "UNDER_ASSESSMENT",
+    "INVESTIGATION_IN_PROGRESS",
+    "ROOT_CAUSE_SUSPECTED",
+    "ROOT_CAUSE_CONFIRMED",
+    "WORKAROUND_AVAILABLE",
+    "CORRECTIVE_ACTION_IN_PROGRESS",
+    "AWAITING_VERIFICATION",
+    "RESOLVED",
+    "CLOSED",
+    "REOPENED"
+  ],
+  "problemSeverities": [
+    "SEV1",
+    "SEV2",
+    "SEV3",
+    "SEV4"
+  ],
+  "problemPriorities": [
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW"
+  ],
+  "problemCategories": [
+    "API_FAILURE",
+    "DATABASE_TIMEOUT",
+    "AUTHENTICATION_ERROR",
+    "AUTHORIZATION_FAILURE",
+    "EXTERNAL_DEPENDENCY",
+    "RESOURCE_EXHAUSTION",
+    "APPLICATION_CRASH",
+    "DATA_INTEGRITY",
+    "PERFORMANCE_DEGRADATION",
+    "CONFIGURATION_DRIFT",
+    "OTHER"
+  ],
+  "detectionStatuses": [
+    "NEW_CANDIDATE",
+    "UNDER_REVIEW",
+    "CONFIRMED_PATTERN",
+    "LINKED_TO_PROBLEM",
+    "CONVERTED_TO_PROBLEM",
+    "DISMISSED",
+    "DUPLICATE"
+  ],
+  "hypothesisStatuses": [
+    "PROPOSED",
+    "UNDER_INVESTIGATION",
+    "SUPPORTED_BY_EVIDENCE",
+    "INCONCLUSIVE",
+    "REJECTED",
+    "CONFIRMED"
+  ],
+  "workaroundStatuses": [
+    "DRAFT",
+    "UNDER_REVIEW",
+    "APPROVED",
+    "ACTIVE",
+    "DEPRECATED",
+    "WITHDRAWN"
+  ],
+  "correctiveActionStatuses": [
+    "PROPOSED",
+    "APPROVED",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "correctiveActionCategories": [
+    "CODE_CHANGE",
+    "CONFIGURATION",
+    "INFRASTRUCTURE",
+    "DEPENDENCY_UPGRADE",
+    "DOCUMENTATION",
+    "MONITORING"
+  ],
+  "invariants": {
+    "AUDITOR_ZERO_MUTATION_GUARD": "SUPPORT_AUDITOR and SUPPORT_QUALITY_AUDITOR roles are strictly read-only and prohibited from mutating problems, candidates, hypotheses, workarounds, or actions.",
+    "CASE_CORRELATION_IDEMPOTENCY": "A diagnostic case can be linked to a problem at most once (enforced by uk_problem_case).",
+    "DETECTION_CANDIDATE_DEDUPLICATION": "Recurring issue signatures generate a deterministic detection key preventing duplicate open candidates.",
+    "SECRET_REDACTION": "All text attributes are sanitized using DiagnosticSecretSanitizer before persistence.",
+    "ROOT_CAUSE_CONFIRMATION_GOVERNANCE": "Confirming a root cause requires at least one supported hypothesis or documented rationale and transitions problem to ROOT_CAUSE_CONFIRMED."
+  }
+}

@@ -450,7 +450,9 @@ function setupEventListeners() {
             employmentType: document.getElementById('job-type')?.value || 'Full-time',
             openingsCount: parseInt(document.getElementById('job-openings')?.value || '1', 10),
             salaryRange: document.getElementById('job-salary')?.value?.trim() || 'Undisclosed',
-            skills: document.getElementById('job-skills')?.value?.trim() || '',
+            requiredSkills: document.getElementById('job-required-skills')?.value?.trim() || '',
+            preferredSkills: document.getElementById('job-preferred-skills')?.value?.trim() || '',
+            skills: document.getElementById('job-skills')?.value?.trim() || document.getElementById('job-required-skills')?.value?.trim() || '',
             description: document.getElementById('job-desc')?.value?.trim() || 'No description provided.',
             status: 'DRAFT'
         };

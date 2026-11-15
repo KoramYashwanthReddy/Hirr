@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/ticket-priority-severity-impact-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "23",
+  "phase": "Phase 5 — Ticket Lifecycle & Interaction Management",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T17:30:00Z",
+  "summary": {
+    "totalPriorities": 5,
+    "totalSeverities": 4,
+    "totalUrgencies": 4,
+    "totalImpacts": 5,
+    "totalMatrixRules": 16
+  },
+  "securityInvariants": [
+    "Concept Orthogonality Invariant: Priority, Severity, Urgency, and Customer Impact are strictly orthogonal dimensions and cannot be collapsed into an ambiguous single score",
+    "Anti-Customer-Escalation Tampering: Customer-submitted urgency or impact cannot directly set authoritative CRITICAL or URGENT operational priority",
+    "Scope-Bounded Impact Invariant: Customers can only report INDIVIDUAL_USER, MULTIPLE_USERS, or verified SINGLE_COMPANY impact; PLATFORM_WIDE and MULTIPLE_COMPANIES require verified support agent/admin authority",
+    "Deterministic Recommendation Transparency: Priority recommendations are computed deterministically via the matrix rules and recorded alongside any agent override reason",
+    "Historical Inactive Compatibility: Inactivating a classification level prevents new assignments but preserves historical ticket readability without mutation"
+  ],
+  "priorities": [
+    {
+      "id": 1,
+      "code": "CRITICAL",
+      "name": "Critical Priority",
+      "description": "Catastrophic platform or security failure requiring immediate emergency triage",
+      "rankOrder": 1,
+      "isActive": true,
+      "displayColor": "#ef4444"
+    },
+    {
+      "id": 2,
+      "code": "URGENT",
+      "name": "Urgent Priority",
+      "description": "Severe degradation or business-critical blocker requiring accelerated handling",
+      "rankOrder": 2,
+      "isActive": true,
+      "displayColor": "#f97316"
+    },
+    {
+      "id": 3,
+      "code": "HIGH",
+      "name": "High Priority",
+      "description": "Major feature impaired with significant operational friction",
+      "rankOrder": 3,
+      "isActive": true,
+      "displayColor": "#eab308"
+    },
+    {
+      "id": 4,
+      "code": "NORMAL",
+      "name": "Normal Priority",
+      "description": "Standard defect or inquiry with acceptable turnaround",
+      "rankOrder": 4,
+      "isActive": true,
+      "displayColor": "#3b82f6"
+    },
+    {
+      "id": 5,
+      "code": "LOW",
+      "name": "Low Priority",
+      "description": "Minor inconvenience, cosmetic defect, or general question",
+      "rankOrder": 5,
+      "isActive": true,
+      "displayColor": "#64748b"
+    }
+  ],
+  "severities": [
+    {
+      "id": 1,
+      "code": "SEV_1",
+      "name": "Catastrophic (SEV-1)",
+      "description": "System outage, critical data loss, or active security exploit",
+      "rankOrder": 1,
+      "isActive": true,
+      "displayColor": "#ef4444"
+    },
+    {
+      "id": 2,
+      "code": "SEV_2",
+      "name": "Major (SEV-2)",
+      "description": "Core business functionality severely degraded with no viable workaround",
+      "rankOrder": 2,
+      "isActive": true,
+      "displayColor": "#f97316"
+    },
+    {
+      "id": 3,
+      "code": "SEV_3",
+      "name": "Moderate (SEV-3)",
+      "description": "Non-critical function impaired or temporary workaround is available",
+      "rankOrder": 3,
+      "isActive": true,
+      "displayColor": "#eab308"
+    },
+    {
+      "id": 4,
+      "code": "SEV_4",
+      "name": "Minor (SEV-4)",
+      "description": "Superficial defect, cosmetic bug, or documentation clarification",
+      "rankOrder": 4,
+      "isActive": true,
+      "displayColor": "#64748b"
+    }
+  ],
+  "urgencies": [
+    {
+      "id": 1,
+      "code": "CRITICAL",
+      "name": "Critical / Immediate",
+      "description": "Immediate action required to avert severe operational shutdown or contractual breach",
+      "rankOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": 2,
+      "code": "HIGH",
+      "name": "High Urgency",
+      "description": "Expedited action needed within current working hours to prevent cascading issues",
+      "rankOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": 3,
+      "code": "MEDIUM",
+      "name": "Medium Urgency",
+      "description": "Action needed within standard business resolution cycles",
+      "rankOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": 4,
+      "code": "LOW",
+      "name": "Low Urgency",
+      "description": "Can safely wait for next scheduled maintenance or regular cycle",
+      "rankOrder": 4,
+      "isActive": true
+    }
+  ],
+  "impacts": [
+    {
+      "id": 1,
+      "code": "PLATFORM_WIDE",
+      "name": "Platform Wide",
+      "description": "Systemic platform infrastructure or multi-tenant services impaired",
+      "scopeLevel": "PLATFORM",
+      "rankOrder": 1,
+      "isActive": true,
+      "requiresAdminOverride": true,
+      "customerSelectable": false
+    },
+    {
+      "id": 2,
+      "code": "MULTIPLE_COMPANIES",
+      "name": "Multiple Companies",
+      "description": "Cross-organizational business impact spanning multiple distinct tenant accounts",
+      "scopeLevel": "COMPANY",
+      "rankOrder": 2,
+      "isActive": true,
+      "requiresAdminOverride": true,
+      "customerSelectable": false
+    },
+    {
+      "id": 3,
+      "code": "SINGLE_COMPANY",
+      "name": "Entire Company",
+      "description": "All users and operations within an entire organization or company tenant",
+      "scopeLevel": "COMPANY",
+      "rankOrder": 3,
+      "isActive": true,
+      "requiresAdminOverride": false,
+      "customerSelectable": true
+    },
+    {
+      "id": 4,
+      "code": "MULTIPLE_USERS",
+      "name": "Multiple Users",
+      "description": "Multiple team members or users within an organization experiencing disruption",
+      "scopeLevel": "USER",
+      "rankOrder": 4,
+      "isActive": true,
+      "requiresAdminOverride": false,
+      "customerSelectable": true
+    },
+    {
+      "id": 5,
+      "code": "INDIVIDUAL_USER",
+      "name": "Individual User",
+      "description": "Single isolated user encountering a problem with localized impact",
+      "scopeLevel": "USER",
+      "rankOrder": 5,
+      "isActive": true,
+      "requiresAdminOverride": false,
+      "customerSelectable": true
+    }
+  ],
+  "matrixRules": [
+    { "ruleKey": "R_SEV1_CRIT", "severityCode": "SEV_1", "urgencyCode": "CRITICAL", "impactCode": null, "recommendedPriorityCode": "CRITICAL", "description": "Catastrophic severity with critical urgency recommends CRITICAL priority" },
+    { "ruleKey": "R_SEV1_HIGH", "severityCode": "SEV_1", "urgencyCode": "HIGH", "impactCode": null, "recommendedPriorityCode": "CRITICAL", "description": "Catastrophic severity with high urgency recommends CRITICAL priority" },
+    { "ruleKey": "R_SEV1_MED", "severityCode": "SEV_1", "urgencyCode": "MEDIUM", "impactCode": null, "recommendedPriorityCode": "URGENT", "description": "Catastrophic severity with medium urgency recommends URGENT priority" },
+    { "ruleKey": "R_SEV1_LOW", "severityCode": "SEV_1", "urgencyCode": "LOW", "impactCode": null, "recommendedPriorityCode": "URGENT", "description": "Catastrophic severity with low urgency recommends URGENT priority" },
+    { "ruleKey": "R_SEV2_CRIT", "severityCode": "SEV_2", "urgencyCode": "CRITICAL", "impactCode": null, "recommendedPriorityCode": "CRITICAL", "description": "Major severity with critical urgency recommends CRITICAL priority" },
+    { "ruleKey": "R_SEV2_HIGH", "severityCode": "SEV_2", "urgencyCode": "HIGH", "impactCode": null, "recommendedPriorityCode": "URGENT", "description": "Major severity with high urgency recommends URGENT priority" },
+    { "ruleKey": "R_SEV2_MED", "severityCode": "SEV_2", "urgencyCode": "MEDIUM", "impactCode": null, "recommendedPriorityCode": "HIGH", "description": "Major severity with medium urgency recommends HIGH priority" },
+    { "ruleKey": "R_SEV2_LOW", "severityCode": "SEV_2", "urgencyCode": "LOW", "impactCode": null, "recommendedPriorityCode": "HIGH", "description": "Major severity with low urgency recommends HIGH priority" },
+    { "ruleKey": "R_SEV3_CRIT", "severityCode": "SEV_3", "urgencyCode": "CRITICAL", "impactCode": null, "recommendedPriorityCode": "HIGH", "description": "Moderate severity with critical urgency recommends HIGH priority" },
+    { "ruleKey": "R_SEV3_HIGH", "severityCode": "SEV_3", "urgencyCode": "HIGH", "impactCode": null, "recommendedPriorityCode": "NORMAL", "description": "Moderate severity with high urgency recommends NORMAL priority" },
+    { "ruleKey": "R_SEV3_MED", "severityCode": "SEV_3", "urgencyCode": "MEDIUM", "impactCode": null, "recommendedPriorityCode": "NORMAL", "description": "Moderate severity with medium urgency recommends NORMAL priority" },
+    { "ruleKey": "R_SEV3_LOW", "severityCode": "SEV_3", "urgencyCode": "LOW", "impactCode": null, "recommendedPriorityCode": "LOW", "description": "Moderate severity with low urgency recommends LOW priority" },
+    { "ruleKey": "R_SEV4_CRIT", "severityCode": "SEV_4", "urgencyCode": "CRITICAL", "impactCode": null, "recommendedPriorityCode": "NORMAL", "description": "Minor severity with critical urgency recommends NORMAL priority" },
+    { "ruleKey": "R_SEV4_HIGH", "severityCode": "SEV_4", "urgencyCode": "HIGH", "impactCode": null, "recommendedPriorityCode": "LOW", "description": "Minor severity with high urgency recommends LOW priority" },
+    { "ruleKey": "R_SEV4_MED", "severityCode": "SEV_4", "urgencyCode": "MEDIUM", "impactCode": null, "recommendedPriorityCode": "LOW", "description": "Minor severity with medium urgency recommends LOW priority" },
+    { "ruleKey": "R_SEV4_LOW", "severityCode": "SEV_4", "urgencyCode": "LOW", "impactCode": null, "recommendedPriorityCode": "LOW", "description": "Minor severity with low urgency recommends LOW priority" }
+  ]
+}
+

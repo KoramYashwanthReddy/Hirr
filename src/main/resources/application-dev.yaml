@@ -10,12 +10,20 @@ spring:
     show-sql: false
 
 app:
+  feature:
+    environment: development
   redis:
     enabled: false
 
 hyrrapp:
+  feature:
+    environment: development
   redis:
     enabled: false
+  jwt:
+    secret: ${JWT_SECRET:dev-jwt-secret-for-local-testing-only-minimum-64-hex-characters-337336763979244226452948404D6351}
+  services:
+    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY:dev-internal-service-secret-key-min-32-chars}
 
 management:
   health:

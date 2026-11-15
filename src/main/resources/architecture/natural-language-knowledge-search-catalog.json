@@ -1,0 +1,57 @@
+{
+  "module": {
+    "id": 83,
+    "code": "MODULE-83",
+    "name": "Natural-Language Knowledge Search & Context-Aware Help Recommendations",
+    "phase": 17,
+    "phaseName": "AI-Assisted Support Services",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "searchPipeline": {
+    "queryValidation": {
+      "minQueryLength": 2,
+      "maxQueryLength": 500,
+      "stripInstructions": true,
+      "preserveTechnicalTerms": true
+    },
+    "rankingWeights": {
+      "titleMatch": 0.40,
+      "summaryMatch": 0.25,
+      "bodyMatch": 0.15,
+      "categoryTagMatch": 0.15,
+      "contextAffinity": 0.05
+    },
+    "supportedContexts": [
+      "HELP_CENTER_SEARCH",
+      "KNOWLEDGE_ARTICLE_DETAIL",
+      "TICKET_CREATION",
+      "TICKET_CATEGORY_SELECTION",
+      "SUPPORT_DIAGNOSTICS",
+      "GENERAL_SUPPORT"
+    ],
+    "visibilityScopes": [
+      "PUBLIC",
+      "REGISTERED_USERS",
+      "INTERNAL_SUPPORT",
+      "RESTRICTED_ADMIN"
+    ]
+  },
+  "aiIntegration": {
+    "featureName": "FEATURE_KNOWLEDGE_SEARCH",
+    "operationType": "SEARCH_QUERY_EXPANSION",
+    "timeoutMs": 3000,
+    "fallbackStrategy": "DETERMINISTIC_TOKEN_SEARCH",
+    "privacyGuards": {
+      "redactSensitiveTokens": true,
+      "enforceDataClassification": "INTERNAL"
+    }
+  },
+  "securityRoles": {
+    "search": ["ROLE_CANDIDATE", "ROLE_RECRUITER", "ROLE_COMPANY_ADMIN", "ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_LEAD", "ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_AUDITOR"],
+    "recommendations": ["ROLE_CANDIDATE", "ROLE_RECRUITER", "ROLE_COMPANY_ADMIN", "ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_LEAD", "ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_AUDITOR"],
+    "feedback": ["ROLE_CANDIDATE", "ROLE_RECRUITER", "ROLE_COMPANY_ADMIN", "ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_LEAD", "ROLE_SUPPORT_ADMIN"],
+    "auditorZeroMutation": true
+  }
+}
+

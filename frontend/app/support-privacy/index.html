@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Enterprise Data Privacy, Retention &amp; Deletion Console (Module 125)</title>
+    <link rel="stylesheet" href="privacy.css">
+</head>
+<body>
+    <div class="privacy-container">
+        <!-- Header -->
+        <header class="privacy-header">
+            <div class="privacy-title">
+                <h1>Enterprise Data Privacy &amp; Retention Management</h1>
+                <p>Module 125: DSR lifecycle, automated retention policies, safe deletion previews, legal holds &amp; SHA-256 audit ledger</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-open-request-modal" class="btn btn-secondary">+ Submit DSR</button>
+                <button id="btn-open-policy-modal" class="btn btn-secondary">+ New Policy</button>
+                <button id="btn-open-hold-modal" class="btn btn-secondary">+ Legal Hold</button>
+                <button id="btn-refresh" class="btn btn-primary">Refresh</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="label">Privacy Health</span>
+                <span id="kpi-health-score" class="value score-badge">--%</span>
+                <span class="meta">Compliance &amp; SLA Index</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Governed Categories</span>
+                <span id="kpi-total-categories" class="value">0</span>
+                <span class="meta">Classified PII categories</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Active Policies</span>
+                <span id="kpi-active-policies" class="value">0</span>
+                <span class="meta">Retention schedules active</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Pending DSRs</span>
+                <span id="kpi-pending-requests" class="value">0</span>
+                <span class="meta">Awaiting triage/processing</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Active Holds</span>
+                <span id="kpi-active-holds" class="value">0</span>
+                <span class="meta">Overriding legal/ops holds</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="requests-tab">Privacy Requests (DSR)</button>
+            <button class="tab-btn" data-tab="policies-tab">Retention Policies</button>
+            <button class="tab-btn" data-tab="deletion-tab">Deletion &amp; Anonymization</button>
+            <button class="tab-btn" data-tab="holds-tab">Retention Holds</button>
+            <button class="tab-btn" data-tab="categories-tab">Data Categories</button>
+            <button class="tab-btn" data-tab="audit-tab">Audit Ledger</button>
+        </nav>
+
+        <!-- Tab 1: Privacy Requests -->
+        <div id="requests-tab" class="tab-pane active">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Data Subject Requests (DSR)</h2>
+                    <div class="table-filter">
+                        <select id="filter-request-type">
+                            <option value="">All Request Types</option>
+                            <option value="ACCESS">ACCESS</option>
+                            <option value="EXPORT">EXPORT</option>
+                            <option value="CORRECTION">CORRECTION</option>
+                            <option value="DELETION">DELETION</option>
+                            <option value="ANONYMIZATION">ANONYMIZATION</option>
+                            <option value="RESTRICTION">RESTRICTION</option>
+                        </select>
+                        <select id="filter-request-status">
+                            <option value="">All Statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="IN_PROGRESS">IN_PROGRESS</option>
+                            <option value="COMPLETED">COMPLETED</option>
+                            <option value="BLOCKED_BY_HOLD">BLOCKED_BY_HOLD</option>
+                            <option value="REJECTED">REJECTED</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Type</th>
+                            <th>Subject Identifier</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Requester Email</th>
+                            <th>Scope</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-tbody">
+                        <tr><td colspan="8" class="text-center">Loading privacy requests...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Retention Policies -->
+        <div id="policies-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Configurable Retention Policies</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Policy ID</th>
+                            <th>Policy Name</th>
+                            <th>Data Category</th>
+                            <th>Scope</th>
+                            <th>Retention Period</th>
+                            <th>Trigger Event</th>
+                            <th>Post-Retention Action</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policies-tbody">
+                        <tr><td colspan="8" class="text-center">Loading retention policies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Deletion & Anonymization Engine -->
+        <div id="deletion-tab" class="tab-pane">
+            <div class="card-section">
+                <div class="action-card">
+                    <h3>Generate Dependency-Aware Deletion / Anonymization Plan</h3>
+                    <p>Creates a safe dry-run preview checking relational cascades, document storage, and active retention holds before destructive execution.</p>
+                    <div class="form-row">
+                        <input type="text" id="preview-subject-input" placeholder="Target Subject Identifier (e.g. user email or ID)" style="flex: 2;">
+                        <select id="preview-action-select" style="flex: 1;">
+                            <option value="HARD_DELETE">HARD_DELETE</option>
+                            <option value="ANONYMIZE">ANONYMIZE</option>
+                        </select>
+                        <button id="btn-generate-preview" class="btn btn-primary">Generate Preview</button>
+                    </div>
+                </div>
+
+                <div class="table-card mt-20">
+                    <div class="table-header">
+                        <h2>Generated Deletion &amp; Anonymization Plans</h2>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Plan ID</th>
+                                <th>Target Subject</th>
+                                <th>Action</th>
+                                <th>Tables</th>
+                                <th>Records</th>
+                                <th>Hold Status</th>
+                                <th>Execution Status</th>
+                                <th>Executed At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plans-tbody">
+                            <tr><td colspan="9" class="text-center">Loading deletion plans...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Legal & Operational Holds -->
+        <div id="holds-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Active Legal, Regulatory &amp; Operational Holds</h2>
+                    <p class="subtitle">Active holds override and strictly block all deletion, anonymization, and purge operations on covered targets.</p>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Hold ID</th>
+                            <th>Hold Name</th>
+                            <th>Type</th>
+                            <th>Target Subject</th>
+                            <th>Scope</th>
+                            <th>Status</th>
+                            <th>Initiator</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="holds-tbody">
+                        <tr><td colspan="8" class="text-center">Loading retention holds...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 5: Data Categories -->
+        <div id="categories-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Classified Data Categories &amp; Sensitivity Tiers</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Category Code</th>
+                            <th>Category Name</th>
+                            <th>Sensitivity Tier</th>
+                            <th>Default Retention</th>
+                            <th>Anonymizable</th>
+                            <th>Storage Location</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categories-tbody">
+                        <tr><td colspan="6" class="text-center">Loading data categories...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 6: Cryptographic Audit Ledger -->
+        <div id="audit-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Cryptographic Audit Ledger (SHA-256 Chained)</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Timestamp</th>
+                            <th>Event Type</th>
+                            <th>Entity Identifier</th>
+                            <th>Actor</th>
+                            <th>Action</th>
+                            <th>Status</th>
+                            <th>SHA-256 Digest</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-tbody">
+                        <tr><td colspan="8" class="text-center">Loading audit ledger...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Submit DSR Request -->
+    <div id="modal-submit-request" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Submit Data Subject Request (DSR)</h3>
+                <button class="modal-close" data-close="modal-submit-request">&times;</button>
+            </div>
+            <form id="form-submit-request" class="modal-form">
+                <div class="form-group">
+                    <label>Request Type *</label>
+                    <select id="dsr-type" required>
+                        <option value="ACCESS">ACCESS — Data Access / Inspection</option>
+                        <option value="EXPORT">EXPORT — Machine-Readable Export Bundle</option>
+                        <option value="CORRECTION">CORRECTION — Rectify Erroneous Data</option>
+                        <option value="DELETION">DELETION — Irreversible Data Erasure</option>
+                        <option value="ANONYMIZATION">ANONYMIZATION — Pseudonymization</option>
+                        <option value="RESTRICTION">RESTRICTION — Restrict Processing</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Subject Identifier (Email or User ID) *</label>
+                    <input type="text" id="dsr-subject" required placeholder="e.g. user@company.com">
+                </div>
+                <div class="form-group">
+                    <label>Requester Email *</label>
+                    <input type="email" id="dsr-requester" required placeholder="e.g. user@company.com">
+                </div>
+                <div class="form-group">
+                    <label>Data Category</label>
+                    <select id="dsr-category">
+                        <option value="USER_PROFILE">USER_PROFILE</option>
+                        <option value="JOB_APPLICATION">JOB_APPLICATION</option>
+                        <option value="RESUME_DOCUMENT">RESUME_DOCUMENT</option>
+                        <option value="INTERVIEW_EVALUATION">INTERVIEW_EVALUATION</option>
+                        <option value="SUPPORT_TICKET">SUPPORT_TICKET</option>
+                        <option value="COMMUNICATION_MESSAGE">COMMUNICATION_MESSAGE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Company Scope</label>
+                    <input type="text" id="dsr-scope" value="GLOBAL" placeholder="GLOBAL or Company Code">
+                </div>
+                <div class="form-group">
+                    <label>Reason / Legal Grounds</label>
+                    <textarea id="dsr-reason" rows="3" placeholder="Specify GDPR/CCPA grounds or request justification"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-submit-request">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Retention Policy -->
+    <div id="modal-create-policy" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Create Retention Policy</h3>
+                <button class="modal-close" data-close="modal-create-policy">&times;</button>
+            </div>
+            <form id="form-create-policy" class="modal-form">
+                <div class="form-group">
+                    <label>Policy Name *</label>
+                    <input type="text" id="pol-name" required placeholder="e.g. Recruiter Notes 2-Year Retention">
+                </div>
+                <div class="form-group">
+                    <label>Data Category *</label>
+                    <select id="pol-category" required>
+                        <option value="USER_PROFILE">USER_PROFILE</option>
+                        <option value="JOB_APPLICATION">JOB_APPLICATION</option>
+                        <option value="RESUME_DOCUMENT">RESUME_DOCUMENT</option>
+                        <option value="INTERVIEW_EVALUATION">INTERVIEW_EVALUATION</option>
+                        <option value="SUPPORT_TICKET">SUPPORT_TICKET</option>
+                        <option value="COMMUNICATION_MESSAGE">COMMUNICATION_MESSAGE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Retention Duration (Days) *</label>
+                    <input type="number" id="pol-days" required min="1" value="365">
+                </div>
+                <div class="form-group">
+                    <label>Triggering Anchor Event *</label>
+                    <select id="pol-trigger" required>
+                        <option value="CREATION_DATE">CREATION_DATE</option>
+                        <option value="LAST_ACTIVITY">LAST_ACTIVITY</option>
+                        <option value="APPLICATION_CLOSED">APPLICATION_CLOSED</option>
+                        <option value="USER_INACTIVE">USER_INACTIVE</option>
+                        <option value="TICKET_RESOLVED">TICKET_RESOLVED</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Post-Retention Action *</label>
+                    <select id="pol-action" required>
+                        <option value="HARD_DELETE">HARD_DELETE</option>
+                        <option value="ANONYMIZE">ANONYMIZE</option>
+                        <option value="ARCHIVE">ARCHIVE</option>
+                        <option value="FLAG_FOR_REVIEW">FLAG_FOR_REVIEW</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Company Scope</label>
+                    <input type="text" id="pol-scope" value="GLOBAL">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-create-policy">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Policy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Retention Hold -->
+    <div id="modal-create-hold" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Establish Legal / Regulatory Hold</h3>
+                <button class="modal-close" data-close="modal-create-hold">&times;</button>
+            </div>
+            <form id="form-create-hold" class="modal-form">
+                <div class="form-group">
+                    <label>Hold Name *</label>
+                    <input type="text" id="hold-name" required placeholder="e.g. Litigation Discovery Hold #902">
+                </div>
+                <div class="form-group">
+                    <label>Hold Type *</label>
+                    <select id="hold-type" required>
+                        <option value="LEGAL_HOLD">LEGAL_HOLD</option>
+                        <option value="REGULATORY_HOLD">REGULATORY_HOLD</option>
+                        <option value="SECURITY_INVESTIGATION">SECURITY_INVESTIGATION</option>
+                        <option value="DISPUTE">DISPUTE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Target Subject Identifier *</label>
+                    <input type="text" id="hold-subject" required placeholder="Target email or account identifier">
+                </div>
+                <div class="form-group">
+                    <label>Scope</label>
+                    <input type="text" id="hold-scope" value="GLOBAL">
+                </div>
+                <div class="form-group">
+                    <label>Legal Justification / Court Reference *</label>
+                    <textarea id="hold-reason" rows="3" required placeholder="Describe case, court order, or regulatory mandate requiring preservation"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-create-hold">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Establish Hold</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="privacy.api.js"></script>
+    <script src="privacy.js"></script>
+</body>
+</html>

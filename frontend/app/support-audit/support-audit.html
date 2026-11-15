@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Support Audit Service, Sensitive Access Monitoring & Evidence Integrity</title>
+    <link rel="stylesheet" href="support-audit.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Support Audit Service & Evidence Integrity</h1>
+                <div class="header-badges">
+                    <span class="badge badge-module">Module 103</span>
+                    <span class="badge badge-phase">Phase 21: Security & Compliance</span>
+                    <span class="badge badge-env">SHA-256 Hash Chained</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button id="btnTriggerVerification" class="btn btn-primary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    Verify Evidence Integrity
+                </button>
+                <button id="btnRefreshAll" class="btn btn-secondary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Refresh
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Scorecard Grid -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Audit Platform Events</div>
+                <div class="kpi-value" id="kpiTotalEvents">--</div>
+                <div class="kpi-sub" id="kpiEventRate">Cryptographically Chained</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Sensitive Resource Access</div>
+                <div class="kpi-value" id="kpiSensitiveAccess" style="color: #60a5fa;">--</div>
+                <div class="kpi-sub">Monitored Reads & Exports</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Security Incursions & Denials</div>
+                <div class="kpi-value" id="kpiDeniedAttempts" style="color: #f87171;">--</div>
+                <div class="kpi-sub">HTTP 401 / 403 Access Denials</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Suspicious Activity Alerts</div>
+                <div class="kpi-value" id="kpiActiveAlerts" style="color: #f59e0b;">--</div>
+                <div class="kpi-sub">Explainable Rule Signals</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="tab-explorer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                Audit Explorer
+            </button>
+            <button class="tab-btn" data-tab="tab-sensitive">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                Sensitive Access Monitor
+            </button>
+            <button class="tab-btn" data-tab="tab-alerts">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                Suspicious Alerts
+            </button>
+            <button class="tab-btn" data-tab="tab-integrity">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Evidence Tamper Integrity
+            </button>
+            <button class="tab-btn" data-tab="tab-catalog">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                Governance Catalog
+            </button>
+        </nav>
+
+        <!-- Tab 1: Audit Explorer -->
+        <div id="tab-explorer" class="tab-pane active">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Centralized Audit Event Log Search</div>
+                </div>
+                <div class="filter-bar">
+                    <select id="filterCategory" class="select-field">
+                        <option value="">All Categories</option>
+                        <option value="SENSITIVE_ACCESS">Sensitive Access</option>
+                        <option value="AUTHORIZATION">Authorization</option>
+                        <option value="AUTHENTICATION">Authentication</option>
+                        <option value="DATA_EXPORT">Data Export</option>
+                        <option value="PRIVACY_OPERATION">Privacy Operation</option>
+                        <option value="RETENTION_OPERATION">Retention Operation</option>
+                        <option value="SECURITY_CONFIGURATION">Security Configuration</option>
+                        <option value="AUDIT_ACCESS">Audit Access</option>
+                        <option value="INTEGRITY_VERIFICATION">Integrity Verification</option>
+                    </select>
+                    <select id="filterOutcome" class="select-field">
+                        <option value="">All Outcomes</option>
+                        <option value="SUCCESS">Success</option>
+                        <option value="DENIED">Denied</option>
+                        <option value="FAILURE">Failure</option>
+                        <option value="PARTIAL">Partial</option>
+                    </select>
+                    <input type="text" id="filterActor" class="input-field" placeholder="Actor Email...">
+                    <input type="text" id="filterTargetId" class="input-field" placeholder="Target Resource ID...">
+                    <input type="text" id="filterScope" class="input-field" placeholder="Company Scope (Optional)">
+                    <button id="btnSearchEvents" class="btn btn-primary">Search</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Seq #</th>
+                                <th>Event ID</th>
+                                <th>Category</th>
+                                <th>Event Type</th>
+                                <th>Actor</th>
+                                <th>Target Resource</th>
+                                <th>Action</th>
+                                <th>Outcome</th>
+                                <th>Timestamp</th>
+                                <th>SHA-256 Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="eventsTableBody">
+                            <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Loading audit events...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="eventsPagination" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+                    <span id="pageInfo" style="font-size: 12px; color: var(--text-muted);">Showing page 1 of 1</span>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="btnPrevPage" class="btn btn-secondary btn-sm" disabled>Previous</button>
+                        <button id="btnNextPage" class="btn btn-secondary btn-sm" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Sensitive Access Monitor -->
+        <div id="tab-sensitive" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Sensitive Resource Access Monitoring & Patterns</div>
+                    <span class="badge badge-module">Monitored Boundaries</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Top Accessed Protected Resources</h4>
+                        <div id="topTargetsContainer" class="code-block" style="min-height: 160px;">Loading...</div>
+                    </div>
+                    <div>
+                        <h4 style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Events by Category Breakdown</h4>
+                        <div id="categoryBreakdownContainer" class="code-block" style="min-height: 160px;">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Suspicious Alerts -->
+        <div id="tab-alerts" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Suspicious Activity Alerts & Investigation Queue</div>
+                </div>
+                <div class="filter-bar">
+                    <select id="filterAlertStatus" class="select-field">
+                        <option value="">All Statuses</option>
+                        <option value="OPEN">Open</option>
+                        <option value="ACKNOWLEDGED">Acknowledged</option>
+                        <option value="INVESTIGATING">Investigating</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="FALSE_POSITIVE">False Positive</option>
+                    </select>
+                    <select id="filterAlertSeverity" class="select-field">
+                        <option value="">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alert ID</th>
+                                <th>Rule</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Actor Email</th>
+                                <th>Scope</th>
+                                <th>Triggering Events</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Loading alerts...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Evidence Tamper Integrity -->
+        <div id="tab-integrity" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Cryptographic Hash Chain Verification Engine</div>
+                    <span class="badge badge-env">Deterministic Proof</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                    Each audit event is cryptographically sealed into a partition-ordered hash chain:
+                    <code>H(n) = SHA-256(canonicalPayload + H(n-1))</code>.
+                    Verification recalculates every hash link from genesis to detect payload alterations, omitted rows, or sequence tampering.
+                </p>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Partition</th>
+                                <th>Seq Range</th>
+                                <th>Records Checked</th>
+                                <th>Status</th>
+                                <th>Verified By</th>
+                                <th>Started</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="integrityRunsTableBody">
+                            <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading verification runs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Governance Catalog -->
+        <div id="tab-catalog" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Audit Taxonomy & Core Architectural Invariants</div>
+                </div>
+                <div id="catalogContainer" class="code-block" style="white-space: pre-wrap; line-height: 1.6;">Loading catalog...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal: Alert Status Update -->
+    <div id="modalAlertStatus" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Update Alert: <span id="targetAlertId"></span></div>
+                <button class="btn btn-secondary modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Investigation Status *</label>
+                    <select id="updateStatusSelect" class="select-field">
+                        <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+                        <option value="INVESTIGATING">INVESTIGATING</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Assigned Investigator</label>
+                    <input type="text" id="updateInvestigatorInput" placeholder="investigator@hyrrapp.com">
+                </div>
+                <div class="form-group">
+                    <label>Resolution Summary</label>
+                    <textarea id="updateResolutionSummary" placeholder="Root cause and investigation outcome..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close">Cancel</button>
+                <button id="btnSubmitAlertStatus" class="btn btn-primary">Save Status</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="support-audit.js"></script>
+</body>
+</html>
+

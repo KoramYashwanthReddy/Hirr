@@ -49,4 +49,13 @@ public class JobRecommendationDto extends BaseRecommendationDto {
     private Boolean hasApplied;
     private Integer openingsCount;
     private String applicationDeadline;
+
+    // Module 20 — Consolidated Transparency across Recommendation Feeds & Search
+    private com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensation;
+    private com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceArrangement;
+    private com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsSummary;
+    private com.hyrrapp.modules.jobs.information.JobInformationHandlingDto informationHandling;
+
+    // Module 23 — Candidate Job Matching API Integration & Match Score Standardization
+    private com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto canonicalMatchResult;
 }

@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-identity-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "16",
+  "phase": "Phase 4 — Core Support Service Foundations & Identity",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T15:44:00Z",
+  "identityModel": {
+    "canonicalIdentityAuthority": "com.hyrrapp.modules.auth (users table)",
+    "passwordAuthority": "HirrApp BCrypt Password Encoder",
+    "supportIdentitySeparation": "Support role assignments reference canonical users(id) via foreign key. Zero duplicate credentials or secondary user tables.",
+    "tokenResolution": "Authoritative lookup during privileged support operations + JWT claim augmentation",
+    "revocationEnforcement": "Authoritative database check rejects suspended or revoked assignments immediately regardless of JWT token expiry"
+  },
+  "summary": {
+    "totalAssignments": 8,
+    "activeAssignments": 6,
+    "suspendedAssignments": 1,
+    "revokedAssignments": 1,
+    "expiredAssignments": 0,
+    "globalScopeCount": 5,
+    "companyScopeCount": 3,
+    "totalCatalogRoles": 5
+  },
+  "rolesCatalog": [
+    {
+      "role": "SUPPORT_AGENT",
+      "title": "Tier 1 Support Agent",
+      "description": "First-line customer and candidate inquiry handling, ticket intake, basic triage, and status updates.",
+      "eligibleUsers": "Verified HirrApp internal personnel",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresApproval": false,
+      "maxConcurrentAssignments": 50,
+      "restrictions": "No ticket deletion, no billing adjustments, no access to unredacted candidate payment details."
+    },
+    {
+      "role": "SUPPORT_SPECIALIST",
+      "title": "Tier 2 Technical Support Specialist",
+      "description": "Technical issue investigation, system error analysis, job posting review, and second-line customer assistance.",
+      "eligibleUsers": "Engineering support and technical customer success personnel",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresApproval": true,
+      "maxConcurrentAssignments": 20,
+      "restrictions": "Cannot assign or alter support roles; read-only access to customer payment ledger."
+    },
+    {
+      "role": "SUPPORT_MANAGER",
+      "title": "Support Team Lead & Escalation Manager",
+      "description": "Support SLA oversight, ticket escalation routing, agent assignment management, and customer satisfaction audits.",
+      "eligibleUsers": "Support team managers and customer operations directors",
+      "supportedScopes": ["GLOBAL"],
+      "requiresApproval": true,
+      "maxConcurrentAssignments": 10,
+      "restrictions": "Cannot grant SUPPORT_ADMIN role; cannot bypass dual-control financial operations."
+    },
+    {
+      "role": "SUPPORT_ADMIN",
+      "title": "Support Operations Administrator",
+      "description": "Lifecycle management of support roles, operational queue routing configuration, and support policy definitions.",
+      "eligibleUsers": "Designated HirrApp system administrators and security officers",
+      "supportedScopes": ["GLOBAL"],
+      "requiresApproval": true,
+      "maxConcurrentAssignments": 5,
+      "restrictions": "Requires SUPER_ADMIN approval for self-assignment; all actions immutably logged to audit trail."
+    },
+    {
+      "role": "SUPPORT_AUDITOR",
+      "title": "Support Compliance Auditor",
+      "description": "Read-only inspection of support tickets, SLA performance records, role assignment history, and access logs.",
+      "eligibleUsers": "Internal audit, legal, and compliance officers",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresApproval": false,
+      "maxConcurrentAssignments": 10,
+      "restrictions": "Strictly read-only; no ticket mutation, assignment changes, or queue modifications permitted."
+    }
+  ],
+  "assignments": [
+    {
+      "assignmentId": "SRA-1001",
+      "userId": 1,
+      "userEmail": "admin@hyrrapp.com",
+      "supportRole": "SUPPORT_ADMIN",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-01T00:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Platform Administrator assigned initial support operations authority",
+      "assignedBy": "SYSTEM_BOOTSTRAP",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1002",
+      "userId": 2,
+      "userEmail": "lead.support@hyrrapp.com",
+      "supportRole": "SUPPORT_MANAGER",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-02T09:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Promoted to Support Team Lead for ticket escalation triage",
+      "assignedBy": "admin@hyrrapp.com",
+      "createdAt": "2026-11-02T09:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1003",
+      "userId": 3,
+      "userEmail": "specialist.tech@hyrrapp.com",
+      "supportRole": "SUPPORT_SPECIALIST",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-05T10:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Assigned to Tier 2 technical customer support",
+      "assignedBy": "lead.support@hyrrapp.com",
+      "createdAt": "2026-11-05T10:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1004",
+      "userId": 4,
+      "userEmail": "agent.triage@hyrrapp.com",
+      "supportRole": "SUPPORT_AGENT",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-08T08:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Tier 1 customer support onboarding",
+      "assignedBy": "lead.support@hyrrapp.com",
+      "createdAt": "2026-11-08T08:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1005",
+      "userId": 5,
+      "userEmail": "auditor.compliance@hyrrapp.com",
+      "supportRole": "SUPPORT_AUDITOR",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-09T09:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Quarterly support audit compliance review",
+      "assignedBy": "admin@hyrrapp.com",
+      "createdAt": "2026-11-09T09:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1006",
+      "userId": 6,
+      "userEmail": "enterprise.support@partner.com",
+      "supportRole": "SUPPORT_AGENT",
+      "scopeType": "COMPANY",
+      "scopeId": "COMP-ACME-CORP",
+      "status": "ACTIVE",
+      "effectiveFrom": "2026-11-10T11:00:00Z",
+      "expiresAt": "2026-12-31T23:59:59Z",
+      "assignmentReason": "Dedicated support representative for Acme Corp enterprise account",
+      "assignedBy": "lead.support@hyrrapp.com",
+      "createdAt": "2026-11-10T11:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1007",
+      "userId": 7,
+      "userEmail": "temp.specialist@hyrrapp.com",
+      "supportRole": "SUPPORT_SPECIALIST",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "status": "SUSPENDED",
+      "effectiveFrom": "2026-11-04T08:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Temporary onboarding assignment",
+      "assignedBy": "admin@hyrrapp.com",
+      "suspendedBy": "admin@hyrrapp.com",
+      "suspensionReason": "Access suspended pending security clearance renewal",
+      "createdAt": "2026-11-04T08:00:00Z"
+    },
+    {
+      "assignmentId": "SRA-1008",
+      "userId": 8,
+      "userEmail": "contractor.agent@outsource.com",
+      "supportRole": "SUPPORT_AGENT",
+      "scopeType": "COMPANY",
+      "scopeId": "COMP-GLOBAL-TECH",
+      "status": "REVOKED",
+      "effectiveFrom": "2026-10-15T09:00:00Z",
+      "expiresAt": null,
+      "assignmentReason": "Contractor support for Global Tech integration",
+      "assignedBy": "lead.support@hyrrapp.com",
+      "revokedBy": "admin@hyrrapp.com",
+      "revocationReason": "Contract term concluded; access permanently revoked",
+      "createdAt": "2026-10-15T09:00:00Z"
+    }
+  ],
+  "auditRecords": [
+    {
+      "auditId": "AUD-SR-201",
+      "assignmentId": "SRA-1007",
+      "userId": 7,
+      "action": "SUSPENDED",
+      "previousStatus": "ACTIVE",
+      "newStatus": "SUSPENDED",
+      "actingAdmin": "admin@hyrrapp.com",
+      "reason": "Access suspended pending security clearance renewal",
+      "timestamp": "2026-11-12T14:30:00Z"
+    },
+    {
+      "auditId": "AUD-SR-202",
+      "assignmentId": "SRA-1008",
+      "userId": 8,
+      "action": "REVOKED",
+      "previousStatus": "ACTIVE",
+      "newStatus": "REVOKED",
+      "actingAdmin": "admin@hyrrapp.com",
+      "reason": "Contract term concluded; access permanently revoked",
+      "timestamp": "2026-11-11T16:45:00Z"
+    }
+  ]
+}
+

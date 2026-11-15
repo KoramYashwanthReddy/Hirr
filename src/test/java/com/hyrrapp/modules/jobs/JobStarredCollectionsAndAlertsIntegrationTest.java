@@ -296,6 +296,19 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
     }
 
     @Test
+    @DisplayName("Saved-job results are scoped to the authenticated candidate")
+    void testSavedJobsAreScopedToAuthenticatedCandidate() throws Exception {
+        mockMvc.perform(put("/api/jobs/{jobId}/star", activeJob1.getId())
+                        .with(user(UserPrincipal.create(userAlice, null))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/me/starred-jobs?page=0&size=10")
+                        .with(user(UserPrincipal.create(userBob, null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content", hasSize(0)));
+    }
+
+    @Test
     @DisplayName("GET /api/jobs/{id}/star-status returns accurate count for unauthenticated visitors")
     void testPublicStarStatus_Unauthenticated() throws Exception {
         // Alice stars activeJob1

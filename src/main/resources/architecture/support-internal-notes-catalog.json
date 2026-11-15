@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-internal-notes-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_34",
+  "name": "Internal Notes, Private Discussions & Controlled Case Collaboration",
+  "phase": "PHASE_7_AGENT_WORKSPACE_QUEUE_MANAGEMENT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T22:15:00Z",
+  "summary": {
+    "supportedOperations": [
+      "CREATE_NOTE",
+      "REPLY_NOTE",
+      "LIST_NOTES",
+      "GET_NOTE"
+    ],
+    "allowedRoles": [
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_SUPPORT_SPECIALIST",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPER_ADMIN"
+    ],
+    "minContentLength": 1,
+    "maxContentLength": 4000,
+    "visibilityLevel": "INTERNAL_ONLY",
+    "allowCustomerAccess": false
+  },
+  "securityInvariants": [
+    "Strict Customer Isolation: Internal notes and private discussion replies are strictly excluded from customer-facing APIs, ticket timelines, search queries, and public DTOs.",
+    "Server-Enforced Support Authorization: Only authenticated personnel with designated support specialist or administrative roles can retrieve, create, or reply to internal notes.",
+    "Tenant-Bounded Scope Isolation: Support agents can only access internal notes for tickets within their designated company scope or platform-wide GLOBAL scope.",
+    "Authoritative Identity & Audit Trail: Note authorship is derived directly from the authenticated security principal; internal note activities are logged to the ticket history ledger with INTERNAL_ONLY visibility.",
+    "Anti-XSS & Content Sanitization: All internal note and discussion content is treated as untrusted text, validated for length limits, and safely escaped to prevent stored cross-site scripting."
+  ],
+  "seedNotes": [
+    {
+      "id": 1,
+      "noteId": "INOTE-001",
+      "ticketReference": "HIRR-1X9C4V3B",
+      "authorUserId": 101,
+      "authorName": "Sarah Agent",
+      "authorEmail": "agent@hyrrapp.com",
+      "authorRole": "ROLE_SUPPORT_AGENT",
+      "content": "Checked customer IdP certificates in AWS Secrets Manager; stage rotation succeeded without error.",
+      "noteType": "NOTE",
+      "parentNoteId": null,
+      "visibility": "INTERNAL_ONLY",
+      "companyId": "GLOBAL",
+      "createdAt": "2026-11-13T10:15:00Z",
+      "replies": [
+        {
+          "id": 2,
+          "noteId": "INOTE-002",
+          "ticketReference": "HIRR-1X9C4V3B",
+          "authorUserId": 102,
+          "authorName": "Alex Tier2",
+          "authorEmail": "tech.lead@hyrrapp.com",
+          "authorRole": "ROLE_SUPPORT_SPECIALIST",
+          "content": "Confirmed. Production IdP metadata updated and SAML assertions verified cleanly.",
+          "noteType": "DISCUSSION_REPLY",
+          "parentNoteId": 1,
+          "visibility": "INTERNAL_ONLY",
+          "companyId": "GLOBAL",
+          "createdAt": "2026-11-13T10:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "noteId": "INOTE-003",
+      "ticketReference": "HIRR-TCK-001",
+      "authorUserId": 101,
+      "authorName": "Sarah Agent",
+      "authorEmail": "agent@hyrrapp.com",
+      "authorRole": "ROLE_SUPPORT_AGENT",
+      "content": "Customer reports intermittent timeout on checkout webhook. Need payment gateway logs for correlation.",
+      "noteType": "NOTE",
+      "parentNoteId": null,
+      "visibility": "INTERNAL_ONLY",
+      "companyId": "GLOBAL",
+      "createdAt": "2026-11-13T11:00:00Z",
+      "replies": []
+    }
+  ]
+}
+

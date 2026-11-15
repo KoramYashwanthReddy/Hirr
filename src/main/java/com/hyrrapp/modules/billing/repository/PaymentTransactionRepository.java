@@ -106,5 +106,21 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     List<PaymentTransactionEntity> findByTransactionType(com.hyrrapp.modules.billing.entity.TransactionType transactionType);
     List<PaymentTransactionEntity> findByTransactionTypeAndCreatedAtBetween(com.hyrrapp.modules.billing.entity.TransactionType transactionType, java.time.LocalDateTime startDate, java.time.LocalDateTime endDate);
+
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE " +
+           "(:status IS NULL OR t.status = :status) AND " +
+           "(:customerId IS NULL OR t.customerId = :customerId) AND " +
+           "(:subscriptionId IS NULL OR t.subscriptionId = :subscriptionId) AND " +
+           "(:search IS NULL OR " +
+           " LOWER(t.transactionNo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           " LOWER(COALESCE(t.customerEmail, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           " LOWER(COALESCE(t.providerPaymentId, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           " LOWER(COALESCE(t.providerOrderId, '')) LIKE LOWER(CONCAT('%', :search, '%')))")
+    org.springframework.data.domain.Page<PaymentTransactionEntity> searchSupportTransactions(
+            @Param("status") TransactionStatus status,
+            @Param("customerId") Long customerId,
+            @Param("subscriptionId") Long subscriptionId,
+            @Param("search") String search,
+            org.springframework.data.domain.Pageable pageable);
 }
 

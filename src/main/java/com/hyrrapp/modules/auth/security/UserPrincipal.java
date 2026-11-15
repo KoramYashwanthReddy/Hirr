@@ -4,6 +4,8 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.support.identity.entity.SupportAssignmentStatus;
+import com.hyrrapp.modules.support.identity.entity.SupportRoleAssignmentEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,10 +35,21 @@ public class UserPrincipal implements UserDetails {
 
     private final Role role;
     private final boolean enabled;
+    @Builder.Default
+    private final boolean accountNonExpired = true;
+    @Builder.Default
+    private final boolean accountNonLocked = true;
     private final Collection<? extends GrantedAuthority> authorities;
+    @Builder.Default
+    private final Set<String> supportRoles = new HashSet<>();
 
-    public static UserPrincipal create(User user, List<CompanyMember> memberships) {
+    public UserPrincipal(Long id, String firstName, String lastName, String email, String password, Role role, boolean enabled, Collection<? extends GrantedAuthority> authorities) {
+        this(id, firstName, lastName, email, password, role, enabled, true, true, authorities, Collections.emptySet());
+    }
+
+    public static UserPrincipal create(User user, List<CompanyMember> memberships, List<SupportRoleAssignmentEntity> supportRoleAssignments) {
         Set<GrantedAuthority> authorities = new HashSet<>();
+        Set<String> activeSupportRoles = new HashSet<>();
 
         if (user.getRole() != null) {
             authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
@@ -59,6 +73,26 @@ public class UserPrincipal implements UserDetails {
             }
         }
 
+        if (supportRoleAssignments != null) {
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            for (SupportRoleAssignmentEntity assignment : supportRoleAssignments) {
+                if (assignment.getStatus() == SupportAssignmentStatus.ACTIVE && assignment.getSupportRole() != null) {
+                    if (assignment.getExpiresAt() == null || assignment.getExpiresAt().isAfter(now)) {
+                        String roleName = assignment.getSupportRole().name();
+                        authorities.add(new SimpleGrantedAuthority("ROLE_" + roleName));
+                        activeSupportRoles.add(roleName);
+                    }
+                }
+            }
+        }
+
+        boolean accountNonExpired = user.getAccountExpiryDate() == null
+                || !user.getAccountExpiryDate().isBefore(java.time.LocalDate.now());
+        boolean accountNonLocked = user.isActive()
+                && !user.isDeleted()
+                && !"LOCKED".equalsIgnoreCase(user.getStatus())
+                && !"SUSPENDED".equalsIgnoreCase(user.getStatus());
+
         return UserPrincipal.builder()
                 .id(user.getId())
                 .firstName(user.getFirstName())
@@ -67,12 +101,26 @@ public class UserPrincipal implements UserDetails {
                 .password(user.getPassword())
                 .role(user.getRole())
                 .enabled(user.isEnabled())
+                .accountNonExpired(accountNonExpired)
+                .accountNonLocked(accountNonLocked)
                 .authorities(authorities)
+                .supportRoles(activeSupportRoles)
                 .build();
     }
 
+    public static UserPrincipal create(User user, List<CompanyMember> memberships) {
+        return create(user, memberships, null);
+    }
+
     public static UserPrincipal create(User user) {
-        return create(user, null);
+        return create(user, null, null);
+    }
+
+    public boolean hasSupportRole(String supportRoleName) {
+        if (supportRoleName == null || supportRoles == null) {
+            return false;
+        }
+        return supportRoles.contains(supportRoleName.toUpperCase());
     }
 
     @Override
@@ -92,12 +140,12 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public boolean isAccountNonExpired() {
-        return true;
+        return accountNonExpired;
     }
 
     @Override
     public boolean isAccountNonLocked() {
-        return enabled;
+        return accountNonLocked;
     }
 
     @Override

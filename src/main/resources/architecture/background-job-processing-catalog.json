@@ -1,0 +1,88 @@
+{
+  "module": {
+    "id": 93,
+    "code": "MODULE-93",
+    "name": "Background Job Processing, Retry Policies, Idempotency & Failure Recovery",
+    "phase": 19,
+    "phaseName": "Automation, Notifications & Integrations",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "jobLifecycle": {
+      "enabled": true,
+      "lifecycleStates": [
+        "QUEUED",
+        "SCHEDULED",
+        "PROCESSING",
+        "RETRY_WAIT",
+        "SUCCEEDED",
+        "FAILED",
+        "DEAD_LETTERED",
+        "CANCELLED"
+      ],
+      "durablePersistence": true,
+      "executionLeases": {
+        "enabled": true,
+        "defaultLeaseDurationSeconds": 60,
+        "staleLeaseRecoveryEnabled": true
+      }
+    },
+    "jobTypeRegistry": {
+      "strictRegistrationEnforced": true,
+      "arbitraryExecutionBlocked": true,
+      "registeredJobTypes": [
+        "NOTIFICATION_DELIVERY_DISPATCH",
+        "SUPPORT_TICKET_SLA_BREACH_CHECK",
+        "SUPPORT_AUTOMATION_ASYNC_ACTION",
+        "SUPPORT_DATA_CLEANUP_MAINTENANCE"
+      ]
+    },
+    "retryPolicies": {
+      "boundedExponentialBackoff": true,
+      "jitterEnabled": true,
+      "maxAttemptsCeiling": 10,
+      "maxDelaySecondsCeiling": 86400,
+      "retryableErrorCategories": [
+        "TIMEOUT",
+        "PROVIDER_UNAVAILABLE",
+        "CONNECTION_RESET",
+        "RATE_LIMITED",
+        "DATABASE_CONNECTIVITY"
+      ],
+      "terminalErrorCategories": [
+        "INVALID_PAYLOAD",
+        "UNSUPPORTED_JOB_TYPE",
+        "INVALID_RECIPIENT",
+        "AUTHORIZATION_FAILURE",
+        "POLICY_SUPPRESSED",
+        "MISSING_ENTITY"
+      ]
+    },
+    "idempotency": {
+      "scope": ["job_type", "tenant_id", "idempotency_key"],
+      "atomicDatabaseConstraint": true,
+      "payloadFingerprintValidation": true,
+      "conflictingPayloadRejected": true
+    },
+    "failureRecovery": {
+      "restartRecoveryEnabled": true,
+      "staleLeaseReclamation": true,
+      "deadLetterQueueing": true,
+      "manualReplayAudited": true,
+      "safeCancellation": true
+    },
+    "security": {
+      "auditorZeroMutationGuard": true,
+      "tenantIsolation": true,
+      "roles": {
+        "admin": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN"],
+        "manager": ["ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_TEAM_LEAD"],
+        "agent": ["ROLE_SUPPORT_AGENT", "ROLE_AGENT"],
+        "auditor": ["ROLE_SUPPORT_AUDITOR", "ROLE_SUPPORT_QUALITY_AUDITOR"],
+        "user": ["ROLE_USER", "ROLE_CUSTOMER"]
+      }
+    }
+  }
+}
+

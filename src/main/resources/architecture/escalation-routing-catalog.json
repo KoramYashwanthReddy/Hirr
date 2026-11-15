@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/escalation-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_49",
+  "moduleId": "MODULE_49",
+  "name": "Escalation Service, Multi-Level Routing & Ownership Transfer",
+  "phase": "PHASE_10_SLA_AND_ESCALATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T11:00:00Z",
+  "escalationStates": [
+    "PENDING",
+    "PROCESSING",
+    "ASSIGNED",
+    "AWAITING_ACKNOWLEDGEMENT",
+    "ACKNOWLEDGED",
+    "ESCALATED",
+    "COMPLETED",
+    "FAILED",
+    "CANCELLED"
+  ],
+  "escalationTriggerTypes": [
+    "SLA_FIRST_RESPONSE_BREACH",
+    "SLA_RESOLUTION_BREACH",
+    "CRITICAL_SEVERITY",
+    "HIGH_IMPACT",
+    "MANUAL_ESCALATION",
+    "AGENT_UNAVAILABLE"
+  ],
+  "escalationTargetTypes": [
+    "QUEUE",
+    "TEAM",
+    "SPECIALIST_GROUP",
+    "SUPPORT_MANAGER",
+    "ESCALATION_MANAGER",
+    "SPECIFIC_USER"
+  ],
+  "seededPolicies": [
+    {
+      "id": "ESC-POL-CRIT-SLA",
+      "name": "Critical SLA Breach Multi-Level Escalation",
+      "description": "Multi-level routing for critical tickets with confirmed SLA breaches",
+      "scope": "GLOBAL",
+      "status": "ACTIVE",
+      "version": 1,
+      "matchingPriorities": ["CRITICAL", "HIGH"],
+      "matchingSeverities": ["SEV1", "SEV2"],
+      "matchingTriggerTypes": ["SLA_FIRST_RESPONSE_BREACH", "SLA_RESOLUTION_BREACH", "CRITICAL_SEVERITY"],
+      "levels": [
+        {
+          "levelNumber": 1,
+          "name": "Tier 2 Specialist Support",
+          "targetType": "TEAM",
+          "targetId": "TEAM-TIER-2-TECH",
+          "targetName": "Tier 2 Technical Support Specialists",
+          "transferOwnership": true,
+          "requiresAcknowledgement": true,
+          "acknowledgementTimeoutMinutes": 30,
+          "fallbackTargetType": "QUEUE",
+          "fallbackTargetId": "Q-ESCALATION-HOLD"
+        },
+        {
+          "levelNumber": 2,
+          "name": "Support Operations Manager",
+          "targetType": "SUPPORT_MANAGER",
+          "targetId": "ROLE_SUPPORT_MANAGER",
+          "targetName": "Duty Support Manager",
+          "transferOwnership": true,
+          "requiresAcknowledgement": true,
+          "acknowledgementTimeoutMinutes": 60,
+          "fallbackTargetType": "ESCALATION_MANAGER",
+          "fallbackTargetId": "ROLE_ESCALATION_MANAGER"
+        },
+        {
+          "levelNumber": 3,
+          "name": "Executive Escalation Incident Commander",
+          "targetType": "ESCALATION_MANAGER",
+          "targetId": "ROLE_ESCALATION_MANAGER",
+          "targetName": "Enterprise Escalation Manager",
+          "transferOwnership": true,
+          "requiresAcknowledgement": false,
+          "acknowledgementTimeoutMinutes": 0,
+          "fallbackTargetType": null,
+          "fallbackTargetId": null
+        }
+      ]
+    },
+    {
+      "id": "ESC-POL-GLOBAL-DEFAULT",
+      "name": "Global Default Support Escalation",
+      "description": "Standard two-tier escalation workflow for overdue or unresolved tickets",
+      "scope": "GLOBAL",
+      "status": "ACTIVE",
+      "version": 1,
+      "matchingPriorities": ["MEDIUM", "LOW"],
+      "matchingTriggerTypes": ["SLA_RESOLUTION_BREACH", "MANUAL_ESCALATION"],
+      "levels": [
+        {
+          "levelNumber": 1,
+          "name": "Senior Support Queue",
+          "targetType": "QUEUE",
+          "targetId": "Q-SENIOR-SUPPORT",
+          "targetName": "Senior Support Queue",
+          "transferOwnership": true,
+          "requiresAcknowledgement": false,
+          "acknowledgementTimeoutMinutes": 0,
+          "fallbackTargetType": "SUPPORT_MANAGER",
+          "fallbackTargetId": "ROLE_SUPPORT_MANAGER"
+        },
+        {
+          "levelNumber": 2,
+          "name": "Support Manager Review",
+          "targetType": "SUPPORT_MANAGER",
+          "targetId": "ROLE_SUPPORT_MANAGER",
+          "targetName": "Duty Support Manager",
+          "transferOwnership": true,
+          "requiresAcknowledgement": true,
+          "acknowledgementTimeoutMinutes": 120,
+          "fallbackTargetType": null,
+          "fallbackTargetId": null
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Authoritative Trigger: Escalation on SLA breach strictly requires confirmed SLA breach records from Module 48.",
+    "Deterministic Precedence: Tenant-specific escalation policies take strict precedence over Global default policies.",
+    "Ownership Continuity: Ownership transfers strictly reuse SupportAssignmentService, preserving full previous ownership history.",
+    "Idempotency: Exactly one active escalation instance per ticket and triggering event identifier.",
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot trigger, acknowledge, advance, or cancel escalations.",
+    "Circular Routing Protection: An escalation cannot route to the currently assigned owner or repeatedly cycle between the same targets."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/escalations/policies", "description": "List escalation policies" },
+    { "method": "GET", "path": "/api/v1/support/escalations/policies/{policyId}", "description": "Get escalation policy by ID" },
+    { "method": "POST", "path": "/api/v1/support/escalations/policies", "description": "Create escalation policy" },
+    { "method": "PUT", "path": "/api/v1/support/escalations/policies/{policyId}", "description": "Update escalation policy" },
+    { "method": "POST", "path": "/api/v1/support/escalations/policies/{policyId}/validate", "description": "Validate escalation policy configuration" },
+    { "method": "POST", "path": "/api/v1/support/escalations/policies/{policyId}/activate", "description": "Activate escalation policy" },
+    { "method": "POST", "path": "/api/v1/support/escalations/policies/{policyId}/deactivate", "description": "Deactivate escalation policy" },
+    { "method": "GET", "path": "/api/v1/support/escalations", "description": "List escalation instances with filtering and pagination" },
+    { "method": "GET", "path": "/api/v1/support/escalations/{escalationId}", "description": "Get escalation instance details" },
+    { "method": "GET", "path": "/api/v1/support/escalations/tickets/{ticketReference}", "description": "Get escalation workflows for a specific ticket" },
+    { "method": "GET", "path": "/api/v1/support/escalations/{escalationId}/history", "description": "Get durable escalation transition history" },
+    { "method": "POST", "path": "/api/v1/support/escalations/trigger", "description": "Trigger manual or event-driven escalation" },
+    { "method": "POST", "path": "/api/v1/support/escalations/{escalationId}/acknowledge", "description": "Acknowledge assigned escalation" },
+    { "method": "POST", "path": "/api/v1/support/escalations/{escalationId}/advance", "description": "Advance escalation to next ordered level" },
+    { "method": "POST", "path": "/api/v1/support/escalations/{escalationId}/retry", "description": "Retry failed escalation step" },
+    { "method": "POST", "path": "/api/v1/support/escalations/{escalationId}/cancel", "description": "Cancel active escalation" }
+  ]
+}

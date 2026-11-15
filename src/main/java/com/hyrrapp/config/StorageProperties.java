@@ -31,4 +31,9 @@ public class StorageProperties {
      * Private secure file storage directory for search result export reports (Module 74).
      */
     private String reports = "data/reports";
+
+    /**
+     * Private secure file storage directory for customer support ticket attachments (Module 37).
+     */
+    private String attachments = "data/support-attachments";
 }

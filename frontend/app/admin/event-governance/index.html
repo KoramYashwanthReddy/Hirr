@@ -1,0 +1,188 @@
+<div class="events-container">
+  <div class="events-header">
+    <div>
+      <h2>HirrApp Event Contract Governance Center</h2>
+      <p>Module 12: Event-Driven Architecture, Message Broker & Event Contract Governance</p>
+    </div>
+    <button id="btn-refresh-events" class="btn-primary">Refresh Registry</button>
+  </div>
+
+  <div class="events-tabs">
+    <button class="events-tab-btn active" data-tab="tab-event-overview">Overview</button>
+    <button class="events-tab-btn" data-tab="tab-event-registry">Event Registry</button>
+    <button class="events-tab-btn" data-tab="tab-envelope-spec">Envelope Spec</button>
+    <button class="events-tab-btn" data-tab="tab-event-compatibility">Compatibility Check</button>
+    <button class="events-tab-btn" data-tab="tab-event-validation">Validation & Invariants</button>
+  </div>
+
+  <!-- Tab 1: Overview -->
+  <div id="tab-event-overview" class="events-tab-panel active">
+    <div class="events-metric-grid">
+      <div class="events-card">
+        <div class="events-card-title">Event Architecture</div>
+        <div class="events-card-value" id="summary-strategy" style="font-size: 1rem; word-break: break-all;">In-Process Event Bus</div>
+        <div class="events-card-subtext">ADR-0002 EnterpriseEventBus</div>
+      </div>
+      <div class="events-card">
+        <div class="events-card-title">Total Contracts</div>
+        <div class="events-card-value" id="summary-total-events">0</div>
+        <div class="events-card-subtext">Cataloged Event Contracts</div>
+      </div>
+      <div class="events-card">
+        <div class="events-card-title">Implemented Events</div>
+        <div class="events-card-value" id="summary-implemented-events" style="color: #10b981;">0</div>
+        <div class="events-card-subtext">Active Domain Events</div>
+      </div>
+      <div class="events-card">
+        <div class="events-card-title">Planned Events</div>
+        <div class="events-card-value" id="summary-planned-events" style="color: #d97706;">0</div>
+        <div class="events-card-subtext">Future Roadmap (Support)</div>
+      </div>
+      <div class="events-card">
+        <div class="events-card-title">Envelope Standard</div>
+        <div class="events-card-value" id="summary-envelope-standard" style="font-size: 0.9rem;">EventEnvelope&lt;T&gt;</div>
+        <div class="events-card-subtext">CloudEvents Aligned</div>
+      </div>
+      <div class="events-card">
+        <div class="events-card-title">Poison-Message Registry</div>
+        <div class="events-card-value" style="color: #10b981; font-size: 1.1rem;">ACTIVE</div>
+        <div class="events-card-subtext">Dead-Letter Quarantine</div>
+      </div>
+    </div>
+
+    <div class="events-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Event Distribution by Domain</h3>
+      <div id="summary-domain-distribution" style="display: flex; gap: 1rem; flex-wrap: wrap;"></div>
+    </div>
+
+    <div class="events-card">
+      <h3 style="margin-top:0;">Event Governance Policies & Safeguards</h3>
+      <div id="summary-policies-container"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Event Registry -->
+  <div id="tab-event-registry" class="events-tab-panel">
+    <div class="filter-bar">
+      <input type="text" id="event-search-input" placeholder="Search event type, name, or code..." style="width: 250px;">
+      <select id="event-domain-filter">
+        <option value="">All Domains</option>
+        <option value="Job Domain">Job Domain</option>
+        <option value="Application Domain">Application Domain</option>
+        <option value="Billing Domain">Billing Domain</option>
+        <option value="Identity Domain">Identity Domain</option>
+        <option value="Interview Domain">Interview Domain</option>
+        <option value="Notification Domain">Notification Domain</option>
+        <option value="Support Domain">Support Domain</option>
+      </select>
+    </div>
+    <div class="events-table-container">
+      <table class="events-table">
+        <thead>
+          <tr>
+            <th>Event Code</th>
+            <th>Event Name</th>
+            <th>Event Type</th>
+            <th>Domain</th>
+            <th>Producer</th>
+            <th>Topic</th>
+            <th>Sensitivity</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="events-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Envelope Spec -->
+  <div id="tab-envelope-spec" class="events-tab-panel">
+    <div class="events-metric-grid">
+      <div class="events-card">
+        <h3>CloudEvents Standard Envelope</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Canonical envelope fields wrapping all domain event payloads in HirrApp.</p>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li><code>eventId</code>: Unique UUIDv4 for deduplication</li>
+          <li><code>eventType</code>: Canonical string (e.g. <code>job.published</code>)</li>
+          <li><code>eventVersion</code>: Integer schema version (starts at 1)</li>
+          <li><code>occurredAt</code>: UTC Instant timestamp</li>
+          <li><code>producer</code>: Originating subsystem identifier</li>
+        </ul>
+      </div>
+      <div class="events-card">
+        <h3>Distributed Observability & Tenancy</h3>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li><code>correlationId</code>: Propagated W3C trace UUID</li>
+          <li><code>causationId</code>: Parent event / command identifier</li>
+          <li><code>tenantId</code>: Verified company tenant context</li>
+          <li><code>payload</code>: Generic typed payload DTO</li>
+        </ul>
+      </div>
+      <div class="events-card">
+        <h3>Envelope JSON Schema</h3>
+        <pre style="background:#f1f5f9; padding:0.5rem; border-radius:4px; font-size:0.75rem;">{
+  "eventId": "3c90e38a-3647-497b-bb6f-87a36cb077d7",
+  "eventType": "job.published",
+  "eventVersion": 1,
+  "occurredAt": "2026-11-13T12:00:00Z",
+  "producer": "hyrrapp-job-service",
+  "correlationId": "4a7f29b1-e283-49d7-8321-72901c1284a0",
+  "tenantId": "tenant-enterprise-42",
+  "payload": { ... }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 4: Compatibility Check -->
+  <div id="tab-event-compatibility" class="events-tab-panel">
+    <div class="events-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Event Contract Compatibility Analyzer</h3>
+      <p style="font-size:0.85rem; color:#64748b;">Verify whether schema modifications comply with backward-additive evolution rules.</p>
+      <div style="display:flex; gap:1rem; align-items:center; margin-top:1rem;">
+        <select id="compat-event-selector" style="padding:0.4rem 0.75rem; border:1px solid #cbd5e1; border-radius:6px; min-width:250px;"></select>
+        <button id="btn-run-event-compat" class="btn-primary">Analyze Compatibility</button>
+      </div>
+    </div>
+
+    <div id="compat-event-result-card" class="events-card" style="display:none;">
+      <h4 style="margin-top:0;">Event Compatibility Evaluation</h4>
+      <div id="compat-event-result-body"></div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Validation & Invariants -->
+  <div id="tab-event-validation" class="events-tab-panel">
+    <div class="events-card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin:0;">Event Governance Invariant Validation</h3>
+          <p style="margin:0.25rem 0 0; color: #64748b;">Automated verification of event naming, envelope standards, DTO boundaries, and quarantine registries</p>
+        </div>
+        <div id="validation-badge"></div>
+      </div>
+    </div>
+
+    <div class="events-card" style="margin-bottom: 1.5rem;">
+      <h4 style="margin-top:0;">Verified Invariants & Controls</h4>
+      <div id="verified-invariants-container"></div>
+    </div>
+
+    <div class="events-card">
+      <h4 style="margin-top:0;">Diagnostics & Warnings</h4>
+      <div id="validation-warnings-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Event Detail Slide-in Drawer -->
+<div id="event-drawer-overlay" class="drawer-overlay"></div>
+<div id="event-drawer" class="drawer-content">
+  <div class="drawer-header">
+    <h3 id="drawer-event-title">Event Contract</h3>
+    <button id="btn-close-event-drawer" class="close-drawer-btn">&times;</button>
+  </div>
+  <div id="drawer-event-body"></div>
+</div>
+

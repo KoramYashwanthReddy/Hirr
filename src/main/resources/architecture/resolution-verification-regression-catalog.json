@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_65",
+  "name": "Technical Resolution Verification, Regression Evidence & Corrective Actions",
+  "phase": "PHASE_13_TECHNICAL_SUPPORT_AND_PROBLEM_MANAGEMENT",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade technical resolution verification, regression evidence tracking, structured verification planning, execution history, separation-of-duties approval governance, and corrective-action verification.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.technical.verification",
+    "resolutionPath": "/api/v1/support/technical/resolutions",
+    "verificationPlanPath": "/api/v1/support/technical/verification-plans",
+    "evidencePath": "/api/v1/support/technical/regression-evidence",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-technical-support"
+  },
+  "capabilities": [
+    "TECHNICAL_RESOLUTION_MANAGEMENT",
+    "VERIFICATION_PLAN_ORCHESTRATION",
+    "VERIFICATION_CRITERIA_GOVERNANCE",
+    "VERIFICATION_EXECUTION_HISTORY",
+    "REGRESSION_EVIDENCE_EVALUATION",
+    "CORRECTIVE_ACTION_VERIFICATION",
+    "RESOLUTION_APPROVAL_AND_REJECTION",
+    "SEPARATION_OF_DUTIES_ENFORCEMENT",
+    "RESOLUTION_REOPENING_WORKFLOW",
+    "RESOLUTION_AUDIT_LOGGING"
+  ],
+  "resolutionStatuses": [
+    "DRAFT",
+    "SUBMITTED",
+    "VERIFICATION_IN_PROGRESS",
+    "VERIFICATION_BLOCKED",
+    "VERIFICATION_FAILED",
+    "VERIFICATION_PASSED",
+    "AWAITING_APPROVAL",
+    "APPROVED",
+    "REJECTED",
+    "REOPENED",
+    "CANCELLED"
+  ],
+  "planStatuses": [
+    "DRAFT",
+    "READY_FOR_EXECUTION",
+    "EXECUTING",
+    "COMPLETED",
+    "FAILED",
+    "ABORTED"
+  ],
+  "criterionStatuses": [
+    "PENDING",
+    "IN_PROGRESS",
+    "PASSED",
+    "FAILED",
+    "BLOCKED",
+    "INCONCLUSIVE",
+    "NOT_APPLICABLE"
+  ],
+  "criterionCategories": [
+    "FUNCTIONAL_CORRECTNESS",
+    "API_BEHAVIOR",
+    "AUTHENTICATION_AUTHORIZATION",
+    "DATA_INTEGRITY",
+    "PERFORMANCE_REGRESSION",
+    "INTEGRATION_BEHAVIOR",
+    "ERROR_HANDLING",
+    "REGRESSION_PREVENTION",
+    "SECURITY_BEHAVIOR",
+    "USER_WORKFLOW"
+  ],
+  "evidenceCategories": [
+    "FUNCTIONAL_TEST_LOG",
+    "API_REGRESSION_REPORT",
+    "AUTH_TOKEN_TEST",
+    "DATA_INTEGRITY_CHECK",
+    "BENCHMARK_METRIC",
+    "BROWSER_UI_RESULT",
+    "REPRODUCTION_RETEST",
+    "BEFORE_AFTER_DIFF",
+    "BUILD_ARTIFACT"
+  ],
+  "evidenceReviewStatuses": [
+    "PENDING_REVIEW",
+    "ACCEPTED",
+    "REJECTED",
+    "CHANGES_REQUESTED"
+  ],
+  "reopenTriggers": [
+    "REGRESSION_DETECTED",
+    "VERIFICATION_FAILURE",
+    "PROBLEM_RECURRENCE",
+    "EVIDENCE_INVALIDATED",
+    "REVIEWER_REOPEN"
+  ],
+  "invariants": {
+    "AUDITOR_ZERO_MUTATION_GUARD": "SUPPORT_AUDITOR and SUPPORT_QUALITY_AUDITOR roles are strictly read-only and prohibited from mutating resolutions, verification plans, criteria, executions, evidence reviews, or approval decisions.",
+    "MANDATORY_CRITERIA_VERIFICATION_GUARD": "A resolution cannot be approved or marked as verification passed while any mandatory verification criterion is incomplete, failed, or blocked.",
+    "SEPARATION_OF_DUTIES_GUARD": "The resolution author is prohibited from approving their own resolution.",
+    "EXECUTION_HISTORY_PRESERVATION": "Verification executions and re-tests append immutable execution records preserving full historical attempt data.",
+    "SECRET_REDACTION": "All resolution summaries, technical fix descriptions, procedure steps, execution notes, and review rationales are sanitized using DiagnosticSecretSanitizer before persistence."
+  }
+}
+

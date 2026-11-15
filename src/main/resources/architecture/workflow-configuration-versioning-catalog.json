@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_55",
+  "name": "Workflow Configuration, Configuration Versioning & Administrative Audit",
+  "phase": "PHASE_11_ADVANCED_SUPPORT_ADMINISTRATION",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise workflow configuration engine, immutable configuration versioning, structural and semantic validation, safe publication and restoration, and administrative audit logging for the support platform.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.workflow",
+    "configurationControllerPath": "/api/v1/support/admin/configurations",
+    "workflowControllerPath": "/api/v1/support/admin/workflows",
+    "auditControllerPath": "/api/v1/support/admin/configuration-audit",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-workflow-config"
+  },
+  "configurationTypes": [
+    "TICKET_LIFECYCLE_WORKFLOW",
+    "SPECIALIST_ROUTING_WORKFLOW",
+    "SLA_GOVERNANCE_WORKFLOW",
+    "SUPPORT_TEAM_GOVERNANCE",
+    "ESCALATION_ROUTING_WORKFLOW",
+    "CAPACITY_PLANNING_WORKFLOW"
+  ],
+  "lifecycleStates": [
+    "DRAFT",
+    "VALIDATED",
+    "PUBLISHED",
+    "SUPERSEDED",
+    "ARCHIVED"
+  ],
+  "auditActions": [
+    "CONFIG_CREATE",
+    "DRAFT_UPDATE",
+    "CONFIG_VALIDATE",
+    "CONFIG_PUBLISH",
+    "CONFIG_RESTORE",
+    "CONFIG_ARCHIVE",
+    "CONCURRENCY_CONFLICT",
+    "VALIDATION_FAILED",
+    "PUBLICATION_FAILED"
+  ],
+  "authorizedRoles": [
+    "ROLE_SUPER_ADMIN",
+    "ROLE_ADMIN",
+    "ROLE_SUPPORT_ADMIN",
+    "ROLE_SUPPORT_MANAGER",
+    "ROLE_SUPPORT_QUALITY_AUDITOR"
+  ],
+  "readOnlyRoles": [
+    "ROLE_SUPPORT_AUDITOR",
+    "ROLE_SUPPORT_QUALITY_AUDITOR"
+  ],
+  "canonicalConfigurations": [
+    {
+      "configId": "CFG-TICKET-LIFECYCLE-DEFAULT",
+      "configType": "TICKET_LIFECYCLE_WORKFLOW",
+      "name": "Default Ticket Lifecycle & Status Transitions Workflow",
+      "description": "Standard ticket lifecycle state machine governing status transitions, required justification reasons, auto-closure durations, and customer response timers.",
+      "scopeType": "GLOBAL",
+      "schemaVersion": "1.0"
+    },
+    {
+      "configId": "CFG-SPECIALIST-ROUTING-DEFAULT",
+      "configType": "SPECIALIST_ROUTING_WORKFLOW",
+      "name": "Global Specialist Skill-Based Routing Rules",
+      "description": "Routing governance parameterizing specialist skill verification requirements, capacity threshold warnings (85%), and critical priority overrides.",
+      "scopeType": "GLOBAL",
+      "schemaVersion": "1.0"
+    },
+    {
+      "configId": "CFG-SLA-GOVERNANCE-DEFAULT",
+      "configType": "SLA_GOVERNANCE_WORKFLOW",
+      "name": "Enterprise SLA Policy Governance Rules",
+      "description": "SLA clock management rules defining business hours alignment, weekend suspension, critical breach thresholds (75%), and automated escalation dispatching.",
+      "scopeType": "GLOBAL",
+      "schemaVersion": "1.0"
+    },
+    {
+      "configId": "CFG-TEAM-GOVERNANCE-DEFAULT",
+      "configType": "SUPPORT_TEAM_GOVERNANCE",
+      "name": "Support Team Organization & Tier Allocation",
+      "description": "Team governance specifying maximum queue memberships per specialist, supervisor approval limits, and multi-team cross-coverage permissions.",
+      "scopeType": "GLOBAL",
+      "schemaVersion": "1.0"
+    }
+  ],
+  "invariants": [
+    "IMMUTABLE_PUBLISHED_VERSIONS: Once published, a version record can never be modified or overwritten in place",
+    "SINGLE_ACTIVE_PUBLISHED_VERSION: Only one version per configuration identity may hold the PUBLISHED state at any moment",
+    "ATOMIC_VALIDATION_ON_PUBLISH: Publication requires validation of the exact submitted draft revision token",
+    "RESTORE_CREATES_NEW_VERSION: Restoring a historical version generates a brand new incremented version after full re-validation",
+    "AUDITOR_ZERO_MUTATION_GUARD: Support Quality Auditors have read-only access and are strictly forbidden from creating drafts, publishing, restoring, or archiving configurations",
+    "ORGANIZATIONAL_SCOPE_ISOLATION: Tenant or company configurations must not leak across organizational boundaries"
+  ]
+}
+

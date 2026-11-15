@@ -1,0 +1,79 @@
+{
+  "module": "MODULE_26",
+  "name": "Customer Support Portal & Personalized Support Dashboard",
+  "phase": "PHASE_6_CUSTOMER_SUPPORT_EXPERIENCE",
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "description": "Unified customer-facing support portal providing personalized dashboard metrics, real-time ticket statuses, attention-required alerts, customer-visible activity timelines, and company tenant context switching.",
+  "dashboardMetrics": [
+    {
+      "metric": "totalTickets",
+      "description": "Total tickets belonging to the customer in the active tenant/personal context",
+      "aggregation": "COUNT(*)"
+    },
+    {
+      "metric": "openTickets",
+      "description": "Tickets in initial OPEN status awaiting initial review or queue dispatch",
+      "aggregation": "COUNT(*) WHERE status = 'OPEN'"
+    },
+    {
+      "metric": "inProgressTickets",
+      "description": "Tickets currently being actively investigated by engineering/support teams",
+      "aggregation": "COUNT(*) WHERE status IN ('IN_PROGRESS', 'WAITING_FOR_SUPPORT')"
+    },
+    {
+      "metric": "awaitingCustomerAction",
+      "description": "Tickets blocked awaiting candidate or customer response, info, or verification",
+      "aggregation": "COUNT(*) WHERE status = 'WAITING_FOR_CUSTOMER'"
+    },
+    {
+      "metric": "resolvedTickets",
+      "description": "Tickets marked resolved by support agents with recorded resolution summary",
+      "aggregation": "COUNT(*) WHERE status = 'RESOLVED'"
+    },
+    {
+      "metric": "closedTickets",
+      "description": "Tickets completed, verified, or closed after customer confirmation/inactivity",
+      "aggregation": "COUNT(*) WHERE status = 'CLOSED'"
+    }
+  ],
+  "attentionCriteria": {
+    "primaryStatus": "WAITING_FOR_CUSTOMER",
+    "requiredFields": ["waitingReason", "updatedAt", "publicReference", "subject"],
+    "actionPrompt": "Your input is required to proceed with resolution."
+  },
+  "tenantIsolationRules": [
+    "Customers only access their own tickets in personal scope (companyId is null or empty)",
+    "When companyId is provided, requester must have verified affiliation/membership with that tenant",
+    "Cross-tenant access attempts return empty collections or resource not found to avoid existence leakage",
+    "Support agents or admins can inspect candidate portals subject to organizational scope policies"
+  ],
+  "timelineVisibilityInvariants": [
+    "Customer-visible activities only (visibility = 'CUSTOMER_VISIBLE' or 'PUBLIC')",
+    "INTERNAL_ONLY notes and internal lifecycle transitions are strictly omitted from customer view",
+    "Agent PII is sanitized to display names and roles without exposing internal credentials"
+  ],
+  "apiEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/dashboard",
+      "description": "Retrieve comprehensive personalized dashboard payload including metrics, attention-required tickets, recent tickets, and customer-visible activities."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/dashboard/summary",
+      "description": "Retrieve lightweight metric counters for badge rendering and summary cards."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/dashboard/attention-required",
+      "description": "Retrieve tickets currently awaiting customer reply or action."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/dashboard/recent-tickets",
+      "description": "Retrieve bounded list of recently updated customer tickets."
+    }
+  ]
+}
+

@@ -705,6 +705,11 @@
     box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.15);
 }
 
+.usr-timeline-marker.info {
+    border-color: #06B6D4;
+    box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.15);
+}
+
 .usr-timeline-header {
     display: flex;
     justify-content: space-between;
@@ -730,3 +735,239 @@
     color: #475569;
     line-height: 1.4;
 }
+
+/* ==============================================================================
+   MODULE 40: NEXT STEPS, DEADLINES & DATA TRANSPARENCY PROVENANCE
+   ============================================================================== */
+
+/* Next Steps Card */
+.usr-next-steps-card {
+    background: var(--usr-card-bg, #FFFFFF);
+    border: 1px solid var(--usr-border, #E2E8F0);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.usr-next-step-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 10px;
+    gap: 16px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.usr-next-step-item:last-child {
+    margin-bottom: 0;
+}
+
+.usr-next-step-item.candidate-action {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    border-left: 4px solid #2563EB;
+}
+
+.usr-next-step-item.employer-action {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    border-left: 4px solid #94A3B8;
+}
+
+.usr-next-step-item.step-completed {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    border-left: 4px solid #16A34A;
+}
+
+.usr-next-step-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--usr-text-main, #0F172A);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.usr-next-step-desc {
+    font-size: 0.84rem;
+    color: #475569;
+    line-height: 1.45;
+}
+
+/* Deadlines & Scheduled Events */
+.usr-deadlines-card {
+    background: var(--usr-card-bg, #FFFFFF);
+    border: 1px solid var(--usr-border, #E2E8F0);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.usr-deadline-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 10px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.usr-deadline-item:last-child {
+    margin-bottom: 0;
+}
+
+.usr-deadline-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.usr-deadline-date {
+    font-size: 0.82rem;
+    color: #64748B;
+    margin-top: 3px;
+}
+
+.usr-deadline-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.usr-deadline-chip.upcoming {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.usr-deadline-chip.approaching {
+    background: #FFFBEB;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+}
+
+.usr-deadline-chip.due {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+    animation: usrPulse 2s infinite;
+}
+
+.usr-deadline-chip.passed {
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #F87171;
+}
+
+.usr-deadline-chip.completed {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+}
+
+.usr-deadline-chip.extended {
+    background: #F5F3FF;
+    color: #6D28D9;
+    border: 1px solid #DDD6FE;
+}
+
+.usr-deadline-chip.unavailable {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+}
+
+@keyframes usrPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+}
+
+/* Provenance Indicators */
+.usr-provenance-card {
+    background: var(--usr-card-bg, #FFFFFF);
+    border: 1px solid var(--usr-border, #E2E8F0);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.usr-provenance-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.usr-provenance-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.usr-prov-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    width: fit-content;
+}
+
+.usr-prov-badge.confirmed-fact {
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
+}
+
+.usr-prov-badge.employer-sla {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.usr-prov-badge.historical-aggregate {
+    background: #F3E8FF;
+    color: #6B21A8;
+    border: 1px solid #E9D5FF;
+}
+
+.usr-prov-badge.not-available {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+}
+
+/* Historical Responsiveness Box in Commitment Card */
+.usr-historical-resp-box {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #FAF5FF;
+    border: 1px solid #E9D5FF;
+    border-radius: 8px;
+    font-size: 0.84rem;
+}
+

@@ -1073,3 +1073,304 @@ body.co-body {
     font-size: 0.6875rem;
     color: #64748B;
 }
+
+
+/* ============================================================
+   CREATE TICKET MODAL STYLES (SRUI-11)
+   ============================================================ */
+.co-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.co-modal-dialog {
+    width: 600px;
+    max-width: 95vw;
+    max-height: 90vh;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalZoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.co-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 20px 24px 16px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.co-modal-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-modal-subtitle {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 4px 0 0 0;
+}
+
+.co-btn-close-modal {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    color: #64748B;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    line-height: 1;
+}
+
+.co-btn-close-modal:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.co-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.co-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.co-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.co-form-group label {
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.co-form-group label .req {
+    color: #DC2626;
+}
+
+.co-form-group input,
+.co-form-group select,
+.co-form-group textarea {
+    padding: 8px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    font-family: inherit;
+    color: #0F172A;
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.co-form-group input:focus,
+.co-form-group select:focus,
+.co-form-group textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.co-form-row {
+    display: flex;
+    gap: 16px;
+}
+
+.co-field-error {
+    font-size: 0.71875rem;
+    color: #DC2626;
+    display: none;
+}
+
+.co-form-alert {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.78125rem;
+}
+
+.co-form-alert.error {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+}
+
+.co-form-alert.success {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    color: #166534;
+}
+
+.co-empty-state-row td {
+    text-align: center;
+    padding: 40px 20px;
+    color: #64748B;
+    font-size: 0.875rem;
+}
+
+/* ============================================================
+   SRUI-12: RESOLUTION DETAILS & LIFECYCLE CONTROLS
+   ============================================================ */
+.co-resolution-box {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+}
+
+.co-res-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.co-res-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #166534;
+}
+
+.co-res-date {
+    font-size: 0.6875rem;
+    color: #15803D;
+}
+
+.co-res-body {
+    font-size: 0.8125rem;
+    color: #14532D;
+    line-height: 1.5;
+}
+
+.co-res-actions {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #86EFAC;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.co-res-prompt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #166534;
+}
+
+.co-res-btn-group {
+    display: flex;
+    gap: 6px;
+}
+
+.co-btn-confirm-yes {
+    background: #16A34A;
+    color: #FFFFFF;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.co-btn-confirm-yes:hover {
+    background: #15803D;
+}
+
+.co-btn-confirm-no {
+    background: #FFFFFF;
+    color: #DC2626;
+    border: 1px solid #FCA5A5;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.co-btn-confirm-no:hover {
+    background: #FEF2F2;
+}
+
+.co-lifecycle-toolbar {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.co-lc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.co-lc-btn.reopen {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.co-lc-btn.reopen:hover {
+    background: #DBEAFE;
+}
+
+.co-lc-btn.followup {
+    background: #F8FAFC;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+}
+
+.co-lc-btn.followup:hover {
+    background: #F1F5F9;
+}
+
+.co-lc-btn.cancel {
+    background: #FEF2F2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+}
+
+.co-lc-btn.cancel:hover {
+    background: #FEE2E2;
+}

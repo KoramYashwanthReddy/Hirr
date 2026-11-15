@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-conversation-message-lifecycle-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_36",
+  "name": "Support Conversation Service & Message Lifecycle Management",
+  "phase": "PHASE_8_CONVERSATION_ATTACHMENT_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T22:50:00Z",
+  "summary": {
+    "defaultPageSize": 20,
+    "maxPageSize": 100,
+    "maxMessageLength": 5000,
+    "supportedMessageTypes": [
+      "TEXT",
+      "SYSTEM_EVENT"
+    ],
+    "supportedSenderTypes": [
+      "CUSTOMER",
+      "AGENT",
+      "SYSTEM"
+    ],
+    "supportedConversationStates": [
+      "ACTIVE",
+      "RESOLVED",
+      "LOCKED"
+    ],
+    "visibility": "PUBLIC",
+    "allowInternalNotesInConversation": false
+  },
+  "securityInvariants": [
+    "Canonical Ticket Binding: Each support conversation possesses a strict 1:1 relationship with its canonical ticket reference. Ticket status, assignment, queue, and priority remain solely authoritative within the ticket entity.",
+    "Strict Visibility Partitioning: Customer-visible conversation endpoints exclusively query support_messages with visibility=PUBLIC. Internal notes and private discussion records (Module 34) reside in separate persistence tables and are strictly prohibited from conversation responses.",
+    "Authenticated Author Attribution: Sender identity (ID, email, name, role, and type: CUSTOMER vs AGENT) is derived exclusively from the authenticated server security context. Client-supplied author attributes are rejected.",
+    "Tenant Scope Enforcement: Every message creation and retrieval request strictly enforces tenant and requester access boundaries against the canonical ticket, blocking cross-tenant IDOR access.",
+    "Deterministic Ordered Pagination: Messages are retrieved in stable, deterministic order by created_at ascending and unique message ID, with strictly bounded page size to prevent memory exhaustion."
+  ],
+  "seedConversations": [
+    {
+      "conversationId": "CONV-HIRR-1X9C4V3B",
+      "ticketReference": "HIRR-1X9C4V3B",
+      "status": "ACTIVE",
+      "companyId": "GLOBAL",
+      "messageCount": 3,
+      "messages": [
+        {
+          "messageId": "MSG-001",
+          "conversationId": "CONV-HIRR-1X9C4V3B",
+          "ticketReference": "HIRR-1X9C4V3B",
+          "senderUserId": 2,
+          "senderEmail": "candidate@hirrapp.com",
+          "senderName": "Jane Candidate",
+          "senderRole": "ROLE_USER",
+          "senderType": "CUSTOMER",
+          "content": "Hello, I am getting an SSO error during Google OAuth login on the mobile portal. Please assist.",
+          "visibility": "PUBLIC",
+          "isEdited": false,
+          "createdAt": "2026-11-13T10:00:00Z"
+        },
+        {
+          "messageId": "MSG-002",
+          "conversationId": "CONV-HIRR-1X9C4V3B",
+          "ticketReference": "HIRR-1X9C4V3B",
+          "senderUserId": 101,
+          "senderEmail": "agent@hyrrapp.com",
+          "senderName": "Sarah Agent",
+          "senderRole": "ROLE_SUPPORT_AGENT",
+          "senderType": "AGENT",
+          "content": "Hi Jane, we have identified the issue. Our identity provider certificates were refreshed. Could you please try again in an incognito window?",
+          "visibility": "PUBLIC",
+          "isEdited": false,
+          "createdAt": "2026-11-13T10:15:00Z"
+        },
+        {
+          "messageId": "MSG-003",
+          "conversationId": "CONV-HIRR-1X9C4V3B",
+          "ticketReference": "HIRR-1X9C4V3B",
+          "senderUserId": 2,
+          "senderEmail": "candidate@hirrapp.com",
+          "senderName": "Jane Candidate",
+          "senderRole": "ROLE_USER",
+          "senderType": "CUSTOMER",
+          "content": "Thank you Sarah! That resolved it. I am able to access my profile now.",
+          "visibility": "PUBLIC",
+          "isEdited": false,
+          "createdAt": "2026-11-13T10:25:00Z"
+        }
+      ]
+    },
+    {
+      "conversationId": "CONV-HIRR-2Y8D5W4C",
+      "ticketReference": "HIRR-2Y8D5W4C",
+      "status": "ACTIVE",
+      "companyId": "COMP-ACME-CORP",
+      "messageCount": 2,
+      "messages": [
+        {
+          "messageId": "MSG-004",
+          "conversationId": "CONV-HIRR-2Y8D5W4C",
+          "ticketReference": "HIRR-2Y8D5W4C",
+          "senderUserId": 3,
+          "senderEmail": "acme.recruiter@acmecorp.com",
+          "senderName": "Acme Recruiter",
+          "senderRole": "ROLE_RECRUITER",
+          "senderType": "CUSTOMER",
+          "content": "Our annual enterprise invoice has an incorrect VAT exemption number. Need this re-issued.",
+          "visibility": "PUBLIC",
+          "isEdited": false,
+          "createdAt": "2026-11-13T11:00:00Z"
+        },
+        {
+          "messageId": "MSG-005",
+          "conversationId": "CONV-HIRR-2Y8D5W4C",
+          "ticketReference": "HIRR-2Y8D5W4C",
+          "senderUserId": 105,
+          "senderEmail": "acme.agent@hyrrapp.com",
+          "senderName": "Elena Acme Specialist",
+          "senderRole": "ROLE_SUPPORT_AGENT",
+          "senderType": "AGENT",
+          "content": "Hello Acme team, our finance department is reviewing the VAT exemption documentation now.",
+          "visibility": "PUBLIC",
+          "isEdited": false,
+          "createdAt": "2026-11-13T11:30:00Z"
+        }
+      ]
+    }
+  ]
+}
+

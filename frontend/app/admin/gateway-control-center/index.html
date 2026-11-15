@@ -1,0 +1,172 @@
+<div class="gateway-dashboard-container">
+  <div class="gateway-header">
+    <div>
+      <h2>HirrApp API Gateway & Routing Control Center</h2>
+      <p>Module 9: External API Entry Points, Request Routing & Security Safeguards</p>
+    </div>
+    <button id="btn-refresh-gateway" class="btn-primary">Refresh Data</button>
+  </div>
+
+  <div class="gateway-tabs">
+    <button class="gateway-tab-btn active" data-tab="tab-overview">Overview</button>
+    <button class="gateway-tab-btn" data-tab="tab-routes">Route Catalog</button>
+    <button class="gateway-tab-btn" data-tab="tab-rate-limits">Rate Limiting Tiers</button>
+    <button class="gateway-tab-btn" data-tab="tab-security">HTTP Security & Policies</button>
+    <button class="gateway-tab-btn" data-tab="tab-validation">Validation & Safeguards</button>
+  </div>
+
+  <!-- Tab 1: Overview -->
+  <div id="tab-overview" class="gateway-tab-panel active">
+    <div class="gateway-metric-grid">
+      <div class="gateway-card">
+        <div class="gateway-card-title">Gateway Model</div>
+        <div class="gateway-card-value" id="summary-model" style="font-size: 1.1rem; word-break: break-all;">In-App Monolith Gateway</div>
+        <div class="gateway-card-subtext">ADR-0001 Modular Monolith Baseline</div>
+      </div>
+      <div class="gateway-card">
+        <div class="gateway-card-title">Total Registered Routes</div>
+        <div class="gateway-card-value" id="summary-total-routes">0</div>
+        <div class="gateway-card-subtext">Monolith + Candidate Proxies</div>
+      </div>
+      <div class="gateway-card">
+        <div class="gateway-card-title">Protected Routes</div>
+        <div class="gateway-card-value" id="summary-auth-routes">0</div>
+        <div class="gateway-card-subtext">JWT & RBAC Enforced</div>
+      </div>
+      <div class="gateway-card">
+        <div class="gateway-card-title">Public Ingress</div>
+        <div class="gateway-card-value" id="summary-public-routes">0</div>
+        <div class="gateway-card-subtext">Auth, Search & Webhooks</div>
+      </div>
+      <div class="gateway-card">
+        <div class="gateway-card-title">Candidate Proxies</div>
+        <div class="gateway-card-value" id="summary-proxy-routes">0</div>
+        <div class="gateway-card-subtext">Reverse Proxy Routes</div>
+      </div>
+      <div class="gateway-card">
+        <div class="gateway-card-title">Rate Limiting Tiers</div>
+        <div class="gateway-card-value" id="summary-rate-tiers">0</div>
+        <div class="gateway-card-subtext">Configured Throttling Rules</div>
+      </div>
+    </div>
+
+    <div class="gateway-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Architectural Rationale</h3>
+      <p id="summary-rationale" style="color: #475569; line-height: 1.6;"></p>
+    </div>
+
+    <div class="gateway-card">
+      <h3 style="margin-top:0;">Route Distribution by Functional Group</h3>
+      <div id="summary-group-distribution" style="display: flex; gap: 1rem; flex-wrap: wrap;"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Route Catalog -->
+  <div id="tab-routes" class="gateway-tab-panel">
+    <div class="filter-bar">
+      <input type="text" id="route-search-input" placeholder="Search path or name..." style="width: 250px;">
+      <select id="route-group-filter">
+        <option value="">All Functional Groups</option>
+        <option value="SUPPORT_PLATFORM">Support Platform</option>
+        <option value="AUTHENTICATION">Authentication</option>
+        <option value="RECRUITMENT">Recruitment</option>
+        <option value="APPLICATIONS">Applications</option>
+        <option value="BILLING">Billing</option>
+        <option value="ENTERPRISE">Enterprise</option>
+        <option value="CANDIDATE_MICROSERVICE">Candidate Microservices</option>
+        <option value="INFRASTRUCTURE">Infrastructure</option>
+      </select>
+    </div>
+    <div class="gateway-table-container">
+      <table class="gateway-table">
+        <thead>
+          <tr>
+            <th>Route ID</th>
+            <th>Name</th>
+            <th>Path Pattern</th>
+            <th>Group</th>
+            <th>Target</th>
+            <th>Auth</th>
+            <th>Rate Tier</th>
+            <th>Timeout</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="routes-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Rate Limiting Tiers -->
+  <div id="tab-rate-limits" class="gateway-tab-panel">
+    <div class="gateway-table-container">
+      <table class="gateway-table">
+        <thead>
+          <tr>
+            <th>Tier Name</th>
+            <th>RPM Limit</th>
+            <th>Burst Capacity</th>
+            <th>Key Strategy</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="rate-limits-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 4: HTTP Security & Policies -->
+  <div id="tab-security" class="gateway-tab-panel">
+    <div class="gateway-metric-grid">
+      <div class="gateway-card">
+        <h3>Untrusted Headers Stripped</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Sanitized at gateway entry to prevent privilege spoofing</p>
+        <ul id="stripped-headers-list" style="padding-left: 1.25rem; color: #b91c1c;"></ul>
+      </div>
+      <div class="gateway-card">
+        <h3>Preserved Trace Headers</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Propagated across all services for distributed observability</p>
+        <ul id="trace-headers-list" style="padding-left: 1.25rem; color: #0369a1;"></ul>
+      </div>
+      <div class="gateway-card">
+        <h3>SSRF Destination Filter</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Prevents reverse-proxy forwarding to internal loopbacks and cloud metadata</p>
+        <div id="ssrf-policy-status"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Validation & Safeguards -->
+  <div id="tab-validation" class="gateway-tab-panel">
+    <div class="gateway-card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin:0;">Gateway Governance Validation</h3>
+          <p style="margin:0.25rem 0 0; color: #64748b;">Automated verification of route definitions, timeouts, and SSRF rules</p>
+        </div>
+        <div id="validation-badge"></div>
+      </div>
+    </div>
+
+    <div class="gateway-card" style="margin-bottom: 1.5rem;">
+      <h4 style="margin-top:0;">Verified Architectural Safeguards</h4>
+      <div id="verified-safeguards-container"></div>
+    </div>
+
+    <div class="gateway-card">
+      <h4 style="margin-top:0;">Diagnostics & Warnings</h4>
+      <div id="validation-warnings-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Route Detail Slide-in Drawer -->
+<div id="gateway-route-drawer-overlay" class="drawer-overlay"></div>
+<div id="gateway-route-drawer" class="drawer-content">
+  <div class="drawer-header">
+    <h3 id="drawer-route-title">Route Details</h3>
+    <button id="btn-close-drawer" class="close-drawer-btn">&times;</button>
+  </div>
+  <div id="drawer-route-body"></div>
+</div>
+

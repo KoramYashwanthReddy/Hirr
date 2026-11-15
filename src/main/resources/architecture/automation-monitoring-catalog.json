@@ -1,0 +1,81 @@
+{
+  "module": {
+    "id": 95,
+    "code": "MODULE-95",
+    "name": "Automation Monitoring, Execution History & Failure Investigation",
+    "phase": 19,
+    "phaseName": "Automation, Notifications & Integrations",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "unifiedMonitoring": {
+      "enabled": true,
+      "supportedSources": [
+        "WORKFLOW_AUTOMATION",
+        "BACKGROUND_JOB",
+        "NOTIFICATION_DELIVERY",
+        "WEBHOOK_DELIVERY"
+      ],
+      "normalizedStatuses": [
+        "PENDING",
+        "RUNNING",
+        "SUCCEEDED",
+        "RETRYING",
+        "FAILED",
+        "CANCELLED",
+        "DEAD_LETTERED",
+        "UNKNOWN"
+      ],
+      "crossModuleCorrelationEnabled": true,
+      "timelineReconstructionEnabled": true
+    },
+    "failureInvestigation": {
+      "enabled": true,
+      "lifecycleStates": [
+        "OPEN",
+        "INVESTIGATING",
+        "MITIGATION_IN_PROGRESS",
+        "RESOLVED",
+        "CLOSED",
+        "REOPENED"
+      ],
+      "severities": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ],
+      "failureTaxonomy": [
+        "VALIDATION_FAILURE",
+        "AUTHORIZATION_FAILURE",
+        "CONFIGURATION_FAILURE",
+        "BUSINESS_RULE_FAILURE",
+        "TRANSIENT_NETWORK_FAILURE",
+        "REMOTE_SERVICE_FAILURE",
+        "RATE_LIMITED",
+        "TIMEOUT",
+        "DATABASE_FAILURE",
+        "SERIALIZATION_FAILURE",
+        "CONTRACT_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "RESOURCE_LIMIT",
+        "UNKNOWN_FAILURE"
+      ],
+      "appendOnlyNotes": true
+    },
+    "delegatedRecovery": {
+      "enabled": true,
+      "backgroundJobRequeue": true,
+      "webhookDeliveryReplay": true,
+      "delegationContractEnforced": true,
+      "noDirectSourceMutation": true
+    },
+    "security": {
+      "tenantScopingEnforced": true,
+      "auditorZeroMutationGuard": true,
+      "diagnosticDataRedaction": true,
+      "auditTrailPersisted": true
+    }
+  }
+}

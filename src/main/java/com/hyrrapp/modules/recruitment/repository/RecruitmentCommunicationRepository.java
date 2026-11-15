@@ -14,6 +14,8 @@ import java.util.Optional;
 @Repository
 public interface RecruitmentCommunicationRepository extends JpaRepository<RecruitmentCommunication, Long> {
 
+    List<RecruitmentCommunication> findByApplicationIdOrderByCreatedAtAsc(Long applicationId);
+
     List<RecruitmentCommunication> findByCompanyIdAndApplicationIdOrderByCreatedAtDesc(Long companyId, Long applicationId);
 
     Page<RecruitmentCommunication> findByCompanyIdAndApplicationIdOrderByCreatedAtDesc(Long companyId, Long applicationId, Pageable pageable);

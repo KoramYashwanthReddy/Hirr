@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/tenant-security-boundary-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "20",
+  "phase": "Phase 4 — Core Support Service Foundations & Identity",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T16:35:00Z",
+  "summary": {
+    "totalPolicies": 5,
+    "activePolicies": 5,
+    "strictPoliciesCount": 4,
+    "totalContracts": 4,
+    "activeContracts": 4,
+    "totalAudits": 2,
+    "violationsBlockedCount": 1
+  },
+  "tenantSecurityModel": {
+    "tenantIdentitySource": "Canonical company identifier (companies.id / COMP-<id>)",
+    "multiCompanyPolicy": "Independent company membership validation, active context requirement, zero cross-company role inheritance",
+    "boundaryEnforcementStrategy": "Server-enforced, multi-layered (Authentication -> Authorization -> Tenant Scope -> Resource Ownership -> Customer Verification)",
+    "antiIdorGuarantee": "Rejection via generic 404/403 to prevent cross-tenant resource enumeration",
+    "cacheNamespacingFormat": "support:tenant:{tenantId}:{domain}:{resourceId}"
+  },
+  "securityGuarantees": [
+    "Strict Company Tenant Isolation: Zero cross-company visibility without explicit authorized scope",
+    "Anti-IDOR Ownership Verification: Target resource company ownership is verified server-side against canonical persistence records",
+    "Internal Module Boundary Contracts: Inter-module calls enforce caller service identity and propagated tenant context",
+    "Tenant-Scoped Cache Key Namespacing: Cache keys enforce strict tenant prefixes to eliminate cross-tenant collisions",
+    "Audited Platform Administrative Exceptions: Platform-wide access requires explicit justification and non-repudiation logging"
+  ],
+  "policies": [
+    {
+      "policyId": "POL-TEN-ISOLATION-STRICT",
+      "name": "Strict Company Tenant Isolation",
+      "domain": "SUPPORT",
+      "enforcementMode": "STRICT_ENFORCE",
+      "description": "Enforces zero cross-company resource visibility and data access across all support entities.",
+      "enabled": true
+    },
+    {
+      "policyId": "POL-TEN-ANTI-IDOR",
+      "name": "Anti-IDOR Ownership Verification",
+      "domain": "DATA_ACCESS",
+      "enforcementMode": "STRICT_ENFORCE",
+      "description": "Validates complete server-side resource-to-company ownership mapping before returning or mutating records.",
+      "enabled": true
+    },
+    {
+      "policyId": "POL-TEN-CROSS-SERVICE-CONTRACT",
+      "name": "Internal Module Boundary Contracts",
+      "domain": "SERVICE_MESH",
+      "enforcementMode": "STRICT_ENFORCE",
+      "description": "Requires trusted internal service identity and propagated tenant context for all inter-module calls.",
+      "enabled": true
+    },
+    {
+      "policyId": "POL-TEN-CACHE-NAMESPACING",
+      "name": "Tenant-Scoped Cache Key Namespacing",
+      "domain": "CACHING",
+      "enforcementMode": "STRICT_ENFORCE",
+      "description": "Enforces strict tenant prefixes (support:tenant:{id}:...) on all distributed and local cache entries.",
+      "enabled": true
+    },
+    {
+      "policyId": "POL-TEN-ADMIN-OVERRIDE-GOVERNANCE",
+      "name": "Audited Platform Admin Override",
+      "domain": "GOVERNANCE",
+      "enforcementMode": "AUDITED_EXCEPTION",
+      "description": "Restricts cross-tenant administrative inspection to explicit policies with non-repudiation logging.",
+      "enabled": true
+    }
+  ],
+  "crossServiceContracts": [
+    {
+      "contractId": "CSC-SUPPORT-TO-COMPANY",
+      "callerService": "SUPPORT_SERVICE",
+      "targetService": "COMPANY_IDENTITY_SERVICE",
+      "allowedOperations": ["company.membership.verify", "company.profile.read"],
+      "requiredTenantScope": "COMPANY",
+      "signatureVerificationRequired": true,
+      "status": "ACTIVE"
+    },
+    {
+      "contractId": "CSC-SUPPORT-TO-BILLING",
+      "callerService": "SUPPORT_SERVICE",
+      "targetService": "BILLING_REFUND_SERVICE",
+      "allowedOperations": ["billing.ledger.read", "billing.refund.initiate"],
+      "requiredTenantScope": "COMPANY",
+      "signatureVerificationRequired": true,
+      "status": "ACTIVE"
+    },
+    {
+      "contractId": "CSC-SUPPORT-TO-CANDIDATE",
+      "callerService": "SUPPORT_SERVICE",
+      "targetService": "CANDIDATE_DATA_SERVICE",
+      "allowedOperations": ["candidate.privacy.export", "candidate.profile.read"],
+      "requiredTenantScope": "COMPANY",
+      "signatureVerificationRequired": true,
+      "status": "ACTIVE"
+    },
+    {
+      "contractId": "CSC-SUPPORT-TO-AUTH",
+      "callerService": "SUPPORT_SERVICE",
+      "targetService": "AUTH_CREDENTIAL_SERVICE",
+      "allowedOperations": ["auth.session.purge", "auth.mfa.reset"],
+      "requiredTenantScope": "GLOBAL",
+      "signatureVerificationRequired": true,
+      "status": "ACTIVE"
+    }
+  ],
+  "sampleBoundaryVerifications": [
+    {
+      "scenarioId": "SCN-VERIFY-001",
+      "name": "Authorized Same-Tenant Resource Read",
+      "actorUserId": 2,
+      "actorCompanyId": "COMP-ACME-CORP",
+      "resourceCompanyId": "COMP-ACME-CORP",
+      "resourceType": "SUPPORT_TEAM",
+      "resourceId": "STM-ENTERPRISE-ACME",
+      "expectedResult": "ALLOWED"
+    },
+    {
+      "scenarioId": "SCN-VERIFY-002",
+      "name": "Cross-Tenant IDOR Attack Attempt",
+      "actorUserId": 4,
+      "actorCompanyId": "COMP-ACME-CORP",
+      "resourceCompanyId": "COMP-BETA-INC",
+      "resourceType": "SUPPORT_TEAM",
+      "resourceId": "STM-ENTERPRISE-BETA",
+      "expectedResult": "DENIED",
+      "expectedViolation": "CROSS_TENANT_IDOR_BLOCKED"
+    },
+    {
+      "scenarioId": "SCN-VERIFY-003",
+      "name": "Missing Tenant Scope On Protected Operation",
+      "actorUserId": 3,
+      "actorCompanyId": null,
+      "resourceCompanyId": "COMP-ACME-CORP",
+      "resourceType": "BILLING_REFUND",
+      "resourceId": "REF-9921",
+      "expectedResult": "DENIED",
+      "expectedViolation": "MISSING_TENANT_CONTEXT"
+    },
+    {
+      "scenarioId": "SCN-VERIFY-004",
+      "name": "Cross-Service Call With Unauthorized Caller Identity",
+      "actorUserId": 2,
+      "callerService": "ROGUE_CLIENT",
+      "targetService": "BILLING_REFUND_SERVICE",
+      "operation": "billing.refund.initiate",
+      "expectedResult": "DENIED",
+      "expectedViolation": "UNAUTHORIZED_SERVICE_CONTRACT"
+    }
+  ],
+  "audits": [
+    {
+      "auditId": "AUD-TBD-001",
+      "actorUserId": 4,
+      "actorEmail": "agent.triage@hyrrapp.com",
+      "callerService": "WEB_GATEWAY",
+      "targetTenantId": "COMP-ACME-CORP",
+      "attemptedTenantId": "COMP-BETA-INC",
+      "resourceType": "SUPPORT_TEAM",
+      "resourceId": "STM-ENTERPRISE-BETA",
+      "operation": "team.read",
+      "result": "DENIED",
+      "violationReason": "CROSS_TENANT_IDOR_BLOCKED",
+      "clientIp": "192.168.1.15",
+      "timestamp": "2026-11-13T16:20:00Z"
+    },
+    {
+      "auditId": "AUD-TBD-002",
+      "actorUserId": 2,
+      "actorEmail": "lead.support@hyrrapp.com",
+      "callerService": "SUPPORT_SERVICE",
+      "targetTenantId": "COMP-ACME-CORP",
+      "attemptedTenantId": "COMP-ACME-CORP",
+      "resourceType": "CUSTOMER_CHALLENGE",
+      "resourceId": "CHL-BOOT-102",
+      "operation": "challenge.read",
+      "result": "ALLOWED",
+      "violationReason": null,
+      "clientIp": "192.168.1.10",
+      "timestamp": "2026-11-13T16:25:00Z"
+    }
+  ]
+}
+

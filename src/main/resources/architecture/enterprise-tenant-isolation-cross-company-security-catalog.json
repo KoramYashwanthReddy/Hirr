@@ -1,0 +1,128 @@
+{
+  "system": "HirrApp Enterprise Support Platform",
+  "phase": 25,
+  "module": {
+    "id": 121,
+    "code": "MODULE-121",
+    "name": "Enterprise Tenant Isolation & Cross-Company Data Security Enforcement",
+    "canonicalTitle": "Enterprise Tenant Isolation & Cross-Company Data Security Enforcement",
+    "phase": 25,
+    "phaseName": "Enterprise Tenant Security, Advanced Isolation & Cross-Company Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "securityModel": "Spring Security JWT with Method-Level RBAC and Strict Tenant Scoping",
+    "antiIdorStrategy": "ResourceNotFoundException masking on tenant mismatch",
+    "auditorZeroMutationGuard": true
+  },
+  "invariants": [
+    {
+      "code": "INV-TEN-01",
+      "name": "Authoritative Backend Tenant Context",
+      "description": "Tenant context must originate exclusively from validated authentication tokens and verified active company memberships. Never trust a client-supplied companyId header or body parameter.",
+      "enforcement": "EnterpriseTenantIsolationServiceImpl resolves context strictly from UserPrincipal and active CompanyMember records."
+    },
+    {
+      "code": "INV-TEN-02",
+      "name": "Anti-IDOR Resource Isolation",
+      "description": "Direct resource lookups matching another company must fail with ResourceNotFoundException (HTTP 404) rather than AccessDeniedException, completely preventing resource existence enumeration.",
+      "enforcement": "TenantDataIsolationGuard and EnterpriseTenantIsolationServiceImpl throw ResourceNotFoundException on cross-tenant mismatch."
+    },
+    {
+      "code": "INV-TEN-03",
+      "name": "Complete Nested Ownership Verification",
+      "description": "Child resources (ticket messages, notes, attachments, billing items) must have their entire parent ownership hierarchy validated before access is granted.",
+      "enforcement": "Nested ownership resolver verifies child-to-ticket and ticket-to-company relationships."
+    },
+    {
+      "code": "INV-TEN-04",
+      "name": "Ownership Immutability & Mass Assignment Guard",
+      "description": "Resource company ownership is strictly immutable after creation. Client requests cannot modify companyId or reassign tenant ownership without explicit dual-control authorization.",
+      "enforcement": "DTO validation and service-layer immutability guards reject companyId mutation."
+    },
+    {
+      "code": "INV-TEN-05",
+      "name": "Collection & Search Zero-Leakage",
+      "description": "All collection queries, search queries, pagination totals, and facet aggregations must include mandatory tenant filter predicates (WHERE company_id = :tenantId).",
+      "enforcement": "Repository query contracts and service-layer pagination boundaries enforce tenant filtering."
+    },
+    {
+      "code": "INV-TEN-06",
+      "name": "Membership Revocation Real-Time Invalidation",
+      "description": "Revoked or suspended company memberships must be rejected immediately at runtime. Stale JWT tokens cannot maintain access to a company once membership is no longer ACTIVE.",
+      "enforcement": "TenantAuthorizationService and CompanyMemberRepository query active status on every tenant evaluation."
+    },
+    {
+      "code": "INV-TEN-07",
+      "name": "Controlled Cross-Company Operations",
+      "description": "Any legitimate cross-company operation (e.g., outsourced specialist queue handling, vendor escalation) requires time-bounded, purpose-specific, audited authorization.",
+      "enforcement": "tenant_cross_company_authorizations table records grant, purpose, expiry, and approver."
+    },
+    {
+      "code": "INV-TEN-08",
+      "name": "Immutable Cryptographic Tenant Audit Ledger",
+      "description": "All cross-company access attempts, unauthorized probes, and privileged cross-tenant grants must be recorded into an append-only ledger with SHA-256 event chaining.",
+      "enforcement": "tenant_security_audit_ledger table accepts INSERT only with cryptographic event digest."
+    }
+  ],
+  "tenantOwnedResources": [
+    {
+      "resourceType": "SUPPORT_TICKET",
+      "ownershipColumn": "company_id",
+      "readProtection": "Tenant-filtered repository query & anti-IDOR guard",
+      "writeProtection": "Immutable tenant ownership & requester validation",
+      "relatedResourceProtection": "Cascaded to conversations, messages, and attachments"
+    },
+    {
+      "resourceType": "TICKET_MESSAGE",
+      "ownershipColumn": "ticket.company_id",
+      "readProtection": "Parent ticket tenant verification",
+      "writeProtection": "Parent ticket tenant & conversation lock verification",
+      "relatedResourceProtection": "Visibility separation (customer visible vs internal note)"
+    },
+    {
+      "resourceType": "ATTACHMENT",
+      "ownershipColumn": "company_id",
+      "readProtection": "Tenant-validated presigned download URL generation",
+      "writeProtection": "Tenant-scoped file upload & AV quarantine inspection",
+      "relatedResourceProtection": "Linked parent ticket validation"
+    },
+    {
+      "resourceType": "BILLING_SUPPORT_RECORD",
+      "ownershipColumn": "company_id",
+      "readProtection": "Company admin or authorized billing agent only",
+      "writeProtection": "Dual-control financial approval requirement",
+      "relatedResourceProtection": "Subscription and invoice linkage verification"
+    },
+    {
+      "resourceType": "COMPANY_REPORT",
+      "ownershipColumn": "company_id",
+      "readProtection": "Strict tenant-bounded aggregation queries",
+      "writeProtection": "Role-gated export generation",
+      "relatedResourceProtection": "Zero cross-company metadata or summary leakage"
+    }
+  ],
+  "securityPolicies": [
+    {
+      "policyId": "POL-TEN-STRICT",
+      "name": "Strict Company Isolation Policy",
+      "defaultMode": "FAIL_CLOSED",
+      "antiIdorEnabled": true,
+      "maskingStatus": "NOT_FOUND_404",
+      "crossCompanyAllowed": false
+    },
+    {
+      "policyId": "POL-TEN-CROSS-AUTHORIZED",
+      "name": "Audited Cross-Company Collaboration Policy",
+      "defaultMode": "TIME_BOUNDED_GRANT",
+      "antiIdorEnabled": true,
+      "maskingStatus": "NOT_FOUND_404",
+      "crossCompanyAllowed": true
+    }
+  ]
+}
+

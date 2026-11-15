@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -26,6 +27,7 @@ public class JobStarController {
     private final JobStarService jobStarService;
 
     @PutMapping("/api/jobs/{jobId}/star")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ApiResponse<JobStarStatusResponse>> starJob(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long jobId) {
@@ -35,6 +37,7 @@ public class JobStarController {
     }
 
     @DeleteMapping("/api/jobs/{jobId}/star")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ApiResponse<JobStarStatusResponse>> unstarJob(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long jobId) {
@@ -54,6 +57,7 @@ public class JobStarController {
     }
 
     @PostMapping("/api/jobs/{jobId}/reconcile-stars")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> reconcileStars(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @PathVariable Long jobId) {
@@ -66,6 +70,7 @@ public class JobStarController {
     }
 
     @GetMapping("/api/users/me/starred-jobs")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ApiResponse<PageResponse<JobStarredItemDto>>> getStarredJobs(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestParam(defaultValue = "0") int page,

@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/sla-policy-rules-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_46",
+  "moduleId": "MODULE_46",
+  "name": "Service-Level Agreement Policy Service & Configurable SLA Rules",
+  "phase": "PHASE_10_SLA_AND_ESCALATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T10:00:00Z",
+  "supportedScopes": [
+    "GLOBAL",
+    "TENANT"
+  ],
+  "supportedCommitmentTypes": [
+    "FIRST_RESPONSE",
+    "RESOLUTION"
+  ],
+  "policyStates": [
+    "DRAFT",
+    "ACTIVE",
+    "INACTIVE",
+    "ARCHIVED"
+  ],
+  "matchingDimensions": [
+    "priority",
+    "severity",
+    "categoryCode",
+    "channel",
+    "companyId"
+  ],
+  "precedenceRules": [
+    "1. Exact Tenant-Specific Active Policies matching ticket attributes override Global policies.",
+    "2. High-Specificity Rule Match: Policy matching more specific criteria (e.g. category + priority + severity) takes precedence over generic criteria.",
+    "3. Tenant Designated Default: If no specific rule matches, the tenant's designated default policy applies.",
+    "4. Global Designated Default: If no tenant default exists, the global default policy applies.",
+    "5. Ambiguity Rejection: If multiple active policies at the same precedence level have identical specificity, the resolution engine flags AMBIGUOUS_MATCH and rejects silent arbitrary selection."
+  ],
+  "securityInvariants": [
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot create, edit, activate, or deactivate SLA policies.",
+    "Tenant Isolation: Company-scoped administrators can only view and manage SLA policies belonging to their own company/tenant.",
+    "Immutable Historical Versioning: Existing tickets retain their historical SLA policy ID and version snapshot even after an administrator updates or deactivates the policy.",
+    "Authoritative Input Resolution: SLA policy resolution accepts ticket references and verifies attributes from authoritative persistence, rejecting client tampering."
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/api/v1/support/sla/policies", "description": "List SLA policies with optional status, scope, and tenant filtering" },
+    { "method": "GET", "path": "/api/v1/support/sla/policies/{policyId}", "description": "Retrieve detailed SLA policy definition and configuration" },
+    { "method": "POST", "path": "/api/v1/support/sla/policies", "description": "Create a new draft SLA policy" },
+    { "method": "PUT", "path": "/api/v1/support/sla/policies/{policyId}", "description": "Update an existing SLA policy (increments policy version)" },
+    { "method": "POST", "path": "/api/v1/support/sla/policies/{policyId}/validate", "description": "Validate policy conditions and commitment targets" },
+    { "method": "POST", "path": "/api/v1/support/sla/policies/{policyId}/activate", "description": "Activate a valid SLA policy" },
+    { "method": "POST", "path": "/api/v1/support/sla/policies/{policyId}/deactivate", "description": "Deactivate an active SLA policy" },
+    { "method": "GET", "path": "/api/v1/support/sla/policies/{policyId}/versions", "description": "List audit versions for a policy" },
+    { "method": "POST", "path": "/api/v1/support/sla/resolve", "description": "Deterministically resolve the applicable SLA policy for ticket attributes" },
+    { "method": "GET", "path": "/api/v1/support/sla/tickets/{ticketReference}", "description": "Get current SLA assignment for a support ticket" }
+  ],
+  "seedPolicies": [
+    {
+      "id": "SLA-POL-GLOBAL-DEF",
+      "name": "Standard Global Baseline SLA",
+      "description": "Default SLA policy for standard support tickets without specialized classification",
+      "status": "ACTIVE",
+      "scope": "GLOBAL",
+      "tenantId": null,
+      "version": 1,
+      "isDefault": true,
+      "matchingConditions": {},
+      "commitments": [
+        { "commitmentType": "FIRST_RESPONSE", "targetMinutes": 240, "businessHoursOnly": true },
+        { "commitmentType": "RESOLUTION", "targetMinutes": 1440, "businessHoursOnly": true }
+      ]
+    },
+    {
+      "id": "SLA-POL-CRIT-TECH",
+      "name": "Critical Technical Incident SLA",
+      "description": "Accelerated SLA for P1/Critical technical and infrastructure issues",
+      "status": "ACTIVE",
+      "scope": "GLOBAL",
+      "tenantId": null,
+      "version": 1,
+      "isDefault": false,
+      "matchingConditions": {
+        "priorities": ["CRITICAL", "HIGH"],
+        "severities": ["SEV-1", "SEV-2"],
+        "categoryCodes": ["TECH_ISSUE", "SECURITY"]
+      },
+      "commitments": [
+        { "commitmentType": "FIRST_RESPONSE", "targetMinutes": 15, "businessHoursOnly": false },
+        { "commitmentType": "RESOLUTION", "targetMinutes": 120, "businessHoursOnly": false }
+      ]
+    },
+    {
+      "id": "SLA-POL-BILLING-FAST",
+      "name": "Billing & Invoice Priority SLA",
+      "description": "High-priority commitments for customer billing disputes and payments",
+      "status": "ACTIVE",
+      "scope": "GLOBAL",
+      "tenantId": null,
+      "version": 1,
+      "isDefault": false,
+      "matchingConditions": {
+        "categoryCodes": ["BILLING"]
+      },
+      "commitments": [
+        { "commitmentType": "FIRST_RESPONSE", "targetMinutes": 60, "businessHoursOnly": true },
+        { "commitmentType": "RESOLUTION", "targetMinutes": 480, "businessHoursOnly": true }
+      ]
+    },
+    {
+      "id": "SLA-POL-TENANT-VIP",
+      "name": "Acme Enterprise Dedicated VIP SLA",
+      "description": "Custom tenant SLA policy for Enterprise Customer Acme Corp (comp-101)",
+      "status": "ACTIVE",
+      "scope": "TENANT",
+      "tenantId": "comp-101",
+      "version": 1,
+      "isDefault": false,
+      "matchingConditions": {
+        "companyIds": ["comp-101"]
+      },
+      "commitments": [
+        { "commitmentType": "FIRST_RESPONSE", "targetMinutes": 30, "businessHoursOnly": false },
+        { "commitmentType": "RESOLUTION", "targetMinutes": 240, "businessHoursOnly": false }
+      ]
+    }
+  ]
+}
+

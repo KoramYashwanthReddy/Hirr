@@ -56,11 +56,20 @@ public class JobDetailsServiceImpl implements JobDetailsService {
     private final JobAuthorizationService jobAuthorizationService;
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
+    private final com.hyrrapp.modules.company.repository.CompanyVerificationRepository companyVerificationRepository;
     private final ObjectProvider<DynamicJobFormService> dynamicJobFormServiceProvider;
     private final ObjectProvider<CacheService> cacheServiceProvider;
     private final ObjectProvider<RedisKeyService> redisKeyServiceProvider;
     private final ObjectProvider<com.hyrrapp.modules.jobs.quality.JobQualityEvaluationService> jobQualityEvaluationServiceProvider;
     private final ObjectProvider<com.hyrrapp.modules.jobs.trust.TrustConsistencyValidationService> trustConsistencyValidationServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.compensation.JobCompensationService> jobCompensationServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.workplace.JobWorkplaceService> jobWorkplaceServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.requirements.JobRequirementsService> jobRequirementsServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.information.JobInformationHandlingService> jobInformationHandlingServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.requirements.classification.JobRequirementsClassificationService> jobRequirementsClassificationServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.candidate.matching.CanonicalCandidateJobMatchingService> canonicalMatchingServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceService> jobVerificationEvidenceServiceProvider;
+    private final ObjectProvider<com.hyrrapp.modules.jobs.responsiveness.service.JobResponsivenessSignalService> jobResponsivenessSignalServiceProvider;
 
     @Override
     @Transactional(readOnly = true)
@@ -149,7 +158,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         if (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) && !canSeePrivateCompensation) {
             job.setSalaryMin(null);
             job.setSalaryMax(null);
-            job.setSalaryRange("Competitive");
+            job.setSalaryRange(Boolean.TRUE.equals(job.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed");
         }
 
         // Employer transparency
@@ -162,6 +171,11 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 job.setCompanyDescription(c.getDescription());
                 boolean isVerified = "VERIFIED".equalsIgnoreCase(c.getVerification())
                         || "VERIFIED".equalsIgnoreCase(c.getVerificationStatus());
+                if (!isVerified) {
+                    isVerified = companyVerificationRepository.findByCompanyId(c.getId())
+                            .map(cv -> cv.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.APPROVED)
+                            .orElse(false);
+                }
                 job.setIsCompanyVerified(isVerified);
             });
         }
@@ -191,32 +205,59 @@ public class JobDetailsServiceImpl implements JobDetailsService {
     }
 
     private JobDetailDto mapToDetailDto(JobPosting job, UserPrincipal principal, boolean canSeePrivateCompensation) {
-        // A. Compensation Transparency
-        boolean isDisclosed = !Boolean.FALSE.equals(job.getIsSalaryDisclosed());
-        String salaryRange;
+        // A. Compensation Transparency (Module 16 & Module 31 Search-to-Detail Consistency)
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto = null;
+        if (jobCompensationServiceProvider != null && jobCompensationServiceProvider.getIfAvailable() != null) {
+            try {
+                compensationDto = jobCompensationServiceProvider.getIfAvailable().resolveCompensation(job, canSeePrivateCompensation);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve compensation for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        boolean hasSalaryData = (compensationDto != null && compensationDto.getDisclosureStatus() == com.hyrrapp.modules.jobs.compensation.SalaryDisclosureStatus.DISCLOSED)
+                || job.getSalaryMin() != null
+                || job.getSalaryMax() != null
+                || (job.getSalaryRange() != null && !job.getSalaryRange().isBlank() && !job.getSalaryRange().equalsIgnoreCase("Not Disclosed"));
+        boolean isDisclosed = (!Boolean.FALSE.equals(job.getIsSalaryDisclosed()) && hasSalaryData) || canSeePrivateCompensation;
+
+        String salaryDisplay;
         BigDecimal salaryMin = null;
         BigDecimal salaryMax = null;
 
-        if (isDisclosed || canSeePrivateCompensation) {
+        if (compensationDto != null && compensationDto.getDisplayLabel() != null && (!Boolean.FALSE.equals(job.getIsSalaryDisclosed()) || canSeePrivateCompensation)) {
+            salaryDisplay = compensationDto.getDisplayLabel();
+            if (isDisclosed) {
+                salaryMin = job.getSalaryMin();
+                salaryMax = job.getSalaryMax();
+            }
+        } else if (!isDisclosed) {
+            salaryDisplay = Boolean.TRUE.equals(job.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed";
+        } else if (job.getFormattedSalary(canSeePrivateCompensation) != null) {
+            salaryDisplay = job.getFormattedSalary(canSeePrivateCompensation);
+            if (Boolean.TRUE.equals(job.getIsSalaryNegotiable()) && !salaryDisplay.contains("Negotiable")) {
+                salaryDisplay += " (Negotiable)";
+            }
             salaryMin = job.getSalaryMin();
             salaryMax = job.getSalaryMax();
-            salaryRange = job.getFormattedSalary(canSeePrivateCompensation);
         } else {
-            salaryRange = "Competitive";
+            salaryDisplay = Boolean.TRUE.equals(job.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed";
         }
+        String salaryRange = salaryDisplay;
 
         // B. Employer Transparency Section
         EmployerTransparencyDto employer = buildEmployerTransparency(job);
 
-        // C. Application State Continuity
+        // C. Application State Continuity & Lifecycle (Module 31)
         boolean hasApplied = false;
         String applicationStatus = null;
         Long applicationId = null;
         LocalDateTime appliedAt = null;
         boolean canApply;
 
-        boolean isClosed = "CLOSED".equalsIgnoreCase(job.getStatus()) || job.getClosedAt() != null;
-        boolean isExpired = job.getExpiresAt() != null && job.getExpiresAt().isBefore(LocalDateTime.now());
+        boolean isExpired = "EXPIRED".equalsIgnoreCase(job.getStatus())
+                || (job.getExpiresAt() != null && job.getExpiresAt().isBefore(LocalDateTime.now()));
+        boolean isClosed = "CLOSED".equalsIgnoreCase(job.getStatus()) || job.getClosedAt() != null || isExpired;
         boolean isOpen = "ACTIVE".equalsIgnoreCase(job.getStatus()) && !isExpired && !isClosed;
         boolean isPaused = "PAUSED".equalsIgnoreCase(job.getStatus()) || job.getPausedAt() != null;
 
@@ -251,33 +292,42 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         List<String> reqQualsList = parseStructuredText(job.getRequiredQualifications());
         List<String> prefQualsList = parseStructuredText(job.getPreferredQualifications());
 
+        // Module 32 — Employer, Recruiter, Job Authenticity & Verification Evidence Presentation
+        com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceDto verificationEvidenceDto = null;
+        if (jobVerificationEvidenceServiceProvider != null && jobVerificationEvidenceServiceProvider.getIfAvailable() != null) {
+            try {
+                verificationEvidenceDto = jobVerificationEvidenceServiceProvider.getIfAvailable().resolveVerificationEvidence(job);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve verification evidence for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
         // F. Badges & Trust Verification
-        boolean isEmpVerified = Boolean.TRUE.equals(employer.getIsVerified()) || Boolean.TRUE.equals(job.getIsCompanyVerified());
-        String employerVerifStatus = isEmpVerified ? "VERIFIED" : "UNVERIFIED";
+        boolean isEmpVerified = verificationEvidenceDto != null && verificationEvidenceDto.getEmployerVerification() != null
+                ? Boolean.TRUE.equals(verificationEvidenceDto.getEmployerVerification().getIsVerified())
+                : (Boolean.TRUE.equals(employer.getIsVerified()) || Boolean.TRUE.equals(job.getIsCompanyVerified()));
+        String employerVerifStatus = verificationEvidenceDto != null && verificationEvidenceDto.getEmployerVerification() != null
+                ? verificationEvidenceDto.getEmployerVerification().getStatus()
+                : (isEmpVerified ? "VERIFIED" : "UNVERIFIED");
 
-        String jobAuthStatus = "NOT_REVIEWED";
-        if ("APPROVED".equalsIgnoreCase(job.getApprovalStatus())) {
-            jobAuthStatus = "VERIFIED";
-        } else if ("PENDING_APPROVAL".equalsIgnoreCase(job.getApprovalStatus())) {
-            jobAuthStatus = "PENDING_REVIEW";
-        } else if ("REJECTED".equalsIgnoreCase(job.getApprovalStatus())) {
-            jobAuthStatus = "REJECTED";
-        } else if ("PAUSED".equalsIgnoreCase(job.getStatus())) {
-            jobAuthStatus = "RESTRICTED";
+        String jobAuthStatus = verificationEvidenceDto != null && verificationEvidenceDto.getJobAuthenticity() != null
+                ? verificationEvidenceDto.getJobAuthenticity().getAuthenticityStatus()
+                : "NOT_REVIEWED";
+        if (verificationEvidenceDto == null) {
+            if ("APPROVED".equalsIgnoreCase(job.getApprovalStatus())) {
+                jobAuthStatus = "VERIFIED";
+            } else if ("PENDING_APPROVAL".equalsIgnoreCase(job.getApprovalStatus())) {
+                jobAuthStatus = "PENDING_REVIEW";
+            } else if ("REJECTED".equalsIgnoreCase(job.getApprovalStatus())) {
+                jobAuthStatus = "REJECTED";
+            } else if ("PAUSED".equalsIgnoreCase(job.getStatus())) {
+                jobAuthStatus = "RESTRICTED";
+            }
         }
 
-        String trustLabel;
-        if (isEmpVerified && "VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
-            trustLabel = "Verified Employer & Authenticity Confirmed";
-        } else if (isEmpVerified) {
-            trustLabel = "Verified Employer";
-        } else if ("VERIFIED".equalsIgnoreCase(jobAuthStatus)) {
-            trustLabel = "Authenticity Confirmed";
-        } else if ("PENDING_REVIEW".equalsIgnoreCase(jobAuthStatus)) {
-            trustLabel = "Under Authenticity Review";
-        } else {
-            trustLabel = "Standard Listing";
-        }
+        String trustLabel = verificationEvidenceDto != null && verificationEvidenceDto.getTrustBadgeLabel() != null
+                ? verificationEvidenceDto.getTrustBadgeLabel()
+                : (isEmpVerified ? "Verified Employer" : "Standard Listing");
 
         List<JobSearchResultDto.JobBadgeDto> badges = new ArrayList<>();
         if (job.hasActivePromotion()) {
@@ -301,7 +351,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
         List<JobFormFieldDto> screeningQuestions = null;
         if (Boolean.TRUE.equals(job.getHasScreeningQuestions())) {
             try {
-                DynamicJobFormService formService = dynamicJobFormServiceProvider.getIfAvailable();
+                DynamicJobFormService formService = dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
                 if (formService != null) {
                     JobFormVersionDto formVersion = formService.getPublishedVersionForJob(job.getId());
                     if (formVersion != null && formVersion.getFields() != null) {
@@ -339,6 +389,62 @@ public class JobDetailsServiceImpl implements JobDetailsService {
             }
         }
 
+        // Module 16 compensationDto was resolved in Step A above
+
+        // Module 17 — Employment Type, Work Mode, Workplace Location & Working Conditions Integration
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto = null;
+        if (jobWorkplaceServiceProvider != null && jobWorkplaceServiceProvider.getIfAvailable() != null) {
+            try {
+                workplaceDto = jobWorkplaceServiceProvider.getIfAvailable().resolveWorkplaceArrangement(job);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve workplace arrangement for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 18 — Benefits, Experience Requirements, Qualifications & Job Requirement Completeness
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto = null;
+        if (jobRequirementsServiceProvider != null && jobRequirementsServiceProvider.getIfAvailable() != null) {
+            try {
+                requirementsDto = jobRequirementsServiceProvider.getIfAvailable().resolveRequirements(job);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve requirements for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 19 — Missing, Unavailable, Unverified & Conflicting Job Information Handling
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto = null;
+        if (jobInformationHandlingServiceProvider != null && jobInformationHandlingServiceProvider.getIfAvailable() != null) {
+            try {
+                infoDto = jobInformationHandlingServiceProvider.getIfAvailable().evaluateInformationHandling(job, canSeePrivateCompensation);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve information handling for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        com.hyrrapp.modules.jobs.requirements.classification.JobRequirementsClassificationDto classificationDto =
+                (jobRequirementsClassificationServiceProvider != null && jobRequirementsClassificationServiceProvider.getIfAvailable() != null)
+                        ? jobRequirementsClassificationServiceProvider.getIfAvailable().resolveClassification(job)
+                        : null;
+
+        com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto matchResultDto = null;
+        if (principal != null && principal.getId() != null && canonicalMatchingServiceProvider != null && canonicalMatchingServiceProvider.getIfAvailable() != null) {
+            try {
+                matchResultDto = canonicalMatchingServiceProvider.getIfAvailable().evaluateJobMatch(principal, job.getId());
+            } catch (Exception ex) {
+                log.debug("Failed to evaluate candidate job matching for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 37 — Recruiter Response Commitments & Pre-Application Responsiveness Signals
+        com.hyrrapp.modules.jobs.responsiveness.dto.JobResponsivenessSignalDto responsivenessSignalDto = null;
+        if (jobResponsivenessSignalServiceProvider != null && jobResponsivenessSignalServiceProvider.getIfAvailable() != null) {
+            try {
+                responsivenessSignalDto = jobResponsivenessSignalServiceProvider.getIfAvailable().resolveJobSignal(job.getId());
+            } catch (Exception ex) {
+                log.debug("Failed to resolve responsiveness signal for job id={}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
         return JobDetailDto.builder()
                 .id(job.getId())
                 .companyId(job.getCompanyId())
@@ -372,8 +478,9 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 .experienceRangeFormatted(job.getFormattedExperienceRange())
                 .educationRequirement(job.getEducationRequirement())
                 .certificationsRequirement(job.getCertificationsRequirement())
-                .salary(salaryRange)
+                .salary(salaryDisplay)
                 .salaryRange(salaryRange)
+                .salaryDisplay(salaryDisplay)
                 .salaryMin(salaryMin)
                 .salaryMax(salaryMax)
                 .currency(job.getCurrency() != null ? job.getCurrency() : "INR")
@@ -430,12 +537,22 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 .postedTime(postedTime)
                 .badges(badges)
                 .relatedJobs(relatedJobs)
+                .isCompanyVerified(isEmpVerified)
                 .employerVerified(isEmpVerified)
                 .employerVerificationStatus(employerVerifStatus)
                 .jobAuthenticityStatus(jobAuthStatus)
                 .trustBadgeLabel(trustLabel)
+                .recruiter(verificationEvidenceDto != null ? verificationEvidenceDto.getRecruiterSummary() : null)
+                .verificationEvidence(verificationEvidenceDto)
                 .informationQuality(qualityDto)
                 .trustAssessment(trustAssessmentDto)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
+                .requirementsClassification(classificationDto)
+                .matchResult(matchResultDto)
+                .responsivenessSignal(responsivenessSignalDto)
                 .build();
     }
 
@@ -446,6 +563,11 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                 Company c = compOpt.get();
                 boolean isVerified = "VERIFIED".equalsIgnoreCase(c.getVerification())
                         || "VERIFIED".equalsIgnoreCase(c.getVerificationStatus());
+                if (!isVerified) {
+                    isVerified = companyVerificationRepository.findByCompanyId(c.getId())
+                            .map(cv -> cv.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.APPROVED)
+                            .orElse(false);
+                }
 
                 String name = c.getName() != null && !c.getName().isBlank() ? c.getName() : job.getCompany();
                 String logoText = (name != null && !name.isBlank())

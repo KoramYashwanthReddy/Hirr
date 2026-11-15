@@ -451,14 +451,17 @@ public class CacheInvalidationService {
         executeTransactionAware(() -> {
             if (userId != null && jobId != null) {
                 cacheService.delete(redisKeyService.getCandidateJobCompatibilityKey(userId, jobId));
+                cacheService.delete("rec:explainable_match:cand_" + userId + ":job_" + jobId);
             } else if (userId != null) {
                 cacheService.deletePattern("hirr:rec:match:u:" + userId + ":*");
+                cacheService.deletePattern("rec:explainable_match:cand_" + userId + ":*");
             } else if (jobId != null) {
                 cacheService.deletePattern("hirr:rec:match:*:j:" + jobId + "*");
                 cacheService.deletePattern("hirr:rec:match:j:" + jobId + ":*");
+                cacheService.deletePattern("rec:explainable_match:*:job_" + jobId);
             }
             clearSpringCache("hirr_recommendations");
-            log.debug("Invalidated candidate job match cache for userId {} jobId {}", userId, jobId);
+            log.debug("Invalidated candidate job match and explainability cache for userId {} jobId {}", userId, jobId);
         }, "candidate_job_match:" + userId + ":" + jobId);
     }
 

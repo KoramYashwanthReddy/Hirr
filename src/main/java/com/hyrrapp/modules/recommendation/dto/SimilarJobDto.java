@@ -34,4 +34,10 @@ public class SimilarJobDto {
 
     private String similarityReason;
     private LocalDateTime recommendedAt;
+
+    // Module 20 — Consolidated Transparency across Similar Job Drawers
+    private com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensation;
+    private com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceArrangement;
+    private com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsSummary;
+    private com.hyrrapp.modules.jobs.information.JobInformationHandlingDto informationHandling;
 }

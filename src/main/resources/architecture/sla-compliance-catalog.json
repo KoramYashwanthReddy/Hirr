@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/sla-compliance-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_50",
+  "moduleId": "MODULE_50",
+  "name": "SLA Compliance Analytics, Breach Investigation & Corrective Actions",
+  "phase": "PHASE_10_SLA_AND_ESCALATION_SERVICES",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T11:20:00Z",
+  "metrics": {
+    "firstResponseCompliance": {
+      "metricName": "First-Response SLA Compliance Rate",
+      "formula": "MET_COUNT / (MET_COUNT + BREACHED_COUNT + OVERDUE_COUNT) * 100",
+      "numerator": "First-response deadlines with status MET",
+      "denominator": "All completed or breached first-response deadlines (MET + BREACHED + OVERDUE)",
+      "exclusions": [
+        "In-progress deadlines (PENDING, RUNNING, PAUSED)",
+        "Cancelled deadlines (CANCELLED)",
+        "Tickets with no applicable SLA policy"
+      ]
+    },
+    "resolutionCompliance": {
+      "metricName": "Resolution SLA Compliance Rate",
+      "formula": "MET_COUNT / (MET_COUNT + BREACHED_COUNT + OVERDUE_COUNT) * 100",
+      "numerator": "Resolution deadlines with status MET",
+      "denominator": "All completed or breached resolution deadlines (MET + BREACHED + OVERDUE)",
+      "exclusions": [
+        "In-progress deadlines (PENDING, RUNNING, PAUSED)",
+        "Cancelled deadlines (CANCELLED)",
+        "Tickets with no applicable SLA policy"
+      ]
+    },
+    "overallBreachRate": {
+      "metricName": "Overall SLA Breach Rate",
+      "formula": "TOTAL_CONFIRMED_BREACHES / TOTAL_COMPLETED_COMMITMENTS * 100",
+      "numerator": "Total confirmed breaches across all commitment types",
+      "denominator": "Total evaluated commitments with completed outcomes"
+    }
+  },
+  "causeClassifications": [
+    {
+      "code": "STAFFING_CAPACITY_CONSTRAINT",
+      "label": "Staffing or Capacity Constraints",
+      "description": "Agent workload exceeded threshold or peak queue volumes led to breach"
+    },
+    {
+      "code": "ROUTING_ASSIGNMENT_DELAY",
+      "label": "Routing or Assignment Delay",
+      "description": "Ticket remained unassigned or routing rules directed to inappropriate queue"
+    },
+    {
+      "code": "OPERATIONAL_PROCESS_FAILURE",
+      "label": "Operational Process Failure",
+      "description": "Handoff breakdown, triage stall, or inter-team coordination failure"
+    },
+    {
+      "code": "TECHNICAL_SYSTEM_ISSUE",
+      "label": "Technical System Issue",
+      "description": "Platform degradation, API failure, or tooling outage prevented timely action"
+    },
+    {
+      "code": "EXTERNAL_DEPENDENCY",
+      "label": "External Dependency",
+      "description": "Waiting on third-party vendor, carrier, or upstream service provider"
+    },
+    {
+      "code": "INCORRECT_OUTDATED_CONFIGURATION",
+      "label": "Incorrect or Outdated Configuration",
+      "description": "SLA policy rules, business calendar, or routing table improperly configured"
+    },
+    {
+      "code": "CUSTOMER_DEPENDENT_DELAY",
+      "label": "Customer-Dependent Delay",
+      "description": "Required customer clarification or credentials not provided in clock pause window"
+    },
+    {
+      "code": "OTHER_UNDETERMINED",
+      "label": "Other or Undetermined Cause",
+      "description": "Non-standard circumstances or ongoing investigation inconclusive"
+    }
+  ],
+  "investigationStatuses": [
+    "OPEN",
+    "IN_PROGRESS",
+    "AWAITING_EVIDENCE",
+    "AWAITING_REVIEW",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "reviewDecisions": [
+    "APPROVED",
+    "CHANGES_REQUESTED"
+  ],
+  "correctiveActionCategories": [
+    "PROCESS_IMPROVEMENT",
+    "STAFFING_RESCHEDULING",
+    "TRAINING_ENABLEMENT",
+    "SYSTEM_FIX",
+    "POLICY_REVISION",
+    "TOOLING_AUTOMATION",
+    "OTHER"
+  ],
+  "correctiveActionPriorities": [
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW"
+  ],
+  "correctiveActionStatuses": [
+    "OPEN",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "COMPLETED",
+    "AWAITING_VERIFICATION",
+    "VERIFIED",
+    "REOPENED",
+    "CANCELLED"
+  ],
+  "verificationDecisions": [
+    "VERIFIED_EFFECTIVE",
+    "VERIFICATION_FAILED"
+  ],
+  "invariants": [
+    "Strict Zero Mock Policy: All compliance rates, breach lists, investigations, and corrective actions are backed by real persisted records.",
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR is strictly read-only and prohibited from mutating investigations, reviews, or corrective actions.",
+    "Authoritative Data Sourcing: Metrics derive directly from TicketSlaDeadlineDto and SlaBreachRecordDto without inferring or recalculating historical timestamps.",
+    "Independent Verification: Corrective action completion is explicitly decoupled from verification. Verification requires authorized review and recorded evidence.",
+    "Tenant Isolation: Company scoping is strictly enforced across compliance analytics, investigations, and corrective actions."
+  ],
+  "endpoints": {
+    "compliance": "/api/v1/support/sla/compliance",
+    "investigations": "/api/v1/support/sla/investigations",
+    "correctiveActions": "/api/v1/support/sla/corrective-actions"
+  }
+}
+

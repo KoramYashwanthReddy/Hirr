@@ -1,0 +1,163 @@
+<div class="sbe-container">
+    <div class="sbe-header">
+        <h1>Service Build &amp; Dependency Explorer</h1>
+        <p>Phase 2 (Module 6) — Repository project structure, build governance, dependency boundaries, and circular dependency prevention.</p>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="sbe-kpi-grid">
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Total Projects</span>
+            <span class="kpi-value" id="sbe-kpi-total-projects">--</span>
+            <span class="kpi-badge">All Registered Units</span>
+        </div>
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Verified Modules</span>
+            <span class="kpi-value" id="sbe-kpi-verified-projects">--</span>
+            <span class="kpi-badge">Active In Monolith</span>
+        </div>
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Proposed Services</span>
+            <span class="kpi-value" id="sbe-kpi-proposed-services">--</span>
+            <span class="kpi-badge">Future Microservices</span>
+        </div>
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Platform Services</span>
+            <span class="kpi-value" id="sbe-kpi-platform-services">--</span>
+            <span class="kpi-badge">Authoritative Core</span>
+        </div>
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Total Dependencies</span>
+            <span class="kpi-value" id="sbe-kpi-total-dependencies">--</span>
+            <span class="kpi-badge">Governed Edges</span>
+        </div>
+        <div class="sbe-kpi-card">
+            <span class="kpi-label">Boundary Rules</span>
+            <span class="kpi-value" id="sbe-kpi-boundary-rules">--</span>
+            <span class="kpi-badge">Strict Isolation</span>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="sbe-tabs">
+        <button class="sbe-tab-btn active" data-tab="projects">Project Inventory</button>
+        <button class="sbe-tab-btn" data-tab="dependencies">Dependency Explorer</button>
+        <button class="sbe-tab-btn" data-tab="conventions">Build &amp; POM Governance</button>
+        <button class="sbe-tab-btn" data-tab="rules">Boundary Rules</button>
+        <button class="sbe-tab-btn" data-tab="validation">Integrity Validation</button>
+    </div>
+
+    <!-- Tab 1: Project Inventory -->
+    <div class="sbe-tab-content active" id="sbe-tab-projects">
+        <div class="sbe-filter-bar">
+            <input type="text" id="sbe-project-search" class="sbe-search-input" placeholder="Search projects by ID, name, or package...">
+            <select id="sbe-project-classification-filter" class="sbe-select">
+                <option value="ALL">All Classifications</option>
+                <option value="APPLICATION_ROOT">Application Root</option>
+                <option value="LOGICAL_MODULE">Logical Module</option>
+                <option value="PROPOSED_SERVICE">Proposed Service</option>
+                <option value="EXISTING_PLATFORM_SERVICE">Platform Service</option>
+            </select>
+        </div>
+        <div class="sbe-table-wrapper">
+            <table class="sbe-table" id="sbe-projects-table">
+                <thead>
+                    <tr>
+                        <th>Project ID</th>
+                        <th>Name</th>
+                        <th>Classification</th>
+                        <th>Base Package / Path</th>
+                        <th>Packaging</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="sbe-projects-tbody">
+                    <tr><td colspan="7">Loading projects...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Dependency Explorer -->
+    <div class="sbe-tab-content" id="sbe-tab-dependencies">
+        <div class="sbe-filter-bar">
+            <input type="text" id="sbe-dep-search" class="sbe-search-input" placeholder="Search dependencies by source or target...">
+            <select id="sbe-dep-type-filter" class="sbe-select">
+                <option value="ALL">All Dependency Types</option>
+                <option value="COMPILE">Compile</option>
+                <option value="CONTRACT_DTO">Contract DTO</option>
+                <option value="REST_CLIENT">REST Client</option>
+                <option value="ASYNC_EVENT">Async Event</option>
+            </select>
+        </div>
+        <div class="sbe-table-wrapper">
+            <table class="sbe-table" id="sbe-dependencies-table">
+                <thead>
+                    <tr>
+                        <th>Source Project</th>
+                        <th>Target Project</th>
+                        <th>Type</th>
+                        <th>Scope</th>
+                        <th>Purpose</th>
+                        <th>Classification</th>
+                        <th>Validation</th>
+                    </tr>
+                </thead>
+                <tbody id="sbe-dependencies-tbody">
+                    <tr><td colspan="7">Loading dependencies...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Build Conventions -->
+    <div class="sbe-tab-content" id="sbe-tab-conventions">
+        <div class="sbe-validation-card">
+            <h3>Maven &amp; Compiler Standards</h3>
+            <div id="sbe-conventions-content">Loading build conventions...</div>
+        </div>
+    </div>
+
+    <!-- Tab 4: Boundary Rules -->
+    <div class="sbe-tab-content" id="sbe-tab-rules">
+        <div class="sbe-table-wrapper">
+            <table class="sbe-table" id="sbe-rules-table">
+                <thead>
+                    <tr>
+                        <th>Rule ID</th>
+                        <th>Rule Name</th>
+                        <th>Severity</th>
+                        <th>Description</th>
+                        <th>Enforcement</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="sbe-rules-tbody">
+                    <tr><td colspan="6">Loading boundary rules...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 5: Validation Report -->
+    <div class="sbe-tab-content" id="sbe-tab-validation">
+        <div class="sbe-validation-card" id="sbe-validation-summary">
+            <h3>Automated Boundary &amp; Cycle Verification</h3>
+            <div id="sbe-validation-results">Running validation checks...</div>
+        </div>
+    </div>
+
+    <!-- Slide-in Detail Drawer -->
+    <div class="sbe-drawer-overlay" id="sbe-drawer-overlay"></div>
+    <div class="sbe-drawer" id="sbe-drawer">
+        <div class="sbe-drawer-header">
+            <h2 id="sbe-drawer-title">Project Details</h2>
+            <button class="sbe-drawer-close" id="sbe-drawer-close">&times;</button>
+        </div>
+        <div class="sbe-drawer-body" id="sbe-drawer-body">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+</div>
+

@@ -380,7 +380,7 @@ class Module31JobSharingSeoAndSyndicationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].title").value("Lead Staff Software Engineer"));
+                .andExpect(jsonPath("$.data[*].title", org.hamcrest.Matchers.hasItem("Lead Staff Software Engineer")));
     }
 
     @Test

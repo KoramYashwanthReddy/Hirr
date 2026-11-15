@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_63",
+  "name": "Diagnostic Evidence, Bug Reproduction & Engineering Handoffs",
+  "phase": "PHASE_13_TECHNICAL_SUPPORT_AND_PROBLEM_MANAGEMENT",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade diagnostic evidence management, structured bug reproduction, and engineering handoff capability enabling support personnel and technical engineers to collect and validate evidence, document reproducible steps, evaluate reproduction attempts, enforce handoff readiness, and manage cross-functional engineering handoffs with complete clarification and audit history.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.technical.reproduction",
+    "evidencePath": "/api/v1/support/technical/evidence",
+    "reproductionPath": "/api/v1/support/technical/reproduction-reports",
+    "handoffPath": "/api/v1/support/technical/engineering-handoffs",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-technical-support"
+  },
+  "capabilities": [
+    "DIAGNOSTIC_EVIDENCE_MANAGEMENT",
+    "SECURE_EVIDENCE_INGESTION",
+    "BUG_REPRODUCTION_REPORTING",
+    "STRUCTURED_REPRODUCTION_STEPS",
+    "REPRODUCTION_ATTEMPT_HISTORY",
+    "ENGINEERING_HANDOFF_GOVERNANCE",
+    "HANDOFF_READINESS_SCORING",
+    "ENGINEERING_CLARIFICATION_WORKFLOW",
+    "END_TO_END_TRACEABILITY"
+  ],
+  "evidenceCategories": [
+    "LOG_SNIPPET",
+    "STACK_TRACE",
+    "API_REQUEST_RESPONSE",
+    "AUTH_FAILURE_DIAGNOSTIC",
+    "ENVIRONMENT_INFO",
+    "SCREENSHOT",
+    "NETWORK_SUMMARY",
+    "CONFIG_SUMMARY",
+    "REPRODUCTION_NOTE",
+    "DATABASE_QUERY_RESULT",
+    "AUTHORIZED_ATTACHMENT"
+  ],
+  "reproductionOutcomes": [
+    "NOT_ATTEMPTED",
+    "IN_PROGRESS",
+    "REPRODUCED",
+    "NOT_REPRODUCED",
+    "INTERMITTENT",
+    "BLOCKED",
+    "UNABLE_TO_VERIFY"
+  ],
+  "reproductionFrequencies": [
+    "ALWAYS",
+    "OFTEN",
+    "SOMETIMES",
+    "RARELY"
+  ],
+  "handoffStatuses": [
+    "DRAFT",
+    "READY_FOR_REVIEW",
+    "SUBMITTED",
+    "ACCEPTED",
+    "IN_INVESTIGATION",
+    "AWAITING_CLARIFICATION",
+    "CLARIFICATION_PROVIDED",
+    "ENGINEERING_RESPONSE_RECEIVED",
+    "RESOLUTION_PROPOSED",
+    "VERIFICATION_REQUIRED",
+    "COMPLETED",
+    "REJECTED",
+    "CANCELLED"
+  ],
+  "clarificationStatuses": [
+    "PENDING",
+    "ANSWERED"
+  ],
+  "invariants": {
+    "CASE_LINKAGE_INTEGRITY": "Evidence, reproduction reports, and engineering handoffs must be associated with valid diagnostic cases.",
+    "READINESS_SCORE_DETERMINISM": "Handoff submission requires a readiness score >= 70, calculated from problem summary, expected/actual behavior, reproduction steps, evidence, and target team.",
+    "STRICT_SECRET_REDACTION": "All evidence descriptions, reproduction steps, and handoff summaries must be sanitized using DiagnosticSecretSanitizer before persistence.",
+    "CLARIFICATION_HISTORY_IMMUTABILITY": "Clarification questions and responses are immutable once recorded to preserve the complete dialogue timeline.",
+    "AUDITOR_ZERO_MUTATION_GUARD": "SUPPORT_AUDITOR and SUPPORT_QUALITY_AUDITOR roles have read-only inspection access; prohibited from uploading evidence, modifying reproduction reports, or altering handoffs.",
+    "FILE_VALIDATION_ALLOWLIST": "Evidence file uploads must strictly enforce size limits and an explicit allowlist of safe media types."
+  }
+}
+

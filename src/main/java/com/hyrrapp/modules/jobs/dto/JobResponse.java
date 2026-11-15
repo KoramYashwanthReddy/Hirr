@@ -187,4 +187,16 @@ public class JobResponse {
 
     // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
     private com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessment;
+
+    // Module 16 — Salary Disclosure, Compensation Range, Currency & Negotiability Standardization
+    private com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensation;
+
+    // Module 17 — Employment Type, Work Mode, Workplace Location & Working Conditions Integration
+    private com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceArrangement;
+
+    // Module 18 — Benefits, Experience Requirements, Qualifications & Job Requirement Completeness
+    private com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsSummary;
+
+    // Module 19 — Missing, Unavailable, Unverified & Conflicting Job Information Handling
+    private com.hyrrapp.modules.jobs.information.JobInformationHandlingDto informationHandling;
 }

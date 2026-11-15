@@ -1,0 +1,177 @@
+<div class="persistence-container">
+  <div class="persistence-header">
+    <div>
+      <h2>HirrApp Data Ownership & Persistence Architecture Center</h2>
+      <p>Module 13: Service-Owned Databases, Data Isolation & Persistence Boundaries</p>
+    </div>
+    <button id="btn-refresh-persistence" class="btn-primary">Refresh Matrix</button>
+  </div>
+
+  <div class="persistence-tabs">
+    <button class="persistence-tab-btn active" data-tab="tab-persistence-overview">Overview</button>
+    <button class="persistence-tab-btn" data-tab="tab-persistence-domains">Data Ownership Registry</button>
+    <button class="persistence-tab-btn" data-tab="tab-persistence-dependencies">Cross-Domain Dependencies</button>
+    <button class="persistence-tab-btn" data-tab="tab-persistence-tenancy">Tenancy & Isolation</button>
+    <button class="persistence-tab-btn" data-tab="tab-persistence-validation">Validation & Invariants</button>
+  </div>
+
+  <!-- Tab 1: Overview -->
+  <div id="tab-persistence-overview" class="persistence-tab-panel active">
+    <div class="persistence-metric-grid">
+      <div class="persistence-card">
+        <div class="persistence-card-title">Persistence Model</div>
+        <div class="persistence-card-value" id="summary-model" style="font-size: 0.95rem; word-break: break-all;">Logical & Schema Boundaries</div>
+        <div class="persistence-card-subtext">Shared PostgreSQL 16 (ADR-0001)</div>
+      </div>
+      <div class="persistence-card">
+        <div class="persistence-card-title">Total Domains</div>
+        <div class="persistence-card-value" id="summary-total-domains">0</div>
+        <div class="persistence-card-subtext">Data-Owning Contexts</div>
+      </div>
+      <div class="persistence-card">
+        <div class="persistence-card-title">Implemented Domains</div>
+        <div class="persistence-card-value" id="summary-implemented-domains" style="color: #10b981;">0</div>
+        <div class="persistence-card-subtext">Active Monolith Domains</div>
+      </div>
+      <div class="persistence-card">
+        <div class="persistence-card-title">Planned Domains</div>
+        <div class="persistence-card-value" id="summary-planned-domains" style="color: #d97706;">0</div>
+        <div class="persistence-card-subtext">Candidate Services (Support/Trust)</div>
+      </div>
+      <div class="persistence-card">
+        <div class="persistence-card-title">Owned Tables</div>
+        <div class="persistence-card-value" id="summary-total-tables">0</div>
+        <div class="persistence-card-subtext">Mapped Relational Tables</div>
+      </div>
+      <div class="persistence-card">
+        <div class="persistence-card-title">Cross-Domain Violations</div>
+        <div class="persistence-card-value" style="color: #10b981;">0</div>
+        <div class="persistence-card-subtext">Zero Uncontrolled Joins</div>
+      </div>
+    </div>
+
+    <div class="persistence-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Architectural Rationale</h3>
+      <p id="summary-rationale" style="color: #475569; line-height: 1.6;"></p>
+    </div>
+
+    <div class="persistence-card">
+      <h3 style="margin-top:0;">Persistence Governance Rules</h3>
+      <div id="summary-rules-container"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Data Ownership Registry -->
+  <div id="tab-persistence-domains" class="persistence-tab-panel">
+    <div class="filter-bar">
+      <input type="text" id="domain-search-input" placeholder="Search domain, owner, or table..." style="width: 250px;">
+      <select id="domain-isolation-filter">
+        <option value="">All Isolation Models</option>
+        <option value="LOGICAL_PACKAGE_AND_TABLE_LEVEL">Logical & Table Level</option>
+        <option value="CANDIDATE_SCHEMA_OR_DATABASE_LEVEL">Candidate Schema / DB Level</option>
+      </select>
+    </div>
+    <div class="persistence-table-container">
+      <table class="persistence-table">
+        <thead>
+          <tr>
+            <th>Domain ID</th>
+            <th>Name</th>
+            <th>Authoritative Owner</th>
+            <th>Location</th>
+            <th>Isolation Model</th>
+            <th>Sensitivity</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="domains-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Cross-Domain Dependencies -->
+  <div id="tab-persistence-dependencies" class="persistence-tab-panel">
+    <div class="persistence-table-container">
+      <table class="persistence-table">
+        <thead>
+          <tr>
+            <th>Source Domain</th>
+            <th>Target Domain</th>
+            <th>Interaction Type</th>
+            <th>Integration Mechanism</th>
+            <th>Governance Compliance</th>
+            <th>Risk Evaluation</th>
+          </tr>
+        </thead>
+        <tbody id="dependencies-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 4: Tenancy & Isolation -->
+  <div id="tab-persistence-tenancy" class="persistence-tab-panel">
+    <div class="persistence-metric-grid">
+      <div class="persistence-card">
+        <h3>Tenant Data Partitioning</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Multi-tenant data sets are partitioned by <code>company_id</code> foreign key referencing <code>companies</code>.</p>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li>Tenant context resolved from verified JWT claims.</li>
+          <li><code>TenantContextHolder</code> injects <code>company_id</code> into repository query predicates.</li>
+          <li>Cross-tenant queries are blocked before SQL execution.</li>
+        </ul>
+      </div>
+      <div class="persistence-card">
+        <h3>Cross-Domain Read Models</h3>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li>Direct SQL joins across unrelated domain tables are prohibited.</li>
+          <li>Synchronous reads use explicit service facades (e.g. <code>JobDetailsService</code>).</li>
+          <li>Asynchronous projections update via domain events (e.g. <code>billing.subscription.activated</code>).</li>
+        </ul>
+      </div>
+      <div class="persistence-card">
+        <h3>Sensitive Data Classification</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Financial, PII, and security credentials require encrypted columns and restricted table access.</p>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li><code>PII_CONFIDENTIAL</code>: Passwords, email addresses, phone numbers.</li>
+          <li><code>FINANCIAL_HIGHLY_RESTRICTED</code>: Payment transactions, card tokens.</li>
+          <li><code>CONFIDENTIAL_SECURITY_AUDIT</code>: Fraud scores, authenticity reports.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Validation & Invariants -->
+  <div id="tab-persistence-validation" class="persistence-tab-panel">
+    <div class="persistence-card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin:0;">Persistence Invariant Validation</h3>
+          <p style="margin:0.25rem 0 0; color: #64748b;">Automated verification of data ownership, table isolation, DTO boundaries, and tenant scoping</p>
+        </div>
+        <div id="validation-badge"></div>
+      </div>
+    </div>
+
+    <div class="persistence-card" style="margin-bottom: 1.5rem;">
+      <h4 style="margin-top:0;">Verified Invariants & Controls</h4>
+      <div id="verified-invariants-container"></div>
+    </div>
+
+    <div class="persistence-card">
+      <h4 style="margin-top:0;">Diagnostics & Warnings</h4>
+      <div id="validation-warnings-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Domain Detail Slide-in Drawer -->
+<div id="domain-drawer-overlay" class="drawer-overlay"></div>
+<div id="domain-drawer" class="drawer-content">
+  <div class="drawer-header">
+    <h3 id="drawer-domain-title">Persistence Domain</h3>
+    <button id="btn-close-domain-drawer" class="close-drawer-btn">&times;</button>
+  </div>
+  <div id="drawer-domain-body"></div>
+</div>
+

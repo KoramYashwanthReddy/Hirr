@@ -23,6 +23,8 @@ spring:
       mode: ${SPRING_SQL_INIT_MODE:never}
 
 app:
+  feature:
+    environment: staging
   redis:
     enabled: ${REDIS_ENABLED:true}
     host: ${REDIS_HOST:localhost}

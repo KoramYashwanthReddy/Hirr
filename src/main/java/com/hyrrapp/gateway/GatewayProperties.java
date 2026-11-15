@@ -41,9 +41,20 @@ public class GatewayProperties {
                 "Accept",
                 "Origin",
                 "X-Request-ID",
-                "X-Correlation-ID"
+                "X-Correlation-ID",
+                "Idempotency-Key",
+                "X-Idempotency-Key",
+                "traceparent"
         );
-        private List<String> exposedHeaders = List.of("Authorization", "X-Request-ID", "X-Correlation-ID");
+        private List<String> exposedHeaders = List.of(
+                "Authorization",
+                "X-Request-ID",
+                "X-Correlation-ID",
+                "Idempotency-Key",
+                "X-Idempotency-Key",
+                "traceparent",
+                "X-Total-Count"
+        );
         private boolean allowCredentials = true;
         private long maxAge = 3600L;
     }

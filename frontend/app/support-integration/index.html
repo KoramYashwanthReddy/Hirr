@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — E2E API, UI, Database & Inter-Service Integration Testing (Module 117)</title>
+    <link rel="stylesheet" href="integration.css">
+</head>
+<body>
+    <div class="integration-container">
+        <!-- Header -->
+        <header class="integration-header">
+            <div class="integration-title">
+                <h1>E2E API, UI, Database & Inter-Service Integration Testing</h1>
+                <p>Enterprise Boundary Verification, Transaction Atomicity, Anti-IDOR & Test Double Containment (Module 117)</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+                <button id="btn-test-boundary" class="btn btn-secondary">Test Boundary Assertion</button>
+                <button id="btn-trigger-suite" class="btn btn-primary">+ Trigger Integration Suite</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Total Integration Suites</span>
+                <span id="kpi-total-suites" class="kpi-value">0</span>
+                <span class="kpi-sub">Executed suites</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Passed Suites</span>
+                <span id="kpi-passed-suites" class="kpi-value">0</span>
+                <span class="kpi-sub">100% boundary compliance</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Total Scenarios Executed</span>
+                <span id="kpi-total-scenarios" class="kpi-value">0</span>
+                <span class="kpi-sub">Across 6 critical boundaries</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Overall Pass Rate</span>
+                <span id="kpi-pass-rate" class="kpi-value">100%</span>
+                <span class="kpi-sub">Scenario assertion rate</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Monolith Integrity</span>
+                <span id="kpi-monolith-status" class="kpi-value badge badge-healthy">HEALTHY</span>
+                <span class="kpi-sub">System boundary health</span>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="boundaries">Boundary Health</button>
+            <button class="tab-btn" data-tab="suites">Integration Suites</button>
+            <button class="tab-btn" data-tab="scenarios">Scenario Assertions</button>
+            <button class="tab-btn" data-tab="audit">Audit Trail</button>
+            <button class="tab-btn" data-tab="architecture">Architecture & Invariants</button>
+        </nav>
+
+        <!-- Tab 1: Boundary Health -->
+        <div id="tab-boundaries" class="tab-pane active">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Integration Boundary Health & Verification Status</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-boundaries">
+                        <thead>
+                            <tr>
+                                <th>Boundary Key</th>
+                                <th>Boundary Name</th>
+                                <th>Status</th>
+                                <th>Scenarios</th>
+                                <th>Passed</th>
+                                <th>Failed</th>
+                                <th>Last Verified</th>
+                                <th>Operational Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-boundaries">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Integration Suites -->
+        <div id="tab-suites" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Executed Integration Test Suites</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-suites">
+                        <thead>
+                            <tr>
+                                <th>Suite ID</th>
+                                <th>Suite Name</th>
+                                <th>Target Boundary</th>
+                                <th>Status</th>
+                                <th>Total</th>
+                                <th>Passed</th>
+                                <th>Failed</th>
+                                <th>Duration</th>
+                                <th>Executed At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-suites">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Scenario Assertions -->
+        <div id="tab-scenarios" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Integration Scenario Assertions & Detailed Payloads</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-scenarios">
+                        <thead>
+                            <tr>
+                                <th>Scenario ID</th>
+                                <th>Boundary</th>
+                                <th>Scenario Name</th>
+                                <th>Status</th>
+                                <th>Passed</th>
+                                <th>Failed</th>
+                                <th>Duration</th>
+                                <th>Expected Outcome</th>
+                                <th>Actual Outcome</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-scenarios">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Audit Trail -->
+        <div id="tab-audit" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Immutable Integration Test Audit Trail (INV-INT-08)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-audit">
+                        <thead>
+                            <tr>
+                                <th>Audit ID</th>
+                                <th>Suite ID</th>
+                                <th>Event Type</th>
+                                <th>Actor</th>
+                                <th>Timestamp</th>
+                                <th>Audit Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-audit">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Architecture & Invariants -->
+        <div id="tab-architecture" class="tab-pane">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Core Integration Domains (7 Domains)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-domains">
+                        <thead>
+                            <tr>
+                                <th>Domain Key</th>
+                                <th>Domain Name</th>
+                                <th>Service Boundary</th>
+                                <th>Core Components</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-domains">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-header">
+                    <h2 class="section-title">Critical System Invariants (INV-INT-01 to INV-INT-08)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-invariants">
+                        <thead>
+                            <tr>
+                                <th>Invariant ID</th>
+                                <th>Name</th>
+                                <th>Severity</th>
+                                <th>Enforcement Rule</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-invariants">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trigger Suite Modal -->
+        <div id="modal-trigger-suite" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Trigger Integration Verification Suite</h3>
+                    <button class="modal-close" id="btn-close-trigger-modal">&times;</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Suite Name</label>
+                    <input type="text" id="suite-name" class="form-control" value="Automated Monolith E2E Verification Suite">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Boundary</label>
+                    <select id="target-boundary" class="form-control">
+                        <option value="ALL_BOUNDARIES">All Boundaries (Full Monolith)</option>
+                        <option value="BACKEND_API_INTEGRATION_TESTING">Backend API Integration Testing</option>
+                        <option value="POSTGRESQL_AND_PERSISTENCE_INTEGRATION">PostgreSQL Persistence & Atomicity</option>
+                        <option value="AUTHENTICATION_AND_AUTHORIZATION_INTEGRATION">Authentication & Anti-IDOR</option>
+                        <option value="FRONTEND_TO_BACKEND_UI_INTEGRATION">Frontend-to-Backend State Sync</option>
+                        <option value="CROSS_MODULE_BUSINESS_INTEGRATION">Cross-Module Business & SLA</option>
+                        <option value="EXTERNAL_AND_ASYNCHRONOUS_INTEGRATION">Async & Test Double Sandbox</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Environment</label>
+                    <input type="text" id="suite-env" class="form-control" value="STAGING" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="simulate-failure"> Simulate Boundary Failure (Fault Injection)
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button id="btn-cancel-trigger" class="btn btn-secondary">Cancel</button>
+                    <button id="btn-submit-trigger" class="btn btn-primary">Execute Suite</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Boundary Modal -->
+        <div id="modal-test-boundary" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Execute Live Boundary Assertion</h3>
+                    <button class="modal-close" id="btn-close-test-modal">&times;</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Select Boundary</label>
+                    <select id="assertion-boundary" class="form-control">
+                        <option value="BACKEND_API_INTEGRATION_TESTING">Backend API Gateway</option>
+                        <option value="POSTGRESQL_AND_PERSISTENCE_INTEGRATION">PostgreSQL Transaction Atomicity</option>
+                        <option value="AUTHENTICATION_AND_AUTHORIZATION_INTEGRATION">Anti-IDOR & Tenant Boundary</option>
+                        <option value="FRONTEND_TO_BACKEND_UI_INTEGRATION">Frontend State Store Sync</option>
+                        <option value="CROSS_MODULE_BUSINESS_INTEGRATION">Cross-Module SLA & Audit</option>
+                        <option value="EXTERNAL_AND_ASYNCHRONOUS_INTEGRATION">Async Worker Test Double</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="assertion-simulate-failure"> Inject Boundary Fault
+                    </label>
+                </div>
+                <div id="assertion-result-box" style="display: none; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 13px;"></div>
+                <div class="modal-actions">
+                    <button id="btn-cancel-test" class="btn btn-secondary">Close</button>
+                    <button id="btn-submit-assert" class="btn btn-primary">Run Assertion</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module" src="integration.js"></script>
+</body>
+</html>
+

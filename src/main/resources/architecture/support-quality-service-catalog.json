@@ -1,0 +1,115 @@
+{
+  "module": {
+    "id": 88,
+    "code": "MODULE-88",
+    "name": "Support Quality Service, Agent Scorecards & Resolution Accuracy Reviews",
+    "phase": 18,
+    "phaseName": "Customer Success & Quality Assurance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "qualityEvaluationForms": {
+      "enabled": true,
+      "versioningSupported": true,
+      "responseTypes": ["PASS_FAIL", "RATING", "YES_NO_NA", "POINTS", "TEXT_FEEDBACK"],
+      "categories": [
+        "COMMUNICATION_QUALITY",
+        "ACCURACY_OF_INFORMATION",
+        "TROUBLESHOOTING_QUALITY",
+        "POLICY_COMPLIANCE",
+        "SECURITY_PRIVACY",
+        "RESOLUTION_COMPLETENESS",
+        "DOCUMENTATION_QUALITY",
+        "PROFESSIONAL_CONDUCT"
+      ],
+      "immutablePublishedVersions": true
+    },
+    "reviewLifecycle": {
+      "enabled": true,
+      "lifecycleStates": [
+        "DRAFT",
+        "ASSIGNED",
+        "IN_PROGRESS",
+        "SUBMITTED",
+        "UNDER_CALIBRATION",
+        "DISPUTED",
+        "APPROVED",
+        "REJECTED",
+        "CANCELLED"
+      ],
+      "separationOfDutiesEnforced": true,
+      "draftPersistenceSupported": true,
+      "canonicalTicketGrounding": true
+    },
+    "deterministicScoringEngine": {
+      "enabled": true,
+      "formula": "Normalized score = (earned weighted points / applicable weighted max points) * 100",
+      "nonApplicableExcludedFromDenominator": true,
+      "criticalFailureSupported": true,
+      "roundingPrecisionDecimals": 2
+    },
+    "resolutionAccuracy": {
+      "enabled": true,
+      "outcomes": [
+        "ACCURATE",
+        "PARTIALLY_ACCURATE",
+        "INACCURATE",
+        "INCONCLUSIVE",
+        "NOT_APPLICABLE"
+      ],
+      "evidenceBackedFindings": true,
+      "reopenHistoryInspection": true
+    },
+    "reviewDisputes": {
+      "enabled": true,
+      "statuses": [
+        "SUBMITTED",
+        "UNDER_ADJUDICATION",
+        "UPHELD",
+        "OVERTURNED",
+        "REVISED",
+        "CANCELLED"
+      ],
+      "originalReviewProtected": true,
+      "adjudicationWorkflowAudited": true
+    },
+    "reviewerCalibration": {
+      "enabled": true,
+      "agreementPercentageCalculation": true,
+      "criterionDiscrepancyTracking": true,
+      "sessionHistoryPreserved": true
+    },
+    "agentScorecards": {
+      "enabled": true,
+      "reportingPeriods": [
+        "CURRENT_MONTH",
+        "PREVIOUS_MONTH",
+        "LAST_30_DAYS",
+        "LAST_90_DAYS",
+        "CUSTOM"
+      ],
+      "databaseBackedAggregation": true,
+      "insufficientDataHandling": true,
+      "distinctFromZeroScore": true
+    },
+    "securityAndAuditing": {
+      "auditorZeroMutationGuard": true,
+      "roleSupportAuditorReadOnly": true,
+      "ticketAuthorizationEnforced": true,
+      "auditEventsPersisted": true
+    }
+  },
+  "roles": {
+    "SUPER_ADMIN": ["VIEW", "MANAGE_FORMS", "ASSIGN_REVIEWS", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "ADJUDICATE_DISPUTES", "MANAGE_CALIBRATION", "VIEW_ALL_SCORECARDS"],
+    "ADMIN": ["VIEW", "MANAGE_FORMS", "ASSIGN_REVIEWS", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "ADJUDICATE_DISPUTES", "MANAGE_CALIBRATION", "VIEW_ALL_SCORECARDS"],
+    "SUPPORT_ADMIN": ["VIEW", "MANAGE_FORMS", "ASSIGN_REVIEWS", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "ADJUDICATE_DISPUTES", "MANAGE_CALIBRATION", "VIEW_ALL_SCORECARDS"],
+    "SUPPORT_MANAGER": ["VIEW", "ASSIGN_REVIEWS", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "ADJUDICATE_DISPUTES", "MANAGE_CALIBRATION", "VIEW_TEAM_SCORECARDS"],
+    "SUPPORT_TEAM_LEAD": ["VIEW", "ASSIGN_REVIEWS", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "DISPUTE_REVIEWS", "VIEW_TEAM_SCORECARDS"],
+    "SUPPORT_QUALITY_AUDITOR": ["VIEW", "PERFORM_REVIEWS", "APPROVE_REVIEWS", "MANAGE_CALIBRATION", "VIEW_ALL_SCORECARDS"],
+    "SUPPORT_SPECIALIST": ["VIEW_ASSIGNED_REVIEWS", "PERFORM_REVIEWS", "DISPUTE_REVIEWS", "VIEW_OWN_SCORECARD"],
+    "SUPPORT_AGENT": ["VIEW_ASSIGNED_REVIEWS", "DISPUTE_REVIEWS", "VIEW_OWN_SCORECARD"],
+    "SUPPORT_AUDITOR": ["READ_ONLY_AUDIT_ALL", "ZERO_MUTATION"]
+  }
+}
+

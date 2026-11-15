@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing Support Specialist Dashboard &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <link rel="stylesheet" href="/app/common/support-nav.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="billing-badge">
+                BS
+            </div>
+            <div>
+                <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Billing Support Specialist Workspace</h1>
+                <span style="font-size: 12px; color: #10b981; font-weight: 600;">Role: BILLING_SUPPORT_SPECIALIST (Tier 2 Financial Support)</span>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4);">Financial Support Track</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-support-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Navigation Bar Container -->
+    <div id="support-nav-container"></div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- Subnavigation Tabs -->
+        <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+            <button type="button" class="ticket-btn ticket-btn-primary" id="billing-subtab-btn-cases" style="font-size: 13px;">Billing Cases Queue</button>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="billing-subtab-btn-refunds" style="font-size: 13px;">Refund Requests &amp; Disputes</button>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="billing-subtab-btn-subscriptions" style="font-size: 13px;">Subscriptions &amp; Reconciliation</button>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="billing-subtab-btn-audit-verification" style="font-size: 13px;">Audit Trails, Reporting &amp; Verification</button>
+        </div>
+
+        <div id="billing-subview-cases">
+        <!-- Top KPI Cards -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Active Billing Cases</div>
+                <div class="ticket-kpi-value" id="metric-billing-total" style="color: #10b981;">0</div>
+                <div class="ticket-kpi-subtitle">Invoices, subscriptions &amp; payment inquiries</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Urgent Disputes</div>
+                <div class="ticket-kpi-value" id="metric-billing-urgent" style="color: #ef4444;">0</div>
+                <div class="ticket-kpi-subtitle">Critical SLA billing breaches</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Awaiting Customer</div>
+                <div class="ticket-kpi-value" id="metric-billing-awaiting" style="color: #f59e0b;">0</div>
+                <div class="ticket-kpi-subtitle">Payment verification requested</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Resolved Inquiries</div>
+                <div class="ticket-kpi-value" id="metric-billing-resolved" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Successfully reconciled</div>
+            </div>
+        </div>
+
+        <!-- Billing Queue Card -->
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">Billing Support Queue</h2>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0;">Authorized financial dispute triage, invoice inquiry management, and subscription guidance.</p>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="select-billing-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="AWAITING_CUSTOMER">Awaiting Customer</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+                    <input type="text" id="input-billing-search" class="ticket-input" placeholder="Search reference, subject..." style="padding: 6px 10px; font-size: 12px; width: 200px;">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-billing">Refresh Queue</button>
+                </div>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-billing-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Category</th>
+                            <th>Assignee</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-billing-tickets-body">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">Loading billing queue...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        </div> <!-- End of billing-subview-cases -->
+
+        <!-- Module 68: Refund Requests & Disputes Workspace -->
+        <div id="billing-subview-refunds" style="display: none;">
+            <!-- 8 Refund & Dispute KPI Cards -->
+            <div class="ticket-kpi-grid" style="grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Total Refund Requests</div>
+                    <div class="ticket-kpi-value" id="metric-refund-total" style="color: #38bdf8;">0</div>
+                    <div class="ticket-kpi-subtitle">Lifetime requests</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Awaiting Approval</div>
+                    <div class="ticket-kpi-value" id="metric-refund-awaiting" style="color: #f59e0b;">0</div>
+                    <div class="ticket-kpi-subtitle">Requires sign-off</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Approved Refunds</div>
+                    <div class="ticket-kpi-value" id="metric-refund-approved" style="color: #10b981;">0</div>
+                    <div class="ticket-kpi-subtitle">Ready for execution</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Succeeded Refunds</div>
+                    <div class="ticket-kpi-value" id="metric-refund-succeeded" style="color: #059669;">0</div>
+                    <div class="ticket-kpi-subtitle">Settled on gateway</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Rejected Refunds</div>
+                    <div class="ticket-kpi-value" id="metric-refund-rejected" style="color: #ef4444;">0</div>
+                    <div class="ticket-kpi-subtitle">Declined requests</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Open Disputes</div>
+                    <div class="ticket-kpi-value" id="metric-dispute-open" style="color: #ec4899;">0</div>
+                    <div class="ticket-kpi-subtitle">Customer contested</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Under Investigation</div>
+                    <div class="ticket-kpi-value" id="metric-dispute-investigating" style="color: #8b5cf6;">0</div>
+                    <div class="ticket-kpi-subtitle">Evidence analysis</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Resolved Disputes</div>
+                    <div class="ticket-kpi-value" id="metric-dispute-resolved" style="color: #06b6d4;">0</div>
+                    <div class="ticket-kpi-subtitle">Disputes finalized</div>
+                </div>
+            </div>
+
+            <!-- Refund Requests Table Card -->
+            <div class="ticket-card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Refund Requests Queue</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Multi-tiered financial approval workflows, duplicate detection, and authoritative gateway execution.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="select-refund-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="SUBMITTED">Submitted</option>
+                            <option value="AWAITING_APPROVAL">Awaiting Approval</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="SUCCEEDED">Succeeded</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <select id="select-refund-category-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Categories</option>
+                            <option value="DUPLICATE_PAYMENT">Duplicate Payment</option>
+                            <option value="ACCIDENTAL_UPGRADE">Accidental Upgrade</option>
+                            <option value="SUBSCRIPTION_CANCELLATION">Subscription Cancellation</option>
+                            <option value="SERVICE_OUTAGE_CREDIT">Service Outage Credit</option>
+                            <option value="BILLING_SYSTEM_ERROR">Billing System Error</option>
+                            <option value="FRAUDULENT_ACTIVITY">Fraudulent Activity</option>
+                        </select>
+                        <input type="text" id="input-refund-search" class="ticket-input" placeholder="Search reference, customer..." style="padding: 6px 10px; font-size: 12px; width: 180px;">
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-refunds">Refresh</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-create-refund" style="background: #059669; border-color: #047857;">+ New Refund Request</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-refund-requests">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Transaction</th>
+                                <th>Customer</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Approval Tier</th>
+                                <th>Levels</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-refund-requests-body">
+                            <tr><td colspan="9" style="text-align:center;padding:20px;color:#94a3b8;">Loading refund requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment Disputes Table Card -->
+            <div class="ticket-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Payment Disputes Queue</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Disputed charges, evidence verification, and settlement tracking.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-disputes">Refresh Disputes</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-create-dispute" style="background: #db2777; border-color: #be185d;">+ New Dispute</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-payment-disputes">
+                        <thead>
+                            <tr>
+                                <th>Dispute Ref</th>
+                                <th>Transaction</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Disputed Amount</th>
+                                <th>Status</th>
+                                <th>Investigator</th>
+                                <th>Resolution</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-payment-disputes-body">
+                            <tr><td colspan="9" style="text-align:center;padding:20px;color:#94a3b8;">Loading payment disputes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- View: Subscriptions & Reconciliation (Module 69) -->
+        <div id="billing-subview-subscriptions" style="display: none;">
+            <!-- Top KPI Cards -->
+            <div class="ticket-kpi-grid" style="margin-bottom: 24px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Plan Change Requests</div>
+                    <div class="ticket-kpi-value" id="metric-pcr-total" style="color: #6366f1;">0</div>
+                    <div class="ticket-kpi-subtitle">Upgrades, downgrades &amp; lateral</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Pending Approval</div>
+                    <div class="ticket-kpi-value" id="metric-pcr-pending" style="color: #f59e0b;">0</div>
+                    <div class="ticket-kpi-subtitle">Separation of duties review</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Applied Plan Changes</div>
+                    <div class="ticket-kpi-value" id="metric-pcr-applied" style="color: #10b981;">0</div>
+                    <div class="ticket-kpi-subtitle">Authoritatively executed</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Active Discrepancies</div>
+                    <div class="ticket-kpi-value" id="metric-disc-active" style="color: #ef4444;">0</div>
+                    <div class="ticket-kpi-subtitle">Unremediated variances</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Resolved Discrepancies</div>
+                    <div class="ticket-kpi-value" id="metric-disc-resolved" style="color: #38bdf8;">0</div>
+                    <div class="ticket-kpi-subtitle">Entitlements corrected</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Reconciliations Run</div>
+                    <div class="ticket-kpi-value" id="metric-rec-total" style="color: #a855f7;">0</div>
+                    <div class="ticket-kpi-subtitle">Scoped reconciliation sweeps</div>
+                </div>
+            </div>
+
+            <!-- Subscriptions Directory Card -->
+            <div class="ticket-card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Subscriptions &amp; Effective Entitlements Directory</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Authoritative subscription inspection, effective status evaluation, and dynamic entitlement matrices.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="select-sub-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="TRIALING">TRIALING</option>
+                            <option value="PAST_DUE">PAST_DUE</option>
+                            <option value="CANCEL_SCHEDULED">CANCEL_SCHEDULED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                            <option value="EXPIRED">EXPIRED</option>
+                        </select>
+                        <input type="text" id="input-sub-search" class="ticket-input" placeholder="Search subscription ID or company..." style="padding: 6px 10px; font-size: 12px; width: 220px;">
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-subs">Refresh Subscriptions</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-run-reconciliation" style="background: #7c3aed; border-color: #6d28d9;">⚙️ Run Reconciliation</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-subscriptions">
+                        <thead>
+                            <tr>
+                                <th>Sub ID</th>
+                                <th>Company</th>
+                                <th>Plan</th>
+                                <th>Price / Interval</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Effective Health</th>
+                                <th>Discrepancies</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-subscriptions-body">
+                            <tr><td colspan="9" style="text-align:center;padding:20px;color:#94a3b8;">Loading subscriptions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Plan Change Requests Card -->
+            <div class="ticket-card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Plan Change Requests Queue (SPCR)</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Controlled upgrade, downgrade, lateral changes with separation of duties approval.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="select-pcr-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="AWAITING_APPROVAL">Awaiting Approval</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="APPLIED">Applied</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <select id="select-pcr-type-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Types</option>
+                            <option value="UPGRADE">UPGRADE</option>
+                            <option value="DOWNGRADE">DOWNGRADE</option>
+                            <option value="LATERAL">LATERAL</option>
+                        </select>
+                        <input type="text" id="input-pcr-search" class="ticket-input" placeholder="Search reference..." style="padding: 6px 10px; font-size: 12px; width: 160px;">
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-pcrs">Refresh</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-create-pcr" style="background: #2563eb; border-color: #1d4ed8;">+ Request Plan Change</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-plan-change-requests">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Sub ID</th>
+                                <th>Type</th>
+                                <th>Current Plan</th>
+                                <th>Target Plan</th>
+                                <th>Proration</th>
+                                <th>Status</th>
+                                <th>Requester</th>
+                                <th>Approver</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-plan-change-requests-body">
+                            <tr><td colspan="10" style="text-align:center;padding:20px;color:#94a3b8;">Loading plan change requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Subscription Discrepancies Card -->
+            <div class="ticket-card" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Subscription Discrepancies Queue (SDISC)</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Inconsistencies detected across 10 billing categories with controlled remediation workflows.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="select-disc-category-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Categories</option>
+                            <option value="STATUS_PAYMENT_MISMATCH">STATUS_PAYMENT_MISMATCH</option>
+                            <option value="EXPIRED_ACTIVE_PERIOD">EXPIRED_ACTIVE_PERIOD</option>
+                            <option value="OVER_QUOTA_USAGE">OVER_QUOTA_USAGE</option>
+                            <option value="UNENTITLED_FEATURE_ACCESS">UNENTITLED_FEATURE_ACCESS</option>
+                            <option value="MISSING_PROVISIONING">MISSING_PROVISIONING</option>
+                            <option value="BILLING_INTERVAL_DESYNC">BILLING_INTERVAL_DESYNC</option>
+                            <option value="PRORATION_VARIANCE">PRORATION_VARIANCE</option>
+                            <option value="DUPLICATE_ACTIVE_SUBSCRIPTION">DUPLICATE_ACTIVE_SUBSCRIPTION</option>
+                            <option value="TRIAL_CONVERSION_FAILURE">TRIAL_CONVERSION_FAILURE</option>
+                            <option value="PENDING_CHANGE_DESYNC">PENDING_CHANGE_DESYNC</option>
+                        </select>
+                        <select id="select-disc-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="DETECTED">DETECTED</option>
+                            <option value="UNDER_INVESTIGATION">UNDER_INVESTIGATION</option>
+                            <option value="REMEDIATED">REMEDIATED</option>
+                            <option value="RESOLVED">RESOLVED</option>
+                            <option value="IGNORED">IGNORED</option>
+                        </select>
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-discs">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-subscription-discrepancies">
+                        <thead>
+                            <tr>
+                                <th>Discrepancy Ref</th>
+                                <th>Sub ID</th>
+                                <th>Category</th>
+                                <th>Severity</th>
+                                <th>Observed vs Expected</th>
+                                <th>Status</th>
+                                <th>Resolved By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-subscription-discrepancies-body">
+                            <tr><td colspan="8" style="text-align:center;padding:20px;color:#94a3b8;">Loading discrepancies...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reconciliation Runs Card -->
+            <div class="ticket-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div>
+                        <h2 class="ticket-card-title" style="margin-bottom: 2px;">Reconciliation Runs History (SREC)</h2>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 0;">Comprehensive audit of scoped reconciliation executions across tenants and subscriptions.</p>
+                    </div>
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-recs">Refresh Runs</button>
+                </div>
+
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-reconciliation-runs">
+                        <thead>
+                            <tr>
+                                <th>Run Ref</th>
+                                <th>Mode</th>
+                                <th>Scope</th>
+                                <th>Status</th>
+                                <th>Inspected</th>
+                                <th>Detected</th>
+                                <th>Resolved</th>
+                                <th>Executed By</th>
+                                <th>Started At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-reconciliation-runs-body">
+                            <tr><td colspan="9" style="text-align:center;padding:20px;color:#94a3b8;">Loading reconciliation runs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subview 4: Module 70 - Billing Audit Trails, Reporting & Resolution Verification -->
+        <div id="billing-subview-audit-verification" style="display: none;">
+            <!-- Top KPI Cards -->
+            <div class="ticket-kpi-grid" style="margin-bottom: 24px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Verified Resolutions</div>
+                    <div class="ticket-kpi-value" id="metric-verified-resolutions" style="color: #10b981;">0</div>
+                    <div class="ticket-kpi-subtitle">Authoritatively confirmed</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Verification Failure Rate</div>
+                    <div class="ticket-kpi-value" id="metric-verification-failure-rate" style="color: #ef4444;">0%</div>
+                    <div class="ticket-kpi-subtitle">Unverified or rejected fixes</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Reopened Cases Rate</div>
+                    <div class="ticket-kpi-value" id="metric-reopened-rate" style="color: #f59e0b;">0%</div>
+                    <div class="ticket-kpi-subtitle">Returned for investigation</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Confirmed Recoveries</div>
+                    <div class="ticket-kpi-value" id="metric-confirmed-recoveries" style="color: #38bdf8;">0</div>
+                    <div class="ticket-kpi-subtitle">Authoritative gateway settlement</div>
+                </div>
+                <div class="ticket-kpi-card">
+                    <div class="ticket-kpi-label">Remediated Discrepancies</div>
+                    <div class="ticket-kpi-value" id="metric-discrepancies-remediated" style="color: #a855f7;">0</div>
+                    <div class="ticket-kpi-subtitle">Synchronized subscriptions</div>
+                </div>
+            </div>
+
+            <!-- Financial & Operational Reporting Section -->
+            <div class="ticket-card" style="margin-bottom: 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Financial &amp; Operational Case Reports</h3>
+                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Consolidated management reporting, SLA performance and auditable resolution outcomes.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select id="select-report-type" class="ticket-input" style="width: 220px; font-size: 12px;">
+                            <option value="OPERATIONAL_SUMMARY">Operational Case Summary</option>
+                            <option value="RESOLUTION_PERFORMANCE">Resolution Performance</option>
+                            <option value="FINANCIAL_OUTCOMES">Financial Case Outcomes</option>
+                            <option value="VERIFICATION_STATUS">Verification Status Log</option>
+                        </select>
+                        <input type="datetime-local" id="filter-report-start-date" class="ticket-input" style="width: 170px; font-size: 12px;" title="Start Date">
+                        <input type="datetime-local" id="filter-report-end-date" class="ticket-input" style="width: 170px; font-size: 12px;" title="End Date">
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-reports" style="font-size: 12px;">Refresh</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-export-report-csv" style="font-size: 12px; background: #059669; border-color: #059669;">Export CSV</button>
+                    </div>
+                </div>
+                <div id="container-report-results" style="background: #0f172a; padding: 16px; border-radius: 6px; border: 1px solid #334155; min-height: 120px;">
+                    <div style="text-align: center; color: #94a3b8; padding: 20px;">Select report type and click Refresh to view metrics.</div>
+                </div>
+            </div>
+
+            <!-- Resolution Verification Queue Section -->
+            <div class="ticket-card" style="margin-bottom: 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Resolution Verification Queue</h3>
+                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Two-party verification with strict separation of duties and automated state checks.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="input-verif-search" placeholder="Search reference, summary..." class="ticket-input" style="width: 200px; font-size: 12px;">
+                        <select id="select-verif-category" class="ticket-input" style="width: 150px; font-size: 12px;">
+                            <option value="">All Categories</option>
+                            <option value="PAYMENT_FAILURE">Payment Failure</option>
+                            <option value="REFUND_REQUEST">Refund Request</option>
+                            <option value="DISPUTED_CHARGE">Disputed Charge</option>
+                            <option value="SUBSCRIPTION_ACCESS">Subscription Access</option>
+                            <option value="PLAN_CHANGE_ERROR">Plan Change Error</option>
+                            <option value="RECONCILIATION_DISCREPANCY">Discrepancy</option>
+                        </select>
+                        <select id="select-verif-status" class="ticket-input" style="width: 130px; font-size: 12px;">
+                            <option value="">All Statuses</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="VERIFIED">Verified</option>
+                            <option value="FAILED">Failed</option>
+                        </select>
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-filter-verif" style="font-size: 12px;">Filter</button>
+                        <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-submit-resolution-modal" style="font-size: 12px;">+ Submit Resolution</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-container">
+                    <table class="ticket-table" id="table-verifications">
+                        <thead>
+                            <tr>
+                                <th>Ref</th>
+                                <th>Case Ref</th>
+                                <th>Category</th>
+                                <th>Resolution Summary</th>
+                                <th>Attempt</th>
+                                <th>Status</th>
+                                <th>Outcome</th>
+                                <th>Submitted By</th>
+                                <th>Verifier</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-verifications-body">
+                            <tr><td colspan="10" style="text-align:center;padding:20px;color:#94a3b8;">Loading verifications...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Consolidated Billing Audit Explorer -->
+            <div class="ticket-card" style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Consolidated Billing Audit Explorer</h3>
+                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Cross-module immutable audit log tracking all verification, reporting, and lifecycle mutations.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="input-audit-search" placeholder="Search case ref, actor, summary..." class="ticket-input" style="width: 220px; font-size: 12px;">
+                        <select id="select-audit-event-type" class="ticket-input" style="width: 180px; font-size: 12px;">
+                            <option value="">All Event Types</option>
+                            <option value="RESOLUTION_SUBMITTED">Resolution Submitted</option>
+                            <option value="VERIFICATION_SUCCEEDED">Verification Succeeded</option>
+                            <option value="VERIFICATION_FAILED">Verification Failed</option>
+                            <option value="REVERIFICATION_REQUESTED">Reverification Requested</option>
+                            <option value="CASE_REOPENED_FAILED_VERIFICATION">Case Reopened</option>
+                            <option value="REPORT_EXPORTED">Report Exported</option>
+                        </select>
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-filter-audits" style="font-size: 12px;">Search Audits</button>
+                    </div>
+                </div>
+
+                <div class="ticket-table-container">
+                    <table class="ticket-table" id="table-consolidated-audits">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event Type</th>
+                                <th>Case Ref</th>
+                                <th>Actor</th>
+                                <th>Action Summary</th>
+                                <th>Status Transition</th>
+                                <th>Metadata</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-consolidated-audits-body">
+                            <tr><td colspan="7" style="text-align:center;padding:20px;color:#94a3b8;">Loading audit events...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Add Internal Billing Note -->
+    <div id="modal-billing-note" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #10b981;">Record Internal Billing Note</h3>
+                <button type="button" id="btn-close-billing-note-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Case:</span>
+                <strong id="billing-note-modal-ref" style="color: #38bdf8; font-family: monospace;">TCK-XXXX</strong>
+            </div>
+            <form id="form-billing-note" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Billing Investigation Findings * (Mask payment card data)</label>
+                    <textarea id="input-billing-note-text" class="ticket-input" rows="4" placeholder="Record invoice reconciliation details, subscription period adjustments, or invoice clarification..." style="width: 100%; box-sizing: border-box; font-size: 12px;" required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-billing-note" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #059669; border-color: #047857;">Save Billing Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Transition Status -->
+    <div id="modal-billing-transition" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #38bdf8;">Transition Billing Case Status</h3>
+                <button type="button" id="btn-close-billing-transition-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Case:</span>
+                <strong id="billing-transition-modal-ref" style="color: #38bdf8; font-family: monospace;">TCK-XXXX</strong>
+            </div>
+            <form id="form-billing-transition" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Target Status *</label>
+                    <select id="select-billing-target-status" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="IN_PROGRESS">IN_PROGRESS (Under Billing Review)</option>
+                        <option value="AWAITING_CUSTOMER">AWAITING_CUSTOMER (Need Customer Confirmation)</option>
+                        <option value="RESOLVED">RESOLVED (Inquiry Reconciled)</option>
+                        <option value="CLOSED">CLOSED (Finalized)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Operational Rationale *</label>
+                    <textarea id="input-billing-transition-reason" class="ticket-input" rows="2" placeholder="Document justification for state transition..." style="width: 100%; box-sizing: border-box; font-size: 12px;" required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-billing-transition" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #0284c7; border-color: #0369a1;">Apply Transition</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drawer: Billing Inspection -->
+    <div id="drawer-billing-inspect" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 900px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-billing-ref" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">TCK-XXXX</span>
+                    <h2 id="inspect-billing-subject" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Subject</h2>
+                    <span id="inspect-billing-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-billing-inspect" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Internal Billing Notes -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #10b981; text-transform: uppercase; margin: 0 0 8px 0;">🔒 Internal Billing Notes</h4>
+                <div id="container-billing-notes" style="max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="color: #64748b;">Loading billing notes...</span>
+                </div>
+            </div>
+
+            <!-- Case History & Ownership Timeline -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #94a3b8; text-transform: uppercase; margin: 0 0 8px 0;">Case Activity &amp; Ownership Timeline</h4>
+                <div id="container-billing-history" style="max-height: 150px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading history...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Create Refund Request -->
+    <div id="modal-create-refund-request" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 540px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #10b981;">New Support Refund Request</h3>
+                <button type="button" id="btn-close-create-refund-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <form id="form-create-refund-request" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Transaction ID *</label>
+                        <input type="number" id="input-new-refund-tx-id" class="ticket-input" placeholder="e.g. 1" required style="width: 100%; font-size: 12px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Billing Case ID (Optional)</label>
+                        <input type="number" id="input-new-refund-case-id" class="ticket-input" placeholder="e.g. 1" style="width: 100%; font-size: 12px;">
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Refund Category *</label>
+                    <select id="select-new-refund-category" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="DUPLICATE_PAYMENT">DUPLICATE_PAYMENT</option>
+                        <option value="ACCIDENTAL_UPGRADE">ACCIDENTAL_UPGRADE</option>
+                        <option value="SUBSCRIPTION_CANCELLATION">SUBSCRIPTION_CANCELLATION</option>
+                        <option value="SERVICE_OUTAGE_CREDIT">SERVICE_OUTAGE_CREDIT</option>
+                        <option value="BILLING_SYSTEM_ERROR">BILLING_SYSTEM_ERROR</option>
+                        <option value="FRAUDULENT_ACTIVITY">FRAUDULENT_ACTIVITY</option>
+                        <option value="OVERCHARGE_ADJUSTMENT">OVERCHARGE_ADJUSTMENT</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Requested Amount *</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" step="0.01" id="input-new-refund-amount" class="ticket-input" placeholder="e.g. 49.99" required style="flex: 1; font-size: 12px;">
+                        <button type="button" id="btn-check-refund-eligibility" class="ticket-btn ticket-btn-secondary" style="font-size: 11px; padding: 6px 10px;">Check Eligibility</button>
+                    </div>
+                </div>
+                <div id="refund-eligibility-preview" style="display: none; background: #0f172a; padding: 10px; border-radius: 4px; border: 1px solid #334155; font-size: 11px;"></div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Customer Reason *</label>
+                    <textarea id="input-new-refund-reason" class="ticket-input" rows="2" placeholder="Describe customer's refund request..." required style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Internal Support Notes</label>
+                    <textarea id="input-new-refund-notes" class="ticket-input" rows="2" placeholder="Internal investigation details and verification notes..." style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-create-refund" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #059669; border-color: #047857;">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Approve / Reject Refund -->
+    <div id="modal-approve-refund" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f59e0b;">Authorize Refund Decision</h3>
+                <button type="button" id="btn-close-approve-refund-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Request:</span>
+                <strong id="approve-modal-ref" style="color: #38bdf8; font-family: monospace;">RREQ-XXXX</strong>
+            </div>
+            <form id="form-approve-refund" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Decision *</label>
+                    <select id="select-approval-decision" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="APPROVED">APPROVE (Authorize Refund Level)</option>
+                        <option value="REJECTED">REJECT (Decline Refund Request)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Decision Justification &amp; Policy Alignment *</label>
+                    <textarea id="input-approval-reason" class="ticket-input" rows="3" placeholder="Document justification for approval or rejection..." required style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-approve-refund" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #d97706; border-color: #b45309;">Submit Decision</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Execute Approved Refund -->
+    <div id="modal-execute-refund" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #10b981;">Execute Authorized Refund</h3>
+                <button type="button" id="btn-close-execute-refund-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 12px; font-size: 12px; line-height: 1.6;">
+                <div><span style="color: #94a3b8;">Request:</span> <strong id="execute-modal-ref" style="color: #38bdf8; font-family: monospace;">RREQ-XXXX</strong></div>
+                <div><span style="color: #94a3b8;">Approved Amount:</span> <strong id="execute-modal-amount" style="color: #10b981;">$0.00</strong></div>
+            </div>
+            <form id="form-execute-refund" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Execution Notes (Optional)</label>
+                    <textarea id="input-execute-notes" class="ticket-input" rows="2" placeholder="Gateway dispatch note..." style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-execute-refund" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #059669; border-color: #047857;">Confirm &amp; Execute</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Cancel Refund Request -->
+    <div id="modal-cancel-refund" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #ef4444;">Cancel Refund Request</h3>
+                <button type="button" id="btn-close-cancel-refund-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Request:</span>
+                <strong id="cancel-modal-ref" style="color: #38bdf8; font-family: monospace;">RREQ-XXXX</strong>
+            </div>
+            <form id="form-cancel-refund" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Cancellation Reason *</label>
+                    <textarea id="input-cancel-reason" class="ticket-input" rows="3" placeholder="Reason for withdrawing this refund request..." required style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-cancel-refund" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #dc2626; border-color: #b91c1c;">Confirm Cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Payment Dispute -->
+    <div id="modal-create-dispute" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 520px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #ec4899;">Record Payment Dispute</h3>
+                <button type="button" id="btn-close-create-dispute-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <form id="form-create-dispute" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Transaction ID *</label>
+                        <input type="number" id="input-new-dispute-tx-id" class="ticket-input" placeholder="e.g. 1" required style="width: 100%; font-size: 12px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Billing Case ID (Optional)</label>
+                        <input type="number" id="input-new-dispute-case-id" class="ticket-input" placeholder="e.g. 1" style="width: 100%; font-size: 12px;">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Category *</label>
+                        <select id="select-new-dispute-category" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                            <option value="CHARGE_UNRECOGNIZED">CHARGE_UNRECOGNIZED</option>
+                            <option value="INCORRECT_AMOUNT">INCORRECT_AMOUNT</option>
+                            <option value="DUPLICATE_CHARGE">DUPLICATE_CHARGE</option>
+                            <option value="CANCELLED_SUBSCRIPTION_BILLED">CANCELLED_SUBSCRIPTION_BILLED</option>
+                            <option value="SERVICE_NOT_DELIVERED">SERVICE_NOT_DELIVERED</option>
+                            <option value="REFUND_NOT_PROCESSED">REFUND_NOT_PROCESSED</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Priority *</label>
+                        <select id="select-new-dispute-priority" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;">
+                            <option value="LOW">LOW</option>
+                            <option value="MEDIUM" selected>MEDIUM</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Disputed Amount *</label>
+                    <input type="number" step="0.01" id="input-new-dispute-amount" class="ticket-input" placeholder="e.g. 49.99" required style="width: 100%; font-size: 12px;">
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Customer Statement *</label>
+                    <textarea id="input-new-dispute-statement" class="ticket-input" rows="3" placeholder="Customer's dispute description..." required style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-create-dispute" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #db2777; border-color: #be185d;">Record Dispute</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drawer: Refund Request Details -->
+    <div id="drawer-refund-detail" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 900px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-refund-ref" style="font-family: monospace; font-weight: 700; color: #10b981; font-size: 16px;">RREQ-XXXX</span>
+                    <h2 id="inspect-refund-title" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Refund Request Details</h2>
+                    <span id="inspect-refund-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-refund-drawer" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Approval Timeline -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #f59e0b; text-transform: uppercase; margin: 0 0 8px 0;">🛡️ Multi-Level Approval Timeline</h4>
+                <div id="container-refund-approvals" style="max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="color: #64748b;">Loading approvals...</span>
+                </div>
+            </div>
+
+            <!-- Audit Trail -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #38bdf8; text-transform: uppercase; margin: 0 0 8px 0;">Audit Events</h4>
+                <div id="container-refund-audit-events" style="max-height: 150px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading audit trail...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Run Subscription Reconciliation -->
+    <div id="modal-run-reconciliation" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 500px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #a855f7;">⚙️ Trigger Subscription Reconciliation</h3>
+                <button type="button" id="btn-close-run-rec-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <form id="form-run-reconciliation" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Reconciliation Mode *</label>
+                    <select id="select-rec-mode" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="INSPECTION">INSPECTION (Non-mutating diagnostic audit)</option>
+                        <option value="ENTITLEMENT_REFRESH">ENTITLEMENT_REFRESH (Recalculate &amp; sync provisioning cache)</option>
+                        <option value="CONTROLLED_CORRECTION">CONTROLLED_CORRECTION (Auto-remediate detected discrepancies)</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Scope</label>
+                        <select id="select-rec-scope" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;">
+                            <option value="SUBSCRIPTION">SUBSCRIPTION</option>
+                            <option value="COMPANY">COMPANY</option>
+                            <option value="GLOBAL">GLOBAL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Subscription ID</label>
+                        <input type="number" id="input-rec-sub-id" class="ticket-input" placeholder="e.g. 1" style="width: 100%; font-size: 12px;">
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Company ID (Optional)</label>
+                    <input type="number" id="input-rec-company-id" class="ticket-input" placeholder="e.g. 100" style="width: 100%; font-size: 12px;">
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Trigger Reason</label>
+                    <textarea id="input-rec-reason" class="ticket-input" rows="2" placeholder="Audit justification or customer issue reference..." style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-run-rec" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #7c3aed; border-color: #6d28d9;">Run Reconciliation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Request Plan Change -->
+    <div id="modal-create-plan-change" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 520px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #38bdf8;">Request Subscription Plan Change (SPCR)</h3>
+                <button type="button" id="btn-close-create-pcr-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <form id="form-create-plan-change" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Subscription ID *</label>
+                        <input type="number" id="input-pcr-sub-id" class="ticket-input" placeholder="e.g. 1" required style="width: 100%; font-size: 12px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Target Plan ID *</label>
+                        <input type="number" id="input-pcr-target-plan-id" class="ticket-input" placeholder="e.g. 2" required style="width: 100%; font-size: 12px;">
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Change Timing *</label>
+                    <select id="select-pcr-timing" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;">
+                        <option value="IMMEDIATE">IMMEDIATE (Apply prorated change now)</option>
+                        <option value="NEXT_BILLING_CYCLE">NEXT_BILLING_CYCLE (Apply at renewal boundary)</option>
+                    </select>
+                </div>
+                <!-- Proration Preview Widget -->
+                <div style="background: #0f172a; padding: 10px; border-radius: 6px; border: 1px solid #334155;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-size: 11px; color: #94a3b8; font-weight: 600;">PRORATION PREVIEW</span>
+                        <button type="button" id="btn-calc-pcr-preview" class="ticket-btn ticket-btn-secondary" style="font-size: 11px; padding: 2px 8px;">Calculate</button>
+                    </div>
+                    <div id="pcr-preview-details" style="font-size: 12px; color: #cbd5e1;">Enter Subscription ID and Target Plan ID, then click Calculate.</div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Customer Reason *</label>
+                    <input type="text" id="input-pcr-customer-reason" class="ticket-input" placeholder="e.g. Upgrading team size to enterprise plan" required style="width: 100%; font-size: 12px;">
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Support Staff Notes</label>
+                    <textarea id="input-pcr-support-notes" class="ticket-input" rows="2" placeholder="Internal verification details..." style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-create-pcr" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #2563eb; border-color: #1d4ed8;">Submit Plan Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Remediate Discrepancy -->
+    <div id="modal-remediate-discrepancy" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f59e0b;">Remediate Subscription Discrepancy</h3>
+                <button type="button" id="btn-close-remediate-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <form id="form-remediate-discrepancy" style="display: flex; flex-direction: column; gap: 10px;">
+                <input type="hidden" id="input-remediate-disc-id">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Remediation Action *</label>
+                    <select id="select-remediation-action" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="FORCE_ENTITLEMENT_REFRESH">FORCE_ENTITLEMENT_REFRESH (Recalculate &amp; provision all plan entitlements)</option>
+                        <option value="SYNC_STATUS_WITH_PAYMENT">SYNC_STATUS_WITH_PAYMENT (Align subscription status with payment records)</option>
+                        <option value="RECALCULATE_LIMITS">RECALCULATE_LIMITS (Recalculate quota caps &amp; reset over-usage alerts)</option>
+                        <option value="MARK_IGNORED">MARK_IGNORED (Acknowledge and mark discrepancy as ignored)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Remediation Notes *</label>
+                    <textarea id="input-remediation-notes" class="ticket-input" rows="3" placeholder="Action taken and rationale..." required style="width: 100%; font-size: 12px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-remediate" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #d97706; border-color: #b45309;">Apply Remediation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drawer: Subscription Entitlements Inspection Details -->
+    <div id="drawer-subscription-detail" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 950px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-sub-id" style="font-family: monospace; font-weight: 700; color: #10b981; font-size: 16px;">Subscription #--</span>
+                    <h2 id="inspect-sub-title" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Plan &amp; Entitlements Diagnostic</h2>
+                    <span id="inspect-sub-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-sub-drawer" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Effective Health Banner -->
+            <div id="container-sub-health-banner" style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span id="badge-sub-effective-status" class="ticket-badge-pill" style="background: #059669; color: white;">ACTIVE_HEALTHY</span>
+                    <span id="text-sub-health-explanation" style="font-size: 13px; color: #cbd5e1;">All entitlements verified active.</span>
+                </div>
+            </div>
+
+            <!-- Features and Limits Table -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #38bdf8; text-transform: uppercase; margin: 0 0 8px 0;">⚡ Effective Feature Entitlements &amp; Quotas</h4>
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" style="font-size: 12px;">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Code</th>
+                                <th>Access</th>
+                                <th>Quota Limit</th>
+                                <th>Usage</th>
+                                <th>Remaining</th>
+                                <th>Explanation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-sub-features-body">
+                            <tr><td colspan="7" style="text-align: center; color: #94a3b8;">Loading entitlements...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Audit Trail -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #cbd5e1; text-transform: uppercase; margin: 0 0 8px 0;">Audit History</h4>
+                <div id="container-sub-audit-events" style="max-height: 140px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading audit trail...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drawer: Plan Change Request Details -->
+    <div id="drawer-plan-change-detail" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 850px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-pcr-ref" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">SPCR-XXXX</span>
+                    <h2 id="inspect-pcr-title" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Plan Change Request</h2>
+                    <span id="inspect-pcr-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-pcr-drawer" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Separation of Duties Banner -->
+            <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.4); padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">🛡️</span>
+                <span style="font-size: 12px; color: #cbd5e1;"><strong>Separation of Duties Enforced:</strong> The support agent requesting the plan change cannot approve it. Independent manager/admin signoff required.</span>
+            </div>
+
+            <!-- Proration and Details -->
+            <div id="container-pcr-details" style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 14px; font-size: 12px; color: #cbd5e1;">
+                Loading request details...
+            </div>
+
+            <!-- Audit Trail -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #cbd5e1; text-transform: uppercase; margin: 0 0 8px 0;">Audit Events</h4>
+                <div id="container-pcr-audit-events" style="max-height: 140px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading audit trail...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Submit Case Resolution -->
+    <div id="modal-submit-case-resolution" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 520px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Submit Billing Case Resolution</h3>
+                <button type="button" id="btn-close-submit-res-modal" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+            <form id="form-submit-case-resolution">
+                <div class="ticket-form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Billing Case ID *</label>
+                    <input type="number" id="submit-res-case-id" class="ticket-input" required placeholder="e.g. 1" style="width: 100%;">
+                </div>
+                <div class="ticket-form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Resolution Category</label>
+                    <select id="submit-res-category" class="ticket-input" style="width: 100%;">
+                        <option value="PAYMENT_CONFIRMED">Payment Confirmed</option>
+                        <option value="REFUND_PROCESSED">Refund Processed</option>
+                        <option value="DISPUTE_SETTLED">Dispute Settled</option>
+                        <option value="ENTITLEMENTS_RESTORED">Entitlements Restored</option>
+                        <option value="PLAN_CHANGE_APPLIED">Plan Change Applied</option>
+                        <option value="INVOICE_CORRECTED">Invoice Corrected</option>
+                        <option value="EXPLANATION_PROVIDED">Explanation Provided</option>
+                    </select>
+                </div>
+                <div class="ticket-form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Resolution Summary *</label>
+                    <textarea id="submit-res-summary" class="ticket-input" rows="3" required placeholder="Describe fix, evidence and confirmation outcome..." style="width: 100%; resize: vertical;"></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                    <div class="ticket-form-group">
+                        <label style="display: block; font-size: 11px; margin-bottom: 2px; color: #94a3b8;">Transaction ID (optional)</label>
+                        <input type="number" id="submit-res-tx-id" class="ticket-input" placeholder="e.g. 101" style="width: 100%;">
+                    </div>
+                    <div class="ticket-form-group">
+                        <label style="display: block; font-size: 11px; margin-bottom: 2px; color: #94a3b8;">Refund ID (optional)</label>
+                        <input type="number" id="submit-res-refund-id" class="ticket-input" placeholder="e.g. 5" style="width: 100%;">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;">
+                    <div class="ticket-form-group">
+                        <label style="display: block; font-size: 11px; margin-bottom: 2px; color: #94a3b8;">Subscription ID (optional)</label>
+                        <input type="number" id="submit-res-sub-id" class="ticket-input" placeholder="e.g. 10" style="width: 100%;">
+                    </div>
+                    <div class="ticket-form-group">
+                        <label style="display: block; font-size: 11px; margin-bottom: 2px; color: #94a3b8;">Reconciliation ID (optional)</label>
+                        <input type="number" id="submit-res-recon-id" class="ticket-input" placeholder="e.g. 2" style="width: 100%;">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" id="btn-cancel-submit-res" class="ticket-btn ticket-btn-secondary">Cancel</button>
+                    <button type="submit" id="btn-confirm-submit-resolution" class="ticket-btn ticket-btn-primary">Submit for Verification</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Verify Case Resolution -->
+    <div id="modal-verify-resolution" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 500px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Execute Resolution Verification</h3>
+                <button type="button" id="btn-close-verify-modal" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+            <!-- Separation of Duties Warning -->
+            <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 12px; color: #fbbf24;">
+                <strong>Separation of Duties Notice:</strong> The submitting agent cannot verify their own resolution. The system verifies authoritative payment, refund, invoice, and subscription states.
+            </div>
+            <input type="hidden" id="verify-res-case-id">
+            <input type="hidden" id="verify-res-id">
+            <div id="verify-res-details" style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px; font-size: 12px; color: #cbd5e1;">
+                Loading verification context...
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" id="btn-cancel-verify" class="ticket-btn ticket-btn-secondary">Cancel</button>
+                <button type="button" id="btn-confirm-verify-resolution" class="ticket-btn ticket-btn-primary" style="background: #059669; border-color: #059669;">Run Verification Checks</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Request Reverification -->
+    <div id="modal-reverify-resolution" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 500px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Request Case Reverification</h3>
+                <button type="button" id="btn-close-reverify-modal" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+            <form id="form-reverify-resolution">
+                <input type="hidden" id="reverify-res-case-id">
+                <input type="hidden" id="reverify-res-id">
+                <div class="ticket-form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Reverification Reason *</label>
+                    <input type="text" id="reverify-reason" class="ticket-input" required placeholder="e.g. Customer reported ongoing failure or new payment confirmed" style="width: 100%;">
+                </div>
+                <div class="ticket-form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">New Evidence &amp; Notes</label>
+                    <textarea id="reverify-notes" class="ticket-input" rows="3" placeholder="Provide additional transaction/refund details..." style="width: 100%; resize: vertical;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" id="btn-cancel-reverify" class="ticket-btn ticket-btn-secondary">Cancel</button>
+                    <button type="submit" id="btn-confirm-reverify-resolution" class="ticket-btn ticket-btn-primary">Request Reverification Attempt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Reopen Billing Case -->
+    <div id="modal-reopen-case" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 500px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #f8fafc; font-weight: 600;">Reopen Billing Case</h3>
+                <button type="button" id="btn-close-reopen-modal" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+            <form id="form-reopen-case">
+                <input type="hidden" id="reopen-case-id">
+                <div class="ticket-form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Reopening Reason *</label>
+                    <input type="text" id="reopen-case-reason" class="ticket-input" required placeholder="e.g. Verification failed, customer reported recurrence" style="width: 100%;">
+                </div>
+                <div class="ticket-form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 12px; margin-bottom: 4px; color: #cbd5e1;">Investigation Notes</label>
+                    <textarea id="reopen-case-notes" class="ticket-input" rows="3" placeholder="Additional instructions for secondary investigation..." style="width: 100%; resize: vertical;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" id="btn-cancel-reopen" class="ticket-btn ticket-btn-secondary">Cancel</button>
+                    <button type="submit" id="btn-confirm-reopen-case" class="ticket-btn ticket-btn-primary" style="background: #ef4444; border-color: #ef4444;">Reopen Case</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drawer: Case Verification & Checks Detail -->
+    <div id="drawer-verification-detail" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 900px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-verif-ref" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">BVR-XXXX-XXXX</span>
+                    <h2 id="inspect-verif-title" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Resolution Verification Detail</h2>
+                    <span id="inspect-verif-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-verif-drawer" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Summary & Outcome Banner -->
+            <div id="container-verif-summary" style="background: #0f172a; padding: 14px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px; font-size: 12px; color: #cbd5e1;">
+                Loading verification overview...
+            </div>
+
+            <!-- Authoritative Verification Checks Table -->
+            <div style="margin-bottom: 16px;">
+                <h4 style="font-size: 13px; color: #f8fafc; margin: 0 0 8px 0; text-transform: uppercase;">Authoritative Verification Checks</h4>
+                <div class="ticket-table-container">
+                    <table class="ticket-table" id="table-verification-checks">
+                        <thead>
+                            <tr>
+                                <th>Check Type</th>
+                                <th>Expected Condition</th>
+                                <th>Observed State</th>
+                                <th>Result</th>
+                                <th>Reference</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-verification-checks-body">
+                            <tr><td colspan="6" style="text-align: center; color: #94a3b8;">Loading checks...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Audit Trail -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #cbd5e1; text-transform: uppercase; margin: 0 0 8px 0;">Consolidated Audit History</h4>
+                <div id="container-verif-audit-events" style="max-height: 140px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading audit trail...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

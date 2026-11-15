@@ -34,7 +34,7 @@ public interface JobStarRepository extends JpaRepository<JobStar, Long> {
 
     long countByJobId(Long jobId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM JobStar s WHERE s.userId = :userId AND s.jobId = :jobId")
     int deleteByUserIdAndJobId(@Param("userId") Long userId, @Param("jobId") Long jobId);
 

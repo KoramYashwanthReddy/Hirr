@@ -1,0 +1,185 @@
+<div class="contracts-container">
+  <div class="contracts-header">
+    <div>
+      <h2>HirrApp API Contract Governance Center</h2>
+      <p>Module 11: Versioned REST API Contracts, Schema Governance & Compatibility</p>
+    </div>
+    <button id="btn-refresh-contracts" class="btn-primary">Refresh Contracts</button>
+  </div>
+
+  <div class="contracts-tabs">
+    <button class="contracts-tab-btn active" data-tab="tab-contract-overview">Overview</button>
+    <button class="contracts-tab-btn" data-tab="tab-contract-inventory">Contract Inventory</button>
+    <button class="contracts-tab-btn" data-tab="tab-contract-standards">Design Standards</button>
+    <button class="contracts-tab-btn" data-tab="tab-contract-compatibility">Compatibility Check</button>
+    <button class="contracts-tab-btn" data-tab="tab-contract-validation">Validation & Invariants</button>
+  </div>
+
+  <!-- Tab 1: Overview -->
+  <div id="tab-contract-overview" class="contracts-tab-panel active">
+    <div class="contracts-metric-grid">
+      <div class="contracts-card">
+        <div class="contracts-card-title">Versioning Strategy</div>
+        <div class="contracts-card-value" id="summary-strategy" style="font-size: 1.1rem; word-break: break-all;">URI Path Prefix (v1)</div>
+        <div class="contracts-card-subtext">Canonical /api/v1 Standard</div>
+      </div>
+      <div class="contracts-card">
+        <div class="contracts-card-title">Total Contracts</div>
+        <div class="contracts-card-value" id="summary-total-contracts">0</div>
+        <div class="contracts-card-subtext">Cataloged REST Contracts</div>
+      </div>
+      <div class="contracts-card">
+        <div class="contracts-card-title">Verified In Code</div>
+        <div class="contracts-card-value" id="summary-verified-contracts" style="color: #10b981;">0</div>
+        <div class="contracts-card-subtext">Implemented & Tested</div>
+      </div>
+      <div class="contracts-card">
+        <div class="contracts-card-title">Planned Contracts</div>
+        <div class="contracts-card-value" id="summary-planned-contracts" style="color: #d97706;">0</div>
+        <div class="contracts-card-subtext">Future Roadmap Modules</div>
+      </div>
+      <div class="contracts-card">
+        <div class="contracts-card-title">Internal Mesh Contracts</div>
+        <div class="contracts-card-value" id="summary-mesh-contracts">0</div>
+        <div class="contracts-card-subtext">HMAC / Service Key Protected</div>
+      </div>
+      <div class="contracts-card">
+        <div class="contracts-card-title">Error Schema Standard</div>
+        <div class="contracts-card-value" id="summary-error-standard" style="font-size: 0.9rem;">RFC-7807 ErrorResponse</div>
+        <div class="contracts-card-subtext">Field-level Errors & Correlation</div>
+      </div>
+    </div>
+
+    <div class="contracts-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Contract Classification Distribution</h3>
+      <div id="summary-class-distribution" style="display: flex; gap: 1rem; flex-wrap: wrap;"></div>
+    </div>
+
+    <div class="contracts-card">
+      <h3 style="margin-top:0;">Backward Compatibility Governance Rules</h3>
+      <div id="summary-compatibility-rules-container"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Contract Inventory -->
+  <div id="tab-contract-inventory" class="contracts-tab-panel">
+    <div class="filter-bar">
+      <input type="text" id="contract-search-input" placeholder="Search path, name, or schema..." style="width: 250px;">
+      <select id="contract-class-filter">
+        <option value="">All Classifications</option>
+        <option value="EXTERNAL_PUBLIC">External Public</option>
+        <option value="EXTERNAL_AUTHENTICATED">External Authenticated</option>
+        <option value="ADMINISTRATIVE_RESTRICTED">Administrative Restricted</option>
+        <option value="INTERNAL_MESH_RESTRICTED">Internal Mesh Restricted</option>
+        <option value="PLANNED">Planned</option>
+      </select>
+    </div>
+    <div class="contracts-table-container">
+      <table class="contracts-table">
+        <thead>
+          <tr>
+            <th>Contract ID</th>
+            <th>Name</th>
+            <th>Base Path</th>
+            <th>Version</th>
+            <th>Classification</th>
+            <th>Methods</th>
+            <th>Auth Req</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="contracts-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Design Standards -->
+  <div id="tab-contract-standards" class="contracts-tab-panel">
+    <div class="contracts-metric-grid">
+      <div class="contracts-card">
+        <h3>Resource & URI Naming</h3>
+        <p style="font-size:0.85rem; color:#64748b;">Plural nouns for resource collections (`/jobs`, `/applications`), lowercase hyphens for compound paths.</p>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li>Collection root: <code>/api/v1/jobs</code></li>
+          <li>Individual item: <code>/api/v1/jobs/{id}</code></li>
+          <li>Sub-resources: <code>/api/v1/jobs/{id}/skills-gap</code></li>
+        </ul>
+      </div>
+      <div class="contracts-card">
+        <h3>HTTP Status Semantics</h3>
+        <ul style="padding-left: 1.25rem; font-size:0.85rem; color:#334155;">
+          <li><code>200 OK</code>: Successful query or synchronous update.</li>
+          <li><code>201 Created</code>: Resource created with representation.</li>
+          <li><code>400 Bad Request</code>: Input validation error with field breakdown.</li>
+          <li><code>401 / 403</code>: Unauthenticated / Insufficient role privileges.</li>
+          <li><code>404 Not Found</code>: Resource absent or tenant-isolated.</li>
+          <li><code>409 Conflict</code>: Business rule violation or optimistic lock failure.</li>
+        </ul>
+      </div>
+      <div class="contracts-card">
+        <h3>Standardized Error Contract</h3>
+        <p style="font-size:0.85rem; color:#64748b;">RFC-7807 aligned structure with zero internal stack traces or database leakages.</p>
+        <pre style="background:#f1f5f9; padding:0.5rem; border-radius:4px; font-size:0.75rem;">{
+  "success": false,
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "fieldErrors": { "title": "must not be blank" },
+  "correlationId": "uuid-here"
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 4: Compatibility Check -->
+  <div id="tab-contract-compatibility" class="contracts-tab-panel">
+    <div class="contracts-card" style="margin-bottom: 1.5rem;">
+      <h3 style="margin-top:0;">Contract Backward-Compatibility Analyzer</h3>
+      <p style="font-size:0.85rem; color:#64748b;">Verify whether schema changes violate contract invariants or break downstream consumers.</p>
+      <div style="display:flex; gap:1rem; align-items:center; margin-top:1rem;">
+        <select id="compat-contract-selector" style="padding:0.4rem 0.75rem; border:1px solid #cbd5e1; border-radius:6px; min-width:250px;"></select>
+        <button id="btn-run-compat-check" class="btn-primary">Analyze Compatibility</button>
+      </div>
+    </div>
+
+    <div id="compat-result-card" class="contracts-card" style="display:none;">
+      <h4 id="compat-result-title" style="margin-top:0;">Compatibility Results</h4>
+      <div id="compat-result-body"></div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Validation & Invariants -->
+  <div id="tab-contract-validation" class="contracts-tab-panel">
+    <div class="contracts-card" style="margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin:0;">API Contract Governance Validation</h3>
+          <p style="margin:0.25rem 0 0; color: #64748b;">Automated verification of request/response schemas, DTO boundaries, and tenant requirements</p>
+        </div>
+        <div id="validation-badge"></div>
+      </div>
+    </div>
+
+    <div class="contracts-card" style="margin-bottom: 1.5rem;">
+      <h4 style="margin-top:0;">Verified Invariants & Controls</h4>
+      <div id="verified-invariants-container"></div>
+    </div>
+
+    <div class="contracts-card">
+      <h4 style="margin-top:0;">Diagnostics & Warnings</h4>
+      <div id="validation-warnings-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Contract Detail Slide-in Drawer -->
+<div id="contract-drawer-overlay" class="drawer-overlay"></div>
+<div id="contract-drawer" class="drawer-content">
+  <div class="drawer-header">
+    <h3 id="drawer-contract-title">Contract Details</h3>
+    <button id="btn-close-contract-drawer" class="close-drawer-btn">&times;</button>
+  </div>
+  <div id="drawer-contract-body"></div>
+</div>
+

@@ -1,0 +1,75 @@
+{
+  "module": {
+    "id": 87,
+    "code": "MODULE-87",
+    "name": "Company Onboarding, Adoption Monitoring & Proactive Support",
+    "phase": 18,
+    "phaseName": "Customer Success & Quality Assurance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "companyOnboardingWorkflow": {
+      "enabled": true,
+      "lifecycleStates": ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED", "CANCELLED"],
+      "reopeningAudited": true,
+      "canonicalCompanyGrounding": true,
+      "module86RelationshipLinked": true
+    },
+    "onboardingTemplates": {
+      "enabled": true,
+      "versioningSupported": true,
+      "segments": ["ALL", "ENTERPRISE", "MID_MARKET", "SMB", "STARTUP"],
+      "statuses": ["DRAFT", "PUBLISHED", "RETIRED"]
+    },
+    "milestonesAndBlockers": {
+      "enabled": true,
+      "milestoneStatuses": ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED", "SKIPPED"],
+      "requiredEnforcement": true,
+      "blockerSeverities": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+      "blockerStatuses": ["OPEN", "IN_PROGRESS", "RESOLVED", "CANCELLED"]
+    },
+    "adoptionSignalCollection": {
+      "enabled": true,
+      "idempotencyEnforced": true,
+      "categories": [
+        "COMPANY_SETUP",
+        "TEAM_ACTIVATION",
+        "JOB_CREATION",
+        "JOB_PUBLICATION",
+        "RECRUITMENT_WORKFLOW",
+        "PLATFORM_ENGAGEMENT",
+        "SUPPORT_READINESS"
+      ],
+      "reportingWindows": ["LAST_7_DAYS", "LAST_30_DAYS", "LAST_90_DAYS"]
+    },
+    "proactiveSupportEngine": {
+      "enabled": true,
+      "operators": ["GREATER_THAN", "LESS_THAN", "EQUALS", "OVERDUE_DAYS", "STALLED_DAYS"],
+      "recommendationStatuses": ["OPEN", "ACKNOWLEDGED", "IN_PROGRESS", "RESOLVED", "DISMISSED"],
+      "deduplicationWithCooldown": true,
+      "explainabilityRequired": true,
+      "module86FollowUpIntegration": true
+    },
+    "scheduledEvaluation": {
+      "enabled": true,
+      "manualTriggerSupported": true,
+      "batchIsolation": true,
+      "runHistoryPreserved": true
+    }
+  },
+  "security": {
+    "auditorZeroMutationGuard": true,
+    "internalBlockerNotesRestricted": true,
+    "roles": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_CUSTOMER_SUCCESS_MANAGER",
+      "ROLE_CUSTOMER_SUCCESS_LEAD",
+      "ROLE_SUPPORT_AUDITOR"
+    ]
+  }
+}
+

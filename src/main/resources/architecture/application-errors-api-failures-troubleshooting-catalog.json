@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_62",
+  "name": "Application Errors, API Failures & Authentication Troubleshooting",
+  "phase": "PHASE_13_TECHNICAL_SUPPORT_AND_PROBLEM_MANAGEMENT",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise-grade troubleshooting capability enabling authorized technical-support engineers to investigate, diagnose, and document application errors, API request failures, unexpected HTTP responses, authentication & token failures, authorization/permission denials, session issues, request-validation failures, and configuration/integration errors.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.technical.troubleshooting",
+    "troubleshootingPath": "/api/v1/support/technical/troubleshooting",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-technical-support"
+  },
+  "capabilities": [
+    "APPLICATION_ERROR_CLASSIFICATION",
+    "API_FAILURE_INVESTIGATION",
+    "AUTHENTICATION_TROUBLESHOOTING",
+    "AUTHORIZATION_TROUBLESHOOTING",
+    "DIAGNOSTIC_PLAYBOOK_EXECUTION",
+    "TROUBLESHOOTING_ATTEMPT_PERSISTENCE",
+    "ERROR_CASE_ASSOCIATION",
+    "SECRET_REDACTION_GOVERNANCE"
+  ],
+  "errorCategories": [
+    "APPLICATION_EXCEPTION",
+    "API_REQUEST_FAILURE",
+    "AUTHENTICATION_FAILURE",
+    "AUTHORIZATION_FAILURE",
+    "SESSION_TOKEN_ERROR",
+    "REQUEST_VALIDATION_FAILURE",
+    "INTEGRATION_FAILURE",
+    "CONFIGURATION_FAILURE",
+    "DATABASE_OPERATION_FAILURE",
+    "RATE_LIMIT_EXCEEDED"
+  ],
+  "observationStatuses": [
+    "UNRESOLVED",
+    "INVESTIGATING",
+    "ASSOCIATED",
+    "RESOLVED",
+    "IGNORED"
+  ],
+  "attemptStatuses": [
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+    "BLOCKED"
+  ],
+  "stepOutcomes": [
+    "PASS",
+    "FAIL",
+    "NOT_APPLICABLE",
+    "INCONCLUSIVE",
+    "BLOCKED"
+  ],
+  "verificationTypes": [
+    "INSPECTION",
+    "HEADER_CHECK",
+    "LOG_QUERY",
+    "TOKEN_CLAIM_CHECK",
+    "DATABASE_STATE_CHECK",
+    "CONFIG_VERIFICATION"
+  ],
+  "troubleshootingFinalOutcomes": [
+    "CONFIRMED",
+    "NOT_REPRODUCED",
+    "INCONCLUSIVE",
+    "INFORMATION_REQUIRED",
+    "ESCALATION_REQUIRED",
+    "RESOLVED_BY_CONFIGURATION",
+    "RESOLVED_BY_USER_ACTION",
+    "RESOLVED_BY_EXISTING_PROCEDURE"
+  ],
+  "invariants": {
+    "SECRET_REDACTION_ENFORCEMENT": "Secrets, raw JWT tokens, refresh tokens, passwords, cookies, and sensitive authorization headers must never be persisted or returned in plain text.",
+    "CORRELATION_ID_TRACEABILITY": "Every error observation must capture or generate a correlationId enabling end-to-end tracing across distributed microservices.",
+    "ATTEMPT_IDEMPOTENCY_GUARD": "Troubleshooting attempts cannot be concurrently initiated for identical case and playbook combinations, and completed/cancelled attempts are immutable.",
+    "AUDITOR_ZERO_MUTATION_GUARD": "SUPPORT_AUDITOR and SUPPORT_QUALITY_AUDITOR have read-only inspection access and are strictly prohibited from creating error observations, executing playbooks, recording step results, or modifying troubleshooting attempts.",
+    "SAFE_DIAGNOSTIC_EXECUTION": "Troubleshooting steps provide non-destructive verification procedures and avoid any state destruction in production environments.",
+    "CASE_ASSOCIATION_INTEGRITY": "Errors associated with diagnostic cases must validate the existence of the referenced case."
+  }
+}
+

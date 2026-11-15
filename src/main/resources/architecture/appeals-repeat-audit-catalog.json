@@ -1,0 +1,96 @@
+{
+  "moduleId": "module-75-appeals-repeat-offender-analysis-audit-reporting",
+  "system": "Ultimate Enterprise Support System",
+  "phase": "Phase 15 — Trust, Safety & Confidential Investigations",
+  "moduleNumber": 75,
+  "canonicalTitle": "Appeals, Repeat-Offender Analysis & Trust and Safety Audit Reporting",
+  "specificationVersion": "1.0.0",
+  "status": "IMPLEMENTED",
+  "dependencies": [
+    "module-71-trust-and-safety-service-restricted-investigations",
+    "module-72-fraudulent-jobs-recruitment-scam-investigations",
+    "module-73-harassment-abuse-impersonation-misconduct",
+    "module-74-investigation-evidence-confidentiality-authorized-enforcement"
+  ],
+  "capabilities": [
+    "APPEAL_SUBMISSION_AND_ELIGIBILITY_VALIDATION",
+    "APPEAL_LIFECYCLE_AND_STATUS_MANAGEMENT",
+    "APPEAL_REVIEW_WORKSPACE_AND_DECISION_WORKFLOW",
+    "CONFLICT_OF_INTEREST_AND_REVIEWER_INDEPENDENCE",
+    "ENFORCEMENT_OUTCOME_INTEGRATION_AND_RESTORATION",
+    "EXPLAINABLE_REPEAT_OFFENDER_ANALYSIS",
+    "APPEAL_AWARE_HISTORICAL_DATA_FILTERING",
+    "TRUST_AND_SAFETY_AUDIT_REPORTING_DASHBOARDS",
+    "SECURE_CSV_REPORT_EXPORT"
+  ],
+  "supportedAppealCategories": [
+    "INCORRECT_IDENTIFICATION",
+    "FACTUAL_INACCURACY",
+    "MISSING_CONTEXT",
+    "INCORRECT_POLICY_APPLICATION",
+    "NEW_RELEVANT_INFORMATION",
+    "PROCEDURAL_CONCERN",
+    "OTHER"
+  ],
+  "appealLifecycleStatuses": [
+    "SUBMITTED",
+    "AWAITING_REVIEW",
+    "UNDER_REVIEW",
+    "ADDITIONAL_INFO_REQUESTED",
+    "AWAITING_ADDITIONAL_INFO",
+    "UPHELD",
+    "PARTIALLY_UPHELD",
+    "OVERTURNED",
+    "CLOSED_WITHOUT_DECISION",
+    "WITHDRAWN"
+  ],
+  "appealOutcomes": [
+    "UPHELD",
+    "PARTIALLY_UPHELD",
+    "OVERTURNED",
+    "CLOSED_WITHOUT_DECISION"
+  ],
+  "conflictCategories": [
+    "PRIOR_INVOLVEMENT",
+    "PERSONAL_RELATIONSHIP",
+    "ORGANIZATIONAL_AFFILIATION",
+    "PREVIOUS_DECISION_MAKER",
+    "OTHER"
+  ],
+  "repeatAnalysisQualifyingSources": [
+    "CONFIRMED_EXECUTED_ENFORCEMENT_ACTIONS",
+    "SUBSTANTIATED_INVESTIGATION_FINDINGS"
+  ],
+  "repeatAnalysisExcludedSources": [
+    "UNSUBSTANTIATED_REPORTS",
+    "OPEN_INVESTIGATIONS",
+    "OVERTURNED_ENFORCEMENT_ACTIONS"
+  ],
+  "auditReportingMetrics": [
+    {
+      "metricKey": "appealOverturnRate",
+      "definition": "Number of appeals with final OVERTURNED outcome divided by total appeals with substantive final decisions in the reporting period."
+    },
+    {
+      "metricKey": "avgAppealReviewDurationHours",
+      "definition": "Mean elapsed time in hours between review_started_at and decided_at for resolved appeals."
+    },
+    {
+      "metricKey": "enforcementExecutionFailureRate",
+      "definition": "Number of failed execution attempts divided by total execution attempts recorded."
+    },
+    {
+      "metricKey": "activeBacklogCount",
+      "definition": "Number of appeals currently in SUBMITTED, AWAITING_REVIEW, or UNDER_REVIEW status."
+    }
+  ],
+  "securityInvariants": [
+    "ORIGINAL_DECISION_MAKER_SEPARATION",
+    "REVIEWER_CONFLICT_OF_INTEREST_UNASSIGNMENT",
+    "EVIDENCE_BASED_REPEAT_ANALYSIS_NO_GUILT_INFERENCES",
+    "HUMAN_VERIFICATION_REQUIRED_FOR_CONSEQUENTIAL_ACTIONS",
+    "AUDITOR_ZERO_MUTATION_GUARD",
+    "CSV_FORMULA_INJECTION_SANITIZATION",
+    "FROZEN_ROADMAP_BOUNDARY_V286"
+  ]
+}

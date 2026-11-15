@@ -45,7 +45,7 @@ For component ownership, data relationships, and workflow diagrams, see the [arc
 - **Web:** HTML, CSS, JavaScript role workspaces and a React 19 / TypeScript 5.7 / Vite application.
 - **Packaging and deployment:** Docker Compose for local profiles; Kubernetes manifests under `deploy/k8s/`.
 
-See [approved stack inventory](docs/rules/stack.md) for scope and evidence. Treat configuration files as authoritative for what is enabled in a particular run.
+Treat configuration files as authoritative for what is enabled in a particular run.
 
 ## Repository map
 
@@ -129,8 +129,7 @@ Start at the [engineering documentation index](docs/README.md). Key references:
 
 ## Contributing
 
-- Read [repository engineering rules](docs/rules/README.md) before implementation work.
-- Keep changes within the documented architecture and approved technology stack.
+- Keep changes within the architecture and technology choices already established by the repository.
 - Preserve authorization, tenant isolation, API compatibility, and data ownership boundaries.
 - Update the owning feature and contract documentation when behavior changes.
 - Record which checks were run and their results; do not report unrun checks as passing.

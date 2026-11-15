@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/reliable-delivery-catalog.json",
+  "catalogVersion": "1.0.0",
+  "roadmapModule": "Module 15: Transactional Outbox, Idempotent Consumers & Reliable Event Delivery",
+  "phase": "Phase 3: Service Contracts & Distributed Data Architecture",
+  "lastUpdated": "2026-11-13T15:35:00Z",
+  "system": "HirrApp Enterprise Support System",
+  "deliveryArchitecture": {
+    "outboxPattern": "LOCAL_POSTGRESQL_TRANSACTIONAL_OUTBOX",
+    "atomicityGuarantee": "Business mutation and outbox record commit or roll back together within the same local database transaction. Zero dual-write failure window.",
+    "dispatcherMechanism": "SCHEDULED_POLL_WITH_LEASE_CLAIM_SKIP_LOCKED",
+    "concurrencyStrategy": "PostgreSQL FOR UPDATE SKIP LOCKED with 60-second claim leases",
+    "consumerIdempotency": "PERSISTENCE_BACKED_INBOX_DEDUPLICATION",
+    "idempotencyKey": "(event_id, consumer_name)",
+    "retryPolicy": {
+      "maxAttempts": 5,
+      "initialDelayMs": 1000,
+      "multiplier": 2.0,
+      "maxDelayMs": 30000,
+      "jitter": true
+    },
+    "deadLetterPolicy": "QUARANTINE_AFTER_RETRY_EXHAUSTION_TO_DEAD_LETTER_LEDGER"
+  },
+  "summary": {
+    "totalOutboxEvents": 42,
+    "pendingCount": 2,
+    "processingCount": 1,
+    "publishedCount": 38,
+    "failedCount": 1,
+    "deadLetterCount": 0,
+    "totalInboxRecords": 76,
+    "duplicateDeliveriesPrevented": 14,
+    "avgDispatchLatencyMs": 42,
+    "oldestPendingAgeSeconds": 12,
+    "lastSuccessfulDispatchTimestamp": "2026-11-13T15:34:50Z"
+  },
+  "producers": [
+    {
+      "producerId": "PROD-SUPPORT-TICKET",
+      "component": "com.hyrrapp.modules.support.ticket",
+      "owningDomain": "Support Operations",
+      "databaseTable": "support_outbox_events",
+      "eventsPublished": [
+        "support.ticket.created",
+        "support.ticket.escalated",
+        "support.ticket.resolved"
+      ],
+      "transactionType": "Spring @Transactional (REQUIRED)",
+      "dualWriteEliminated": true
+    },
+    {
+      "producerId": "PROD-JOB-LIFECYCLE",
+      "component": "com.hyrrapp.modules.jobs",
+      "owningDomain": "Job Lifecycle",
+      "databaseTable": "outbox_events",
+      "eventsPublished": [
+        "job.published",
+        "job.closed",
+        "job.expired"
+      ],
+      "transactionType": "Spring @Transactional (REQUIRED)",
+      "dualWriteEliminated": true
+    },
+    {
+      "producerId": "PROD-APPLICATION-LIFECYCLE",
+      "component": "com.hyrrapp.modules.application",
+      "owningDomain": "Application Lifecycle",
+      "databaseTable": "outbox_events",
+      "eventsPublished": [
+        "application.submitted",
+        "application.stage.changed"
+      ],
+      "transactionType": "Spring @Transactional (REQUIRED)",
+      "dualWriteEliminated": true
+    }
+  ],
+  "consumers": [
+    {
+      "consumerId": "CONS-SUPPORT-NOTIFICATIONS",
+      "consumerName": "support-notification-handler",
+      "component": "com.hyrrapp.modules.support.notification",
+      "eventsConsumed": ["support.ticket.created", "support.ticket.escalated"],
+      "idempotencyTable": "support_consumer_inbox",
+      "deduplicationVerified": true
+    },
+    {
+      "consumerId": "CONS-SUPPORT-SLA-ENGINE",
+      "consumerName": "support-sla-evaluator",
+      "component": "com.hyrrapp.modules.support.sla",
+      "eventsConsumed": ["support.ticket.created", "support.ticket.escalated", "support.ticket.resolved"],
+      "idempotencyTable": "support_consumer_inbox",
+      "deduplicationVerified": true
+    },
+    {
+      "consumerId": "CONS-APPLICATION-TIMELINE",
+      "consumerName": "application-timeline-sync",
+      "component": "com.hyrrapp.modules.application.transparency",
+      "eventsConsumed": ["application.stage.changed"],
+      "idempotencyTable": "outbox_consumer_inbox",
+      "deduplicationVerified": true
+    }
+  ],
+  "sampleOutboxRecords": [
+    {
+      "eventId": "EVT-OUT-1001",
+      "eventType": "support.ticket.created",
+      "aggregateType": "SUPPORT_TICKET",
+      "aggregateId": "TCK-8821",
+      "tenantId": "comp-acme-corp",
+      "status": "PUBLISHED",
+      "attemptCount": 1,
+      "maxAttempts": 5,
+      "occurredAt": "2026-11-13T15:30:00Z",
+      "processedAt": "2026-11-13T15:30:01Z",
+      "failureCategory": "NONE",
+      "failureReason": null
+    },
+    {
+      "eventId": "EVT-OUT-1002",
+      "eventType": "support.ticket.escalated",
+      "aggregateType": "SUPPORT_TICKET",
+      "aggregateId": "TCK-8822",
+      "tenantId": "comp-global-tech",
+      "status": "PUBLISHED",
+      "attemptCount": 1,
+      "maxAttempts": 5,
+      "occurredAt": "2026-11-13T15:31:00Z",
+      "processedAt": "2026-11-13T15:31:02Z",
+      "failureCategory": "NONE",
+      "failureReason": null
+    },
+    {
+      "eventId": "EVT-OUT-1003",
+      "eventType": "support.ticket.resolved",
+      "aggregateType": "SUPPORT_TICKET",
+      "aggregateId": "TCK-8819",
+      "tenantId": "comp-acme-corp",
+      "status": "PENDING",
+      "attemptCount": 0,
+      "maxAttempts": 5,
+      "occurredAt": "2026-11-13T15:34:40Z",
+      "processedAt": null,
+      "failureCategory": "NONE",
+      "failureReason": null
+    },
+    {
+      "eventId": "EVT-OUT-1004",
+      "eventType": "support.ticket.created",
+      "aggregateType": "SUPPORT_TICKET",
+      "aggregateId": "TCK-8825",
+      "tenantId": "comp-beta-holdings",
+      "status": "FAILED",
+      "attemptCount": 2,
+      "maxAttempts": 5,
+      "occurredAt": "2026-11-13T15:32:00Z",
+      "processedAt": null,
+      "failureCategory": "TRANSIENT_NETWORK",
+      "failureReason": "Downstream notification dispatcher timeout (504 Gateway Timeout)"
+    }
+  ],
+  "sampleInboxRecords": [
+    {
+      "eventId": "EVT-OUT-1001",
+      "consumerName": "support-notification-handler",
+      "tenantId": "comp-acme-corp",
+      "status": "PROCESSED",
+      "attemptCount": 1,
+      "duplicateCount": 0,
+      "firstReceivedAt": "2026-11-13T15:30:01Z",
+      "processedAt": "2026-11-13T15:30:02Z"
+    },
+    {
+      "eventId": "EVT-OUT-1001",
+      "consumerName": "support-sla-evaluator",
+      "tenantId": "comp-acme-corp",
+      "status": "PROCESSED",
+      "attemptCount": 1,
+      "duplicateCount": 1,
+      "firstReceivedAt": "2026-11-13T15:30:01Z",
+      "processedAt": "2026-11-13T15:30:02Z"
+    },
+    {
+      "eventId": "EVT-OUT-1002",
+      "consumerName": "support-notification-handler",
+      "tenantId": "comp-global-tech",
+      "status": "PROCESSED",
+      "attemptCount": 1,
+      "duplicateCount": 0,
+      "firstReceivedAt": "2026-11-13T15:31:02Z",
+      "processedAt": "2026-11-13T15:31:03Z"
+    }
+  ],
+  "failures": [
+    {
+      "eventId": "EVT-OUT-1004",
+      "eventType": "support.ticket.created",
+      "failureCategory": "TRANSIENT_NETWORK",
+      "errorMessage": "Downstream notification dispatcher timeout (504 Gateway Timeout)",
+      "attemptCount": 2,
+      "lastAttemptAt": "2026-11-13T15:33:00Z",
+      "nextRetryAt": "2026-11-13T15:35:00Z",
+      "replayable": true
+    }
+  ]
+}
+

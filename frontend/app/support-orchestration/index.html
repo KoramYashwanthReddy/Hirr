@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Container Orchestration &amp; Environment Promotion | HirrApp Support</title>
+    <link rel="stylesheet" href="/app/support-orchestration/orchestration.css">
+</head>
+<body>
+    <div class="orch-app-shell">
+        <!-- Navigation Header -->
+        <header class="orch-header">
+            <div class="orch-brand">
+                <div class="orch-icon">☸️</div>
+                <div>
+                    <h1>Container Orchestration, Service Networking &amp; Environment Promotion</h1>
+                    <span class="orch-subtitle">HirrApp Phase 23 &bull; Module 112 Runtime Hardening &amp; Promotion Governance</span>
+                </div>
+            </div>
+            <div class="orch-actions">
+                <span class="status-pill status-healthy" id="runtimeHealthBadge">HEALTHY</span>
+                <button class="btn btn-secondary" id="btnRefresh">Refresh</button>
+                <button class="btn btn-secondary" id="btnNewService">+ Register Service</button>
+                <button class="btn btn-primary" id="btnTriggerPromotion">🚀 Promote Environment</button>
+                <button class="btn btn-danger" id="btnTriggerRollback">⏪ Rollback</button>
+            </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="orch-metrics-bar">
+            <div class="metric-card">
+                <span class="metric-label">Promotion Success Rate</span>
+                <span class="metric-value" id="kpiPromotionRate">100%</span>
+                <span class="metric-foot">Staging &amp; Production Deployments</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Container Services</span>
+                <span class="metric-value" id="kpiServicesCount">4</span>
+                <span class="metric-foot">Monolith Backend, PostgreSQL &amp; Redis</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Runtime Privilege</span>
+                <span class="metric-value" id="kpiUserPrivilege" style="font-size: 20px;">10001:10001</span>
+                <span class="metric-foot">Non-Root Execution (INV-ORCH-02)</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Network Isolation</span>
+                <span class="metric-value" id="kpiNetworkStatus">ENFORCED</span>
+                <span class="metric-foot">DB &amp; Cache on Private Bridge</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Production Health</span>
+                <span class="metric-value" id="kpiProdHealth">HEALTHY</span>
+                <span class="metric-foot">Liveness &amp; Readiness Passing</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="orch-tabs">
+            <button class="tab-link active" data-tab="tab-services">Container Services</button>
+            <button class="tab-link" data-tab="tab-networking">Network Policies &amp; Isolation</button>
+            <button class="tab-link" data-tab="tab-promotions">Environment Promotions</button>
+            <button class="tab-link" data-tab="tab-clusters">Orchestration Clusters</button>
+            <button class="tab-link" data-tab="tab-catalog">Architecture &amp; Invariants</button>
+        </nav>
+
+        <!-- Tab 1: Container Services -->
+        <main class="orch-tab-panel active" id="tab-services">
+            <div class="panel-header">
+                <div>
+                    <h2>Containerized Service Topology</h2>
+                    <span class="section-desc">Monolithic application runtime, database, and cache service instances with resource limits.</span>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btnNewServiceTab">+ Register Service</button>
+            </div>
+            <div class="table-container">
+                <table class="orch-table" id="servicesTable">
+                    <thead>
+                        <tr>
+                            <th>Service ID</th>
+                            <th>Name</th>
+                            <th>Environment</th>
+                            <th>Image Reference &amp; Digest</th>
+                            <th>Run As User</th>
+                            <th>Port (Cont/Host)</th>
+                            <th>CPU / Mem Limits</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="servicesTableBody">
+                        <tr><td colspan="8" class="text-center">Loading container services...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 2: Network Policies -->
+        <main class="orch-tab-panel" id="tab-networking">
+            <div class="panel-header">
+                <div>
+                    <h2>Service Networking &amp; Private Boundary Policies</h2>
+                    <span class="section-desc">Strict ingress/egress rules ensuring database and cache services are never publicly exposed.</span>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btnNewPolicyTab">+ Create Network Policy</button>
+            </div>
+            <div class="table-container">
+                <table class="orch-table" id="policiesTable">
+                    <thead>
+                        <tr>
+                            <th>Policy ID</th>
+                            <th>Name</th>
+                            <th>Target Service</th>
+                            <th>Allowed Ingress</th>
+                            <th>Allowed Egress</th>
+                            <th>Ports</th>
+                            <th>Public Exposure</th>
+                            <th>TLS Required</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policiesTableBody">
+                        <tr><td colspan="9" class="text-center">Loading network policies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 3: Environment Promotions -->
+        <main class="orch-tab-panel" id="tab-promotions">
+            <div class="panel-header">
+                <div>
+                    <h2>Environment Promotion History &amp; Release Ledger</h2>
+                    <span class="section-desc">Immutable artifact promotion with two-person approval and rollback tracking.</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary btn-sm" id="btnTriggerPromotionTab">🚀 Trigger Promotion</button>
+                    <button class="btn btn-danger btn-sm" id="btnTriggerRollbackTab">⏪ Rollback</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="orch-table" id="promotionsTable">
+                    <thead>
+                        <tr>
+                            <th>Promotion ID</th>
+                            <th>Artifact ID</th>
+                            <th>Image Digest</th>
+                            <th>From &rarr; To</th>
+                            <th>Strategy</th>
+                            <th>Initiated By</th>
+                            <th>Approved By</th>
+                            <th>Status</th>
+                            <th>Verification</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="promotionsTableBody">
+                        <tr><td colspan="10" class="text-center">Loading promotion ledger...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 4: Orchestration Clusters -->
+        <main class="orch-tab-panel" id="tab-clusters">
+            <div class="panel-header">
+                <div>
+                    <h2>Orchestration Clusters &amp; Runtime Environments</h2>
+                    <span class="section-desc">Docker Compose development topology and Kubernetes cluster profiles.</span>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="orch-table" id="clustersTable">
+                    <thead>
+                        <tr>
+                            <th>Cluster ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Environment</th>
+                            <th>Nodes</th>
+                            <th>Active Services</th>
+                            <th>Network Mode</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clustersTableBody">
+                        <tr><td colspan="8" class="text-center">Loading orchestration clusters...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 5: Architecture & Invariants -->
+        <main class="orch-tab-panel" id="tab-catalog">
+            <div class="panel-header">
+                <div>
+                    <h2>Architecture Domains &amp; Container Invariants</h2>
+                    <span class="section-desc">Formal invariants governing container execution, non-root privileges, and network boundaries.</span>
+                </div>
+            </div>
+            <div class="catalog-grid" id="catalogGrid">
+                <!-- Injected via JavaScript -->
+            </div>
+        </main>
+
+        <!-- Trigger Promotion Modal -->
+        <div class="modal-overlay" id="modalTriggerPromotion">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>🚀 Promote Immutable Artifact</h3>
+                    <button class="modal-close" data-close="modalTriggerPromotion">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="formTriggerPromotion">
+                        <div class="form-group">
+                            <label for="promArtifactId">Artifact ID</label>
+                            <input type="text" class="form-control" id="promArtifactId" placeholder="e.g. ART-1.25.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="promImageDigest">SHA-256 Image Digest (64 hex chars)</label>
+                            <input type="text" class="form-control font-mono" id="promImageDigest" placeholder="64-character hexadecimal SHA-256 digest" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="promSourceEnv">Source Environment</label>
+                            <select class="form-control" id="promSourceEnv" required>
+                                <option value="DEVELOPMENT">DEVELOPMENT</option>
+                                <option value="STAGING">STAGING</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="promTargetEnv">Target Environment</label>
+                            <select class="form-control" id="promTargetEnv" required>
+                                <option value="STAGING">STAGING</option>
+                                <option value="PRODUCTION">PRODUCTION</option>
+                            </select>
+                            <span class="form-help">Production promotions require two-person separation of duties approval (INV-ORCH-06).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="promStrategy">Promotion Strategy</label>
+                            <select class="form-control" id="promStrategy">
+                                <option value="ROLLING_UPDATE">ROLLING_UPDATE (Zero Downtime)</option>
+                                <option value="STANDARD_REPLACEMENT">STANDARD_REPLACEMENT (Single Instance)</option>
+                                <option value="BLUE_GREEN">BLUE_GREEN (Controlled Traffic Shift)</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-close="modalTriggerPromotion">Cancel</button>
+                    <button class="btn btn-primary" id="btnSubmitPromotion">Submit Promotion</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Approve Promotion Modal -->
+        <div class="modal-overlay" id="modalApprovePromotion">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>🛡️ Production Promotion Approval</h3>
+                    <button class="modal-close" data-close="modalApprovePromotion">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="formApprovePromotion">
+                        <input type="hidden" id="approvePromotionId">
+                        <div class="form-group">
+                            <label>Promotion Target</label>
+                            <div class="font-mono" id="approveTargetDetails" style="color: #38bdf8; padding: 6px 0;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="approveDecision">Decision</label>
+                            <select class="form-control" id="approveDecision" required>
+                                <option value="APPROVED">APPROVE PROMOTION</option>
+                                <option value="REJECTED">REJECT PROMOTION</option>
+                            </select>
+                            <span class="form-help">INV-ORCH-06: The promotion initiator CANNOT approve their own production promotion.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="approveNotes">Review Notes / Verification Evidence</label>
+                            <textarea class="form-control" id="approveNotes" rows="3" placeholder="Enter review justification or release checklist evidence..." required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-close="modalApprovePromotion">Cancel</button>
+                    <button class="btn btn-primary" id="btnSubmitApproval">Submit Decision</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trigger Rollback Modal -->
+        <div class="modal-overlay" id="modalTriggerRollback">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3 style="color: #fca5a5;">⏪ Trigger Environment Rollback</h3>
+                    <button class="modal-close" data-close="modalTriggerRollback">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="formTriggerRollback">
+                        <div class="form-group">
+                            <label for="rollbackEnvironment">Target Environment</label>
+                            <select class="form-control" id="rollbackEnvironment" required>
+                                <option value="PRODUCTION">PRODUCTION</option>
+                                <option value="STAGING">STAGING</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="rollbackReason">Incident / Rollback Reason</label>
+                            <textarea class="form-control" id="rollbackReason" rows="3" placeholder="Explain the post-promotion regression, failed readiness probe, or incident..." required></textarea>
+                            <span class="form-help">Restores the last known validated container image digest without destructive schema rollbacks.</span>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-close="modalTriggerRollback">Cancel</button>
+                    <button class="btn btn-danger" id="btnSubmitRollback">Execute Rollback</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Service Modal -->
+        <div class="modal-overlay" id="modalCreateService">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>📦 Register Container Service</h3>
+                    <button class="modal-close" data-close="modalCreateService">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="formCreateService">
+                        <div class="form-group">
+                            <label for="svcId">Service ID</label>
+                            <input type="text" class="form-control font-mono" id="svcId" placeholder="e.g. SVC-BACKEND-CANARY" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcClusterId">Cluster ID</label>
+                            <select class="form-control" id="svcClusterId" required>
+                                <option value="CLUSTER-PROD-01">CLUSTER-PROD-01 (Production)</option>
+                                <option value="CLUSTER-STAGING-01">CLUSTER-STAGING-01 (Staging)</option>
+                                <option value="CLUSTER-DEV-LOCAL">CLUSTER-DEV-LOCAL (Development)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcName">Service Name</label>
+                            <input type="text" class="form-control" id="svcName" placeholder="e.g. hyrrapp-backend" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcImageRef">Image Reference</label>
+                            <input type="text" class="form-control font-mono" id="svcImageRef" placeholder="e.g. hyrrapp:1.25.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcImageDigest">Image Digest (SHA-256)</label>
+                            <input type="text" class="form-control font-mono" id="svcImageDigest" placeholder="64-character hexadecimal SHA-256" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcRunAsUser">Run As User (Non-Root)</label>
+                            <input type="text" class="form-control font-mono" id="svcRunAsUser" value="10001:10001" required>
+                            <span class="form-help">Root execution (UID 0) is strictly rejected (INV-ORCH-02).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="svcPort">Container Port</label>
+                            <input type="number" class="form-control" id="svcPort" value="8080" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-close="modalCreateService">Cancel</button>
+                    <button class="btn btn-primary" id="btnSubmitCreateService">Register Service</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Network Policy Modal -->
+        <div class="modal-overlay" id="modalCreateNetworkPolicy">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>🛡️ Create Network Policy</h3>
+                    <button class="modal-close" data-close="modalCreateNetworkPolicy">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="formCreateNetworkPolicy">
+                        <div class="form-group">
+                            <label for="netpolId">Policy ID</label>
+                            <input type="text" class="form-control font-mono" id="netpolId" placeholder="e.g. NETPOL-EGRESS-PAYMENT" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="netpolName">Policy Name</label>
+                            <input type="text" class="form-control" id="netpolName" placeholder="e.g. Payment Gateway Egress Boundary" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="netpolTargetSvc">Target Service ID</label>
+                            <input type="text" class="form-control font-mono" id="netpolTargetSvc" placeholder="e.g. SVC-BACKEND-PROD" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="netpolPorts">Allowed Ports</label>
+                            <input type="text" class="form-control font-mono" id="netpolPorts" value="443" required>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="netpolTls" checked>
+                            <label for="netpolTls">Enforce TLS / SSL</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="netpolPublic">
+                            <label for="netpolPublic">Allow Direct Public Exposure</label>
+                        </div>
+                        <span class="form-help">INV-ORCH-03: Direct public exposure is strictly prohibited for database or cache services.</span>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-close="modalCreateNetworkPolicy">Cancel</button>
+                    <button class="btn btn-primary" id="btnSubmitCreatePolicy">Create Policy</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toastFeedback"></div>
+    </div>
+
+    <script type="module" src="/app/support-orchestration/orchestration.js"></script>
+</body>
+</html>
+

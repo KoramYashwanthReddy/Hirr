@@ -1,0 +1,98 @@
+{
+  "module": "MODULE_40",
+  "name": "Evidence History, Attachment Integrity & Secure Retention Policies",
+  "phase": "PHASE_8_CONVERSATION_ATTACHMENT_SERVICES",
+  "version": "1.0.0",
+  "invariants": {
+    "failClosedIntegrity": true,
+    "appendOnlyEvidence": true,
+    "holdOverridesExpiry": true,
+    "deterministicPrecedence": true,
+    "safeExpiryEvaluation": true,
+    "tenantScopeIsolation": true,
+    "noSilentChecksumOverwrite": true
+  },
+  "principles": [
+    "FAIL_CLOSED_INTEGRITY: If an attachment's actual SHA-256 digest fails to match expected checksum, ordinary download is strictly blocked, state is transitioned to INTEGRITY_FAILED, and security incident is logged.",
+    "APPEND_ONLY_EVIDENCE: Historical attachment evidence events are immutable and append-only through application APIs; corrections must be recorded as new corrective events.",
+    "HOLD_OVERRIDES_EXPIRY: Any active legal or compliance retention hold strictly prevents ordinary expiry processing from deleting the protected file content.",
+    "DETERMINISTIC_PRECEDENCE: Retention policy resolution evaluates Company-specific policies first, followed by Category-specific rules, falling back to System Global default.",
+    "STORAGE_CONSISTENCY: Deletion success is reported only when the underlying storage provider deletion has actually succeeded."
+  ],
+  "eventTypes": [
+    "ATTACHMENT_UPLOADED",
+    "ATTACHMENT_VALIDATED",
+    "MALWARE_SCANNED",
+    "ATTACHMENT_RELEASED",
+    "ATTACHMENT_QUARANTINED",
+    "ATTACHMENT_REJECTED",
+    "INTEGRITY_VERIFIED",
+    "INTEGRITY_MISMATCH",
+    "ATTACHMENT_DOWNLOADED",
+    "RETENTION_EVALUATED",
+    "RETENTION_HOLD_APPLIED",
+    "RETENTION_HOLD_REMOVED",
+    "EXPIRY_SCHEDULED",
+    "DELETION_REQUESTED",
+    "DELETION_COMPLETED",
+    "DELETION_FAILED"
+  ],
+  "integrityStatuses": [
+    "UNVERIFIED",
+    "VERIFIED",
+    "INTEGRITY_FAILED"
+  ],
+  "policyScopes": [
+    "GLOBAL",
+    "COMPANY",
+    "CATEGORY"
+  ],
+  "expiryActions": [
+    "SOFT_DELETE",
+    "PERMANENT_DELETE"
+  ],
+  "seedPolicies": [
+    {
+      "policyId": "POL-DEFAULT-GLOBAL",
+      "name": "Standard 1-Year Global Retention Policy",
+      "scope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "retentionDays": 365,
+      "calculationBasis": "CREATION_TIME",
+      "expiryAction": "SOFT_DELETE",
+      "status": "ACTIVE"
+    },
+    {
+      "policyId": "POL-DIAGNOSTIC-LOGS",
+      "name": "30-Day Diagnostic Logs & System Dumps Policy",
+      "scope": "CATEGORY",
+      "category": "LOGS",
+      "companyId": "GLOBAL",
+      "retentionDays": 30,
+      "calculationBasis": "CREATION_TIME",
+      "expiryAction": "PERMANENT_DELETE",
+      "status": "ACTIVE"
+    },
+    {
+      "policyId": "POL-FINANCIAL-RECORDS",
+      "name": "7-Year Billing & Invoicing Proof Retention",
+      "scope": "CATEGORY",
+      "category": "BILLING",
+      "companyId": "GLOBAL",
+      "retentionDays": 2555,
+      "calculationBasis": "CREATION_TIME",
+      "expiryAction": "SOFT_DELETE",
+      "status": "ACTIVE"
+    },
+    {
+      "policyId": "POL-ACME-ENTERPRISE",
+      "name": "Acme Corp 2-Year Enterprise Retention",
+      "scope": "COMPANY",
+      "companyId": "COMP-ACME",
+      "retentionDays": 730,
+      "calculationBasis": "CREATION_TIME",
+      "expiryAction": "SOFT_DELETE",
+      "status": "ACTIVE"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { topbarApi } from './topbar.api.js';
 import { storage } from '/js/core/storage.js';
 import { authApi } from '../../api.js';
 import { themeManager } from '/js/core/theme-manager.js';
+import { initInAppSupportChannel } from '/app/common/inapp-support-channel.js';
 
 export function initTopbar() {
     themeManager.init();
@@ -9,6 +10,9 @@ export function initTopbar() {
     populateUserInfo();
     loadTopbarBadges();
     setupEventListeners();
+    try {
+        initInAppSupportChannel();
+    } catch (_) {}
 }
 
 
@@ -78,6 +82,13 @@ function renderTopbar() {
                         <span class="usr-nav-count-badge" id="topbar-notif-badge" style="display:none;"></span>
                     </div>
                     <span>Notifications</span>
+                </a>
+
+                <a href="/app/user/help/help.html" class="usr-topbar-nav-item ${currentPath.includes('/help/') ? 'active' : ''}" title="In-App Customer Support">
+                    <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <span>Support</span>
                 </a>
 
                 <div class="usr-topbar-divider"></div>

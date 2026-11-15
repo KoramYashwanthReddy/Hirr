@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp Omnichannel Support Communication &amp; Conversation Continuity</title>
+    <link rel="stylesheet" href="./omnichannel.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to Omnichannel Support Console</a>
+
+    <header class="omn-header" role="banner">
+        <div>
+            <h1>HirrApp Omnichannel Support &amp; Conversation Continuity</h1>
+            <p class="omn-subtitle">Module 138 — Cross-Channel Timeline, Verified Identity Continuity, Controlled Handoff &amp; Evidence-Based Delivery Tracking</p>
+        </div>
+        <div class="omn-context-bar" aria-label="Ticket and Company Scope Controls">
+            <label for="omn-ticket-ref-input">Ticket Ref:</label>
+            <input type="text" id="omn-ticket-ref-input" value="HIRR-7K4P9X2M" aria-label="Support Ticket Reference">
+            <label for="omn-company-scope-input">Company Scope:</label>
+            <input type="text" id="omn-company-scope-input" value="COMP-ACME-01" aria-label="Company Scope Identifier">
+            <button type="button" id="omn-load-conversation-btn" class="omn-btn">Load Conversation</button>
+        </div>
+    </header>
+
+    <main id="main-content" class="omn-container" role="main">
+        <div id="omn-status-banner" class="omn-status-banner" role="status" aria-live="polite">
+            Ready. Load a support ticket to inspect its unified cross-channel conversation timeline, channel availability, and delivery status.
+        </div>
+
+        <nav class="omn-tabs" role="tablist" aria-label="Omnichannel Workspace Sections">
+            <button type="button" role="tab" id="tab-timeline" class="omn-tab-btn" aria-selected="true" aria-controls="panel-timeline" tabindex="0">
+                1. Unified Conversation &amp; Timeline
+            </button>
+            <button type="button" role="tab" id="tab-composer" class="omn-tab-btn" aria-selected="false" aria-controls="panel-composer" tabindex="-1">
+                2. Omnichannel Composer &amp; Delivery
+            </button>
+            <button type="button" role="tab" id="tab-handoff" class="omn-tab-btn" aria-selected="false" aria-controls="panel-handoff" tabindex="-1">
+                3. Cross-Channel Agent Handoff
+            </button>
+            <button type="button" role="tab" id="tab-channels" class="omn-tab-btn" aria-selected="false" aria-controls="panel-channels" tabindex="-1">
+                4. Channel Registry, Consent &amp; Metrics
+            </button>
+        </nav>
+
+        <!-- TAB 1: UNIFIED CONVERSATION TIMELINE -->
+        <section id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline">
+            <div class="omn-card" style="margin-bottom:1.25rem;">
+                <h2 id="omn-conv-heading">Conversation Overview</h2>
+                <div id="omn-conv-badges" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;"></div>
+                <p id="omn-conv-summary" style="color:var(--omn-text-muted); margin:0;">Load a ticket reference above to inspect participating channels, customer identity, and message continuity.</p>
+            </div>
+
+            <div class="omn-grid">
+                <div class="omn-card">
+                    <h2>Unified Cross-Channel Message History</h2>
+                    <p>Customer-visible messages and internal notes (staff-only) with actual channel origin and evidence-based delivery status.</p>
+                    <ul id="omn-messages-list" class="omn-list" aria-label="Unified Conversation Messages"></ul>
+                </div>
+
+                <div class="omn-card">
+                    <h2>Cross-Channel Handoff History</h2>
+                    <p>Preserves conversation ID, ticket SLA state, and verified customer endpoint across channel switches.</p>
+                    <ul id="omn-handoffs-list" class="omn-list" aria-label="Channel Handoff History"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: OMNICHANNEL COMPOSER & DELIVERY -->
+        <section id="panel-composer" role="tabpanel" aria-labelledby="tab-composer" hidden>
+            <div class="omn-card">
+                <h2>Send Consent-Verified Omnichannel Reply</h2>
+                <p>Only configured operational channels (<code>IN_APP</code>, <code>EMAIL</code>, <code>LIVE_CHAT</code>) can be selected. Unconfigured gateways (<code>SMS_GATEWAY</code>, <code>WHATSAPP_BUSINESS</code>) are disabled until external providers are configured.</p>
+                <form id="omn-composer-form">
+                    <div class="omn-form-row">
+                        <div class="omn-field">
+                            <label for="omn-compose-channel">Target Channel</label>
+                            <select id="omn-compose-channel">
+                                <option value="IN_APP">IN_APP (Operational — Authenticated Portal)</option>
+                                <option value="EMAIL">EMAIL (Operational — SMTP Relay, No Read Receipts)</option>
+                                <option value="LIVE_CHAT">LIVE_CHAT (Operational — WebSocket Live Chat)</option>
+                                <option value="SMS_GATEWAY" disabled>SMS_GATEWAY (Unavailable — Provider Unconfigured)</option>
+                                <option value="WHATSAPP_BUSINESS" disabled>WHATSAPP_BUSINESS (Unavailable — Provider Unconfigured)</option>
+                            </select>
+                        </div>
+                        <div class="omn-field">
+                            <label for="omn-compose-recipient">Verified Recipient Identity</label>
+                            <input type="text" id="omn-compose-recipient" required placeholder="e.g. customer@acme.com">
+                        </div>
+                        <div class="omn-field">
+                            <label for="omn-compose-visibility">Message Visibility</label>
+                            <select id="omn-compose-visibility">
+                                <option value="PUBLIC">PUBLIC (Customer-Visible Reply)</option>
+                                <option value="INTERNAL">INTERNAL (Private Agent Note — IN_APP Only)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="omn-form-row">
+                        <div class="omn-field">
+                            <label for="omn-compose-content">Message Content</label>
+                            <textarea id="omn-compose-content" rows="4" required maxlength="10000" placeholder="Write your response..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="omn-form-row">
+                        <div class="omn-field">
+                            <label for="omn-compose-idempotency">Outbound Idempotency Key</label>
+                            <input type="text" id="omn-compose-idempotency" required>
+                        </div>
+                        <div class="omn-field">
+                            <label for="omn-compose-attachment">Optional Verified Attachment ID</label>
+                            <input type="text" id="omn-compose-attachment" placeholder="e.g. ATT-SAFE-101.pdf">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="omn-send-message-btn" class="omn-btn">Dispatch Omnichannel Message</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 3: CROSS-CHANNEL AGENT HANDOFF -->
+        <section id="panel-handoff" role="tabpanel" aria-labelledby="tab-handoff" hidden>
+            <div class="omn-card">
+                <h2>Initiate Controlled Cross-Channel Handoff</h2>
+                <p>Requires a verified customer endpoint and active communication consent on the target channel. Internal notes are never exposed during handoff.</p>
+                <form id="omn-handoff-form">
+                    <div class="omn-form-row">
+                        <div class="omn-field">
+                            <label for="omn-handoff-source">Source Channel</label>
+                            <select id="omn-handoff-source">
+                                <option value="LIVE_CHAT">LIVE_CHAT</option>
+                                <option value="IN_APP">IN_APP</option>
+                                <option value="EMAIL">EMAIL</option>
+                            </select>
+                        </div>
+                        <div class="omn-field">
+                            <label for="omn-handoff-target">Target Operational Channel</label>
+                            <select id="omn-handoff-target">
+                                <option value="EMAIL">EMAIL</option>
+                                <option value="IN_APP">IN_APP</option>
+                                <option value="LIVE_CHAT">LIVE_CHAT</option>
+                            </select>
+                        </div>
+                        <div class="omn-field">
+                            <label for="omn-handoff-endpoint">Verified Customer Target Endpoint</label>
+                            <input type="text" id="omn-handoff-endpoint" required placeholder="e.g. customer@acme.com">
+                        </div>
+                    </div>
+                    <div class="omn-form-row">
+                        <div class="omn-field">
+                            <label for="omn-handoff-reason">Handoff Reason</label>
+                            <input type="text" id="omn-handoff-reason" required minlength="5" placeholder="e.g. Continuing asynchronous troubleshooting via verified email thread">
+                        </div>
+                    </div>
+                    <button type="submit" id="omn-submit-handoff-btn" class="omn-btn">Execute Verified Channel Handoff</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 4: CHANNEL REGISTRY, CONSENT & OPERATIONAL METRICS -->
+        <section id="panel-channels" role="tabpanel" aria-labelledby="tab-channels" hidden>
+            <div class="omn-grid">
+                <div class="omn-card">
+                    <h2>Channel Capability &amp; Provider Configuration Registry</h2>
+                    <ul id="omn-channels-registry-list" class="omn-list" aria-label="Supported and Unconfigured Channels"></ul>
+                </div>
+
+                <div class="omn-card">
+                    <h2>Customer Communication Preferences &amp; Consent</h2>
+                    <form id="omn-preferences-form">
+                        <div class="omn-form-row">
+                            <label><input type="checkbox" id="omn-pref-inapp" checked> In-App Support Messages</label>
+                            <label><input type="checkbox" id="omn-pref-email" checked> Email Support Relay</label>
+                            <label><input type="checkbox" id="omn-pref-chat" checked> Web Live Chat</label>
+                        </div>
+                        <div class="omn-form-row">
+                            <div class="omn-field">
+                                <label for="omn-pref-preferred-channel">Preferred Primary Channel</label>
+                                <select id="omn-pref-preferred-channel">
+                                    <option value="IN_APP">IN_APP</option>
+                                    <option value="EMAIL">EMAIL</option>
+                                    <option value="LIVE_CHAT">LIVE_CHAT</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" id="omn-save-preferences-btn" class="omn-btn">Save Consent Preferences</button>
+                    </form>
+                </div>
+
+                <div class="omn-card">
+                    <h2>Operational Reliability &amp; Delivery Telemetry</h2>
+                    <button type="button" id="omn-load-metrics-btn" class="omn-btn omn-btn-secondary" style="margin-bottom:0.75rem;">Refresh Reliability Metrics</button>
+                    <ul id="omn-metrics-list" class="omn-list" aria-label="Omnichannel Operational Metrics"></ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./omnichannel.js"></script>
+</body>
+</html>
+

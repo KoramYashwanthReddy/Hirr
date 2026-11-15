@@ -27,10 +27,13 @@
 </head>
 <body>
 
+    <!-- Skip to Main Content Link (WCAG 2.2 AA) -->
+    <a href="#dtl-content" class="lk-skip-to-content sr-only sr-only-focusable" style="position:fixed; top:-100px; left:12px; z-index:999999; background:#2563EB; color:#FFF; padding:10px 18px; border-radius:6px; font-weight:600; text-decoration:none;" onfocus="this.style.top='12px'" onblur="this.style.top='-100px'">Skip to main content</a>
+
     <!-- Topbar Navigation -->
     <div id="user-topbar"></div>
 
-    <div class="usr-app-layout" style="min-height: calc(100vh - 70px);">
+    <main class="usr-app-layout" style="min-height: calc(100vh - 70px);">
         <div class="usr-main-wrapper" style="padding: 24px 32px; max-width: 1200px; margin: 0 auto; width: 100%;">
 
             <!-- Breadcrumb Navigation -->
@@ -96,7 +99,13 @@
                         <!-- Transparency Status Banner -->
                         <div id="dtl-transparency-banner"></div>
 
-                        <!-- Response Commitment Card -->
+                        <!-- Module 40: Contextual Next Steps Card -->
+                        <div id="dtl-next-steps-container"></div>
+
+                        <!-- Module 40: Deadlines & Scheduled Events Card -->
+                        <div id="dtl-deadlines-container"></div>
+
+                        <!-- Response Commitment & Responsiveness Card -->
                         <div id="dtl-commitment-card"></div>
 
                         <!-- Stepper -->
@@ -123,6 +132,9 @@
                     <!-- Right Secondary Column -->
                     <div style="display:flex; flex-direction:column; gap:20px;">
                         
+                        <!-- Module 40: Data Transparency & Provenance Card -->
+                        <div id="dtl-provenance-container"></div>
+
                         <!-- Metadata Card -->
                         <div class="usr-detail-card">
                             <h3 class="usr-detail-card-title">
@@ -176,7 +188,7 @@
             </div>
 
         </div>
-    </div>
+    </main>
 
     <!-- Global User Footer -->
     <div id="user-footer"></div>

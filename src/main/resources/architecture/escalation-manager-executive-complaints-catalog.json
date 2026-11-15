@@ -1,0 +1,110 @@
+{
+  "module": {
+    "id": 78,
+    "phase": 16,
+    "name": "Escalation Manager Workspace, Executive Complaints & Critical Case Ownership",
+    "canonicalTitle": "Escalation Manager Workspace, Executive Complaints & Critical Case Ownership",
+    "status": "IMPLEMENTED",
+    "version": "1.0.0",
+    "dependencies": [
+      "Module 76 — Major Incident Management Service & Critical Case Coordination",
+      "Module 77 — Customer Impact Assessment & Cross-Department Incident Response",
+      "Module 66 — Billing Support Service & Subscription Case Management"
+    ]
+  },
+  "escalationCategories": [
+    "CUSTOMER_IMPACT",
+    "SERVICE_FAILURE",
+    "REPEATED_UNRESOLVED_CASE",
+    "EXECUTIVE_COMPLAINT",
+    "POLICY_EXCEPTION",
+    "CRITICAL_BUSINESS_DISRUPTION",
+    "OTHER"
+  ],
+  "escalationPriorities": [
+    "P1_CRITICAL",
+    "P2_HIGH",
+    "P3_MEDIUM",
+    "P4_LOW"
+  ],
+  "escalationStatuses": [
+    "SUBMITTED",
+    "TRIAGED",
+    "ACCEPTED",
+    "IN_PROGRESS",
+    "ON_HOLD",
+    "RESOLVED",
+    "CLOSED",
+    "REJECTED",
+    "CANCELLED",
+    "REOPENED"
+  ],
+  "acknowledgementStatuses": [
+    "UNASSIGNED",
+    "ASSIGNED",
+    "ACKNOWLEDGED",
+    "IN_PROGRESS",
+    "HANDED_OFF",
+    "COMPLETED"
+  ],
+  "complaintCategories": [
+    "SERVICE_QUALITY",
+    "REPEATED_UNRESOLVED_ISSUE",
+    "BUSINESS_DISRUPTION",
+    "COMMUNICATION_FAILURE",
+    "POLICY_CONCERN",
+    "OTHER"
+  ],
+  "complaintIntakeSources": [
+    "EXECUTIVE_OUTREACH",
+    "BOARD_ESCALATION",
+    "LEGAL_NOTICE",
+    "ACCOUNT_DIRECTOR",
+    "CUSTOMER_SUCCESS_VP",
+    "REGULATORY_REFERRAL",
+    "OTHER"
+  ],
+  "complaintStatuses": [
+    "RECEIVED",
+    "UNDER_REVIEW",
+    "ACTION_REQUIRED",
+    "RESOLVED",
+    "CLOSED",
+    "DUPLICATE",
+    "REJECTED",
+    "WITHDRAWN",
+    "REOPENED"
+  ],
+  "confidentialityLevels": [
+    "STANDARD",
+    "CONFIDENTIAL",
+    "RESTRICTED",
+    "HIGHLY_CONFIDENTIAL"
+  ],
+  "decisionTypes": [
+    "ESCALATION_ACCEPTED",
+    "ESCALATION_REJECTED",
+    "OWNERSHIP_TRANSFERRED",
+    "PRIORITY_CHANGED",
+    "ADDITIONAL_REVIEW_REQUIRED",
+    "RESOLUTION_APPROVED",
+    "SLA_SUSPENDED",
+    "OTHER"
+  ],
+  "deadlineTypes": [
+    "ACKNOWLEDGEMENT",
+    "FIRST_RESPONSE",
+    "INVESTIGATION_UPDATE",
+    "FINAL_RESOLUTION"
+  ],
+  "securityInvariants": [
+    "AUDITOR_ZERO_MUTATION_GUARD",
+    "FROZEN_ROADMAP_BOUNDARY_V289",
+    "SEPARATION_OF_CASE_AND_ESCALATION_PRIORITY",
+    "NON_DUPLICATIVE_ACTIVE_ESCALATION_RULE",
+    "MANDATORY_TRANSFER_RATIONALE",
+    "COMPLAINT_CONFIDENTIALITY_ISOLATION",
+    "OPTIMISTIC_LOCKING_CONCURRENCY"
+  ]
+}
+

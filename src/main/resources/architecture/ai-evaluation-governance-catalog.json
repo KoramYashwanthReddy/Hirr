@@ -1,0 +1,115 @@
+{
+  "module": {
+    "id": 85,
+    "code": "MODULE-85",
+    "name": "AI Evaluation, Confidence Thresholds, Human Review & Safe Fallback Mechanisms",
+    "phase": 17,
+    "phaseName": "AI-Assisted Support Services",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "aiEvaluationPipeline": {
+      "enabled": true,
+      "stages": [
+        "REQUEST_ELIGIBILITY",
+        "STRUCTURAL_VALIDATION",
+        "EVIDENCE_VALIDATION",
+        "OPERATION_QUALITY_CHECKS",
+        "CONFIDENCE_POLICY_EVALUATION",
+        "FINAL_DISPOSITION"
+      ],
+      "dispositions": [
+        "ACCEPTED",
+        "ACCEPTED_WITH_WARNINGS",
+        "REQUIRES_REVIEW",
+        "REJECTED",
+        "FALLBACK_APPLIED",
+        "PROCESSING_FAILED"
+      ],
+      "distinguishConfidenceAndRelevance": true
+    },
+    "confidenceThresholdGovernance": {
+      "enabled": true,
+      "versioningSupported": true,
+      "separationOfDuties": true,
+      "policyStatuses": [
+        "DRAFT",
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "ACTIVE",
+        "RETIRED"
+      ],
+      "supportedOperations": [
+        "TICKET_CLASSIFICATION",
+        "DUPLICATE_DETECTION",
+        "ROUTING_RECOMMENDATION",
+        "KNOWLEDGE_SEARCH",
+        "CONTEXTUAL_HELP_RECOMMENDATION",
+        "REPLY_ASSISTANCE",
+        "CONVERSATION_SUMMARIZATION",
+        "TROUBLESHOOTING_RECOMMENDATION"
+      ]
+    },
+    "humanReviewWorkflow": {
+      "enabled": true,
+      "reviewStatuses": [
+        "PENDING",
+        "ASSIGNED",
+        "IN_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "CHANGES_REQUESTED",
+        "CANCELLED"
+      ],
+      "decisions": [
+        "APPROVE",
+        "REJECT",
+        "REQUEST_CHANGES",
+        "EDIT_AND_APPROVE"
+      ],
+      "feedbackCodes": [
+        "UNSUPPORTED_CLAIM",
+        "INCORRECT_CLASSIFICATION",
+        "IRRELEVANT_RECOMMENDATION",
+        "MISSING_EVIDENCE",
+        "PRIVACY_CONCERN",
+        "INCOMPLETE_SUMMARY",
+        "UNSAFE_TROUBLESHOOTING_STEP",
+        "FORMATTING_PROBLEM",
+        "OTHER"
+      ],
+      "safeNonAutoDispatch": true
+    },
+    "safeFallbackMechanisms": {
+      "enabled": true,
+      "strategies": [
+        "MANUAL_WORKFLOW",
+        "DETERMINISTIC_PROCESSING",
+        "HUMAN_REVIEW",
+        "PARTIAL_RESULT",
+        "REJECT"
+      ],
+      "attributionSources": [
+        "AI_GENERATED",
+        "DETERMINISTIC",
+        "HUMAN_REVIEWED",
+        "PARTIAL",
+        "UNAVAILABLE"
+      ],
+      "failClosedOnPrivacyFailure": true,
+      "failClosedOnUnauthorizedAccess": true
+    }
+  },
+  "privacyAndSecurity": {
+    "auditorZeroMutation": true,
+    "minimizeStoredPayloads": true,
+    "roleGuards": {
+      "managePolicies": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN"],
+      "approvePolicies": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN"],
+      "viewEvaluations": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_LEAD", "ROLE_SUPPORT_AGENT", "ROLE_SUPPORT_AUDITOR"],
+      "decideReviews": ["ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_LEAD"]
+    }
+  }
+}
+

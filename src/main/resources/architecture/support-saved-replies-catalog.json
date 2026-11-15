@@ -1,0 +1,159 @@
+{
+  "module": "MODULE_39",
+  "name": "Saved Replies, Response Templates & Contextual Communication",
+  "phase": "PHASE_8_CONVERSATION_ATTACHMENT_SERVICES",
+  "version": "1.0.0",
+  "invariants": {
+    "draftOnly": true,
+    "neverAutoSend": true,
+    "contextualPlaceholders": true,
+    "strictScopeIsolation": true,
+    "communicationContextEnforcement": true,
+    "safeTextRendering": true
+  },
+  "principles": [
+    "DRAFT_ONLY_INVARIANT: A saved reply is a reusable draft - not an instruction to send a message. Selecting a template populates the message composer and requires explicit agent submission.",
+    "AUTHORITATIVE_CONTEXT_RESOLUTION: All placeholders are resolved on the backend using authoritative domain entities; client-supplied placeholder values are strictly ignored.",
+    "ALLOWLISTED_SYNTAX: Only explicit allowlisted tokens matching {{object.property}} syntax are resolved. Arbitrary reflection, dynamic evaluation, and nested graph traversing are forbidden.",
+    "COMMUNICATION_BOUNDARIES: Templates marked as INTERNAL_NOTE are barred from customer-facing replies, preserving Module 34 internal collaboration boundaries.",
+    "TENANT_AND_VISIBILITY_ISOLATION: Personal templates are restricted to creators; team and company templates are bound by tenant and team membership."
+  ],
+  "visibilityScopes": [
+    "PERSONAL",
+    "TEAM",
+    "COMPANY",
+    "GLOBAL"
+  ],
+  "communicationContexts": [
+    "CUSTOMER_REPLY",
+    "INTERNAL_NOTE",
+    "BOTH"
+  ],
+  "lifecycleStates": [
+    "ACTIVE",
+    "ARCHIVED"
+  ],
+  "categories": [
+    "GENERAL",
+    "TECHNICAL",
+    "BILLING",
+    "CLOSING",
+    "ESCALATION",
+    "ONBOARDING"
+  ],
+  "allowlistedPlaceholders": [
+    {
+      "token": "{{ticket.reference}}",
+      "source": "TicketDto.publicReference",
+      "description": "Authoritative public ticket reference code (e.g. HIRR-1X9C4V3B)"
+    },
+    {
+      "token": "{{ticket.subject}}",
+      "source": "TicketDto.subject",
+      "description": "Authoritative subject title of the ticket"
+    },
+    {
+      "token": "{{ticket.status}}",
+      "source": "TicketDto.status",
+      "description": "Current lifecycle status of the ticket"
+    },
+    {
+      "token": "{{ticket.priority}}",
+      "source": "TicketDto.priority",
+      "description": "Evaluated priority tier of the ticket"
+    },
+    {
+      "token": "{{ticket.category}}",
+      "source": "TicketDto.categoryName",
+      "description": "Classification category name"
+    },
+    {
+      "token": "{{ticket.queue}}",
+      "source": "TicketDto.assignedQueueName",
+      "description": "Assigned support queue name"
+    },
+    {
+      "token": "{{requester.name}}",
+      "source": "TicketDto.requesterName",
+      "description": "Display name of the ticket requester"
+    },
+    {
+      "token": "{{requester.firstName}}",
+      "source": "TicketDto.requesterName (derived first token)",
+      "description": "First name of the ticket requester"
+    },
+    {
+      "token": "{{requester.email}}",
+      "source": "TicketDto.requesterEmail",
+      "description": "Email address of the ticket requester"
+    },
+    {
+      "token": "{{agent.name}}",
+      "source": "Authenticated Agent Principal Name",
+      "description": "Full display name of the handling agent"
+    },
+    {
+      "token": "{{agent.firstName}}",
+      "source": "Authenticated Agent Principal First Name",
+      "description": "First name of the handling agent"
+    },
+    {
+      "token": "{{agent.email}}",
+      "source": "Authenticated Agent Principal Email",
+      "description": "Official support email of the handling agent"
+    },
+    {
+      "token": "{{company.name}}",
+      "source": "TicketDto.companyId",
+      "description": "Tenant company name or global organization identifier"
+    }
+  ],
+  "seedTemplates": [
+    {
+      "templateId": "TPL-HIRR-001",
+      "name": "Initial Case Acknowledgment",
+      "category": "GENERAL",
+      "communicationContext": "CUSTOMER_REPLY",
+      "visibilityScope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "status": "ACTIVE"
+    },
+    {
+      "templateId": "TPL-HIRR-002",
+      "name": "Request for Diagnostic Information",
+      "category": "TECHNICAL",
+      "communicationContext": "CUSTOMER_REPLY",
+      "visibilityScope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "status": "ACTIVE"
+    },
+    {
+      "templateId": "TPL-HIRR-003",
+      "name": "Issue Resolution & Confirmation Request",
+      "category": "CLOSING",
+      "communicationContext": "CUSTOMER_REPLY",
+      "visibilityScope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "status": "ACTIVE"
+    },
+    {
+      "templateId": "TPL-HIRR-004",
+      "name": "Engineering Escalation Handoff",
+      "category": "ESCALATION",
+      "communicationContext": "INTERNAL_NOTE",
+      "visibilityScope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "status": "ACTIVE"
+    },
+    {
+      "templateId": "TPL-HIRR-005",
+      "name": "Billing Verification Record",
+      "category": "BILLING",
+      "communicationContext": "INTERNAL_NOTE",
+      "visibilityScope": "GLOBAL",
+      "companyId": "GLOBAL",
+      "status": "ACTIVE"
+    }
+  ]
+}
+

@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Major Incident Management Service | HirrApp Enterprise Support</title>
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <span class="brand-badge">Phase 16</span>
+      <div>
+        <h1 class="brand-title">Major Incident Management Service</h1>
+        <div class="brand-subtitle">Critical Case Coordination &amp; Real-Time Resolution Command</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">IC</div>
+        <div class="user-meta">
+          <span class="user-name" id="user-name">Incident Coordinator</span>
+          <span class="user-role" id="user-role">ROLE_SUPPORT_MANAGER</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-declare-incident">
+        <span>+</span> Declare Major Incident
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-container">
+    <!-- KPI Overview -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-active">
+        <div class="kpi-title">Active Response</div>
+        <div class="kpi-value" id="kpi-active-incidents">0</div>
+        <div class="kpi-meta">Declared, Triaged or Active</div>
+      </div>
+      <div class="kpi-card kpi-sev1">
+        <div class="kpi-title">Critical SEV1</div>
+        <div class="kpi-value" id="kpi-sev1-critical">0</div>
+        <div class="kpi-meta">Outages &amp; Critical Breaches</div>
+      </div>
+      <div class="kpi-card kpi-sev2">
+        <div class="kpi-title">High SEV2</div>
+        <div class="kpi-value" id="kpi-sev2-high">0</div>
+        <div class="kpi-meta">Major Degradation</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">In Triage</div>
+        <div class="kpi-value" id="kpi-in-triage">0</div>
+        <div class="kpi-meta">Awaiting Scoping &amp; Assessment</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Unassigned IC</div>
+        <div class="kpi-value" id="kpi-unassigned-commander">0</div>
+        <div class="kpi-meta">Needs Incident Commander</div>
+      </div>
+      <div class="kpi-card kpi-monitoring">
+        <div class="kpi-title">Monitoring</div>
+        <div class="kpi-value" id="kpi-monitoring">0</div>
+        <div class="kpi-meta">Fix Deployed, Observing</div>
+      </div>
+      <div class="kpi-card kpi-resolved">
+        <div class="kpi-title">Resolved (24h)</div>
+        <div class="kpi-value" id="kpi-resolved-24h">0</div>
+        <div class="kpi-meta">Mitigated in last 24 hours</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Incidents</div>
+        <div class="kpi-value" id="kpi-total-incidents">0</div>
+        <div class="kpi-meta">All Registered Incidents</div>
+      </div>
+    </section>
+
+    <!-- Subtabs -->
+    <div class="tab-pills" id="tab-pills">
+      <button class="tab-pill active" data-status-filter="">All Incidents</button>
+      <button class="tab-pill" data-status-filter="ACTIVE">Active</button>
+      <button class="tab-pill" data-severity-filter="SEV1">SEV1 Critical</button>
+      <button class="tab-pill" data-status-filter="TRIAGED">Triaged</button>
+      <button class="tab-pill" data-status-filter="MONITORING">Monitoring</button>
+      <button class="tab-pill" data-status-filter="RESOLVED">Resolved</button>
+      <button class="tab-pill" data-status-filter="CLOSED">Closed</button>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="filter-card">
+      <div class="filter-left">
+        <div class="filter-search-wrap">
+          <input type="text" id="filter-search" class="filter-input" placeholder="Search incidents by ref, title, description, or commander...">
+        </div>
+        <select id="filter-severity" class="filter-select">
+          <option value="">All Severities</option>
+          <option value="SEV1">SEV1 - Critical Outage</option>
+          <option value="SEV2">SEV2 - Major Degradation</option>
+          <option value="SEV3">SEV3 - Moderate Issue</option>
+          <option value="SEV4">SEV4 - Minor Impact</option>
+        </select>
+        <select id="filter-status" class="filter-select">
+          <option value="">All Statuses</option>
+          <option value="DECLARED">Declared</option>
+          <option value="TRIAGED">Triaged</option>
+          <option value="ACTIVE">Active</option>
+          <option value="MONITORING">Monitoring</option>
+          <option value="RESOLVED">Resolved</option>
+          <option value="CLOSED">Closed</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+        <select id="filter-category" class="filter-select">
+          <option value="">All Categories</option>
+          <option value="PLATFORM_OUTAGE">Platform Outage</option>
+          <option value="SECURITY_BREACH">Security Breach</option>
+          <option value="DATA_INTEGRITY">Data Integrity</option>
+          <option value="BILLING_PAYMENT_FAILURE">Billing &amp; Payment Failure</option>
+          <option value="API_INTEGRATION_FAILURE">API / Integration Failure</option>
+          <option value="COMPLIANCE_LEGAL">Compliance &amp; Legal</option>
+          <option value="COMMUNICATION_INFRASTRUCTURE">Communication Infrastructure</option>
+          <option value="RECRUITMENT_WORKFLOW_BREAK">Recruitment Workflow Break</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </div>
+      <div class="filter-right">
+        <button class="btn btn-outline" id="btn-refresh">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Incidents Table -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="table-major-incidents">
+          <thead>
+            <tr>
+              <th>Incident Ref / Title</th>
+              <th>Severity</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Category</th>
+              <th>Incident Commander</th>
+              <th>Linked Cases</th>
+              <th>Declared At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-major-incidents">
+            <tr>
+              <td colspan="9" style="text-align:center; padding: 32px; color: var(--text-muted);">
+                Loading major incidents...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Detail Drawer Backdrop -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- Incident Detail Drawer -->
+  <aside class="drawer" id="drawer-incident-detail">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <span class="drawer-ref" id="drawer-incident-ref">INC-2026-0001</span>
+        <h2 class="drawer-title" id="drawer-incident-title">Platform Gateway Degradation</h2>
+        <div class="drawer-header-badges">
+          <span class="badge badge-sev1" id="drawer-badge-severity">SEV1</span>
+          <span class="badge badge-p1" id="drawer-badge-priority">P1_CRITICAL</span>
+          <span class="badge badge-status-active" id="drawer-badge-status">ACTIVE</span>
+          <span class="badge" style="background:#334155; color:#cbd5e1;" id="drawer-badge-category">PLATFORM_OUTAGE</span>
+        </div>
+      </div>
+      <button class="modal-close" id="btn-close-drawer">&times;</button>
+    </div>
+
+    <!-- Drawer Navigation Tabs -->
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-target="drawer-tab-overview">Overview</button>
+      <button class="drawer-tab" data-target="drawer-tab-impact">Customer Impact (<span id="drawer-count-impact">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-crossdept">Cross-Dept Response (<span id="drawer-count-crossdept">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-cases">Linked Cases (<span id="drawer-count-cases">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-timeline">Timeline (<span id="drawer-count-timeline">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-tasks">Tasks (<span id="drawer-count-tasks">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-notes">Notes (<span id="drawer-count-notes">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-relationships">Related Incidents (<span id="drawer-count-relationships">0</span>)</button>
+      <button class="drawer-tab" data-target="drawer-tab-assignments">Commander History</button>
+    </div>
+
+    <!-- Drawer Tab Contents -->
+    <div class="drawer-body">
+      <!-- Subtab: Overview -->
+      <div id="drawer-tab-overview" class="drawer-tab-pane">
+        <!-- Quick Action Bar -->
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="btn btn-sm btn-outline" id="btn-action-change-severity">Change Severity</button>
+          <button class="btn btn-sm btn-outline" id="btn-action-transition-status">Transition Status</button>
+          <button class="btn btn-sm btn-outline" id="btn-action-assign-commander">Assign Commander</button>
+          <button class="btn btn-sm btn-success" id="btn-action-resolve">Resolve Incident</button>
+          <button class="btn btn-sm btn-secondary" id="btn-action-close">Close Incident</button>
+          <button class="btn btn-sm btn-danger" id="btn-action-cancel">Cancel Incident</button>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">Incident Details</div>
+          <div class="field-grid">
+            <div>
+              <div class="field-label">Incident Commander</div>
+              <div class="field-val" id="drawer-val-commander">Unassigned</div>
+            </div>
+            <div>
+              <div class="field-label">Commander Assigned At</div>
+              <div class="field-val" id="drawer-val-commander-assigned-at">-</div>
+            </div>
+            <div>
+              <div class="field-label">Declared By</div>
+              <div class="field-val" id="drawer-val-declared-by">-</div>
+            </div>
+            <div>
+              <div class="field-label">Declared At</div>
+              <div class="field-val" id="drawer-val-declared-at">-</div>
+            </div>
+            <div>
+              <div class="field-label">Current Version</div>
+              <div class="field-val" id="drawer-val-version">0</div>
+            </div>
+            <div>
+              <div class="field-label">Target Resolution / SLA</div>
+              <div class="field-val" id="drawer-val-target-resolution">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">Description</div>
+          <p id="drawer-val-description" style="font-size:13px; color:var(--text-secondary); line-height:1.6; white-space:pre-wrap;">-</p>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">Impact Assessment</div>
+          <p id="drawer-val-impact" style="font-size:13px; color:var(--text-secondary); line-height:1.6; white-space:pre-wrap;">-</p>
+          <div class="field-grid" style="margin-top:12px;">
+            <div>
+              <div class="field-label">Affected Business Units</div>
+              <div class="field-val" id="drawer-val-business-units">-</div>
+            </div>
+            <div>
+              <div class="field-label">Affected Services</div>
+              <div class="field-val" id="drawer-val-services">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">Root Cause &amp; Mitigation Summary</div>
+          <div class="field-label">Root Cause Summary</div>
+          <p id="drawer-val-root-cause" style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">-</p>
+          <div class="field-label">Mitigation Summary</div>
+          <p id="drawer-val-mitigation" style="font-size:13px; color:var(--text-secondary);">-</p>
+        </div>
+      </div>
+
+      <!-- Subtab: Linked Cases -->
+      <div id="drawer-tab-cases" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Linked Critical Support Cases</h3>
+          <button class="btn btn-sm btn-primary" id="btn-open-link-case">+ Link Support Case</button>
+        </div>
+        <table class="data-table" id="table-linked-cases">
+          <thead>
+            <tr>
+              <th>Case / Ticket Ref</th>
+              <th>Case Title</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Link Reason</th>
+              <th>Linked By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-linked-cases">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No support cases linked.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Subtab: Timeline -->
+      <div id="drawer-tab-timeline" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Incident Timeline</h3>
+          <span style="font-size:12px; color:var(--text-muted);">Chronological Audit Log</span>
+        </div>
+        <div class="timeline-list" id="timeline-container">
+          <div style="color:var(--text-muted); font-size:13px;">No timeline events recorded.</div>
+        </div>
+      </div>
+
+      <!-- Subtab: Tasks -->
+      <div id="drawer-tab-tasks" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Operational Action Items</h3>
+          <button class="btn btn-sm btn-primary" id="btn-open-create-task">+ Create Task</button>
+        </div>
+        <table class="data-table" id="table-incident-tasks">
+          <thead>
+            <tr>
+              <th>Task Ref</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assignee</th>
+              <th>Due Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-incident-tasks">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No operational tasks created.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Subtab: Internal Notes -->
+      <div id="drawer-tab-notes" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Internal Operational Notes</h3>
+          <button class="btn btn-sm btn-primary" id="btn-open-add-note">+ Add Note</button>
+        </div>
+        <div id="notes-container" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="color:var(--text-muted); font-size:13px;">No operational notes recorded.</div>
+        </div>
+      </div>
+
+      <!-- Subtab: Related Incidents -->
+      <div id="drawer-tab-relationships" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Related Incidents &amp; Dependencies</h3>
+          <button class="btn btn-sm btn-primary" id="btn-open-link-relationship">+ Link Related Incident</button>
+        </div>
+        <table class="data-table" id="table-relationships">
+          <thead>
+            <tr>
+              <th>Relationship Type</th>
+              <th>Target Incident Ref</th>
+              <th>Reason</th>
+              <th>Created By</th>
+              <th>Created At</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-relationships">
+            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No related incidents linked.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Subtab: Commander History -->
+      <div id="drawer-tab-assignments" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:14px; font-weight:700;">Incident Commander Assignment History</h3>
+        </div>
+        <table class="data-table" id="table-assignments">
+          <thead>
+            <tr>
+              <th>Previous Commander</th>
+              <th>New Commander</th>
+              <th>Assigned By</th>
+              <th>Handover Notes</th>
+              <th>Assigned At</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-assignments">
+            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No assignment history recorded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Subtab: Customer Impact Assessment (Module 77) -->
+      <div id="drawer-tab-impact" class="drawer-tab-pane" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 style="font-size:14px; font-weight:700;">Customer Impact Assessment</h3>
+            <span class="badge" id="impact-badge-status">NOT_STARTED</span>
+            <span class="badge" id="impact-badge-confidence">MEDIUM</span>
+            <span style="font-size:12px; color:var(--text-muted);" id="impact-val-ref">-</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" id="btn-open-create-impact">+ Create Assessment</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-edit-impact">Edit Details</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-add-dimension">+ Dimension</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-associate-company">+ Company</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-attach-evidence">+ Evidence</button>
+            <button class="btn btn-sm btn-success" id="btn-open-verify-impact">Verify</button>
+            <button class="btn btn-sm btn-warning" id="btn-open-reopen-impact">Reopen</button>
+          </div>
+        </div>
+
+        <!-- Assessment Overview & User Counts -->
+        <div class="drawer-section" id="impact-overview-section">
+          <div class="drawer-section-title">Assessment Summary &amp; Impact Estimates</div>
+          <p id="impact-val-summary" style="font-size:13px; color:var(--text-secondary); line-height:1.6; margin-bottom:10px;">No assessment created yet.</p>
+          
+          <div class="field-grid" style="margin-bottom:12px;">
+            <div>
+              <div class="field-label">Confirmed Impacted Users</div>
+              <div class="field-val" id="impact-val-confirmed-users">0</div>
+            </div>
+            <div>
+              <div class="field-label">Estimated Impacted Users</div>
+              <div class="field-val" id="impact-val-estimated-users">0</div>
+            </div>
+            <div>
+              <div class="field-label">Estimation Methodology</div>
+              <div class="field-val" id="impact-val-estimation-method">Not Specified</div>
+            </div>
+            <div>
+              <div class="field-label">User Count Uncertainty</div>
+              <div class="field-val" id="impact-val-uncertainty-badge">Known / Estimated</div>
+            </div>
+            <div>
+              <div class="field-label">Assessed By</div>
+              <div class="field-val" id="impact-val-assessor">-</div>
+            </div>
+            <div>
+              <div class="field-label">Verified By / At</div>
+              <div class="field-val" id="impact-val-verified-by">Unverified</div>
+            </div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <div class="field-label">Limitations &amp; Uncertainty Notes</div>
+            <p id="impact-val-limitations" style="font-size:12px; color:var(--text-muted); font-style:italic;">None recorded.</p>
+          </div>
+          <div id="impact-wrap-reassessment" style="margin-top:8px; display:none;">
+            <div class="field-label" style="color:var(--warning-color);">Reassessment Reason</div>
+            <p id="impact-val-reassessment-reason" style="font-size:12px; color:var(--warning-color);"></p>
+          </div>
+        </div>
+
+        <!-- Impact Dimensions Table -->
+        <div class="drawer-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="drawer-section-title" style="margin-bottom:0;">Impact Dimensions</div>
+            <span style="font-size:11px; color:var(--text-muted);">Capabilities, Segments &amp; Scope</span>
+          </div>
+          <table class="data-table" id="table-impact-dimensions">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Scope Name</th>
+                <th>Impact Level</th>
+                <th>Severity</th>
+                <th>Description</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-impact-dimensions">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No impact dimensions defined.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Affected Companies Table -->
+        <div class="drawer-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="drawer-section-title" style="margin-bottom:0;">Affected Customer Companies</div>
+            <span style="font-size:11px; color:var(--text-muted);">Non-Mutating Association Audit</span>
+          </div>
+          <table class="data-table" id="table-impact-companies">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Inclusion Basis</th>
+                <th>Source</th>
+                <th>Added By</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-impact-companies">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No affected companies associated.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Supporting Evidence Table -->
+        <div class="drawer-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="drawer-section-title" style="margin-bottom:0;">Supporting Evidence References</div>
+            <span style="font-size:11px; color:var(--text-muted);">Tickets, Diagnostics &amp; Telemetry</span>
+          </div>
+          <table class="data-table" id="table-impact-evidence">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Reference</th>
+                <th>Description</th>
+                <th>Verification</th>
+                <th>Added By</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-impact-evidence">
+              <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No evidence references attached.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Assessment Audit History -->
+        <div class="drawer-section">
+          <div class="drawer-section-title">Assessment Audit History</div>
+          <table class="data-table" id="table-impact-history">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Transition</th>
+                <th>Change Summary</th>
+                <th>Actor</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-impact-history">
+              <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No assessment history recorded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Subtab: Cross-Department Incident Response (Module 77) -->
+      <div id="drawer-tab-crossdept" class="drawer-tab-pane" style="display:none;">
+        <!-- Coordination Summary Stats -->
+        <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom:16px;">
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Participating Teams</div>
+            <div class="kpi-value" id="coord-val-depts" style="font-size:18px;">0</div>
+          </div>
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Unacknowledged</div>
+            <div class="kpi-value" id="coord-val-unack" style="font-size:18px; color:var(--warning-color);">0</div>
+          </div>
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Active Requests</div>
+            <div class="kpi-value" id="coord-val-active" style="font-size:18px; color:var(--primary-color);">0</div>
+          </div>
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Blocked Work</div>
+            <div class="kpi-value" id="coord-val-blocked" style="font-size:18px; color:var(--danger-color);">0</div>
+          </div>
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Overdue Requests</div>
+            <div class="kpi-value" id="coord-val-overdue" style="font-size:18px; color:var(--danger-color);">0</div>
+          </div>
+          <div class="kpi-card" style="padding:10px;">
+            <div class="kpi-title" style="font-size:11px;">Completed</div>
+            <div class="kpi-value" id="coord-val-completed" style="font-size:18px; color:var(--success-color);">0</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <h3 style="font-size:14px; font-weight:700;">Participating Departments &amp; Workstreams</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-primary" id="btn-open-request-participation">+ Request Participation</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-create-response-request">+ New Response Request</button>
+            <button class="btn btn-sm btn-outline" id="btn-open-add-dependency">+ Link Dependency</button>
+          </div>
+        </div>
+
+        <!-- Participating Departments Table -->
+        <table class="data-table" id="table-dept-participations" style="margin-bottom:20px;">
+          <thead>
+            <tr>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Coordinator</th>
+              <th>Assigned Responsibilities</th>
+              <th>Requested Contribution</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-dept-participations">
+            <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No departments participating yet.</td></tr>
+          </tbody>
+        </table>
+
+        <!-- Structured Response Requests Table -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:14px; font-weight:700;">Structured Response Requests &amp; Action Items</h3>
+          <span style="font-size:12px; color:var(--text-muted);">DAG Dependencies &amp; Blockers</span>
+        </div>
+        <table class="data-table" id="table-response-requests">
+          <thead>
+            <tr>
+              <th>Req Ref</th>
+              <th>Department</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th>Due Date</th>
+              <th>Dependencies</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-response-requests">
+            <tr><td colspan="9" style="text-align:center; color:var(--text-muted);">No response requests registered.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modals -->
+
+  <!-- Modal: Declare Incident -->
+  <div class="modal-backdrop" id="modal-declare-incident">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Declare Major Incident</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-declare-incident">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Incident Title</label>
+            <input type="text" class="form-control" name="title" required placeholder="e.g. Payment Gateway Failure">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Description</label>
+            <textarea class="form-control" name="description" required placeholder="Detailed summary of the major incident..."></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label class="form-label required">Severity</label>
+              <select class="form-control" name="severity" required>
+                <option value="SEV1">SEV1 - Critical Outage</option>
+                <option value="SEV2">SEV2 - Major Degradation</option>
+                <option value="SEV3">SEV3 - Moderate Issue</option>
+                <option value="SEV4">SEV4 - Minor Impact</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Priority</label>
+              <select class="form-control" name="priority" required>
+                <option value="P1_CRITICAL">P1_CRITICAL</option>
+                <option value="P2_HIGH">P2_HIGH</option>
+                <option value="P3_MEDIUM">P3_MEDIUM</option>
+                <option value="P4_LOW">P4_LOW</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Category</label>
+            <select class="form-control" name="category" required>
+              <option value="PLATFORM_OUTAGE">PLATFORM_OUTAGE</option>
+              <option value="SECURITY_BREACH">SECURITY_BREACH</option>
+              <option value="DATA_INTEGRITY">DATA_INTEGRITY</option>
+              <option value="BILLING_PAYMENT_FAILURE">BILLING_PAYMENT_FAILURE</option>
+              <option value="API_INTEGRATION_FAILURE">API_INTEGRATION_FAILURE</option>
+              <option value="COMPLIANCE_LEGAL">COMPLIANCE_LEGAL</option>
+              <option value="COMMUNICATION_INFRASTRUCTURE">COMMUNICATION_INFRASTRUCTURE</option>
+              <option value="RECRUITMENT_WORKFLOW_BREAK">RECRUITMENT_WORKFLOW_BREAK</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Severity Justification</label>
+            <textarea class="form-control" name="severityJustification" required placeholder="Operational rationale for declared severity level..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Impact Assessment</label>
+            <textarea class="form-control" name="impactAssessment" placeholder="Scope of business or customer disruption..."></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Affected Business Units</label>
+              <input type="text" class="form-control" name="affectedBusinessUnits" placeholder="e.g. Payments, Enterprise Support">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Affected Services</label>
+              <input type="text" class="form-control" name="affectedServices" placeholder="e.g. stripe-gateway, auth-svc">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial Incident Commander (Optional)</label>
+            <input type="text" class="form-control" name="incidentCommander" placeholder="Username / ID of assigned IC">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Declare Incident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Change Severity -->
+  <div class="modal-backdrop" id="modal-change-severity">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Change Incident Severity</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-change-severity">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">New Severity</label>
+            <select class="form-control" name="newSeverity" required>
+              <option value="SEV1">SEV1 - Critical Outage</option>
+              <option value="SEV2">SEV2 - Major Degradation</option>
+              <option value="SEV3">SEV3 - Moderate Issue</option>
+              <option value="SEV4">SEV4 - Minor Impact</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Justification</label>
+            <textarea class="form-control" name="justification" required placeholder="Mandatory operational justification for reclassification..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Severity</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Transition Status -->
+  <div class="modal-backdrop" id="modal-transition-status">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Transition Incident Status</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-transition-status">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">New Status</label>
+            <select class="form-control" name="newStatus" required>
+              <option value="TRIAGED">TRIAGED</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="MONITORING">MONITORING</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Reason</label>
+            <textarea class="form-control" name="reason" required placeholder="Operational reason for lifecycle state transition..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Transition Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Assign Commander -->
+  <div class="modal-backdrop" id="modal-assign-commander">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Assign Incident Commander</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-assign-commander">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">New Commander</label>
+            <input type="text" class="form-control" name="newCommander" required placeholder="Username or user identifier">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Handover Notes</label>
+            <textarea class="form-control" name="handoverNotes" placeholder="Context or handover briefing notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Assign Commander</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Link Support Case -->
+  <div class="modal-backdrop" id="modal-link-case">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Link Support Case</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-link-case">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Case Reference</label>
+            <input type="text" class="form-control" name="caseReference" required placeholder="e.g. TCK-2026-0042">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Case Title</label>
+            <input type="text" class="form-control" name="caseTitle" required placeholder="e.g. Payment Error on Checkout">
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Case Severity</label>
+              <input type="text" class="form-control" name="caseSeverity" placeholder="SEV1 / HIGH">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Case Status</label>
+              <input type="text" class="form-control" name="caseStatus" placeholder="OPEN / ESCALATED">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Link Reason</label>
+            <textarea class="form-control" name="linkReason" required placeholder="Why is this ticket linked to the incident?"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Link Case</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Task -->
+  <div class="modal-backdrop" id="modal-create-task">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Operational Task</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-create-task">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Task Title</label>
+            <input type="text" class="form-control" name="title" required placeholder="e.g. Rollback deploy #4298">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" name="description" placeholder="Instructions or task details..."></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label class="form-label required">Priority</label>
+              <select class="form-control" name="priority" required>
+                <option value="P1_CRITICAL">P1_CRITICAL</option>
+                <option value="P2_HIGH">P2_HIGH</option>
+                <option value="P3_MEDIUM">P3_MEDIUM</option>
+                <option value="P4_LOW">P4_LOW</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Assignee</label>
+              <input type="text" class="form-control" name="assignee" placeholder="Assignee username">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Note -->
+  <div class="modal-backdrop" id="modal-add-note">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Internal Operational Note</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-add-note">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Note Content</label>
+            <textarea class="form-control" name="content" required placeholder="Internal operational coordination update..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Link Relationship -->
+  <div class="modal-backdrop" id="modal-link-relationship">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Link Related Incident</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-link-relationship">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Relationship Type</label>
+            <select class="form-control" name="relationshipType" required>
+              <option value="RELATED_TO">RELATED_TO</option>
+              <option value="DUPLICATE_OF">DUPLICATE_OF</option>
+              <option value="BLOCKS">BLOCKS</option>
+              <option value="BLOCKED_BY">BLOCKED_BY</option>
+              <option value="CAUSED_BY">CAUSED_BY</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Target Incident ID / Ref</label>
+            <input type="text" class="form-control" name="targetIncidentId" required placeholder="Target Incident ID (number) or Ref">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reason</label>
+            <textarea class="form-control" name="reason" placeholder="Operational rationale for relationship..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Link Incident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Resolve Incident -->
+  <div class="modal-backdrop" id="modal-resolve-incident">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Resolve Major Incident</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-resolve-incident">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Resolution Summary</label>
+            <textarea class="form-control" name="resolutionSummary" required placeholder="Summary of how the incident was resolved..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Root Cause Summary</label>
+            <textarea class="form-control" name="rootCauseSummary" required placeholder="Root cause identified..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mitigation Summary</label>
+            <textarea class="form-control" name="mitigationSummary" placeholder="Steps taken to prevent recurrence..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-success">Resolve Incident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Close Incident -->
+  <div class="modal-backdrop" id="modal-close-incident">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Close Major Incident</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-close-incident">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Closure Summary</label>
+            <textarea class="form-control" name="closureSummary" required placeholder="Final closure review and signoff notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-secondary">Close Incident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Cancel Incident -->
+  <div class="modal-backdrop" id="modal-cancel-incident">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Cancel Major Incident</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-cancel-incident">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Cancellation Reason</label>
+            <textarea class="form-control" name="cancellationReason" required placeholder="Why was this major incident declared in error or cancelled?"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Back</button>
+          <button type="submit" class="btn btn-danger">Cancel Incident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- Module 77: Modals                                                         -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal: Create Impact Assessment -->
+  <div class="modal-backdrop" id="modal-create-impact">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Customer Impact Assessment</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-create-impact">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Assessment Summary</label>
+            <textarea class="form-control" name="summary" required placeholder="Describe the preliminary or confirmed scope of customer and operational impact..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Confidence Level</label>
+              <select class="form-control" name="confidenceLevel">
+                <option value="LOW">LOW - High Uncertainty</option>
+                <option value="MEDIUM" selected>MEDIUM - Telemetry Corroborated</option>
+                <option value="HIGH">HIGH - Direct Verification</option>
+                <option value="CONFIRMED">CONFIRMED - Verified Data</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estimation Methodology</label>
+              <input type="text" class="form-control" name="countEstimationMethod" placeholder="e.g. Gateway Session Telemetry">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Confirmed Impacted Users</label>
+              <input type="number" class="form-control" name="confirmedUserCount" min="0" value="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estimated Impacted Users</label>
+              <input type="number" class="form-control" name="estimatedUserCount" min="0" value="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" name="isUserCountUnknown" id="cb-user-count-unknown">
+              <span style="font-size:13px;">User count is currently UNKNOWN (explicit uncertainty note)</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Limitations &amp; Known Uncertainties</label>
+            <textarea class="form-control" name="limitationsNotes" placeholder="Any telemetry blind spots, partial data issues, or logging gaps..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Assessment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Impact Dimension -->
+  <div class="modal-backdrop" id="modal-add-dimension">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Impact Dimension</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-add-dimension">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Dimension Type</label>
+              <select class="form-control" name="dimensionType" required>
+                <option value="PLATFORM_CAPABILITY">Platform Capability</option>
+                <option value="CUSTOMER_SEGMENT">Customer Segment</option>
+                <option value="BUSINESS_FUNCTION">Business Function Disruption</option>
+                <option value="SERVICE_DEGRADATION">Service Degradation</option>
+                <option value="GEOGRAPHIC_REGION">Geographic Scope</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Scope Name</label>
+              <input type="text" class="form-control" name="scopeName" required placeholder="e.g. ATS Resume Parsing / US-East Region">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Impact Level</label>
+              <select class="form-control" name="impactLevel" required>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="PROBABLE" selected>PROBABLE</option>
+                <option value="POTENTIAL">POTENTIAL</option>
+                <option value="UNKNOWN">UNKNOWN</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Severity Impact</label>
+              <select class="form-control" name="severityImpact" required>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MODERATE" selected>MODERATE</option>
+                <option value="LOW">LOW</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description / Symptoms</label>
+            <textarea class="form-control" name="description" placeholder="Specific impact symptoms, degradation percentage, etc."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Dimension</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Associate Affected Company -->
+  <div class="modal-backdrop" id="modal-associate-company">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Associate Affected Company</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-associate-company">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Company ID</label>
+              <input type="number" class="form-control" name="companyId" required placeholder="e.g. 1">
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Association Status</label>
+              <select class="form-control" name="associationStatus" required>
+                <option value="PROVISIONAL" selected>PROVISIONAL</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Inclusion Basis</label>
+            <textarea class="form-control" name="inclusionBasis" required placeholder="Detailed reason why this company is included in the incident impact scope..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assessment Source</label>
+            <input type="text" class="form-control" name="assessmentSource" value="INTERNAL_TELEMETRY" placeholder="e.g. CUSTOMER_REPORT, GATEWAY_METRIC, TICKET_ESCALATION">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Associate Company</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Remove Affected Company -->
+  <div class="modal-backdrop" id="modal-remove-company">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Remove Affected Company</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-remove-company">
+        <input type="hidden" name="companyAssociationId" id="remove-company-association-id">
+        <div class="modal-body">
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            Disassociating a company requires a mandatory auditable justification. Historical association record will be preserved.
+          </p>
+          <div class="form-group">
+            <label class="form-label required">Removal Reason</label>
+            <textarea class="form-control" name="removalReason" required placeholder="Explain why this company was determined not to be impacted..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-danger">Confirm Removal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Attach Impact Evidence -->
+  <div class="modal-backdrop" id="modal-attach-evidence">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Attach Impact Evidence Reference</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-attach-evidence">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Evidence Type</label>
+              <select class="form-control" name="evidenceType" required>
+                <option value="SUPPORT_TICKET">Support Ticket</option>
+                <option value="TIMELINE_EVENT">Incident Timeline Event</option>
+                <option value="DIAGNOSTIC_LOG">Diagnostic Log / Trace</option>
+                <option value="METRIC_ALERT">Metric Alert / Telemetry</option>
+                <option value="COMMUNICATION_RECORD">Communication Record</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Evidence Reference</label>
+              <input type="text" class="form-control" name="evidenceReference" required placeholder="e.g. TICKET-9821 / LOG-CLUSTER-04">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Evidence Description</label>
+            <textarea class="form-control" name="description" required placeholder="Describe how this evidence demonstrates or bounds customer impact..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Attach Evidence</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Verify Impact Assessment -->
+  <div class="modal-backdrop" id="modal-verify-impact">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Verify Customer Impact Assessment</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-verify-impact">
+        <div class="modal-body">
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            Verifying transitions this assessment into a VERIFIED state with confirmed or high confidence. Requires documented impact dimensions or summary.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Confidence Level</label>
+            <select class="form-control" name="confidenceLevel">
+              <option value="CONFIRMED" selected>CONFIRMED - Verified Data</option>
+              <option value="HIGH">HIGH - Corroborated</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Verification Notes</label>
+            <textarea class="form-control" name="verificationNotes" placeholder="Optional verification sign-off notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-success">Verify Assessment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Reopen Impact Assessment -->
+  <div class="modal-backdrop" id="modal-reopen-impact">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Reopen Impact Assessment</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-reopen-impact">
+        <div class="modal-body">
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            Reopening an assessment transitions it to REQUIRES_REASSESSMENT. A mandatory reason must be provided.
+          </p>
+          <div class="form-group">
+            <label class="form-label required">Reassessment Reason</label>
+            <textarea class="form-control" name="reassessmentReason" required placeholder="Explain what new evidence or scope expansion requires reassessment..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-warning">Reopen for Reassessment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Request Department Participation -->
+  <div class="modal-backdrop" id="modal-request-participation">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Request Department Participation</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-request-participation">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Department Name</label>
+              <select class="form-control" name="departmentName" required>
+                <option value="Technical Operations & Engineering Escalations">Technical Operations &amp; Engineering</option>
+                <option value="Billing & Financial Operations">Billing &amp; Financial Operations</option>
+                <option value="Customer Care & General Support">Customer Care &amp; General Support</option>
+                <option value="Trust, Safety & Security Investigations">Trust, Safety &amp; Security</option>
+                <option value="Customer Success & Enterprise Accounts">Customer Success &amp; Enterprise Accounts</option>
+                <option value="Support Quality & Audit Governance">Support Quality &amp; Audit Governance</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Coordinator Email</label>
+              <input type="email" class="form-control" name="coordinatorEmail" placeholder="coordinator@hyrrapp.com">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Assigned Responsibilities</label>
+            <textarea class="form-control" name="assignedResponsibilities" required placeholder="Clearly define the specific investigation or mitigation responsibilities..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Requested Contribution / Deliverables</label>
+            <textarea class="form-control" name="requestedContribution" placeholder="Specific data, log dumps, or confirmation deliverables needed..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Internal Notes</label>
+            <textarea class="form-control" name="internalNotes" placeholder="Optional internal routing notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Request Participation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Response Request -->
+  <div class="modal-backdrop" id="modal-create-response-request">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">New Structured Response Request</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-create-response-request">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Target Department</label>
+              <input type="text" class="form-control" name="departmentName" required placeholder="e.g. Technical Operations & Engineering Escalations">
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Priority</label>
+              <select class="form-control" name="priority" required>
+                <option value="P1_CRITICAL">P1 - Critical Blocker</option>
+                <option value="P2_HIGH" selected>P2 - High Priority</option>
+                <option value="P3_MEDIUM">P3 - Medium Priority</option>
+                <option value="P4_LOW">P4 - Low / Follow-up</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Request Title</label>
+            <input type="text" class="form-control" name="title" required placeholder="e.g. Investigate Database Connection Leak in US-East">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Detailed Instructions</label>
+            <textarea class="form-control" name="description" required placeholder="Specific diagnostic or operational actions required..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Assigned Responder Name</label>
+              <input type="text" class="form-control" name="assignedToName" placeholder="e.g. Alex Chen">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Responder Email</label>
+              <input type="email" class="form-control" name="assignedToEmail" placeholder="responder@hyrrapp.com">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Record Blocker -->
+  <div class="modal-backdrop" id="modal-record-blocker">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Response Request Blocker</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-record-blocker">
+        <input type="hidden" name="requestId" id="blocker-request-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Blocker Reason</label>
+            <textarea class="form-control" name="blockerReason" required placeholder="Describe what prerequisite, external dependency, or environmental issue is blocking work..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-danger">Mark Blocked</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Submit Response -->
+  <div class="modal-backdrop" id="modal-submit-response">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Submit Response &amp; Complete Request</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-submit-response">
+        <input type="hidden" name="requestId" id="submit-response-request-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Response Summary</label>
+            <textarea class="form-control" name="responseSummary" required placeholder="Detailed outcome of investigation or action taken..."></textarea>
+          </div>
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" name="markCompleted" checked>
+              <span style="font-size:13px;">Mark response request as COMPLETED</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-success">Submit Response</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Response Dependency -->
+  <div class="modal-backdrop" id="modal-add-dependency">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Link Request Dependency (DAG Validation)</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-add-dependency">
+        <div class="modal-body">
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            The dependent request cannot be marked completed until the prerequisite request is completed. Cycles are strictly prevented.
+          </p>
+          <div class="form-group">
+            <label class="form-label required">Dependent Request ID (Blocked Request)</label>
+            <input type="number" class="form-control" name="requestId" required placeholder="Request ID that is blocked">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Prerequisite Request ID (Must complete first)</label>
+            <input type="number" class="form-control" name="dependsOnRequestId" required placeholder="Prerequisite Request ID">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Link Dependency</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
+

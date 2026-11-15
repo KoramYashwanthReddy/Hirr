@@ -18,6 +18,8 @@ public interface CompanyVerificationRepository extends JpaRepository<CompanyVeri
 
     Optional<CompanyVerification> findByCompanyId(Long companyId);
 
+    List<CompanyVerification> findByCompanyIdIn(java.util.Collection<Long> companyIds);
+
     Optional<CompanyVerification> findByEmailVerificationToken(String token);
 
     @Query("SELECT v FROM CompanyVerification v JOIN v.company c WHERE " +

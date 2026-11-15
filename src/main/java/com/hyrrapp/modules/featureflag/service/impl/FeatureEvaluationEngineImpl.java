@@ -15,6 +15,8 @@ import com.hyrrapp.modules.featureflag.service.DeterministicRolloutBucketService
 import com.hyrrapp.modules.featureflag.service.FeatureEvaluationAnalyticsRecorder;
 import com.hyrrapp.modules.featureflag.service.FeatureEvaluationEngine;
 import com.hyrrapp.modules.featureflag.service.RuntimeEnvironmentResolver;
+import com.hyrrapp.modules.featureflag.config.FeatureFlagProperties;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -48,6 +51,41 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
     private final FeatureFlagDependencyRepository dependencyRepository;
     private final FeatureEvaluationAnalyticsRecorder analyticsRecorder;
 
+    @Autowired(required = false)
+    private FeatureFlagProperties featureFlagProperties;
+
+    @Autowired(required = false)
+    private MeterRegistry meterRegistry;
+
+    // Fast in-memory cache to bound latency on high-frequency search/matching requests
+    private static final long CACHE_TTL_MS = 30_000L;
+    private final Map<String, CachedDecision> evaluationCache = new ConcurrentHashMap<>();
+
+    private static class CachedDecision {
+        final FeatureEvaluationResult result;
+        final long timestamp;
+
+        CachedDecision(FeatureEvaluationResult result) {
+            this.result = result;
+            this.timestamp = System.currentTimeMillis();
+        }
+
+        boolean isExpired(long ttlMs) {
+            return (System.currentTimeMillis() - timestamp) > ttlMs;
+        }
+    }
+
+    @Override
+    public void clearCache() {
+        evaluationCache.clear();
+        log.info("FeatureEvaluationEngine evaluation cache cleared.");
+    }
+
+    @Override
+    public int getCacheSize() {
+        return evaluationCache.size();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public boolean isEnabled(String featureKey) {
@@ -65,9 +103,44 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
     @Override
     @Transactional(readOnly = true)
     public FeatureEvaluationResult evaluate(String featureKey, FeatureEvaluationContext context) {
+        if (featureKey == null || featureKey.trim().isEmpty()) {
+            return FeatureEvaluationResult.disabled(
+                    null, null,
+                    EvaluationReasonCode.INVALID_EVALUATION_CONTEXT,
+                    "Feature key must not be null or blank"
+            );
+        }
+
+        String normalizedKey = featureKey.trim().toUpperCase();
+        String envKey = (context != null && context.getEnvironmentKey() != null && !context.getEnvironmentKey().isBlank())
+                ? context.getEnvironmentKey().trim().toLowerCase()
+                : runtimeEnvironmentResolver.getRuntimeEnvironmentKey();
+
+        String cacheKey = normalizedKey + ":" + envKey + ":" + (context != null ? (context.getUserId() + ":" + context.getCompanyId() + ":" + context.getRole()) : "ANON");
+
+        CachedDecision cached = evaluationCache.get(cacheKey);
+        if (cached != null && !cached.isExpired(CACHE_TTL_MS)) {
+            return cached.result;
+        }
+
         long startTime = System.currentTimeMillis();
         FeatureEvaluationResult result = evaluateInternal(featureKey, context, new java.util.HashSet<>(), 0);
         long latencyMs = System.currentTimeMillis() - startTime;
+
+        // Populate in-memory decision cache
+        evaluationCache.put(cacheKey, new CachedDecision(result));
+
+        // Operational metrics tracking with strictly bounded label cardinality
+        if (meterRegistry != null) {
+            try {
+                meterRegistry.counter("feature.evaluation.count",
+                        "feature_key", normalizedKey,
+                        "result", result.isEnabled() ? "ENABLED" : "DISABLED",
+                        "strategy", result.getReasonCode() != null ? result.getReasonCode().name() : "UNKNOWN"
+                ).increment();
+            } catch (Throwable ignored) {}
+        }
+
         if (analyticsRecorder != null) {
             try {
                 analyticsRecorder.recordEvaluation(result, context, latencyMs, 0);
@@ -123,10 +196,26 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
                     ? context.getEnvironmentKey().trim().toLowerCase()
                     : runtimeEnvironmentResolver.getRuntimeEnvironmentKey();
 
-            Optional<Environment> envOpt = environmentRepository.findByKey(envKey)
-                    .filter(e -> e.getStatus() == EnvironmentStatus.ACTIVE);
+            Optional<Environment> envOpt = Optional.empty();
+            try {
+                envOpt = environmentRepository.findByKey(envKey)
+                        .filter(e -> e.getStatus() == EnvironmentStatus.ACTIVE);
+            } catch (Exception ex) {
+                log.warn("[FEATURE_ALERT] Database lookup failed for environment '{}': {}", envKey, ex.getMessage());
+            }
 
             if (envOpt.isEmpty()) {
+                if (featureFlagProperties != null) {
+                    if (featureFlagProperties.getFlag(normalizedKey) != null) {
+                        return evaluateFromProperties(normalizedKey, envKey, featureFlagProperties.getFlag(normalizedKey), context);
+                    } else {
+                        return FeatureEvaluationResult.disabled(
+                                normalizedKey, envKey,
+                                EvaluationReasonCode.FEATURE_NOT_FOUND,
+                                String.format("Feature flag '%s' does not exist", normalizedKey)
+                        );
+                    }
+                }
                 log.warn("Target environment '{}' is unavailable or inactive", envKey);
                 return FeatureEvaluationResult.disabled(
                         normalizedKey, envKey,
@@ -137,8 +226,17 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
             Environment env = envOpt.get();
 
             // STEP 3 — RESOLVE FEATURE
-            Optional<FeatureFlag> flagOpt = featureFlagRepository.findByFlagKey(normalizedKey);
+            Optional<FeatureFlag> flagOpt = Optional.empty();
+            try {
+                flagOpt = featureFlagRepository.findByFlagKey(normalizedKey);
+            } catch (Exception ex) {
+                log.warn("[FEATURE_ALERT] Database lookup failed for flag '{}': {}", normalizedKey, ex.getMessage());
+            }
+
             if (flagOpt.isEmpty()) {
+                if (featureFlagProperties != null && featureFlagProperties.getFlag(normalizedKey) != null) {
+                    return evaluateFromProperties(normalizedKey, env.getKey(), featureFlagProperties.getFlag(normalizedKey), context);
+                }
                 return FeatureEvaluationResult.disabled(
                         normalizedKey, env.getKey(),
                         EvaluationReasonCode.FEATURE_NOT_FOUND,
@@ -406,7 +504,15 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
             return checkRequiredDependencies(flag, env, context, visitedChain, depth, res);
 
         } catch (Exception ex) {
-            log.error("Unexpected error during feature evaluation for key '{}': {}", featureKey, ex.getMessage(), ex);
+            log.warn("[FEATURE_ALERT] Error during feature evaluation for key '{}': {}", featureKey, ex.getMessage(), ex);
+            if (meterRegistry != null) {
+                try {
+                    meterRegistry.counter("feature.evaluation.failures", "feature_key", featureKey != null ? featureKey : "UNKNOWN").increment();
+                } catch (Throwable ignored) {}
+            }
+            if (featureKey != null && featureFlagProperties != null && featureFlagProperties.getFlag(featureKey) != null) {
+                return evaluateFromProperties(featureKey.trim().toUpperCase(), "fallback", featureFlagProperties.getFlag(featureKey), context);
+            }
             return FeatureEvaluationResult.disabled(
                     featureKey, null,
                     EvaluationReasonCode.EVALUATION_ERROR,
@@ -601,5 +707,116 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
         }
 
         return candidateResult;
+    }
+
+    private FeatureEvaluationResult evaluateFromProperties(
+            String normalizedKey,
+            String envKey,
+            FeatureFlagProperties.FeatureFlagDefinition def,
+            FeatureEvaluationContext context
+    ) {
+        if (!def.isEnabled()) {
+            return FeatureEvaluationResult.disabled(
+                    normalizedKey, envKey,
+                    EvaluationReasonCode.FEATURE_DISABLED,
+                    String.format("Feature '%s' is disabled in configuration", normalizedKey)
+            );
+        }
+
+        String strategy = def.getStrategy() != null ? def.getStrategy().trim().toUpperCase() : "BOOLEAN";
+
+        if ("ROLE".equals(strategy)) {
+            String role = (context != null && context.getRole() != null) ? context.getRole() : null;
+            if (role != null && def.getAllowedRoles() != null && def.getAllowedRoles().contains(role)) {
+                return FeatureEvaluationResult.enabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.FEATURE_ENABLED,
+                        String.format("Role '%s' matched allowed roles for '%s'", role, normalizedKey)
+                );
+            }
+            return FeatureEvaluationResult.disabled(
+                    normalizedKey, envKey,
+                    EvaluationReasonCode.TARGETING_NOT_MATCHED,
+                    String.format("Role '%s' does not match allowed roles for '%s'", role, normalizedKey)
+            );
+        }
+
+        if ("PERCENTAGE".equals(strategy)) {
+            int pct = def.getRolloutPercentage();
+            if (pct <= 0) {
+                return FeatureEvaluationResult.disabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.ROLLOUT_NOT_ASSIGNED,
+                        String.format("Rollout percentage is 0%% for '%s'", normalizedKey)
+                );
+            }
+            if (pct >= 100) {
+                return FeatureEvaluationResult.enabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.FEATURE_ENABLED,
+                        String.format("Rollout percentage is 100%% for '%s'", normalizedKey)
+                );
+            }
+
+            String subjectId = resolveSubjectIdForContext(context);
+            if (subjectId == null) {
+                return FeatureEvaluationResult.disabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.ROLLOUT_NOT_ASSIGNED,
+                        "Unauthenticated subject not assigned to rollout percentage"
+                );
+            }
+
+            int bucket = rolloutBucketService.calculateBucket("prop-" + normalizedKey, "USER", subjectId);
+            boolean eligible = rolloutBucketService.isBucketEligible(bucket, pct);
+            if (eligible) {
+                FeatureEvaluationResult res = FeatureEvaluationResult.enabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.FEATURE_ENABLED,
+                        String.format("Subject '%s' qualified in rollout bucket %d/10000 (%d%%)", subjectId, bucket, pct)
+                );
+                res.setRolloutPercentage(pct);
+                res.setRolloutBucket(bucket);
+                return res;
+            } else {
+                FeatureEvaluationResult res = FeatureEvaluationResult.disabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.ROLLOUT_NOT_ASSIGNED,
+                        String.format("Subject excluded by rollout bucket %d/10000 (%d%%)", bucket, pct)
+                );
+                res.setRolloutPercentage(pct);
+                res.setRolloutBucket(bucket);
+                return res;
+            }
+        }
+
+        if ("ALLOWLIST".equals(strategy)) {
+            String subjectId = resolveSubjectIdForContext(context);
+            if (subjectId != null && def.getAllowlist() != null && def.getAllowlist().contains(subjectId)) {
+                return FeatureEvaluationResult.enabled(
+                        normalizedKey, envKey,
+                        EvaluationReasonCode.FEATURE_ENABLED,
+                        String.format("Subject '%s' is in allowlist for '%s'", subjectId, normalizedKey)
+                );
+            }
+            return FeatureEvaluationResult.disabled(
+                    normalizedKey, envKey,
+                    EvaluationReasonCode.TARGETING_NOT_MATCHED,
+                    String.format("Subject '%s' not in allowlist for '%s'", subjectId, normalizedKey)
+            );
+        }
+
+        return FeatureEvaluationResult.enabled(
+                normalizedKey, envKey,
+                EvaluationReasonCode.FEATURE_ENABLED,
+                String.format("Feature '%s' enabled via configuration", normalizedKey)
+        );
+    }
+
+    private String resolveSubjectIdForContext(FeatureEvaluationContext context) {
+        if (context == null) return null;
+        if (context.getUserId() != null) return String.valueOf(context.getUserId());
+        if (context.getCompanyId() != null) return String.valueOf(context.getCompanyId());
+        return null;
     }
 }

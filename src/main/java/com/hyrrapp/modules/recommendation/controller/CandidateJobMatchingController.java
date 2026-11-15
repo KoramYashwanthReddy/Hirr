@@ -3,6 +3,8 @@ package com.hyrrapp.modules.recommendation.controller;
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.candidate.matching.CandidateJobMatchingInputDto;
+import com.hyrrapp.modules.candidate.matching.CandidateJobMatchingInputService;
 import com.hyrrapp.modules.recommendation.dto.CandidateRecommendationDto;
 import com.hyrrapp.modules.recommendation.dto.response.JobCompatibilityResponseDto;
 import com.hyrrapp.modules.recommendation.explainability.dto.ExplainableMatchResultDto;
@@ -29,17 +31,79 @@ public class CandidateJobMatchingController {
 
     private final CandidateJobMatchingService matchingService;
     private final ExplainableMatchScoringService explainableMatchScoringService;
+    private final CandidateJobMatchingInputService candidateJobMatchingInputService;
+    private final com.hyrrapp.modules.candidate.matching.CanonicalCandidateJobMatchingService canonicalCandidateJobMatchingService;
+    private final com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.featureflag.service.FeatureEvaluationEngine> featureEvaluationEngineProvider;
+
+    private boolean isFeatureEnabled(String flagKey, UserPrincipal principal) {
+        if (featureEvaluationEngineProvider == null) return true;
+        var engine = featureEvaluationEngineProvider.getIfAvailable();
+        if (engine == null) return true;
+        try {
+            if (principal != null) {
+                var ctx = com.hyrrapp.modules.featureflag.dto.FeatureEvaluationContext.builder()
+                        .userId(principal.getId())
+                        .role(principal.getRole() != null ? principal.getRole().name() : null)
+                        .build();
+                return engine.isEnabled(flagKey, ctx);
+            }
+            return engine.isEnabled(flagKey);
+        } catch (Exception ex) {
+            return true;
+        }
+    }
 
     public CandidateJobMatchingController(CandidateJobMatchingService matchingService) {
-        this(matchingService, null);
+        this(matchingService, null, null, null, null);
+    }
+
+    public CandidateJobMatchingController(
+            CandidateJobMatchingService matchingService,
+            ExplainableMatchScoringService explainableMatchScoringService) {
+        this(matchingService, explainableMatchScoringService, null, null, null);
     }
 
     @Autowired
     public CandidateJobMatchingController(
             CandidateJobMatchingService matchingService,
-            ExplainableMatchScoringService explainableMatchScoringService) {
+            ExplainableMatchScoringService explainableMatchScoringService,
+            @Autowired(required = false) CandidateJobMatchingInputService candidateJobMatchingInputService,
+            @Autowired(required = false) com.hyrrapp.modules.candidate.matching.CanonicalCandidateJobMatchingService canonicalCandidateJobMatchingService,
+            @Autowired(required = false) com.hyrrapp.modules.auth.repository.UserRepository userRepository) {
         this.matchingService = matchingService;
         this.explainableMatchScoringService = explainableMatchScoringService;
+        this.candidateJobMatchingInputService = candidateJobMatchingInputService;
+        this.canonicalCandidateJobMatchingService = canonicalCandidateJobMatchingService;
+        this.userRepository = userRepository;
+    }
+
+    private UserPrincipal resolvePrincipal(UserPrincipal principal) {
+        if (principal != null && principal.getId() != null) {
+            return principal;
+        }
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            String email = auth.getName();
+            if (userRepository != null && email != null) {
+                var userOpt = userRepository.findByEmail(email);
+                if (userOpt.isPresent()) {
+                    var u = userOpt.get();
+                    return UserPrincipal.builder()
+                            .id(u.getId())
+                            .email(u.getEmail())
+                            .firstName(u.getFirstName())
+                            .lastName(u.getLastName())
+                            .role(u.getRole())
+                            .enabled(u.isActive())
+                            .authorities(auth.getAuthorities())
+                            .build();
+                }
+            }
+        }
+        return principal;
     }
 
     /**
@@ -51,6 +115,11 @@ public class CandidateJobMatchingController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long jobId
     ) {
+        principal = resolvePrincipal(principal);
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH, principal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Explainable match scoring is currently disabled"));
+        }
         JobCompatibilityResponseDto response = matchingService.evaluateJobCompatibility(principal, jobId);
         return ResponseEntity.ok(ApiResponse.success("Job compatibility evaluation retrieved successfully", response));
     }
@@ -64,6 +133,11 @@ public class CandidateJobMatchingController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long jobId
     ) {
+        principal = resolvePrincipal(principal);
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH, principal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Explainable match scoring is currently disabled"));
+        }
         com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto response = matchingService.getJobSkillsGap(principal, jobId);
         return ResponseEntity.ok(ApiResponse.success("Skills gap analysis retrieved successfully", response));
     }
@@ -124,7 +198,13 @@ public class CandidateJobMatchingController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long jobId
     ) {
-        log.info("Retrieving explainable match for candidate {} against job {}", principal.getId(), jobId);
+        principal = resolvePrincipal(principal);
+        if (!isFeatureEnabled(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH, principal)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Explainable match scoring is currently disabled"));
+        }
+        Long candidateId = principal != null ? principal.getId() : null;
+        log.info("Retrieving explainable match for candidate {} against job {}", candidateId, jobId);
         ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, null, false);
         return ResponseEntity.ok(ApiResponse.success("Explainable match breakdown retrieved successfully", result));
     }
@@ -139,7 +219,9 @@ public class CandidateJobMatchingController {
             @PathVariable Long jobId,
             @PathVariable Long candidateId
     ) {
-        log.info("Recruiter {} retrieving explainable match for candidate {} against job {}", principal.getId(), candidateId, jobId);
+        principal = resolvePrincipal(principal);
+        Long callerId = principal != null ? principal.getId() : null;
+        log.info("Recruiter {} retrieving explainable match for candidate {} against job {}", callerId, candidateId, jobId);
         ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, candidateId, false);
         return ResponseEntity.ok(ApiResponse.success("Candidate explainable match breakdown retrieved successfully", result));
     }
@@ -154,8 +236,46 @@ public class CandidateJobMatchingController {
             @PathVariable Long jobId,
             @RequestParam(required = false) Long candidateId
     ) {
-        log.info("Recomputing explainable match for job {} (caller: {})", jobId, principal.getId());
+        principal = resolvePrincipal(principal);
+        Long callerId = principal != null ? principal.getId() : null;
+        log.info("Recomputing explainable match for job {} (caller: {})", jobId, callerId);
         ExplainableMatchResultDto result = explainableMatchScoringService.evaluateExplainableMatch(principal, jobId, candidateId, true);
         return ResponseEntity.ok(ApiResponse.success("Match score and explanation recomputed successfully", result));
+    }
+
+    /**
+     * Module 21: Retrieves candidate-to-job matching input breakdown (matching vs missing skills,
+     * experience comparison, qualifications, certifications) without arbitrary scores or fabricated defaults.
+     */
+    @GetMapping({"/match/jobs/{jobId}/inputs", "/jobs/{jobId}/match/inputs"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CandidateJobMatchingInputDto>> getJobMatchingInputs(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId
+    ) {
+        principal = resolvePrincipal(principal);
+        Long candidateId = principal != null ? principal.getId() : null;
+        log.info("Candidate {} retrieving matching input preparation for job {}", candidateId, jobId);
+        CandidateJobMatchingInputDto inputDto = candidateJobMatchingInputService.prepareMatchingInput(principal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Candidate-to-job matching inputs retrieved successfully", inputDto));
+    }
+
+    /**
+     * Module 23: Retrieves standardized, canonical match score and compatibility assessment
+     * for the authenticated candidate against a target job posting.
+     */
+    @GetMapping({"/match/jobs/{jobId}/canonical", "/jobs/{jobId}/match/canonical"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto>> getCanonicalJobMatch(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId
+    ) {
+        principal = resolvePrincipal(principal);
+        Long candidateId = principal != null ? principal.getId() : null;
+        log.info("Candidate {} retrieving canonical job matching for job {}", candidateId, jobId);
+        com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto result = (canonicalCandidateJobMatchingService != null)
+                ? canonicalCandidateJobMatchingService.evaluateJobMatch(principal, jobId)
+                : com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto.unavailable(jobId, candidateId, "SERVICE_UNAVAILABLE", "Canonical matching service temporarily unavailable.");
+        return ResponseEntity.ok(ApiResponse.success("Canonical candidate job match retrieved successfully", result));
     }
 }

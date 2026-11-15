@@ -112,13 +112,17 @@ export function renderJobDetailHTML(job) {
     const companyName = job.company || emp.name || 'Enterprise Company';
     const jobTitle = job.title || 'Untitled Role';
     const location = job.location || 'Remote / On-site';
-    const postedTime = job.postedTime || (job.createdAt ? formatRelativeTime(job.createdAt) : 'Recently posted');
+    const postedTime = job.freshnessLabel || job.postedTime || (job.publishedAt ? formatRelativeTime(job.publishedAt) : (job.createdAt ? formatRelativeTime(job.createdAt) : 'Recently posted'));
+    const isClosingSoon = job.isClosingSoon === true || job.freshnessCategory === 'CLOSING_SOON';
     const applicantsCount = (job.applicationsCount !== undefined && job.applicationsCount !== null) ? job.applicationsCount : (job.applicantsCount || 0);
-    const salary = job.salaryDisplay || job.salaryRange || job.salary || 'Competitive';
-    const workplaceType = job.workplaceType || (location.toLowerCase().includes('remote') ? 'Remote' : (location.toLowerCase().includes('hybrid') ? 'Hybrid' : 'On-site'));
-    const jobType = job.employmentType || job.jobType || 'Full-time';
+    const infoHandling = job.informationHandling || {};
+    const compDto = job.compensation || {};
+    const salary = (infoHandling.fields && infoHandling.fields.salary && infoHandling.fields.salary.displayValue) || compDto.displayLabel || job.salaryDisplay || job.salaryRange || job.salary || (job.isSalaryDisclosed === false ? 'Salary not disclosed by employer' : 'Competitive');
+    const wpDto = job.workplaceArrangement || {};
+    const workplaceType = wpDto.workModeDisplay || job.workplaceType || (location.toLowerCase().includes('remote') ? 'Remote' : (location.toLowerCase().includes('hybrid') ? 'Hybrid' : 'On-site'));
+    const jobType = wpDto.employmentTypeDisplay || job.employmentType || job.jobType || 'Full-time';
     const department = job.department || emp.industry || 'Engineering';
-    const isVerified = !!(job.verified || job.isVerified || emp.isVerified);
+    const isVerified = (job.isCompanyVerified === true || job.employerVerificationStatus === 'VERIFIED') || (job.isCompanyVerified === undefined && !!(job.verified || job.isVerified || emp.isVerified));
     const isStarred = !!job.isStarred;
 
     let responsibilities = [];
@@ -164,9 +168,14 @@ export function renderJobDetailHTML(job) {
     const prefSkills = parseItems(job.preferredSkills);
     const reqQuals = parseItems(job.requiredQualifications);
     const prefQuals = parseItems(job.preferredQualifications);
-    const expRange = job.experienceRangeFormatted || 
-        (job.minExperienceYears != null && job.maxExperienceYears != null ? 
-            `${job.minExperienceYears} - ${job.maxExperienceYears} years` : 
+    const reqSummary = job.requirementsSummary || {};
+    const benefitsList = (reqSummary.benefitsList && reqSummary.benefitsList.length > 0) ? reqSummary.benefitsList : parseItems(job.benefits);
+    const isFresher = reqSummary.isFresherEligible || (job.minExperienceYears === 0);
+    const completenessStatus = reqSummary.completenessStatus;
+    const completenessScore = reqSummary.completenessScore;
+    const expRange = reqSummary.experienceRangeFormatted || job.experienceRangeFormatted ||
+        (job.minExperienceYears != null && job.maxExperienceYears != null ?
+            `${job.minExperienceYears} - ${job.maxExperienceYears} years` :
             (job.minExperienceYears != null ? `${job.minExperienceYears}+ years` : ''));
 
     // Dynamic Apply button based on application status and external apply URL
@@ -208,10 +217,18 @@ export function renderJobDetailHTML(job) {
             <div class="lk-detail-header-section">
                 <div class="lk-detail-top-company-row">
                     <div class="lk-detail-comp-brand">
-                        <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${escapeHtml(job.logoText || emp.logoText || logoChar)}</div>
+                        ${job.companyLogoUrl ? `
+                            <img src="${escapeHtml(job.companyLogoUrl)}" class="lk-detail-sm-logo" style="object-fit:contain; background:#fff;" alt="${escapeHtml(companyName)} logo" onerror="this.onerror=null; this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
+                            <div class="lk-detail-sm-logo ${job.companyClass || 'default'}" style="display:none;">${escapeHtml(job.logoText || emp.logoText || logoChar)}</div>
+                        ` : `
+                            <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${escapeHtml(job.logoText || emp.logoText || logoChar)}</div>
+                        `}
                         <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" class="lk-detail-comp-title" style="color: inherit; text-decoration: none;">${escapeHtml(companyName)}</a>
                         ${isVerified ? `
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Employer"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                            <span class="lk-verified-employer-badge" title="Verified Employer" style="margin-left: 6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2" style="vertical-align:middle;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                <span class="lk-verified-badge-text">Verified</span>
+                            </span>
                         ` : ''}
                         <div id="lk-company-follow-btn-container-${job.id}" class="lk-detail-follow-btn-wrap" style="margin-left: 10px;"></div>
                     </div>
@@ -237,10 +254,10 @@ export function renderJobDetailHTML(job) {
                                 <span>Share via...</span>
                             </button>
                             <div class="lk-dropdown-divider"></div>
-                            <button class="lk-dropdown-item danger-item" onclick="window.hideJobFromMenu('${job.id}', event)">
+                            ${job.isRecommendation ? `<button class="lk-dropdown-item danger-item" onclick="window.hideJobFromMenu('${job.id}', event)">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                                 <span>Hide job</span>
-                            </button>
+                            </button>` : ''}
                             <button class="lk-dropdown-item danger-item" onclick="window.reportJobFromMenu('${job.id}', event)">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
                                 <span>Report job</span>
@@ -253,9 +270,11 @@ export function renderJobDetailHTML(job) {
 
                 <p class="lk-detail-submeta-line">
                     ${escapeHtml(location)} &bull; ${escapeHtml(postedTime)} &bull; ${applicantsCount} applicant${applicantsCount === 1 ? '' : 's'}
+                    ${isClosingSoon ? ` &bull; <span style="color:#DC2626; font-weight:700;">⏰ Closing Soon</span>` : ''}
                     ${job.informationQuality && job.informationQuality.freshnessStatus === 'FRESH' ? ` &bull; <span style="color:#057642; font-weight:600;">✓ Recently Confirmed</span>` : ''}
                     ${job.informationQuality && job.informationQuality.freshnessStatus === 'STALE' ? ` &bull; <span style="color:#B45309; font-weight:600;">⏳ Information may need refresh</span>` : ''}
                     ${job.trustAssessment && job.trustAssessment.consistencyStatus === 'CONFLICTING' ? ` &bull; <span style="color:#DC2626; font-weight:600;" title="Conflicting verification signals detected">⚠️ Verification Discrepancy</span>` : ''}
+                    ${infoHandling.hasConflictingInformation ? ` &bull; <span style="color:#B45309; font-weight:600;" title="Some job details require clarification">⚠️ Needs Clarification</span>` : ''}
                 </p>
 
                 <div class="lk-detail-pills-row">
@@ -274,6 +293,10 @@ export function renderJobDetailHTML(job) {
                     <span class="lk-attr-pill">
                         💼 ${escapeHtml(expRange)}
                     </span>` : ''}
+                    ${isFresher ? `
+                    <span class="lk-attr-pill" style="background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; font-weight:600;">
+                        🌱 Fresher Friendly
+                    </span>` : ''}
                     ${job.hasScreeningQuestions ? `
                     <span class="lk-attr-pill" style="background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0;">
                         📋 Screening Questions
@@ -285,6 +308,9 @@ export function renderJobDetailHTML(job) {
                     <button class="lk-btn-secondary-save" id="btn-save-detail-${job.id}" onclick="window.saveJob(this, '${job.id}')" style="${isStarred ? 'color:#057642; border-color:#057642;' : ''}">
                         ${isStarred ? '✓ Saved' : 'Save'}
                     </button>
+                    <a href="/app/user/job-detail/job-detail.html?id=${job.id}" onclick="try { window.sessionStorage.setItem('hyrr_last_jobs_search_url', window.location.href); } catch (_) {}" class="lk-btn-secondary-save" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #CBD5E1; color: #475569;" title="Open full job details page">
+                        <span>Full Page ↗</span>
+                    </a>
                 </div>
             </div>
 
@@ -315,6 +341,12 @@ export function renderJobDetailHTML(job) {
             <!-- 3. About the Job Section -->
             <div class="lk-about-job-container">
                 <h3 class="lk-about-job-heading">About the job</h3>
+
+                ${infoHandling.hasConflictingInformation ? `
+                <div class="lk-clarification-banner" style="margin: 12px 0; padding: 10px 14px; background: #FFFBEB; border-left: 4px solid #D97706; border-radius: 6px; font-size: 13px; color: #92400E; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 15px;">ℹ️</span>
+                    <span><strong>Note for Applicants:</strong> ${escapeHtml(infoHandling.candidateNotice || 'Some job details require clarification with the hiring team.')}</span>
+                </div>` : ''}
 
                 <!-- Compensation Transparency Box -->
                 <div class="lk-compensation-box" style="margin: 14px 0 18px; padding: 12px 16px; background: #F8FAFC; border-radius: 8px; border-left: 4px solid #0A66C2;">
@@ -375,6 +407,13 @@ export function renderJobDetailHTML(job) {
                     </ul>
                 ` : ''}
 
+                ${benefitsList.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Benefits &amp; Perks</h4>
+                    <ul class="lk-square-bullet-list">
+                        ${benefitsList.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                    </ul>
+                ` : ''}
+
                 <h4 class="lk-about-job-subheading" style="margin-top:16px;">Job Overview &amp; Requirements</h4>
                 <ul class="lk-square-bullet-list">
                     <li>Company: ${escapeHtml(companyName)}</li>
@@ -386,6 +425,8 @@ export function renderJobDetailHTML(job) {
                     ${job.educationRequirement ? `<li>Education: ${escapeHtml(job.educationRequirement)}</li>` : ''}
                     ${job.certificationsRequirement ? `<li>Certifications: ${escapeHtml(job.certificationsRequirement)}</li>` : ''}
                     ${job.openingsCount ? `<li>Total Openings: ${escapeHtml(job.openingsCount)}</li>` : ''}
+                    ${completenessStatus ? `<li>Requirement Completeness: <strong>${escapeHtml(completenessStatus)}</strong>${completenessScore != null ? ` (${completenessScore}/100)` : ''}</li>` : ''}
+                    ${infoHandling.fields && infoHandling.fields.companyVerification ? `<li>Employer Verification: <strong>${escapeHtml(infoHandling.fields.companyVerification.displayValue)}</strong></li>` : ''}
                 </ul>
 
                 ${skillsFooter ? `

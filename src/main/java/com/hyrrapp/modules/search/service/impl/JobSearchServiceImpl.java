@@ -55,6 +55,30 @@ public class JobSearchServiceImpl implements JobSearchService {
     @Autowired(required = false)
     private com.hyrrapp.modules.jobs.trust.TrustConsistencyValidationService trustConsistencyValidationService;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.compensation.JobCompensationService jobCompensationService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.workplace.JobWorkplaceService jobWorkplaceService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.requirements.JobRequirementsService jobRequirementsService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.information.JobInformationHandlingService jobInformationHandlingService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.candidate.matching.CanonicalCandidateJobMatchingService canonicalCandidateJobMatchingService;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.repository.CompanyRepository companyRepository;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.company.repository.CompanyVerificationRepository companyVerificationRepository;
+
+    @Autowired(required = false)
+    private com.hyrrapp.modules.jobs.responsiveness.service.JobResponsivenessSignalService jobResponsivenessSignalService;
+
     // Resilient in-memory cache fallback for high-concurrency filter counts
     private final Map<String, CacheEntry<JobSearchFilterSummaryDto>> inMemoryFilterCache = new ConcurrentHashMap<>();
 
@@ -89,6 +113,7 @@ public class JobSearchServiceImpl implements JobSearchService {
         switch (sortType) {
             case "NEWEST":
             case "MOST_RECENT":
+            case "RECENT":
                 jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
                         .and(Sort.by(Sort.Direction.DESC, "createdAt"))
                         .and(Sort.by(Sort.Direction.DESC, "id"));
@@ -129,6 +154,12 @@ public class JobSearchServiceImpl implements JobSearchService {
                         .and(Sort.by(Sort.Direction.DESC, "createdAt"))
                         .and(Sort.by(Sort.Direction.DESC, "id"));
                 break;
+            case "MATCH_SCORE":
+                // Secondary fallback when match evaluation is candidate-specific
+                jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
             case "RELEVANCE":
             default:
                 jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
@@ -157,23 +188,90 @@ public class JobSearchServiceImpl implements JobSearchService {
             }
         }
 
+        Set<Long> appliedJobIds = new HashSet<>();
+        if (currentUserId != null && jobApplicationRepository != null) {
+            try {
+                List<Long> appIds = jobApplicationRepository.findAppliedJobIdsByUserId(currentUserId);
+                if (appIds != null) appliedJobIds.addAll(appIds);
+            } catch (Exception e) {
+                log.debug("Could not pre-fetch applied job IDs for user {}: {}", currentUserId, e.getMessage());
+            }
+        }
+
         // Map and score results
         final String queryTerm = (criteria.getQuery() != null) ? criteria.getQuery().trim().toLowerCase() : "";
         final String[] queryTokens = !queryTerm.isBlank() ? queryTerm.split("\\s+") : new String[0];
+
+        // Batch evaluate match results for candidate if authenticated (Zero N+1)
+        final Map<Long, com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto> matchMap;
+        if (currentUserId != null && canonicalCandidateJobMatchingService != null) {
+            matchMap = canonicalCandidateJobMatchingService.batchEvaluateJobMatches(currentUserId, entityPage.getContent());
+        } else {
+            matchMap = Collections.emptyMap();
+        }
+
+        // Batch pre-fetch companies and verification records (Zero N+1)
+        Set<Long> companyIds = entityPage.getContent().stream()
+                .map(JobPosting::getCompanyId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        final Map<Long, com.hyrrapp.modules.superadmin.entity.Company> companyMap;
+        if (!companyIds.isEmpty() && companyRepository != null) {
+            Map<Long, com.hyrrapp.modules.superadmin.entity.Company> cMap = new HashMap<>();
+            try {
+                companyRepository.findAllById(companyIds).forEach(c -> {
+                    if (c != null && c.getId() != null) cMap.put(c.getId(), c);
+                });
+            } catch (Exception ex) {
+                log.debug("Could not batch fetch companies for search: {}", ex.getMessage());
+            }
+            companyMap = cMap;
+        } else {
+            companyMap = Collections.emptyMap();
+        }
+
+        final Map<Long, com.hyrrapp.modules.company.entity.CompanyVerification> verificationMap;
+        if (!companyIds.isEmpty() && companyVerificationRepository != null) {
+            Map<Long, com.hyrrapp.modules.company.entity.CompanyVerification> vMap = new HashMap<>();
+            try {
+                companyVerificationRepository.findByCompanyIdIn(companyIds).forEach(v -> {
+                    if (v != null && v.getCompany() != null && v.getCompany().getId() != null) {
+                        vMap.put(v.getCompany().getId(), v);
+                    }
+                });
+            } catch (Exception ex) {
+                log.debug("Could not batch fetch verifications for search: {}", ex.getMessage());
+            }
+            verificationMap = vMap;
+        } else {
+            verificationMap = Collections.emptyMap();
+        }
 
         List<JobSearchResultDto> dtoList = entityPage.getContent().stream()
                 .map(job -> {
                     int score = computeRelevanceScore(job, queryTokens);
                     boolean isSaved = savedJobIds.contains(job.getId());
-                    return mapToDto(job, score, isSaved, false);
+                    com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto matchDto = matchMap.get(job.getId());
+                    com.hyrrapp.modules.superadmin.entity.Company company = (job.getCompanyId() != null) ? companyMap.get(job.getCompanyId()) : null;
+                    com.hyrrapp.modules.company.entity.CompanyVerification verification = (job.getCompanyId() != null) ? verificationMap.get(job.getCompanyId()) : null;
+                    boolean hasApplied = appliedJobIds.contains(job.getId());
+                    return mapToDto(job, score, isSaved, hasApplied, matchDto, company, verification);
                 })
                 .collect(Collectors.toList());
 
-        // Re-rank in-memory if sorting by RELEVANCE and query tokens were provided
+        // Re-rank in-memory if sorting by RELEVANCE or MATCH_SCORE
         if ("RELEVANCE".equals(sortType) && queryTokens.length > 0) {
             dtoList.sort(Comparator
                     .comparing(JobSearchResultDto::getIsFeatured, Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparingInt(JobSearchResultDto::getRelevanceScore).reversed()
+                    .thenComparing(JobSearchResultDto::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(JobSearchResultDto::getId, Comparator.nullsLast(Comparator.reverseOrder()))
+            );
+        } else if ("MATCH_SCORE".equals(sortType)) {
+            dtoList.sort(Comparator
+                    .comparing(JobSearchResultDto::getIsFeatured, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing((JobSearchResultDto dto) -> dto.getMatchScore() != null ? dto.getMatchScore() : -1.0, Comparator.reverseOrder())
                     .thenComparing(JobSearchResultDto::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(JobSearchResultDto::getId, Comparator.nullsLast(Comparator.reverseOrder()))
             );
@@ -386,11 +484,31 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .orElseThrow(() -> new IllegalArgumentException("Job posting not found with id: " + jobId));
 
         boolean isSaved = false;
+        boolean hasApplied = false;
         if (currentUserId != null) {
-            isSaved = userSavedJobRepository.existsByUserIdAndJobId(currentUserId, jobId);
+            isSaved = userSavedJobRepository.existsByUserIdAndJobId(currentUserId, jobId)
+                    || (jobStarRepository != null && jobStarRepository.existsByUserIdAndJobId(currentUserId, jobId));
+            if (jobApplicationRepository != null) {
+                try {
+                    hasApplied = jobApplicationRepository.existsByJobIdAndUserId(jobId, currentUserId);
+                } catch (Exception ex) {
+                    log.debug("Could not check application status for job {} and user {}: {}", jobId, currentUserId, ex.getMessage());
+                }
+            }
         }
 
-        return mapToDto(job, 100, isSaved, false);
+        com.hyrrapp.modules.superadmin.entity.Company company = null;
+        com.hyrrapp.modules.company.entity.CompanyVerification verification = null;
+        if (job.getCompanyId() != null) {
+            if (companyRepository != null) {
+                company = companyRepository.findById(job.getCompanyId()).orElse(null);
+            }
+            if (companyVerificationRepository != null) {
+                verification = companyVerificationRepository.findByCompanyId(job.getCompanyId()).orElse(null);
+            }
+        }
+
+        return mapToDto(job, 100, isSaved, hasApplied, null, company, verification);
     }
 
     @Override
@@ -401,17 +519,31 @@ public class JobSearchServiceImpl implements JobSearchService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new IllegalArgumentException("Job posting not found with id: " + jobId));
 
-        if (userSavedJobRepository.existsByUserIdAndJobId(userId, jobId)) {
-            return true; // Idempotent
+        boolean alreadySaved = userSavedJobRepository.existsByUserIdAndJobId(userId, jobId);
+        if (!alreadySaved) {
+            UserSavedJob saved = UserSavedJob.builder()
+                    .userId(userId)
+                    .jobId(jobId)
+                    .build();
+            userSavedJobRepository.save(saved);
+            jobPostingRepository.incrementSavedCount(jobId);
         }
 
-        UserSavedJob saved = UserSavedJob.builder()
-                .userId(userId)
-                .jobId(jobId)
-                .build();
-        userSavedJobRepository.save(saved);
+        if (jobStarRepository != null) {
+            try {
+                if (!jobStarRepository.existsByUserIdAndJobId(userId, jobId)) {
+                    com.hyrrapp.modules.jobs.entity.JobStar star = com.hyrrapp.modules.jobs.entity.JobStar.builder()
+                            .userId(userId)
+                            .jobId(jobId)
+                            .createdAt(java.time.LocalDateTime.now())
+                            .build();
+                    jobStarRepository.save(star);
+                }
+            } catch (Exception ex) {
+                log.debug("Could not sync jobStar on save: {}", ex.getMessage());
+            }
+        }
 
-        jobPostingRepository.incrementSavedCount(jobId);
         return true;
     }
 
@@ -420,13 +552,37 @@ public class JobSearchServiceImpl implements JobSearchService {
     public boolean unsaveJob(Long jobId, Long userId) {
         if (jobId == null || userId == null) return false;
 
-        Optional<UserSavedJob> existing = userSavedJobRepository.findByUserIdAndJobId(userId, jobId);
-        if (existing.isPresent()) {
-            userSavedJobRepository.delete(existing.get());
-            jobPostingRepository.decrementSavedCount(jobId);
-            return true;
+        boolean removed = false;
+        if (userSavedJobRepository != null) {
+            try {
+                if (userSavedJobRepository.existsByUserIdAndJobId(userId, jobId)) {
+                    userSavedJobRepository.deleteByUserIdAndJobId(userId, jobId);
+                    userSavedJobRepository.flush();
+                    jobPostingRepository.decrementSavedCount(jobId);
+                    removed = true;
+                }
+            } catch (Exception ex) {
+                log.debug("Could not unsave from userSavedJobRepository: {}", ex.getMessage());
+            }
         }
-        return false;
+
+        if (jobStarRepository != null) {
+            try {
+                java.util.Optional<com.hyrrapp.modules.jobs.entity.JobStar> star = jobStarRepository.findByUserIdAndJobId(userId, jobId);
+                if (star.isPresent()) {
+                    jobStarRepository.delete(star.get());
+                    jobStarRepository.flush();
+                    if (!removed) {
+                        jobPostingRepository.decrementSavedCount(jobId);
+                    }
+                    removed = true;
+                }
+            } catch (Exception ex) {
+                log.debug("Could not sync jobStar on unsave: {}", ex.getMessage());
+            }
+        }
+
+        return removed;
     }
 
     @Override
@@ -442,11 +598,49 @@ public class JobSearchServiceImpl implements JobSearchService {
         Map<Long, JobPosting> jobMap = jobPostingRepository.findAllById(jobIds).stream()
                 .collect(Collectors.toMap(JobPosting::getId, j -> j));
 
+        Set<Long> companyIds = jobMap.values().stream()
+                .map(JobPosting::getCompanyId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, com.hyrrapp.modules.superadmin.entity.Company> companyMap = new HashMap<>();
+        if (!companyIds.isEmpty() && companyRepository != null) {
+            try {
+                companyRepository.findAllById(companyIds).forEach(c -> {
+                    if (c != null && c.getId() != null) companyMap.put(c.getId(), c);
+                });
+            } catch (Exception ignored) {}
+        }
+
+        Map<Long, com.hyrrapp.modules.company.entity.CompanyVerification> verificationMap = new HashMap<>();
+        if (!companyIds.isEmpty() && companyVerificationRepository != null) {
+            try {
+                companyVerificationRepository.findByCompanyIdIn(companyIds).forEach(v -> {
+                    if (v != null && v.getCompany() != null && v.getCompany().getId() != null) {
+                        verificationMap.put(v.getCompany().getId(), v);
+                    }
+                });
+            } catch (Exception ignored) {}
+        }
+
+        Set<Long> appliedJobIds = new HashSet<>();
+        if (userId != null && jobApplicationRepository != null) {
+            try {
+                List<Long> appIds = jobApplicationRepository.findAppliedJobIdsByUserId(userId);
+                if (appIds != null) appliedJobIds.addAll(appIds);
+            } catch (Exception e) {
+                log.debug("Could not pre-fetch applied job IDs for saved jobs user {}: {}", userId, e.getMessage());
+            }
+        }
+
         List<JobSearchResultDto> dtos = new ArrayList<>();
         for (UserSavedJob s : savedPage.getContent()) {
             JobPosting j = jobMap.get(s.getJobId());
             if (j != null) {
-                dtos.add(mapToDto(j, 100, true, false));
+                com.hyrrapp.modules.superadmin.entity.Company c = (j.getCompanyId() != null) ? companyMap.get(j.getCompanyId()) : null;
+                com.hyrrapp.modules.company.entity.CompanyVerification v = (j.getCompanyId() != null) ? verificationMap.get(j.getCompanyId()) : null;
+                boolean hasApplied = appliedJobIds.contains(j.getId());
+                dtos.add(mapToDto(j, 100, true, hasApplied, null, c, v));
             }
         }
 
@@ -493,9 +687,18 @@ public class JobSearchServiceImpl implements JobSearchService {
     }
 
     private JobSearchResultDto mapToDto(JobPosting j, int score, boolean isSaved, boolean hasApplied) {
-        String wp = extractWorkplaceType(j.getLocation(), j.getTitle());
+        return mapToDto(j, score, isSaved, hasApplied, null, null, null);
+    }
+
+    private JobSearchResultDto mapToDto(JobPosting j, int score, boolean isSaved, boolean hasApplied, com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto matchDto) {
+        return mapToDto(j, score, isSaved, hasApplied, matchDto, null, null);
+    }
+
+    private JobSearchResultDto mapToDto(JobPosting j, int score, boolean isSaved, boolean hasApplied, com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto matchDto, com.hyrrapp.modules.superadmin.entity.Company company, com.hyrrapp.modules.company.entity.CompanyVerification verification) {
+        String wp = extractWorkplaceType(j);
         String exp = extractExperienceLevel(j.getExperienceLevel(), j.getTitle());
-        String postedTime = formatPostedTime(j.getCreatedAt());
+        JobFreshnessPresentation freshness = resolveFreshness(j, LocalDateTime.now());
+        String postedTime = freshness.getLabel();
         String companyClass = computeCompanyClass(j.getCompany());
         String logoText = (j.getCompany() != null && !j.getCompany().isBlank())
                 ? j.getCompany().substring(0, 1).toUpperCase() : "H";
@@ -528,8 +731,131 @@ public class JobSearchServiceImpl implements JobSearchService {
         }
         badges.add(new JobBadgeDto("meta", postedTime));
 
-        boolean isDisclosed = !Boolean.FALSE.equals(j.getIsSalaryDisclosed());
-        String salaryDisplay = isDisclosed ? (j.getFormattedSalary(false) != null ? j.getFormattedSalary(false) : "Competitive Compensation") : "Competitive";
+        // Module 28 — Candidate-Job Match Indicators Integration
+        Double matchScore = null;
+        Boolean isMatchScoreAvailable = false;
+        List<String> matchedSkills = new ArrayList<>();
+        List<String> missingSkills = new ArrayList<>();
+        String matchSummaryExplanation = null;
+
+        if (matchDto != null && matchDto.isScoreAvailable() && matchDto.getMatchScore() != null) {
+            matchScore = matchDto.getMatchScore();
+            isMatchScoreAvailable = true;
+            if (matchDto.getMatchedRequiredSkills() != null) {
+                matchedSkills.addAll(matchDto.getMatchedRequiredSkills());
+            }
+            if (matchDto.getMissingRequiredSkills() != null) {
+                missingSkills.addAll(matchDto.getMissingRequiredSkills());
+            }
+            matchSummaryExplanation = matchDto.getSummaryExplanation();
+            badges.add(new JobBadgeDto("match-score", Math.round(matchScore) + "% Match"));
+        }
+
+        // Module 27 — Employer Identity & Verification Badge Implementation
+        String companyLogoUrl = null;
+        String companyProfileUrl = null;
+        boolean isCompanyVerified = false;
+        String employerVerificationStatus = "UNVERIFIED";
+        String trustBadgeLabel = null;
+
+        if (company != null) {
+            if (company.getId() != null) {
+                companyProfileUrl = "/app/user/view-company/view-company.html?companyId=" + company.getId();
+            }
+            if (company.getLogoUrl() != null && !company.getLogoUrl().isBlank()) {
+                companyLogoUrl = company.getLogoUrl().trim();
+            }
+
+            boolean isSuspended = (company.getDeleted() != null && company.getDeleted())
+                    || "SUSPENDED".equalsIgnoreCase(company.getStatus())
+                    || "DELETED".equalsIgnoreCase(company.getStatus())
+                    || "SUSPENDED".equalsIgnoreCase(company.getVerificationStatus())
+                    || (verification != null && verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.SUSPENDED);
+
+            boolean isRejected = !isSuspended && (
+                    "REJECTED".equalsIgnoreCase(company.getVerificationStatus())
+                    || (verification != null && verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.REJECTED)
+            );
+
+            boolean isApproved = !isSuspended && !isRejected && (
+                    "APPROVED".equalsIgnoreCase(company.getVerificationStatus())
+                    || "VERIFIED".equalsIgnoreCase(company.getVerificationStatus())
+                    || "VERIFIED".equalsIgnoreCase(company.getVerification())
+                    || (verification != null && verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.APPROVED)
+            );
+
+            boolean isPending = !isSuspended && !isRejected && !isApproved && (
+                    "SUBMITTED".equalsIgnoreCase(company.getVerificationStatus())
+                    || "EMAIL_PENDING".equalsIgnoreCase(company.getVerificationStatus())
+                    || "VERIFICATION_PENDING".equalsIgnoreCase(company.getVerificationStatus())
+                    || "UNDER_REVIEW".equalsIgnoreCase(company.getVerificationStatus())
+                    || "ADDITIONAL_INFO_REQUIRED".equalsIgnoreCase(company.getVerificationStatus())
+                    || (verification != null && (
+                           verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.SUBMITTED
+                        || verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.EMAIL_PENDING
+                        || verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.VERIFICATION_PENDING
+                        || verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.UNDER_REVIEW
+                        || verification.getStatus() == com.hyrrapp.modules.company.entity.VerificationStatus.ADDITIONAL_INFO_REQUIRED
+                       ))
+            );
+
+            if (isSuspended) {
+                employerVerificationStatus = "SUSPENDED";
+                isCompanyVerified = false;
+                trustBadgeLabel = null;
+            } else if (isRejected) {
+                employerVerificationStatus = "REJECTED";
+                isCompanyVerified = false;
+                trustBadgeLabel = null;
+            } else if (isApproved) {
+                employerVerificationStatus = "VERIFIED";
+                isCompanyVerified = true;
+                trustBadgeLabel = "Verified Employer";
+            } else if (isPending) {
+                employerVerificationStatus = "PENDING";
+                isCompanyVerified = false;
+                trustBadgeLabel = null;
+            } else {
+                employerVerificationStatus = "UNVERIFIED";
+                isCompanyVerified = false;
+                trustBadgeLabel = null;
+            }
+        } else if (j.getCompanyId() != null) {
+            companyProfileUrl = "/app/user/view-company/view-company.html?companyId=" + j.getCompanyId();
+        }
+
+        if (isCompanyVerified) {
+            badges.add(new JobBadgeDto("verified", "Verified Employer"));
+        }
+
+        // Module 16 & 28 — Salary Disclosure, Compensation Range, Currency & Negotiability Standardization
+        com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensationDto = null;
+        if (jobCompensationService != null) {
+            try {
+                compensationDto = jobCompensationService.resolveCompensation(j, false);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve compensation in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
+        boolean hasSalaryData = (compensationDto != null && compensationDto.getDisclosureStatus() == com.hyrrapp.modules.jobs.compensation.SalaryDisclosureStatus.DISCLOSED)
+                || j.getSalaryMin() != null
+                || j.getSalaryMax() != null
+                || (j.getSalaryRange() != null && !j.getSalaryRange().isBlank() && !j.getSalaryRange().equalsIgnoreCase("Not Disclosed"));
+        boolean isDisclosed = !Boolean.FALSE.equals(j.getIsSalaryDisclosed()) && hasSalaryData;
+        String salaryDisplay;
+        if (compensationDto != null && compensationDto.getDisplayLabel() != null) {
+            salaryDisplay = compensationDto.getDisplayLabel();
+        } else if (!isDisclosed) {
+            salaryDisplay = Boolean.TRUE.equals(j.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed";
+        } else if (j.getFormattedSalary(false) != null) {
+            salaryDisplay = j.getFormattedSalary(false);
+            if (Boolean.TRUE.equals(j.getIsSalaryNegotiable()) && !salaryDisplay.contains("Negotiable")) {
+                salaryDisplay += " (Negotiable)";
+            }
+        } else {
+            salaryDisplay = Boolean.TRUE.equals(j.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed";
+        }
         Integer salaryMin = (isDisclosed && j.getSalaryMin() != null) ? j.getSalaryMin().intValue() : null;
         Integer salaryMax = (isDisclosed && j.getSalaryMax() != null) ? j.getSalaryMax().intValue() : null;
 
@@ -553,6 +879,46 @@ public class JobSearchServiceImpl implements JobSearchService {
             }
         }
 
+        // Module 17 — Employment Type, Work Mode, Workplace Location & Working Conditions Integration
+        com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceDto = null;
+        if (jobWorkplaceService != null) {
+            try {
+                workplaceDto = jobWorkplaceService.resolveWorkplaceArrangement(j);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve workplace arrangement in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 18 — Benefits, Experience Requirements, Qualifications & Job Requirement Completeness
+        com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsDto = null;
+        if (jobRequirementsService != null) {
+            try {
+                requirementsDto = jobRequirementsService.resolveRequirements(j);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve requirements in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 19 — Missing, Unavailable, Unverified & Conflicting Job Information Handling
+        com.hyrrapp.modules.jobs.information.JobInformationHandlingDto infoDto = null;
+        if (jobInformationHandlingService != null) {
+            try {
+                infoDto = jobInformationHandlingService.evaluateInformationHandling(j, false);
+            } catch (Exception ex) {
+                log.debug("Failed to resolve information handling in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
+        // Module 37 — Recruiter Response Commitments & Pre-Application Responsiveness Signals
+        com.hyrrapp.modules.jobs.responsiveness.dto.JobResponsivenessSignalDto responsivenessSignalDto = null;
+        if (jobResponsivenessSignalService != null) {
+            try {
+                responsivenessSignalDto = jobResponsivenessSignalService.resolveJobSignal(j.getId());
+            } catch (Exception ex) {
+                log.debug("Failed to resolve responsiveness signal in search for job id={}: {}", j.getId(), ex.getMessage());
+            }
+        }
+
         return JobSearchResultDto.builder()
                 .id(j.getId())
                 .companyId(j.getCompanyId())
@@ -560,6 +926,11 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .subtitle(j.getSubtitle())
                 .company(j.getCompany() != null ? j.getCompany() : "Enterprise Company")
                 .companyDomain(j.getCompanyDomain())
+                .companyLogoUrl(companyLogoUrl)
+                .isCompanyVerified(isCompanyVerified)
+                .employerVerificationStatus(employerVerificationStatus)
+                .companyProfileUrl(companyProfileUrl)
+                .trustBadgeLabel(trustBadgeLabel)
                 .location(j.getLocation() != null ? j.getLocation() : "Remote / On-site")
                 .locationId(j.getLocationId())
                 .categoryId(j.getCategoryId())
@@ -594,7 +965,18 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .requireResume(j.getRequireResume() != null ? j.getRequireResume() : true)
                 .status(j.getStatus() != null ? j.getStatus() : "ACTIVE")
                 .createdAt(j.getCreatedAt())
+                .publishedAt(j.getPublishedAt())
+                .updatedAt(j.getUpdatedAt())
+                .expiresAt(j.getExpiresAt())
                 .postedTime(postedTime)
+                .freshnessLabel(freshness.getLabel())
+                .freshnessCategory(freshness.getCategory())
+                .isClosingSoon(freshness.isClosingSoon())
+                .matchScore(matchScore)
+                .isMatchScoreAvailable(isMatchScoreAvailable)
+                .matchedSkills(matchedSkills)
+                .missingSkills(missingSkills)
+                .matchSummaryExplanation(matchSummaryExplanation)
                 .logoText(logoText)
                 .companyClass(companyClass)
                 .relevanceScore(score)
@@ -611,7 +993,25 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .badges(badges)
                 .informationQuality(qualityDto)
                 .trustAssessment(trustAssessmentDto)
+                .compensation(compensationDto)
+                .workplaceArrangement(workplaceDto)
+                .requirementsSummary(requirementsDto)
+                .informationHandling(infoDto)
+                .matchResult(matchDto)
+                .responsivenessSignal(responsivenessSignalDto)
                 .build();
+    }
+
+    private String extractWorkplaceType(JobPosting j) {
+        if (j == null) return "On-site";
+        if (j.getWorkMode() != null && !j.getWorkMode().isBlank()) {
+            String wm = j.getWorkMode().trim().toLowerCase();
+            if (wm.contains("remote")) return "Remote";
+            if (wm.contains("hybrid")) return "Hybrid";
+            if (wm.contains("on-site") || wm.contains("onsite")) return "On-site";
+            return j.getWorkMode();
+        }
+        return extractWorkplaceType(j.getLocation(), j.getTitle());
     }
 
     private String extractWorkplaceType(String location, String title) {
@@ -640,16 +1040,114 @@ public class JobSearchServiceImpl implements JobSearchService {
         return "Mid-Senior level";
     }
 
-    private String formatPostedTime(LocalDateTime createdAt) {
-        if (createdAt == null) return "Recently posted";
-        Duration d = Duration.between(createdAt, LocalDateTime.now());
-        long hours = d.toHours();
-        if (hours < 1) return "Just now";
-        if (hours < 24) return hours + (hours == 1 ? " hour ago" : " hours ago");
-        long days = d.toDays();
-        if (days == 1) return "1 day ago";
-        if (days < 30) return days + " days ago";
-        return "Recently posted";
+    public static class JobFreshnessPresentation {
+        private final String label;
+        private final String category; // RECENT, NORMAL, UPDATED, CLOSING_SOON, CLOSED
+        private final boolean closingSoon;
+
+        public JobFreshnessPresentation(String label, String category, boolean closingSoon) {
+            this.label = label;
+            this.category = category;
+            this.closingSoon = closingSoon;
+        }
+
+        public String getLabel() { return label; }
+        public String getCategory() { return category; }
+        public boolean isClosingSoon() { return closingSoon; }
+    }
+
+    public JobFreshnessPresentation resolveFreshness(JobPosting j, LocalDateTime now) {
+        if (j == null) {
+            return new JobFreshnessPresentation("Recently posted", "NORMAL", false);
+        }
+        if (now == null) {
+            now = LocalDateTime.now();
+        }
+
+        String lifecycle = j.getStatus() != null ? j.getStatus().toUpperCase() : "ACTIVE";
+
+        // 1. Lifecycle check: Closed or Expired
+        if ("CLOSED".equals(lifecycle) || j.getClosedAt() != null) {
+            return new JobFreshnessPresentation("Applications closed", "CLOSED", false);
+        }
+        if (j.getExpiresAt() != null && j.getExpiresAt().isBefore(now)) {
+            return new JobFreshnessPresentation("Expired", "CLOSED", false);
+        }
+
+        // 2. Closing soon check: Active listing expiring within 72 hours
+        if (j.getExpiresAt() != null && !j.getExpiresAt().isBefore(now)) {
+            long hoursToClose = Duration.between(now, j.getExpiresAt()).toHours();
+            if (hoursToClose <= 72) {
+                String closingLabel;
+                if (hoursToClose <= 24) {
+                    long h = Math.max(1, hoursToClose);
+                    closingLabel = "Closing in " + h + (h == 1 ? " hour" : " hours");
+                } else {
+                    long d = Math.max(1, Duration.between(now, j.getExpiresAt()).toDays());
+                    closingLabel = "Closing in " + d + (d == 1 ? " day" : " days");
+                }
+                return new JobFreshnessPresentation(closingLabel, "CLOSING_SOON", true);
+            }
+        }
+
+        // 3. Authoritative publication timestamp vs Creation timestamp
+        LocalDateTime pubDate = j.getPublishedAt();
+        if (pubDate == null) {
+            pubDate = j.getApprovedAt();
+        }
+        if (pubDate == null) {
+            pubDate = j.getCreatedAt();
+        }
+
+        if (pubDate == null) {
+            return new JobFreshnessPresentation("Recently posted", "NORMAL", false);
+        }
+
+        // Future timestamp protection (minor clock skew or scheduled posting)
+        if (pubDate.isAfter(now)) {
+            return new JobFreshnessPresentation("Just now", "RECENT", false);
+        }
+
+        Duration pubDuration = Duration.between(pubDate, now);
+        long pubDays = pubDuration.toDays();
+        long pubHours = pubDuration.toHours();
+
+        // 4. Update vs Publication check:
+        // A job edited after publication should not falsely claim to be newly published.
+        if (j.getUpdatedAt() != null && j.getUpdatedAt().isAfter(pubDate)) {
+            Duration timeSincePub = Duration.between(pubDate, j.getUpdatedAt());
+            // If modified at least 24 hours after publication:
+            if (timeSincePub.toHours() >= 24) {
+                Duration updateDuration = Duration.between(j.getUpdatedAt(), now);
+                if (!updateDuration.isNegative()) {
+                    long updDays = updateDuration.toDays();
+                    long updHours = updateDuration.toHours();
+                    if (updHours < 24) {
+                        return new JobFreshnessPresentation("Updated today", "UPDATED", false);
+                    } else if (updDays <= 7) {
+                        return new JobFreshnessPresentation("Updated " + updDays + (updDays == 1 ? " day ago" : " days ago"), "UPDATED", false);
+                    }
+                }
+            }
+        }
+
+        // 5. Standard publication freshness
+        if (pubHours < 1) {
+            return new JobFreshnessPresentation("Just now", "RECENT", false);
+        }
+        if (pubHours < 24) {
+            return new JobFreshnessPresentation("Posted " + pubHours + (pubHours == 1 ? " hour ago" : " hours ago"), "RECENT", false);
+        }
+        if (pubDays == 1) {
+            return new JobFreshnessPresentation("Posted 1 day ago", "RECENT", false);
+        }
+        if (pubDays <= 7) {
+            return new JobFreshnessPresentation("Posted " + pubDays + " days ago", "RECENT", false);
+        }
+        if (pubDays <= 30) {
+            return new JobFreshnessPresentation("Posted " + pubDays + " days ago", "NORMAL", false);
+        }
+        return new JobFreshnessPresentation("Posted 30+ days ago", "NORMAL", false);
     }
 
     private String computeCompanyClass(String company) {

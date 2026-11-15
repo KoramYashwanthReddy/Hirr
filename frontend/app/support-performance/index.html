@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Optimization &amp; Concurrency Control | HirrApp Support</title>
+    <link rel="stylesheet" href="/app/support-performance/performance.css">
+</head>
+<body>
+    <div class="perf-app-shell">
+        <!-- Navigation Header -->
+        <header class="perf-header">
+            <div class="perf-brand">
+                <div class="perf-icon">⚡</div>
+                <div>
+                    <h1>Performance Optimization &amp; Scalability Verification</h1>
+                    <span class="perf-subtitle">HirrApp Phase 22 &bull; Module 109 SRE Performance &amp; Concurrency Control</span>
+                </div>
+            </div>
+            <div class="perf-actions">
+                <span class="status-pill status-compliant" id="sloComplianceBadge">SLO COMPLIANT</span>
+                <button class="btn btn-secondary" id="btnRefresh">Refresh Metrics</button>
+                <button class="btn btn-secondary" id="btnRunBenchmark">⚡ Run Benchmark</button>
+                <button class="btn btn-primary" id="btnSimulateConcurrency">🔒 Test Concurrency</button>
+            </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="perf-metrics-bar">
+            <div class="metric-card">
+                <span class="metric-label">SLO Compliance</span>
+                <span class="metric-value" id="kpiSloCompliance">100%</span>
+                <span class="metric-foot">Latency &amp; Error Budgets Met</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Median Latency (P50)</span>
+                <span class="metric-value" id="kpiMedianLatency">28 ms</span>
+                <span class="metric-foot">Interactive Core Queries</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">P95 / P99 Latency</span>
+                <span class="metric-value" id="kpiP95Latency">95 / 180 ms</span>
+                <span class="metric-foot">Tail Latency Percentiles</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Database Connection Pool</span>
+                <span class="metric-value" id="kpiHikariPool">6 / 25</span>
+                <span class="metric-foot">24% Saturation &bull; Zero Starvation</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Cache Hit Ratio</span>
+                <span class="metric-value" id="kpiCacheHitRatio">94.8%</span>
+                <span class="metric-foot">Single-Flight Coalesced</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="perf-tabs">
+            <button class="tab-link active" data-tab="tab-slos">SLO Definitions &amp; Percentiles</button>
+            <button class="tab-link" data-tab="tab-benchmarks">Synthetic Workload Benchmarks</button>
+            <button class="tab-link" data-tab="tab-concurrency">Concurrency &amp; Atomic Quotas</button>
+            <button class="tab-link" data-tab="tab-catalog">Architecture &amp; Invariants</button>
+        </nav>
+
+        <!-- Tab 1: SLO Definitions -->
+        <main class="perf-tab-panel active" id="tab-slos">
+            <div class="panel-header">
+                <h2>Active Service Level Objectives (SLOs)</h2>
+                <button class="btn btn-primary btn-sm" id="btnNewSlo">+ Create SLO</button>
+            </div>
+            <div class="table-container">
+                <table class="perf-table" id="slosTable">
+                    <thead>
+                        <tr>
+                            <th>SLO ID</th>
+                            <th>Endpoint Pattern</th>
+                            <th>Category</th>
+                            <th>Target Median</th>
+                            <th>Target P95</th>
+                            <th>Target P99</th>
+                            <th>Max Error %</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="slosTableBody">
+                        <tr><td colspan="9" class="text-center">Loading SLO configurations...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 2: Benchmarks -->
+        <main class="perf-tab-panel" id="tab-benchmarks">
+            <div class="panel-header">
+                <h2>Synthetic Workload Benchmark Executions</h2>
+                <div class="filter-group">
+                    <button class="btn btn-sm btn-outline filter-btn active" data-filter="ALL">All Profiles</button>
+                    <button class="btn btn-sm btn-outline filter-btn" data-filter="SMOKE">Smoke</button>
+                    <button class="btn btn-sm btn-outline filter-btn" data-filter="LOAD">Load</button>
+                    <button class="btn btn-sm btn-outline filter-btn" data-filter="STRESS">Stress</button>
+                    <button class="btn btn-sm btn-outline filter-btn" data-filter="SPIKE">Spike</button>
+                    <button class="btn btn-sm btn-outline filter-btn" data-filter="ENDURANCE">Endurance</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="perf-table" id="benchmarksTable">
+                    <thead>
+                        <tr>
+                            <th>Benchmark ID</th>
+                            <th>Profile</th>
+                            <th>Target Endpoint</th>
+                            <th>Concurrency</th>
+                            <th>Requests</th>
+                            <th>P50 / P95 / P99</th>
+                            <th>Throughput</th>
+                            <th>CPU / Mem</th>
+                            <th>SLO Met</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="benchmarksTableBody">
+                        <tr><td colspan="10" class="text-center">Loading benchmark history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 3: Concurrency & Atomic Quotas -->
+        <main class="perf-tab-panel" id="tab-concurrency">
+            <div class="panel-header">
+                <h2>Optimistic Locking &amp; Atomic Quota Ledger</h2>
+                <p class="section-desc">Guarantees state integrity via JPA @Version and idempotent atomic check-and-set updates.</p>
+            </div>
+            <div class="table-container">
+                <table class="perf-table" id="locksTable">
+                    <thead>
+                        <tr>
+                            <th>Resource ID</th>
+                            <th>Type</th>
+                            <th>JPA @Version</th>
+                            <th>Available Quota</th>
+                            <th>Consumed Quota</th>
+                            <th>Last Idempotency Key</th>
+                            <th>Last Actor</th>
+                            <th>Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody id="locksTableBody">
+                        <tr><td colspan="8" class="text-center">Loading concurrency lock records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Tab 4: Architecture Catalog & Invariants -->
+        <main class="perf-tab-panel" id="tab-catalog">
+            <div class="panel-header">
+                <h2>Architecture Domains &amp; Performance Invariants</h2>
+                <p class="section-desc">Formal verification specifications defined in Module 109 Architecture Governance.</p>
+            </div>
+            <div class="catalog-grid" id="catalogDomainsContainer">
+                <!-- Domains rendered dynamically -->
+            </div>
+            <h3 class="mt-4">Core Architectural Invariants (INV-PERF-01 to INV-PERF-08)</h3>
+            <div class="invariants-list" id="catalogInvariantsContainer">
+                <!-- Invariants rendered dynamically -->
+            </div>
+        </main>
+
+        <!-- Modal: Run Benchmark -->
+        <div class="perf-modal" id="modalRunBenchmark">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>⚡ Run Scalability Workload Benchmark</h3>
+                    <button class="modal-close" data-close="modalRunBenchmark">&times;</button>
+                </div>
+                <form id="formRunBenchmark">
+                    <div class="form-group">
+                        <label for="bmWorkloadProfile">Workload Profile</label>
+                        <select id="bmWorkloadProfile" class="form-control" required>
+                            <option value="SMOKE">Smoke (Light concurrency verification)</option>
+                            <option value="LOAD" selected>Load (Standard operational concurrency)</option>
+                            <option value="STRESS">Stress (High concurrency near saturation)</option>
+                            <option value="SPIKE">Spike (Sudden 10x traffic burst)</option>
+                            <option value="ENDURANCE">Endurance (Sustained steady throughput)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bmTargetEndpoint">Target Endpoint Pattern</label>
+                        <input type="text" id="bmTargetEndpoint" class="form-control" value="/api/v1/support/tickets" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="bmConcurrency">Concurrency Workers</label>
+                            <input type="number" id="bmConcurrency" class="form-control" value="15" min="1" max="250" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="bmTotalRequests">Total Requests</label>
+                            <input type="number" id="bmTotalRequests" class="form-control" value="150" min="10" max="2000" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalRunBenchmark">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSubmitBenchmark">Run Benchmark</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Simulate Concurrency -->
+        <div class="perf-modal" id="modalSimulateConcurrency">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>🔒 Simulate Concurrent Quota / Lock Mutation</h3>
+                    <button class="modal-close" data-close="modalSimulateConcurrency">&times;</button>
+                </div>
+                <form id="formSimulateConcurrency">
+                    <div class="form-group">
+                        <label for="simResourceId">Target Resource ID</label>
+                        <input type="text" id="simResourceId" class="form-control" value="TICKET-CONCURRENT-1001" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="simQuotaToConsume">Quota to Consume</label>
+                            <input type="number" id="simQuotaToConsume" class="form-control" value="5" min="1" max="100" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="simExpectedVersion">Expected JPA @Version (optional)</label>
+                            <input type="number" id="simExpectedVersion" class="form-control" placeholder="Leave empty for auto">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="simIdempotencyKey">Idempotency Key</label>
+                        <input type="text" id="simIdempotencyKey" class="form-control" placeholder="Auto-generated if empty">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalSimulateConcurrency">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSubmitSimulate">Execute Atomic Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Create / Edit SLO -->
+        <div class="perf-modal" id="modalSlo">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalSloTitle">Create Service Level Objective (SLO)</h3>
+                    <button class="modal-close" data-close="modalSlo">&times;</button>
+                </div>
+                <form id="formSlo">
+                    <input type="hidden" id="sloEditMode" value="create">
+                    <div class="form-group">
+                        <label for="sloIdInput">SLO ID</label>
+                        <input type="text" id="sloIdInput" class="form-control" placeholder="SLO-CUSTOM-001" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="sloEndpointInput">Endpoint Pattern</label>
+                            <input type="text" id="sloEndpointInput" class="form-control" placeholder="/api/v1/support/**" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="sloCategoryInput">Category</label>
+                            <select id="sloCategoryInput" class="form-control" required>
+                                <option value="INTERACTIVE_READ">INTERACTIVE_READ</option>
+                                <option value="INTERACTIVE_WRITE">INTERACTIVE_WRITE</option>
+                                <option value="SEARCH">SEARCH</option>
+                                <option value="BACKGROUND_JOB">BACKGROUND_JOB</option>
+                                <option value="RESILIENCE">RESILIENCE</option>
+                                <option value="PERFORMANCE">PERFORMANCE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="sloMedianInput">Target Median (ms)</label>
+                            <input type="number" id="sloMedianInput" class="form-control" value="50" min="1" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="sloP95Input">Target P95 (ms)</label>
+                            <input type="number" id="sloP95Input" class="form-control" value="180" min="1" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="sloP99Input">Target P99 (ms)</label>
+                            <input type="number" id="sloP99Input" class="form-control" value="400" min="1" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="sloDescInput">Description</label>
+                        <textarea id="sloDescInput" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-close="modalSlo">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSubmitSlo">Save SLO</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Imports -->
+    <script type="module" src="/app/support-performance/performance.js"></script>
+</body>
+</html>
+

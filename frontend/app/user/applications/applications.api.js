@@ -10,8 +10,21 @@ export const applicationsApi = {
     async getApplicationTransparency(id) {
         return await apiClient.request(`/api/v1/applications/${id}/transparency`, { method: 'GET' });
     },
+    async getApplicationTimeline(id, page, size) {
+        let url = `/api/v1/applications/${id}/timeline`;
+        if (page !== undefined && size !== undefined) {
+            url += `?page=${page}&size=${size}`;
+        }
+        return await apiClient.request(url, { method: 'GET' });
+    },
     async getApplicationCommitments(id) {
         return await apiClient.request(`/api/v1/applications/${id}/commitments`, { method: 'GET' });
+    },
+    async getApplicationNextSteps(id) {
+        return await apiClient.request(`/api/v1/applications/${id}/next-steps`, { method: 'GET' });
+    },
+    async getApplicationDeadlines(id) {
+        return await apiClient.request(`/api/v1/applications/${id}/deadlines`, { method: 'GET' });
     },
     async withdrawApplication(id) {
         return await apiClient.request(`/api/applications/${id}/withdraw`, { method: 'POST' });

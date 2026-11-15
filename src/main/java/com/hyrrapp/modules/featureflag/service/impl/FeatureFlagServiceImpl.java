@@ -45,6 +45,18 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
     @Autowired(required = false)
     private FeatureAuditService featureAuditService;
 
+    @Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.featureflag.service.FeatureEvaluationEngine> evaluationEngineProvider;
+
+    private void evictEvaluationCache() {
+        if (evaluationEngineProvider != null) {
+            var engine = evaluationEngineProvider.getIfAvailable();
+            if (engine != null) {
+                engine.clearCache();
+            }
+        }
+    }
+
     @PostConstruct
     public void init() {
         try {
@@ -117,6 +129,7 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
             );
         }
 
+        evictEvaluationCache();
         log.info("Feature flag created: {} [{}] by {}", saved.getName(), saved.getFlagKey(), actor);
         return FeatureFlagResponse.fromEntity(saved);
     }
@@ -281,6 +294,7 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
             );
         }
 
+        evictEvaluationCache();
         log.info("Feature flag updated: {} [{}] by {}", updated.getName(), updated.getFlagKey(), actor);
         return FeatureFlagResponse.fromEntity(updated);
     }
@@ -361,6 +375,7 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
             );
         }
 
+        evictEvaluationCache();
         log.info("Feature flag status updated: {} [{}] -> enabled={} by {}", saved.getName(), saved.getFlagKey(), targetEnabled, actor);
         return FeatureFlagResponse.fromEntity(saved);
     }
@@ -442,6 +457,7 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
             );
         }
 
+        evictEvaluationCache();
         log.info("Feature flag archived: {} [{}] by {}", saved.getName(), saved.getFlagKey(), actor);
         return FeatureFlagResponse.fromEntity(saved);
     }
@@ -604,11 +620,67 @@ public class FeatureFlagServiceImpl implements FeatureFlagService {
                         .rolloutPercentage(60)
                         .createdBy("System Admin")
                         .updatedBy("Product Team")
+                        .build(),
+                FeatureFlag.builder()
+                        .name("Trusted Job Search Verification Badge")
+                        .flagKey(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE)
+                        .description("Authoritative employer verification evidence and trust credential badges on job details.")
+                        .category("Security & Verification")
+                        .owner("Trust & Safety")
+                        .enabled(true)
+                        .status(FeatureFlagStatus.ACTIVE)
+                        .environment("Production")
+                        .targetingScope("All Tenants")
+                        .rolloutPercentage(100)
+                        .createdBy("System Admin")
+                        .updatedBy("Trust & Safety")
+                        .build(),
+                FeatureFlag.builder()
+                        .name("Explainable Match Scoring")
+                        .flagKey(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_EXPLAINABLE_MATCH)
+                        .description("Deterministic candidate-job compatibility scoring, match tier explainability, and skills gap analysis.")
+                        .category("AI & Automation")
+                        .owner("Recommendation Team")
+                        .enabled(true)
+                        .status(FeatureFlagStatus.ACTIVE)
+                        .environment("Production")
+                        .targetingScope("All Tenants")
+                        .rolloutPercentage(100)
+                        .createdBy("System Admin")
+                        .updatedBy("Recommendation Team")
+                        .build(),
+                FeatureFlag.builder()
+                        .name("Application Response Commitments")
+                        .flagKey(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_RESPONSE_COMMITMENTS)
+                        .description("Employer response commitments, response deadlines, and candidate application timeline transparency.")
+                        .category("Application Lifecycle")
+                        .owner("Candidate Experience")
+                        .enabled(true)
+                        .status(FeatureFlagStatus.ACTIVE)
+                        .environment("Production")
+                        .targetingScope("All Tenants")
+                        .rolloutPercentage(100)
+                        .createdBy("System Admin")
+                        .updatedBy("Candidate Experience")
+                        .build(),
+                FeatureFlag.builder()
+                        .name("Enhanced Job Search Filters")
+                        .flagKey(com.hyrrapp.modules.jobs.features.TrustedJobSearchFeatureFlags.FLAG_ENHANCED_FILTERS)
+                        .description("Multi-facet salary disclosure, workplace flexibility, and department filtering in job discovery.")
+                        .category("Candidate Tools")
+                        .owner("Search Team")
+                        .enabled(true)
+                        .status(FeatureFlagStatus.ACTIVE)
+                        .environment("Production")
+                        .targetingScope("All Tenants")
+                        .rolloutPercentage(100)
+                        .createdBy("System Admin")
+                        .updatedBy("Search Team")
                         .build()
         );
 
         featureFlagRepository.saveAll(defaults);
-        log.info("Successfully seeded 8 foundational feature flags.");
+        log.info("Successfully seeded 12 foundational feature flags.");
     }
 
     private String mapSortField(String sortBy) {

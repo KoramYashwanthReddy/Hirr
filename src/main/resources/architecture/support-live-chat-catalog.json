@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-live-chat-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_43",
+  "name": "Live Chat Service, Chat Sessions & Chat-to-Ticket Conversion",
+  "phase": "PHASE_9_CHANNEL_INTEGRATION_LIVE_CHAT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T09:30:00Z",
+  "configuration": {
+    "defaultQueueId": "QUEUE-GENERAL-SUPPORT",
+    "maxConcurrentSessionsPerAgent": 4,
+    "maxConcurrentSessionsPerCustomer": 2,
+    "maxMessageLengthChars": 2000,
+    "idleTimeoutSeconds": 900,
+    "connectionKeepAliveSeconds": 30,
+    "websocketEndpoint": "/ws",
+    "topicPrefix": "/topic/chat.",
+    "agentQueueTopic": "/topic/support.queue.chats",
+    "supportedStateTransitions": {
+      "WAITING": ["QUEUED", "ENDED", "EXPIRED"],
+      "QUEUED": ["ASSIGNED", "ENDED", "EXPIRED"],
+      "ASSIGNED": ["ACTIVE", "QUEUED", "ENDED"],
+      "ACTIVE": ["WAITING_FOR_CUSTOMER", "WAITING_FOR_AGENT", "ENDED", "CONVERTED_TO_TICKET"],
+      "WAITING_FOR_CUSTOMER": ["ACTIVE", "ENDED", "EXPIRED", "CONVERTED_TO_TICKET"],
+      "WAITING_FOR_AGENT": ["ACTIVE", "ENDED", "EXPIRED", "CONVERTED_TO_TICKET"],
+      "ENDED": ["CONVERTED_TO_TICKET"],
+      "CONVERTED_TO_TICKET": [],
+      "EXPIRED": ["CONVERTED_TO_TICKET"]
+    }
+  },
+  "securityInvariants": [
+    "Strict Customer Session Ownership: Customers can only join, view, and send messages to sessions they originated.",
+    "Agent Authorization & Organizational Scope: Agents can only accept, view, and converse in sessions within their verified team queues and tenant boundary.",
+    "Auditor Zero Mutation Guard: SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot accept chats, send messages, or trigger ticket conversions.",
+    "Conversion Idempotency: A chat session can be converted to a ticket at most once. Concurrent or repeated conversion requests return the existing ticket reference.",
+    "Conversation History Integrity: Chat messages converted to ticket conversation are strictly marked visibility=PUBLIC. Internal staff notes are never mingled with chat history."
+  ],
+  "seedSessions": [
+    {
+      "sessionId": "CHAT-9K2M4P7X",
+      "customerId": 2,
+      "customerEmail": "candidate@hirrapp.com",
+      "customerName": "Jane Doe",
+      "companyId": "GLOBAL",
+      "assignedAgentId": 101,
+      "assignedAgentEmail": "agent@hyrrapp.com",
+      "assignedAgentName": "Alex Mercer",
+      "queueId": "QUEUE-TECHNICAL-SUPPORT",
+      "status": "ACTIVE",
+      "subject": "Need assistance with resume auto-parsing during job application",
+      "initialMessage": "Hello, my resume PDF failed to parse during application to Acme Corp.",
+      "createdAt": "2026-11-14T08:00:00Z",
+      "startedAt": "2026-11-14T08:01:00Z",
+      "messageCount": 4,
+      "convertedTicketReference": null
+    },
+    {
+      "sessionId": "CHAT-3X8L1N5Y",
+      "customerId": 3,
+      "customerEmail": "recruiter@acmecorp.com",
+      "customerName": "Recruiter Bob",
+      "companyId": "COMP-ACME-CORP",
+      "assignedAgentId": null,
+      "assignedAgentEmail": null,
+      "assignedAgentName": null,
+      "queueId": "QUEUE-BILLING-SUPPORT",
+      "status": "QUEUED",
+      "subject": "Inquiry regarding billing seat upgrade",
+      "initialMessage": "We would like to add 5 recruiter seats to our enterprise account.",
+      "createdAt": "2026-11-14T08:15:00Z",
+      "startedAt": null,
+      "messageCount": 1,
+      "convertedTicketReference": null
+    },
+    {
+      "sessionId": "CHAT-7T5R2W9Q",
+      "customerId": 4,
+      "customerEmail": "user.enterprise@globex.com",
+      "customerName": "Charlie Enterprise",
+      "companyId": "COMP-GLOBEX",
+      "assignedAgentId": 101,
+      "assignedAgentEmail": "agent@hyrrapp.com",
+      "assignedAgentName": "Alex Mercer",
+      "queueId": "QUEUE-GENERAL-SUPPORT",
+      "status": "CONVERTED_TO_TICKET",
+      "subject": "SSO SAML configuration metadata question",
+      "initialMessage": "Can you provide the SP Entity ID for our Okta integration?",
+      "createdAt": "2026-11-14T07:30:00Z",
+      "startedAt": "2026-11-14T07:31:00Z",
+      "endedAt": "2026-11-14T07:45:00Z",
+      "endReason": "CONVERTED_TO_TICKET",
+      "messageCount": 6,
+      "convertedTicketReference": "HIRR-7K4P9X2M"
+    }
+  ]
+}
+

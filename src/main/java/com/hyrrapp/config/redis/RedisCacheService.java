@@ -52,6 +52,7 @@ public class RedisCacheService implements CacheService {
     private static final long CIRCUIT_COOLDOWN_MS = 10_000L;
     private static final long LOG_THROTTLE_MS = 30_000L;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RedisCacheService(ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider,
                              ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider,
                              RedisProperties redisProperties) {

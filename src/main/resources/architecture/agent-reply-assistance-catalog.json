@@ -1,0 +1,55 @@
+{
+  "module": {
+    "id": 84,
+    "code": "MODULE-84",
+    "name": "Agent Reply Assistance, Conversation Summarization & Troubleshooting Recommendations",
+    "phase": 17,
+    "phaseName": "AI-Assisted Support Services",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "replyAssistance": {
+      "enabled": true,
+      "maxDraftTokens": 1024,
+      "allowedRefinements": [
+        "MAKE_SHORTER",
+        "MAKE_DETAILED",
+        "MORE_PROFESSIONAL",
+        "MORE_EMPATHETIC",
+        "SIMPLIFY_EXPLANATION",
+        "REQUEST_CLARIFICATION"
+      ],
+      "supportedLifecycleStates": ["GENERATING", "READY", "FAILED", "INSERTED", "DISCARDED"],
+      "safeNonAutoSend": true
+    },
+    "conversationSummarization": {
+      "enabled": true,
+      "maxSummaryTokens": 768,
+      "sections": [
+        "issueOverview",
+        "customerObjective",
+        "importantFacts",
+        "attemptedActions",
+        "currentStatus",
+        "outstandingQuestions",
+        "unresolvedIssues",
+        "suggestedNextSteps"
+      ],
+      "stalenessTracking": true
+    },
+    "troubleshootingRecommendations": {
+      "enabled": true,
+      "maxRecommendations": 5,
+      "groundingSources": ["KNOWLEDGE_BASE", "DIAGNOSTIC_PLAYBOOKS", "VERIFIED_ERRORS"],
+      "previousStepAwareness": true,
+      "autonomousDestructiveActionBlocked": true
+    }
+  },
+  "privacyAndSecurity": {
+    "redactSensitiveTokens": true,
+    "internalNotesSeparation": true,
+    "auditorZeroMutation": true
+  }
+}
+

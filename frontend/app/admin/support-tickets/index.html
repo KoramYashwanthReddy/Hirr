@@ -1,0 +1,1916 @@
+<div class="ticket-container">
+    <div class="ticket-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div class="ticket-title-area">
+            <h1>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path>
+                    <path d="M13 5v2"></path>
+                    <path d="M13 17v2"></path>
+                    <path d="M13 11v2"></path>
+                </svg>
+                Support Agent Workspace & Case Management
+            </h1>
+            <p>Phase 5 • Support Operations — Unified Inbox, Queue Routing, Ticket Assignment & Agent Workload</p>
+        </div>
+        <div class="ticket-agent-status-panel" style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; background: #1e293b; padding: 6px 12px; border-radius: 6px; border: 1px solid #334155;">
+                <span id="agent-status-indicator" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10b981;"></span>
+                <label for="agent-status-select" style="font-size: 13px; color: #94a3b8; margin: 0;">Status:</label>
+                <select id="agent-status-select" style="background: transparent; border: none; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; outline: none;">
+                    <option value="AVAILABLE" selected>Available (Online)</option>
+                    <option value="BUSY">Busy</option>
+                    <option value="AWAY">Away</option>
+                    <option value="OFFLINE">Offline</option>
+                </select>
+            </div>
+            <span id="agent-capacity-pill" class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; font-weight: 600; padding: 6px 12px;">Workload: 0/5</span>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="ticket-tabs">
+        <button class="ticket-tab-btn active" data-tab="create">Submit Support Ticket</button>
+        <button class="ticket-tab-btn" data-tab="my-tickets">My Tickets (Requester)</button>
+        <button class="ticket-tab-btn" data-tab="agent-console">Support Agent Console</button>
+        <button class="ticket-tab-btn" data-tab="classification">Classification & Custom Fields</button>
+        <button class="ticket-tab-btn" data-tab="priority-policy">Priority & Impact Policy Center</button>
+        <button class="ticket-tab-btn" data-tab="lifecycle-machine">Lifecycle State Machine</button>
+        <button class="ticket-tab-btn" data-tab="activity-timeline">Activity Timeline & Resolutions</button>
+        <button class="ticket-tab-btn" data-tab="queues-routing">Support Queues & Routing</button>
+        <button class="ticket-tab-btn" data-tab="team-workload">Team Workload & Skills</button>
+        <button class="ticket-tab-btn" data-tab="support-teams">Support Teams & Governance</button>
+        <button class="ticket-tab-btn" data-tab="saved-replies">Saved Replies & Response Templates</button>
+        <button class="ticket-tab-btn" data-tab="audit-ledger">Audit & Reference Ledger</button>
+
+    </div>
+</div>
+
+
+
+    <!-- TAB 1: Create Ticket -->
+    <div class="ticket-tab-content active" id="tab-create">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Create New Enterprise Support Ticket</span>
+                <span class="ticket-badge-pill">Category & Field Governed</span>
+            </h2>
+            <form id="form-create-ticket">
+                <div class="ticket-form-grid">
+                    <div class="ticket-form-group full-width">
+                        <label for="input-ticket-subject">Subject *</label>
+                        <input type="text" id="input-ticket-subject" placeholder="e.g. Inability to access company billing settings" required minlength="3">
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-ticket-category">Category</label>
+                        <select id="input-ticket-category">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-ticket-subcategory">Subcategory</label>
+                        <select id="input-ticket-subcategory" disabled>
+                            <option value="">-- Select Category First --</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-ticket-priority">Priority</label>
+                        <select id="input-ticket-priority">
+                            <option value="LOW">Low</option>
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="HIGH">High</option>
+                            <option value="URGENT">Urgent</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-customer-urgency">Requested Urgency</label>
+                        <select id="input-customer-urgency">
+                            <option value="LOW">Low — Can safely wait</option>
+                            <option value="MEDIUM" selected>Medium — Standard turnaround</option>
+                            <option value="HIGH">High — Time-sensitive operation</option>
+                            <option value="CRITICAL">Critical — Immediate attention requested</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-customer-impact">Self-Reported Customer Impact</label>
+                        <select id="input-customer-impact">
+                            <option value="INDIVIDUAL_USER" selected>Individual User — Isolated to me</option>
+                            <option value="MULTIPLE_USERS">Multiple Users — Affecting my team</option>
+                            <option value="SINGLE_COMPANY">Entire Company — Organization blocked (Requires company scope)</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-ticket-company">Company Scope (Optional)</label>
+                        <input type="text" id="input-ticket-company" placeholder="e.g. COMP-ACME-CORP (leave empty for personal)">
+                    
+
+                    <!-- Tags Selector -->
+                    <div class="ticket-form-group full-width">
+                        <label>Select Applicable Tags</label>
+                        <div id="container-ticket-tags" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+                            <!-- Populated dynamically -->
+                        
+                    
+
+                    <!-- Dynamic Custom Fields Container -->
+                    <div id="wrapper-custom-fields" class="full-width" style="display: none; background: #0f172a; padding: 16px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 8px;">
+                        <h4 style="margin: 0 0 12px 0; color: #38bdf8; font-size: 13px; text-transform: uppercase;">Category-Specific Custom Fields</h4>
+                        <div id="container-custom-fields" class="ticket-form-grid">
+                            <!-- Populated dynamically -->
+                        
+                    
+
+                    <div class="ticket-form-group full-width">
+                        <label for="input-ticket-description">Detailed Description *</label>
+                        <textarea id="input-ticket-description" rows="4" placeholder="Provide step-by-step reproduction or technical context..." required minlength="10"></textarea>
+                    
+                
+                <button type="submit" class="ticket-btn-primary" id="btn-submit-ticket">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    Submit Ticket & Generate Public Reference
+                </button>
+            </form>
+        
+    
+
+    <!-- TAB 2: My Tickets -->
+    <div class="ticket-tab-content" id="tab-my-tickets">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>My Submitted Tickets</span>
+                <span class="ticket-badge-pill">Anti-IDOR Protected</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-my-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Category</th>
+                            <th>Tags</th>
+                            <th>Status</th>
+                            <th>Scope</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-my-tickets">
+                        <tr><td colspan="7" class="ticket-empty">Loading tickets...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- TAB 3: Support Agent Workspace & Unified Inbox (Module 31) -->
+    <div class="ticket-tab-content" id="tab-agent-console">
+        <!-- Agent Workspace Operational Metric Cards -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 20px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Inbox Total
+                <div class="ticket-kpi-value" id="kpi-agent-total" style="color: #38bdf8;">-
+                <div class="ticket-kpi-subtitle">All active in queue
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Open
+                <div class="ticket-kpi-value" id="kpi-agent-open" style="color: #eab308;">-
+                <div class="ticket-kpi-subtitle">Unassigned or awaiting action
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">In Progress
+                <div class="ticket-kpi-value" id="kpi-agent-in-progress" style="color: #3b82f6;">-
+                <div class="ticket-kpi-subtitle">Under active investigation
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Waiting
+                <div class="ticket-kpi-value" id="kpi-agent-waiting" style="color: #a855f7;">-
+                <div class="ticket-kpi-subtitle">Customer or support input
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Resolved
+                <div class="ticket-kpi-value" id="kpi-agent-resolved" style="color: #10b981;">-
+                <div class="ticket-kpi-subtitle">Resolution confirmed
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Critical / SEV-1
+                <div class="ticket-kpi-value" id="kpi-agent-critical" style="color: #ef4444;">-
+                <div class="ticket-kpi-subtitle">Urgent triage required
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Unified Ticket Inbox & Workspace</span>
+                <span class="ticket-badge-pill" id="agent-workspace-scope-badge">Multi-Tenant Scoped</span>
+            </h2>
+
+            <!-- Quick View Filter Tabs -->
+            <div class="ticket-tabs" style="margin-bottom: 16px; border-bottom: 1px solid #334155;" id="agent-inbox-view-tabs">
+                <button type="button" class="ticket-tab-btn active" data-inbox-view="ALL">All Tickets</button>
+                <button type="button" class="ticket-tab-btn" data-inbox-view="OPEN">Open</button>
+                <button type="button" class="ticket-tab-btn" data-inbox-view="IN_PROGRESS">In Progress</button>
+                <button type="button" class="ticket-tab-btn" data-inbox-view="WAITING">Waiting</button>
+                <button type="button" class="ticket-tab-btn" data-inbox-view="RESOLVED">Resolved</button>
+                <button type="button" class="ticket-tab-btn" data-inbox-view="CLOSED">Closed</button>
+            
+
+            <!-- Multi-Filter Toolbar -->
+            <div style="display: flex; gap: 12px; margin-bottom: 16px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="filter-agent-query" placeholder="Search reference, subject, or description..." style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 12px; border-radius: 4px; width: 280px;">
+                
+                <select id="filter-agent-status" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="">All Statuses</option>
+                    <option value="NEW">New</option>
+                    <option value="OPEN">Open</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="WAITING_FOR_CUSTOMER">Waiting for Customer</option>
+                    <option value="WAITING_FOR_SUPPORT">Waiting for Support</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="CLOSED">Closed</option>
+                </select>
+
+                <select id="filter-agent-priority" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="">All Priorities</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="HIGH">High</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="LOW">Low</option>
+                </select>
+
+                <select id="filter-agent-severity" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="">All Severities</option>
+                    <option value="SEV_1">SEV-1 Catastrophic</option>
+                    <option value="SEV_2">SEV-2 Major</option>
+                    <option value="SEV_3">SEV-3 Moderate</option>
+                    <option value="SEV_4">SEV-4 Minor</option>
+                </select>
+
+                <select id="filter-agent-queue" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="">All Support Queues</option>
+                    <option value="QUEUE-GENERAL-INTAKE">General Intake & Triage</option>
+                    <option value="QUEUE-TECHNICAL-ESCALATIONS">Technical Escalations</option>
+                    <option value="QUEUE-BILLING-FINANCE">Billing & Finance</option>
+                    <option value="QUEUE-ACCOUNT-VERIFICATION">Account Verification</option>
+                    <option value="QUEUE-ENTERPRISE-ACME">Acme Dedicated</option>
+                    <option value="QUEUE-VIP-HIGH-IMPACT">VIP / High Impact</option>
+                    <option value="UNQUEUED">Unassigned to Queue</option>
+                </select>
+
+                <select id="filter-agent-sort-by" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="updatedAt">Sort: Last Updated</option>
+                    <option value="createdAt">Sort: Created Date</option>
+                    <option value="priority">Sort: Priority</option>
+                    <option value="severity">Sort: Severity</option>
+                    <option value="status">Sort: Status</option>
+                </select>
+
+                <select id="filter-agent-sort-dir" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px;">
+                    <option value="desc">Desc</option>
+                    <option value="asc">Asc</option>
+                </select>
+
+                <input type="text" id="filter-agent-company" placeholder="Company ID" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 10px; border-radius: 4px; width: 120px;">
+                
+                <button type="button" class="ticket-btn-primary" id="btn-agent-filter" style="padding: 7px 16px;">Search</button>
+                <button type="button" class="ticket-btn-secondary" id="btn-agent-reset" style="padding: 7px 12px; background: #334155; color: #fff; border: none; border-radius: 4px; cursor: pointer;">Clear</button>
+            
+
+            <!-- Inbox Table -->
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-agent-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject & Preview</th>
+                            <th>Assigned Queue</th>
+                            <th>Assignee</th>
+                            <th>Category</th>
+                            <th>Requester</th>
+                            <th>Priority</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Updated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-agent-tickets">
+                        <tr><td colspan="11" class="ticket-empty">Loading agent inbox...</td></tr>
+                    </tbody>
+                </table>
+            
+
+            <!-- Server-Side Pagination Bar -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid #334155; flex-wrap: wrap; gap: 10px;">
+                <div style="color: #94a3b8; font-size: 13px;">
+                    Showing <span id="agent-pagination-start">0</span> to <span id="agent-pagination-end">0</span> of <span id="agent-pagination-total">0</span> tickets
+                
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label style="color: #94a3b8; font-size: 13px;" for="agent-page-size-select">Per page:</label>
+                    <select id="agent-page-size-select" style="background: #0f172a; border: 1px solid #334155; color: #fff; padding: 4px 8px; border-radius: 4px;">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <button type="button" id="btn-agent-prev-page" style="background: #1e293b; color: #fff; border: 1px solid #334155; padding: 5px 12px; border-radius: 4px; cursor: pointer;" disabled>&larr; Prev</button>
+                    <span id="agent-page-indicator" style="color: #38bdf8; font-size: 13px; font-weight: 600;">Page 1</span>
+                    <button type="button" id="btn-agent-next-page" style="background: #1e293b; color: #fff; border: 1px solid #334155; padding: 5px 12px; border-radius: 4px; cursor: pointer;" disabled>Next &rarr;</button>
+                
+            
+
+            <!-- Ticket Inspector Drawer (Module 31 Detail & History) -->
+            <div id="drawer-agent-ticket-detail" style="display: none; margin-top: 24px; background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #38bdf8;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                    <h3 style="margin: 0; color: #38bdf8; display: flex; align-items: center; gap: 10px;">
+                        <span id="detail-ticket-reference">HIRR-XXXX</span>
+                        <span id="detail-ticket-status-badge" class="ticket-badge-pill">OPEN</span>
+                    </h3>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="ticket-btn-primary" id="btn-open-triage-modal" style="padding: 5px 12px; font-size: 12px;">Classify / Triage</button>
+                        <button type="button" id="btn-close-ticket-detail" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 18px;">&times;</button>
+                    
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 id="detail-ticket-subject" style="margin-top: 0; color: #f8fafc; font-size: 16px;">Ticket Subject</h4>
+                        <p id="detail-ticket-description" style="color: #cbd5e1; font-size: 14px; white-space: pre-wrap; line-height: 1.5; background: #1e293b; padding: 12px; border-radius: 6px;"></p>
+                        
+                        <!-- Timeline History in Detail Drawer -->
+                        <h4 style="margin: 20px 0 10px 0; color: #38bdf8; font-size: 14px;">Activity Timeline & History</h4>
+                        <div id="container-ticket-timeline-drawer" style="max-height: 250px; overflow-y: auto; background: #1e293b; padding: 12px; border-radius: 6px;">
+                            <div class="ticket-empty">Loading history events...
+                        
+
+                        <!-- Module 36: Customer-Visible Conversation Panel -->
+                        <div id="panel-customer-conversation" style="margin-top: 20px; border: 1px solid #38bdf8; border-radius: 6px; background: rgba(56, 189, 248, 0.05); padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <h4 style="margin: 0; color: #38bdf8; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                                    <span>💬 Customer-Visible Conversation</span>
+                                </h4>
+                                <span style="font-size: 11px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
+                                    PUBLIC — VISIBLE TO CUSTOMER
+                                </span>
+                            
+                            <p style="font-size: 12px; color: #94a3b8; margin: 0 0 12px 0;">
+                                Direct, customer-facing communication thread. Messages submitted here are immediately visible to the ticket requester.
+                            </p>
+
+                            <!-- Messages Container -->
+                            <div id="drawer-conversation-messages" style="display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 12px;">
+                                <div class="ticket-empty">Loading conversation...
+                            
+
+                            <!-- Agent Reply to Customer Form -->
+                            <form id="form-agent-reply-customer" style="margin-top: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <button type="button" id="btn-open-saved-reply-picker-customer" class="ticket-btn-secondary" style="font-size: 11px; padding: 4px 10px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                        <span>⚡ Insert Saved Reply</span>
+                                    </button>
+                                    <span style="font-size: 10px; color: #64748b; font-style: italic;">Draft only — never auto-sent</span>
+                                
+                                <div class="ticket-form-group" style="margin-bottom: 8px;">
+                                    <textarea id="input-agent-reply-content" class="ticket-input" rows="3" placeholder="Compose customer-facing response..." required minlength="1" maxlength="5000" style="resize: vertical;"></textarea>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                                        <span id="agent-reply-char-counter" style="font-size: 11px; color: #64748b;">0 / 5000</span>
+                                        <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-agent-reply" style="padding: 6px 14px; font-size: 12px;">Send Reply to Customer</button>
+                                    
+                                
+                            </form>
+                        
+
+                        <!-- Module 34: Internal Notes & Private Team Collaboration Panel -->
+                        <div id="panel-internal-notes" style="margin-top: 20px; border: 1px solid #f59e0b; border-radius: 6px; background: rgba(245, 158, 11, 0.05); padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <h4 style="margin: 0; color: #fbbf24; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                                    <span>🔒 Internal Notes & Private Collaboration</span>
+                                </h4>
+                                <span style="font-size: 11px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
+                                    INTERNAL ONLY — HIDDEN FROM CUSTOMER
+                                </span>
+                            
+                            <p style="font-size: 12px; color: #94a3b8; margin: 0 0 12px 0;">
+                                Private discussion and operational notes visible only to authorized support personnel.
+                            </p>
+
+                            <!-- Internal Notes Timeline -->
+                            <div id="container-internal-notes-list" style="max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+                                <div class="ticket-empty" style="color: #64748b; font-size: 12px;">Loading internal notes...
+                            
+
+                            <!-- Add Internal Note Form -->
+                            <form id="form-add-internal-note" style="border-top: 1px solid #334155; padding-top: 12px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <button type="button" id="btn-open-saved-reply-picker-note" class="ticket-btn-secondary" style="font-size: 11px; padding: 4px 10px; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid #d97706; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                        <span>⚡ Insert Note Template</span>
+                                    </button>
+                                    <span style="font-size: 10px; color: #64748b; font-style: italic;">Internal draft only</span>
+                                
+                                <div class="ticket-form-group" style="margin-bottom: 8px;">
+                                    <textarea id="input-internal-note-content" class="ticket-input" rows="2" placeholder="Add a private note or internal discussion item (only support staff can see this)..." style="font-size: 13px; width: 100%; resize: vertical;" required minlength="1" maxlength="4000"></textarea>
+                                
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #64748b;" id="internal-note-char-counter">0 / 4000</span>
+                                    <button type="submit" id="btn-submit-internal-note" class="ticket-btn-primary" style="background: #f59e0b; color: #0f172a; font-weight: 600; padding: 5px 14px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer;">
+                                        Add Internal Note
+                                    </button>
+                                
+                            </form>
+                        
+
+                        <!-- Module 37 & Module 40: Secure Attachment Service, File Evidence & Retention -->
+                        <div id="panel-ticket-attachments" style="margin-top: 20px; border: 1px solid #a855f7; border-radius: 6px; background: rgba(168, 85, 247, 0.05); padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <h4 style="margin: 0; color: #c084fc; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                                    <span>📎 Case Attachments & File Evidence</span>
+                                </h4>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <button type="button" id="btn-open-retention-policies-modal" class="ticket-btn-secondary" style="font-size: 11px; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border: 1px solid #a855f7; border-radius: 4px; cursor: pointer;">
+                                        ⚙️ Retention Policies
+                                    </button>
+                                    <span id="badge-agent-attachment-count" style="font-size: 11px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #a855f7; padding: 2px 8px; border-radius: 4px; font-weight: 600;">0 Files</span>
+                                
+                            
+                            <div id="agent-attachments-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; max-height: 250px; overflow-y: auto;">
+                                <div style="color: #94a3b8; font-size: 12px; text-align: center; padding: 10px;">No attachments for this ticket.
+                            
+                            <!-- Agent Upload Controls -->
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid rgba(168, 85, 247, 0.2); padding-top: 10px;">
+                                <input type="file" id="input-agent-attachment-file" style="display: none;" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.csv,.docx,.xlsx,.log,.json">
+                                <button type="button" id="btn-agent-select-file" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #a855f7; padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                    + Choose File
+                                </button>
+                                <span id="agent-selected-filename" style="color: #cbd5e1; font-size: 12px; font-style: italic;">No file selected</span>
+                                <select id="select-agent-attachment-visibility" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+                                    <option value="PUBLIC">PUBLIC — Visible to Customer</option>
+                                    <option value="INTERNAL">INTERNAL — Hidden from Customer</option>
+                                </select>
+                                <button type="button" id="btn-agent-upload-attachment" style="background: #9333ea; color: #fff; border: none; padding: 5px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                    Upload File
+                                </button>
+                            
+                        
+                    
+                    <div style="background: #1e293b; padding: 14px; border-radius: 6px; font-size: 13px; line-height: 1.8;">
+                        <div style="color: #94a3b8; font-weight: 600; margin-bottom: 8px; border-bottom: 1px solid #334155; padding-bottom: 4px;">OPERATIONAL ATTRIBUTES
+                        <div><strong>Assigned Queue:</strong> <span id="detail-ticket-queue" style="color: #38bdf8; font-weight: 600;">-</span>
+                        <div><strong>Assigned Agent:</strong> <span id="detail-ticket-assignee" style="color: #10b981; font-weight: 600;">Unassigned</span>
+                        <div><strong>Category:</strong> <span id="detail-ticket-category">-</span>
+                        <div><strong>Priority:</strong> <span id="detail-ticket-priority">-</span>
+                        <div><strong>Severity:</strong> <span id="detail-ticket-severity">-</span>
+                        <div><strong>Urgency:</strong> <span id="detail-ticket-urgency">-</span>
+                        <div><strong>Impact:</strong> <span id="detail-ticket-impact">-</span>
+                        <div><strong>Requester:</strong> <span id="detail-ticket-requester">-</span>
+                        <div><strong>Created:</strong> <span id="detail-ticket-created">-</span>
+                        <div><strong>Updated:</strong> <span id="detail-ticket-updated">-</span>
+                        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
+                            <button type="button" class="ticket-btn-primary" id="btn-open-assign-modal" style="width: 100%; padding: 6px; font-size: 12px; cursor: pointer;">Assign / Reassign Agent</button>
+                            <button type="button" class="ticket-btn-secondary" id="btn-open-transfer-modal" style="width: 100%; padding: 6px; font-size: 12px; background: #0284c7; color: #fff; border: 1px solid #0369a1; border-radius: 4px; cursor: pointer;">Transfer Ticket</button>
+                            <button type="button" class="ticket-btn-secondary" id="btn-open-reroute-modal" style="width: 100%; padding: 6px; font-size: 12px; background: #334155; color: #fff; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">Reroute Queue</button>
+                        
+                    
+                
+            
+
+            <!-- Agent Ticket Classification Editor Drawer/Modal -->
+            <div id="drawer-agent-classification" style="display: none; margin-top: 24px; background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #38bdf8;">
+                <h3 style="margin-top: 0; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;">
+                    <span>Operational Classification & Priority Triage (<span id="agent-edit-reference">HIRR-XXXX</span>)</span>
+                    <button type="button" id="btn-close-classification-drawer" style="background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 16px;">✕</button>
+                </h3>
+                <div class="ticket-form-grid" style="margin-top: 16px;">
+                    <div class="ticket-form-group">
+                        <label for="input-agent-severity">Defect Severity (Impact on system)</label>
+                        <select id="input-agent-severity">
+                            <option value="SEV_1">SEV-1 Catastrophic</option>
+                            <option value="SEV_2">SEV-2 Major</option>
+                            <option value="SEV_3" selected>SEV-3 Moderate</option>
+                            <option value="SEV_4">SEV-4 Minor</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-agent-urgency">Operational Urgency (Time sensitivity)</label>
+                        <select id="input-agent-urgency">
+                            <option value="CRITICAL">Critical / Immediate</option>
+                            <option value="HIGH">High Urgency</option>
+                            <option value="MEDIUM" selected>Medium Urgency</option>
+                            <option value="LOW">Low Urgency</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-agent-impact">Customer Impact Scope</label>
+                        <select id="input-agent-impact">
+                            <option value="PLATFORM_WIDE">Platform Wide (Admin override)</option>
+                            <option value="MULTIPLE_COMPANIES">Multiple Companies (Admin override)</option>
+                            <option value="SINGLE_COMPANY">Entire Company</option>
+                            <option value="MULTIPLE_USERS">Multiple Users</option>
+                            <option value="INDIVIDUAL_USER" selected>Individual User</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-agent-priority">Authoritative Priority</label>
+                        <select id="input-agent-priority">
+                            <option value="CRITICAL">Critical</option>
+                            <option value="URGENT">Urgent</option>
+                            <option value="HIGH">High</option>
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                    
+                    <div class="ticket-form-group full-width" style="background: #1e293b; padding: 12px; border-radius: 6px;">
+                        <span style="font-size: 13px; color: #94a3b8;">Deterministic Recommended Priority: </span>
+                        <span id="badge-recommended-priority" class="ticket-badge-pill" style="margin-left: 8px;">NORMAL</span>
+                        <span id="text-recommendation-explanation" style="font-size: 12px; color: #64748b; margin-left: 12px;">Based on standard matrix evaluation</span>
+                    
+                    <div class="ticket-form-group full-width">
+                        <label for="input-priority-override-reason">Priority Override Justification / Reason</label>
+                        <input type="text" id="input-priority-override-reason" placeholder="Document why manual priority differs from recommendation (if applicable)">
+                    
+                
+                <div style="margin-top: 16px; display: flex; gap: 12px;">
+                    <button class="ticket-btn-primary" id="btn-save-classification">Save Classification Updates</button>
+                    <button type="button" class="ticket-btn-secondary" id="btn-cancel-classification" style="background: #334155; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancel</button>
+                
+            
+        
+    
+
+    <!-- TAB 4: Classification & Custom Fields Center -->
+    <div class="ticket-tab-content" id="tab-classification">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Ticket Categories & Hierarchical Subcategories</span>
+                <span class="ticket-badge-pill">Data-Driven Taxonomy</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-categories-admin">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Category Name</th>
+                            <th>Subcategories</th>
+                            <th>Scope</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-categories-admin">
+                        <tr><td colspan="6" class="ticket-empty">Loading categories...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Controlled Support Tags</span>
+                <span class="ticket-badge-pill">Normalized & Scoped</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-tags-admin">
+                    <thead>
+                        <tr>
+                            <th>Tag Key</th>
+                            <th>Display Name</th>
+                            <th>Description</th>
+                            <th>Scope</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-tags-admin">
+                        <tr><td colspan="5" class="ticket-empty">Loading tags...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Configurable Custom Field Definitions</span>
+                <span class="ticket-badge-pill">Validated Field Schemas</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-custom-fields-admin">
+                    <thead>
+                        <tr>
+                            <th>Field Key</th>
+                            <th>Label</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Audience</th>
+                            <th>Applicable Scope</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-custom-fields-admin">
+                        <tr><td colspan="7" class="ticket-empty">Loading field definitions...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- TAB 5: Priority & Impact Policy Center -->
+    <div class="ticket-tab-content" id="tab-priority-policy">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Operational Priority Levels</span>
+                <span class="ticket-badge-pill">Relative Handling Rank</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-priorities-admin">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Code</th>
+                            <th>Display Name</th>
+                            <th>Description</th>
+                            <th>Color</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-priorities-admin">
+                        <tr><td colspan="6" class="ticket-empty">Loading priorities...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Defect Severity Classifications</span>
+                <span class="ticket-badge-pill">Issue Seriousness</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-severities-admin">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Code</th>
+                            <th>Severity Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-severities-admin">
+                        <tr><td colspan="5" class="ticket-empty">Loading severities...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Operational Urgency Dimensions</span>
+                <span class="ticket-badge-pill">Time Sensitivity</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-urgencies-admin">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Code</th>
+                            <th>Urgency Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-urgencies-admin">
+                        <tr><td colspan="5" class="ticket-empty">Loading urgencies...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Customer Impact Definitions</span>
+                <span class="ticket-badge-pill">Affected Scope</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-impacts-admin">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Code</th>
+                            <th>Impact Scope</th>
+                            <th>Scope Level</th>
+                            <th>Self-Reportable</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-impacts-admin">
+                        <tr><td colspan="6" class="ticket-empty">Loading customer impacts...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Deterministic Priority Matrix Rules</span>
+                <span class="ticket-badge-pill">Recommendation Engine</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-matrix-rules-admin">
+                    <thead>
+                        <tr>
+                            <th>Rule Key</th>
+                            <th>Severity</th>
+                            <th>Urgency</th>
+                            <th>Recommended Priority</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-matrix-rules-admin">
+                        <tr><td colspan="6" class="ticket-empty">Loading priority matrix rules...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- TAB 6: Audit & Reference Ledger -->
+    <div class="ticket-tab-content" id="tab-audit-ledger">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Immutable Ticket Audit Ledger & Reference Governance</span>
+                <span class="ticket-badge-pill">Compliance Tracked</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-audit-ledger">
+                    <thead>
+                        <tr>
+                            <th>Audit ID</th>
+                            <th>Ticket Reference</th>
+                            <th>Action</th>
+                            <th>Outcome</th>
+                            <th>Actor</th>
+                            <th>IP Address</th>
+                            <th>Details</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-audit-ledger">
+                        <tr><td colspan="8" class="ticket-empty">Loading audit records...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- TAB 7: Lifecycle State Machine -->
+    <div class="ticket-tab-content" id="tab-lifecycle-machine">
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Canonical Ticket Lifecycle Status Definitions</span>
+                <span class="ticket-badge-pill">Finite State Machine</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-lifecycle-statuses">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Code</th>
+                            <th>Display Name</th>
+                            <th>Terminal State</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-lifecycle-statuses">
+                        <tr><td colspan="6" class="ticket-empty">Loading status definitions...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Deterministic Allowed Transition Matrix & Policy Rules</span>
+                <span class="ticket-badge-pill">Server-Enforced</span>
+            </h2>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-lifecycle-transitions">
+                    <thead>
+                        <tr>
+                            <th>Transition Key</th>
+                            <th>From Status</th>
+                            <th>To Status</th>
+                            <th>Allowed Roles</th>
+                            <th>Requires Reason</th>
+                            <th>Requires Resolution</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-lifecycle-transitions">
+                        <tr><td colspan="8" class="ticket-empty">Loading allowed transitions...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">
+                <span>Lifecycle State Machine Security Invariants</span>
+                <span class="ticket-badge-pill">Zero-Trust Boundaries</span>
+            </h2>
+            <ul id="list-lifecycle-invariants" style="margin: 0; padding-left: 20px; line-height: 1.8; color: #cbd5e1;">
+                <li>Loading security invariants...</li>
+            </ul>
+        
+    
+
+    <!-- TAB 8: Ticket Activity Timeline & Resolution Records (Module 25) -->
+    <div class="ticket-tab-content" id="tab-activity-timeline">
+        <!-- Ticket Selection Bar -->
+        <div class="ticket-card" style="margin-bottom: 20px;">
+            <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 250px;">
+                    <label for="timeline-ticket-ref-input" style="display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px;">Ticket Public Reference</label>
+                    <input type="text" id="timeline-ticket-ref-input" class="ticket-input" placeholder="e.g. HIRR-7K4P9X2M" value="HIRR-7K4P9X2M" style="width: 100%;" />
+                
+                <div style="width: 200px;">
+                    <label for="select-timeline-activity-type" style="display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px;">Filter Activity Type</label>
+                    <select id="select-timeline-activity-type" class="ticket-select" style="width: 100%;">
+                        <option value="">All Activity Types</option>
+                    </select>
+                
+                <div>
+                    <button type="button" class="ticket-btn ticket-btn-primary" id="btn-load-timeline">Load Timeline</button>
+                
+            
+        
+
+        <!-- Resolution Summary Card -->
+        <div class="ticket-card" id="card-ticket-resolution-info" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 class="ticket-card-title" style="margin: 0;">
+                    <span>Ticket Resolution Record</span>
+                    <span id="badge-resolution-version" class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981;">No Resolution Record</span>
+                </h2>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-open-resolution-modal" style="font-size: 12px; padding: 6px 14px;">
+                    Record / Update Resolution
+                </button>
+            
+            <div id="content-ticket-resolution" style="color: #94a3b8; font-size: 13px; line-height: 1.6;">
+                No authoritative resolution recorded yet for this ticket.
+            
+        
+
+        <!-- Timeline Events Feed -->
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 class="ticket-card-title" style="margin: 0;">
+                    <span>Auditable Activity Timeline</span>
+                    <span id="badge-timeline-count" class="ticket-badge-pill">0 Events</span>
+                </h2>
+                <div style="display: flex; gap: 8px; font-size: 12px;">
+                    <span style="display: inline-flex; align-items: center; gap: 4px; color: #10b981;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span> Customer Visible
+                    </span>
+                    <span style="display: inline-flex; align-items: center; gap: 4px; color: #f59e0b; margin-left: 10px;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span> Internal Only
+                    </span>
+                
+            
+            <div id="timeline-events-container" style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="text-align: center; color: #64748b; padding: 24px;">Enter a ticket reference above and click "Load Timeline".
+            
+        
+
+        <!-- Security Invariants -->
+        <div class="ticket-card" style="margin-top: 20px;">
+            <h2 class="ticket-card-title">
+                <span>Ticket History & Resolution Governance Guarantees</span>
+                <span class="ticket-badge-pill">Tamper-Proof Audit</span>
+            </h2>
+            <ul id="list-history-invariants" style="margin: 0; padding-left: 20px; line-height: 1.8; color: #cbd5e1;">
+                <li>Loading history governance guarantees...</li>
+            </ul>
+        
+    
+
+    <!-- Modal: Transition Status -->
+    <div class="ticket-modal-backdrop" id="modal-ticket-transition" style="display: none;">
+        <div class="ticket-modal" style="max-width: 540px;">
+            <div class="ticket-modal-header">
+                <h3 id="modal-transition-title">Transition Ticket Status</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-transition-modal">&times;</button>
+            
+            <form id="form-ticket-transition">
+                <input type="hidden" id="transition-ticket-reference" />
+                <input type="hidden" id="transition-target-status" />
+                <input type="hidden" id="transition-expected-status" />
+                <input type="hidden" id="transition-expected-version" />
+
+                <div id="transition-modal-conflict-alert" class="ticket-alert ticket-alert-danger" style="display: none; margin-bottom: 15px;">
+                    <strong>Concurrency Conflict:</strong> The ticket status or version was modified by another session. Please refresh to load latest state.
+                
+
+                <div class="ticket-form-group">
+                    <label>Current Status</label>
+                    <div id="transition-current-status-display" style="font-weight: 600; padding: 6px 0;">-
+                
+
+                <div class="ticket-form-group">
+                    <label>Target Status</label>
+                    <div id="transition-target-status-display" style="font-weight: 600; padding: 6px 0; color: #38bdf8;">-
+                
+
+                <div class="ticket-form-group" id="group-transition-reason" style="display: none;">
+                    <label for="transition-reason-input">Reason <span class="ticket-required" id="req-transition-reason">*</span></label>
+                    <textarea id="transition-reason-input" class="ticket-input" rows="3" placeholder="Provide reason for this status change..."></textarea>
+                    <span class="ticket-help-text" id="help-transition-reason">Mandatory reason explaining the status transition.</span>
+                
+
+                <div class="ticket-form-group" id="group-transition-resolution" style="display: none;">
+                    <label for="transition-resolution-input">Resolution Summary <span class="ticket-required">*</span></label>
+                    <textarea id="transition-resolution-input" class="ticket-input" rows="3" placeholder="Document the definitive resolution steps and outcome..."></textarea>
+                    <span class="ticket-help-text">Authoritative resolution summary delivered to the requester.</span>
+                
+
+                <div class="ticket-modal-footer">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-transition">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-transition">Confirm Transition</button>
+                
+            </form>
+        
+    
+
+    <!-- Modal: Ticket Resolution Record (Module 25) -->
+    <div class="ticket-modal-backdrop" id="modal-ticket-resolution" style="display: none;">
+        <div class="ticket-modal" style="max-width: 580px;">
+            <div class="ticket-modal-header">
+                <h3 id="modal-resolution-title">Record Ticket Resolution</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-resolution-modal">&times;</button>
+            
+            <form id="form-ticket-resolution">
+                <input type="hidden" id="resolution-ticket-reference" />
+
+                <div class="ticket-form-group">
+                    <label>Ticket Reference</label>
+                    <div id="resolution-ticket-reference-display" style="font-weight: 600; padding: 6px 0; color: #38bdf8;">-
+                
+
+                <div class="ticket-form-group">
+                    <label for="select-resolution-category">Resolution Category <span class="ticket-required">*</span></label>
+                    <select id="select-resolution-category" class="ticket-select" required>
+                        <option value="CODE_DEFECT_RESOLVED">Code Defect Resolved</option>
+                        <option value="WORKAROUND_PROVIDED">Workaround Provided</option>
+                        <option value="CONFIGURATION_CORRECTED">Configuration Corrected</option>
+                        <option value="USER_EDUCATION">User Education</option>
+                        <option value="DUPLICATE_REPORT">Duplicate Report</option>
+                        <option value="NO_ACTION_REQUIRED">No Action Required</option>
+                    </select>
+                
+
+                <div class="ticket-form-group">
+                    <label for="select-resolution-method">Resolution Method <span class="ticket-required">*</span></label>
+                    <select id="select-resolution-method" class="ticket-select" required>
+                        <option value="MANUAL_FIX">Manual Fix</option>
+                        <option value="HOTFIX_DEPLOYED">Hotfix Deployed</option>
+                        <option value="SCHEDULED_RELEASE">Scheduled Release</option>
+                        <option value="CONFIGURATION_CHANGE">Configuration Change</option>
+                    </select>
+                
+
+                <div class="ticket-form-group">
+                    <label for="input-resolution-summary">Resolution Summary <span class="ticket-required">*</span></label>
+                    <textarea id="input-resolution-summary" class="ticket-input" rows="4" placeholder="Describe the definitive resolution, root cause, and customer guidance..." required minlength="10"></textarea>
+                
+
+                <div class="ticket-form-group">
+                    <label for="input-supporting-evidence-url">Supporting Evidence URL</label>
+                    <input type="url" id="input-supporting-evidence-url" class="ticket-input" placeholder="https://github.com/hyrrapp/issues/402 or runbook URL" />
+                
+
+                <div class="ticket-modal-footer">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-resolution">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-resolution">Save Resolution Record</button>
+                
+            </form>
+        
+    
+
+    <!-- TAB 9: Support Queues & Routing Management (Module 32) -->
+    <div class="ticket-tab-content" id="tab-queues-routing">
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="ticket-card-title" style="margin-bottom: 0;">
+                    <span>Support Queues Directory</span>
+                    <span class="ticket-badge-pill">Tenant-Isolated & Scoped</span>
+                </h2>
+                <button type="button" class="ticket-btn-primary" id="btn-open-create-queue-modal" style="padding: 6px 14px; font-size: 13px;">+ New Support Queue</button>
+            
+            <p style="color: #94a3b8; font-size: 13px; margin: 8px 0 16px 0;">
+                Support queues structure ticket intake and assignment by specialized skillsets, departments, and customer enterprise tiers.
+            </p>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-support-queues">
+                    <thead>
+                        <tr>
+                            <th>Queue ID</th>
+                            <th>Queue Name</th>
+                            <th>Scope</th>
+                            <th>Company Scope</th>
+                            <th>Supported Categories</th>
+                            <th>Members</th>
+                            <th>Active Tickets</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-support-queues">
+                        <tr><td colspan="9" class="ticket-empty">Loading support queues...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="ticket-card-title" style="margin-bottom: 0;">
+                    <span>Deterministic Routing Rules Engine</span>
+                    <span class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">Strict Precedence Order</span>
+                </h2>
+            
+            <p style="color: #94a3b8; font-size: 13px; margin: 8px 0 16px 0;">
+                Tickets are evaluated through ordered routing rules with conditions on category, severity, priority, or company. The first matching rule dictates destination queue.
+            </p>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-routing-rules">
+                    <thead>
+                        <tr>
+                            <th>Priority Rank</th>
+                            <th>Rule ID & Name</th>
+                            <th>Scope</th>
+                            <th>Destination Queue</th>
+                            <th>Stop Processing</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-routing-rules">
+                        <tr><td colspan="6" class="ticket-empty">Loading routing rules...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- TAB 9: Team Workload, Availability & Skills (Module 35) -->
+    <div class="ticket-tab-content" id="tab-team-workload">
+        <!-- Team KPI Summary -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Support Personnel
+                <div class="ticket-kpi-value" id="wl-metric-total-agents" style="color: #38bdf8;">5
+                <div class="ticket-kpi-subtitle">Active agents in scope
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Available / Busy
+                <div class="ticket-kpi-value" id="wl-metric-available-busy" style="color: #10b981;">4 / 1
+                <div class="ticket-kpi-subtitle">Ready for assignments
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Active Assigned Tickets
+                <div class="ticket-kpi-value" id="wl-metric-active-tickets" style="color: #f59e0b;">8
+                <div class="ticket-kpi-subtitle">Across active lifecycle states
+            
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Team Capacity Utilization
+                <div class="ticket-kpi-value" id="wl-metric-utilization" style="color: #a855f7;">34.8%
+                <div class="ticket-kpi-subtitle">8 of 23 total capacity slots
+            
+        
+
+        <!-- Workload Distribution Table -->
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 class="ticket-card-title" style="margin-bottom: 0;">
+                    <span>Live Agent Workload & Capacity Roster</span>
+                    <span class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">Real-Time Derived</span>
+                </h2>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-workloads" style="padding: 6px 14px; font-size: 13px;">Refresh Workloads</button>
+            
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-agent-workloads">
+                    <thead>
+                        <tr>
+                            <th>Agent</th>
+                            <th>Availability Status</th>
+                            <th>Active Tickets / Capacity</th>
+                            <th>Utilization</th>
+                            <th>Queue Memberships</th>
+                            <th>Verified Skills</th>
+                            <th>Manager Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-agent-workloads">
+                        <tr><td colspan="7" class="ticket-empty">Loading agent workloads...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+
+        <!-- Skills Catalogue & Profile Management Grid -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <!-- Skills Catalogue -->
+            <div class="ticket-card">
+                <h2 class="ticket-card-title">
+                    <span>Support Skills Catalogue</span>
+                    <span class="ticket-badge-pill">Standard Competencies</span>
+                </h2>
+                <div class="ticket-table-wrapper">
+                    <table class="ticket-table" id="table-skills-catalogue">
+                        <thead>
+                            <tr>
+                                <th>Skill Code</th>
+                                <th>Skill Name</th>
+                                <th>Scope</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-skills-catalogue">
+                            <tr><td colspan="3" class="ticket-empty">Loading skills...</td></tr>
+                        </tbody>
+                    </table>
+                
+            
+
+            <!-- Agent Skill Enrollment & Verification -->
+            <div class="ticket-card">
+                <h2 class="ticket-card-title">
+                    <span>Skill Self-Enrollment & Verification</span>
+                    <span class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">Audited Profile</span>
+                </h2>
+                <form id="form-enroll-skill" style="margin-bottom: 20px;">
+                    <div style="display: flex; gap: 12px; align-items: flex-end;">
+                        <div style="flex: 2;">
+                            <label for="select-enroll-skill" style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Skill</label>
+                            <select id="select-enroll-skill" class="ticket-select" required>
+                                <option value="">-- Choose Skill --</option>
+                            </select>
+                        
+                        <div style="flex: 1;">
+                            <label for="select-enroll-level" style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Proficiency</label>
+                            <select id="select-enroll-level" class="ticket-select" required>
+                                <option value="INTERMEDIATE">INTERMEDIATE</option>
+                                <option value="EXPERT">EXPERT</option>
+                                <option value="NOVICE">NOVICE</option>
+                            </select>
+                        
+                        <div>
+                            <button type="submit" class="ticket-btn ticket-btn-primary" style="padding: 8px 14px; font-size: 13px;">Add Skill</button>
+                        
+                    
+                </form>
+
+                <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; margin-bottom: 8px;">My Enrolled Skills</h3>
+                <div id="my-skills-chips" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <span style="color: #64748b; font-size: 13px;">No skills added yet</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 10: Module SRUI-09 & SRUI-16: Support Teams & Governance -->
+    <div class="ticket-tab-content" id="tab-support-teams">
+        <!-- Teams KPI Summary -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Active Support Teams</div>
+                <div class="ticket-kpi-value" id="teams-kpi-total" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Configured teams</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Total Team Members</div>
+                <div class="ticket-kpi-value" id="teams-kpi-members" style="color: #10b981;">0</div>
+                <div class="ticket-kpi-subtitle">Active agents & leads</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Specialist Teams</div>
+                <div class="ticket-kpi-value" id="teams-kpi-specialists" style="color: #f59e0b;">0</div>
+                <div class="ticket-kpi-subtitle">Billing & technical tier</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Global vs Company Scope</div>
+                <div class="ticket-kpi-value" id="teams-kpi-scope" style="color: #c084fc;">-</div>
+                <div class="ticket-kpi-subtitle">Governance boundaries</div>
+            </div>
+        </div>
+
+        <!-- Support Teams Table -->
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 class="ticket-card-title" style="margin-bottom: 0;">
+                    <span>Support Teams Directory</span>
+                    <span class="ticket-badge-pill" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">Governance</span>
+                </h2>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-support-teams" style="padding: 6px 14px; font-size: 13px;">Refresh Teams</button>
+                    <button type="button" class="ticket-btn ticket-btn-primary" id="btn-open-create-team-modal" style="padding: 6px 14px; font-size: 13px;">+ New Support Team</button>
+                </div>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-support-teams">
+                    <thead>
+                        <tr>
+                            <th>Team ID</th>
+                            <th>Team Name</th>
+                            <th>Department</th>
+                            <th>Scope Type</th>
+                            <th>Max Capacity</th>
+                            <th>Status</th>
+                            <th>Members</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-support-teams">
+                        <tr><td colspan="8" class="ticket-empty">Loading support teams...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Selected Team Details & Members Panel -->
+        <div class="ticket-card" id="card-team-members" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">
+                        <span id="label-selected-team-name">Selected Team</span>
+                        <span class="ticket-badge-pill" id="badge-selected-team-scope" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">TEAM</span>
+                    </h2>
+                    <p id="label-selected-team-desc" style="color: #94a3b8; font-size: 12px; margin: 0;">Team description</p>
+                </div>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-open-add-member-modal" style="padding: 6px 14px; font-size: 13px;">+ Add Member</button>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-team-members">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Member Name</th>
+                            <th>Email</th>
+                            <th>Team Role</th>
+                            <th>Status</th>
+                            <th>Joined At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-team-members">
+                        <tr><td colspan="7" class="ticket-empty">Select a team above to view members.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 11: Module 39 - Saved Replies & Response Templates -->
+    <div class="ticket-tab-content" id="tab-saved-replies">
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 class="ticket-card-title" style="margin-bottom: 0;">
+                    <span>Saved Replies & Response Templates Library</span>
+                    <span class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">Drafts Only</span>
+                </h2>
+                <button type="button" class="ticket-btn-primary" id="btn-open-create-reply-modal" style="padding: 6px 14px; font-size: 13px; cursor: pointer;">+ New Saved Reply</button>
+            
+            <p style="color: #94a3b8; font-size: 13px; margin: 0 0 16px 0;">
+                Standardized templates with contextual placeholder resolution. Invariant: saved replies populate draft message inputs for agent review and are never automatically sent.
+            </p>
+
+            <!-- Filters -->
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; background: #1e293b; padding: 12px; border-radius: 6px;">
+                <div style="flex: 2; min-width: 200px;">
+                    <input type="text" id="input-filter-reply-search" class="ticket-input" placeholder="Search templates by title, body, tags..." style="width: 100%;">
+                
+                <div style="flex: 1; min-width: 140px;">
+                    <select id="select-filter-reply-category" class="ticket-select" style="width: 100%;">
+                        <option value="">All Categories</option>
+                        <option value="GENERAL">General Support</option>
+                        <option value="TECHNICAL">Technical Triage</option>
+                        <option value="BILLING">Billing & Accounts</option>
+                        <option value="ONBOARDING">Onboarding & Setup</option>
+                        <option value="SECURITY">Security & Access</option>
+                    </select>
+                
+                <div style="flex: 1; min-width: 130px;">
+                    <select id="select-filter-reply-scope" class="ticket-select" style="width: 100%;">
+                        <option value="">All Scopes</option>
+                        <option value="GLOBAL">Global</option>
+                        <option value="COMPANY">Company</option>
+                        <option value="TEAM">Team</option>
+                        <option value="PERSONAL">Personal</option>
+                    </select>
+                
+                <div style="flex: 1; min-width: 130px;">
+                    <select id="select-filter-reply-context" class="ticket-select" style="width: 100%;">
+                        <option value="">All Contexts</option>
+                        <option value="CUSTOMER_REPLY">Customer Reply</option>
+                        <option value="INTERNAL_NOTE">Internal Note</option>
+                        <option value="BOTH">Both</option>
+                    </select>
+                
+                <div>
+                    <button type="button" id="btn-reset-reply-filters" class="ticket-btn-secondary" style="padding: 6px 12px; font-size: 12px; cursor: pointer;">Reset</button>
+                
+            
+
+            <!-- Table -->
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-saved-replies">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">Fav</th>
+                            <th>Template Name</th>
+                            <th>Category</th>
+                            <th>Scope</th>
+                            <th>Context</th>
+                            <th>Creator</th>
+                            <th>Usage</th>
+                            <th>Status</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-saved-replies">
+                        <tr><td colspan="9" class="ticket-empty">Loading saved replies...</td></tr>
+                    </tbody>
+                </table>
+            
+        
+    
+
+    <!-- Modal: Manual Reroute Ticket (Module 32) -->
+    <div class="ticket-modal-backdrop" id="modal-ticket-reroute" style="display: none;">
+        <div class="ticket-modal" style="max-width: 520px;">
+            <div class="ticket-modal-header">
+                <h3>Reroute Support Ticket</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-reroute-modal">&times;</button>
+            
+            <form id="form-ticket-reroute">
+                <input type="hidden" id="reroute-ticket-reference" />
+                <div class="ticket-form-group">
+                    <label>Ticket Reference</label>
+                    <div id="reroute-ticket-display" style="font-weight: 600; color: #38bdf8;">-
+                
+                <div class="ticket-form-group">
+                    <label for="select-target-queue">Destination Queue <span class="ticket-required">*</span></label>
+                    <select id="select-target-queue" class="ticket-select" required>
+                        <option value="">-- Select Destination Queue --</option>
+                        <option value="QUEUE-GENERAL-INTAKE">General Intake & Triage (Default)</option>
+                        <option value="QUEUE-TECHNICAL-ESCALATIONS">Technical Escalations & Defect Triage</option>
+                        <option value="QUEUE-BILLING-FINANCE">Billing, Payments & Invoices</option>
+                        <option value="QUEUE-ACCOUNT-VERIFICATION">Identity & Account Verification</option>
+                        <option value="QUEUE-ENTERPRISE-ACME">Acme Corp Dedicated Support</option>
+                        <option value="QUEUE-VIP-HIGH-IMPACT">High Severity & Critical Incident Queue</option>
+                    </select>
+                
+                <div class="ticket-form-group">
+                    <label for="input-reroute-reason">Rerouting Reason <span class="ticket-required">*</span></label>
+                    <textarea id="input-reroute-reason" class="ticket-input" rows="3" placeholder="State operational reason for re-assigning queue..." required minlength="5"></textarea>
+                
+                <div class="ticket-modal-footer">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-reroute">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-reroute">Confirm Reroute</button>
+                
+            </form>
+        
+    
+
+    <!-- Modal: Assign / Reassign Agent (Module 33) -->
+    <div class="ticket-modal-backdrop" id="modal-ticket-assign" style="display: none;">
+        <div class="ticket-modal" style="max-width: 520px;">
+            <div class="ticket-modal-header">
+                <h3>Assign / Reassign Support Agent</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-assign-modal">&times;</button>
+            
+            <form id="form-ticket-assign">
+                <input type="hidden" id="assign-ticket-reference" />
+                <div class="ticket-form-group">
+                    <label>Ticket Reference</label>
+                    <div id="assign-ticket-display" style="font-weight: 600; color: #38bdf8;">-
+                
+                <div class="ticket-form-group">
+                    <label for="select-assign-agent">Target Support Agent <span class="ticket-required">*</span></label>
+                    <select id="select-assign-agent" class="ticket-select" required>
+                        <option value="">-- Select Eligible Agent --</option>
+                    </select>
+                
+                <div class="ticket-form-group">
+                    <label for="input-assign-reason">Assignment Reason</label>
+                    <textarea id="input-assign-reason" class="ticket-input" rows="2" placeholder="Rationale for assigning this agent..."></textarea>
+                
+                <div class="ticket-modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                    <button type="button" class="ticket-btn" id="btn-submit-unassign" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; padding: 6px 12px; font-size: 12px; cursor: pointer;">Unassign Agent</button>
+                    <div>
+                        <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-assign">Cancel</button>
+                        <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-assign">Confirm Assignment</button>
+                    
+                
+            </form>
+        
+    
+
+    <!-- Modal: Transfer Ticket (Module 33) -->
+    <div class="ticket-modal-backdrop" id="modal-ticket-transfer" style="display: none;">
+        <div class="ticket-modal" style="max-width: 540px;">
+            <div class="ticket-modal-header">
+                <h3>Collaborative Ticket Transfer</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-transfer-modal">&times;</button>
+            
+            <form id="form-ticket-transfer">
+                <input type="hidden" id="transfer-ticket-reference" />
+                <div class="ticket-form-group">
+                    <label>Ticket Reference</label>
+                    <div id="transfer-ticket-display" style="font-weight: 600; color: #38bdf8;">-
+                
+                <div class="ticket-form-group">
+                    <label for="select-transfer-queue">Destination Queue (Optional Cross-Queue)</label>
+                    <select id="select-transfer-queue" class="ticket-select">
+                        <option value="">-- Same Queue Transfer --</option>
+                        <option value="QUEUE-GENERAL-INTAKE">General Intake & Triage</option>
+                        <option value="QUEUE-TECHNICAL-ESCALATIONS">Technical Escalations & Defect Triage</option>
+                        <option value="QUEUE-BILLING-FINANCE">Billing, Payments & Invoices</option>
+                        <option value="QUEUE-ACCOUNT-VERIFICATION">Identity & Account Verification</option>
+                        <option value="QUEUE-ENTERPRISE-ACME">Acme Corp Dedicated Support</option>
+                        <option value="QUEUE-VIP-HIGH-IMPACT">High Severity & Critical Incident Queue</option>
+                    </select>
+                
+                <div class="ticket-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="select-transfer-agent" style="margin-bottom: 0;">Target Support Specialist <span class="ticket-required">*</span></label>
+                        <button type="button" id="btn-get-transfer-recommendation" style="font-size: 11px; padding: 2px 8px; background: #0f766e; color: #fff; border: 1px solid #14b8a6; border-radius: 4px; cursor: pointer;">🤖 Get Recommendation</button>
+                    
+                    <div id="transfer-recommendation-box" style="display: none; margin-bottom: 8px; padding: 10px; background: rgba(20, 184, 166, 0.12); border: 1px solid rgba(20, 184, 166, 0.4); border-radius: 6px; font-size: 12px; color: #ccfbf1;">
+                    <select id="select-transfer-agent" class="ticket-select" required>
+                        <option value="">-- Select Target Agent --</option>
+                    </select>
+                
+                <div class="ticket-form-group">
+                    <label for="input-transfer-reason">Transfer Reason <span class="ticket-required">*</span></label>
+                    <textarea id="input-transfer-reason" class="ticket-input" rows="2" placeholder="Required operational rationale for transfer..." required minlength="3"></textarea>
+                
+                <div class="ticket-form-group">
+                    <label for="input-transfer-handoff">Handoff Notes & Case Context</label>
+                    <textarea id="input-transfer-handoff" class="ticket-input" rows="2" placeholder="Key context, troubleshooting steps completed, next action items..."></textarea>
+                
+                <div class="ticket-modal-footer">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-transfer">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-submit-transfer">Execute Transfer</button>
+                
+            </form>
+        
+    
+
+    <!-- Modal: Create / Edit Saved Reply (Module 39) -->
+    <div class="ticket-modal-backdrop" id="modal-saved-reply-editor" style="display: none;">
+        <div class="ticket-modal" style="max-width: 650px;">
+            <div class="ticket-modal-header">
+                <h3 id="modal-reply-editor-title">Create Saved Reply Template</h3>
+                <button type="button" class="ticket-modal-close" id="btn-close-reply-editor-modal">&times;</button>
+            
+            <form id="form-saved-reply-editor">
+                <input type="hidden" id="input-reply-template-id" />
+                <input type="hidden" id="input-reply-version" value="1" />
+                
+                <div class="ticket-form-group">
+                    <label for="input-reply-name">Template Name <span class="ticket-required">*</span></label>
+                    <input type="text" id="input-reply-name" class="ticket-input" placeholder="e.g. Standard Greeting & Intake" required minlength="2" maxlength="150" />
+                
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="ticket-form-group">
+                        <label for="input-reply-category">Category <span class="ticket-required">*</span></label>
+                        <select id="input-reply-category" class="ticket-select" required>
+                            <option value="GENERAL">General Support</option>
+                            <option value="TECHNICAL">Technical Triage</option>
+                            <option value="BILLING">Billing & Accounts</option>
+                            <option value="ONBOARDING">Onboarding & Setup</option>
+                            <option value="SECURITY">Security & Access</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-reply-scope">Visibility Scope <span class="ticket-required">*</span></label>
+                        <select id="input-reply-scope" class="ticket-select" required>
+                            <option value="COMPANY">Company (Default)</option>
+                            <option value="PERSONAL">Personal (Private to me)</option>
+                            <option value="TEAM">Team</option>
+                            <option value="GLOBAL">Global (Admin only)</option>
+                        </select>
+                    
+                
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="ticket-form-group">
+                        <label for="input-reply-context">Communication Context <span class="ticket-required">*</span></label>
+                        <select id="input-reply-context" class="ticket-select" required>
+                            <option value="CUSTOMER_REPLY">Customer Reply (Public)</option>
+                            <option value="INTERNAL_NOTE">Internal Note (Private)</option>
+                            <option value="BOTH">Both Contexts</option>
+                        </select>
+                    
+                    <div class="ticket-form-group">
+                        <label for="input-reply-tags">Tags (comma-separated)</label>
+                        <input type="text" id="input-reply-tags" class="ticket-input" placeholder="e.g. greeting, intake, triage" />
+                    
+                
+
+                <div class="ticket-form-group">
+                    <label for="input-reply-description">Short Description</label>
+                    <input type="text" id="input-reply-description" class="ticket-input" placeholder="Brief note explaining when to use this template..." maxlength="300" />
+                
+
+                <div class="ticket-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label for="input-reply-body" style="margin-bottom: 0;">Template Body <span class="ticket-required">*</span></label>
+                        <span style="font-size: 11px; color: #94a3b8;">Click token to insert:</span>
+                    
+                    <!-- Quick placeholder injection chips -->
+                    <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <button type="button" class="btn-token-insert" data-token="{{requester.firstName}}" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer;">{{requester.firstName}}</button>
+                        <button type="button" class="btn-token-insert" data-token="{{ticket.reference}}" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer;">{{ticket.reference}}</button>
+                        <button type="button" class="btn-token-insert" data-token="{{ticket.subject}}" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer;">{{ticket.subject}}</button>
+                        <button type="button" class="btn-token-insert" data-token="{{agent.firstName}}" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer;">{{agent.firstName}}</button>
+                        <button type="button" class="btn-token-insert" data-token="{{company.name}}" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; cursor: pointer;">{{company.name}}</button>
+                    
+                    <textarea id="input-reply-body" class="ticket-input" rows="6" placeholder="Write template body with contextual placeholders like {{requester.firstName}}..." required minlength="5" maxlength="10000" style="resize: vertical; font-family: monospace; font-size: 12px;"></textarea>
+                
+
+                <div class="ticket-modal-footer">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-reply-editor">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" id="btn-save-reply-editor">Save Template</button>
+                
+            </form>
+        
+    
+
+    <!-- Modal: Saved Reply & Response Template Picker (Module 39) -->
+    <div class="ticket-modal-backdrop" id="modal-saved-replies-picker" style="display: none;">
+        <div class="ticket-modal" style="max-width: 820px; width: 90%;">
+            <div class="ticket-modal-header">
+                <div>
+                    <h3 id="modal-picker-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <span>⚡ Select Response Template</span>
+                        <span id="picker-target-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7;">Customer Reply</span>
+                    </h3>
+                    <p style="margin: 4px 0 0 0; font-size: 11px; color: #94a3b8;">
+                        Template content is inserted into your draft composer for final review before sending.
+                    </p>
+                </div>
+                <button type="button" class="ticket-modal-close" id="btn-close-reply-picker-modal">&times;</button>
+            </div>
+            
+            <input type="hidden" id="picker-target-context" value="CUSTOMER_REPLY" />
+            <input type="hidden" id="picker-ticket-reference" value="" />
+
+            <!-- Search & Filters -->
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                <input type="text" id="picker-search-input" class="ticket-input" placeholder="Search templates by title or content..." style="flex: 2; font-size: 12px;" />
+                <select id="picker-category-filter" class="ticket-select" style="flex: 1; font-size: 12px;">
+                    <option value="">All Categories</option>
+                    <option value="GENERAL">General</option>
+                    <option value="TECHNICAL">Technical</option>
+                    <option value="BILLING">Billing</option>
+                    <option value="ONBOARDING">Onboarding</option>
+                    <option value="SECURITY">Security</option>
+                </select>
+            </div>
+
+            <!-- Two Column Layout: List and Preview -->
+            <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; min-height: 320px; max-height: 420px;">
+                <!-- Template List -->
+                <div id="picker-templates-list" style="overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="color: #64748b; font-size: 12px; text-align: center; padding: 20px;">Loading templates...</div>
+                </div>
+
+                <!-- Preview Box -->
+                <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px; display: flex; flex-direction: column;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">
+                        <span style="font-size: 12px; font-weight: 600; color: #f8fafc;" id="picker-preview-name">Select a template</span>
+                        <span id="picker-preview-scope" style="font-size: 10px; color: #94a3b8;">-</span>
+                    </div>
+                    <div style="font-size: 11px; color: #10b981; margin-bottom: 6px;" id="picker-preview-context-info">
+                        Authoritative ticket context will be resolved dynamically.
+                    </div>
+                    <textarea id="picker-preview-text" readonly style="flex: 1; width: 100%; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 4px; padding: 10px; font-size: 12px; resize: none; line-height: 1.5; font-family: inherit;"></textarea>
+                </div>
+            </div>
+
+            <div class="ticket-modal-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                <span style="font-size: 11px; color: #64748b;">
+                    Draft-only guarantee: Insertion does not send messages.
+                </span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-cancel-reply-picker">Cancel</button>
+                    <button type="button" class="ticket-btn ticket-btn-primary" id="btn-confirm-insert-reply" disabled style="padding: 6px 16px; font-size: 12px;">Insert into Draft</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+            
+
+    <!-- Modal: Attachment Evidence History & Integrity Verification (Module 40) -->
+    <div class="ticket-modal-backdrop" id="modal-attachment-evidence" style="display: none;">
+        <div class="ticket-modal" style="max-width: 860px; width: 92%;">
+            <div class="ticket-modal-header">
+                <div>
+                    <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <span>🛡️ Attachment Evidence & Cryptographic Integrity</span>
+                        <span id="evidence-modal-attachment-id" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #a855f7;">ATT-XXXX</span>
+                    </h3>
+                    <p id="evidence-modal-filename" style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1; font-family: monospace;">filename.ext</p>
+                </div>
+                <button type="button" class="ticket-modal-close" id="btn-close-attachment-evidence-modal">&times;</button>
+            </div>
+
+            <!-- Top Integrity & Retention Summary -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; margin-top: 10px;">
+                <!-- Integrity Summary Card -->
+                <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Cryptographic Integrity</span>
+                        <span id="evidence-integrity-badge" class="ticket-badge-pill" style="font-size: 10px;">UNVERIFIED</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
+                        <strong>Expected SHA-256:</strong><br/>
+                        <code id="evidence-expected-checksum" style="font-size: 10px; color: #38bdf8; word-break: break-all;">-</code>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 8px;">
+                        <strong>Last Verified:</strong> <span id="evidence-verified-at" style="color: #94a3b8;">Never</span>
+                    </div>
+                    <button type="button" id="btn-verify-integrity-on-demand" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                        🔍 Verify Integrity On-Demand
+                    </button>
+                    <div id="evidence-integrity-result-msg" style="font-size: 11px; margin-top: 6px; display: none;"></div>
+                </div>
+
+                <!-- Retention Policy & Hold Card -->
+                <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Retention & Hold Governance</span>
+                        <span id="evidence-hold-badge" class="ticket-badge-pill" style="font-size: 10px; background: rgba(148, 163, 184, 0.2); color: #94a3b8;">NO HOLD</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">
+                        <strong>Policy:</strong> <span id="evidence-retention-policy-name" style="color: #c084fc;">Standard</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">
+                        <strong>Retention Deadline:</strong> <span id="evidence-retention-deadline" style="color: #f59e0b;">-</span>
+                    </div>
+                    <div id="evidence-hold-details" style="font-size: 11px; color: #f43f5e; margin-bottom: 6px; display: none;">
+                        <strong>Hold Reason:</strong> <span id="evidence-hold-reason-text">Legal inquiry</span>
+                    </div>
+                    <!-- Hold Action Controls -->
+                    <div id="evidence-hold-controls" style="margin-top: 6px; display: flex; gap: 6px;">
+                        <button type="button" id="btn-toggle-apply-hold" style="background: rgba(244, 63, 94, 0.2); color: #f43f5e; border: 1px solid #f43f5e; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                            🔒 Apply Retention Hold
+                        </button>
+                        <button type="button" id="btn-remove-hold" style="display: none; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                            🔓 Release Hold
+                        </button>
+                    </div>
+                    <!-- Hold Reason Form Input (expandable) -->
+                    <div id="container-apply-hold-form" style="display: none; margin-top: 8px;">
+                        <input type="text" id="input-hold-reason" class="ticket-input" placeholder="Enter justification / regulatory hold reason..." style="font-size: 11px; padding: 4px 8px; margin-bottom: 4px; width: 100%;" />
+                        <div style="display: flex; gap: 4px; justify-content: flex-end;">
+                            <button type="button" id="btn-cancel-apply-hold" style="background: #334155; color: #cbd5e1; border: none; padding: 3px 8px; border-radius: 3px; font-size: 10px; cursor: pointer;">Cancel</button>
+                            <button type="button" id="btn-confirm-apply-hold" style="background: #e11d48; color: #fff; border: none; padding: 3px 8px; border-radius: 3px; font-size: 10px; cursor: pointer; font-weight: 600;">Confirm Hold</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Append-Only Audit & Evidence Timeline -->
+            <div>
+                <h4 style="margin: 0 0 8px 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">
+                    📜 Append-Only Evidence Log
+                </h4>
+                <div id="container-evidence-events-timeline" style="max-height: 260px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="color: #64748b; font-size: 12px; text-align: center; padding: 20px;">Loading evidence events...</div>
+                </div>
+            </div>
+
+            <div class="ticket-modal-footer" style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; color: #64748b;">Fail-closed integrity: downloads are gated if SHA-256 does not match.</span>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-close-evidence-modal-footer">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Support Retention Policies Management & Expiry Evaluation (Module 40) -->
+    <div class="ticket-modal-backdrop" id="modal-retention-policies" style="display: none;">
+        <div class="ticket-modal" style="max-width: 860px; width: 92%;">
+            <div class="ticket-modal-header">
+                <div>
+                    <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <span>⚖️ Support Retention Policies & Expiry Engine</span>
+                    </h3>
+                    <p style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1;">
+                        Precedence: Company Tenant Policy &gt; Ticket Category Policy &gt; Global Default Policy. Holds override expiry.
+                    </p>
+                </div>
+                <button type="button" class="ticket-modal-close" id="btn-close-retention-policies-modal">&times;</button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0;">
+                <span style="font-size: 12px; font-weight: 600; color: #94a3b8;">Active Configured Policies</span>
+                <button type="button" id="btn-run-retention-evaluation" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">
+                    ⚡ Run Bounded Expiry Evaluation
+                </button>
+            </div>
+
+            <div id="retention-evaluation-status-banner" style="display: none; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; color: #10b981;">
+            </div>
+
+            <div id="container-retention-policies-list" style="max-height: 240px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+                <div style="color: #64748b; font-size: 12px; text-align: center; padding: 20px;">Loading policies...</div>
+            </div>
+
+            <!-- Create New Policy Section -->
+            <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                <h4 style="margin: 0 0 10px 0; font-size: 12px; color: #38bdf8; text-transform: uppercase;">Create Retention Policy</h4>
+                <form id="form-create-retention-policy" style="display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr auto; gap: 8px; align-items: flex-end;">
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Policy Name</label>
+                        <input type="text" id="input-new-policy-name" class="ticket-input" placeholder="e.g. Acme Enterprise 7-Yr" required style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Scope</label>
+                        <select id="select-new-policy-scope" class="ticket-select" style="font-size: 11px; padding: 4px 8px;">
+                            <option value="GLOBAL">GLOBAL</option>
+                            <option value="CATEGORY">CATEGORY</option>
+                            <option value="COMPANY">COMPANY</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Scope Target</label>
+                        <input type="text" id="input-new-policy-target" class="ticket-input" placeholder="* or Category or Tenant" value="*" style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Retention Days</label>
+                        <input type="number" id="input-new-policy-days" class="ticket-input" value="365" min="1" max="3650" required style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <button type="submit" class="ticket-btn-primary" style="font-size: 11px; padding: 5px 12px; height: 30px;">Add Policy</button>
+                </form>
+            </div>
+
+            <div class="ticket-modal-footer" style="margin-top: 16px;">
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-close-retention-policies-modal-footer">Close</button>
+            </div>
+        </div>
+
+    <!-- Modal: Attachment Evidence History & Integrity Verification (Module 40) -->
+    <div class="ticket-modal-backdrop" id="modal-attachment-evidence" style="display: none;">
+        <div class="ticket-modal" style="max-width: 860px; width: 92%;">
+            <div class="ticket-modal-header">
+                <div>
+                    <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <span>🛡️ Attachment Evidence & Cryptographic Integrity</span>
+                        <span id="evidence-modal-attachment-id" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #a855f7;">ATT-XXXX</span>
+                    </h3>
+                    <p id="evidence-modal-filename" style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1; font-family: monospace;">filename.ext</p>
+                </div>
+                <button type="button" class="ticket-modal-close" id="btn-close-attachment-evidence-modal">&times;</button>
+            </div>
+
+            <!-- Top Integrity & Retention Summary -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; margin-top: 10px;">
+                <!-- Integrity Summary Card -->
+                <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Cryptographic Integrity</span>
+                        <span id="evidence-integrity-badge" class="ticket-badge-pill" style="font-size: 10px;">UNVERIFIED</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
+                        <strong>Expected SHA-256:</strong><br/>
+                        <code id="evidence-expected-checksum" style="font-size: 10px; color: #38bdf8; word-break: break-all;">-</code>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 8px;">
+                        <strong>Last Verified:</strong> <span id="evidence-verified-at" style="color: #94a3b8;">Never</span>
+                    </div>
+                    <button type="button" id="btn-verify-integrity-on-demand" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                        🔍 Verify Integrity On-Demand
+                    </button>
+                    <div id="evidence-integrity-result-msg" style="font-size: 11px; margin-top: 6px; display: none;"></div>
+                </div>
+
+                <!-- Retention Policy & Hold Card -->
+                <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Retention & Hold Governance</span>
+                        <span id="evidence-hold-badge" class="ticket-badge-pill" style="font-size: 10px; background: rgba(148, 163, 184, 0.2); color: #94a3b8;">NO HOLD</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">
+                        <strong>Policy:</strong> <span id="evidence-retention-policy-name" style="color: #c084fc;">Standard</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">
+                        <strong>Retention Deadline:</strong> <span id="evidence-retention-deadline" style="color: #f59e0b;">-</span>
+                    </div>
+                    <div id="evidence-hold-details" style="font-size: 11px; color: #f43f5e; margin-bottom: 6px; display: none;">
+                        <strong>Hold Reason:</strong> <span id="evidence-hold-reason-text">Legal inquiry</span>
+                    </div>
+                    <!-- Hold Action Controls -->
+                    <div id="evidence-hold-controls" style="margin-top: 6px; display: flex; gap: 6px;">
+                        <button type="button" id="btn-toggle-apply-hold" style="background: rgba(244, 63, 94, 0.2); color: #f43f5e; border: 1px solid #f43f5e; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                            🔒 Apply Retention Hold
+                        </button>
+                        <button type="button" id="btn-remove-hold" style="display: none; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;">
+                            🔓 Release Hold
+                        </button>
+                    </div>
+                    <!-- Hold Reason Form Input (expandable) -->
+                    <div id="container-apply-hold-form" style="display: none; margin-top: 8px;">
+                        <input type="text" id="input-hold-reason" class="ticket-input" placeholder="Enter justification / regulatory hold reason..." style="font-size: 11px; padding: 4px 8px; margin-bottom: 4px; width: 100%;" />
+                        <div style="display: flex; gap: 4px; justify-content: flex-end;">
+                            <button type="button" id="btn-cancel-apply-hold" style="background: #334155; color: #cbd5e1; border: none; padding: 3px 8px; border-radius: 3px; font-size: 10px; cursor: pointer;">Cancel</button>
+                            <button type="button" id="btn-confirm-apply-hold" style="background: #e11d48; color: #fff; border: none; padding: 3px 8px; border-radius: 3px; font-size: 10px; cursor: pointer; font-weight: 600;">Confirm Hold</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Append-Only Audit & Evidence Timeline -->
+            <div>
+                <h4 style="margin: 0 0 8px 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">
+                    📜 Append-Only Evidence Log
+                </h4>
+                <div id="container-evidence-events-timeline" style="max-height: 260px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="color: #64748b; font-size: 12px; text-align: center; padding: 20px;">Loading evidence events...</div>
+                </div>
+            </div>
+
+            <div class="ticket-modal-footer" style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; color: #64748b;">Fail-closed integrity: downloads are gated if SHA-256 does not match.</span>
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-close-evidence-modal-footer">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Support Retention Policies Management & Expiry Evaluation (Module 40) -->
+    <div class="ticket-modal-backdrop" id="modal-retention-policies" style="display: none;">
+        <div class="ticket-modal" style="max-width: 860px; width: 92%;">
+            <div class="ticket-modal-header">
+                <div>
+                    <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <span>⚖️ Support Retention Policies & Expiry Engine</span>
+                    </h3>
+                    <p style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1;">
+                        Precedence: Company Tenant Policy &gt; Ticket Category Policy &gt; Global Default Policy. Holds override expiry.
+                    </p>
+                </div>
+                <button type="button" class="ticket-modal-close" id="btn-close-retention-policies-modal">&times;</button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0;">
+                <span style="font-size: 12px; font-weight: 600; color: #94a3b8;">Active Configured Policies</span>
+                <button type="button" id="btn-run-retention-evaluation" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">
+                    ⚡ Run Bounded Expiry Evaluation
+                </button>
+            </div>
+
+            <div id="retention-evaluation-status-banner" style="display: none; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; color: #10b981;">
+            </div>
+
+            <div id="container-retention-policies-list" style="max-height: 240px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+                <div style="color: #64748b; font-size: 12px; text-align: center; padding: 20px;">Loading policies...</div>
+            </div>
+
+            <!-- Create New Policy Section -->
+            <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+                <h4 style="margin: 0 0 10px 0; font-size: 12px; color: #38bdf8; text-transform: uppercase;">Create Retention Policy</h4>
+                <form id="form-create-retention-policy" style="display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr auto; gap: 8px; align-items: flex-end;">
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Policy Name</label>
+                        <input type="text" id="input-new-policy-name" class="ticket-input" placeholder="e.g. Acme Enterprise 7-Yr" required style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Scope</label>
+                        <select id="select-new-policy-scope" class="ticket-select" style="font-size: 11px; padding: 4px 8px;">
+                            <option value="GLOBAL">GLOBAL</option>
+                            <option value="CATEGORY">CATEGORY</option>
+                            <option value="COMPANY">COMPANY</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Scope Target</label>
+                        <input type="text" id="input-new-policy-target" class="ticket-input" placeholder="* or Category or Tenant" value="*" style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 10px; color: #94a3b8; display: block;">Retention Days</label>
+                        <input type="number" id="input-new-policy-days" class="ticket-input" value="365" min="1" max="3650" required style="font-size: 11px; padding: 4px 8px;" />
+                    </div>
+                    <button type="submit" class="ticket-btn-primary" style="font-size: 11px; padding: 5px 12px; height: 30px;">Add Policy</button>
+                </form>
+            </div>
+
+            <div class="ticket-modal-footer" style="margin-top: 16px;">
+                <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-close-retention-policies-modal-footer">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

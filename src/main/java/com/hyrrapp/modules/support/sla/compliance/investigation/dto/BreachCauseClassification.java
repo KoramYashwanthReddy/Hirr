@@ -1,0 +1,13 @@
+package com.hyrrapp.modules.support.sla.compliance.investigation.dto;
+
+public enum BreachCauseClassification {
+    STAFFING_CAPACITY_CONSTRAINT,
+    ROUTING_ASSIGNMENT_DELAY,
+    OPERATIONAL_PROCESS_FAILURE,
+    TECHNICAL_SYSTEM_ISSUE,
+    EXTERNAL_DEPENDENCY,
+    INCORRECT_OUTDATED_CONFIGURATION,
+    CUSTOMER_DEPENDENT_DELAY,
+    OTHER_UNDETERMINED
+}
+

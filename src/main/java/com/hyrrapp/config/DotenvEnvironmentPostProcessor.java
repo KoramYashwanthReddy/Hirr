@@ -34,9 +34,14 @@ public class DotenvEnvironmentPostProcessor implements EnvironmentPostProcessor 
                 || "prod".equalsIgnoreCase(System.getenv("APP_ENV"))
                 || "production".equalsIgnoreCase(System.getenv("APP_ENV"));
 
-        if (isProduction) {
+        boolean isTest = activeProfiles.contains("test")
+                || "test".equalsIgnoreCase(System.getenv("APP_ENV"));
+
+        if (isProduction || isTest) {
             // Production environments must strictly rely on OS/container environment variables
             // or secret managers, never ambient disk .env files.
+            // Test environments must strictly rely on isolated test configurations (H2, test yaml),
+            // never ambient developer .env files that point to external databases.
             return;
         }
 

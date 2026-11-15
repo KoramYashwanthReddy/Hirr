@@ -1,0 +1,80 @@
+{
+  "module": "69",
+  "phase": "Phase 14 — Billing & Subscription Support",
+  "name": "Subscription Entitlements, Plan Changes & Billing Reconciliation",
+  "system": "Ultimate Enterprise Support System",
+  "status": "IMPLEMENTED",
+  "frozenRoadmapPosition": 69,
+  "specification": {
+    "coreCapabilities": [
+      "Subscription entitlement inspection and feature quota evaluation",
+      "Purchased-plan and effective subscription state determination",
+      "Feature and usage limit verification without cache dependency",
+      "Controlled subscription plan change request management (Upgrade, Downgrade, Lateral)",
+      "Plan change eligibility, proration calculation verification, and lifecycle state tracking",
+      "Billing-to-subscription consistency checks and multi-category discrepancy detection",
+      "Scoped reconciliation execution (Inspection, Entitlement Refresh, Controlled Correction)",
+      "Controlled remediation workflows with before-and-after verification",
+      "Integration with Module 66 billing cases, Module 67 transaction investigation, and Module 68 financial approvals",
+      "Strict separation of duties and Auditor Zero-Mutation Guard",
+      "Complete immutable audit trail of plan change and reconciliation events"
+    ],
+    "discrepancyCategories": [
+      "MISSING_ACTIVATION",
+      "UNEXPECTED_ACTIVE_SUBSCRIPTION",
+      "PAYMENT_STATUS_MISMATCH",
+      "PLAN_CHANGE_MISMATCH",
+      "ENTITLEMENT_MISMATCH",
+      "REFUND_RELATED_MISMATCH",
+      "BILLING_PERIOD_MISMATCH",
+      "DUPLICATE_OPERATION",
+      "PROVIDER_STATE_MISMATCH",
+      "INSUFFICIENT_INFORMATION"
+    ],
+    "reconciliationModes": [
+      "INSPECTION",
+      "ENTITLEMENT_REFRESH",
+      "CONTROLLED_CORRECTION"
+    ],
+    "reconciliationScopes": [
+      "SUBSCRIPTION",
+      "COMPANY",
+      "BILLING_CASE",
+      "GLOBAL"
+    ],
+    "planChangeTypes": [
+      "UPGRADE",
+      "DOWNGRADE",
+      "LATERAL"
+    ],
+    "planChangeTimings": [
+      "IMMEDIATE",
+      "NEXT_BILLING_CYCLE",
+      "SCHEDULED"
+    ],
+    "planChangeStatuses": [
+      "REQUESTED",
+      "UNDER_REVIEW",
+      "AWAITING_APPROVAL",
+      "AWAITING_PAYMENT",
+      "APPLIED",
+      "REJECTED",
+      "CANCELLED",
+      "FAILED"
+    ],
+    "discrepancyStatuses": [
+      "DETECTED",
+      "UNDER_INVESTIGATION",
+      "REMEDIATED",
+      "RESOLVED",
+      "IGNORED"
+    ],
+    "security": {
+      "separationOfDuties": true,
+      "auditorZeroMutationGuard": true,
+      "objectLevelAuthorization": true,
+      "idempotencyEnforced": true,
+      "financialApprovalBoundaryPreserved": true
+    }
+  }
+}

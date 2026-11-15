@@ -1,0 +1,79 @@
+{
+  "module": {
+    "id": 86,
+    "code": "MODULE-86",
+    "name": "Customer Success Service & Company Relationship Management",
+    "phase": 18,
+    "phaseName": "Customer Success & Quality Assurance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "capabilities": {
+    "relationshipManagement": {
+      "enabled": true,
+      "lifecycleStates": ["ACTIVE", "AT_RISK", "DORMANT", "OFFBOARDED"],
+      "segments": ["ENTERPRISE", "MID_MARKET", "SMB", "STARTUP"],
+      "tiers": ["TIER_1", "TIER_2", "TIER_3", "STANDARD", "PREMIUM", "PLATINUM"],
+      "priorities": ["LOW", "NORMAL", "HIGH", "CRITICAL"],
+      "ownershipReassignmentHistory": true,
+      "duplicatePrevention": true
+    },
+    "customerObjectives": {
+      "enabled": true,
+      "statuses": ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED", "CANCELLED"]
+    },
+    "interactionTimeline": {
+      "enabled": true,
+      "interactionTypes": [
+        "CUSTOMER_MEETING",
+        "CUSTOMER_CALL",
+        "CUSTOMER_EMAIL",
+        "SUPPORT_REVIEW",
+        "BUSINESS_REVIEW",
+        "INTERNAL_REVIEW",
+        "FOLLOW_UP",
+        "GENERAL_NOTE"
+      ],
+      "internalVisibilitySeparation": true,
+      "chronologicalOrdering": true
+    },
+    "healthAssessment": {
+      "enabled": true,
+      "statuses": ["HEALTHY", "NEEDS_ATTENTION", "AT_RISK", "CRITICAL", "UNKNOWN"],
+      "sources": ["MANUAL", "RULE_DERIVED", "SYSTEM_AGGREGATED"],
+      "historicalPreservation": true
+    },
+    "riskRegister": {
+      "enabled": true,
+      "categories": [
+        "ADOPTION_CONCERN",
+        "SUPPORT_EXPERIENCE",
+        "COMMUNICATION_GAP",
+        "SUBSCRIPTION_CONTINUITY",
+        "RELATIONSHIP_ENGAGEMENT",
+        "OTHER"
+      ],
+      "statuses": ["OPEN", "IN_PROGRESS", "MITIGATED", "RESOLVED", "ACCEPTED"]
+    },
+    "followUpActivities": {
+      "enabled": true,
+      "statuses": ["OPEN", "IN_PROGRESS", "COMPLETED", "CANCELLED"],
+      "overdueTracking": true
+    }
+  },
+  "privacyAndSecurity": {
+    "auditorZeroMutation": true,
+    "companyIsolationEnforced": true,
+    "internalNotesProtected": true,
+    "authorizedRoles": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_CUSTOMER_SUCCESS_MANAGER",
+      "ROLE_SUPPORT_LEAD",
+      "ROLE_SUPPORT_AUDITOR"
+    ]
+  }
+}
+

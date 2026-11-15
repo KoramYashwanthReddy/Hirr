@@ -1,0 +1,82 @@
+{
+  "module": "66",
+  "phase": "13",
+  "name": "Billing Support Service & Subscription Case Management",
+  "description": "Enterprise billing support workspace and subscription case management for investigating customer billing, payments, subscription lifecycle, invoice discrepancies, entitlements, refund inquiries, and structured escalations.",
+  "status": "IMPLEMENTED",
+  "version": "1.0.0",
+  "capabilities": [
+    "Billing support case classification and association with users, companies, subscriptions, invoices, and payments",
+    "Dedicated Billing Support Workspace with real-time KPI counters, advanced search, filtering, and pagination",
+    "Authoritative read-oriented subscription investigation, plan diagnostics, renewal status, and entitlement evaluation",
+    "Safe payment transaction investigation with card/CVV masking and payment gateway status verification",
+    "Invoice access and discrepancy investigation respecting tenant boundaries",
+    "Controlled refund and billing-adjustment inquiry management with financial escalation safeguards",
+    "Backend-enforced billing case lifecycle state machine with resolution outcomes and reopening workflows",
+    "Strict separation between confidential internal investigation notes and customer-visible communications",
+    "Structured billing escalation workflows to Finance Operations, Gateway Operations, and Billing Engineering",
+    "Comprehensive operational analytics, category distribution, and recurring billing problem detection",
+    "Auditor Zero-Mutation Guard protecting financial and case integrity against audit-role mutations",
+    "DiagnosticSecretSanitizer and payment data masking across all text and log representations"
+  ],
+  "categories": [
+    "SUBSCRIPTION_ACTIVATION_ISSUE",
+    "SUBSCRIPTION_RENEWAL_ISSUE",
+    "PAYMENT_FAILURE",
+    "DUPLICATE_PAYMENT_INVESTIGATION",
+    "INVOICE_ACCESS_ISSUE",
+    "INVOICE_DISCREPANCY",
+    "BILLING_AMOUNT_INQUIRY",
+    "PLAN_UPGRADE_ISSUE",
+    "PLAN_DOWNGRADE_ISSUE",
+    "SUBSCRIPTION_CANCELLATION_INQUIRY",
+    "UNEXPECTED_SUBSCRIPTION_STATUS",
+    "SUBSCRIPTION_ENTITLEMENT_MISMATCH",
+    "REFUND_INQUIRY",
+    "PAYMENT_CONFIRMATION_DELAY",
+    "BILLING_HISTORY_INQUIRY",
+    "OTHER_BILLING_ISSUE"
+  ],
+  "lifecycleStates": [
+    "OPEN",
+    "ASSIGNED",
+    "INVESTIGATING",
+    "AWAITING_CUSTOMER",
+    "AWAITING_PROVIDER",
+    "AWAITING_FINANCIAL_ACTION",
+    "ESCALATED",
+    "RESOLUTION_PROPOSED",
+    "RESOLVED",
+    "REOPENED",
+    "CLOSED"
+  ],
+  "resolutionOutcomes": [
+    "PAYMENT_STATUS_CLARIFIED",
+    "SUBSCRIPTION_CORRECTED",
+    "INVOICE_ACCESS_RESTORED",
+    "BILLING_DISCREPANCY_EXPLAINED",
+    "PAYMENT_WORKFLOW_COMPLETED",
+    "REFUND_INQUIRY_ESCALATED",
+    "PROVIDER_INVESTIGATION_REQUIRED",
+    "CUSTOMER_INFO_REQUIRED",
+    "DUPLICATE_CASE",
+    "NO_CORRECTION_REQUIRED",
+    "REFERRED_TO_FINANCE"
+  ],
+  "escalationTargets": [
+    "FINANCE_OPERATIONS",
+    "PAYMENT_GATEWAY_OPS",
+    "LEGAL_COMPLIANCE",
+    "BILLING_ENGINEERING",
+    "TIER_3_SUPPORT"
+  ],
+  "authorities": [
+    "support.billing.view",
+    "support.billing.manage",
+    "support.billing.investigate",
+    "support.billing.refund.inquiry",
+    "support.billing.escalate",
+    "support.billing.resolve"
+  ]
+}
+

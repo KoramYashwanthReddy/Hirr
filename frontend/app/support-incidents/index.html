@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Security Incident Response &amp; Threat Investigation Console (Module 127)</title>
+    <link rel="stylesheet" href="incident.css">
+</head>
+<body>
+    <div class="incident-container">
+        <!-- Header -->
+        <header class="incident-header">
+            <div>
+                <h1>Security Incident Response &amp; Threat Investigation</h1>
+                <p style="color: var(--text-secondary); font-size: 13px;">Module 127: Continuous Telemetry Intake, Event Correlation, Cryptographic Evidence &amp; Breach Management</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-open-create-modal" class="btn btn-primary">+ New Incident</button>
+                <button id="btn-open-event-modal" class="btn btn-secondary">⚡ Ingest Event</button>
+                <button id="btn-refresh" class="btn btn-secondary">🔄 Refresh</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="title">Active Incidents</div>
+                <div id="kpi-active-incidents" class="value">0</div>
+                <div class="sub"><span id="kpi-total-incidents">0</span> Total Logged</div>
+            </div>
+            <div class="kpi-card">
+                <div class="title">Critical / High (SEV 1-2)</div>
+                <div id="kpi-critical-incidents" class="value" style="color: var(--color-danger);">0</div>
+                <div class="sub">Immediate Attention Required</div>
+            </div>
+            <div class="kpi-card">
+                <div class="title">Suspected Breaches</div>
+                <div id="kpi-suspected-breaches" class="value" style="color: var(--color-warning);">0</div>
+                <div class="sub">Data Privacy Impact Review</div>
+            </div>
+            <div class="kpi-card">
+                <div class="title">Pending Containment</div>
+                <div id="kpi-pending-containment" class="value" style="color: var(--color-primary);">0</div>
+                <div class="sub">Active Containment Operations</div>
+            </div>
+            <div class="kpi-card">
+                <div class="title">Mean Time to Contain</div>
+                <div id="kpi-mttc" class="value">38m</div>
+                <div class="sub">SLA Target &lt; 60m</div>
+            </div>
+        </section>
+
+        <!-- Filter Bar -->
+        <div class="filters-bar">
+            <select id="filter-status" class="filter-select">
+                <option value="">All Statuses</option>
+                <option value="NEW">NEW</option>
+                <option value="TRIAGED">TRIAGED</option>
+                <option value="INVESTIGATING">INVESTIGATING</option>
+                <option value="CONTAINED">CONTAINED</option>
+                <option value="RESOLVED">RESOLVED</option>
+                <option value="CLOSED">CLOSED</option>
+                <option value="REOPENED">REOPENED</option>
+            </select>
+
+            <select id="filter-severity" class="filter-select">
+                <option value="">All Severities</option>
+                <option value="SEV-1">SEV-1 (Critical)</option>
+                <option value="SEV-2">SEV-2 (High)</option>
+                <option value="SEV-3">SEV-3 (Medium)</option>
+                <option value="SEV-4">SEV-4 (Low)</option>
+                <option value="INFORMATIONAL">INFORMATIONAL</option>
+            </select>
+
+            <select id="filter-category" class="filter-select">
+                <option value="">All Categories</option>
+                <option value="AUTHENTICATION_ATTACK">AUTHENTICATION_ATTACK</option>
+                <option value="ACCOUNT_COMPROMISE">ACCOUNT_COMPROMISE</option>
+                <option value="PRIVILEGE_ESCALATION">PRIVILEGE_ESCALATION</option>
+                <option value="TENANT_ISOLATION_VIOLATION">TENANT_ISOLATION_VIOLATION</option>
+                <option value="DATA_EXPOSURE">DATA_EXPOSURE</option>
+                <option value="DATA_BREACH_SUSPECTED">DATA_BREACH_SUSPECTED</option>
+                <option value="MALICIOUS_DEPENDENCY">MALICIOUS_DEPENDENCY</option>
+                <option value="CONFIGURATION_EXPOSURE">CONFIGURATION_EXPOSURE</option>
+            </select>
+
+            <input type="text" id="filter-search" class="search-input" placeholder="Search by reference, title, or actor...">
+        </div>
+
+        <!-- Incidents Table -->
+        <div class="table-container">
+            <table class="incident-table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Breach Status</th>
+                        <th>Containment</th>
+                        <th>Occurrences</th>
+                        <th>Last Observed</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="incidents-table-body">
+                    <tr>
+                        <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 32px;">Loading security incidents...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Investigation Modal -->
+    <div id="modal-investigation" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modal-incident-title" style="font-size: 18px;">Incident Details</h2>
+                    <span id="modal-incident-ref" style="font-size: 12px; color: var(--text-secondary);">SEC-INC-2026-XXXX</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-print-report" class="btn btn-secondary">📄 Report</button>
+                    <button id="btn-close-investigation-modal" class="btn btn-secondary">✕</button>
+                </div>
+            </div>
+
+            <div class="modal-tabs">
+                <button class="tab-btn active" data-tab="tab-overview">Overview &amp; Triage</button>
+                <button class="tab-btn" data-tab="tab-timeline">Timeline &amp; Notes</button>
+                <button class="tab-btn" data-tab="tab-events">Correlated Events</button>
+                <button class="tab-btn" data-tab="tab-evidence">Evidence Locker</button>
+                <button class="tab-btn" data-tab="tab-containment">Containment &amp; Tasks</button>
+                <button class="tab-btn" data-tab="tab-breach">Breach &amp; Closure</button>
+            </div>
+
+            <!-- Tab 1: Overview & Triage -->
+            <div id="tab-overview" class="tab-content active">
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                    <div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <p id="det-desc" style="font-size: 13px; color: var(--text-primary);"></p>
+                        </div>
+                        <div class="form-group">
+                            <label>Detection Source</label>
+                            <span id="det-source" style="font-size: 13px; color: var(--color-primary);"></span>
+                        </div>
+                        <div class="form-group">
+                            <label>Affected Services &amp; Scope</label>
+                            <span id="det-scope" style="font-size: 13px;"></span>
+                        </div>
+                    </div>
+                    <div style="background: rgba(15, 23, 42, 0.4); padding: 16px; border-radius: 8px; border: 1px solid var(--border-color);">
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Triage &amp; Transition</h4>
+                        <div class="form-group">
+                            <label>Update Severity</label>
+                            <select id="triage-severity" class="form-control">
+                                <option value="SEV-1">SEV-1 (Critical)</option>
+                                <option value="SEV-2">SEV-2 (High)</option>
+                                <option value="SEV-3">SEV-3 (Medium)</option>
+                                <option value="SEV-4">SEV-4 (Low)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Assignee</label>
+                            <input type="text" id="triage-assignee" class="form-control" placeholder="sec-ops@hyrrapp.io">
+                        </div>
+                        <div class="form-group">
+                            <label>Justification</label>
+                            <input type="text" id="triage-justification" class="form-control" placeholder="Triage rationale...">
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-top: 12px;">
+                            <button id="btn-submit-triage" class="btn btn-primary" style="flex: 1;">Save Triage</button>
+                            <button id="btn-false-positive" class="btn btn-warning" style="flex: 1;">False Positive</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Timeline & Notes -->
+            <div id="tab-timeline" class="tab-content">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Chronological Timeline</h4>
+                        <ul id="timeline-list" class="timeline-list"></ul>
+                    </div>
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Add Investigation Note</h4>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="note-category" class="form-control">
+                                <option value="OBSERVATION">OBSERVATION</option>
+                                <option value="HYPOTHESIS">HYPOTHESIS</option>
+                                <option value="CONFIRMED_FINDING">CONFIRMED_FINDING</option>
+                                <option value="UNRESOLVED_QUESTION">UNRESOLVED_QUESTION</option>
+                                <option value="REMEDIATION_DECISION">REMEDIATION_DECISION</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Note Content</label>
+                            <textarea id="note-content" class="form-control" placeholder="Document investigation findings, analysis, or hypotheses..."></textarea>
+                        </div>
+                        <button id="btn-add-note" class="btn btn-primary">Add Note</button>
+                        <div id="notes-container" style="margin-top: 16px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Correlated Events -->
+            <div id="tab-events" class="tab-content">
+                <table class="incident-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Event Type</th>
+                            <th>Source</th>
+                            <th>Severity</th>
+                            <th>Actor</th>
+                            <th>Outcome</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="events-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Tab 4: Evidence Locker -->
+            <div id="tab-evidence" class="tab-content">
+                <div style="margin-bottom: 16px; background: rgba(15, 23, 42, 0.4); padding: 16px; border-radius: 8px;">
+                    <h4 style="font-size: 14px; margin-bottom: 12px;">Attach Cryptographic Evidence</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <input type="text" id="evidence-type" class="form-control" placeholder="Evidence Type (e.g. AUDIT_LOG_SNAPSHOT)">
+                        <input type="text" id="evidence-source" class="form-control" placeholder="Source (e.g. AuthService)">
+                    </div>
+                    <div class="form-group" style="margin-top: 12px;">
+                        <textarea id="evidence-payload" class="form-control" placeholder="Raw payload or sanitized artifact text to compute SHA-256..."></textarea>
+                    </div>
+                    <button id="btn-attach-evidence" class="btn btn-primary">Attach &amp; Verify SHA-256</button>
+                </div>
+                <table class="incident-table">
+                    <thead>
+                        <tr>
+                            <th>Evidence ID</th>
+                            <th>Type</th>
+                            <th>Source</th>
+                            <th>SHA-256 Digest</th>
+                            <th>Integrity</th>
+                            <th>Collected At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evidence-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Tab 5: Containment & Tasks -->
+            <div id="tab-containment" class="tab-content">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Execute Containment</h4>
+                        <div class="form-group">
+                            <label>Action</label>
+                            <select id="containment-action-type" class="form-control">
+                                <option value="REVOKE_USER_SESSIONS">REVOKE_USER_SESSIONS</option>
+                                <option value="SUSPEND_USER_ACCOUNT">SUSPEND_USER_ACCOUNT</option>
+                                <option value="BLOCK_CLIENT_PATTERN">BLOCK_CLIENT_PATTERN</option>
+                                <option value="REVOKE_TENANT_ACCESS">REVOKE_TENANT_ACCESS (Platform Admin)</option>
+                                <option value="QUARANTINE_VULNERABLE_COMPONENT">QUARANTINE_VULNERABLE_COMPONENT (Platform Admin)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Target Identifier</label>
+                            <input type="text" id="containment-target" class="form-control" placeholder="User email, IP, or module">
+                        </div>
+                        <div class="form-group">
+                            <label>Reason &amp; Expected Impact</label>
+                            <input type="text" id="containment-reason" class="form-control" placeholder="Containment rationale">
+                        </div>
+                        <button id="btn-execute-containment" class="btn btn-danger">Execute Containment</button>
+                        <div id="containment-actions-list" style="margin-top: 16px;"></div>
+                    </div>
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Remediation Tasks</h4>
+                        <div class="form-group">
+                            <input type="text" id="task-title" class="form-control" placeholder="Remediation task title">
+                        </div>
+                        <button id="btn-add-task" class="btn btn-primary">Add Task</button>
+                        <div id="remediation-tasks-list" style="margin-top: 16px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 6: Breach Assessment & Post Review -->
+            <div id="tab-breach" class="tab-content">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Data Breach Impact Assessment</h4>
+                        <div class="form-group">
+                            <label>Breach Status</label>
+                            <select id="breach-status" class="form-control">
+                                <option value="NOT_ASSESSED">NOT_ASSESSED</option>
+                                <option value="ASSESSMENT_IN_PROGRESS">ASSESSMENT_IN_PROGRESS</option>
+                                <option value="BREACH_SUSPECTED">BREACH_SUSPECTED</option>
+                                <option value="BREACH_CONFIRMED">BREACH_CONFIRMED</option>
+                                <option value="BREACH_NOT_CONFIRMED">BREACH_NOT_CONFIRMED</option>
+                                <option value="IMPACT_ASSESSMENT_COMPLETE">IMPACT_ASSESSMENT_COMPLETE</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Estimated Affected Accounts</label>
+                            <input type="number" id="breach-accounts" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Exfiltration Confirmed?</label>
+                            <input type="checkbox" id="breach-exfiltration"> Yes, exfiltration verified
+                        </div>
+                        <button id="btn-save-breach" class="btn btn-primary">Update Breach Assessment</button>
+                    </div>
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 12px;">Recovery Checklist &amp; Formal Closure</h4>
+                        <div style="font-size: 13px; line-height: 2;">
+                            <label><input type="checkbox" id="rec-contained" checked> Threat Contained</label><br>
+                            <label><input type="checkbox" id="rec-mitigated" checked> Vulnerabilities Mitigated</label><br>
+                            <label><input type="checkbox" id="rec-credentials" checked> Credentials &amp; Sessions Addressed</label><br>
+                            <label><input type="checkbox" id="rec-permissions" checked> Permissions Reviewed</label><br>
+                            <label><input type="checkbox" id="rec-cleanup" checked> Cleanup Completed</label><br>
+                            <label><input type="checkbox" id="rec-monitoring" checked> Active Monitoring</label>
+                        </div>
+                        <button id="btn-verify-recovery" class="btn btn-primary" style="margin-top: 12px;">Verify Recovery</button>
+                        <div style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+                            <input type="text" id="close-reason" class="form-control" placeholder="Closure reason..." style="margin-bottom: 8px;">
+                            <button id="btn-close-incident" class="btn btn-secondary">Close Incident</button>
+                            <button id="btn-reopen-incident" class="btn btn-warning">Reopen Incident</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Incident Modal -->
+    <div id="modal-create" class="modal-overlay">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>Create Security Incident</h2>
+                <button id="btn-close-create-modal" class="btn btn-secondary">✕</button>
+            </div>
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="create-title" class="form-control" placeholder="e.g. Distributed Credential Stuffing on Login API">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="create-category" class="form-control">
+                    <option value="AUTHENTICATION_ATTACK">AUTHENTICATION_ATTACK</option>
+                    <option value="ACCOUNT_COMPROMISE">ACCOUNT_COMPROMISE</option>
+                    <option value="PRIVILEGE_ESCALATION">PRIVILEGE_ESCALATION</option>
+                    <option value="TENANT_ISOLATION_VIOLATION">TENANT_ISOLATION_VIOLATION</option>
+                    <option value="DATA_EXPOSURE">DATA_EXPOSURE</option>
+                    <option value="MALICIOUS_DEPENDENCY">MALICIOUS_DEPENDENCY</option>
+                    <option value="CONFIGURATION_EXPOSURE">CONFIGURATION_EXPOSURE</option>
+                    <option value="OTHER_SECURITY_INCIDENT">OTHER_SECURITY_INCIDENT</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Severity</label>
+                <select id="create-severity" class="form-control">
+                    <option value="SEV-1">SEV-1 (Critical)</option>
+                    <option value="SEV-2">SEV-2 (High)</option>
+                    <option value="SEV-3" selected>SEV-3 (Medium)</option>
+                    <option value="SEV-4">SEV-4 (Low)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Detection Source</label>
+                <input type="text" id="create-source" class="form-control" value="MANUAL_REPORT">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="create-desc" class="form-control" placeholder="Incident description..."></textarea>
+            </div>
+            <button id="btn-submit-create" class="btn btn-primary" style="width: 100%;">Create Incident</button>
+        </div>
+    </div>
+
+    <!-- Ingest Event Modal -->
+    <div id="modal-event" class="modal-overlay">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>Ingest Security Event Telemetry</h2>
+                <button id="btn-close-event-modal" class="btn btn-secondary">✕</button>
+            </div>
+            <div class="form-group">
+                <label>Event Type</label>
+                <input type="text" id="ev-type" class="form-control" value="AUTH_LOGIN_FAILED">
+            </div>
+            <div class="form-group">
+                <label>Source Component</label>
+                <input type="text" id="ev-source" class="form-control" value="AuthService">
+            </div>
+            <div class="form-group">
+                <label>Severity</label>
+                <select id="ev-sev" class="form-control">
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM" selected>MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Actor Email</label>
+                <input type="text" id="ev-actor" class="form-control" placeholder="attacker@badactor.net">
+            </div>
+            <div class="form-group">
+                <label>Target Resource</label>
+                <input type="text" id="ev-resource" class="form-control" placeholder="/api/v1/auth/login">
+            </div>
+            <button id="btn-submit-event" class="btn btn-primary" style="width: 100%;">Ingest &amp; Correlate</button>
+        </div>
+    </div>
+
+    <script src="incident.api.js"></script>
+    <script src="incident.js"></script>
+</body>
+</html>
+

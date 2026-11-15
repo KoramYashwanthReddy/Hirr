@@ -1,0 +1,109 @@
+{
+  "module": "MODULE_105",
+  "name": "Security Incident Response, Access Reviews & Compliance Evidence Management",
+  "phase": "PHASE_21_SECURITY_PRIVACY_COMPLIANCE",
+  "version": "1.0.0",
+  "domains": [
+    {
+      "code": "SECURITY_INCIDENT_RESPONSE",
+      "name": "Security Incident Response & Lifecycle Management",
+      "description": "Detection signal intake, deduplication, triage, investigation, containment actions, remediation tracking, timeline audit, and formal incident closure."
+    },
+    {
+      "code": "ACCESS_REVIEWS",
+      "name": "Periodic Access Reviews & Remediation",
+      "description": "Quarterly and on-demand campaigns for reviewing privileged roles (SUPER_ADMIN, ADMIN, SUPPORT_ADMIN), service identities, and sensitive permissions with separation of duties."
+    },
+    {
+      "code": "COMPLIANCE_EVIDENCE_MANAGEMENT",
+      "name": "Compliance Evidence Collection & Integrity Verification",
+      "description": "Traceable collection of system-generated and uploaded control evidence, SHA-256 checksum verification, control mapping, review workflows, and auditable data exports."
+    }
+  ],
+  "incidentCategories": [
+    "UNAUTHORIZED_ACCESS",
+    "PRIVILEGE_ESCALATION",
+    "SUSPICIOUS_AUTH",
+    "CREDENTIAL_EXPOSURE",
+    "ACCOUNT_COMPROMISE",
+    "API_ABUSE",
+    "SENSITIVE_DATA_EXPOSURE",
+    "KEY_MANAGEMENT_FAILURE",
+    "AUDIT_INTEGRITY_FAILURE",
+    "INTEGRATION_COMPROMISE"
+  ],
+  "incidentLifecycleStates": [
+    "NEW",
+    "TRIAGED",
+    "INVESTIGATING",
+    "CONTAINMENT_IN_PROGRESS",
+    "CONTAINED",
+    "REMEDIATION_IN_PROGRESS",
+    "RECOVERY_IN_PROGRESS",
+    "RESOLVED",
+    "CLOSED",
+    "FALSE_POSITIVE"
+  ],
+  "accessReviewScopes": [
+    "GLOBAL_PRIVILEGED",
+    "COMPANY_SCOPED",
+    "SUPPORT_ADMIN",
+    "SERVICE_IDENTITY",
+    "SENSITIVE_PERMISSIONS"
+  ],
+  "accessReviewDecisions": [
+    "APPROVE",
+    "REVOKE",
+    "MODIFY",
+    "ESCALATE",
+    "INSUFFICIENT_INFORMATION"
+  ],
+  "complianceControls": [
+    {
+      "controlId": "CTRL-AC-01",
+      "title": "Privileged Role Authorization & Periodic Access Review",
+      "category": "ACCESS_CONTROL",
+      "frequency": "QUARTERLY"
+    },
+    {
+      "controlId": "CTRL-AC-02",
+      "title": "Machine-to-Machine Service Identity Scope Validation",
+      "category": "ACCESS_CONTROL",
+      "frequency": "SEMI_ANNUAL"
+    },
+    {
+      "controlId": "CTRL-IR-01",
+      "title": "Security Incident Identification, Containment & Remediation",
+      "category": "INCIDENT_RESPONSE",
+      "frequency": "CONTINUOUS"
+    },
+    {
+      "controlId": "CTRL-AU-01",
+      "title": "Tamper-Evident Audit Logging & Cryptographic Integrity",
+      "category": "AUDIT_LOGGING",
+      "frequency": "CONTINUOUS"
+    },
+    {
+      "controlId": "CTRL-SC-01",
+      "title": "AES-256-GCM Application Data Encryption & Key Rotation",
+      "category": "CRYPTOGRAPHY_KEYS",
+      "frequency": "ANNUAL"
+    },
+    {
+      "controlId": "CTRL-DP-01",
+      "title": "Privacy Data Retention, Redaction & Secure Deletion",
+      "category": "DATA_PROTECTION",
+      "frequency": "CONTINUOUS"
+    }
+  ],
+  "securityInvariants": [
+    "INV-SEC-OPS-01: Incident status transitions must strictly follow allowed state machine progressions; direct transitions from NEW to CLOSED are prohibited.",
+    "INV-SEC-OPS-02: Marking an incident as FALSE_POSITIVE requires documented justification and identity of the triaging investigator.",
+    "INV-SEC-OPS-03: Separation of duties in Access Reviews: Reviewers are strictly prohibited from approving their own privileged access assignments.",
+    "INV-SEC-OPS-04: Revocation decisions must be verified against actual authorization state before marking remediation status as EXECUTED.",
+    "INV-SEC-OPS-05: Compliance evidence records must compute and store a SHA-256 cryptographic checksum upon ingestion and verify integrity before verification.",
+    "INV-SEC-OPS-06: Auditor Zero-Mutation Guard: ROLE_SUPPORT_AUDITOR and ROLE_SUPPORT_QUALITY_AUDITOR have zero mutation permissions across incidents, reviews, and evidence.",
+    "INV-SEC-OPS-07: OWASP formula injection neutralization must prepend single-quote escapes to fields starting with '=', '+', '-', '@', '\\t', '\\r' in exports.",
+    "INV-SEC-OPS-08: Cross-tenant boundary isolation: Company administrators are strictly confined to their company's incidents, reviews, and evidence."
+  ]
+}

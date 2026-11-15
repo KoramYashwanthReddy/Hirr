@@ -1,0 +1,40 @@
+{
+  "module": "MODULE_28",
+  "name": "Customer Ticket Tracking, Search, Filtering & Conversation History",
+  "phase": "PHASE_6_CUSTOMER_SUPPORT_EXPERIENCE",
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "description": "Unified tracking, secure search, multi-attribute filtering, bounded pagination, stable sorting, customer-visible audit timeline, and conversation history readiness for the customer support experience.",
+  "searchPolicy": {
+    "supportedFields": ["publicReference", "subject", "description", "categoryName", "companyId"],
+    "matching": "CASE_INSENSITIVE_SUBSTRING",
+    "minQueryLength": 1,
+    "maxQueryLength": 100,
+    "whitespaceNormalization": true,
+    "internalExclusions": ["internalNotes", "agentInvestigation", "systemTriage", "unauthorizedTenants"]
+  },
+  "filteringPolicy": {
+    "supportedFilters": ["status", "category", "priority", "companyId", "dateFrom", "dateTo"],
+    "combinationStrategy": "CONJUNCTIVE_AND",
+    "stableSortingDefault": "updatedAt DESC, id DESC"
+  },
+  "conversationIntegration": {
+    "source": "TICKET_HISTORY_TIMELINE",
+    "futureIntegration": "MODULE_36_CONVERSATION_SERVICE",
+    "status": "TIMELINE_MESSAGES_ONLY",
+    "notes": "Module 36 provides omnichannel external messaging. In Module 28, customer-visible activity records and status communications serve as the authoritative timeline without fabricating fake messages."
+  },
+  "apiEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/tickets/search",
+      "description": "Search and filter customer accessible tickets with pagination and stable sorting."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/tickets/{reference}/timeline",
+      "description": "Fetch customer-visible chronological timeline including resolution summaries and communications."
+    }
+  ]
+}
+

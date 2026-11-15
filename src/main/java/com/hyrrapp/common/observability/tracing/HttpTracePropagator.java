@@ -17,7 +17,7 @@ public class HttpTracePropagator {
     public static final String B3_SPAN_ID = "X-B3-SpanId";
     public static final String B3_SAMPLED = "X-B3-Sampled";
 
-    private static final Pattern SAFE_CORRELATION_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_]{8,64}$");
+    private static final Pattern SAFE_CORRELATION_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_]{4,64}$");
 
     /**
      * Extracts W3CTraceContext from an incoming HttpServletRequest.

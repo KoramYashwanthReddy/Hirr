@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/ticket-lifecycle-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "24",
+  "phase": "Phase 5 — Ticket Lifecycle & Interaction Management",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T17:50:00Z",
+  "summary": {
+    "totalStatuses": 6,
+    "totalTransitions": 14,
+    "terminalStatuses": 1,
+    "activeStatuses": 6,
+    "activeTransitions": 14
+  },
+  "securityInvariants": [
+    "Server-Enforced State Machine: All ticket status changes MUST pass through the centralized lifecycle transition engine; direct status updates via generic mutation endpoints are strictly rejected",
+    "Optimistic Locking & Concurrency Control: Transitions require expectedCurrentStatus and/or expectedVersion to prevent lost updates, race conditions, and mid-air collisions",
+    "Role & Identity-Aware Transition Gating: Transitions validate actor authorization; customers can only trigger legitimate requester transitions (e.g. WAITING_FOR_CUSTOMER to IN_PROGRESS, RESOLVED to CLOSED, RESOLVED to IN_PROGRESS with reason)",
+    "State-Specific Precondition Enforcement: Transitions into WAITING states require a non-empty waiting reason; transitions into RESOLVED require an authoritative resolution summary",
+    "Terminal Closed State Protection: CLOSED tickets cannot be transitioned under normal flows; administrative override is audited with mandatory justification"
+  ],
+  "statuses": [
+    {
+      "id": 1,
+      "code": "OPEN",
+      "name": "Open",
+      "description": "Ticket received and awaiting initial triage, investigation, or assignment",
+      "isTerminal": false,
+      "displayColor": "#3B82F6",
+      "rankOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": 2,
+      "code": "IN_PROGRESS",
+      "name": "In Progress",
+      "description": "Actively being investigated, reproduced, or worked on by the support team",
+      "isTerminal": false,
+      "displayColor": "#F59E0B",
+      "rankOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": 3,
+      "code": "WAITING_FOR_CUSTOMER",
+      "name": "Waiting for Customer",
+      "description": "Blocked awaiting additional context, logs, verification, or response from customer",
+      "isTerminal": false,
+      "displayColor": "#8B5CF6",
+      "rankOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": 4,
+      "code": "WAITING_FOR_SUPPORT",
+      "name": "Waiting for Support",
+      "description": "Blocked awaiting internal engineering fix, infrastructure change, or vendor escalation",
+      "isTerminal": false,
+      "displayColor": "#EC4899",
+      "rankOrder": 4,
+      "isActive": true
+    },
+    {
+      "id": 5,
+      "code": "RESOLVED",
+      "name": "Resolved",
+      "description": "Remediation provided, workaround deployed, or inquiry satisfactorily answered",
+      "isTerminal": false,
+      "displayColor": "#10B981",
+      "rankOrder": 5,
+      "isActive": true
+    },
+    {
+      "id": 6,
+      "code": "CLOSED",
+      "name": "Closed",
+      "description": "Archived terminal state; resolution accepted or confirmed with no further work required",
+      "isTerminal": true,
+      "displayColor": "#6B7280",
+      "rankOrder": 6,
+      "isActive": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": 1,
+      "transitionKey": "OPEN_TO_IN_PROGRESS",
+      "fromStatus": "OPEN",
+      "toStatus": "IN_PROGRESS",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": false,
+      "description": "Support agent initiates investigation and triage work",
+      "isActive": true
+    },
+    {
+      "id": 2,
+      "transitionKey": "OPEN_TO_WAITING_FOR_CUSTOMER",
+      "fromStatus": "OPEN",
+      "toStatus": "WAITING_FOR_CUSTOMER",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": true,
+      "requiresResolutionSummary": false,
+      "description": "Agent requests reproduction steps or logs from customer during triage",
+      "isActive": true
+    },
+    {
+      "id": 3,
+      "transitionKey": "OPEN_TO_WAITING_FOR_SUPPORT",
+      "fromStatus": "OPEN",
+      "toStatus": "WAITING_FOR_SUPPORT",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": true,
+      "requiresResolutionSummary": false,
+      "description": "Triage identifies internal upstream dependency requiring engineering hold",
+      "isActive": true
+    },
+    {
+      "id": 4,
+      "transitionKey": "OPEN_TO_RESOLVED",
+      "fromStatus": "OPEN",
+      "toStatus": "RESOLVED",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": true,
+      "description": "Direct resolution from triage with documented resolution summary",
+      "isActive": true
+    },
+    {
+      "id": 5,
+      "transitionKey": "IN_PROGRESS_TO_OPEN",
+      "fromStatus": "IN_PROGRESS",
+      "toStatus": "OPEN",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": false,
+      "description": "Reassign or return ticket to general triage pool",
+      "isActive": true
+    },
+    {
+      "id": 6,
+      "transitionKey": "IN_PROGRESS_TO_WAITING_FOR_CUSTOMER",
+      "fromStatus": "IN_PROGRESS",
+      "toStatus": "WAITING_FOR_CUSTOMER",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": true,
+      "requiresResolutionSummary": false,
+      "description": "Work blocked pending customer reply or environment access",
+      "isActive": true
+    },
+    {
+      "id": 7,
+      "transitionKey": "IN_PROGRESS_TO_WAITING_FOR_SUPPORT",
+      "fromStatus": "IN_PROGRESS",
+      "toStatus": "WAITING_FOR_SUPPORT",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": true,
+      "requiresResolutionSummary": false,
+      "description": "Work blocked pending internal infrastructure or engineering release",
+      "isActive": true
+    },
+    {
+      "id": 8,
+      "transitionKey": "IN_PROGRESS_TO_RESOLVED",
+      "fromStatus": "IN_PROGRESS",
+      "toStatus": "RESOLVED",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": true,
+      "description": "Investigation concluded and solution delivered to customer",
+      "isActive": true
+    },
+    {
+      "id": 9,
+      "transitionKey": "WAITING_FOR_CUSTOMER_TO_IN_PROGRESS",
+      "fromStatus": "WAITING_FOR_CUSTOMER",
+      "toStatus": "IN_PROGRESS",
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": false,
+      "description": "Customer response received or agent resumes active work",
+      "isActive": true
+    },
+    {
+      "id": 10,
+      "transitionKey": "WAITING_FOR_CUSTOMER_TO_RESOLVED",
+      "fromStatus": "WAITING_FOR_CUSTOMER",
+      "toStatus": "RESOLVED",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": true,
+      "description": "Customer verified fix or confirmed solution",
+      "isActive": true
+    },
+    {
+      "id": 11,
+      "transitionKey": "WAITING_FOR_SUPPORT_TO_IN_PROGRESS",
+      "fromStatus": "WAITING_FOR_SUPPORT",
+      "toStatus": "IN_PROGRESS",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": false,
+      "description": "Internal blocker resolved; agent resumes investigation",
+      "isActive": true
+    },
+    {
+      "id": 12,
+      "transitionKey": "WAITING_FOR_SUPPORT_TO_RESOLVED",
+      "fromStatus": "WAITING_FOR_SUPPORT",
+      "toStatus": "RESOLVED",
+      "allowedRoles": ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": true,
+      "description": "Internal remediation completed and fix verified",
+      "isActive": true
+    },
+    {
+      "id": 13,
+      "transitionKey": "RESOLVED_TO_CLOSED",
+      "fromStatus": "RESOLVED",
+      "toStatus": "CLOSED",
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": false,
+      "requiresResolutionSummary": false,
+      "description": "Customer or support agent confirms resolution and finalizes ticket closure",
+      "isActive": true
+    },
+    {
+      "id": 14,
+      "transitionKey": "RESOLVED_TO_IN_PROGRESS",
+      "fromStatus": "RESOLVED",
+      "toStatus": "IN_PROGRESS",
+      "allowedRoles": ["CUSTOMER", "SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"],
+      "requiresReason": true,
+      "requiresResolutionSummary": false,
+      "description": "Customer or support agent reopens ticket due to recurring defect or incomplete fix",
+      "isActive": true
+    }
+  ]
+}
+

@@ -1,0 +1,610 @@
+/* Permission-Aware Support Navigation Stylesheet */
+.support-nav-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 3px 6px;
+    margin-left: 20px;
+}
+
+.support-nav-tab-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.support-nav-tab-link:hover {
+    color: #f8fafc;
+    background: #1e293b;
+}
+
+.support-nav-tab-link.active {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.15);
+    font-weight: 700;
+}
+
+.support-access-denied-container {
+    padding: 40px 20px;
+    text-align: center;
+    max-width: 600px;
+    margin: 60px auto;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #ef4444;
+}
+
+.support-access-denied-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f87171;
+    margin-bottom: 8px;
+}
+
+.support-access-denied-desc {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+/* ==========================================================================
+   Responsive & Viewport Adaptations (SRUI-27 Mobile/Tablet/Desktop Comprehensive)
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .support-nav-tabs {
+        margin-left: 10px;
+        flex-wrap: wrap;
+    }
+    .ticket-portal-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 12px;
+    }
+    .ticket-kpi-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .ticket-portal-content {
+        padding: 12px !important;
+    }
+    .agent-workspace-grid,
+    .lead-workspace-grid,
+    .manager-workspace-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .support-nav-tabs {
+        display: flex;
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
+        padding: 6px 4px;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+    }
+    .ticket-kpi-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .ticket-table-container,
+    .ticket-table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-bottom: 16px;
+    }
+    .ticket-table-container table,
+    .ticket-table-responsive table,
+    .ticket-table {
+        min-width: 600px;
+    }
+    .ticket-drawer {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        z-index: 1000 !important;
+        border-radius: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ticket-portal-header > div {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    /* Touch-friendly buttons and inputs */
+    .ticket-btn,
+    button.ticket-btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+    }
+    .ticket-input,
+    .ticket-select,
+    select.ticket-select,
+    textarea.ticket-input {
+        min-height: 42px;
+        font-size: 14px;
+    }
+    /* Modals fit small screens */
+    .ticket-drawer > div,
+    .ticket-portal-body > .ticket-drawer > div {
+        max-width: 95% !important;
+        margin: 16px auto !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .support-nav-tab-link {
+        font-size: 11px;
+        padding: 6px 10px;
+        min-height: 36px;
+    }
+    .ticket-portal-header {
+        padding: 12px 14px !important;
+    }
+    .ticket-btn {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 6px;
+    }
+    .ticket-portal-header div[style*="flex"] {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        width: 100%;
+        gap: 8px !important;
+    }
+    .ticket-kpi-card {
+        padding: 14px 16px !important;
+    }
+    .ticket-kpi-value {
+        font-size: 24px !important;
+    }
+    .chat-bubble-customer,
+    .chat-bubble-agent {
+        max-width: 95% !important;
+        font-size: 13px !important;
+    }
+}
+
+/* ==========================================================================
+   Support Reusable Dashboard Widgets (SRUI-26)
+   ========================================================================== */
+.support-widget-card {
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.support-widget-card:hover {
+    border-color: #475569;
+}
+.support-widget-drilldown:hover {
+    text-decoration: none;
+}
+.support-distribution-row {
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+}
+.support-distribution-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+.support-widget-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(148, 163, 184, 0.2);
+    border-top-color: #38bdf8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Accessibility & Usability Foundations (SRUI-28 WCAG 2.2 AA Compliance)
+   ========================================================================== */
+
+/* Universal High-Visibility Focus Outline */
+:focus-visible {
+    outline: 2px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35) !important;
+}
+
+/* Skip-to-Content Link for Screen Readers & Keyboard Users */
+.support-skip-link {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    background: #0284c7;
+    color: #ffffff;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 99999;
+    border-radius: 0 0 6px 6px;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    transition: top 0.2s ease-in-out;
+}
+
+.support-skip-link:focus,
+.support-skip-link:focus-visible {
+    top: 0;
+}
+
+/* Live Announcement Region for Assistive Technologies */
+.support-sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Respect User Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Accessible Status & Priority Badges (Text + Shape Contrast) */
+.ticket-badge,
+.ticket-badge-pill,
+.support-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* High-Contrast Interactive Form Elements */
+.ticket-input::placeholder,
+textarea::placeholder {
+    color: #94a3b8 !important;
+}
+
+.ticket-input:invalid,
+.ticket-input.is-invalid {
+    border-color: #ef4444 !important;
+    background-color: rgba(239, 68, 68, 0.05) !important;
+}
+
+.ticket-field-error {
+    font-size: 11px;
+    color: #f87171;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ==========================================================================
+   Real-Time Notifications, Alerts & Activity Updates (SRUI-29)
+   ========================================================================== */
+.support-notification-bell-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.support-notification-btn {
+    position: relative;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 0;
+}
+
+.support-notification-btn:hover {
+    color: #f8fafc;
+    background: #1e293b;
+    border-color: #475569;
+}
+
+.support-notification-btn:focus-visible {
+    outline: 2px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+}
+
+.support-bell-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.support-notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 9999px;
+    padding: 0 4px;
+    box-shadow: 0 0 0 2px #0f172a;
+    animation: support-badge-pulse 2s infinite ease-in-out;
+}
+
+@keyframes support-badge-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+.support-notification-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: support-panel-fade-in 0.18s ease-out;
+}
+
+@keyframes support-panel-fade-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.support-notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #0f172a;
+    border-bottom: 1px solid #334155;
+}
+
+.support-notification-header-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.support-notification-header-pill {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+}
+
+.support-notification-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.support-notification-action-btn {
+    background: transparent;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.support-notification-action-btn:hover {
+    color: #f8fafc;
+    border-color: #64748b;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.support-notification-action-btn:focus-visible {
+    outline: 2px solid #38bdf8 !important;
+    outline-offset: 1px !important;
+}
+
+.support-notification-list {
+    max-height: 380px;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.support-notification-item {
+    position: relative;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.support-notification-item:hover {
+    border-color: #475569;
+}
+
+.support-notification-item.unread {
+    border-left: 3px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.05);
+}
+
+.support-notification-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.support-notification-type-tag {
+    font-weight: 700;
+    font-size: 10px;
+    color: #38bdf8;
+    text-transform: uppercase;
+    background: rgba(56, 189, 248, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.02em;
+}
+
+.support-notification-item-time {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.support-notification-item-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+    margin-top: 2px;
+}
+
+.support-notification-item-msg {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.support-notification-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(51, 65, 85, 0.6);
+    font-size: 11px;
+}
+
+.support-notification-empty,
+.support-notification-loading,
+.support-notification-error {
+    padding: 28px 16px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.support-notification-retry-btn {
+    margin-top: 8px;
+    background: #0f172a;
+    border: 1px solid #38bdf8;
+    color: #38bdf8;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.support-notification-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: #0f172a;
+    border-top: 1px solid #334155;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.support-realtime-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #10b981;
+}
+
+.support-realtime-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    display: inline-block;
+}
+
+.support-realtime-dot.offline {
+    background: #f59e0b;
+}
+
+@media (max-width: 480px) {
+    .support-notification-panel {
+        position: fixed !important;
+        top: 70px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: 75vh !important;
+    }
+}
+
+
+
+

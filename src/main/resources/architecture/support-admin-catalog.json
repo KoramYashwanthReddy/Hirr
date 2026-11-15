@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-admin-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_51",
+  "moduleId": "MODULE_51",
+  "name": "Support Administration Service & Centralized Configuration Governance",
+  "phase": "PHASE_11_ADVANCED_SUPPORT_ADMINISTRATION",
+  "system": "HirrApp Enterprise Support System",
+  "governanceMode": "STRICT",
+  "lastUpdated": "2026-11-14T11:50:00Z",
+  "domains": [
+    {
+      "domainCode": "SLA_POLICIES",
+      "displayName": "SLA Policies & Target Commitments",
+      "description": "Configurable service-level agreement policies, first-response and resolution commitments, scopes, and target durations",
+      "owningService": "SlaPolicyService",
+      "ownerModule": "Module 46",
+      "requiredPermission": "support.sla.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "CREATE", "UPDATE", "VALIDATE", "ACTIVATE", "DEACTIVATE"],
+      "adminRoute": "/support-agent/dashboard.html#sla-policies",
+      "apiEndpoint": "/api/v1/support/sla/policies"
+    },
+    {
+      "domainCode": "BUSINESS_HOURS",
+      "displayName": "Business Hours & Operating Schedules",
+      "description": "Operating hours, split shifts, timezones, and weekly recurring coverage schedules",
+      "owningService": "BusinessScheduleService",
+      "ownerModule": "Module 47",
+      "requiredPermission": "support.sla.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "CREATE", "UPDATE", "ACTIVATE", "DEACTIVATE"],
+      "adminRoute": "/support-agent/dashboard.html#business-hours",
+      "apiEndpoint": "/api/v1/support/business-hours/schedules"
+    },
+    {
+      "domainCode": "HOLIDAY_CALENDARS",
+      "displayName": "Holiday Calendars & Non-Working Days",
+      "description": "Jurisdiction and regional holiday calendars, recurring holidays, and SLA clock exception dates",
+      "owningService": "HolidayCalendarService",
+      "ownerModule": "Module 47",
+      "requiredPermission": "support.sla.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "CREATE", "UPDATE"],
+      "adminRoute": "/support-agent/dashboard.html#holiday-calendars",
+      "apiEndpoint": "/api/v1/support/business-hours/calendars"
+    },
+    {
+      "domainCode": "ESCALATION_POLICIES",
+      "displayName": "Escalation Routing & Multi-Level Policies",
+      "description": "Ordered escalation levels, automated SLA breach triggers, and controlled support ownership transfers",
+      "owningService": "EscalationPolicyService",
+      "ownerModule": "Module 49",
+      "requiredPermission": "support.escalation.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "CREATE", "UPDATE", "VALIDATE", "ACTIVATE", "DEACTIVATE"],
+      "adminRoute": "/support-agent/dashboard.html#escalations",
+      "apiEndpoint": "/api/v1/support/escalations/policies"
+    },
+    {
+      "domainCode": "TICKET_CATEGORIES",
+      "displayName": "Ticket Categories & Custom Fields",
+      "description": "Hierarchical ticket categories, subcategories, tags, custom fields, and classification taxonomy",
+      "owningService": "TicketClassificationService",
+      "ownerModule": "Module 22",
+      "requiredPermission": "support.classification.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "CREATE", "UPDATE"],
+      "adminRoute": "/support-agent/dashboard.html#categories",
+      "apiEndpoint": "/api/v1/support/tickets/classification"
+    },
+    {
+      "domainCode": "PRIORITY_SEVERITY",
+      "displayName": "Priority, Severity & Impact Matrix",
+      "description": "Standardized urgency-to-severity mapping, customer impact assessment, and priority override rules",
+      "owningService": "TicketPriorityService",
+      "ownerModule": "Module 23",
+      "requiredPermission": "support.classification.manage",
+      "supportedScopes": ["GLOBAL"],
+      "supportedOperations": ["LIST", "VIEW"],
+      "adminRoute": "/support-agent/dashboard.html#priority-matrix",
+      "apiEndpoint": "/api/v1/support/tickets/priority"
+    },
+    {
+      "domainCode": "SUPPORT_QUEUES",
+      "displayName": "Support Queues & Routing Rules",
+      "description": "Configured support queues, capacity thresholds, default queues, and automated intake routing rules",
+      "owningService": "SupportQueueService",
+      "ownerModule": "Module 32",
+      "requiredPermission": "support.queue.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "UPDATE"],
+      "adminRoute": "/support-agent/dashboard.html#queues",
+      "apiEndpoint": "/api/v1/support/queues"
+    },
+    {
+      "domainCode": "SUPPORT_TEAMS",
+      "displayName": "Support Teams & Organizational Scope",
+      "description": "Specialist support teams, lead assignments, skill requirements, and organizational tiers",
+      "owningService": "SupportTeamService",
+      "ownerModule": "Module 33",
+      "requiredPermission": "support.team.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "UPDATE"],
+      "adminRoute": "/support-agent/dashboard.html#teams",
+      "apiEndpoint": "/api/v1/support/teams"
+    },
+    {
+      "domainCode": "IDENTITY_RESOLUTION",
+      "displayName": "Cross-Channel Identity & Continuity",
+      "description": "Multi-channel customer identity linking, verification rules, conflict resolution, and channel merge policies",
+      "owningService": "IdentityResolutionService",
+      "ownerModule": "Module 44",
+      "requiredPermission": "support.identity.manage",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "supportedOperations": ["LIST", "VIEW", "VALIDATE"],
+      "adminRoute": "/support-agent/dashboard.html#identity-resolution",
+      "apiEndpoint": "/api/v1/support/identity-resolution"
+    },
+    {
+      "domainCode": "DELIVERY_POLICIES",
+      "displayName": "Communication Delivery & Retry Policies",
+      "description": "Exponential backoff policies, dead letter queue retention, channel failover, and delivery recovery rules",
+      "owningService": "DeliveryTrackingService",
+      "ownerModule": "Module 45",
+      "requiredPermission": "support.delivery.manage",
+      "supportedScopes": ["GLOBAL"],
+      "supportedOperations": ["LIST", "VIEW", "VALIDATE"],
+      "adminRoute": "/support-agent/dashboard.html#delivery-tracking",
+      "apiEndpoint": "/api/v1/support/delivery/policies"
+    }
+  ],
+  "invariants": [
+    "Authoritative Domain Ownership: The central administration service coordinates and discovers configuration without bypassing or duplicating domain entity persistence.",
+    "Auditor Zero-Mutation Guard: ROLE_SUPPORT_QUALITY_AUDITOR is strictly read-only and prohibited from modifying configuration, validating updates, or changing active states.",
+    "Tenant Isolation: Company administrators can only discover, view, and modify configurations within their authorized tenant scope.",
+    "Sensitive Field Redaction: Runtime environment variables, credentials, and secrets are strictly redacted and never exposed in the administration UI.",
+    "Centralized Auditability: All administrative configuration updates, validation attempts, activations, and deactivations generate append-only administrative audit records."
+  ],
+  "endpoints": {
+    "adminOverview": "/api/v1/support/admin/config/overview",
+    "domains": "/api/v1/support/admin/config/domains",
+    "validate": "/api/v1/support/admin/config/validate",
+    "operations": "/api/v1/support/admin/config/operations",
+    "audit": "/api/v1/support/admin/config/audit"
+  }
+}

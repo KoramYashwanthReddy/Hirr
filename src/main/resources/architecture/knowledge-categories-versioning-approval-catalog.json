@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_57",
+  "name": "Knowledge Categories, Article Versioning & Publishing Approval",
+  "phase": "PHASE_12_KNOWLEDGE_BASE_AND_SELF_SERVICE",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "capabilities": [
+    "KNOWLEDGE_CATEGORIES_HIERARCHY",
+    "ARTICLE_VERSIONING_AND_REVISION_HISTORY",
+    "PUBLISHING_APPROVAL_WORKFLOW"
+  ],
+  "description": "Enterprise knowledge governance system: hierarchical knowledge categories with cycle prevention, immutable article revision snapshots with field-level diff and restoration, and controlled publishing approval workflow with separation-of-duties and reviewer authorization.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.knowledge",
+    "categoryControllerPath": "/api/v1/support/admin/knowledge/categories",
+    "readerCategoryPath": "/api/v1/support/knowledge/categories",
+    "versionControllerPath": "/api/v1/support/admin/knowledge/articles/{articleId}/versions",
+    "approvalControllerPath": "/api/v1/support/admin/knowledge/approval-requests",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-knowledge-base"
+  },
+  "approvalWorkflowStates": [
+    "PENDING_REVIEW",
+    "APPROVED",
+    "REJECTED",
+    "WITHDRAWN"
+  ],
+  "categoryStatuses": [
+    "ACTIVE",
+    "INACTIVE"
+  ],
+  "auditActions": [
+    "CATEGORY_CREATE",
+    "CATEGORY_UPDATE",
+    "CATEGORY_STATUS_CHANGE",
+    "ARTICLE_REVISION_CREATED",
+    "ARTICLE_REVISION_RESTORED",
+    "APPROVAL_REQUEST_SUBMITTED",
+    "APPROVAL_REQUEST_APPROVED",
+    "APPROVAL_REQUEST_REJECTED",
+    "APPROVAL_REQUEST_WITHDRAWN"
+  ],
+  "authorizedRoles": {
+    "categoryManager": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_KNOWLEDGE_BASE_MANAGER"
+    ],
+    "approver": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_KNOWLEDGE_BASE_MANAGER"
+    ],
+    "author": [
+      "ROLE_SUPER_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_LEAD",
+      "ROLE_SUPPORT_TEAM_LEAD",
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_TECHNICAL_SUPPORT_ENGINEER",
+      "ROLE_BILLING_SUPPORT_SPECIALIST",
+      "ROLE_TRUST_AND_SAFETY_SPECIALIST",
+      "ROLE_KNOWLEDGE_BASE_MANAGER"
+    ],
+    "auditor": [
+      "ROLE_SUPPORT_AUDITOR",
+      "ROLE_SUPPORT_QUALITY_AUDITOR"
+    ]
+  },
+  "canonicalSeedCategories": [
+    {
+      "categoryId": "CAT-AUTH",
+      "slug": "authentication-and-access",
+      "name": "Authentication & Access",
+      "description": "Guides for user credentials, MFA, and SSO identity setup",
+      "parentCategoryId": null,
+      "displayOrder": 1,
+      "status": "ACTIVE"
+    },
+    {
+      "categoryId": "CAT-BILLING",
+      "slug": "billing-and-subscriptions",
+      "name": "Billing & Invoicing",
+      "description": "Enterprise billing cycles, subscription tiers, and disputes",
+      "parentCategoryId": null,
+      "displayOrder": 2,
+      "status": "ACTIVE"
+    },
+    {
+      "categoryId": "CAT-SOP",
+      "slug": "support-operations-sop",
+      "name": "Support Operations SOP",
+      "description": "Standard operating procedures and severity incident protocols",
+      "parentCategoryId": null,
+      "displayOrder": 3,
+      "status": "ACTIVE"
+    },
+    {
+      "categoryId": "CAT-TRUST",
+      "slug": "trust-safety-and-compliance",
+      "name": "Trust, Safety & Compliance",
+      "description": "Fraud mitigation, legal compliance, and candidate privacy",
+      "parentCategoryId": null,
+      "displayOrder": 4,
+      "status": "ACTIVE"
+    }
+  ],
+  "invariants": [
+    "IMMUTABLE_REVISION_SNAPSHOTS: Historical article revisions are append-only snapshots and can never be mutated in place",
+    "CYCLE_FREE_CATEGORY_HIERARCHY: Category parent-child relationships cannot contain loops or reference self as parent",
+    "EXACT_REVISION_APPROVAL_PINNING: Approval requests are strictly pinned to a specific revision ID and revision number",
+    "SEPARATION_OF_DUTIES_POLICY: An author cannot approve their own submission unless holding super-administrative credentials",
+    "RESTORE_CREATES_NEW_REVISION: Restoring an older revision creates a new incremented revision preserving all historical snapshots",
+    "AUDITOR_ZERO_MUTATION_GUARD: Quality Auditors have read-only access to categories, version history, and approval requests"
+  ]
+}

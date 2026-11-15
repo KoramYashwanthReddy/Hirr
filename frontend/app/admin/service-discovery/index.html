@@ -1,0 +1,150 @@
+<div class="sdc-container">
+    <div class="sdc-header">
+        <h1>Service Discovery &amp; Communication Center</h1>
+        <p>Phase 2 (Module 8) — Internal service addressing, discovery strategy, service-to-service authentication, timeouts, and communication diagnostics.</p>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="sdc-kpi-grid">
+        <div class="sdc-kpi-card">
+            <span class="kpi-label">Total Services</span>
+            <span class="kpi-value" id="sdc-kpi-total-services">--</span>
+            <span class="kpi-badge">Cataloged Entities</span>
+        </div>
+        <div class="sdc-kpi-card">
+            <span class="kpi-label">In-Process Modules</span>
+            <span class="kpi-value" id="sdc-kpi-inprocess-services">--</span>
+            <span class="kpi-badge">Modular Monolith Core</span>
+        </div>
+        <div class="sdc-kpi-card">
+            <span class="kpi-label">Direct Config Services</span>
+            <span class="kpi-value" id="sdc-kpi-direct-services">--</span>
+            <span class="kpi-badge">Candidate Microservices</span>
+        </div>
+        <div class="sdc-kpi-card">
+            <span class="kpi-label">Active Relationships</span>
+            <span class="kpi-value" id="sdc-kpi-total-relationships">--</span>
+            <span class="kpi-badge">Governed Paths</span>
+        </div>
+        <div class="sdc-kpi-card">
+            <span class="kpi-label">Discovery Strategy</span>
+            <span class="kpi-value" style="font-size:1.05rem;margin-top:0.35rem;" id="sdc-kpi-strategy">HYBRID_CONFIG</span>
+            <span class="kpi-badge">Zero Registry Overhead</span>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="sdc-tabs">
+        <button class="sdc-tab-btn active" data-tab="services">Service Inventory</button>
+        <button class="sdc-tab-btn" data-tab="relationships">Communication Explorer</button>
+        <button class="sdc-tab-btn" data-tab="endpoints">Endpoint Resolution &amp; Clients</button>
+        <button class="sdc-tab-btn" data-tab="diagnostics">Diagnostics &amp; Health</button>
+        <button class="sdc-tab-btn" data-tab="validation">Integrity Validation</button>
+    </div>
+
+    <!-- Tab 1: Service Inventory -->
+    <div class="sdc-tab-content active" id="sdc-tab-services">
+        <div class="sdc-filter-bar">
+            <input type="text" id="sdc-service-search" class="sdc-search-input" placeholder="Search by service ID, name, or ownership...">
+            <select id="sdc-strategy-filter" class="sdc-select">
+                <option value="ALL">All Strategies</option>
+                <option value="IN_PROCESS_INTERFACE">In-Process Interface</option>
+                <option value="DIRECT_CONFIG_ENDPOINT">Direct Config Endpoint</option>
+            </select>
+        </div>
+        <div class="sdc-table-wrapper">
+            <table class="sdc-table" id="sdc-services-table">
+                <thead>
+                    <tr>
+                        <th>Service ID</th>
+                        <th>Name</th>
+                        <th>Discovery Strategy</th>
+                        <th>Endpoint Address</th>
+                        <th>Authentication</th>
+                        <th>Ownership</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="sdc-services-tbody">
+                    <tr><td colspan="8">Loading registered services...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Communication Explorer -->
+    <div class="sdc-tab-content" id="sdc-tab-relationships">
+        <div class="sdc-table-wrapper">
+            <table class="sdc-table" id="sdc-rel-table">
+                <thead>
+                    <tr>
+                        <th>Source Service</th>
+                        <th>Target Service</th>
+                        <th>Purpose</th>
+                        <th>Communication Type</th>
+                        <th>Auth Requirement</th>
+                        <th>Timeouts (Conn / Read)</th>
+                        <th>Retry Policy</th>
+                        <th>Tenant Scope</th>
+                    </tr>
+                </thead>
+                <tbody id="sdc-rel-tbody">
+                    <tr><td colspan="8">Loading communication relationships...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Endpoint Resolution & Clients -->
+    <div class="sdc-tab-content" id="sdc-tab-endpoints">
+        <div class="sdc-validation-card">
+            <h3>Internal Client Configuration &amp; SSRF Protection</h3>
+            <p>Services communicate in-process by default to eliminate network overhead. Remote candidate services (Trust &amp; Safety, AI Copilot) use strict base URL resolution from configuration. Unknown service identifiers and arbitrary URL calls are rejected at the resolver level.</p>
+            <div id="sdc-endpoints-content">Loading endpoint resolution specifications...</div>
+        </div>
+    </div>
+
+    <!-- Tab 4: Diagnostics & Health -->
+    <div class="sdc-tab-content" id="sdc-tab-diagnostics">
+        <div class="sdc-table-wrapper">
+            <table class="sdc-table" id="sdc-diag-table">
+                <thead>
+                    <tr>
+                        <th>Service ID</th>
+                        <th>Configured Endpoint</th>
+                        <th>Strategy</th>
+                        <th>Auth Status</th>
+                        <th>Reachable</th>
+                        <th>Latency</th>
+                        <th>Last Verified</th>
+                    </tr>
+                </thead>
+                <tbody id="sdc-diag-tbody">
+                    <tr><td colspan="7">Loading communication diagnostics...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 5: Validation Report -->
+    <div class="sdc-tab-content" id="sdc-tab-validation">
+        <div class="sdc-validation-card" id="sdc-validation-summary">
+            <h3>Automated Service Discovery &amp; Communication Verification</h3>
+            <div id="sdc-validation-results">Running verification checks...</div>
+        </div>
+    </div>
+
+    <!-- Slide-in Detail Drawer -->
+    <div class="sdc-drawer-overlay" id="sdc-drawer-overlay"></div>
+    <div class="sdc-drawer" id="sdc-drawer">
+        <div class="sdc-drawer-header">
+            <h2 id="sdc-drawer-title">Service Details</h2>
+            <button class="sdc-drawer-close" id="sdc-drawer-close">&times;</button>
+        </div>
+        <div class="sdc-drawer-body" id="sdc-drawer-body">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+</div>
+

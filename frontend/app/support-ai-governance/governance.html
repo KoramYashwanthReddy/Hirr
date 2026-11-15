@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Governance, Confidence Thresholds & Human Review — HirrApp Support</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="governance.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="gov-body">
+    <div class="gov-container">
+        <!-- Header -->
+        <header class="gov-header">
+            <div class="header-badge">
+                <span class="badge-dot"></span> PHASE 17 &bull; MODULE 85 &bull; AI GOVERNANCE & EVALUATION
+            </div>
+            <h1>AI Evaluation, Confidence Thresholds & Human Review</h1>
+            <p class="header-subtitle">Operation-aware evaluation pipeline, versioned confidence policies, human review queues, and safe fallback orchestration.</p>
+        </header>
+
+        <!-- KPI Metrics Grid (8 KPI Cards) -->
+        <section class="gov-metrics-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Evaluations Total</div>
+                <div class="kpi-val" id="m-total-evaluations">--</div>
+                <div class="kpi-sub">Across all AI operations</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Acceptance Rate</div>
+                <div class="kpi-val highlight-green" id="m-acceptance-rate">--%</div>
+                <div class="kpi-sub">Passed confidence policy</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Reviews Pending</div>
+                <div class="kpi-val highlight-gold" id="m-pending-reviews">--</div>
+                <div class="kpi-sub">Awaiting specialist decision</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Fallbacks Triggered</div>
+                <div class="kpi-val highlight-blue" id="m-fallback-events">--</div>
+                <div class="kpi-sub">Fail-safe executions</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Active Policies</div>
+                <div class="kpi-val highlight-cyan" id="m-active-policies">--</div>
+                <div class="kpi-sub">Versioned threshold rules</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Structural Pass</div>
+                <div class="kpi-val highlight-green" id="m-structural-rate">--%</div>
+                <div class="kpi-sub">Schema & bounds check</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Evidence Grounding</div>
+                <div class="kpi-val highlight-green" id="m-evidence-rate">--%</div>
+                <div class="kpi-sub">Verified KB / source context</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Proposal Invariant</div>
+                <div class="kpi-val highlight-gold">ENFORCED</div>
+                <div class="kpi-sub">No auto-dispatch or execution</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="gov-nav-tabs">
+            <button class="nav-tab active" data-tab="evaluations">Evaluation Stream</button>
+            <button class="nav-tab" data-tab="policies">Confidence Policies</button>
+            <button class="nav-tab" data-tab="reviews">Human Review Queue</button>
+            <button class="nav-tab" data-tab="fallbacks">Safe Fallbacks & Health</button>
+        </nav>
+
+        <!-- Tab 1: Evaluation Stream -->
+        <section id="tab-evaluations" class="gov-tab-panel active">
+            <div class="panel-header-row">
+                <div class="panel-title-group">
+                    <h2>Live AI Evaluation Stream</h2>
+                    <p>Recent operation evaluations, structural audits, and disposition status.</p>
+                </div>
+                <div class="panel-actions">
+                    <button id="btn-refresh-evals" class="btn btn-secondary">Refresh Stream</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="gov-table" id="table-evaluations">
+                    <thead>
+                        <tr>
+                            <th>Evaluation ID</th>
+                            <th>Ticket</th>
+                            <th>Operation</th>
+                            <th>Confidence</th>
+                            <th>Evidence</th>
+                            <th>Structural</th>
+                            <th>Disposition</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evaluations-body">
+                        <tr><td colspan="8" class="text-center">Loading evaluations...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: Confidence Policies -->
+        <section id="tab-policies" class="gov-tab-panel">
+            <div class="panel-header-row">
+                <div class="panel-title-group">
+                    <h2>Governance Confidence Policies</h2>
+                    <p>Operation-specific acceptance thresholds, review triggers, and fallback strategies.</p>
+                </div>
+                <div class="panel-actions">
+                    <button id="btn-open-create-policy" class="btn btn-primary">+ Create Policy</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="gov-table" id="table-policies">
+                    <thead>
+                        <tr>
+                            <th>Policy ID</th>
+                            <th>Name</th>
+                            <th>Operation</th>
+                            <th>Min Acceptance</th>
+                            <th>Review Threshold</th>
+                            <th>Evidence Req</th>
+                            <th>Fallback</th>
+                            <th>Version</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="policies-body">
+                        <tr><td colspan="10" class="text-center">Loading policies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 3: Human Review Queue -->
+        <section id="tab-reviews" class="gov-tab-panel">
+            <div class="panel-header-row">
+                <div class="panel-title-group">
+                    <h2>Human Review Queue</h2>
+                    <p>AI outputs flagged by confidence thresholds, unverified evidence, or safety policies.</p>
+                </div>
+                <div class="panel-actions">
+                    <select id="filter-review-status" class="filter-select">
+                        <option value="">All Statuses</option>
+                        <option value="PENDING" selected>Pending</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="IN_REVIEW">In Review</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="gov-table" id="table-reviews">
+                    <thead>
+                        <tr>
+                            <th>Review ID</th>
+                            <th>Ticket</th>
+                            <th>Operation</th>
+                            <th>Priority</th>
+                            <th>Confidence</th>
+                            <th>Reason</th>
+                            <th>Reviewer</th>
+                            <th>Status</th>
+                            <th>Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reviews-body">
+                        <tr><td colspan="9" class="text-center">Loading review queue...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 4: Safe Fallbacks -->
+        <section id="tab-fallbacks" class="gov-tab-panel">
+            <div class="panel-header-row">
+                <div class="panel-title-group">
+                    <h2>Safe Fallback Matrix & Circuit Breakers</h2>
+                    <p>Configured deterministic, manual, and human routing fail-safe protections.</p>
+                </div>
+            </div>
+            <div class="fallback-cards-grid" id="fallback-matrix-container">
+                <div class="fallback-card">
+                    <div class="fallback-header">
+                        <span class="fallback-badge">MANUAL_WORKFLOW</span>
+                        <h3>Agent Reply Assistance</h3>
+                    </div>
+                    <p>On model failure, timeout, or confidentiality alert, transfers control immediately to manual editor.</p>
+                    <div class="fallback-footer">
+                        <span>Fail-closed on privacy: <strong>TRUE</strong></span>
+                        <span class="status-active">Active</span>
+                    </div>
+                </div>
+                <div class="fallback-card">
+                    <div class="fallback-header">
+                        <span class="fallback-badge">DETERMINISTIC_PROCESSING</span>
+                        <h3>Ticket Classification & Triage</h3>
+                    </div>
+                    <p>Falls back to keyword rule taxonomy and regex queue routing on low model confidence.</p>
+                    <div class="fallback-footer">
+                        <span>Fail-closed on privacy: <strong>TRUE</strong></span>
+                        <span class="status-active">Active</span>
+                    </div>
+                </div>
+                <div class="fallback-card">
+                    <div class="fallback-header">
+                        <span class="fallback-badge">HUMAN_REVIEW</span>
+                        <h3>Troubleshooting Recommendations</h3>
+                    </div>
+                    <p>Requires Tier-3 / Lead authorization before presenting diagnostic steps to agent.</p>
+                    <div class="fallback-footer">
+                        <span>Fail-closed on privacy: <strong>TRUE</strong></span>
+                        <span class="status-active">Active</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Review Decision Modal -->
+        <div id="modal-review-decision" class="gov-modal" style="display:none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-review-title">Review AI Output</h3>
+                    <button class="modal-close" id="btn-close-review-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Proposed AI Output</label>
+                        <textarea id="modal-proposed-output" class="form-control" rows="4" readonly></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Supporting Evidence & Grounding</label>
+                        <div id="modal-evidence-text" class="evidence-box">--</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="review-feedback-code">Structured Feedback Code *</label>
+                        <select id="review-feedback-code" class="form-control">
+                            <option value="UNSUPPORTED_CLAIM">Unsupported Claim</option>
+                            <option value="INCORRECT_CLASSIFICATION">Incorrect Classification</option>
+                            <option value="IRRELEVANT_RECOMMENDATION">Irrelevant Recommendation</option>
+                            <option value="MISSING_EVIDENCE">Missing Evidence</option>
+                            <option value="PRIVACY_CONCERN">Privacy Concern</option>
+                            <option value="INCOMPLETE_SUMMARY">Incomplete Summary</option>
+                            <option value="UNSAFE_TROUBLESHOOTING_STEP">Unsafe Troubleshooting Step</option>
+                            <option value="FORMATTING_PROBLEM">Formatting Problem</option>
+                            <option value="OTHER">Other Grounded Reason</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="review-decision-reason">Review Decision Reason *</label>
+                        <textarea id="review-decision-reason" class="form-control" rows="3" placeholder="Provide detailed audit rationale for your review decision..."></textarea>
+                    </div>
+                    <div class="form-group" id="edit-content-group" style="display:none;">
+                        <label for="review-edited-content">Edited Content (if Edit & Approve)</label>
+                        <textarea id="review-edited-content" class="form-control" rows="3" placeholder="Corrected text..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="btn-decision-changes">Request Changes</button>
+                    <button class="btn btn-danger" id="btn-decision-reject">Reject Proposal</button>
+                    <button class="btn btn-primary" id="btn-decision-approve">Approve Proposal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Policy Modal -->
+        <div id="modal-create-policy" class="gov-modal" style="display:none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create Governance Confidence Policy</h3>
+                    <button class="modal-close" id="btn-close-policy-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="new-policy-name">Policy Name *</label>
+                        <input type="text" id="new-policy-name" class="form-control" placeholder="e.g. Production Triage Strict Policy">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-policy-op">Operation Type *</label>
+                        <select id="new-policy-op" class="form-control">
+                            <option value="REPLY_ASSISTANCE">REPLY_ASSISTANCE</option>
+                            <option value="TICKET_CLASSIFICATION">TICKET_CLASSIFICATION</option>
+                            <option value="ROUTING_RECOMMENDATION">ROUTING_RECOMMENDATION</option>
+                            <option value="KNOWLEDGE_SEARCH">KNOWLEDGE_SEARCH</option>
+                            <option value="CONVERSATION_SUMMARIZATION">CONVERSATION_SUMMARIZATION</option>
+                            <option value="TROUBLESHOOTING_RECOMMENDATION">TROUBLESHOOTING_RECOMMENDATION</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="new-policy-min-acc">Min Acceptance Score (0.0 - 1.0) *</label>
+                            <input type="number" step="0.05" min="0" max="1" id="new-policy-min-acc" class="form-control" value="0.80">
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="new-policy-review-thr">Review Threshold Score (0.0 - 1.0) *</label>
+                            <input type="number" step="0.05" min="0" max="1" id="new-policy-review-thr" class="form-control" value="0.60">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-policy-fallback">Fallback Strategy *</label>
+                        <select id="new-policy-fallback" class="form-control">
+                            <option value="MANUAL_WORKFLOW">MANUAL_WORKFLOW</option>
+                            <option value="DETERMINISTIC_PROCESSING">DETERMINISTIC_PROCESSING</option>
+                            <option value="HUMAN_REVIEW">HUMAN_REVIEW</option>
+                            <option value="PARTIAL_RESULT">PARTIAL_RESULT</option>
+                            <option value="REJECT">REJECT</option>
+                        </select>
+                    </div>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" id="new-policy-evidence" checked> Require Grounding Evidence Check</label>
+                        <label><input type="checkbox" id="new-policy-structural" checked> Require Structural Output Validation</label>
+                        <label><input type="checkbox" id="new-policy-force-review"> Mandatory Human Review For All Outputs</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="btn-cancel-policy">Cancel</button>
+                    <button class="btn btn-primary" id="btn-submit-policy">Create Draft Policy</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="governance.api.js"></script>
+    <script src="governance.js"></script>
+</body>
+</html>
+

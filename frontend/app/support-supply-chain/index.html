@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Software Supply-Chain & Dependency Security Console (Module 124)</title>
+    <link rel="stylesheet" href="supply-chain.css">
+</head>
+<body>
+    <div class="sc-container">
+        <!-- Header -->
+        <header class="sc-header">
+            <div class="sc-title">
+                <h1>Supply-Chain &amp; Dependency Security</h1>
+                <p>Module 124: Multi-ecosystem vulnerability detection, CycloneDX SBOM governance &amp; exception tracking</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-run-scan" class="btn btn-secondary">Run Vulnerability Scan</button>
+                <button id="btn-refresh" class="btn btn-primary">Refresh Data</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="label">Supply-Chain Health</span>
+                <span id="kpi-health-score" class="value score-badge">--%</span>
+                <span class="meta">Risk &amp; Exploitability Index</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Inventoried Deps</span>
+                <span id="kpi-total-deps" class="value">0</span>
+                <span class="meta">Maven &amp; npm components</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Active Findings</span>
+                <span id="kpi-total-vulns" class="value">0</span>
+                <span class="meta">Tracked vulnerabilities</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Pending Triage</span>
+                <span id="kpi-pending-triage" class="value">0</span>
+                <span class="meta">Awaiting risk review</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Active Exceptions</span>
+                <span id="kpi-active-exceptions" class="value">0</span>
+                <span class="meta">Governed exemptions</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="vulns-tab">Vulnerability Findings</button>
+            <button class="tab-btn" data-tab="deps-tab">Dependency Inventory</button>
+            <button class="tab-btn" data-tab="sbom-tab">CycloneDX SBOM</button>
+            <button class="tab-btn" data-tab="audit-tab">Cryptographic Audit Ledger</button>
+        </nav>
+
+        <!-- Tab 1: Vulnerabilities -->
+        <div id="vulns-tab" class="tab-pane active">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Tracked Security Vulnerabilities &amp; Reachability</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Finding ID</th>
+                            <th>CVE Identifier</th>
+                            <th>Severity &amp; Score</th>
+                            <th>Summary &amp; Affected Scope</th>
+                            <th>Status</th>
+                            <th>Reachability Assessment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vulns-tbody">
+                        <tr><td colspan="7" style="text-align:center;">Loading vulnerability findings...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Dependency Inventory -->
+        <div id="deps-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Multi-Ecosystem Component Inventory (Maven &amp; npm)</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Artifact Name</th>
+                            <th>Ecosystem</th>
+                            <th>Version</th>
+                            <th>Scope</th>
+                            <th>License</th>
+                            <th>Package URL (PURL)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deps-tbody">
+                        <tr><td colspan="6" style="text-align:center;">Loading dependency inventory...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: CycloneDX SBOM -->
+        <div id="sbom-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Software Bill of Materials (CycloneDX v1.6)</h2>
+                </div>
+                <div id="sbom-info-card" style="padding: 16px 20px; background: rgba(15, 23, 42, 0.4); border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 20px;">
+                    Loading SBOM metadata...
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Component Package URL</th>
+                            <th>Ecosystem</th>
+                            <th>License</th>
+                            <th>SHA-256 Checksum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sbom-samples-tbody">
+                        <tr><td colspan="4" style="text-align:center;">Loading component samples...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Audit Ledger -->
+        <div id="audit-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Immutable Cryptographic Audit Ledger (SHA-256)</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Action</th>
+                            <th>Component PURL</th>
+                            <th>Actor (Role)</th>
+                            <th>Outcome</th>
+                            <th>Payload SHA-256</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-tbody">
+                        <tr><td colspan="7" style="text-align:center;">Loading audit ledger records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Triage Modal -->
+    <div id="triage-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Triage Vulnerability Finding</h3>
+                <button id="triage-close-btn" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="triage-form">
+                <div class="form-group">
+                    <label for="triage-vuln-id">Finding ID</label>
+                    <input type="text" id="triage-vuln-id" class="form-control" readonly required>
+                </div>
+                <div class="form-group">
+                    <label for="triage-status">New Lifecycle State</label>
+                    <select id="triage-status" class="form-control" required>
+                        <option value="TRIAGED">TRIAGED (Analyzed)</option>
+                        <option value="CONFIRMED">CONFIRMED (Impact Validated)</option>
+                        <option value="REMEDIATION_IN_PROGRESS">REMEDIATION_IN_PROGRESS (Patch branch active)</option>
+                        <option value="MITIGATED">MITIGATED (Compensating control active)</option>
+                        <option value="FIXED">FIXED (Resolved in build)</option>
+                        <option value="FALSE_POSITIVE">FALSE_POSITIVE (Unreachable / Not present)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="triage-reachability">Reachability &amp; Exposure Analysis</label>
+                    <input type="text" id="triage-reachability" class="form-control" placeholder="e.g. Exploit vector requires untrusted input not exposed by endpoints">
+                </div>
+                <div class="form-group">
+                    <label for="triage-reason">Triage Justification / Reason</label>
+                    <input type="text" id="triage-reason" class="form-control" placeholder="Contextual rationale for status update" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="triage-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Exception Modal -->
+    <div id="exception-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Approve Vulnerability Exception</h3>
+                <button id="exc-close-btn" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="exc-form">
+                <div class="form-group">
+                    <label for="exc-vuln-id">Finding ID</label>
+                    <input type="text" id="exc-vuln-id" class="form-control" readonly required>
+                </div>
+                <div class="form-group">
+                    <label for="exc-reason">Exception Justification</label>
+                    <input type="text" id="exc-reason" class="form-control" placeholder="e.g. Upstream patch scheduled for Q2 platform upgrade" required>
+                </div>
+                <div class="form-group">
+                    <label for="exc-risk">Risk Assessment</label>
+                    <textarea id="exc-risk" class="form-control" rows="2" placeholder="Detail exposure, attack surface, and security impact" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="exc-mitigation">Compensating Controls &amp; Mitigations</label>
+                    <textarea id="exc-mitigation" class="form-control" rows="2" placeholder="Firewall rules, input filters, or disabling features"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="exc-duration">Exception Expiration Window (Days)</label>
+                    <input type="number" id="exc-duration" class="form-control" value="60" min="7" max="180" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="exc-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Approve Exception</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="supply-chain.js"></script>
+</body>
+</html>
+

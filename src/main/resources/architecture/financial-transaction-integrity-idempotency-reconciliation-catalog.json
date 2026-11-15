@@ -1,0 +1,111 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 26,
+  "module": {
+    "id": 128,
+    "code": "MODULE-128",
+    "name": "Financial Transaction Integrity, Idempotency & Reconciliation Management",
+    "canonicalTitle": "Financial Transaction Integrity, Idempotency & Reconciliation Management",
+    "phase": 26,
+    "phaseName": "Continuous Compliance, Automated Auditing & Enterprise Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "financialEngine": "Exact-Precision Monetary Modeling, Multi-Tier Idempotency & Provider Reconciliation Engine",
+    "supportedCurrencies": ["INR", "USD", "EUR", "GBP", "SGD"],
+    "monetaryPrecision": {
+      "scale": 4,
+      "roundingMode": "HALF_EVEN",
+      "storageType": "NUMERIC(14,4)"
+    },
+    "paymentLifecycleStates": [
+      "CREATED",
+      "INITIATED",
+      "PENDING",
+      "AUTHORIZED",
+      "CAPTURED",
+      "FAILED",
+      "CANCELLED",
+      "REFUND_PENDING",
+      "PARTIALLY_REFUNDED",
+      "REFUNDED",
+      "REQUIRES_REVIEW"
+    ],
+    "reconciliationOutcomes": [
+      "MATCHED",
+      "INTERNAL_RECORD_MISSING",
+      "PROVIDER_RECORD_MISSING",
+      "AMOUNT_MISMATCH",
+      "CURRENCY_MISMATCH",
+      "STATUS_MISMATCH",
+      "REFUND_MISMATCH",
+      "DUPLICATE_REFERENCE",
+      "PENDING_PROVIDER_CONFIRMATION",
+      "MANUAL_REVIEW_REQUIRED",
+      "RESOLVED"
+    ],
+    "refundStatuses": [
+      "REQUESTED",
+      "APPROVED",
+      "PENDING_PROVIDER",
+      "COMPLETED",
+      "REJECTED",
+      "FAILED"
+    ],
+    "invariants": [
+      {
+        "code": "INV-FIN-01",
+        "name": "Exact Monetary Precision & Currency Integrity",
+        "description": "All financial calculations use BigDecimal with explicit HALF_EVEN rounding and PostgreSQL NUMERIC(14,4) storage, strictly barring floating-point representation.",
+        "enforcement": "FinancialMonetaryAmount value object and database column constraints"
+      },
+      {
+        "code": "INV-FIN-02",
+        "name": "Server-Side Authoritative Pricing & Anti-Tamper Guard",
+        "description": "Subscription prices, tiers, and checkout amounts derive solely from backend plan configurations. Client-supplied price overrides are rejected.",
+        "enforcement": "ServerSidePriceValidator and checkout initialization guard"
+      },
+      {
+        "code": "INV-FIN-03",
+        "name": "Strict Validated Payment State Machine",
+        "description": "Payment transitions follow an immutable state machine. Illegal jumps (e.g. FAILED -> CAPTURED without provider proof, or browser redirect proving capture) are blocked.",
+        "enforcement": "PaymentStateTransitionValidator in service layer"
+      },
+      {
+        "code": "INV-FIN-04",
+        "name": "Multi-Tier Idempotency & Database Duplicate Protection",
+        "description": "Financial operations require stable idempotency keys with payload hashing. Concurrent duplicates return in-flight conflict or cached verified results.",
+        "enforcement": "FinancialIdempotencyManager and unique database constraints"
+      },
+      {
+        "code": "INV-FIN-05",
+        "name": "Cryptographic Webhook Signature Verification & Out-of-Order Resiliency",
+        "description": "Payment webhooks verify cryptographic signatures (HmacSHA256) and replay timestamps, sequencing out-of-order events safely without state regression.",
+        "enforcement": "WebhookSignatureVerifier and WebhookEventDeduplicator"
+      },
+      {
+        "code": "INV-FIN-06",
+        "name": "Entitlement Synchronization & Double-Credit Prevention",
+        "description": "Entitlements and subscription periods update strictly upon verified CAPTURED state. Retried or duplicate events cannot double-credit subscription duration.",
+        "enforcement": "SubscriptionEntitlementCoordinator and unique period activation constraints"
+      },
+      {
+        "code": "INV-FIN-07",
+        "name": "Controlled Refund & Compensating Adjustment Governance",
+        "description": "Refunds cannot exceed remaining refundable balance. Adjustments require explicit justification and generate compensating audit entries without rewriting history.",
+        "enforcement": "RefundValidationEngine and FinancialAdjustmentService"
+      },
+      {
+        "code": "INV-FIN-08",
+        "name": "Dual-Source Reconciliation Engine & Auditor Zero-Mutation Guard",
+        "description": "Automated engine reconciles internal transaction records against provider exports or API lookups. Auditors have read-only access without mutation rights.",
+        "enforcement": "FinancialReconciliationEngine and SupportSecurityEvaluator auditor guard"
+      }
+    ]
+  }
+}
+

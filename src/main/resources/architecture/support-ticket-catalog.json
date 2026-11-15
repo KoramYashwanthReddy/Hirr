@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-ticket-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "21",
+  "phase": "Phase 5 — Ticket Lifecycle & Interaction Management",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T16:50:00Z",
+  "summary": {
+    "totalTickets": 5,
+    "openTickets": 4,
+    "resolvedTickets": 1,
+    "personalTickets": 1,
+    "companyTickets": 4,
+    "referenceCollisionCount": 0
+  },
+  "referenceGenerationPolicy": {
+    "prefix": "HIRR-",
+    "randomPartLength": 8,
+    "alphabet": "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
+    "collisionEnforcement": "DATABASE_UNIQUE_CONSTRAINT_WITH_BOUNDED_RETRY",
+    "maxRetries": 5,
+    "concurrencySafe": true,
+    "immutability": "STRICT_IMMUTABLE_ONCE_ASSIGNED"
+  },
+  "securityInvariants": [
+    "Server-Derived Requester Identity: Requester ID is derived strictly from authentication context",
+    "Collision-Resistant Unique References: Guaranteed at database level with bounded application retries",
+    "Anti-IDOR Access Control: Requesters can only access their own or authorized company tickets",
+    "Tenant Scope Isolation: Company-scoped tickets respect Module 20 tenant boundary controls",
+    "Immutable Reference Guarantee: Ticket references never change across lifecycle transitions"
+  ],
+  "tickets": [
+    {
+      "id": 1,
+      "publicReference": "HIRR-7K4P9X2M",
+      "requesterUserId": 4,
+      "requesterEmail": "agent.triage@hyrrapp.com",
+      "requesterName": "Alex Mercer",
+      "companyId": "COMP-ACME-CORP",
+      "subject": "Cannot modify company billing signatory",
+      "description": "Encountering step-up customer verification challenge timeout when attempting to transfer billing ownership.",
+      "status": "OPEN",
+      "priority": "HIGH",
+      "channel": "WEB_PORTAL",
+      "createdAt": "2026-11-13T16:10:00Z",
+      "updatedAt": "2026-11-13T16:10:00Z"
+    },
+    {
+      "id": 2,
+      "publicReference": "HIRR-9B2N5V8K",
+      "requesterUserId": 3,
+      "requesterEmail": "specialist.tech@hyrrapp.com",
+      "requesterName": "Sarah Connor",
+      "companyId": "COMP-ACME-CORP",
+      "subject": "Webhook delivery failure on referral events",
+      "description": "Inbound webhook endpoint receiving 504 Gateway Timeout during candidate verification sync.",
+      "status": "OPEN",
+      "priority": "NORMAL",
+      "channel": "WEB_PORTAL",
+      "createdAt": "2026-11-13T16:15:00Z",
+      "updatedAt": "2026-11-13T16:15:00Z"
+    },
+    {
+      "id": 3,
+      "publicReference": "HIRR-3M8W1Q7Z",
+      "requesterUserId": 5,
+      "requesterEmail": "recruiter.alpha@partner.com",
+      "requesterName": "Elena Rostova",
+      "companyId": "COMP-BETA-INC",
+      "subject": "Need assistance with GDPR unredacted candidate export",
+      "description": "Requesting compliance data export authorization for European Union audit team review.",
+      "status": "OPEN",
+      "priority": "NORMAL",
+      "channel": "WEB_PORTAL",
+      "createdAt": "2026-11-13T16:20:00Z",
+      "updatedAt": "2026-11-13T16:20:00Z"
+    },
+    {
+      "id": 4,
+      "publicReference": "HIRR-4D6F8S2A",
+      "requesterUserId": 4,
+      "requesterEmail": "agent.triage@hyrrapp.com",
+      "requesterName": "Alex Mercer",
+      "companyId": null,
+      "subject": "Personal candidate profile visibility inquiry",
+      "description": "How can I ensure my personal candidate profile is hidden from current employer recruiters?",
+      "status": "OPEN",
+      "priority": "NORMAL",
+      "channel": "WEB_PORTAL",
+      "createdAt": "2026-11-13T16:25:00Z",
+      "updatedAt": "2026-11-13T16:25:00Z"
+    },
+    {
+      "id": 5,
+      "publicReference": "HIRR-1X9C4V3B",
+      "requesterUserId": 2,
+      "requesterEmail": "lead.support@hyrrapp.com",
+      "requesterName": "David Miller",
+      "companyId": "COMP-ACME-CORP",
+      "subject": "SSO SAML certificate rotation completed",
+      "description": "Annual SAML signing certificate rotation has been completed successfully and verified in staging.",
+      "status": "RESOLVED",
+      "priority": "NORMAL",
+      "channel": "WEB_PORTAL",
+      "createdAt": "2026-11-13T15:30:00Z",
+      "updatedAt": "2026-11-13T16:00:00Z"
+    }
+  ],
+  "audits": [
+    {
+      "auditId": "AUD-TCK-001",
+      "ticketId": 1,
+      "publicReference": "HIRR-7K4P9X2M",
+      "actorUserId": 4,
+      "actorEmail": "agent.triage@hyrrapp.com",
+      "action": "TICKET_CREATED",
+      "outcome": "SUCCESS",
+      "details": "Support ticket created with reference HIRR-7K4P9X2M",
+      "clientIp": "192.168.1.15",
+      "timestamp": "2026-11-13T16:10:00Z"
+    },
+    {
+      "auditId": "AUD-TCK-002",
+      "ticketId": 2,
+      "publicReference": "HIRR-9B2N5V8K",
+      "actorUserId": 3,
+      "actorEmail": "specialist.tech@hyrrapp.com",
+      "action": "TICKET_CREATED",
+      "outcome": "SUCCESS",
+      "details": "Support ticket created with reference HIRR-9B2N5V8K",
+      "clientIp": "192.168.1.20",
+      "timestamp": "2026-11-13T16:15:00Z"
+    },
+    {
+      "auditId": "AUD-TCK-003",
+      "ticketId": 1,
+      "publicReference": "HIRR-7K4P9X2M",
+      "actorUserId": 2,
+      "actorEmail": "lead.support@hyrrapp.com",
+      "action": "TICKET_RETRIEVED",
+      "outcome": "SUCCESS",
+      "details": "Authorized support agent inspection",
+      "clientIp": "192.168.1.10",
+      "timestamp": "2026-11-13T16:30:00Z"
+    }
+  ]
+}
+

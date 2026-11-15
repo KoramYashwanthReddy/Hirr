@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Database Migration & Schema Governance Center - HirrApp Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="migration-container">
+    <div class="migration-header">
+      <div>
+        <h2>Database Migration & Schema Governance Center</h2>
+        <p>Authoritative schema evolution, versioned migration registry, compatibility matrix & non-destructive validation</p>
+      </div>
+      <div>
+        <button id="btn-refresh" class="btn-secondary">Refresh State</button>
+      </div>
+    </div>
+
+    <div class="migration-metric-grid">
+      <div class="migration-metric-card">
+        <div class="metric-title">Latest Schema Version</div>
+        <div id="stat-latest-version" class="metric-value">V230_1</div>
+        <div id="stat-engine" class="metric-subtitle">SQL-First Versioned Framework</div>
+      </div>
+      <div class="migration-metric-card">
+        <div class="metric-title">Applied Migrations</div>
+        <div id="stat-applied" class="metric-value">24</div>
+        <div id="stat-pending" class="metric-subtitle">0 Pending | 0 Failed</div>
+      </div>
+      <div class="migration-metric-card">
+        <div class="metric-title">Schema Parity Status</div>
+        <div id="stat-parity" class="metric-value" style="color: #15803d;">SYNCHRONIZED</div>
+        <div id="stat-ddl-mode" class="metric-subtitle">Hibernate ddl-auto: validate</div>
+      </div>
+      <div class="migration-metric-card">
+        <div class="metric-title">Expand-Contract Stage</div>
+        <div id="stat-expand-count" class="metric-value">18 Expand</div>
+        <div id="stat-transition-contract" class="metric-subtitle">4 Transition | 2 Contract</div>
+      </div>
+    </div>
+
+    <div class="migration-tabs">
+      <button class="migration-tab-btn active" data-tab="registry">Migration Registry</button>
+      <button class="migration-tab-btn" data-tab="compatibility">Schema Compatibility</button>
+      <button class="migration-tab-btn" data-tab="safety">Safety & Non-Destructive Audit</button>
+      <button class="migration-tab-btn" data-tab="policies">Evolution Policies</button>
+    </div>
+
+    <!-- TAB 1: REGISTRY -->
+    <div id="tab-registry" class="migration-tab-panel active">
+      <div class="filter-bar">
+        <input type="text" id="filter-search" class="filter-input" placeholder="Search migrations by name, ID or table...">
+        <select id="filter-domain" class="filter-select">
+          <option value="">All Domains</option>
+          <option value="infrastructure">Infrastructure</option>
+          <option value="job-lifecycle">Job Lifecycle</option>
+          <option value="application-lifecycle">Application Lifecycle</option>
+          <option value="support-operations">Support Operations</option>
+          <option value="billing-subscription">Billing & Subscription</option>
+          <option value="search-recommendation">Search & Recommendation</option>
+          <option value="referral-credits">Referral & Credits</option>
+        </select>
+        <select id="filter-phase" class="filter-select">
+          <option value="">All Phases</option>
+          <option value="EXPAND">Expand</option>
+          <option value="TRANSITION">Transition</option>
+          <option value="CONTRACT">Contract</option>
+        </select>
+        <select id="filter-risk" class="filter-select">
+          <option value="">All Risk Levels</option>
+          <option value="LOW">Low Risk</option>
+          <option value="MEDIUM">Medium Risk</option>
+          <option value="HIGH">High Risk</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID & Version</th>
+              <th>Migration Name</th>
+              <th>Domain</th>
+              <th>Phase</th>
+              <th>Risk</th>
+              <th>Rollback Strategy</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="migration-table-body">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: COMPATIBILITY -->
+    <div id="tab-compatibility" class="migration-tab-panel">
+      <div class="info-card">
+        <h4>Application & Database Compatibility Matrix</h4>
+        <p style="color: #64748b; font-size: 0.875rem; margin-bottom: 1rem;">
+          Guarantees zero-downtime rolling deployments by establishing which application builds are compatible with specific database schema versions.
+        </p>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>App Version</th>
+                <th>Min Schema</th>
+                <th>Max Schema</th>
+                <th>Status</th>
+                <th>Expand/Contract Stage</th>
+                <th>Breaking Changes</th>
+                <th>Recommendations</th>
+              </tr>
+            </thead>
+            <tbody id="compatibility-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SAFETY & NON-DESTRUCTIVE AUDIT -->
+    <div id="tab-safety" class="migration-tab-panel">
+      <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+        <button id="btn-run-validation" class="btn-inspect" style="padding: 0.6rem 1.25rem;">Execute Schema Parity Validation</button>
+        <button id="btn-run-safety-check" class="btn-secondary" style="padding: 0.6rem 1.25rem;">Scan Migration Scripts for Destructive DDL</button>
+      </div>
+
+      <div id="safety-report-container">
+        <div class="info-card">
+          <h4>Automated Parity & Integrity Guardrails</h4>
+          <p style="color: #64748b; font-size: 0.875rem;">
+            Click the buttons above to trigger live validation across all relational entities and versioned SQL scripts.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: POLICIES -->
+    <div id="tab-policies" class="migration-tab-panel">
+      <div class="info-card">
+        <h4>1. Migration Immutability & Compensating Forward Fixes</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Once applied to any shared, staging, or production database, migration scripts are strictly immutable. Any schema adjustment or fix must be applied as a forward versioned script (e.g., V231_1), never by rewriting historical files.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>2. Expand-and-Contract Deployment Protocol</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          Phase 1 (Expand): Add nullable columns, new tables, non-blocking indexes. Phase 2 (Transition): Deploy application version reading/writing to new fields. Phase 3 (Backfill): Run bounded batch updates. Phase 4 (Contract): Remove obsolete columns only after old application versions are retired.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>3. Absolute Destructive Operations Prohibition</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          <code>DROP TABLE</code>, <code>DROP COLUMN</code>, and <code>TRUNCATE</code> statements are strictly blocked in automated deployment pipelines. Production schema contraction requires multi-party approval and validated point-in-time recovery points.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>4. Production Hibernate Configuration Invariant</h4>
+        <p style="color: #475569; font-size: 0.875rem;">
+          <code>spring.jpa.hibernate.ddl-auto</code> is locked to <code>validate</code> in all staging and production profiles. The database schema is the sole authoritative source of truth.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-IN DETAILS DRAWER -->
+  <div id="migration-drawer" class="drawer">
+    <div class="drawer-header">
+      <h3 id="drawer-migration-title" class="drawer-title">Migration Details</h3>
+      <button id="btn-close-drawer" class="btn-close-drawer">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">Identity & Metadata</div>
+        <div id="drawer-meta-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Description & Purpose</div>
+        <div id="drawer-description-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Affected Relational Tables</div>
+        <div id="drawer-tables-content"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Compatible Application Versions</div>
+        <div id="drawer-versions-content"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Rollback & Disaster Recovery Strategy</div>
+        <div id="drawer-rollback-content" style="font-size: 0.875rem; color: #334155;"></div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">SQL Script Preview</div>
+        <pre id="drawer-sql-content" class="code-block"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+

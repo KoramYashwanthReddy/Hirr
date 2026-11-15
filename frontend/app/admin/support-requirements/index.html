@@ -1,0 +1,224 @@
+<div class="support-req-container" id="support-requirements-root">
+    <div class="support-req-header">
+        <div class="support-req-title">
+            <h2>Support System Requirements & Workflow Specification</h2>
+            <p>Phase 1 · Module 2 of 120 · Frozen Enterprise Roadmap Specification & Coverage Engine</p>
+        </div>
+        <div class="support-req-actions">
+            <button class="btn btn-secondary" id="btn-refresh-req-data">
+                <i class="fas fa-sync-alt"></i> Refresh Specifications
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="support-req-metrics-grid">
+        <div class="support-metric-card">
+            <div class="metric-label">Total Requirements</div>
+            <div class="metric-value" id="metric-total-reqs">--</div>
+            <div class="metric-sub">Across 6 Categories</div>
+        </div>
+        <div class="support-metric-card">
+            <div class="metric-label">Approved & Frozen</div>
+            <div class="metric-value" id="metric-approved-reqs">--</div>
+            <div class="metric-sub">P0 Baseline Established</div>
+        </div>
+        <div class="support-metric-card">
+            <div class="metric-label">End-to-End Workflows</div>
+            <div class="metric-value" id="metric-total-workflows">--</div>
+            <div class="metric-sub">Journeys & Specialist Flows</div>
+        </div>
+        <div class="support-metric-card">
+            <div class="metric-label">Role-Permission Rules</div>
+            <div class="metric-value" id="metric-total-perms">--</div>
+            <div class="metric-sub">18 Total Roles (8 Existing + 10 Support)</div>
+        </div>
+        <div class="support-metric-card">
+            <div class="metric-label">Roadmap Traceability</div>
+            <div class="metric-value" id="metric-total-modules">120</div>
+            <div class="metric-sub">120 Modules in 24 Phases</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="support-req-nav-tabs">
+        <button class="support-req-tab-btn active" data-tab="tab-requirements">Requirements Explorer</button>
+        <button class="support-req-tab-btn" data-tab="tab-workflows">Workflow Catalog</button>
+        <button class="support-req-tab-btn" data-tab="tab-permissions">Role-Permission Matrix</button>
+        <button class="support-req-tab-btn" data-tab="tab-traceability">120-Module Roadmap Traceability</button>
+        <button class="support-req-tab-btn" data-tab="tab-decisions">Decisions & Conflicts</button>
+    </div>
+
+    <!-- Tab 1: Requirements Explorer -->
+    <div class="tab-panel active" id="tab-requirements">
+        <div class="support-req-filter-bar">
+            <input type="text" id="filter-req-query" placeholder="Search by Code, Title, or Description...">
+            <select id="filter-req-category">
+                <option value="">All Categories</option>
+                <option value="FUNCTIONAL">Functional</option>
+                <option value="ROLE_SPECIFIC">Role Specific</option>
+                <option value="NON_FUNCTIONAL">Non-Functional</option>
+                <option value="SECURITY">Security</option>
+                <option value="BUSINESS_RULE">Business Rule</option>
+                <option value="CROSS_SERVICE">Cross-Service</option>
+            </select>
+            <select id="filter-req-priority">
+                <option value="">All Priorities</option>
+                <option value="P0">P0 - Blocker / Core</option>
+                <option value="P1">P1 - High</option>
+                <option value="P2">P2 - Medium</option>
+                <option value="P3">P3 - Low</option>
+            </select>
+            <select id="filter-req-status">
+                <option value="">All Statuses</option>
+                <option value="APPROVED">Approved</option>
+                <option value="DRAFT">Draft</option>
+                <option value="IN_REVIEW">In Review</option>
+                <option value="IMPLEMENTED">Implemented</option>
+                <option value="DEPRECATED">Deprecated</option>
+            </select>
+            <button class="btn btn-primary" id="btn-apply-req-filter">Filter</button>
+            <button class="btn btn-secondary" id="btn-reset-req-filter">Reset</button>
+        </div>
+
+        <div class="support-req-table-wrapper">
+            <table class="support-req-table" id="table-requirements">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Target Module</th>
+                        <th>Target Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-requirements">
+                    <tr><td colspan="8" style="text-align:center; padding: 2rem;">Loading requirements specifications...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Workflow Catalog -->
+    <div class="tab-panel" id="tab-workflows" style="display:none;">
+        <div class="support-req-filter-bar">
+            <select id="filter-wf-category">
+                <option value="">All Workflow Categories</option>
+                <option value="CUSTOMER_JOURNEY">Customer Journeys</option>
+                <option value="INTERNAL_TRIAGE">Internal Triage</option>
+                <option value="SPECIALIST_FLOW">Specialist Workflows</option>
+                <option value="AUTOMATION">Automation Workflows</option>
+                <option value="MAJOR_INCIDENT">Major Incident Flows</option>
+            </select>
+        </div>
+        <div class="support-req-table-wrapper">
+            <table class="support-req-table" id="table-workflows">
+                <thead>
+                    <tr>
+                        <th>Workflow ID</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Primary Actor</th>
+                        <th>Trigger Event</th>
+                        <th>SLA Target</th>
+                        <th>Target Module</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-workflows">
+                    <tr><td colspan="8" style="text-align:center; padding: 2rem;">Loading workflow catalog...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Role-Permission Matrix -->
+    <div class="tab-panel" id="tab-permissions" style="display:none;">
+        <div class="support-req-filter-bar">
+            <input type="text" id="filter-perm-role" placeholder="Filter by Role Code (e.g. ROLE_SUPPORT_AGENT)...">
+            <select id="filter-perm-domain">
+                <option value="">All Domains</option>
+                <option value="TICKET">Ticket Management</option>
+                <option value="USER_DATA">User & Profile Data</option>
+                <option value="BILLING">Billing & Subscriptions</option>
+                <option value="SECURITY">Security & Investigations</option>
+                <option value="SYSTEM">System & Settings</option>
+            </select>
+            <select id="filter-perm-state">
+                <option value="">All States</option>
+                <option value="ALLOWED">Allowed</option>
+                <option value="DENIED">Denied</option>
+                <option value="CONDITIONAL">Conditional</option>
+            </select>
+        </div>
+        <div class="support-req-table-wrapper">
+            <table class="support-req-table" id="table-permissions">
+                <thead>
+                    <tr>
+                        <th>Role Code</th>
+                        <th>Role Category</th>
+                        <th>Domain</th>
+                        <th>Action</th>
+                        <th>State</th>
+                        <th>Conditions / Guardrails</th>
+                        <th>Governing Requirement</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-permissions">
+                    <tr><td colspan="7" style="text-align:center; padding: 2rem;">Loading role-permission matrix...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 4: 120-Module Roadmap Traceability -->
+    <div class="tab-panel" id="tab-traceability" style="display:none;">
+        <div style="margin-bottom: 1rem; color: #475569; font-size: 0.9rem;">
+            Complete architectural mapping for all 24 Phases and 120 Modules of the HirrApp Enterprise Support Roadmap.
+        </div>
+        <div class="trace-phases-grid" id="grid-traceability-phases">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Tab 5: Decisions & Conflicts -->
+    <div class="tab-panel" id="tab-decisions" style="display:none;">
+        <div class="support-req-table-wrapper">
+            <table class="support-req-table" id="table-decisions">
+                <thead>
+                    <tr>
+                        <th>Decision / Conflict Code</th>
+                        <th>Category</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Decision / Resolution</th>
+                        <th>Trade-Offs & Rationale</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-decisions">
+                    <tr><td colspan="6" style="text-align:center; padding: 2rem;">Loading architectural decisions...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Detail Drawer Overlay -->
+    <div class="support-req-drawer-overlay" id="drawer-overlay">
+        <div class="support-req-drawer">
+            <div class="support-req-drawer-header">
+                <h3 id="drawer-title" style="margin:0; font-size: 1.15rem; color:#0f172a;">Specification Details</h3>
+                <button type="button" class="btn btn-sm btn-secondary" id="drawer-close-btn">&times;</button>
+            </div>
+            <div class="support-req-drawer-body" id="drawer-body">
+                <!-- Content dynamically injected -->
+            </div>
+            <div class="support-req-drawer-footer">
+                <button type="button" class="btn btn-secondary" id="drawer-footer-close">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,438 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-authorization-policy-registry.json",
+  "registryVersion": "1.0.0",
+  "module": "17",
+  "phase": "Phase 4 — Core Support Service Foundations & Identity",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T15:55:00Z",
+  "policyModel": {
+    "evaluationModel": "Server-Enforced RBAC + Fine-Grained Permissions + Scoped Resource Constraints",
+    "defaultDecision": "DENY_BY_DEFAULT",
+    "cacheStrategy": "In-Memory LRU with 300s TTL + Eviction on Assignment State Mutation",
+    "failClosedSemantics": true,
+    "immutableAuditOnDenial": true
+  },
+  "summary": {
+    "totalPermissions": 18,
+    "totalMappedRoles": 7,
+    "totalRoleMappings": 82,
+    "supportedScopes": ["GLOBAL", "COMPANY", "TEAM"],
+    "totalAccessDenialsLogged": 2,
+    "cacheStatus": "ACTIVE_CONSISTENT"
+  },
+  "permissions": [
+    {
+      "permissionId": "support.dashboard.read",
+      "domain": "DASHBOARD",
+      "action": "READ",
+      "name": "View Support Dashboard",
+      "description": "Access operational metrics, ticket throughput, and support overview widgets.",
+      "sensitivity": "LOW",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.read",
+      "domain": "TICKET",
+      "action": "READ",
+      "name": "View Support Tickets",
+      "description": "Inspect ticket details, history, metadata, and status within assigned scope.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.create",
+      "domain": "TICKET",
+      "action": "CREATE",
+      "name": "Create Support Ticket",
+      "description": "Initiate intake tickets on behalf of users or internal teams.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.update",
+      "domain": "TICKET",
+      "action": "UPDATE",
+      "name": "Update Ticket Details",
+      "description": "Modify priority, status, categorization, and metadata of tickets.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.assign",
+      "domain": "TICKET",
+      "action": "ASSIGN",
+      "name": "Assign Support Tickets",
+      "description": "Allocate tickets to specific support agents or routing queues.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.escalate",
+      "domain": "TICKET",
+      "action": "ESCALATE",
+      "name": "Escalate Support Ticket",
+      "description": "Trigger emergency SLA escalation or transfer to tier 2/3 engineering.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.ticket.close",
+      "domain": "TICKET",
+      "action": "CLOSE",
+      "name": "Resolve & Close Ticket",
+      "description": "Mark ticket as successfully resolved and close lifecycle workflow.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.conversation.read",
+      "domain": "CONVERSATION",
+      "action": "READ",
+      "name": "Read Customer Conversations",
+      "description": "Inspect user messages, public thread comments, and inquiry text.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.conversation.reply",
+      "domain": "CONVERSATION",
+      "action": "REPLY",
+      "name": "Reply to Customer Inquiry",
+      "description": "Post outbound official communications to candidates or hiring teams.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.internal_note.read",
+      "domain": "NOTE",
+      "action": "READ",
+      "name": "Read Internal Team Notes",
+      "description": "Inspect private internal support staff collaboration notes.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.internal_note.create",
+      "domain": "NOTE",
+      "action": "CREATE",
+      "name": "Post Internal Team Note",
+      "description": "Append private operational notes visible only to internal staff.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.attachment.read",
+      "domain": "ATTACHMENT",
+      "action": "READ",
+      "name": "Download Attachments",
+      "description": "View diagnostic files, screenshots, and logs uploaded to support cases.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.attachment.upload",
+      "domain": "ATTACHMENT",
+      "action": "UPLOAD",
+      "name": "Upload Attachments",
+      "description": "Attach diagnostic logs, test artifacts, or documents to ticket context.",
+      "sensitivity": "STANDARD",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.identity.read",
+      "domain": "IDENTITY",
+      "action": "READ",
+      "name": "Inspect Support Role Grants",
+      "description": "View active and historical support role assignments across staff.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.identity.manage",
+      "domain": "IDENTITY",
+      "action": "MANAGE",
+      "name": "Manage Support Role Grants",
+      "description": "Grant, suspend, reinstate, and revoke support roles for users.",
+      "sensitivity": "CRITICAL",
+      "supportedScopes": ["GLOBAL"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.authorization.read",
+      "domain": "AUTHORIZATION",
+      "action": "READ",
+      "name": "Inspect Authorization Policies",
+      "description": "View role-to-permission matrix, scopes, and active access rules.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL"],
+      "requiresAudit": false,
+      "defaultRoles": ["SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.authorization.manage",
+      "domain": "AUTHORIZATION",
+      "action": "MANAGE",
+      "name": "Manage Authorization Policies",
+      "description": "Update permission mappings, simulate policies, and enforce constraints.",
+      "sensitivity": "CRITICAL",
+      "supportedScopes": ["GLOBAL"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "permissionId": "support.audit.read",
+      "domain": "AUDIT",
+      "action": "READ",
+      "name": "Inspect Support Audit Trail",
+      "description": "View immutable audit log of support actions, denials, and mutations.",
+      "sensitivity": "HIGH",
+      "supportedScopes": ["GLOBAL", "COMPANY"],
+      "requiresAudit": true,
+      "defaultRoles": ["SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    }
+  ],
+  "roleMappings": [
+    {
+      "roleCode": "SUPPORT_AGENT",
+      "roleTitle": "Tier 1 Support Agent",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload"
+      ]
+    },
+    {
+      "roleCode": "SUPPORT_SPECIALIST",
+      "roleTitle": "Tier 2 Technical Support Specialist",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.ticket.escalate",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload",
+        "support.audit.read"
+      ]
+    },
+    {
+      "roleCode": "SUPPORT_MANAGER",
+      "roleTitle": "Support Team Lead & Escalation Manager",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.ticket.assign",
+        "support.ticket.escalate",
+        "support.ticket.close",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload",
+        "support.identity.read",
+        "support.authorization.read",
+        "support.audit.read"
+      ]
+    },
+    {
+      "roleCode": "SUPPORT_ADMIN",
+      "roleTitle": "Support Operations Administrator",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.ticket.assign",
+        "support.ticket.escalate",
+        "support.ticket.close",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload",
+        "support.identity.read",
+        "support.identity.manage",
+        "support.authorization.read",
+        "support.authorization.manage",
+        "support.audit.read"
+      ]
+    },
+    {
+      "roleCode": "SUPPORT_AUDITOR",
+      "roleTitle": "Support Compliance Auditor",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.conversation.read",
+        "support.internal_note.read",
+        "support.attachment.read",
+        "support.identity.read",
+        "support.authorization.read",
+        "support.audit.read"
+      ]
+    },
+    {
+      "roleCode": "ADMIN",
+      "roleTitle": "Platform Administrator",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.ticket.assign",
+        "support.ticket.escalate",
+        "support.ticket.close",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload",
+        "support.identity.read",
+        "support.identity.manage",
+        "support.authorization.read",
+        "support.authorization.manage",
+        "support.audit.read"
+      ]
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "roleTitle": "Platform Super Administrator",
+      "permissions": [
+        "support.dashboard.read",
+        "support.ticket.read",
+        "support.ticket.create",
+        "support.ticket.update",
+        "support.ticket.assign",
+        "support.ticket.escalate",
+        "support.ticket.close",
+        "support.conversation.read",
+        "support.conversation.reply",
+        "support.internal_note.read",
+        "support.internal_note.create",
+        "support.attachment.read",
+        "support.attachment.upload",
+        "support.identity.read",
+        "support.identity.manage",
+        "support.authorization.read",
+        "support.authorization.manage",
+        "support.audit.read"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "scopeType": "GLOBAL",
+      "name": "Global Platform Scope",
+      "description": "Grants access across all tenants, companies, candidates, and support tickets in the system.",
+      "applicableRoles": ["SUPPORT_ADMIN", "SUPPORT_MANAGER", "SUPPORT_SPECIALIST", "SUPPORT_AGENT", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN"]
+    },
+    {
+      "scopeType": "COMPANY",
+      "name": "Company-Scoped Tenant Boundary",
+      "description": "Restricts operational access exclusively to tickets and interactions associated with the assigned company ID.",
+      "applicableRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_AUDITOR"]
+    },
+    {
+      "scopeType": "TEAM",
+      "name": "Team Scope (Module 18 Planned Extension)",
+      "description": "Restricts operational access to queues and tickets assigned to specific support team rosters.",
+      "applicableRoles": ["SUPPORT_AGENT", "SUPPORT_SPECIALIST"]
+    }
+  ],
+  "contextualRules": [
+    {
+      "ruleId": "RULE-NON-LOCKED-ACCOUNT",
+      "description": "User account must be active, enabled, and non-locked in canonical users table.",
+      "enforcement": "MANDATORY_PRE_CHECK"
+    },
+    {
+      "ruleId": "RULE-ACTIVE-SUPPORT-ROLE",
+      "description": "Support assignment must have status == 'ACTIVE'. Suspended or Revoked assignments fail closed.",
+      "enforcement": "LIVE_DATABASE_LOOKUP"
+    },
+    {
+      "ruleId": "RULE-EXPIRATION-VERIFICATION",
+      "description": "If assignment has expires_at timestamp, expires_at must be strictly in the future.",
+      "enforcement": "RUNTIME_EVALUATION"
+    },
+    {
+      "ruleId": "RULE-TENANT-SCOPE-MATCH",
+      "description": "If assignment scope is COMPANY, target resource companyId must match assignment scopeId.",
+      "enforcement": "RESOURCE_LEVEL_ENFORCEMENT"
+    }
+  ],
+  "recentAccessDenials": [
+    {
+      "denialId": "DENIAL-M17-001",
+      "userId": 7,
+      "userEmail": "temp.specialist@hyrrapp.com",
+      "permissionId": "support.ticket.update",
+      "resourceType": "TICKET",
+      "resourceId": "TCK-8812",
+      "scopeType": "GLOBAL",
+      "scopeId": null,
+      "denialReason": "ASSIGNMENT_SUSPENDED",
+      "clientIp": "192.168.1.45",
+      "timestamp": "2026-11-13T10:15:30Z"
+    },
+    {
+      "denialId": "DENIAL-M17-002",
+      "userId": 8,
+      "userEmail": "contractor.agent@outsource.com",
+      "permissionId": "support.conversation.reply",
+      "resourceType": "CONVERSATION",
+      "resourceId": "CONV-4401",
+      "scopeType": "COMPANY",
+      "scopeId": "COMP-GLOBAL-TECH",
+      "denialReason": "ASSIGNMENT_REVOKED",
+      "clientIp": "10.0.4.112",
+      "timestamp": "2026-11-13T11:42:15Z"
+    }
+  ]
+}
+

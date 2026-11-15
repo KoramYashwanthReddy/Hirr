@@ -26,4 +26,14 @@ public interface FeatureEvaluationEngine {
      * Diagnostic simulation for authorized Super Admins to inspect the evaluation pipeline.
      */
     FeatureEvaluationResult evaluateDiagnostic(DiagnosticEvaluationRequest request);
+
+    /**
+     * Clears all in-memory cached feature evaluation decisions, forcing fresh evaluation on next query.
+     */
+    void clearCache();
+
+    /**
+     * Returns the current number of cached feature evaluation entries.
+     */
+    int getCacheSize();
 }

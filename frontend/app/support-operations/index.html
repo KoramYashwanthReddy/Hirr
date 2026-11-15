@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production Operations Governance & Incident Runbooks | HirrApp</title>
+    <link rel="stylesheet" href="operations.css">
+</head>
+<body>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+    <div class="ops-container">
+        <!-- Header -->
+        <header class="ops-header">
+            <div class="ops-breadcrumb">
+                <a href="/admin">Administration</a> &gt; <span>Operations Governance</span>
+            </div>
+            <div class="ops-title-row">
+                <h1>
+                    <span>Production Operations Governance &amp; Incident Runbooks</span>
+                    <span class="ops-badge-module">MODULE 135</span>
+                </h1>
+                <div class="ops-header-actions">
+                    <label for="roleSimulatorSelect" style="font-size: 0.8125rem; color: var(--text-muted);">Active Role:</label>
+                    <select id="roleSimulatorSelect" class="ops-select" aria-label="Simulate Active Role">
+                        <option value="ROLE_SRE">ROLE_SRE (Read/Write)</option>
+                        <option value="ROLE_SUPPORT_ADMIN">ROLE_SUPPORT_ADMIN (Admin)</option>
+                        <option value="ROLE_SUPPORT_AUDITOR">ROLE_SUPPORT_AUDITOR (Read-Only Guard)</option>
+                        <option value="ROLE_SUPPORT_QUALITY_AUDITOR">ROLE_SUPPORT_QUALITY_AUDITOR (Read-Only Guard)</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Auditor Notice -->
+        <div id="auditorGuardNotice" class="blocker-banner" style="display: none; background: rgba(56, 189, 248, 0.15); border-color: var(--primary);" role="status">
+            <div class="blocker-banner-icon">🛡️</div>
+            <div class="blocker-banner-content">
+                <h4 style="color: var(--primary);">Auditor Zero-Mutation Guard Active (INV-OPS-04)</h4>
+                <p>You are viewing production operations in Auditor mode. All mutative actions (assessment creation, evaluations, approvals, runbook edits, drill executions, exceptions, and risks) are strictly disabled.</p>
+            </div>
+        </div>
+
+        <!-- Blocker Gate Alert -->
+        <div id="blockerGateAlert" class="blocker-banner" style="display: none;" role="alert">
+            <div class="blocker-banner-icon">⛔</div>
+            <div class="blocker-banner-content">
+                <h4>Readiness Blocker Gate Active (INV-OPS-02)</h4>
+                <p id="blockerCountText">Readiness assessments have failing prerequisite items without active exceptions. Production promotion is strictly blocked.</p>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main id="mainContent">
+            <!-- Summary Metric Cards -->
+            <section class="ops-summary-grid" aria-label="Key Operational Metrics">
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Overall Readiness</div>
+                    <div class="ops-metric-value" id="metricReadinessScore">0%</div>
+                    <div class="ops-metric-subtext">Across active assessments</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Total Assessments</div>
+                    <div class="ops-metric-value" id="metricAssessmentsTotal">0</div>
+                    <div class="ops-metric-subtext">Readiness cycles</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Blocked Assessments</div>
+                    <div class="ops-metric-value" id="metricAssessmentsBlocked" style="color: var(--danger);">0</div>
+                    <div class="ops-metric-subtext">Blocked by INV-OPS-02</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Active Runbooks</div>
+                    <div class="ops-metric-value" id="metricRunbooksActive">0</div>
+                    <div class="ops-metric-subtext">Version-immutable</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Drills Successful</div>
+                    <div class="ops-metric-value" id="metricDrillsSuccess" style="color: var(--success);">0</div>
+                    <div class="ops-metric-subtext">Non-destructive simulations</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Active Exceptions</div>
+                    <div class="ops-metric-value" id="metricActiveExceptions" style="color: var(--warning);">0</div>
+                    <div class="ops-metric-subtext">Time-bounded risk approvals</div>
+                </div>
+                <div class="ops-metric-card">
+                    <div class="ops-metric-title">Open Operational Risks</div>
+                    <div class="ops-metric-value" id="metricOpenRisks">0</div>
+                    <div class="ops-metric-subtext">Unresolved production risks</div>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs -->
+            <nav class="ops-tabs" role="tablist" aria-label="Operational Navigation Tabs">
+                <button class="ops-tab" role="tab" id="tabReadiness" data-tab="readiness" aria-selected="true" aria-controls="panelReadiness">Readiness Assessments</button>
+                <button class="ops-tab" role="tab" id="tabChecklist" data-tab="checklist" aria-selected="false" aria-controls="panelChecklist">Prerequisite Checklist</button>
+                <button class="ops-tab" role="tab" id="tabRunbooks" data-tab="runbooks" aria-selected="false" aria-controls="panelRunbooks">Runbook Registry</button>
+                <button class="ops-tab" role="tab" id="tabDrills" data-tab="drills" aria-selected="false" aria-controls="panelDrills">Operational Drills</button>
+                <button class="ops-tab" role="tab" id="tabExceptionsRisks" data-tab="exceptions-risks" aria-selected="false" aria-controls="panelExceptionsRisks">Exceptions &amp; Risks</button>
+            </nav>
+
+            <!-- Tab 1: Readiness Assessments -->
+            <section id="panelReadiness" class="ops-tabpanel" role="tabpanel" data-tab-content="readiness" aria-labelledby="tabReadiness">
+                <div class="ops-toolbar">
+                    <h2>Readiness Assessments</h2>
+                    <button class="btn btn-primary" id="btnOpenCreateAssessment" data-mutation="true">Create Assessment</button>
+                </div>
+                <div class="ops-table-container">
+                    <table class="ops-table" aria-label="Readiness Assessments List">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Assessment Name</th>
+                                <th>Status</th>
+                                <th>Score</th>
+                                <th>Blockers</th>
+                                <th>Release</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyAssessments">
+                            <tr><td colspan="7" class="text-center">Loading assessments...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab 2: Prerequisite Checklist -->
+            <section id="panelChecklist" class="ops-tabpanel" role="tabpanel" data-tab-content="checklist" aria-labelledby="tabChecklist" hidden>
+                <div class="ops-toolbar">
+                    <h2>Production Prerequisite Checklist Items (INV-OPS-01)</h2>
+                </div>
+                <div class="ops-table-container">
+                    <table class="ops-table" aria-label="Prerequisite Checklist Items">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Dimension</th>
+                                <th>Title &amp; Scope</th>
+                                <th>Verification</th>
+                                <th>Mandatory</th>
+                                <th>Blocking</th>
+                                <th>Target SLO (P99)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyChecklist">
+                            <tr><td colspan="7" class="text-center">Loading checklist...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab 3: Runbook Registry -->
+            <section id="panelRunbooks" class="ops-tabpanel" role="tabpanel" data-tab-content="runbooks" aria-labelledby="tabRunbooks" hidden>
+                <div class="ops-toolbar">
+                    <h2>Version-Immutable Runbook Registry (INV-OPS-03)</h2>
+                    <button class="btn btn-primary" id="btnOpenCreateRunbook" data-mutation="true">Create Runbook</button>
+                </div>
+                <div class="ops-table-container">
+                    <table class="ops-table" aria-label="Runbooks Registry">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Severity</th>
+                                <th>Version</th>
+                                <th>Status</th>
+                                <th>Recovery Time</th>
+                                <th>SHA-256 Hash</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyRunbooks">
+                            <tr><td colspan="9" class="text-center">Loading runbooks...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab 4: Operational Drills -->
+            <section id="panelDrills" class="ops-tabpanel" role="tabpanel" data-tab-content="drills" aria-labelledby="tabDrills" hidden>
+                <div class="ops-toolbar">
+                    <h2>Non-Destructive Operational Drills (INV-OPS-05)</h2>
+                    <button class="btn btn-primary" id="btnOpenExecuteDrill" data-mutation="true">Simulate Drill</button>
+                </div>
+                <div class="ops-table-container">
+                    <table class="ops-table" aria-label="Operational Drills List">
+                        <thead>
+                            <tr>
+                                <th>Drill Code</th>
+                                <th>Runbook</th>
+                                <th>Drill Name</th>
+                                <th>Type</th>
+                                <th>Outcome</th>
+                                <th>Duration</th>
+                                <th>Evidence Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDrills">
+                            <tr><td colspan="7" class="text-center">Loading drills...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab 5: Exceptions & Risks -->
+            <section id="panelExceptionsRisks" class="ops-tabpanel" role="tabpanel" data-tab-content="exceptions-risks" aria-labelledby="tabExceptionsRisks" hidden>
+                <div class="ops-toolbar">
+                    <h2>Time-Bounded Exceptions (INV-OPS-07)</h2>
+                    <button class="btn btn-primary" id="btnOpenCreateException" data-mutation="true">Add Exception</button>
+                </div>
+                <div class="ops-table-container" style="margin-bottom: 2rem;">
+                    <table class="ops-table" aria-label="Operational Exceptions">
+                        <thead>
+                            <tr>
+                                <th>Exception Code</th>
+                                <th>Prerequisite Item</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Accepted By</th>
+                                <th>Expires At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyExceptions">
+                            <tr><td colspan="7" class="text-center">Loading exceptions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ops-toolbar">
+                    <h2>Operational Risk Register</h2>
+                    <button class="btn btn-primary" id="btnOpenCreateRisk" data-mutation="true">Log Risk</button>
+                </div>
+                <div class="ops-table-container">
+                    <table class="ops-table" aria-label="Operational Risks">
+                        <thead>
+                            <tr>
+                                <th>Risk Code</th>
+                                <th>Title</th>
+                                <th>Dimension</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Owner</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyRisks">
+                            <tr><td colspan="7" class="text-center">Loading risks...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Modal: Create Assessment -->
+    <div id="modalCreateAssessment" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleCreateAssessment">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleCreateAssessment">Create Readiness Assessment</h3>
+                <button class="ops-modal-close" data-modal-close="modalCreateAssessment" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formCreateAssessment">
+                <div class="ops-modal-body">
+                    <div class="form-group">
+                        <label for="assessName">Assessment Name *</label>
+                        <input type="text" id="assessName" name="assessmentName" required placeholder="e.g. Q4 2026 Production Cutover Readiness">
+                    </div>
+                    <div class="form-group">
+                        <label for="assessRelease">Target Release</label>
+                        <input type="text" id="assessRelease" name="targetRelease" placeholder="e.g. v2.5.0-prod">
+                    </div>
+                    <div class="form-group">
+                        <label for="assessScope">Scope Description</label>
+                        <textarea id="assessScope" name="scopeDescription" rows="3" placeholder="Core microservices, DB clusters, backup validation"></textarea>
+                    </div>
+                </div>
+                <div class="ops-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close="modalCreateAssessment">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-mutation="true">Create Assessment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Assessment Details & Items -->
+    <div id="modalAssessmentDetails" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleAssessmentDetails">
+        <div class="ops-modal" style="max-width: 900px;">
+            <div class="ops-modal-header">
+                <h3 id="titleAssessmentDetails">Assessment Details: <span id="modalAssessmentCode"></span></h3>
+                <button class="ops-modal-close" data-modal-close="modalAssessmentDetails" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="ops-modal-body">
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <div><strong>Name:</strong> <span id="modalAssessmentName"></span></div>
+                    <div><strong>Status:</strong> <span id="modalAssessmentStatus"></span></div>
+                    <div><strong>Score:</strong> <span id="modalAssessmentScore"></span></div>
+                    <div><strong>Blockers:</strong> <span id="modalAssessmentBlockers"></span></div>
+                </div>
+                <h4>Prerequisite Items Evaluation</h4>
+                <div class="ops-table-container">
+                    <table class="ops-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Title</th>
+                                <th>Dimension</th>
+                                <th>Gate</th>
+                                <th>Status</th>
+                                <th>Evidence Hash</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyAssessmentItems"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="ops-modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close="modalAssessmentDetails">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Create Runbook -->
+    <div id="modalCreateRunbook" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleCreateRunbook">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleCreateRunbook">Create Operational Runbook</h3>
+                <button class="ops-modal-close" data-modal-close="modalCreateRunbook" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formCreateRunbook">
+                <div class="ops-modal-body">
+                    <div class="form-group">
+                        <label for="rbCode">Runbook Code *</label>
+                        <input type="text" id="rbCode" name="runbookCode" required placeholder="e.g. RB-OPS-APP-01">
+                    </div>
+                    <div class="form-group">
+                        <label for="rbTitle">Title *</label>
+                        <input type="text" id="rbTitle" name="title" required placeholder="e.g. Database Failover Procedure">
+                    </div>
+                    <div class="form-group">
+                        <label for="rbCategory">Category</label>
+                        <select id="rbCategory" name="category" class="ops-select">
+                            <option value="DATABASE">DATABASE</option>
+                            <option value="APPLICATION">APPLICATION</option>
+                            <option value="SECURITY">SECURITY</option>
+                            <option value="INFRASTRUCTURE">INFRASTRUCTURE</option>
+                            <option value="DISASTER_RECOVERY">DISASTER_RECOVERY</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rbSeverity">Severity</label>
+                        <select id="rbSeverity" name="severity" class="ops-select">
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="LOW">LOW</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rbRecovery">Estimated Recovery Minutes</label>
+                        <input type="number" id="rbRecovery" name="estimatedRecoveryMinutes" value="15">
+                    </div>
+                    <div class="form-group">
+                        <label for="rbRemediation">Remediation Steps (one per line) *</label>
+                        <textarea id="rbRemediation" name="remediationSteps" rows="3" required placeholder="Step 1: Check cluster status&#10;Step 2: Initiate standby promotion"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="rbVerification">Verification Steps (one per line) *</label>
+                        <textarea id="rbVerification" name="verificationSteps" rows="2" required placeholder="Step 1: Check replication health&#10;Step 2: Execute canary read/write"></textarea>
+                    </div>
+                </div>
+                <div class="ops-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close="modalCreateRunbook">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-mutation="true">Create Runbook</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: View Runbook Details -->
+    <div id="modalRunbookDetails" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleRunbookDetails">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleRunbookDetails"><span id="modalRbTitle"></span> (<span id="modalRbCode"></span>)</h3>
+                <button class="ops-modal-close" data-modal-close="modalRunbookDetails" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="ops-modal-body">
+                <div><strong>Version:</strong> <span id="modalRbVersion"></span></div>
+                <div><strong>SHA-256 Hash:</strong> <code id="modalRbHash"></code></div>
+                <hr style="border-color: var(--border-color); margin: 0.5rem 0;">
+                <h4>Remediation Steps</h4>
+                <ol id="modalRbRemediation"></ol>
+                <h4>Verification Steps</h4>
+                <ol id="modalRbVerification"></ol>
+            </div>
+            <div class="ops-modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close="modalRunbookDetails">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Execute Drill -->
+    <div id="modalExecuteDrill" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleExecuteDrill">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleExecuteDrill">Execute Non-Destructive Drill (INV-OPS-05)</h3>
+                <button class="ops-modal-close" data-modal-close="modalExecuteDrill" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formExecuteDrill">
+                <div class="ops-modal-body">
+                    <input type="hidden" id="drillRunbookId" name="runbookId">
+                    <div class="form-group">
+                        <label for="drillName">Drill Name *</label>
+                        <input type="text" id="drillName" name="drillName" required placeholder="e.g. Simulated Failover Drill">
+                    </div>
+                    <div class="form-group">
+                        <label for="drillType">Drill Type</label>
+                        <select id="drillType" name="drillType" class="ops-select">
+                            <option value="SIMULATION">SIMULATION (Non-Destructive)</option>
+                            <option value="TABLETOP">TABLETOP</option>
+                            <option value="CONTROLLED_FAILURE">CONTROLLED_FAILURE</option>
+                            <option value="FAILOVER_TEST">FAILOVER_TEST</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="drillScenario">Planned Scenario</label>
+                        <textarea id="drillScenario" name="plannedScenario" rows="2" placeholder="Primary database AZ outage simulation"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="drillDuration">Planned Duration (Minutes)</label>
+                        <input type="number" id="drillDuration" name="plannedDurationMinutes" value="20">
+                    </div>
+                </div>
+                <div class="ops-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close="modalExecuteDrill">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-mutation="true">Execute Simulation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Exception -->
+    <div id="modalCreateException" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleCreateException">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleCreateException">Create Operational Exception (INV-OPS-07)</h3>
+                <button class="ops-modal-close" data-modal-close="modalCreateException" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formCreateException">
+                <div class="ops-modal-body">
+                    <div class="form-group">
+                        <label for="excAssessmentId">Assessment ID</label>
+                        <input type="number" id="excAssessmentId" name="assessmentId" placeholder="Optional">
+                    </div>
+                    <div class="form-group">
+                        <label for="excChecklistId">Checklist Item ID</label>
+                        <input type="number" id="excChecklistId" name="checklistItemId" placeholder="Optional">
+                    </div>
+                    <div class="form-group">
+                        <label for="excReason">Exception Reason *</label>
+                        <input type="text" id="excReason" name="exceptionReason" required placeholder="e.g. Non-production load profile variance">
+                    </div>
+                    <div class="form-group">
+                        <label for="excJustification">Business Justification *</label>
+                        <textarea id="excJustification" name="justification" rows="2" required placeholder="Temporary staging rollout prior to cutover"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="excExpires">Expiration Date &amp; Time *</label>
+                        <input type="datetime-local" id="excExpires" name="expiresAt" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="excMitigation">Mitigating Controls (one per line)</label>
+                        <textarea id="excMitigation" name="mitigatingControls" rows="2" placeholder="Manual hourly query log audit&#10;Alert threshold lowered to 1%"></textarea>
+                    </div>
+                </div>
+                <div class="ops-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close="modalCreateException">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-mutation="true">Create Exception</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Risk -->
+    <div id="modalCreateRisk" class="ops-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="titleCreateRisk">
+        <div class="ops-modal">
+            <div class="ops-modal-header">
+                <h3 id="titleCreateRisk">Log Operational Risk</h3>
+                <button class="ops-modal-close" data-modal-close="modalCreateRisk" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formCreateRisk">
+                <div class="ops-modal-body">
+                    <div class="form-group">
+                        <label for="riskTitle">Risk Title *</label>
+                        <input type="text" id="riskTitle" name="riskTitle" required placeholder="e.g. Cross-region network latency spike">
+                    </div>
+                    <div class="form-group">
+                        <label for="riskDimension">Dimension *</label>
+                        <select id="riskDimension" name="dimension" class="ops-select">
+                            <option value="APPLICATION">APPLICATION</option>
+                            <option value="DATABASE">DATABASE</option>
+                            <option value="SECURITY">SECURITY</option>
+                            <option value="OBSERVABILITY">OBSERVABILITY</option>
+                            <option value="RECOVERY">RECOVERY</option>
+                            <option value="OPERATIONAL">OPERATIONAL</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="riskSeverity">Severity</label>
+                        <select id="riskSeverity" name="severity" class="ops-select">
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="LOW">LOW</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="riskImpact">Impact Analysis</label>
+                        <textarea id="riskImpact" name="impactAnalysis" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="riskMitigation">Mitigation Plan</label>
+                        <textarea id="riskMitigation" name="mitigationPlan" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="ops-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close="modalCreateRisk">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-mutation="true">Log Risk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Live Region for Screen Readers -->
+    <div id="opsAriaLive" class="sr-only" aria-live="polite" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;"></div>
+
+    <script type="module" src="operations.js"></script>
+</body>
+</html>
+

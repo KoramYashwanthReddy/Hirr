@@ -1,0 +1,14 @@
+/* Support Lead Dashboard Stylesheet */
+.lead-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+}
+

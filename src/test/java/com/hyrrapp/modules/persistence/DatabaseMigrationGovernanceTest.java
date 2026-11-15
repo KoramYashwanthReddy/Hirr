@@ -78,8 +78,8 @@ public class DatabaseMigrationGovernanceTest {
         // Verify starting bound (V19.1) and current bound (V221.1)
         assertEquals(19, versionList.get(0).major(), "Expected migration sequence to begin at V19");
         assertEquals(1, versionList.get(0).minor(), "Expected first migration to be V19_1");
-        assertEquals(221, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V221");
-        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V221_1");
+        assertEquals(227, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V227");
+        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V227_1");
     }
 
     @Test

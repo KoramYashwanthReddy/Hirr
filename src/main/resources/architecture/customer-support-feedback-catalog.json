@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/customer-support-feedback-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_30",
+  "name": "Customer Support Preferences, Feedback & Satisfaction Experience",
+  "phase": "PHASE_6_CUSTOMER_SUPPORT_EXPERIENCE",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T20:25:00Z",
+  "summary": {
+    "ratingScaleMin": 1,
+    "ratingScaleMax": 5,
+    "totalSatisfactionLevels": 5,
+    "totalFeedbackCategories": 5,
+    "totalCommunicationChannels": 2,
+    "idempotencySupport": true
+  },
+  "securityInvariants": [
+    "Decoupled Feedback & Lifecycle Separation: Submitting satisfaction feedback or CSAT ratings never modifies ticket status, resolution state, or SLA timers",
+    "Server-Enforced Eligibility: Feedback is strictly limited to tickets in terminal or resolved states (RESOLVED, CLOSED); active tickets reject feedback submissions",
+    "Strict Anti-IDOR Requester Authorization: Only the verified ticket requester or authorized company member can submit satisfaction feedback",
+    "Single-Submission & Idempotency Guarantee: Exactly one feedback record is permitted per ticket interaction; duplicate submissions are rejected",
+    "Mandatory Governance Notice Invariant: Critical security, authentication, and billing notices are non-optional and cannot be disabled by user preferences"
+  ],
+  "satisfactionLevels": [
+    {
+      "rating": 1,
+      "code": "VERY_DISSATISFIED",
+      "label": "Very Dissatisfied",
+      "displayColor": "#EF4444",
+      "description": "Issue unresolved or service was completely unsatisfactory"
+    },
+    {
+      "rating": 2,
+      "code": "DISSATISFIED",
+      "label": "Dissatisfied",
+      "displayColor": "#F97316",
+      "description": "Substantial friction, slow resolution, or poor communication"
+    },
+    {
+      "rating": 3,
+      "code": "NEUTRAL",
+      "label": "Neutral",
+      "displayColor": "#EAB308",
+      "description": "Issue resolved as expected with average support experience"
+    },
+    {
+      "rating": 4,
+      "code": "SATISFIED",
+      "label": "Satisfied",
+      "displayColor": "#3B82F6",
+      "description": "Timely resolution, courteous assistance, and clear guidance"
+    },
+    {
+      "rating": 5,
+      "code": "VERY_SATISFIED",
+      "label": "Very Satisfied",
+      "displayColor": "#10B981",
+      "description": "Exceptional assistance, rapid response, and proactive resolution"
+    }
+  ],
+  "feedbackCategories": [
+    {
+      "code": "RESOLUTION_QUALITY",
+      "name": "Resolution Quality",
+      "description": "Quality, accuracy, and completeness of the provided resolution"
+    },
+    {
+      "code": "RESPONSE_TIME",
+      "name": "Response Time",
+      "description": "Speed and timeliness of support responses"
+    },
+    {
+      "code": "AGENT_HELPFULNESS",
+      "name": "Agent Helpfulness",
+      "description": "Courtesy, empathy, and technical competence of support staff"
+    },
+    {
+      "code": "EASE_OF_COMMUNICATION",
+      "name": "Ease of Communication",
+      "description": "Clarity of explanations, portal simplicity, and interaction ease"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other",
+      "description": "General suggestions, compliments, or miscellaneous feedback"
+    }
+  ],
+  "communicationChannels": [
+    {
+      "code": "IN_APP",
+      "name": "In-App Portal",
+      "description": "Real-time in-app dashboard and notification stream",
+      "default": true
+    },
+    {
+      "code": "EMAIL",
+      "name": "Email Notifications",
+      "description": "Direct email notifications to registered customer address",
+      "default": false
+    }
+  ],
+  "preferenceSettings": [
+    {
+      "key": "emailNotificationsEnabled",
+      "type": "boolean",
+      "defaultValue": true,
+      "configurable": true,
+      "description": "Receive support ticket updates via registered email"
+    },
+    {
+      "key": "inAppNotificationsEnabled",
+      "type": "boolean",
+      "defaultValue": true,
+      "configurable": true,
+      "description": "Display support ticket notifications in the customer portal"
+    },
+    {
+      "key": "feedbackInvitationsEnabled",
+      "type": "boolean",
+      "defaultValue": true,
+      "configurable": true,
+      "description": "Receive feedback requests upon ticket resolution"
+    },
+    {
+      "key": "preferredChannel",
+      "type": "enum",
+      "allowedValues": ["IN_APP", "EMAIL"],
+      "defaultValue": "IN_APP",
+      "configurable": true,
+      "description": "Primary channel for ticket communication"
+    },
+    {
+      "key": "mandatorySecurityAlertsEnabled",
+      "type": "boolean",
+      "defaultValue": true,
+      "configurable": false,
+      "description": "Security and account integrity alerts cannot be opted out"
+    }
+  ],
+  "apiEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/support/preferences",
+      "description": "Retrieve current authenticated user customer support notification and channel preferences."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/support/preferences",
+      "description": "Update authenticated user customer support notification and channel preferences."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/tickets/{reference}/feedback/eligibility",
+      "description": "Check if authenticated requester is eligible to submit satisfaction feedback for a ticket."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/{reference}/feedback",
+      "description": "Submit structured customer feedback and 1-5 satisfaction rating on a resolved or closed ticket."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/tickets/{reference}/feedback",
+      "description": "Retrieve recorded customer satisfaction feedback for a ticket."
+    }
+  ]
+}
+

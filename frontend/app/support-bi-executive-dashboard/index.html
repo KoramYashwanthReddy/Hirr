@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HirrApp — Support Analytics, BI &amp; Executive Performance Dashboards (Module 140)</title>
+  <link rel="stylesheet" href="./support-bi-dashboard.css" />
+</head>
+<body>
+  <header class="bi-header" role="banner">
+    <div class="bi-header-titles">
+      <span class="bi-module-badge">MODULE 140 · ENTERPRISE SUPPORT BI</span>
+      <h1>Support Analytics, Business Intelligence &amp; Executive Performance Dashboards</h1>
+      <p class="bi-subtitle">
+        Permission-aware operational analytics, SLA &amp; human first-response intelligence, 5-bucket backlog aging, and cross-module effectiveness (Modules 137–139).
+      </p>
+    </div>
+    <div class="bi-scope-banner" aria-live="polite">
+      <div class="bi-scope-pill">
+        <span class="bi-scope-label">Role View:</span>
+        <strong id="active-role-badge">COMPANY_OWNER_ADMIN</strong>
+      </div>
+      <div class="bi-scope-pill">
+        <span class="bi-scope-label">Tenant Scope:</span>
+        <strong id="active-tenant-badge">TENANT_SCOPED</strong>
+      </div>
+      <div class="bi-scope-pill">
+        <span class="bi-scope-label">Cache Status:</span>
+        <strong id="active-cache-badge">COMPUTED</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="bi-main" role="main">
+    <section class="bi-filter-panel" aria-label="Dashboard Filters and Role Selection">
+      <form id="bi-filter-form" class="bi-filter-grid">
+        <div class="bi-field">
+          <label for="filter-dashboard-role">Dashboard Role View</label>
+          <select id="filter-dashboard-role" name="dashboardRole">
+            <option value="AGENT">Support Agent Dashboard (My Workload &amp; SLA)</option>
+            <option value="TEAM_LEAD_MANAGER">Team Lead &amp; Support Manager Dashboard</option>
+            <option value="COMPANY_OWNER_ADMIN" selected>Company Owner &amp; Admin Executive Dashboard</option>
+            <option value="PLATFORM_ADMIN">Platform Support Administration (Global Aggregate)</option>
+          </select>
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-preset">Date Window Preset</label>
+          <select id="filter-preset" name="preset">
+            <option value="LAST_24_HOURS">Last 24 Hours</option>
+            <option value="LAST_7_DAYS">Last 7 Days</option>
+            <option value="LAST_30_DAYS" selected>Last 30 Days</option>
+            <option value="LAST_90_DAYS">Last 90 Days</option>
+            <option value="CUSTOM">Custom Date Range (&le; 366 Days)</option>
+          </select>
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-start-date">Start Date (ISO)</label>
+          <input type="date" id="filter-start-date" name="startDate" />
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-end-date">End Date (ISO)</label>
+          <input type="date" id="filter-end-date" name="endDate" />
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-timezone">Timezone</label>
+          <select id="filter-timezone" name="timezone">
+            <option value="UTC" selected>UTC</option>
+            <option value="America/New_York">America/New_York</option>
+            <option value="Europe/London">Europe/London</option>
+            <option value="Asia/Kolkata">Asia/Kolkata</option>
+          </select>
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-priority">Priority</label>
+          <select id="filter-priority" name="priority">
+            <option value="">All Priorities</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+        </div>
+
+        <div class="bi-field">
+          <label for="filter-channel">Channel</label>
+          <select id="filter-channel" name="channel">
+            <option value="">All Channels</option>
+            <option value="IN_APP">IN_APP</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="LIVE_CHAT">LIVE_CHAT</option>
+          </select>
+        </div>
+
+        <div class="bi-field bi-actions-field">
+          <button type="submit" id="btn-apply-filters" class="bi-btn bi-btn-primary">Refresh Analytics</button>
+          <button type="button" id="btn-reset-filters" class="bi-btn bi-btn-secondary">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="bi-status-banner" class="bi-status-banner" role="status" aria-live="polite" hidden></div>
+
+    <nav class="bi-tabs" role="tablist" aria-label="Support Analytics Views">
+      <button type="button" role="tab" aria-selected="true" class="bi-tab active" data-tab="tab-overview">
+        1. Executive &amp; Role KPIs
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="bi-tab" data-tab="tab-sla-response">
+        2. SLA &amp; First-Response Intelligence
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="bi-tab" data-tab="tab-backlog-aging">
+        3. 5-Bucket Backlog Aging &amp; Workload
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="bi-tab" data-tab="tab-cross-module">
+        4. Cross-Module Effectiveness (137–139)
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="bi-tab" data-tab="tab-governance-export">
+        5. Metric Catalog, Data Quality &amp; Export
+      </button>
+    </nav>
+
+    <!-- TAB 1: EXECUTIVE & ROLE KPIS -->
+    <section id="tab-overview" class="bi-tab-panel" role="tabpanel">
+      <div class="bi-section-header">
+        <h2 id="role-dashboard-title">Company Owner &amp; Administrator Executive Support Dashboard</h2>
+        <span id="window-comparison-label" class="bi-meta-text">Period-over-Period Comparison Active</span>
+      </div>
+      <div id="kpi-cards-grid" class="bi-kpi-grid" aria-label="Key Performance Indicators"></div>
+
+      <div class="bi-card">
+        <h3>Ticket Volume &amp; Net Backlog Trend Series</h3>
+        <div class="bi-table-wrap">
+          <table class="bi-table" aria-label="Ticket Volume Trends">
+            <thead>
+              <tr>
+                <th>Date Bucket</th>
+                <th>Inbound Created</th>
+                <th>Resolved</th>
+                <th>Net Backlog Delta</th>
+              </tr>
+            </thead>
+            <tbody id="volume-trends-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SLA & FIRST-RESPONSE INTELLIGENCE -->
+    <section id="tab-sla-response" class="bi-tab-panel" role="tabpanel" hidden>
+      <div class="bi-grid-2col">
+        <div class="bi-card">
+          <h3>SLA Compliance &amp; Clock State Breakdown (INV-ABI-02)</h3>
+          <p class="bi-helper-note">
+            Zero-Denominator Guard: When Eligible SLA Tickets = 0, compliance rate is reported as <code>N/A</code> rather than a fabricated 100%.
+          </p>
+          <dl id="sla-metrics-list" class="bi-metric-dl"></dl>
+        </div>
+
+        <div class="bi-card">
+          <h3>Human First-Response &amp; Resolution Time Percentiles (INV-ABI-03, INV-ABI-04)</h3>
+          <p class="bi-helper-note">
+            Automated system acknowledgments (<code>AUTOMATED</code> / <code>SYSTEM</code>) and corrupted negative timestamps are quarantined from duration math.
+          </p>
+          <dl id="response-resolution-list" class="bi-metric-dl"></dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 5-BUCKET BACKLOG AGING & WORKLOAD -->
+    <section id="tab-backlog-aging" class="bi-tab-panel" role="tabpanel" hidden>
+      <div class="bi-card">
+        <h3>Canonical 5-Bucket Unresolved Backlog Aging (INV-ABI-05)</h3>
+        <div id="backlog-aging-buckets" class="bi-aging-grid"></div>
+      </div>
+
+      <div class="bi-grid-2col">
+        <div class="bi-card">
+          <h3>Queue &amp; Department Performance Breakdown</h3>
+          <div class="bi-table-wrap">
+            <table class="bi-table" aria-label="Queue Performance Breakdown">
+              <thead>
+                <tr>
+                  <th>Queue / Department</th>
+                  <th>Total Tickets</th>
+                  <th>Active Backlog</th>
+                  <th>Resolved</th>
+                </tr>
+              </thead>
+              <tbody id="queue-breakdown-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bi-card">
+          <h3>Agent Workload &amp; Resolution Distribution</h3>
+          <div class="bi-table-wrap">
+            <table class="bi-table" aria-label="Agent Workload Distribution">
+              <thead>
+                <tr>
+                  <th>Support Agent</th>
+                  <th>Total Assigned</th>
+                  <th>Active Open Load</th>
+                  <th>Resolved Count</th>
+                </tr>
+              </thead>
+              <tbody id="agent-workload-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CROSS-MODULE EFFECTIVENESS (MODULES 137, 138, 139) -->
+    <section id="tab-cross-module" class="bi-tab-panel" role="tabpanel" hidden>
+      <div class="bi-grid-3col">
+        <div class="bi-card">
+          <h3>Module 137 · Self-Service &amp; Knowledge Base Effectiveness</h3>
+          <dl id="m137-effectiveness-list" class="bi-metric-dl"></dl>
+        </div>
+
+        <div class="bi-card">
+          <h3>Module 138 · Omnichannel Delivery &amp; Handoff Continuity</h3>
+          <dl id="m138-effectiveness-list" class="bi-metric-dl"></dl>
+        </div>
+
+        <div class="bi-card">
+          <h3>Module 139 · Support Automation &amp; Intelligent Escalation</h3>
+          <dl id="m139-effectiveness-list" class="bi-metric-dl"></dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: METRIC CATALOG, DATA QUALITY & EXPORT -->
+    <section id="tab-governance-export" class="bi-tab-panel" role="tabpanel" hidden>
+      <div class="bi-grid-2col">
+        <div class="bi-card">
+          <h3>Auditable Idempotent Export Builder (INV-ABI-08)</h3>
+          <p class="bi-helper-note">
+            Exports enforce tenant scope, omit raw customer message bodies, deduplicate repeated submissions via idempotency keys, and neutralize spreadsheet formula prefixes (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>).
+          </p>
+          <form id="bi-export-form" class="bi-export-form">
+            <div class="bi-field">
+              <label for="export-report-type">Report Type</label>
+              <select id="export-report-type" name="reportType">
+                <option value="EXECUTIVE_SUMMARY">Executive KPI &amp; Ticket Summary</option>
+                <option value="SLA_AND_RESPONSE">SLA &amp; Response Time Audit</option>
+                <option value="BACKLOG_AND_QUEUE">Backlog Aging &amp; Queue Distribution</option>
+                <option value="CROSS_MODULE_EFFECTIVENESS">Cross-Module Effectiveness (137–139)</option>
+              </select>
+            </div>
+            <div class="bi-field">
+              <label for="export-format">Export Format</label>
+              <select id="export-format" name="exportFormat">
+                <option value="CSV">CSV (Formula-Sanitized)</option>
+                <option value="JSON">JSON (Structured Summary)</option>
+              </select>
+            </div>
+            <div class="bi-field">
+              <label for="export-idempotency-key">Idempotency Key</label>
+              <input type="text" id="export-idempotency-key" name="idempotencyKey" placeholder="ABI-EXP-KEY-001" />
+            </div>
+            <button type="submit" id="btn-trigger-export" class="bi-btn bi-btn-primary">Generate Auditable Export</button>
+          </form>
+          <pre id="export-preview-output" class="bi-code-preview" aria-label="Export Output Preview">No export generated yet.</pre>
+        </div>
+
+        <div class="bi-card">
+          <h3>Data Quality &amp; Quarantine Telemetry</h3>
+          <dl id="data-quality-list" class="bi-metric-dl"></dl>
+
+          <h3>Canonical Metric Dictionary</h3>
+          <div class="bi-table-wrap">
+            <table class="bi-table" aria-label="Canonical Metric Dictionary">
+              <thead>
+                <tr>
+                  <th>Metric Key</th>
+                  <th>Numerator / Formula</th>
+                  <th>Denominator</th>
+                  <th>Time Basis</th>
+                </tr>
+              </thead>
+              <tbody id="metric-dictionary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./support-bi-dashboard.js"></script>
+</body>
+</html>
+

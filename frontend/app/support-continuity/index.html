@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Enterprise Business Continuity &amp; Disaster Recovery Console (Module 130)</title>
+    <link rel="stylesheet" href="continuity.css">
+</head>
+<body>
+    <div class="continuity-container">
+        <!-- Header -->
+        <header class="continuity-header">
+            <div class="header-title">
+                <h1>🛡️ Business Continuity &amp; Disaster Recovery Validation</h1>
+                <p>Module 130: Evidence-Based RTO/RPO Governance, BIA Tiers, Isolated Drill Testing &amp; Return-to-Service Readiness</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-execute-drill" class="btn btn-primary">⚡ Execute Recovery Drill</button>
+                <button id="btn-refresh" class="btn btn-secondary">🔄 Refresh</button>
+            </div>
+        </header>
+
+        <!-- KPI Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Production Status</div>
+                <div id="kpi-readiness" class="kpi-value" style="color: var(--success);">READY</div>
+                <div class="kpi-subtitle">Return-to-Service Posture</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Blocking Failures</div>
+                <div id="kpi-blockers" class="kpi-value" style="color: var(--success);">0</div>
+                <div class="kpi-subtitle">Critical Readiness Gates</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Tier 0 Functions</div>
+                <div id="kpi-tier0" class="kpi-value" style="color: var(--danger);">0</div>
+                <div class="kpi-subtitle">Highest Criticality Controls</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Verified Backups</div>
+                <div id="kpi-healthy-backups" class="kpi-value" style="color: var(--info);">0 / 0</div>
+                <div class="kpi-subtitle">SHA-256 Verified Vaults</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Recovery Drills</div>
+                <div id="kpi-drills-passed" class="kpi-value" style="color: var(--success);">0 / 0</div>
+                <div class="kpi-subtitle">RTO/RPO Met in Sandbox</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Compliant Objectives</div>
+                <div id="kpi-compliant-objectives" class="kpi-value">0 / 0</div>
+                <div class="kpi-subtitle">Approved &amp; Verified</div>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-readiness">Return-to-Service Readiness</button>
+            <button class="tab-btn" data-tab="tab-bia">BIA &amp; Recovery Objectives</button>
+            <button class="tab-btn" data-tab="tab-backups">Backup Inventories &amp; Vaults</button>
+            <button class="tab-btn" data-tab="tab-scenarios">Disaster Scenarios &amp; Runbooks</button>
+            <button class="tab-btn" data-tab="tab-drills">Recovery Drills &amp; Evidence</button>
+        </div>
+
+        <!-- Tab 1: Readiness Checklist -->
+        <div id="tab-readiness" class="tab-content active">
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Check Key</th>
+                            <th>Verification Check Name</th>
+                            <th>Status</th>
+                            <th>Blocker?</th>
+                            <th>Verification Command / Probe</th>
+                            <th>Last Evaluated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="readiness-table-body">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 24px;">Loading readiness checklist...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: BIA & Objectives -->
+        <div id="tab-bia" class="tab-content">
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--text-primary);">Business Impact Analysis (BIA) Functions</h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Function Key</th>
+                                <th>Name</th>
+                                <th>Tier</th>
+                                <th>Failure Impact</th>
+                                <th>Upstream Dependencies</th>
+                                <th>Downstream Dependencies</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bia-table-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 24px;">Loading BIA functions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--text-primary);">Recovery Objectives (RTO &amp; RPO Governance)</h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Objective ID</th>
+                                <th>Function Target</th>
+                                <th>Target RTO</th>
+                                <th>Target RPO</th>
+                                <th>Approval Status</th>
+                                <th>Compliance Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="objectives-table-body">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 24px;">Loading recovery objectives...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Backups -->
+        <div id="tab-backups" class="tab-content">
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Inventory ID</th>
+                            <th>Component Name</th>
+                            <th>Scope</th>
+                            <th>Size</th>
+                            <th>Health Status</th>
+                            <th>Last Backup Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="backups-table-body">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 24px;">Loading backup inventories...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Scenarios & Runbooks -->
+        <div id="tab-scenarios" class="tab-content">
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Scenario Code</th>
+                            <th>Disaster Scenario Title</th>
+                            <th>Severity</th>
+                            <th>Recovery Strategy</th>
+                            <th>Runbook</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scenarios-table-body">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 24px;">Loading disaster scenarios...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 5: Drills -->
+        <div id="tab-drills" class="tab-content">
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Drill ID</th>
+                            <th>Scenario</th>
+                            <th>Target Environment</th>
+                            <th>Status</th>
+                            <th>RTO Achieved</th>
+                            <th>RPO Achieved</th>
+                            <th>Executed At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drills-table-body">
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 24px;">Loading recovery drills...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Execute Drill -->
+    <div id="modal-execute-drill" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Execute Disaster Recovery Drill</h3>
+                <button class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="drill-scenario-code">Scenario Code</label>
+                    <select id="drill-scenario-code" class="form-control">
+                        <option value="SCENARIO_A_DATABASE_UNAVAILABLE">SCENARIO_A_DATABASE_UNAVAILABLE</option>
+                        <option value="SCENARIO_B_ACCIDENTAL_DATA_DELETION">SCENARIO_B_ACCIDENTAL_DATA_DELETION</option>
+                        <option value="SCENARIO_C_CORRUPTED_BACKUP">SCENARIO_C_CORRUPTED_BACKUP</option>
+                        <option value="SCENARIO_D_FAILED_DEPLOYMENT">SCENARIO_D_FAILED_DEPLOYMENT</option>
+                        <option value="SCENARIO_E_CONFIGURATION_FAILURE">SCENARIO_E_CONFIGURATION_FAILURE</option>
+                        <option value="SCENARIO_F_FILE_STORAGE_OUTAGE">SCENARIO_F_FILE_STORAGE_OUTAGE</option>
+                        <option value="SCENARIO_G_REDIS_FAILURE">SCENARIO_G_REDIS_FAILURE</option>
+                        <option value="SCENARIO_H_BACKGROUND_JOB_INTERRUPTION">SCENARIO_H_BACKGROUND_JOB_INTERRUPTION</option>
+                        <option value="SCENARIO_I_CREDENTIAL_COMPROMISE">SCENARIO_I_CREDENTIAL_COMPROMISE</option>
+                        <option value="SCENARIO_J_HOSTING_PROVIDER_OUTAGE">SCENARIO_J_HOSTING_PROVIDER_OUTAGE</option>
+                        <option value="SCENARIO_K_FINANCIAL_DATA_INCONSISTENCY">SCENARIO_K_FINANCIAL_DATA_INCONSISTENCY</option>
+                        <option value="SCENARIO_L_AUDIT_DATA_LOSS">SCENARIO_L_AUDIT_DATA_LOSS</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="drill-runbook-id">Runbook ID</label>
+                    <input id="drill-runbook-id" type="text" class="form-control" value="RB-SCEN-A" />
+                </div>
+                <div class="form-group">
+                    <label for="drill-backup-ref">Backup Snapshot Reference</label>
+                    <input id="drill-backup-ref" type="text" class="form-control" value="vault/backups/postgres/core-db-daily.dump" />
+                </div>
+                <div class="form-group">
+                    <label for="drill-target-env">Target Environment (INV-BCDR-03 Guard: Production Denied)</label>
+                    <select id="drill-target-env" class="form-control">
+                        <option value="ISOLATED_SANDBOX">ISOLATED_SANDBOX</option>
+                        <option value="STAGING_RECOVERY_TEST">STAGING_RECOVERY_TEST</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close-btn">Cancel</button>
+                <button class="btn btn-primary" onclick="submitExecuteDrill()">Run Drill</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Decide Objective Approval -->
+    <div id="modal-approve-objective" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Decide Objective Approval: <span id="objective-modal-id"></span></h3>
+                <button class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="objective-justification">Approval Justification</label>
+                    <textarea id="objective-justification" class="form-control" rows="3" placeholder="Explain the business rationale or gap analysis..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close-btn">Cancel</button>
+                <button class="btn btn-primary" style="background-color: var(--danger); color: white;" onclick="submitApproveObjective('REJECTED')">Reject</button>
+                <button class="btn btn-primary" style="background-color: var(--success); color: white;" onclick="submitApproveObjective('APPROVED')">Approve Target</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Update Readiness Check -->
+    <div id="modal-update-readiness" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Update Readiness Check: <span id="readiness-modal-id"></span></h3>
+                <button class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="readiness-status-select">Check Verdict</label>
+                    <select id="readiness-status-select" class="form-control">
+                        <option value="PASS">PASS</option>
+                        <option value="FAIL">FAIL</option>
+                        <option value="WAIVED">WAIVED</option>
+                        <option value="PENDING">PENDING</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="readiness-details-input">Failure / Waiver Details</label>
+                    <textarea id="readiness-details-input" class="form-control" rows="3" placeholder="Provide root cause or operational justification..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close-btn">Cancel</button>
+                <button class="btn btn-primary" onclick="submitUpdateReadiness()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: View Runbook -->
+    <div id="modal-view-runbook" class="modal-overlay">
+        <div class="modal-box" style="width: 750px;">
+            <div class="modal-header">
+                <h3 id="runbook-modal-title">Operational Recovery Runbook</h3>
+                <button class="modal-close-btn">&times;</button>
+            </div>
+            <div id="runbook-modal-content" class="modal-body">
+                Loading runbook...
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close-btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Audit Ledger -->
+    <div id="modal-audit-ledger" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Cryptographic Audit Ledger: <span id="audit-entity-id-header"></span></h3>
+                <button class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="audit-ledger-container">Loading ledger...</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close-btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="continuity.api.js"></script>
+    <script src="continuity.js"></script>
+</body>
+</html>

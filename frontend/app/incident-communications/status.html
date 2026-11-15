@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HirrApp Platform Status | Live Service Health & Incident Advisories</title>
+  <link rel="stylesheet" href="./status.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Header -->
+  <header class="status-header">
+    <div class="status-container header-inner">
+      <div class="brand">
+        <div class="logo-mark">H</div>
+        <div class="brand-text">
+          <h1>HirrApp Status</h1>
+          <span class="brand-subtitle">Real-time Platform Health & Incident Updates</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="last-checked" id="last-updated-text">Checking status...</span>
+        <button id="refresh-status-btn" class="btn btn-secondary btn-sm" title="Refresh Live Status">
+          <svg class="icon spin-on-load" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="status-container status-main">
+    <!-- Overall Platform Health Banner -->
+    <section id="overall-status-banner" class="status-banner banner-loading">
+      <div class="banner-icon-wrapper" id="banner-icon">
+        <div class="pulse-ring"></div>
+        <div class="status-dot"></div>
+      </div>
+      <div class="banner-content">
+        <h2 id="overall-status-heading">Checking Platform Status...</h2>
+        <p id="overall-status-subtext">Retrieving real-time health data across global recruitment platform services.</p>
+      </div>
+    </section>
+
+    <!-- Active Incident Advisories Section -->
+    <section class="status-section" id="active-advisories-section">
+      <div class="section-header">
+        <h2>Active Incident Advisories</h2>
+        <span class="badge badge-outline" id="active-advisories-count">0 Active</span>
+      </div>
+      <div id="active-advisories-container" class="advisories-list">
+        <!-- Rendered dynamically -->
+        <div class="empty-state-card" id="no-active-advisories">
+          <svg class="check-circle" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#10b981" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <p>No active incidents or service advisories. All platform services are running normally.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platform Components Grid -->
+    <section class="status-section" id="components-section">
+      <div class="section-header">
+        <h2>Platform Services & Components</h2>
+        <span class="status-note">Monitored 24/7 across high-availability clusters</span>
+      </div>
+      <div class="components-grid" id="components-grid">
+        <!-- Pre-populated placeholders, replaced dynamically -->
+        <div class="component-card" data-component="PAYMENT_GATEWAY">
+          <div class="component-header">
+            <span class="component-name">Payment Gateway & Subscriptions</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">Stripe billing webhooks, checkout sessions, enterprise invoicing.</p>
+        </div>
+        <div class="component-card" data-component="JOB_SEARCH">
+          <div class="component-header">
+            <span class="component-name">Job Search & Indexing Engine</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">Elasticsearch query pipelines, geo-location filters, recruiter rankings.</p>
+        </div>
+        <div class="component-card" data-component="APPLICATIONS">
+          <div class="component-header">
+            <span class="component-name">Candidate Applications & Submission</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">Resume parsing, multi-step application submission, recruiter review inbox.</p>
+        </div>
+        <div class="component-card" data-component="AUTH_SERVICE">
+          <div class="component-header">
+            <span class="component-name">Authentication & Identity Service</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">JWT token validation, OAuth2 single sign-on, enterprise SAML federation.</p>
+        </div>
+        <div class="component-card" data-component="MESSAGING">
+          <div class="component-header">
+            <span class="component-name">Candidate-Recruiter Messaging</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">Real-time WebSocket chat, automated interview invitations, email notifications.</p>
+        </div>
+        <div class="component-card" data-component="API_GATEWAY">
+          <div class="component-header">
+            <span class="component-name">Core API Gateway & Public Endpoints</span>
+            <span class="component-status-badge status-operational">Operational</span>
+          </div>
+          <p class="component-desc">Ingress load balancing, rate limiting, mobile/web RESTful endpoints.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Past Incident History / Advisories Section -->
+    <section class="status-section" id="past-advisories-section">
+      <div class="section-header">
+        <h2>Past Incident History</h2>
+        <span class="status-note">Resolved incidents and post-recovery summaries</span>
+      </div>
+      <div id="past-advisories-container" class="past-advisories-list">
+        <!-- Rendered dynamically -->
+        <div class="empty-state-card" id="no-past-advisories">
+          <p class="text-muted">No historical service interruptions recorded in the current retention window.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="status-footer">
+    <div class="status-container footer-inner">
+      <p class="footer-copy">&copy; 2026 HirrApp Inc. All rights reserved. Platform status information is refreshed automatically every 60 seconds.</p>
+      <div class="footer-links">
+        <a href="dashboard.html" class="footer-link">Internal Support Workspace</a>
+        <a href="#" class="footer-link" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Back to Top</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./status.js"></script>
+</body>
+</html>
+

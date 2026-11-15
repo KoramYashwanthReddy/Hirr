@@ -214,8 +214,27 @@ public class SecurityConfig {
                                 "/api/v1/candidates/resumes/config",
                                 "/api/v1/candidates/resumes/shared/**",
                                 "/api/v1/gateway/info",
+                                "/api/v1/jobs/features/**",
+                                "/api/jobs/features/**",
+                                "/api/v1/jobs/feedback/experience",
                                 "/api/v1/security/email-domain-checks",
-                                "/api/security/email-domain-checks"
+                                "/api/security/email-domain-checks",
+                                "/api/v1/public/status/**",
+                                "/api/v1/support/incident-communications/public-status/**",
+                                "/api/v1/sso/initiate",
+                                "/api/v1/sso/callback",
+                                "/api/v1/scim/v2/**",
+                                "/api/v1/audit/catalog",
+                                "/api/v1/operations/catalog",
+                                "/api/v1/support/copilot/catalog",
+                                "/api/v1/support/self-service-portal/catalog",
+                                "/api/v1/support/self-service-portal/home",
+                                "/api/v1/support/self-service-portal/articles/**",
+                                "/api/v1/support/self-service-portal/contextual-help",
+                                "/api/v1/support/omnichannel/catalog",
+                                "/api/v1/support/omnichannel/channels",
+                                "/api/v1/support/omnichannel/webhooks/**",
+                                "/api/v1/support/analytics/bi/catalog"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
@@ -236,6 +255,7 @@ public class SecurityConfig {
                                 "/api/v1/jobs/search/**",
                                 "/api/v1/jobs/{id:[0-9]+}",
                                 "/api/v1/jobs/{id:[0-9]+}/details",
+                                "/api/v1/jobs/{id:[0-9]+}/verification-evidence",
                                 "/api/v1/referrals/tokens/resolve/**",
                                 "/api/v1/referrals/attributions/establish",
                                 "/api/v1/referrals/velocity/check",
@@ -252,6 +272,7 @@ public class SecurityConfig {
                                 "/api/jobs/stats",
                                 "/api/jobs/{id:[0-9]+}",
                                 "/api/jobs/{id:[0-9]+}/details",
+                                "/api/jobs/{id:[0-9]+}/verification-evidence",
                                 "/api/jobs/{id:[0-9]+}/star-status",
                                 "/jobs/**",
                                 "/sitemap.xml",
@@ -270,6 +291,97 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/security/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_QUALITY_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/privacy/**").authenticated()
+                        .requestMatchers("/api/v1/support/compliance/**").authenticated()
+                        .requestMatchers("/api/v1/support/incidents/**").authenticated()
+                        .requestMatchers("/api/v1/support/financial/**").authenticated()
+                        .requestMatchers("/api/v1/support/processing/**").authenticated()
+                        .requestMatchers("/api/v1/support/continuity/**").authenticated()
+                        .requestMatchers("/api/v1/support/accessibility/**").authenticated()
+                        .requestMatchers("/api/v1/support/slo/**").authenticated()
+                        .requestMatchers("/api/v1/company/*/sso/**").authenticated()
+                        .requestMatchers("/api/v1/support/sso/**").authenticated()
+                        .requestMatchers("/api/v1/support/audit-platform/**").authenticated()
+                        .requestMatchers("/api/v1/support/copilot/**").authenticated()
+                        .requestMatchers("/api/v1/support/analytics/bi/**").authenticated()
+                        .requestMatchers("/api/v1/support/security-protection/**").authenticated()
+                        .requestMatchers("/api/v1/support/security-operations/**").authenticated()
+                        .requestMatchers("/api/v1/support/observability/**").authenticated()
+                        .requestMatchers("/api/v1/support/health-monitoring/**").authenticated()
+                        .requestMatchers("/api/v1/support/resilience/**").authenticated()
+                        .requestMatchers("/api/v1/support/performance/**").authenticated()
+                        .requestMatchers("/api/v1/support/recovery/**").authenticated()
+                        .requestMatchers("/api/v1/support/delivery/**").authenticated()
+                        .requestMatchers("/api/v1/support/orchestration/**").authenticated()
+                        .requestMatchers("/api/v1/support/contract-governance/**").authenticated()
+                        .requestMatchers("/api/v1/support/data-migration/**").authenticated()
+                        .requestMatchers("/api/v1/support/release-governance/**").authenticated()
+                        .requestMatchers("/api/v1/support/workflow-verification/**").authenticated()
+                        .requestMatchers("/api/v1/support/integration-testing/**").authenticated()
+                        .requestMatchers("/api/v1/support/acceptance-testing/**").authenticated()
+                        .requestMatchers("/api/v1/support/load-recovery/**").authenticated()
+                        .requestMatchers("/api/v1/support/roadmap-closure/**").authenticated()
+                        .requestMatchers("/api/v1/support/audit/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/requirements/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/architecture/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/matrix/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/governance/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/build/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/config/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/discovery/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/gateway/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/deployment/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/contracts/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/events/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/persistence/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/migrations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/identity/**").hasAnyRole("SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/authorization/**").hasAnyRole("SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/teams/**").hasAnyRole("SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/verification/**").hasAnyRole("SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tenant-isolation/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/*/internal-notes/**").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/summary").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/agent/**").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/audits").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/**").authenticated()
+                        .requestMatchers("/api/v1/support/classification/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/classification/**").authenticated()
+                        .requestMatchers("/api/v1/support/priority-classification/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/priority-classification/**").authenticated()
+                        .requestMatchers("/api/v1/support/lifecycle/summary").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/support/lifecycle/statuses").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/support/lifecycle/transitions").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/lifecycle/**").authenticated()
+                        .requestMatchers("/api/v1/support/history/summary").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/support/tickets/*/resolution").hasAnyRole("ADMIN", "SUPER_ADMIN", "SUPPORT_AGENT", "SUPPORT_LEAD")
+                        .requestMatchers("/api/v1/support/history/**").authenticated()
+                        .requestMatchers("/api/v1/support/customer/**").authenticated()
+                        .requestMatchers("/api/v1/support/agent/**").authenticated()
+                        .requestMatchers("/api/v1/support/preferences/**").authenticated()
+                        .requestMatchers("/api/v1/support/ticket-requests/**").authenticated()
+                        .requestMatchers("/api/v1/support/queues/**").authenticated()
+                        .requestMatchers("/api/v1/support/routing-rules/**").authenticated()
+                        .requestMatchers("/api/v1/support/agents/**").authenticated()
+                        .requestMatchers("/api/v1/support/tenant-security/**").authenticated()
+                        .requestMatchers("/api/v1/support/iam-security/**").authenticated()
+                        .requestMatchers("/api/v1/support/secrets-management/**").authenticated()
+                        .requestMatchers("/api/v1/support/supply-chain/**").authenticated()
+                        .requestMatchers("/api/v1/support/privacy/**").authenticated()
+                        .requestMatchers("/api/v1/support/compliance/**").authenticated()
+                        .requestMatchers("/api/v1/support/incidents/**").authenticated()
+                        .requestMatchers("/api/v1/support/financial/**").authenticated()
+                        .requestMatchers("/api/v1/support/processing/**").authenticated()
+                        .requestMatchers("/api/v1/support/continuity/**").authenticated()
+                        .requestMatchers("/api/v1/support/accessibility/**").authenticated()
+                        .requestMatchers("/api/v1/support/slo/**").authenticated()
+                        .requestMatchers("/api/v1/company/*/sso/**").authenticated()
+                        .requestMatchers("/api/v1/support/sso/**").authenticated()
+                        .requestMatchers("/api/v1/support/manager/**").hasAnyRole("SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/skills/**").authenticated()
+                        .requestMatchers("/api/v1/support/attachments/**").authenticated()
                         .requestMatchers("/api/v1/workflows/**").authenticated()
                         .requestMatchers("/api/v1/eventbus/**").authenticated()
                         .requestMatchers("/api/v1/integrations/health/**").authenticated()
@@ -340,8 +452,27 @@ public class SecurityConfig {
         }
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "X-Request-ID", "X-Correlation-ID"));
-        configuration.setExposedHeaders(List.of("Authorization", "X-Request-ID", "X-Correlation-ID"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "X-Requested-With",
+                "Accept",
+                "Origin",
+                "X-Request-ID",
+                "X-Correlation-ID",
+                "Idempotency-Key",
+                "X-Idempotency-Key",
+                "traceparent"
+        ));
+        configuration.setExposedHeaders(List.of(
+                "Authorization",
+                "X-Request-ID",
+                "X-Correlation-ID",
+                "Idempotency-Key",
+                "X-Idempotency-Key",
+                "traceparent",
+                "X-Total-Count"
+        ));
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

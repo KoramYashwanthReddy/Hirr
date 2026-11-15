@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — External Integrations, Webhooks & Contract Governance</title>
+    <link rel="stylesheet" href="external-integrations.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>External Integrations & Webhook Governance</h1>
+                <div class="header-badges">
+                    <span class="badge badge-info">Phase 19 • Module 94</span>
+                    <span class="badge badge-info">HMAC-SHA256 Signed</span>
+                    <span class="badge badge-active">SSRF Guard Protected</span>
+                    <span class="badge badge-active" id="userRoleBadge">ROLE: SUPPORT_ADMIN</span>
+                </div>
+            </div>
+            <div>
+                <button class="btn btn-secondary" id="btnRefresh">Refresh Data</button>
+                <button class="btn" id="btnOpenCreateIntegrationModal">+ Register Integration</button>
+            </div>
+        </header>
+
+        <!-- Metrics Overview -->
+        <section class="metrics-grid" id="metricsOverview">
+            <div class="metric-card">
+                <div class="metric-title">Total Integrations</div>
+                <div class="metric-value" id="metricTotalIntegrations">0</div>
+                <div class="metric-subtitle"><span id="metricActiveIntegrations">0</span> Active</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Total Subscriptions</div>
+                <div class="metric-value" id="metricTotalSubscriptions">0</div>
+                <div class="metric-subtitle">Across registered endpoints</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Total Deliveries</div>
+                <div class="metric-value" id="metricTotalDeliveries">0</div>
+                <div class="metric-subtitle"><span id="metricFailedDeliveries">0</span> Failed</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Delivery Success Rate</div>
+                <div class="metric-value" id="metricSuccessRate">100%</div>
+                <div class="metric-subtitle">Governed SLA target &gt; 99%</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="integrations">Integrations Registry</button>
+            <button class="tab-btn" data-tab="subscriptions">Webhook Subscriptions</button>
+            <button class="tab-btn" data-tab="deliveries">Outbound Deliveries</button>
+            <button class="tab-btn" data-tab="contracts">Event Contracts &amp; Preview</button>
+            <button class="tab-btn" data-tab="inbound">Inbound Verification</button>
+        </nav>
+
+        <!-- Tab 1: Integrations -->
+        <section id="tab-integrations" class="tab-pane active">
+            <div class="actions-bar">
+                <div class="search-filters">
+                    <input type="text" id="filterIntegrationSearch" class="input" placeholder="Search by key or name...">
+                    <select id="filterIntegrationStatus" class="select">
+                        <option value="">All Statuses</option>
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="SUSPENDED">SUSPENDED</option>
+                        <option value="REVOKED">REVOKED</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Integration ID</th>
+                                <th>Key &amp; Name</th>
+                                <th>Type / Owner</th>
+                                <th>Signing Secret</th>
+                                <th>Status</th>
+                                <th>Failures</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="integrationsTableBody">
+                            <tr><td colspan="7" style="text-align:center; padding: 24px;">Loading integrations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 2: Subscriptions -->
+        <section id="tab-subscriptions" class="tab-pane" style="display:none;">
+            <div class="actions-bar">
+                <div class="search-filters">
+                    <button class="btn" id="btnOpenCreateSubscriptionModal">+ Add Webhook Subscription</button>
+                </div>
+            </div>
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Subscription ID</th>
+                                <th>Integration ID</th>
+                                <th>Destination URL</th>
+                                <th>Subscribed Events</th>
+                                <th>Version</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subscriptionsTableBody">
+                            <tr><td colspan="7" style="text-align:center; padding: 24px;">Loading subscriptions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: Deliveries -->
+        <section id="tab-deliveries" class="tab-pane" style="display:none;">
+            <div class="actions-bar">
+                <div class="search-filters">
+                    <select id="filterDeliveryStatus" class="select">
+                        <option value="">All Delivery Statuses</option>
+                        <option value="SUCCEEDED">SUCCEEDED</option>
+                        <option value="FAILED">FAILED</option>
+                        <option value="RETRY_WAIT">RETRY_WAIT</option>
+                        <option value="QUEUED">QUEUED</option>
+                    </select>
+                    <select id="filterDeliveryEventType" class="select">
+                        <option value="">All Event Types</option>
+                        <option value="TICKET_CREATED">TICKET_CREATED</option>
+                        <option value="TICKET_STATUS_CHANGED">TICKET_STATUS_CHANGED</option>
+                        <option value="TICKET_PRIORITY_CHANGED">TICKET_PRIORITY_CHANGED</option>
+                        <option value="TICKET_ASSIGNED">TICKET_ASSIGNED</option>
+                        <option value="TICKET_RESOLVED">TICKET_RESOLVED</option>
+                        <option value="INCIDENT_DECLARED">INCIDENT_DECLARED</option>
+                        <option value="SLA_BREACH_WARNING">SLA_BREACH_WARNING</option>
+                        <option value="AUTOMATION_ACTION_EXECUTED">AUTOMATION_ACTION_EXECUTED</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Delivery ID</th>
+                                <th>Event Type</th>
+                                <th>Destination URL</th>
+                                <th>HTTP Status</th>
+                                <th>Duration</th>
+                                <th>Attempts</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deliveriesTableBody">
+                            <tr><td colspan="8" style="text-align:center; padding: 24px;">Loading deliveries...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 4: Event Contracts & Preview -->
+        <section id="tab-contracts" class="tab-pane" style="display:none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="table-card" style="padding: 16px;">
+                    <h3 style="margin-bottom: 12px;">Registered Domain Event Contracts</h3>
+                    <div id="contractsList">Loading contracts...</div>
+                </div>
+                <div class="table-card" style="padding: 16px;">
+                    <h3 style="margin-bottom: 12px;">Interactive Payload &amp; HMAC Preview</h3>
+                    <div class="form-group">
+                        <label class="form-label">Select Event Type</label>
+                        <select id="previewEventTypeSelect" class="form-control">
+                            <option value="TICKET_CREATED">TICKET_CREATED</option>
+                            <option value="TICKET_STATUS_CHANGED">TICKET_STATUS_CHANGED</option>
+                            <option value="TICKET_PRIORITY_CHANGED">TICKET_PRIORITY_CHANGED</option>
+                            <option value="TICKET_ASSIGNED">TICKET_ASSIGNED</option>
+                            <option value="TICKET_RESOLVED">TICKET_RESOLVED</option>
+                            <option value="INCIDENT_DECLARED">INCIDENT_DECLARED</option>
+                            <option value="SLA_BREACH_WARNING">SLA_BREACH_WARNING</option>
+                            <option value="AUTOMATION_ACTION_EXECUTED">AUTOMATION_ACTION_EXECUTED</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" id="btnGeneratePreview">Generate Simulated Envelope</button>
+                    <div style="margin-top: 16px;">
+                        <label class="form-label">Simulated HMAC Signature Header (X-HirrApp-Signature)</label>
+                        <div class="code-box" id="previewSignatureBox">v1=...</div>
+                    </div>
+                    <div style="margin-top: 16px;">
+                        <label class="form-label">JSON Payload Envelope</label>
+                        <div class="code-box" id="previewPayloadBox">{ ... }</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 5: Inbound Webhook Verification -->
+        <section id="tab-inbound" class="tab-pane" style="display:none;">
+            <div class="table-card" style="padding: 20px;">
+                <h3 style="margin-bottom: 12px;">Inbound Webhook Verification &amp; Replay Protection</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 16px;">
+                    Inbound webhooks must be accompanied by an HMAC-SHA256 signature in the <code class="mono">X-HirrApp-Signature</code> header,
+                    a UNIX timestamp within a 5-minute replay window in <code class="mono">X-HirrApp-Timestamp</code>, and a unique idempotency key.
+                </p>
+                <div class="actions-bar">
+                    <select id="inboundIntegrationSelect" class="select">
+                        <option value="">Select Target Integration</option>
+                    </select>
+                    <button class="btn" id="btnTestInboundVerification">Test Inbound Verification</button>
+                </div>
+                <div id="inboundTestResult" style="margin-top: 16px;"></div>
+            </div>
+        </section>
+
+        <!-- Modals -->
+        <!-- Register Integration Modal -->
+        <div class="modal-overlay" id="modalCreateIntegration" style="display:none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title">Register External Integration</div>
+                    <button class="btn btn-sm btn-secondary close-modal">&times;</button>
+                </div>
+                <form id="formCreateIntegration">
+                    <div class="form-group">
+                        <label class="form-label">Integration Key (Unique)</label>
+                        <input type="text" id="intKeyInput" class="form-control" placeholder="e.g. datadog-alerts-crm" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Display Name</label>
+                        <input type="text" id="intNameInput" class="form-control" placeholder="e.g. Datadog Incidents Sync" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea id="intDescInput" class="form-control" rows="3" placeholder="Integration purpose and data flows..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Integration Type</label>
+                        <select id="intTypeInput" class="form-control">
+                            <option value="OUTBOUND_WEBHOOK">OUTBOUND_WEBHOOK</option>
+                            <option value="BIDIRECTIONAL">BIDIRECTIONAL</option>
+                            <option value="INBOUND_WEBHOOK">INBOUND_WEBHOOK</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                        <button type="submit" class="btn">Register &amp; Generate Secret</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Webhook Subscription Modal -->
+        <div class="modal-overlay" id="modalCreateSubscription" style="display:none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title">Add Webhook Subscription</div>
+                    <button class="btn btn-sm btn-secondary close-modal">&times;</button>
+                </div>
+                <form id="formCreateSubscription">
+                    <div class="form-group">
+                        <label class="form-label">Target Integration</label>
+                        <select id="subIntegrationSelect" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Destination HTTPS URL (SSRF Protected)</label>
+                        <input type="url" id="subDestinationUrl" class="form-control" placeholder="https://api.partner.com/webhooks/hyrrapp" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subscribed Domain Events</label>
+                        <div id="subEventCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+                            <label><input type="checkbox" value="TICKET_CREATED" checked> TICKET_CREATED</label>
+                            <label><input type="checkbox" value="TICKET_STATUS_CHANGED" checked> TICKET_STATUS_CHANGED</label>
+                            <label><input type="checkbox" value="TICKET_PRIORITY_CHANGED"> TICKET_PRIORITY_CHANGED</label>
+                            <label><input type="checkbox" value="TICKET_ASSIGNED"> TICKET_ASSIGNED</label>
+                            <label><input type="checkbox" value="TICKET_RESOLVED"> TICKET_RESOLVED</label>
+                            <label><input type="checkbox" value="INCIDENT_DECLARED"> INCIDENT_DECLARED</label>
+                            <label><input type="checkbox" value="SLA_BREACH_WARNING"> SLA_BREACH_WARNING</label>
+                            <label><input type="checkbox" value="AUTOMATION_ACTION_EXECUTED"> AUTOMATION_ACTION_EXECUTED</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                        <button type="submit" class="btn">Save Subscription</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Rotated Secret Display Modal -->
+        <div class="modal-overlay" id="modalSecretDisplay" style="display:none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title">Signing Secret Rotated</div>
+                    <button class="btn btn-sm btn-secondary close-modal">&times;</button>
+                </div>
+                <div style="padding: 12px 0;">
+                    <p style="margin-bottom: 12px; color: var(--warning);">
+                        Copy this signing secret now. It will not be shown again in plaintext!
+                    </p>
+                    <div class="code-box" id="newPlaintextSecretBox">whsec_...</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn close-modal">I Have Safely Saved It</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="external-integrations.api.js"></script>
+    <script src="external-integrations.js"></script>
+</body>
+</html>
+

@@ -46,6 +46,8 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.company.repository.CompanyMemberRepository> companyMemberRepositoryProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.automation.service.TransactionalOutboxService> outboxServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<org.springframework.cache.CacheManager> cacheManagerProvider;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService> auditLogServiceProvider;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -269,7 +271,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         Pageable resolvedPageable = resolvePageable(pageable);
 
         Page<JobApplication> applicationsPage = jobApplicationRepository.findByUserId(user.getId(), resolvedPageable);
-        return PageResponse.of(applicationsPage, JobApplicationResponse::fromEntity);
+        return PageResponse.of(applicationsPage, app -> sanitizeCandidateApplicationView(JobApplicationResponse.fromEntity(app)));
     }
 
     @Override
@@ -283,7 +285,20 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         JobApplication jobApplication = jobApplicationRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
 
-        return JobApplicationResponse.fromEntity(jobApplication);
+        return sanitizeCandidateApplicationView(JobApplicationResponse.fromEntity(jobApplication));
+    }
+
+    private JobApplicationResponse sanitizeCandidateApplicationView(JobApplicationResponse response) {
+        if (response == null) return null;
+        response.setNotes(null);
+        response.setCandidateTags(null);
+        response.setAiFitScore(null);
+        response.setAiFitLabel(null);
+        response.setScreeningScore(null);
+        response.setScreeningRecommendation(null);
+        response.setAverageRating(null);
+        response.setEvaluationCount(null);
+        return response;
     }
 
     @Override
@@ -1346,8 +1361,28 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         publishApplicationOutboxEvent("job_application.withdrawn", saved, user);
         evictApplicationCaches(user.getId(), saved.getCompanyId(), saved.getJobId());
 
+        if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
+            try {
+                auditLogServiceProvider.getIfAvailable().logAction(
+                        user.getId(),
+                        user.getEmail(),
+                        saved.getId(),
+                        user.getEmail(),
+                        "APPLICATION_WITHDRAWN",
+                        "Candidate withdrew application #" + saved.getId() + " (" + reason + ")",
+                        "APPLICATION_LIFECYCLE",
+                        com.hyrrapp.modules.superadmin.entity.AuditSeverity.LOW,
+                        "SUCCESS",
+                        saved.getCompanyId(),
+                        "{\"applicationId\":" + saved.getId() + ",\"action\":\"withdraw\",\"reason\":\"" + reason + "\"}"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to record audit log for candidate application withdrawal: {}", e.getMessage());
+            }
+        }
+
         log.info("Candidate {} withdrew application ID: {}", user.getEmail(), id);
-        return JobApplicationResponse.fromEntity(saved);
+        return sanitizeCandidateApplicationView(JobApplicationResponse.fromEntity(saved));
     }
 
     @Override
@@ -1480,6 +1515,26 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         publishApplicationOutboxEvent("job_application.status_changed", saved, recruiter);
         evictApplicationCaches(saved.getUser() != null ? saved.getUser().getId() : null, saved.getCompanyId(), saved.getJobId());
+
+        if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
+            try {
+                auditLogServiceProvider.getIfAvailable().logAction(
+                        recruiter.getId(),
+                        recruiter.getEmail(),
+                        saved.getId(),
+                        saved.getCandidateEmailSnapshot(),
+                        "APPLICATION_STATUS_UPDATED",
+                        "Recruiter changed application #" + saved.getId() + " status from " + currentStatus + " to " + targetStatus,
+                        "APPLICATION_LIFECYCLE",
+                        com.hyrrapp.modules.superadmin.entity.AuditSeverity.MEDIUM,
+                        "SUCCESS",
+                        saved.getCompanyId(),
+                        "{\"applicationId\":" + saved.getId() + ",\"fromStatus\":\"" + currentStatus + "\",\"toStatus\":\"" + targetStatus + "\"}"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to record audit log for recruiter status update: {}", e.getMessage());
+            }
+        }
 
         log.info("Recruiter {} transitioned application ID {} from {} to {}", recruiter.getEmail(), id, currentStatus, targetStatus);
         return JobApplicationResponse.fromEntity(saved);

@@ -192,5 +192,20 @@ public class InternalServiceProperties {
          * Optional service-specific read timeout.
          */
         private Integer readTimeoutMs;
+
+        public ServiceEndpointConfig() {
+        }
+
+        public ServiceEndpointConfig(String baseUrl) {
+            this.baseUrl = baseUrl;
+        }
+
+        public static ServiceEndpointConfig valueOf(String baseUrl) {
+            return new ServiceEndpointConfig(baseUrl);
+        }
+
+        public static ServiceEndpointConfig of(String baseUrl) {
+            return new ServiceEndpointConfig(baseUrl);
+        }
     }
 }

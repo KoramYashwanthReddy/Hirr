@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Health Monitoring, Metrics &amp; Alerting | HirrApp Support</title>
+    <link rel="stylesheet" href="/app/support-health-monitoring/health-monitoring.css">
+</head>
+<body>
+    <div class="mon-app-shell">
+        <!-- Navigation Header -->
+        <header class="mon-header">
+            <div class="mon-brand">
+                <div class="mon-icon">🩺</div>
+                <div>
+                    <h1>Service Health Monitoring &amp; Alerting</h1>
+                    <span class="mon-subtitle">HirrApp Phase 22 &bull; Module 107 SRE Operational Console</span>
+                </div>
+            </div>
+            <div class="mon-actions">
+                <span class="status-pill status-healthy" id="systemHealthBadge">HEALTHY</span>
+                <button class="btn btn-secondary" id="btnRefresh">Refresh</button>
+                <button class="btn btn-secondary" id="btnProbeAll">Probe Health</button>
+                <button class="btn btn-primary" id="btnCreateRule">+ New Alert Rule</button>
+            </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="mon-metrics-bar">
+            <div class="metric-card">
+                <span class="metric-label">Monitored Services</span>
+                <span class="metric-value" id="kpiServicesCount">5 / 5</span>
+                <span class="metric-foot">100% Operational Readiness</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Active Incidents / Alerts</span>
+                <span class="metric-value" id="kpiActiveAlertsCount">0</span>
+                <span class="metric-foot">Deduplicated Firing &bull; Ack</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">P95 Request Latency</span>
+                <span class="metric-value" id="kpiP95Latency">38.4 ms</span>
+                <span class="metric-foot">Target: &lt; 200 ms (SLO)</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">JVM Heap Memory</span>
+                <span class="metric-value" id="kpiHeapMemory">248 MB</span>
+                <span class="metric-foot">Pool Health: Bounded &lt; 98%</span>
+            </div>
+        </section>
+
+        <!-- Tabs Navigation -->
+        <nav class="mon-tabs">
+            <button class="tab-link active" data-tab="tab-services">Service Registry &amp; Probes</button>
+            <button class="tab-link" data-tab="tab-alerts">Active Incidents &amp; Alerts</button>
+            <button class="tab-link" data-tab="tab-rules">Alert Rules &amp; Thresholds</button>
+            <button class="tab-link" data-tab="tab-catalog">Architecture &amp; Invariants</button>
+        </nav>
+
+        <!-- Tab 1: Service Registry & Probes -->
+        <main class="mon-tab-panel active" id="tab-services">
+            <div class="card">
+                <div class="card-title">
+                    <span>Registered Core Services</span>
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Environment</th>
+                                <th>Version</th>
+                                <th>Health</th>
+                                <th>Readiness</th>
+                                <th>Liveness</th>
+                                <th>Failures</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="servicesTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: var(--text-muted);">Loading monitored services...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab 2: Active Incidents & Alerts -->
+        <main class="mon-tab-panel" id="tab-alerts">
+            <div class="card">
+                <div class="card-title">
+                    <span>Deduplicated Alert Incidents</span>
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Alert ID</th>
+                                <th>Service / Metric</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Current / Threshold</th>
+                                <th>Count</th>
+                                <th>Last Triggered</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: var(--text-muted);">Loading alert occurrences...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab 3: Alert Rules & Thresholds -->
+        <main class="mon-tab-panel" id="tab-rules">
+            <div class="card">
+                <div class="card-title">
+                    <span>Configured Alert Rules</span>
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Rule</th>
+                                <th>Service</th>
+                                <th>Metric</th>
+                                <th>Condition</th>
+                                <th>Severity</th>
+                                <th>State</th>
+                                <th>Evaluation Testing</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rulesTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted);">Loading alert rules...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab 4: Architecture & Invariants -->
+        <main class="mon-tab-panel" id="tab-catalog">
+            <div class="card">
+                <div class="card-title">
+                    <span>Module 107 Architecture Domains</span>
+                </div>
+                <div id="catalogDomainsList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Core Monitoring &amp; Alerting Invariants (INV-MON-01 to INV-MON-08)</span>
+                </div>
+                <div id="catalogInvariantsList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal: Acknowledge Alert -->
+    <div class="modal-backdrop" id="modalAcknowledgeAlert">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Acknowledge Alert</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="formAcknowledgeAlert">
+                <input type="hidden" id="ackAlertId">
+                <div class="form-group">
+                    <label for="ackNote">Acknowledgement Note</label>
+                    <textarea id="ackNote" class="form-control" rows="3" placeholder="SRE investigating root cause..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-modal-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Confirm Acknowledge</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Resolve Alert -->
+    <div class="modal-backdrop" id="modalResolveAlert">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Resolve Alert</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="formResolveAlert">
+                <input type="hidden" id="resolveAlertId">
+                <div class="form-group">
+                    <label for="resolveReason">Resolution Reason</label>
+                    <textarea id="resolveReason" class="form-control" rows="3" placeholder="Mitigated via connection pool adjustment..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-modal-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Resolve</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Alert Rule -->
+    <div class="modal-backdrop" id="modalCreateRule">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Create Configurable Alert Rule</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="formCreateRule">
+                <div class="form-group">
+                    <label for="ruleId">Rule ID</label>
+                    <input type="text" id="ruleId" class="form-control" required placeholder="RULE-CUSTOM-METRIC">
+                </div>
+                <div class="form-group">
+                    <label for="ruleName">Rule Name</label>
+                    <input type="text" id="ruleName" class="form-control" required placeholder="High Error Rate Detection">
+                </div>
+                <div class="form-group">
+                    <label for="ruleServiceId">Target Service</label>
+                    <input type="text" id="ruleServiceId" class="form-control" required value="hyrrapp-core">
+                </div>
+                <div class="form-group">
+                    <label for="ruleMetricName">Metric Name</label>
+                    <input type="text" id="ruleMetricName" class="form-control" required value="http.server.requests.errors">
+                </div>
+                <div class="form-group" style="display: flex; gap: 12px;">
+                    <div style="flex: 1;">
+                        <label for="ruleOperator">Operator</label>
+                        <select id="ruleOperator" class="form-control">
+                            <option value=">">&gt;</option>
+                            <option value=">=">&gt;=</option>
+                            <option value="<">&lt;</option>
+                            <option value="<=">&lt;=</option>
+                            <option value="==">==</option>
+                        </select>
+                    </div>
+                    <div style="flex: 2;">
+                        <label for="ruleThreshold">Threshold</label>
+                        <input type="number" id="ruleThreshold" class="form-control" step="0.01" required value="0.05">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="ruleSeverity">Severity</label>
+                    <select id="ruleSeverity" class="form-control">
+                        <option value="SEV_1_CRITICAL">SEV-1 Critical</option>
+                        <option value="SEV_2_MAJOR" selected>SEV-2 Major</option>
+                        <option value="SEV_3_MINOR">SEV-3 Minor</option>
+                        <option value="SEV_4_INFORMATIONAL">SEV-4 Informational</option>
+                    </select>
+                </div>
+                <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="ruleEnabled" checked>
+                    <label for="ruleEnabled" style="margin-bottom: 0;">Enabled Immediately</label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-modal-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Lifecycle Events Audit Trail -->
+    <div class="modal-backdrop" id="modalLifecycleEvents">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Alert Lifecycle Audit Trail &bull; <span id="lifecycleModalAlertId" style="font-family: var(--font-mono);"></span></h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div id="timelineContainer" class="timeline">
+                <!-- Timeline items populated dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-modal-cancel">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/app/support-health-monitoring/health-monitoring.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_58",
+  "name": "Role-Specific Help Center & Contextual Knowledge Discovery",
+  "phase": "PHASE_12_KNOWLEDGE_BASE_AND_SELF_SERVICE",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise role-aware, context-sensitive Help Center and contextual knowledge discovery engine: surfaces authorized published articles based on application context and trusted server-side roles, deterministic relevance ranking, and administrative context-to-article mappings.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.knowledge",
+    "helpCenterPath": "/api/v1/support/knowledge/help-center",
+    "contextualDiscoveryPath": "/api/v1/support/knowledge/contextual",
+    "roleRelevantPath": "/api/v1/support/knowledge/role-relevant",
+    "helpSearchPath": "/api/v1/support/knowledge/help-search",
+    "contextMappingAdminPath": "/api/v1/support/admin/knowledge/context-mappings",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-knowledge-base"
+  },
+  "capabilities": [
+    "ROLE_SPECIFIC_HELP_CENTER",
+    "CONTEXTUAL_KNOWLEDGE_DISCOVERY",
+    "APPLICATION_CONTEXT_ALLOWLIST",
+    "DETERMINISTIC_RELEVANCE_RANKING",
+    "CONTEXT_MAPPING_ADMINISTRATION",
+    "PERMISSION_AWARE_ARTICLE_RETRIEVAL"
+  ],
+  "supportedContexts": [
+    "USER_PROFILE",
+    "COMPANY_SETTINGS",
+    "TEAM_MANAGEMENT",
+    "JOB_MANAGEMENT",
+    "CANDIDATE_REVIEW",
+    "INTERVIEW_WORKSPACE",
+    "SUPPORT_TICKET",
+    "BILLING_WORKSPACE",
+    "KNOWLEDGE_MANAGEMENT"
+  ],
+  "roleFamilies": {
+    "GENERAL_USER": [
+      "ROLE_USER"
+    ],
+    "COMPANY_ADMINISTRATION": [
+      "ROLE_COMPANY_OWNER",
+      "ROLE_COMPANY_ADMIN"
+    ],
+    "RECRUITMENT_OPERATIONS": [
+      "ROLE_RECRUITER",
+      "ROLE_HIRING_MANAGER",
+      "ROLE_INTERVIEWER"
+    ],
+    "SUPPORT_OPERATIONS": [
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_SUPPORT_SPECIALIST",
+      "ROLE_SUPPORT_LEAD",
+      "ROLE_SUPPORT_TEAM_LEAD",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_SUPPORT_AUDITOR",
+      "ROLE_SUPPORT_QUALITY_AUDITOR",
+      "ROLE_TECHNICAL_SUPPORT_SPECIALIST",
+      "ROLE_BILLING_SUPPORT_SPECIALIST",
+      "ROLE_TRUST_SAFETY_SPECIALIST",
+      "ROLE_ESCALATION_MANAGER",
+      "ROLE_CUSTOMER_SUCCESS_MANAGER"
+    ],
+    "PLATFORM_ADMINISTRATION": [
+      "ROLE_ADMIN",
+      "ROLE_SUPER_ADMIN",
+      "ROLE_MODERATOR"
+    ]
+  },
+  "relevanceWeights": {
+    "exactContextMapping": 50,
+    "roleTargetMatch": 20,
+    "topicTitleMatch": 15,
+    "topicSummaryMatch": 10,
+    "categoryMatch": 10
+  },
+  "canonicalSeedMappings": [
+    {
+      "mappingId": "MAP-CTX-AUTH-01",
+      "contextId": "USER_PROFILE",
+      "articleId": "ART-AUTH-RESET-01",
+      "targetRole": null,
+      "priorityWeight": 90,
+      "description": "Candidate/User password reset and account credentials"
+    },
+    {
+      "mappingId": "MAP-CTX-BILL-01",
+      "contextId": "BILLING_WORKSPACE",
+      "articleId": "ART-BILL-INVOICE-01",
+      "targetRole": null,
+      "priorityWeight": 95,
+      "description": "Subscription billing, invoices, and payment failure resolution"
+    },
+    {
+      "mappingId": "MAP-CTX-SOP-01",
+      "contextId": "SUPPORT_TICKET",
+      "articleId": "ART-SOP-ESCALATE-01",
+      "targetRole": "SUPPORT_AGENT",
+      "priorityWeight": 90,
+      "description": "Standard operating procedure for ticket severity escalation"
+    },
+    {
+      "mappingId": "MAP-CTX-TNS-01",
+      "contextId": "CANDIDATE_REVIEW",
+      "articleId": "ART-TNS-FRAUD-01",
+      "targetRole": "RECRUITER",
+      "priorityWeight": 85,
+      "description": "Candidate identity verification and fraud prevention protocols"
+    },
+    {
+      "mappingId": "MAP-CTX-KNOW-01",
+      "contextId": "KNOWLEDGE_MANAGEMENT",
+      "articleId": "ART-SOP-ESCALATE-01",
+      "targetRole": "SUPPORT_ADMIN",
+      "priorityWeight": 80,
+      "description": "Knowledge base operational governance and escalation"
+    }
+  ],
+  "invariants": [
+    "TRUSTED_SERVER_IDENTITY_GUARD: Role, permission, and audience visibility are strictly evaluated from server-side security context",
+    "PUBLISHED_ONLY_DISCOVERY: Only articles in PUBLISHED state can be surfaced to readers through Help Center and Contextual Discovery",
+    "ALLOWLISTED_CONTEXT_RESTRICTION: Contextual discovery strictly validates against approved application context identifiers",
+    "DETERMINISTIC_RELEVANCE_RANKING: Discovery results are scored and deduplicated with deterministic, auditable weighting",
+    "AUDITOR_ZERO_MUTATION_GUARD: Quality Auditors have read-only access to help center and context mappings, blocked from mutating actions"
+  ]
+}
+

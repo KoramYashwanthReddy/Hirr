@@ -27,7 +27,8 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_job_postings_assigned_hm", columnList = "assigned_hiring_manager_id"),
                 @Index(name = "idx_job_postings_comp_id_status", columnList = "company_id, id, status"),
                 @Index(name = "idx_job_postings_user_id_status", columnList = "user_id, id, status"),
-                @Index(name = "idx_job_postings_tenant_recruiter", columnList = "company_id, assigned_recruiter_id, status")
+                @Index(name = "idx_job_postings_tenant_recruiter", columnList = "company_id, assigned_recruiter_id, status"),
+                @Index(name = "idx_job_postings_comp_published", columnList = "company_id, status, created_at")
         }
 )
 @Getter
@@ -304,8 +305,12 @@ public class JobPosting {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        if (this.updatedAt == null) {
+            this.updatedAt = LocalDateTime.now();
+        }
         if (this.isFeatured == null) {
             this.isFeatured = false;
         }

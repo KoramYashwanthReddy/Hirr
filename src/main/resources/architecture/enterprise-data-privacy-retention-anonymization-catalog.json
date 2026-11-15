@@ -1,0 +1,165 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 25,
+  "module": {
+    "id": 125,
+    "code": "MODULE-125",
+    "name": "Enterprise Data Privacy, Retention, Deletion & Anonymization Management",
+    "canonicalTitle": "Enterprise Data Privacy, Retention, Deletion & Anonymization Management",
+    "phase": 25,
+    "phaseName": "Enterprise Tenant Security, Advanced Isolation & Cross-Company Governance",
+    "status": "ACTIVE",
+    "version": "1.0.0"
+  },
+  "governance": {
+    "architecturePattern": "MODULAR_MONOLITH",
+    "runtime": "Java 21 LTS / Spring Boot 3.x",
+    "persistence": "PostgreSQL 16 with Flyway migrations",
+    "privacyEngine": "Dependency-Aware Safe Deletion, Pseudonymization & Cryptographic Retention Ledger",
+    "complianceFrameworks": ["GDPR Art 17/18", "CCPA/CPRA", "SOC2 Type II Privacy Criteria", "ISO 27701"],
+    "auditorZeroMutationGuard": true
+  },
+  "invariants": [
+    {
+      "code": "INV-PRV-01",
+      "name": "Authoritative Multi-Category Personal Data Discovery & Inventory",
+      "description": "Every personal data item (PII) is classified under explicit data categories with sensitivity tiers, storage locations, legal bases, and retention schedules across candidate profiles, job applications, resumes, evaluations, tickets, messages, and security logs.",
+      "enforcement": "app_privacy_data_categories registry and DataPrivacyManagementService.getDataCategories() inventory validation."
+    },
+    {
+      "code": "INV-PRV-02",
+      "name": "Validated Data Lifecycle States & Transition Security",
+      "description": "All personal records adhere to strictly controlled lifecycle states [ACTIVE, RETENTION_REVIEW, DELETION_REQUESTED, DELETION_IN_PROGRESS, RESTRICTED, ANONYMIZATION_IN_PROGRESS, DELETED, ANONYMIZED, BLOCKED_PENDING_REVIEW, RETENTION_HOLD] with state transition authorization checks.",
+      "enforcement": "Lifecycle state machine enforcement in DataPrivacyManagementServiceImpl."
+    },
+    {
+      "code": "INV-PRV-03",
+      "name": "Configurable, Versioned Retention Policy Governance",
+      "description": "Retention rules define precise retention windows, anchor events (e.g., CREATION_DATE, LAST_ACTIVITY, APPLICATION_CLOSED, USER_INACTIVE, TICKET_RESOLVED), and automated enforcement actions (HARD_DELETE, ANONYMIZE, ARCHIVE, FLAG_FOR_REVIEW) with immutable policy versioning.",
+      "enforcement": "app_data_retention_policies table with version tracking and company-level tenant boundary isolation."
+    },
+    {
+      "code": "INV-PRV-04",
+      "name": "Verified Data Subject Request (DSR) Authentication & Tenant Boundary Scoping",
+      "description": "All Data Subject Requests (ACCESS, EXPORT, CORRECTION, DELETION, ANONYMIZATION, RESTRICTION, REQUEST_STATUS) require verified requester identity, cryptographic verification tokens, and strict company tenant boundary isolation.",
+      "enforcement": "PrivacyRequestEntity identity verification and company_scope tenant boundary isolation in SupportSecurityEvaluator."
+    },
+    {
+      "code": "INV-PRV-05",
+      "name": "Dependency-Aware Deletion Planning, Preview & Confirmation",
+      "description": "Before any destructive deletion or anonymization, the system generates a dry-run execution plan detailing affected tables, foreign key cascades, document attachments, and dependent records, requiring authenticated operator confirmation.",
+      "enforcement": "app_privacy_deletion_plans dry-run preview engine and confirmation workflow."
+    },
+    {
+      "code": "INV-PRV-06",
+      "name": "Safe Irreversible Anonymization & Referential Integrity Preservation",
+      "description": "When records cannot be hard deleted due to operational or reporting needs, personal identifiers are irreversibly pseudonymized while maintaining historical metrics, billing aggregates, and foreign key integrity.",
+      "enforcement": "Pseudonymization sanitization masks PII (names, emails, phones, notes) with synthetic deterministic tokens."
+    },
+    {
+      "code": "INV-PRV-07",
+      "name": "Overriding Retention Hold Governance",
+      "description": "Active legal, regulatory, or operational holds strictly override and block all scheduled or requested deletion and anonymization actions across targeted subjects or entities.",
+      "enforcement": "app_privacy_retention_holds active check halts deletion plan execution and triggers BLOCKED_BY_HOLD state."
+    },
+    {
+      "code": "INV-PRV-08",
+      "name": "Secondary Storage Cleanup & Cryptographic SHA-256 Audit Trail",
+      "description": "Execution of deletion or anonymization coordinates cache invalidation, search index purges, and secondary artifact cleanup, recording every action in an immutable SHA-256 integrity-chained audit ledger.",
+      "enforcement": "CacheInvalidationService integration, secondary storage cleanup verification, and app_privacy_audit_ledger recording."
+    }
+  ],
+  "dataCategories": [
+    {
+      "categoryCode": "USER_PROFILE",
+      "categoryName": "User Account & Profile PII",
+      "sensitivityTier": "RESTRICTED_PII",
+      "retentionDurationDays": 730,
+      "anonymizable": true,
+      "description": "Full name, email address, phone numbers, bio, contact preferences, login credentials, and profile attributes."
+    },
+    {
+      "categoryCode": "JOB_APPLICATION",
+      "categoryName": "Job Applications & Submissions",
+      "sensitivityTier": "CONFIDENTIAL",
+      "retentionDurationDays": 365,
+      "anonymizable": true,
+      "description": "Candidate job applications, stage history, candidate answers, recruiter notes, and hiring team feedback."
+    },
+    {
+      "categoryCode": "RESUME_DOCUMENT",
+      "categoryName": "Resumes, CVs & Portfolios",
+      "sensitivityTier": "RESTRICTED_PII",
+      "retentionDurationDays": 365,
+      "anonymizable": false,
+      "description": "Uploaded resume PDF/DOC files, portfolio attachments, certifications, and work samples."
+    },
+    {
+      "categoryCode": "INTERVIEW_EVALUATION",
+      "categoryName": "Interview Evaluations & Scorecards",
+      "sensitivityTier": "CONFIDENTIAL",
+      "retentionDurationDays": 730,
+      "anonymizable": true,
+      "description": "Interviewer ratings, rubric scorecards, debrief comments, and recommendation logs."
+    },
+    {
+      "categoryCode": "SUPPORT_TICKET",
+      "categoryName": "Support Tickets & Service Inquiries",
+      "sensitivityTier": "CONFIDENTIAL",
+      "retentionDurationDays": 1095,
+      "anonymizable": true,
+      "description": "Support tickets, customer messages, internal agent notes, and support attachments."
+    },
+    {
+      "categoryCode": "COMMUNICATION_MESSAGE",
+      "categoryName": "Communication & Notification Logs",
+      "sensitivityTier": "CONFIDENTIAL",
+      "retentionDurationDays": 180,
+      "anonymizable": true,
+      "description": "Transactional emails, SMS logs, interview invite notifications, and delivery logs."
+    },
+    {
+      "categoryCode": "AUDIT_SECURITY_LOG",
+      "categoryName": "Audit & Security Access Logs",
+      "sensitivityTier": "RESTRICTED_PII",
+      "retentionDurationDays": 2555,
+      "anonymizable": false,
+      "description": "Privileged access logs, authentication attempts, security audit trails, and privacy request ledgers."
+    }
+  ],
+  "requestTypes": [
+    "ACCESS",
+    "EXPORT",
+    "CORRECTION",
+    "DELETION",
+    "ANONYMIZATION",
+    "RESTRICTION",
+    "REQUEST_STATUS"
+  ],
+  "lifecycleStates": [
+    "ACTIVE",
+    "RETENTION_REVIEW",
+    "DELETION_REQUESTED",
+    "DELETION_IN_PROGRESS",
+    "RESTRICTED",
+    "ANONYMIZATION_IN_PROGRESS",
+    "DELETED",
+    "ANONYMIZED",
+    "BLOCKED_PENDING_REVIEW",
+    "RETENTION_HOLD"
+  ],
+  "retentionAnchors": [
+    "CREATION_DATE",
+    "LAST_ACTIVITY",
+    "APPLICATION_CLOSED",
+    "USER_INACTIVE",
+    "TICKET_RESOLVED"
+  ],
+  "retentionActions": [
+    "HARD_DELETE",
+    "ANONYMIZE",
+    "ARCHIVE",
+    "FLAG_FOR_REVIEW"
+  ]
+}
+

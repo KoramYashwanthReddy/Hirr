@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Auditor Dashboard &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <link rel="stylesheet" href="/app/common/support-nav.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="auditor-badge">
+                    AU
+                </div>
+                <div>
+                    <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Support Compliance Auditor Dashboard</h1>
+                    <span style="font-size: 12px; color: #34d399; font-weight: 600;">Role: SUPPORT_AUDITOR (Zero-Mutation Compliance)</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="ticket-badge-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">Audit Verification Hub</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-support-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <div class="ticket-card" style="margin-bottom: 20px;">
+            <h3 style="margin: 0 0 16px 0; font-size: 16px; color: #f8fafc;">Cryptographic Evidence &amp; Audit Logs</h3>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-auditor-runs">
+                    <thead>
+                        <tr>
+                            <th>Run ID</th>
+                            <th>Scope</th>
+                            <th>Verification Status</th>
+                            <th>Integrity Seal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-auditor-runs-body">
+                        <tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;">Loading audit runs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>
+

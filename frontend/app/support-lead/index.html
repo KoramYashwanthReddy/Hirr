@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Lead Workspace &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, #d97706, #fbbf24); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 16px;">
+                SL
+            </div>
+            <div>
+                <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Support Lead & Specialist Console</h1>
+                <span style="font-size: 12px; color: #fbbf24; font-weight: 600;">Role: SUPPORT_LEAD / SUPPORT_SPECIALIST</span>
+            </div>
+        </div>
+        <button type="button" class="ticket-btn ticket-btn-secondary" onclick="window.location.href='/auth/login/'">Logout</button>
+    </div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- Specialized Escalation & Triage Queue -->
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">⚡ Specialized Escalation & Triage Queue</h2>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0;">High-priority technical incidents, billing disputes, and trust & safety investigations.</p>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <select id="select-lead-category-filter" class="ticket-select" style="font-size: 12px;">
+                        <option value="ALL">All Categories</option>
+                        <option value="TECHNICAL_ISSUES">Technical Issues</option>
+                        <option value="PAYMENTS_SUBSCRIPTIONS">Billing & Payments</option>
+                        <option value="TRUST_SAFETY">Trust & Safety</option>
+                    </select>
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-escalations" style="font-size: 12px; padding: 6px 12px;">Refresh</button>
+                </div>
+            </div>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-lead-escalations">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Category</th>
+                            <th>Severity / Priority</th>
+                            <th>Status</th>
+                            <th>Assigned Queue / Agent</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-lead-escalations">
+                        <tr><td colspan="7" class="ticket-empty">Loading specialized cases...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Queues and Routing Management -->
+        <div class="ticket-card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">Support Queues Directory</h2>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0;">Oversight across team intake pipelines and routing rules.</p>
+                </div>
+                <button type="button" class="ticket-btn ticket-btn-primary" id="btn-refresh-queues">Refresh Queues</button>
+            </div>
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-support-queues">
+                    <thead>
+                        <tr>
+                            <th>Queue Code</th>
+                            <th>Queue Name</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Priority Tier</th>
+                            <th>Routing Strategy</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-support-queues">
+                        <tr><td colspan="6" class="ticket-empty">Loading queues...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Transfer & Assignment Oversight Form -->
+        <div class="ticket-card">
+            <h2 class="ticket-card-title">Ticket Reassignment & Handoff Transfer</h2>
+            <form id="form-lead-transfer" style="display: grid; grid-template-columns: 1fr 1fr 1.5fr auto; gap: 12px; align-items: flex-end; margin-top: 12px;">
+                <div>
+                    <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Ticket Reference</label>
+                    <input type="text" id="input-transfer-ticket-ref" class="ticket-input" placeholder="e.g. HIRR-XXXX" required>
+                </div>
+                <div>
+                    <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Target Agent User ID</label>
+                    <input type="number" id="input-transfer-agent-id" class="ticket-input" placeholder="Agent User ID" required>
+                </div>
+                <div>
+                    <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Handoff Rationale</label>
+                    <input type="text" id="input-transfer-reason" class="ticket-input" placeholder="Reason / skill match" required>
+                </div>
+                <div>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="padding: 8px 16px;">Transfer Case</button>
+                </div>
+            </form>
+            <div id="transfer-status-msg" style="margin-top: 10px; font-size: 12px; display: none;"></div>
+        </div>
+    </main>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
+

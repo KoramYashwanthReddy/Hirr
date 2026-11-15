@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-email-channel-sync-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_42",
+  "name": "Email-to-Ticket, Ticket-to-Email & Email Thread Synchronization",
+  "phase": "PHASE_9_CHANNEL_INTEGRATION_EMAIL_SYNC",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-14T09:00:00Z",
+  "configuration": {
+    "defaultInboundAddress": "support@hirrapp.com",
+    "tokenizedAddressPattern": "support+{ticketReference}@hirrapp.com",
+    "outboundSenderAddress": "HirrApp Support <support@hirrapp.com>",
+    "maxAttachmentSizeBytes": 10485760,
+    "allowedAttachmentTypes": [
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "text/plain",
+      "application/json"
+    ],
+    "idempotencyTtlSeconds": 604800,
+    "maxRetryAttempts": 5
+  },
+  "securityInvariants": [
+    "Strict Staff Visibility Partitioning: Internal staff notes (Module 34) are strictly quarantined from outbound email dispatch. Only conversation messages with visibility=PUBLIC are transmitted.",
+    "Deterministic Thread Correlation: Replies are correlated via In-Reply-To, References, and address tokens before falling back to subject pattern matching.",
+    "Idempotency Guarantee: Repeated ingestion of identical RFC 2822 Message-ID or provider event ID returns DUPLICATE_IGNORED and creates zero duplicates.",
+    "Auditor Zero Mutation Guard: SUPPORT_QUALITY_AUDITOR accounts are strictly read-only and cannot trigger email retries or outbound dispatch.",
+    "Anti-IDOR & Tenant Boundary: Access to ticket email deliveries and correlation records enforces tenant and requester access boundaries."
+  ],
+  "seedDeliveries": [
+    {
+      "id": "DELV-1001",
+      "ticketReference": "HIRR-7K4P9X2M",
+      "conversationMessageId": "MSG-001",
+      "recipientEmail": "agent.triage@hyrrapp.com",
+      "recipientName": "Alex Mercer",
+      "subject": "Re: [HIRR-7K4P9X2M] Cannot modify company billing signatory",
+      "messageId": "<hirr.HIRR-7K4P9X2M.msg001@mail.hirrapp.com>",
+      "inReplyTo": "<20261113161000.abc1@client.com>",
+      "status": "DELIVERED",
+      "attemptCount": 1,
+      "lastAttemptAt": "2026-11-13T16:15:00Z",
+      "sentAt": "2026-11-13T16:15:00Z",
+      "deliveredAt": "2026-11-13T16:15:05Z",
+      "retryPermitted": false,
+      "createdAt": "2026-11-13T16:15:00Z"
+    },
+    {
+      "id": "DELV-1002",
+      "ticketReference": "HIRR-1X9C4V3B",
+      "conversationMessageId": "MSG-003",
+      "recipientEmail": "candidate@hirrapp.com",
+      "recipientName": "Jane Doe",
+      "subject": "Re: [HIRR-1X9C4V3B] Resume parsing failure for DOCX profile",
+      "messageId": "<hirr.HIRR-1X9C4V3B.msg003@mail.hirrapp.com>",
+      "inReplyTo": "<20261113170000.xyz2@candidate.org>",
+      "status": "SENT",
+      "attemptCount": 1,
+      "lastAttemptAt": "2026-11-13T17:05:00Z",
+      "sentAt": "2026-11-13T17:05:00Z",
+      "retryPermitted": false,
+      "createdAt": "2026-11-13T17:05:00Z"
+    },
+    {
+      "id": "DELV-1003",
+      "ticketReference": "HIRR-9B2N5V8K",
+      "conversationMessageId": "MSG-005",
+      "recipientEmail": "billing.user@company.com",
+      "recipientName": "Billing Admin",
+      "subject": "Re: [HIRR-9B2N5V8K] Subscription invoice payment discrepancy",
+      "messageId": "<hirr.HIRR-9B2N5V8K.msg005@mail.hirrapp.com>",
+      "inReplyTo": "<20261113180000.err1@company.com>",
+      "status": "FAILED",
+      "attemptCount": 3,
+      "lastAttemptAt": "2026-11-13T18:15:00Z",
+      "failedAt": "2026-11-13T18:15:00Z",
+      "failureReason": "SMTP 550 5.1.1 Recipient mailbox temporarily unavailable",
+      "retryPermitted": true,
+      "createdAt": "2026-11-13T18:05:00Z"
+    }
+  ]
+}
+

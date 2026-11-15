@@ -1,0 +1,128 @@
+{
+  "inventoryVersion": "1.0.0",
+  "generatedAt": "2026-11-13T12:00:00Z",
+  "roadmapModule": "Module 13: Service-Owned Databases, Data Isolation & Persistence Boundaries",
+  "phase": "Phase 3: Service Contracts & Distributed Data Architecture",
+  "persistenceArchitectureDecision": {
+    "selectedModel": "LOGICAL_AND_SCHEMA_BOUNDARIES_WITHIN_SHARED_POSTGRESQL",
+    "rationale": "In alignment with ADR-0001 (Modular Monolith Baseline), HirrApp utilizes logical package-level and PostgreSQL schema-level persistence boundaries within a single shared PostgreSQL 16 cluster. Physically provisioning 20+ separate database instances for modular monolith domains introduces severe connection pool fragmentation, distributed transaction hazards, operational complexity, and infrastructure cost without availability or scaling benefits. Direct cross-domain table joins or repository bypasses are prohibited in favor of explicit domain interfaces and event contracts.",
+    "rejectedModels": [
+      {
+        "model": "PHYSICAL_DATABASE_PER_MODULE",
+        "rejectionReason": "Massive operational overhead, loss of ACID transaction boundaries within monolithic processes, and complex distributed transactions without independent deployment justification."
+      },
+      {
+        "model": "SHARED_UNRESTRICTED_DATABASE_TABLES",
+        "rejectionReason": "Permits uncontrolled cross-module SQL joins, creates tight persistence coupling, and leads to schema drift and untraceable data mutations."
+      }
+    ]
+  },
+  "persistenceDomains": [
+    {
+      "domainId": "DOM-AUTH-IDENTITY",
+      "name": "Platform Authentication & Identity Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.auth",
+      "currentLocation": "PostgreSQL (public schema) / hyrr_users, refresh_tokens, user_roles",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["users", "hyrr_users", "user_roles", "roles", "refresh_tokens", "password_resets", "user_identities"],
+      "primaryWriters": ["com.hyrrapp.modules.auth"],
+      "permittedReaders": ["com.hyrrapp.modules.auth", "com.hyrrapp.modules.user"],
+      "prohibitedAccess": "Direct writes by job, billing, application, or support modules",
+      "crossDomainIntegration": "UserPrincipal, JwtAuthenticationFilter, In-process UserDetailsService",
+      "dataSensitivity": "PII_CONFIDENTIAL",
+      "status": "IMPLEMENTED_VERIFIED"
+    },
+    {
+      "domainId": "DOM-COMPANY-WORKSPACE",
+      "name": "Company Workspace & Tenancy Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.company",
+      "currentLocation": "PostgreSQL (public schema) / companies, company_members, company_verifications",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["companies", "company_members", "company_verifications", "company_branding", "company_workspaces"],
+      "primaryWriters": ["com.hyrrapp.modules.company"],
+      "permittedReaders": ["com.hyrrapp.modules.company", "com.hyrrapp.modules.jobs", "com.hyrrapp.modules.billing"],
+      "prohibitedAccess": "Direct cross-domain updates to company verification or ownership status",
+      "crossDomainIntegration": "TenantContextHolder, TenantAuthorizationService, CompanyService",
+      "dataSensitivity": "ORGANIZATIONAL_SENSITIVE",
+      "status": "IMPLEMENTED_VERIFIED"
+    },
+    {
+      "domainId": "DOM-JOBS-RECRUITMENT",
+      "name": "Jobs & Candidate Recruitment Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.jobs",
+      "currentLocation": "PostgreSQL (public schema) / jobs, job_requirements, job_forms",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["jobs", "job_details", "job_requirements", "job_forms", "job_categories", "job_skills", "job_stars", "job_verifications"],
+      "primaryWriters": ["com.hyrrapp.modules.jobs"],
+      "permittedReaders": ["com.hyrrapp.modules.jobs", "com.hyrrapp.modules.application", "com.hyrrapp.modules.search"],
+      "prohibitedAccess": "Direct writes to job status or application form templates by other modules",
+      "crossDomainIntegration": "JobDetailsService, DomainEvent: job.published",
+      "dataSensitivity": "INTERNAL_PUBLIC",
+      "status": "IMPLEMENTED_VERIFIED"
+    },
+    {
+      "domainId": "DOM-APPLICATIONS-LIFECYCLE",
+      "name": "Application Lifecycle & Pipeline Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.application",
+      "currentLocation": "PostgreSQL (public schema) / job_applications, application_stages, application_commitments",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["job_applications", "application_stages", "application_timeline_events", "application_commitments", "candidate_resumes"],
+      "primaryWriters": ["com.hyrrapp.modules.application"],
+      "permittedReaders": ["com.hyrrapp.modules.application", "com.hyrrapp.modules.candidate", "com.hyrrapp.modules.jobs"],
+      "prohibitedAccess": "Direct mutation of candidate stage or timeline by unauthorized services",
+      "crossDomainIntegration": "ApplicationLifecycleEngine, DomainEvent: application.submitted",
+      "dataSensitivity": "PII_CONFIDENTIAL",
+      "status": "IMPLEMENTED_VERIFIED"
+    },
+    {
+      "domainId": "DOM-BILLING-MONETIZATION",
+      "name": "Billing, Payments & Entitlements Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.billing",
+      "currentLocation": "PostgreSQL (public schema) / subscriptions, subscription_plans, invoices, payment_transactions",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["subscriptions", "subscription_plans", "subscription_entitlements", "invoices", "payment_transactions", "refund_requests"],
+      "primaryWriters": ["com.hyrrapp.modules.billing"],
+      "permittedReaders": ["com.hyrrapp.modules.billing", "com.hyrrapp.modules.company"],
+      "prohibitedAccess": "Direct writes to subscription status or payment records from external modules",
+      "crossDomainIntegration": "EntitlementEvaluationService, DomainEvent: billing.subscription.activated",
+      "dataSensitivity": "FINANCIAL_HIGHLY_RESTRICTED",
+      "status": "IMPLEMENTED_VERIFIED"
+    },
+    {
+      "domainId": "DOM-SUPPORT-CORE",
+      "name": "Support Ticket & Core Lifecycle Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.support",
+      "currentLocation": "PostgreSQL (public schema) / support_tickets, support_conversations, sla_clocks",
+      "isolationModel": "LOGICAL_PACKAGE_AND_TABLE_LEVEL",
+      "ownedTables": ["support_tickets", "ticket_status_history", "support_conversations", "support_messages", "sla_policies", "ticket_sla_clocks"],
+      "primaryWriters": ["com.hyrrapp.modules.support"],
+      "permittedReaders": ["com.hyrrapp.modules.support", "com.hyrrapp.modules.notification"],
+      "prohibitedAccess": "Direct cross-domain updates to ticket lifecycle or SLA timers",
+      "crossDomainIntegration": "SupportTicketService, DomainEvent: support.ticket.created",
+      "dataSensitivity": "INTERNAL_SENSITIVE",
+      "status": "PLANNED"
+    },
+    {
+      "domainId": "DOM-TRUST-SAFETY",
+      "name": "Trust & Safety Candidate Domain",
+      "authoritativeOwner": "com.hyrrapp.modules.trust",
+      "currentLocation": "PostgreSQL / Candidate Microservice (Target Dedicated DB / Schema)",
+      "isolationModel": "CANDIDATE_SCHEMA_OR_DATABASE_LEVEL",
+      "ownedTables": ["fraud_assessments", "company_risk_scores", "job_authenticity_reports", "compliance_flags"],
+      "primaryWriters": ["com.hyrrapp.modules.trust"],
+      "permittedReaders": ["com.hyrrapp.modules.trust", "com.hyrrapp.modules.admin"],
+      "prohibitedAccess": "Direct reads or writes from public web tier or client portals",
+      "crossDomainIntegration": "Reverse-proxy facade (/api/v1/trust-safety/**), Signed Service Mesh HMAC",
+      "dataSensitivity": "CONFIDENTIAL_SECURITY_AUDIT",
+      "status": "PLANNED"
+    }
+  ],
+  "governanceRules": [
+    "No cross-domain direct SQL joins across unapproved table boundaries",
+    "Each domain's Spring Data repositories must be isolated to its own module package",
+    "Tenant data isolation (TenantContextHolder company_id) enforced on all multi-tenant queries",
+    "JPA persistence entities must NEVER be exposed as public API or event contracts",
+    "Financial and identity credentials must reside in restricted tables with encryption-at-rest"
+  ]
+}
+

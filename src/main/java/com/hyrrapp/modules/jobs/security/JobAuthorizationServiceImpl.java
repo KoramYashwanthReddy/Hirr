@@ -124,7 +124,20 @@ public class JobAuthorizationServiceImpl implements JobAuthorizationService {
             return true;
         }
 
-        // 2. Private/draft/closed/paused jobs require authentication
+        // 1b. Module 31: Published jobs that were approved and are now closed or expired remain
+        // viewable in read-only mode so candidates can see an honest "Applications Closed" state.
+        // Draft, pending approval, rejected, or unapproved postings remain strictly private.
+        boolean isApproved = (job.getApprovalStatus() == null || "APPROVED".equalsIgnoreCase(job.getApprovalStatus()));
+        boolean isUnpublishedStatus = "DRAFT".equalsIgnoreCase(job.getStatus())
+                || "PENDING_APPROVAL".equalsIgnoreCase(job.getStatus())
+                || "REJECTED".equalsIgnoreCase(job.getStatus())
+                || "ARCHIVED".equalsIgnoreCase(job.getStatus());
+
+        if (isApproved && !isUnpublishedStatus && (job.getPublishedAt() != null || "CLOSED".equalsIgnoreCase(job.getStatus()) || "EXPIRED".equalsIgnoreCase(job.getStatus()) || (job.getExpiresAt() != null && job.getExpiresAt().isBefore(java.time.LocalDateTime.now())))) {
+            return true;
+        }
+
+        // 2. Private/draft/pending/rejected jobs require authentication and explicit ownership or admin rights
         if (principal == null) {
             return false;
         }

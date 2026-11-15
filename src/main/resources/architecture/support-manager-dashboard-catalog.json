@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_53",
+  "name": "Support Manager Workspace & Operational Control Dashboard",
+  "phase": "PHASE_11_ADVANCED_SUPPORT_ADMINISTRATION",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Enterprise support manager workspace providing real-time operational control, holistic ticket lifecycle tracking, cross-department team workload monitoring, queue backlogs, SLA breach attention feeds, and drill-down auditability.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.manager",
+    "controllerPath": "/api/v1/support/manager",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-manager"
+  },
+  "capabilities": [
+    "OPERATIONAL_KPI_AGGREGATION",
+    "TEAM_WORKLOAD_MONITORING",
+    "QUEUE_BACKLOG_OVERSIGHT",
+    "ACTIONABLE_ATTENTION_PRIORITIZATION",
+    "REALTIME_OPERATIONAL_ACTIVITY_FEED",
+    "MANAGER_ALERT_THRESHOLDS"
+  ],
+  "authorizedRoles": [
+    "ROLE_SUPER_ADMIN",
+    "ROLE_ADMIN",
+    "ROLE_SUPPORT_ADMIN",
+    "ROLE_SUPPORT_MANAGER",
+    "ROLE_SUPPORT_LEAD",
+    "ROLE_SUPPORT_TEAM_LEAD",
+    "ROLE_ESCALATION_MANAGER",
+    "ROLE_CUSTOMER_SUCCESS_MANAGER",
+    "ROLE_SUPPORT_QUALITY_AUDITOR"
+  ],
+  "readOnlyRoles": [
+    "ROLE_SUPPORT_AUDITOR",
+    "ROLE_SUPPORT_QUALITY_AUDITOR"
+  ],
+  "kpiMetricDefinitions": [
+    {
+      "metricKey": "totalActiveTickets",
+      "displayName": "Total Active Tickets",
+      "description": "All tickets in OPEN, IN_PROGRESS, or PENDING state across all queues and teams",
+      "severityThreshold": 100
+    },
+    {
+      "metricKey": "unassignedTickets",
+      "displayName": "Unassigned Backlog",
+      "description": "Tickets with no assigned agent awaiting triage or queue allocation",
+      "severityThreshold": 20
+    },
+    {
+      "metricKey": "slaBreachedTickets",
+      "displayName": "SLA Breaches",
+      "description": "Tickets currently violating first response or resolution commitments",
+      "severityThreshold": 1
+    },
+    {
+      "metricKey": "slaApproachingTickets",
+      "displayName": "At-Risk SLAs",
+      "description": "Tickets reaching 75% or greater of allotted SLA commitment window",
+      "severityThreshold": 10
+    },
+    {
+      "metricKey": "activeEscalationsCount",
+      "displayName": "Active Escalations",
+      "description": "Escalation workflows actively in flight (PENDING, ASSIGNED, ESCALATED)",
+      "severityThreshold": 5
+    },
+    {
+      "metricKey": "criticalPriorityUnresolvedCount",
+      "displayName": "Critical Unresolved",
+      "description": "P1 / Critical tickets remaining in unresolved status",
+      "severityThreshold": 1
+    }
+  ],
+  "attentionCategories": [
+    {
+      "itemType": "SLA_BREACH",
+      "severity": "CRITICAL",
+      "description": "First response or resolution SLA expired without completion"
+    },
+    {
+      "itemType": "ACTIVE_ESCALATION",
+      "severity": "CRITICAL",
+      "description": "Ticket escalated due to severity, tier threshold, or manual intervention"
+    },
+    {
+      "itemType": "SLA_APPROACHING",
+      "severity": "HIGH",
+      "description": "SLA deadline approaching within warning window (>= 75% elapsed)"
+    },
+    {
+      "itemType": "CRITICAL_UNRESOLVED",
+      "severity": "HIGH",
+      "description": "Critical priority ticket currently active"
+    },
+    {
+      "itemType": "UNASSIGNED_BACKLOG",
+      "severity": "MEDIUM",
+      "description": "Active ticket without agent assignment exceeding intake threshold"
+    }
+  ],
+  "defaultAlertThresholds": {
+    "maxUnassignedMinutes": 30,
+    "breachWarningPercentage": 75,
+    "backlogWarningThreshold": 25,
+    "criticalResolutionMinutes": 120
+  },
+  "invariants": [
+    "ZERO_MOCK_POLICY: All metrics, attention items, and team loads derive from authoritative domain entities and database records",
+    "AUDITOR_ZERO_MUTATION_GUARD: Quality auditors are strictly prohibited from mutating thresholds or triggering manager actions",
+    "SCOPE_ISOLATION: Non-global managers see only tickets, teams, and queues within their tenant boundary",
+    "DRILL_DOWN_INTEGRITY: Every attention item maps to a valid public ticket reference navigable in the agent workspace"
+  ]
+}
+

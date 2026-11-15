@@ -1,0 +1,140 @@
+{
+  "module": "MODULE_106_DISTRIBUTED_TRACING_CORRELATION_IDS_STRUCTURED_LOGGING",
+  "phase": "PHASE_22_RELIABILITY_OBSERVABILITY_PERFORMANCE",
+  "title": "Distributed Tracing, Correlation IDs & Centralized Structured Logging",
+  "version": "1.0.0",
+  "domains": [
+    {
+      "id": "REQUEST_CORRELATION",
+      "name": "Request Correlation ID Management",
+      "description": "Lifecycle management of unique correlation and request identifiers across inbound HTTP requests, asynchronous tasks, and outbound boundaries.",
+      "headers": {
+        "primary": "X-Request-ID",
+        "correlation": "X-Correlation-ID",
+        "traceparent": "traceparent"
+      },
+      "validation": {
+        "pattern": "^[a-zA-Z0-9\\-_]{4,64}$",
+        "maxLength": 64,
+        "disallowCharacters": ["\r", "\n", "\t", " ", ";", "\"", "'"],
+        "fallback": "UUID_V4"
+      }
+    },
+    {
+      "id": "DISTRIBUTED_TRACING",
+      "name": "W3C Distributed Tracing & Span Lifecycle",
+      "description": "Standardized W3C Trace Context propagation, span hierarchies, probabilistic sampling, and fail-safe export dispatching.",
+      "standards": ["W3C Trace Context (v00)", "B3 Header Fallback"],
+      "spanKinds": ["SERVER", "CLIENT", "INTERNAL"],
+      "sampling": {
+        "strategy": "PROBABILISTIC",
+        "defaultRate": 1.0,
+        "configurable": true
+      },
+      "exporterTypes": ["in-memory", "otlp", "logging", "none"]
+    },
+    {
+      "id": "STRUCTURED_LOGGING",
+      "name": "Centralized Structured Logging & MDC Lifecycle",
+      "description": "Consistent JSON-formatted log emission in staging/production, human-readable console logging in development, and trusted server-side MDC management.",
+      "mdcKeys": [
+        "requestId",
+        "correlationId",
+        "traceId",
+        "spanId",
+        "tenantId",
+        "clientIp",
+        "userEmail",
+        "jobId",
+        "jobType",
+        "operation"
+      ],
+      "productionSchema": {
+        "timestamp": "ISO-8601 with timezone",
+        "level": "INFO|WARN|ERROR|DEBUG",
+        "service": "hyrrapp-backend",
+        "logger": "class-name",
+        "traceId": "32-hex-w3c",
+        "spanId": "16-hex-w3c",
+        "correlationId": "sanitized-uuid-or-id",
+        "tenantId": "server-resolved-tenant",
+        "clientIp": "safe-client-ip",
+        "message": "redacted-newline-neutralized-string",
+        "exception": "sanitized-single-stacktrace"
+      }
+    },
+    {
+      "id": "SENSITIVE_DATA_REDACTION",
+      "name": "Sensitive Data Shielding & Redaction Engine",
+      "description": "Automated scrubbing of credentials, tokens, credit cards, passwords, secrets, and database internals from logs, traces, and exception payloads.",
+      "redactedCategories": [
+        "PASSWORDS",
+        "JWT_BEARER_TOKENS",
+        "REFRESH_TOKENS",
+        "API_KEYS_AND_SECRETS",
+        "RAZORPAY_CREDENTIALS",
+        "CREDIT_CARDS_AND_CVV",
+        "OTP_AND_VERIFICATION_CODES",
+        "DATABASE_INTERNALS_AND_CREDENTIALS"
+      ]
+    },
+    {
+      "id": "OPERATIONAL_INVESTIGATION",
+      "name": "Operational Investigation & Diagnostic Telemetry",
+      "description": "Interactive operator investigation tools, span waterfall inspection, trace-to-log correlation, dynamic log level overrides, and simulated diagnostic traces.",
+      "endpoints": [
+        "GET /api/v1/support/observability/catalog",
+        "GET /api/v1/support/observability/health",
+        "GET /api/v1/support/observability/config",
+        "POST /api/v1/support/observability/config/log-level",
+        "GET /api/v1/support/observability/traces",
+        "GET /api/v1/support/observability/traces/{traceId}",
+        "POST /api/v1/support/observability/traces/simulate",
+        "POST /api/v1/support/observability/redaction/test"
+      ]
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-OBS-01",
+      "name": "Safe Request Correlation ID Guarantee",
+      "description": "Incoming correlation IDs must be validated against safe bounded regex. Any malformed, blank, oversized, or control-character-bearing identifier must fallback to an unpredictable random UUID. Response headers must always return both X-Request-ID and X-Correlation-ID."
+    },
+    {
+      "id": "INV-OBS-02",
+      "name": "W3C Trace Context Standard Compliance",
+      "description": "Traceparent headers must follow W3C traceparent version 00 format with 32-hex trace ID and 16-hex span ID. Spans must preserve parent-child hierarchy across service and execution boundaries."
+    },
+    {
+      "id": "INV-OBS-03",
+      "name": "Strict Context Cleanup & Zero Leakage",
+      "description": "All MDC and ThreadLocal trace context variables must be cleaned up in finally blocks upon request or task completion to prevent thread pool contamination."
+    },
+    {
+      "id": "INV-OBS-04",
+      "name": "Asynchronous Execution Context Propagation",
+      "description": "Task decorators must capture a snapshot of parent MDC and active trace context, restore it on worker threads, and guarantee cleanup without leaking into pooled sibling threads."
+    },
+    {
+      "id": "INV-OBS-05",
+      "name": "Independent Background Job Operation Context",
+      "description": "Independently scheduled background jobs must instantiate fresh root correlation and trace contexts with distinct jobId and jobType rather than inheriting stale web request context."
+    },
+    {
+      "id": "INV-OBS-06",
+      "name": "Zero Sensitive Data Exposure in Logs & Traces",
+      "description": "All logging streams and span tags must pass through SensitiveDataRedactor, masking passwords, JWTs, API keys, secrets, payment data, and database internals. Newlines in user input must be sanitized to prevent CWE-117 log injection."
+    },
+    {
+      "id": "INV-OBS-07",
+      "name": "Low Cardinality Instrumentation Principle",
+      "description": "Span names and structured log tags must use normalized route patterns (e.g. /api/v1/jobs/{id}) rather than high-cardinality raw identifiers, sensitive user data, or query parameters."
+    },
+    {
+      "id": "INV-OBS-08",
+      "name": "Fail-Safe Telemetry Non-Disruption",
+      "description": "Tracing, logging, or exporter errors must never cause HTTP requests, background jobs, or business transactions to fail. Exporters must handle connection errors gracefully."
+    }
+  ]
+}
+

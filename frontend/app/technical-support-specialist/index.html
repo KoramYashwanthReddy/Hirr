@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Support Specialist Dashboard &mdash; HirrApp Enterprise</title>
+    <link rel="stylesheet" href="/app/admin/support-tickets/style.css">
+    <link rel="stylesheet" href="/app/common/support-nav.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="ticket-portal-body">
+    <div class="ticket-portal-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="tech-badge">
+                TS
+            </div>
+            <div>
+                <h1 style="font-size: 18px; font-weight: 700; color: #f8fafc; margin: 0;">Technical Support Specialist Workspace</h1>
+                <span style="font-size: 12px; color: #38bdf8; font-weight: 600;">Role: TECHNICAL_SUPPORT_SPECIALIST (Tier 2 Technical Track)</span>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="ticket-badge-pill" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">Technical Diagnostics Hub</span>
+            <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-support-logout" style="padding: 6px 12px; font-size: 12px;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Navigation Bar Container -->
+    <div id="support-nav-container"></div>
+
+    <main class="ticket-portal-content" style="padding: 20px; max-width: 1400px; margin: 0 auto;">
+        <!-- Top KPI Cards -->
+        <div class="ticket-kpi-grid" style="margin-bottom: 24px;">
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Active Technical Cases</div>
+                <div class="ticket-kpi-value" id="metric-tech-total" style="color: #38bdf8;">0</div>
+                <div class="ticket-kpi-subtitle">Platform, API &amp; integration defects</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Critical Incidents</div>
+                <div class="ticket-kpi-value" id="metric-tech-critical" style="color: #ef4444;">0</div>
+                <div class="ticket-kpi-subtitle">High impact / critical SLA items</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Awaiting Customer</div>
+                <div class="ticket-kpi-value" id="metric-tech-awaiting" style="color: #f59e0b;">0</div>
+                <div class="ticket-kpi-subtitle">Diagnostics info requested</div>
+            </div>
+            <div class="ticket-kpi-card">
+                <div class="ticket-kpi-label">Resolved Cases</div>
+                <div class="ticket-kpi-value" id="metric-tech-resolved" style="color: #10b981;">0</div>
+                <div class="ticket-kpi-subtitle">Successfully remediated</div>
+            </div>
+        </div>
+
+        <!-- Technical Queue Card -->
+        <div class="ticket-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h2 class="ticket-card-title" style="margin-bottom: 2px;">Technical Investigation Queue</h2>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0;">Tier 2 engineering defect triage, root cause analysis, and case remediation.</p>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="select-tech-status-filter" class="ticket-select" style="padding: 6px 10px; font-size: 12px;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="AWAITING_CUSTOMER">Awaiting Customer</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+                    <input type="text" id="input-tech-search" class="ticket-input" placeholder="Search reference, subject..." style="padding: 6px 10px; font-size: 12px; width: 200px;">
+                    <button type="button" class="ticket-btn ticket-btn-secondary" id="btn-refresh-tech">Refresh Queue</button>
+                </div>
+            </div>
+
+            <div class="ticket-table-wrapper">
+                <table class="ticket-table" id="table-tech-tickets">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Category</th>
+                            <th>Assignee</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-tech-tickets-body">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">Loading technical queue...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Add Internal Technical Note -->
+    <div id="modal-tech-note" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #38bdf8;">Record Technical Investigation Note</h3>
+                <button type="button" id="btn-close-note-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Case:</span>
+                <strong id="tech-note-modal-ref" style="color: #38bdf8; font-family: monospace;">TCK-XXXX</strong>
+            </div>
+            <form id="form-tech-note" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Technical Troubleshooting Findings *</label>
+                    <textarea id="input-tech-note-text" class="ticket-input" rows="4" placeholder="Detail error stack trace, API endpoints examined, reproduction steps, or remediation..." style="width: 100%; box-sizing: border-box; font-size: 12px;" required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-tech-note" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #0284c7; border-color: #0369a1;">Save Technical Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Transition Status -->
+    <div id="modal-tech-transition" class="ticket-drawer" style="display: none; align-items: center; justify-content: center;">
+        <div style="background: #1e293b; padding: 22px; border-radius: 8px; border: 1px solid #334155; width: 100%; max-width: 480px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 16px; color: #10b981;">Transition Technical Case Status</h3>
+                <button type="button" id="btn-close-transition-modal" class="ticket-modal-close" style="font-size: 20px; background: transparent; border: none; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="margin-bottom: 10px; font-size: 12px;">
+                <span style="color: #94a3b8;">Case:</span>
+                <strong id="tech-transition-modal-ref" style="color: #38bdf8; font-family: monospace;">TCK-XXXX</strong>
+            </div>
+            <form id="form-tech-transition" style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Target Status *</label>
+                    <select id="select-tech-target-status" class="ticket-select" style="width: 100%; font-size: 12px; padding: 6px;" required>
+                        <option value="IN_PROGRESS">IN_PROGRESS (Under Active Investigation)</option>
+                        <option value="AWAITING_CUSTOMER">AWAITING_CUSTOMER (Need Client Logs/Info)</option>
+                        <option value="RESOLVED">RESOLVED (Fix Deployed / Confirmed)</option>
+                        <option value="CLOSED">CLOSED (Case Finalized)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Technical Rationale *</label>
+                    <textarea id="input-tech-transition-reason" class="ticket-input" rows="2" placeholder="Explain technical state change justification..." style="width: 100%; box-sizing: border-box; font-size: 12px;" required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" id="btn-cancel-tech-transition" class="ticket-btn ticket-btn-secondary" style="font-size: 12px; padding: 6px 12px;">Cancel</button>
+                    <button type="submit" class="ticket-btn ticket-btn-primary" style="font-size: 12px; padding: 6px 16px; background: #059669; border-color: #047857;">Apply Transition</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Drawer: Technical Inspection -->
+    <div id="drawer-tech-inspect" class="ticket-drawer" style="display: none;">
+        <div class="ticket-drawer-content" style="max-width: 900px; background: #1e293b; color: #f8fafc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; margin: 20px auto; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span id="inspect-tech-ref" style="font-family: monospace; font-weight: 700; color: #38bdf8; font-size: 16px;">TCK-XXXX</span>
+                    <h2 id="inspect-tech-subject" style="margin: 6px 0 0 0; font-size: 18px; color: #f8fafc;">Subject</h2>
+                    <span id="inspect-tech-meta" style="font-size: 12px; color: #94a3b8;">Metadata</span>
+                </div>
+                <button type="button" id="btn-close-tech-inspect" class="ticket-modal-close" style="font-size: 24px; cursor: pointer; background: transparent; border: none; color: #94a3b8;">&times;</button>
+            </div>
+
+            <!-- Internal Technical Notes -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #38bdf8; text-transform: uppercase; margin: 0 0 8px 0;">🔒 Internal Technical Notes</h4>
+                <div id="container-tech-notes" style="max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="color: #64748b;">Loading technical notes...</span>
+                </div>
+            </div>
+
+            <!-- Case History & Ownership Timeline -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; margin-bottom: 16px;">
+                <h4 style="font-size: 12px; color: #94a3b8; text-transform: uppercase; margin: 0 0 8px 0;">Case Activity &amp; Assignment History</h4>
+                <div id="container-tech-history" style="max-height: 150px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading history...
+                </div>
+            </div>
+
+            <!-- Attachment Evidence -->
+            <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155;">
+                <h4 style="font-size: 12px; color: #a78bfa; text-transform: uppercase; margin: 0 0 8px 0;">📎 Diagnostic Evidence &amp; Attachments</h4>
+                <div id="container-tech-evidence" style="max-height: 120px; overflow-y: auto; font-size: 11px; color: #cbd5e1;">
+                    Loading evidence...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+{
+  "baselineVersion": "1.0.0",
+  "generatedAt": "2026-11-13T12:00:00Z",
+  "roadmapModule": "Module 10: Containerization, Service Deployment Baseline & Environment Provisioning",
+  "phase": "Phase 2: Microservices Foundation & Infrastructure",
+  "deploymentStrategyDecision": {
+    "selectedStrategy": "CONTAINERIZED_MODULAR_MONOLITH_WITH_DOCKER_COMPOSE",
+    "rationale": "In alignment with ADR-0001 (Modular Monolith Baseline) and ADR-0004 (Environment-Driven Deployment), HirrApp is packaged and deployed as a unified Spring Boot host container alongside managed backing services (PostgreSQL 16 and Redis 7). Kubernetes and distributed service meshes (Helm/Istio) are rejected as premature and unwarranted operational complexity. The multi-stage Dockerfile ensures build reproducibility, non-root least privilege (UID 10001), and minimal runtime attack surface.",
+    "rejectedStrategies": [
+      {
+        "strategy": "KUBERNETES_MICROSERVICES_CLUSTER",
+        "rejectionReason": "Operational overhead, cluster management complexity, and latency penalties are unjustified for the current monolithic host topology."
+      },
+      {
+        "strategy": "BARE_METAL_JAR_DEPLOYMENT",
+        "rejectionReason": "Lacks consistent container networking, automated health-checking, volume isolation, and local development parity."
+      }
+    ]
+  },
+  "deployableUnits": [
+    {
+      "id": "UNIT-HYRRAPP-CORE",
+      "name": "HirrApp Core Monolith & Support Platform",
+      "repositoryLocation": ".",
+      "buildMethod": "MAVEN_WRAPPER",
+      "buildArtifact": "target/hyrrapp.jar",
+      "runtimeEntryPoint": "com.hyrrapp.HyrrAppApplication",
+      "runtimeVersion": "Java 21 LTS (Eclipse Temurin Alpine)",
+      "containerized": true,
+      "dockerfilePath": "Dockerfile",
+      "exposedPort": 8080,
+      "nonRootUser": "10001:10001 (hyrrapp)",
+      "healthCheckLiveness": "/actuator/health/liveness",
+      "healthCheckReadiness": "/actuator/health/readiness",
+      "gracefulShutdownTimeoutSec": 30,
+      "persistenceRequirements": [
+        "app_data:/app/data (documents, branding, invoices)"
+      ],
+      "requiredBackingServices": ["postgres", "redis"],
+      "status": "VERIFIED_READY"
+    },
+    {
+      "id": "UNIT-HYRRAPP-FRONTEND",
+      "name": "HirrApp Client Application & Admin Console",
+      "repositoryLocation": "frontend",
+      "buildMethod": "DOCKER_NGINX_STATIC",
+      "buildArtifact": "frontend/",
+      "runtimeEntryPoint": "nginx -g 'daemon off;'",
+      "runtimeVersion": "Nginx Alpine",
+      "containerized": true,
+      "dockerfilePath": "frontend/Dockerfile",
+      "exposedPort": 80,
+      "nonRootUser": "nginx",
+      "healthCheckLiveness": "/healthz",
+      "healthCheckReadiness": "/healthz",
+      "gracefulShutdownTimeoutSec": 10,
+      "persistenceRequirements": [],
+      "requiredBackingServices": ["backend"],
+      "status": "VERIFIED_READY"
+    }
+  ],
+  "infrastructureDependencies": [
+    {
+      "name": "PostgreSQL Database",
+      "serviceIdentifier": "postgres",
+      "image": "postgres:16-alpine",
+      "defaultPort": 5432,
+      "persistenceVolume": "postgres_data:/var/lib/postgresql/data",
+      "healthCheckCommand": "pg_isready -U postgres -d hyrrapp",
+      "role": "Authoritative relational datastore for recruitment, billing, audit, and support domains"
+    },
+    {
+      "name": "Redis Distributed Cache & Rate Limiter",
+      "serviceIdentifier": "redis",
+      "image": "redis:7-alpine",
+      "defaultPort": 6379,
+      "persistenceVolume": "redis_data:/data",
+      "healthCheckCommand": "redis-cli ping",
+      "role": "Distributed caching, session cache, token blacklisting, and API gateway rate limiting"
+    }
+  ],
+  "environments": [
+    {
+      "environmentName": "local-dev",
+      "springProfile": "dev",
+      "databaseHost": "localhost",
+      "redisEnabled": false,
+      "corsAllowedOrigins": "http://localhost:3000,http://localhost:5500,http://localhost:8080",
+      "secretManagementStrategy": "DOTENV_LOCAL_FILE (.env)",
+      "ddlAuto": "update"
+    },
+    {
+      "environmentName": "integration-test",
+      "springProfile": "test",
+      "databaseHost": "localhost",
+      "redisEnabled": false,
+      "corsAllowedOrigins": "http://localhost:3000",
+      "secretManagementStrategy": "IN_MEMORY_APPLICATION_TEST_YAML",
+      "ddlAuto": "create-drop"
+    },
+    {
+      "environmentName": "staging",
+      "springProfile": "staging",
+      "databaseHost": "postgres",
+      "redisEnabled": true,
+      "corsAllowedOrigins": "https://staging.hyrrapp.internal",
+      "secretManagementStrategy": "CONTAINER_ENVIRONMENT_INJECTION",
+      "ddlAuto": "validate"
+    },
+    {
+      "environmentName": "production",
+      "springProfile": "prod",
+      "databaseHost": "postgres",
+      "redisEnabled": true,
+      "corsAllowedOrigins": "https://app.hyrrapp.com,https://hyrrapp.com",
+      "secretManagementStrategy": "EXTERNAL_SECRET_VAULT_INJECTION",
+      "ddlAuto": "validate"
+    }
+  ],
+  "securitySafeguards": [
+    "Multi-stage Dockerfile cleanly separates Maven build tools from runtime JRE image",
+    "Application executes under dedicated non-root UID 10001 (least privilege)",
+    "Production container image contains zero build-time secrets or credentials",
+    "Docker Compose binds exposed application ports to localhost (127.0.0.1) by default",
+    "Spring Boot graceful shutdown (server.shutdown=graceful) prevents abrupt connection terminations",
+    "JVM Container Ergonomics configured (-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0)",
+    "Strict SSRF destination filters prevent reverse proxy abuse on internal IP addresses"
+  ]
+}
+

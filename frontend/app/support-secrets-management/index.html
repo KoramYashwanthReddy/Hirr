@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Secrets Management & Credential Rotation Security Console (Module 123)</title>
+    <link rel="stylesheet" href="secrets-management.css">
+</head>
+<body>
+    <div class="sec-container">
+        <!-- Header -->
+        <header class="sec-header">
+            <div class="sec-title">
+                <h1>Secrets Management & Configuration Hardening</h1>
+                <p>Module 123: Zero-downtime dual-key rotation, startup verification &amp; immutable audit ledger</p>
+            </div>
+            <div class="header-actions">
+                <button id="btn-run-validation" class="btn btn-secondary">Run Config Audit</button>
+                <button id="btn-refresh" class="btn btn-primary">Refresh Data</button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="label">Secret Hygiene Score</span>
+                <span id="kpi-hygiene-score" class="value score-badge">--%</span>
+                <span class="meta">Entropy &amp; Cadence Health</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Managed Secrets</span>
+                <span id="kpi-total-secrets" class="value">0</span>
+                <span class="meta">Registered credentials</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Active Keys</span>
+                <span id="kpi-active-secrets" class="value">0</span>
+                <span class="meta">Currently in service</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">In-Flight Rotations</span>
+                <span id="kpi-inflight-rotations" class="value">0</span>
+                <span class="meta">Dual-key overlap active</span>
+            </div>
+            <div class="kpi-card">
+                <span class="label">Config Violations</span>
+                <span id="kpi-insecure-configs" class="value">0</span>
+                <span class="meta">Flagged environment risks</span>
+            </div>
+        </section>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="secrets-tab">Registered Secrets</button>
+            <button class="tab-btn" data-tab="versions-tab">Dual-Key Overlap Versions</button>
+            <button class="tab-btn" data-tab="config-tab">Production Configuration Audit</button>
+            <button class="tab-btn" data-tab="audit-tab">Cryptographic Audit Ledger</button>
+        </nav>
+
+        <!-- Tab Panes -->
+        <!-- Tab 1: Secrets Registry -->
+        <div id="secrets-tab" class="tab-pane active">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Managed Platform Credentials &amp; Secrets</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Secret Identifier</th>
+                            <th>Category</th>
+                            <th>Active Version</th>
+                            <th>Masked Value Preview</th>
+                            <th>Status</th>
+                            <th>Next Rotation Due</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="secrets-tbody">
+                        <tr><td colspan="7" style="text-align:center;">Loading secrets metadata...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Dual-Key Overlap Versions -->
+        <div id="versions-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2 id="versions-table-title">Dual-Key Overlap Versions</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Version</th>
+                            <th>Masked Preview</th>
+                            <th>State</th>
+                            <th>Activated At</th>
+                            <th>Retirement Grace Expires</th>
+                            <th>Created By</th>
+                            <th>Lifecycle Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="versions-tbody">
+                        <tr><td colspan="7" style="text-align:center;">Select a secret to view its cryptographic versions</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Config Validation -->
+        <div id="config-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                    <h2>Production Configuration Hardening &amp; Compliance Rules</h2>
+                    <div id="config-validation-summary" style="font-size: 0.9rem; color: var(--text-secondary);">
+                        Awaiting validation run...
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rule ID</th>
+                            <th>Configuration Key</th>
+                            <th>Severity</th>
+                            <th>Compliance Status</th>
+                            <th>Details &amp; Remediation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="config-tbody">
+                        <tr><td colspan="5" style="text-align:center;">Click "Run Config Audit" to evaluate environment</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Audit Ledger -->
+        <div id="audit-tab" class="tab-pane">
+            <div class="table-card">
+                <div class="table-header">
+                    <h2>Immutable Cryptographic Audit Ledger (SHA-256)</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Action</th>
+                            <th>Secret Key</th>
+                            <th>Actor (Role)</th>
+                            <th>Outcome</th>
+                            <th>Payload SHA-256</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-tbody">
+                        <tr><td colspan="7" style="text-align:center;">Loading audit ledger records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rotation Modal -->
+    <div id="rotation-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Rotate Credential / Cryptographic Key</h3>
+                <button id="modal-close-btn" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="rotation-form">
+                <div class="form-group">
+                    <label for="rotation-secret-key">Secret Key Identifier</label>
+                    <input type="text" id="rotation-secret-key" class="form-control" readonly required>
+                </div>
+                <div class="form-group">
+                    <label for="rotation-new-value">New Secret Value / Private Key Material</label>
+                    <input type="password" id="rotation-new-value" class="form-control" placeholder="Enter high-entropy secret material" required>
+                    <small style="color:var(--text-secondary); font-size:0.8rem;">Minimum 256 bits (32 characters) for JWT and encryption keys.</small>
+                </div>
+                <div class="form-group">
+                    <label for="rotation-overlap">Dual-Key Overlap Window (Minutes)</label>
+                    <input type="number" id="rotation-overlap" class="form-control" value="1440" min="60" required>
+                    <small style="color:var(--text-secondary); font-size:0.8rem;">Incoming tokens/connections accept previous key until window expires.</small>
+                </div>
+                <div class="form-group">
+                    <label for="rotation-reason">Rotation Justification / Audit Reason</label>
+                    <input type="text" id="rotation-reason" class="form-control" placeholder="e.g. Scheduled quarterly rotation or key refresh" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Execute Rotation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="secrets-management.js"></script>
+</body>
+</html>
+

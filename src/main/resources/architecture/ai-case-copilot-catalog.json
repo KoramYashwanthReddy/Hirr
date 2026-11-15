@@ -1,0 +1,131 @@
+{
+  "system": "HirrApp Ultimate Enterprise Support Platform",
+  "phase": 32,
+  "module": {
+    "id": 136,
+    "code": "MODULE-136",
+    "name": "AI-Assisted Support Resolution & Intelligent Case Copilot",
+    "status": "ACTIVE",
+    "version": "1.0.0",
+    "mission": "Reduce support resolution time and improve answer quality while preserving human accountability, customer privacy, tenant isolation, operational safety, and evidence-based responses."
+  },
+  "governance": {
+    "invariants": [
+      {
+        "code": "INV-COP-01",
+        "title": "Tenant & Permission Pre-Filter Before Context Assembly",
+        "description": "Every Copilot request must authenticate the caller and verify tenant/company authorization on the ticket and knowledge sources before assembling prompt context. Unauthorized cross-tenant access is strictly rejected."
+      },
+      {
+        "code": "INV-COP-02",
+        "title": "Mandatory Human Review & Zero Autonomous Customer Transmission",
+        "description": "AI-generated customer response drafts, classification recommendations, and troubleshooting actions require explicit human review and approval. The Copilot must never automatically send customer replies, close tickets, or modify customer accounts."
+      },
+      {
+        "code": "INV-COP-03",
+        "title": "Internal-Note Non-Leakage & Customer Draft Scrubbing",
+        "description": "Confidential internal notes may be summarized for authorized support staff only. Customer-facing response drafts must exclude raw internal notes and undergo post-generation leak verification before presentation or approval."
+      },
+      {
+        "code": "INV-COP-04",
+        "title": "Prompt-Injection Defense, Data Sanitization & Untrusted Delimiter Isolation",
+        "description": "All ticket descriptions, customer messages, and knowledge text are treated as untrusted data wrapped in isolated structural delimiters, sanitized via DataMinimizationSanitizer (secrets, tokens, PII), and scanned for prompt-injection directives."
+      },
+      {
+        "code": "INV-COP-05",
+        "title": "Explicit Evidence vs. Hypothesis Classification & Source Grounding",
+        "description": "Troubleshooting recommendations must classify evidence as DOCUMENTED_PROCEDURE, SIMILAR_HISTORICAL_CASE, VERIFIED_FINDING, or MODEL_HYPOTHESIS, attach source references and versions, and explicitly report INSUFFICIENT_EVIDENCE when no approved documentation matches."
+      },
+      {
+        "code": "INV-COP-06",
+        "title": "Prohibition of Autonomous Commitments, Secret Solicitation & Priority Downgrades",
+        "description": "Customer drafts must block unauthorized promises of refunds, compensation, SLA waivers, or policy exceptions; missing-information questions must never ask for passwords, private keys, or API tokens; classification recommendations must never automatically downgrade CRITICAL/HIGH priority."
+      },
+      {
+        "code": "INV-COP-07",
+        "title": "Provider-Neutral Adapter Boundary, Failure Classification & Honest Availability",
+        "description": "All model calls execute through a configurable provider boundary with explicit timeout, retry, and failure classification (PROVIDER_UNAVAILABLE, TIMEOUT, RATE_LIMITED, INVALID_CREDENTIALS, MALFORMED_RESPONSE, CONTEXT_OVERFLOW, VALIDATION_FAILED). Unconfigured external providers report availability honestly without fabricating live inference claims."
+      },
+      {
+        "code": "INV-COP-08",
+        "title": "Auditor Zero-Mutation Guard & Bounded Usage Quotas",
+        "description": "Auditor roles (ROLE_SUPPORT_AUDITOR, ROLE_SUPPORT_QUALITY_AUDITOR) have read-only access to Copilot records and metrics and are blocked from generating, approving, editing, or dismissing Copilot artifacts. Per-user and per-tenant rate and size limits prevent runaway usage."
+      }
+    ],
+    "evidenceTaxonomy": [
+      "DOCUMENTED_PROCEDURE",
+      "SIMILAR_HISTORICAL_CASE",
+      "VERIFIED_FINDING",
+      "MODEL_HYPOTHESIS"
+    ],
+    "evidenceStrengthLevels": [
+      "HIGH",
+      "MEDIUM",
+      "LOW",
+      "INSUFFICIENT_EVIDENCE"
+    ],
+    "failureTaxonomy": [
+      "NONE",
+      "PROVIDER_UNAVAILABLE",
+      "TIMEOUT",
+      "RATE_LIMITED",
+      "INVALID_CREDENTIALS",
+      "MALFORMED_RESPONSE",
+      "CONTEXT_OVERFLOW",
+      "VALIDATION_FAILED",
+      "PROMPT_INJECTION_BLOCKED"
+    ],
+    "quotaPolicy": {
+      "maxInputCharacters": 16000,
+      "maxOutputCharacters": 8000,
+      "maxRequestsPerUserPerMinute": 20,
+      "maxRequestsPerTenantPerHour": 500,
+      "duplicateRequestWindowSeconds": 5
+    }
+  },
+  "capabilities": [
+    {
+      "id": "CAP-COP-SUMMARY",
+      "name": "Structured Ticket & Conversation Summarization",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/summary",
+      "supportsStalenessDetection": true
+    },
+    {
+      "id": "CAP-COP-TROUBLESHOOT",
+      "name": "Knowledge-Grounded Troubleshooting Recommendations",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/recommendations",
+      "supportsEvidenceClassification": true
+    },
+    {
+      "id": "CAP-COP-DRAFT",
+      "name": "Human-Reviewed Customer Response Drafting",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/drafts",
+      "requiresHumanApproval": true
+    },
+    {
+      "id": "CAP-COP-MISSING-INFO",
+      "name": "Missing-Information Detection & Safe Follow-Up Questions",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/missing-info",
+      "blocksSecretSolicitation": true
+    },
+    {
+      "id": "CAP-COP-CLASSIFICATION",
+      "name": "Human-Reviewed Ticket Classification & Priority Recommendations",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/classification",
+      "blocksCriticalPriorityAutoDowngrade": true
+    },
+    {
+      "id": "CAP-COP-FEEDBACK",
+      "name": "Agent Feedback & Quality Evaluation Loop",
+      "endpoint": "/api/v1/support/tickets/{ticketReference}/copilot/feedback",
+      "supportsSourceAttribution": true
+    },
+    {
+      "id": "CAP-COP-USAGE",
+      "name": "AI Usage, Quota & Provider Health Telemetry",
+      "endpoint": "/api/v1/support/copilot/usage",
+      "supportsTenantIsolation": true
+    }
+  ]
+}
+

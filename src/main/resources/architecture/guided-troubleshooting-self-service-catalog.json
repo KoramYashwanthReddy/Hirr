@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "moduleId": "MODULE_59",
+  "name": "Guided Troubleshooting, Self-Service Resolution & Support Deflection",
+  "phase": "PHASE_12_KNOWLEDGE_BASE_AND_SELF_SERVICE",
+  "version": "1.0.0",
+  "governanceMode": "STRICT",
+  "description": "Guided troubleshooting and self-service resolution system that helps users diagnose common problems, follow conditional resolution paths, consult verified knowledge articles, record explicit resolution outcomes, and safely escalate to support tickets when self-service is insufficient.",
+  "serviceBoundary": {
+    "modulePackage": "com.hyrrapp.modules.support.selfservice",
+    "selfServiceBasePath": "/api/v1/support/self-service",
+    "adminSelfServicePath": "/api/v1/support/admin/self-service",
+    "frontendPortal": "/app/support-agent/dashboard.html#section-knowledge-base"
+  },
+  "capabilities": [
+    "GUIDED_TROUBLESHOOTING_JOURNEYS",
+    "CONFIGURABLE_TROUBLESHOOTING_FLOWS",
+    "CONDITIONAL_BRANCHING_ENGINE",
+    "STEP_BY_STEP_RESOLUTION_GUIDANCE",
+    "KNOWLEDGE_ARTICLE_INTEGRATION",
+    "RESOLUTION_OUTCOME_RECORDING",
+    "SAFE_SUPPORT_ESCALATION",
+    "TROUBLESHOOTING_FLOW_ADMINISTRATION",
+    "SUPPORT_DEFLECTION_METRICS"
+  ],
+  "nodeTypes": [
+    "QUESTION",
+    "ACTION_GUIDANCE",
+    "ARTICLE_REFERENCE",
+    "RESOLUTION_CHECK",
+    "RESOLVED",
+    "ESCALATION",
+    "INFORMATION"
+  ],
+  "flowLifecycleStates": [
+    "DRAFT",
+    "PUBLISHED",
+    "ARCHIVED"
+  ],
+  "sessionOutcomes": [
+    "RESOLVED",
+    "NOT_RESOLVED",
+    "ESCALATED",
+    "ABANDONED"
+  ],
+  "invariants": [
+    "SERVER_CONTROLLED_STEP_TRANSITIONS: The server determines valid transitions and permitted next steps; clients cannot submit arbitrary next-node identifiers.",
+    "PUBLISHED_ONLY_USER_EXECUTION: Ordinary users can only discover and execute flows in the PUBLISHED lifecycle state.",
+    "CYCLE_FREE_OR_BOUNDED_EXECUTION: Flow publication validation strictly rejects infinite loops and unreachable nodes.",
+    "SAFE_IDEMPOTENT_ESCALATION: Escalation to the support-ticket system is idempotent; repeated calls return the existing ticket reference without duplicate ticket creation.",
+    "AUDITOR_ZERO_MUTATION_GUARD: ROLE_SUPPORT_QUALITY_AUDITOR is strictly read-only and barred from mutating troubleshooting flows or sessions.",
+    "DEFINED_DEFLECTION_METRIC: Deflection requires explicit user resolution confirmation; abandoned sessions are never counted as resolved."
+  ]
+}
+

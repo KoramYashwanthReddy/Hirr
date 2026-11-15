@@ -171,4 +171,29 @@ public class JobDetailDto implements java.io.Serializable {
 
     // Module 15 — Trust Signal Consistency, Provenance & End-to-End Verification
     private com.hyrrapp.modules.jobs.trust.JobTrustAssessmentDto trustAssessment;
+
+    // Module 16 — Salary Disclosure, Compensation Range, Currency & Negotiability Standardization
+    private com.hyrrapp.modules.jobs.compensation.JobCompensationDto compensation;
+
+    // Module 17 — Employment Type, Work Mode, Workplace Location & Working Conditions Integration
+    private com.hyrrapp.modules.jobs.workplace.JobWorkplaceArrangementDto workplaceArrangement;
+
+    // Module 18 — Benefits, Experience Requirements, Qualifications & Job Requirement Completeness
+    private com.hyrrapp.modules.jobs.requirements.JobRequirementsDto requirementsSummary;
+
+    // Module 19 — Missing, Unavailable, Unverified & Conflicting Job Information Handling
+    private com.hyrrapp.modules.jobs.information.JobInformationHandlingDto informationHandling;
+
+    // Module 22 — Job Requirements Classification & Required-versus-Preferred Skills Mapping
+    private com.hyrrapp.modules.jobs.requirements.classification.JobRequirementsClassificationDto requirementsClassification;
+
+    // Module 23 — Candidate Job Matching API Integration & Match Score Standardization
+    private com.hyrrapp.modules.candidate.matching.CanonicalMatchResultDto matchResult;
+
+    // Module 32 — Employer, Recruiter, Job Authenticity & Verification Evidence Presentation
+    private com.hyrrapp.modules.jobs.dto.JobRecruiterDto recruiter;
+    private com.hyrrapp.modules.jobs.trust.JobVerificationEvidenceDto verificationEvidence;
+
+    // Module 37 — Recruiter Response Commitments & Pre-Application Responsiveness Signals
+    private com.hyrrapp.modules.jobs.responsiveness.dto.JobResponsivenessSignalDto responsivenessSignal;
 }

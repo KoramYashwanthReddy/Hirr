@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.hyrrapp.com/v1/support-agent-ownership-transfer-catalog.json",
+  "catalogVersion": "1.0.0",
+  "module": "MODULE_33",
+  "name": "Agent Ownership, Ticket Transfer & Collaborative Case Handling",
+  "phase": "PHASE_7_AGENT_WORKSPACE_QUEUE_MANAGEMENT",
+  "system": "HirrApp Enterprise Support System",
+  "lastUpdated": "2026-11-13T21:50:00Z",
+  "summary": {
+    "supportedOperations": [
+      "ASSIGN",
+      "REASSIGN",
+      "UNASSIGN",
+      "TRANSFER_SAME_QUEUE",
+      "TRANSFER_CROSS_QUEUE"
+    ],
+    "defaultEligibilityRoles": [
+      "ROLE_SUPPORT_AGENT",
+      "ROLE_SUPPORT_SPECIALIST",
+      "ROLE_SUPPORT_MANAGER",
+      "ROLE_SUPPORT_ADMIN",
+      "ROLE_ADMIN",
+      "ROLE_SUPER_ADMIN"
+    ],
+    "maxTransferReasonLength": 500,
+    "requireReasonForTransfer": true,
+    "requireReasonForUnassign": true
+  },
+  "securityInvariants": [
+    "Authoritative Individual Ownership: Every ticket has at most one active individual agent assignee at any instant, distinct from its organizational queue assignment.",
+    "Queue-Bounded Agent Eligibility: An agent can only be assigned to a ticket if the agent is an active member of the ticket's current queue, or of the target queue during an authorized cross-queue transfer.",
+    "Tenant-Bounded Scope Isolation: An agent can only take ownership of tickets belonging to their organizational company scope or platform-wide GLOBAL scope.",
+    "Audit-Preserving Ownership History: Reassignment, unassignment, and transfer operations generate immutable, append-only history records capturing previous agent, new agent, previous queue, new queue, initiating actor, timestamp, and explicit operational reason.",
+    "Non-Destructive Lifecycle & Concurrency Invariants: Transfer and ownership changes do not alter ticket lifecycle status (Module 24) or public reference, and reject stale requests via optimistic version checks."
+  ],
+  "standardEligibleAgents": [
+    {
+      "userId": 101,
+      "email": "agent@hyrrapp.com",
+      "displayName": "Sarah Agent",
+      "role": "ROLE_SUPPORT_AGENT",
+      "companyScope": "GLOBAL",
+      "active": true,
+      "assignedQueues": [
+        "QUEUE-GENERAL-INTAKE",
+        "QUEUE-TECHNICAL-ESCALATIONS",
+        "QUEUE-ENTERPRISE-ACME"
+      ]
+    },
+    {
+      "userId": 102,
+      "email": "finance.support@hyrrapp.com",
+      "displayName": "Bob Billing",
+      "role": "ROLE_SUPPORT_AGENT",
+      "companyScope": "GLOBAL",
+      "active": true,
+      "assignedQueues": [
+        "QUEUE-BILLING-FINANCE",
+        "QUEUE-GENERAL-INTAKE"
+      ]
+    },
+    {
+      "userId": 103,
+      "email": "security.support@hyrrapp.com",
+      "displayName": "Alice Security",
+      "role": "ROLE_SUPPORT_SPECIALIST",
+      "companyScope": "GLOBAL",
+      "active": true,
+      "assignedQueues": [
+        "QUEUE-ACCOUNT-VERIFICATION",
+        "QUEUE-TECHNICAL-ESCALATIONS"
+      ]
+    },
+    {
+      "userId": 104,
+      "email": "lead.agent@hyrrapp.com",
+      "displayName": "Marcus Lead",
+      "role": "ROLE_SUPPORT_MANAGER",
+      "companyScope": "GLOBAL",
+      "active": true,
+      "assignedQueues": [
+        "QUEUE-GENERAL-INTAKE",
+        "QUEUE-TECHNICAL-ESCALATIONS",
+        "QUEUE-VIP-HIGH-IMPACT"
+      ]
+    },
+    {
+      "userId": 105,
+      "email": "acme.agent@hyrrapp.com",
+      "displayName": "Elena Acme Specialist",
+      "role": "ROLE_SUPPORT_AGENT",
+      "companyScope": "COMP-ACME-CORP",
+      "active": true,
+      "assignedQueues": [
+        "QUEUE-ENTERPRISE-ACME"
+      ]
+    }
+  ]
+}
+

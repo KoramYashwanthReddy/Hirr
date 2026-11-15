@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Post-Incident Reviews, Root Cause Reports & Preventive Action Management</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-brand">
+                <span class="brand-badge">PIR & Problem Management</span>
+                <div class="header-title">
+                    <h1>Post-Incident Reviews & Preventive Action Management</h1>
+                    <p>Reconstruct timelines, identify root causes, draft comprehensive postmortems, and verify preventive action effectiveness</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <select id="role-selector" class="role-selector" title="Active Persona / Role">
+                    <option value="ROLE_SUPPORT_MANAGER">Support Operations Manager</option>
+                    <option value="ROLE_INCIDENT_COMMANDER">Incident Commander</option>
+                    <option value="ROLE_SUPPORT_LEAD">Support Lead / Facilitator</option>
+                    <option value="ROLE_ESCALATION_MANAGER">Escalation Manager</option>
+                    <option value="ROLE_SUPPORT_AUDITOR">Support Quality Auditor (Read-Only)</option>
+                </select>
+                <button id="btn-create-review" class="btn btn-primary">
+                    <span>+ New Incident Review</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Grid -->
+        <section class="kpi-grid" id="kpi-grid">
+            <div class="kpi-card" style="--kpi-color: var(--accent-blue);">
+                <div class="kpi-title">Total Reviews</div>
+                <div class="kpi-value" id="kpi-total-reviews">0</div>
+                <div class="kpi-subtitle">Registered PIR cases</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-indigo);">
+                <div class="kpi-title">Active Investigations</div>
+                <div class="kpi-value" id="kpi-active-reviews">0</div>
+                <div class="kpi-subtitle">Investigation / draft</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-amber);">
+                <div class="kpi-title">Awaiting Approval</div>
+                <div class="kpi-value" id="kpi-pending-approval">0</div>
+                <div class="kpi-subtitle">Peer / manager review</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-green);">
+                <div class="kpi-title">Completed PIRs</div>
+                <div class="kpi-value" id="kpi-completed-reviews">0</div>
+                <div class="kpi-subtitle">Closed postmortems</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-purple);">
+                <div class="kpi-title">Root Causes</div>
+                <div class="kpi-value" id="kpi-total-root-causes">0</div>
+                <div class="kpi-subtitle">Identified systemic gaps</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-cyan);">
+                <div class="kpi-title">Open Actions</div>
+                <div class="kpi-value" id="kpi-open-actions">0</div>
+                <div class="kpi-subtitle">CAPAs in progress</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-red);">
+                <div class="kpi-title">Overdue Actions</div>
+                <div class="kpi-value" id="kpi-overdue-actions">0</div>
+                <div class="kpi-subtitle">Past due commitments</div>
+            </div>
+            <div class="kpi-card" style="--kpi-color: var(--accent-green);">
+                <div class="kpi-title">Effectiveness Rate</div>
+                <div class="kpi-value" id="kpi-action-effectiveness">0%</div>
+                <div class="kpi-subtitle">Verified effective CAPAs</div>
+            </div>
+        </section>
+
+        <!-- Queue Tabs -->
+        <nav class="tabs-navigation">
+            <button class="tab-btn active" data-tab="all-reviews" id="tab-all-reviews">All Reviews</button>
+            <button class="tab-btn" data-tab="active-investigations" id="tab-active-investigations">Active Investigations</button>
+            <button class="tab-btn" data-tab="report-drafts" id="tab-report-drafts">Report Drafts</button>
+            <button class="tab-btn" data-tab="awaiting-approval" id="tab-awaiting-approval">Awaiting Approval</button>
+            <button class="tab-btn" data-tab="capa-in-progress" id="tab-capa-in-progress">Actions In Progress</button>
+            <button class="tab-btn" data-tab="completed-reviews" id="tab-completed-reviews">Completed Reviews</button>
+            <button class="tab-btn" data-tab="all-capas" id="tab-all-capas">CAPA Register</button>
+            <button class="tab-btn" data-tab="overdue-capas" id="tab-overdue-capas">Overdue Actions</button>
+        </nav>
+
+        <!-- Controls / Filters -->
+        <div class="controls-bar">
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="search-input" class="search-input" placeholder="Search reference, incident, title, owner...">
+                <select id="filter-status" class="select-filter">
+                    <option value="">All Statuses</option>
+                    <option value="INITIATED">Initiated</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="REPORT_DRAFT">Report Draft</option>
+                    <option value="PENDING_APPROVAL">Pending Approval</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="ACTIONS_IN_PROGRESS">Actions In Progress</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="BLOCKED">Blocked</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+                <select id="filter-severity" class="select-filter">
+                    <option value="">All Severities</option>
+                    <option value="P1">P1 — Critical Outage</option>
+                    <option value="P2">P2 — Major Degradation</option>
+                    <option value="P3">P3 — Moderate Impact</option>
+                </select>
+            </div>
+            <div>
+                <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+            </div>
+        </div>
+
+        <!-- Reviews Table Container -->
+        <div id="container-reviews-table" class="table-container">
+            <table class="data-table" id="table-reviews">
+                <thead>
+                    <tr>
+                        <th>PIR Reference</th>
+                        <th>Incident Reference</th>
+                        <th>Severity</th>
+                        <th>Review Title</th>
+                        <th>Review Lead</th>
+                        <th>Target Date</th>
+                        <th>Status</th>
+                        <th>CAPAs</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reviews-tbody">
+                    <!-- Populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Actions (CAPA) Table Container (Shown when on CAPA tabs) -->
+        <div id="container-actions-table" class="table-container" style="display: none;">
+            <table class="data-table" id="table-actions">
+                <thead>
+                    <tr>
+                        <th>Action Ref</th>
+                        <th>Review Ref</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Priority</th>
+                        <th>Owner</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Effectiveness</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="actions-tbody">
+                    <!-- Populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Slide-Out Review Detail Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <aside id="drawer-review" class="drawer" aria-label="Review Detail Drawer">
+        <header class="drawer-header">
+            <div class="drawer-title-area">
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+                    <span id="drawer-review-ref" style="font-weight: 700; font-family: var(--font-mono); color: var(--accent-cyan);">PIR-2026-0001</span>
+                    <span id="drawer-incident-ref" class="badge badge-medium">INC-2026-0001</span>
+                    <span id="drawer-status-badge" class="badge badge-status">INITIATED</span>
+                </div>
+                <h2 id="drawer-review-title">Review Title</h2>
+            </div>
+            <button id="btn-close-drawer" class="btn btn-secondary btn-sm">✕ Close</button>
+        </header>
+
+        <!-- Drawer Subtabs -->
+        <div class="drawer-subtabs">
+            <div class="drawer-subtab active" data-subtab="overview" id="subtab-overview">Overview & Scope</div>
+            <div class="drawer-subtab" data-subtab="timeline" id="subtab-timeline">Timeline Reconstruction</div>
+            <div class="drawer-subtab" data-subtab="findings" id="subtab-findings">Root Causes & Findings</div>
+            <div class="drawer-subtab" data-subtab="report" id="subtab-report">Report & Approvals</div>
+            <div class="drawer-subtab" data-subtab="actions" id="subtab-actions">Preventive Actions (CAPA)</div>
+            <div class="drawer-subtab" data-subtab="audit" id="subtab-audit">Participants & Audit</div>
+        </div>
+
+        <!-- Drawer Content Sections -->
+        <div class="drawer-content">
+            <!-- Subtab 1: Overview & Scope -->
+            <div id="content-overview" class="subtab-content">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+                    <div style="background: var(--bg-card); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">REVIEW LEAD</div>
+                        <div id="detail-lead-name" style="font-weight: 600;">Unassigned</div>
+                        <div id="detail-lead-email" style="font-size: 0.8rem; color: var(--text-secondary);">-</div>
+                        <button id="btn-reassign-lead" class="btn btn-secondary btn-sm" style="margin-top: 8px;">Assign Lead</button>
+                    </div>
+                    <div style="background: var(--bg-card); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">TARGET COMPLETION</div>
+                        <div id="detail-target-date" style="font-weight: 600;">-</div>
+                        <div id="detail-severity-snapshot" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">Severity: P2</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Review Summary</label>
+                    <div id="detail-summary" style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.875rem;">-</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Investigation Scope & Platform Boundaries</label>
+                    <div id="detail-scope" style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.875rem;">-</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Post-Incident Review Meeting Details</label>
+                    <div style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.875rem;">
+                        <p><strong>Scheduled:</strong> <span id="detail-meeting-scheduled">-</span></p>
+                        <p><strong>Conducted:</strong> <span id="detail-meeting-conducted">-</span></p>
+                        <p style="margin-top: 6px;"><strong>Notes:</strong> <span id="detail-meeting-notes">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Review Closure Gate Card -->
+                <div style="margin-top: 24px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: rgba(31, 41, 55, 0.6);">
+                    <h3 style="font-size: 1rem; margin-bottom: 8px; color: var(--accent-cyan);">Review Closure Gate</h3>
+                    <div id="closure-gate-status" style="font-size: 0.85rem; margin-bottom: 12px; color: var(--text-secondary);">
+                        Checking eligibility...
+                    </div>
+                    <div id="closure-override-section" style="display: none; margin-bottom: 12px; padding: 10px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-sm);">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.825rem; font-weight: 600; color: #fca5a5;">
+                            <input type="checkbox" id="closure-override-checkbox">
+                            Override open actions / unapproved report (Manager Authorization Required)
+                        </label>
+                        <input type="text" id="closure-override-reason" class="form-control" style="margin-top: 6px;" placeholder="Document override authorization rationale...">
+                    </div>
+                    <button id="btn-close-review" class="btn btn-success" disabled>Close Post-Incident Review</button>
+                </div>
+            </div>
+
+            <!-- Subtab 2: Timeline Reconstruction -->
+            <div id="content-timeline" class="subtab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <div>
+                        <span style="font-size: 0.85rem; color: var(--text-secondary);">Reconstructed chronological timeline integrating incident facts and reviewer annotations.</span>
+                    </div>
+                    <button id="btn-add-timeline-annotation" class="btn btn-primary btn-sm">+ Add Annotation</button>
+                </div>
+                <div id="timeline-container" class="timeline-list">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Subtab 3: Root Causes & Findings -->
+            <div id="content-findings" class="subtab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">Root causes, contributing factors, triggers, and systemic vulnerabilities.</div>
+                    <button id="btn-add-finding" class="btn btn-primary btn-sm">+ Add Finding</button>
+                </div>
+                <div id="findings-list" style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Subtab 4: Report & Approvals -->
+            <div id="content-report" class="subtab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div>
+                        <span id="report-version-badge" class="badge badge-medium">Version 1 (DRAFT)</span>
+                        <span id="report-approval-status" style="font-size: 0.85rem; margin-left: 8px; color: var(--text-secondary);">Authored by System</span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="btn-save-report-draft" class="btn btn-secondary btn-sm">Save Draft</button>
+                        <button id="btn-submit-report" class="btn btn-primary btn-sm">Submit for Approval</button>
+                        <button id="btn-approve-report" class="btn btn-success btn-sm">Approve / Reject</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Report Title</label>
+                    <input type="text" id="report-title-input" class="form-control" value="Post-Incident Review Report">
+                </div>
+
+                <div class="form-group">
+                    <label>1. Executive Summary</label>
+                    <textarea id="report-exec-summary" class="form-control" rows="3" placeholder="Concise high-level summary of the incident, impact, and remedies..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>2. Incident Overview & Context</label>
+                    <textarea id="report-incident-overview" class="form-control" rows="3" placeholder="Description of normal operating conditions and how disruption began..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>3. Root Cause Analysis (5-Whys / Fault-Tree)</label>
+                    <textarea id="report-root-cause-analysis" class="form-control" rows="4" placeholder="Detailed analysis of the underlying technical or operational defect..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>4. Customer Impact Summary</label>
+                    <textarea id="report-impact-summary" class="form-control" rows="3" placeholder="Summary of impacted customers, jobs, interviews, and enterprise tiers..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>5. Response Evaluation</label>
+                    <textarea id="report-response-evaluation" class="form-control" rows="3" placeholder="Evaluation of triage, escalation, commander handover, and recovery..."></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <div class="form-group">
+                        <label>6. What Went Well</label>
+                        <textarea id="report-what-went-well" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>7. What Went Wrong</label>
+                        <textarea id="report-what-went-wrong" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>8. Where We Got Lucky</label>
+                        <textarea id="report-where-lucky" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>9. Lessons Learned & Actionable Recommendations</label>
+                    <textarea id="report-lessons-learned" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <!-- Subtab 5: Preventive Actions (CAPA) -->
+            <div id="content-actions" class="subtab-content" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">Corrective & Preventive Actions (CAPA) assigned to engineering and operations teams.</div>
+                    <button id="btn-add-action" class="btn btn-primary btn-sm">+ Create Action</button>
+                </div>
+                <div id="review-actions-list" style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Subtab 6: Participants & Audit -->
+            <div id="content-audit" class="subtab-content" style="display: none;">
+                <div style="margin-bottom: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="font-size: 0.95rem; color: var(--text-primary);">Review Participants & Cross-Department Stakeholders</h4>
+                        <button id="btn-add-participant" class="btn btn-secondary btn-sm">+ Add Participant</button>
+                    </div>
+                    <div id="participants-list" style="display: flex; flex-direction: column; gap: 8px;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 12px;">Immutable Review Audit Trail</h4>
+                    <div id="audit-trail-list" style="display: flex; flex-direction: column; gap: 8px; font-size: 0.825rem;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Modals -->
+
+    <!-- 1. Modal: Create Review -->
+    <div id="modal-create-review" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Create Post-Incident Review</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-create-review">
+                    <div class="form-group">
+                        <label>Major Incident Reference *</label>
+                        <input type="text" id="create-review-incident-ref" class="form-control" placeholder="e.g. INC-2026-0001" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Incident ID (Numeric) *</label>
+                        <input type="number" id="create-review-incident-id" class="form-control" placeholder="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Review Title *</label>
+                        <input type="text" id="create-review-title" class="form-control" placeholder="e.g. Post-Incident Review for Core API Degradation" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Review Lead User ID</label>
+                        <input type="text" id="create-review-lead-id" class="form-control" placeholder="user-lead-1">
+                    </div>
+                    <div class="form-group">
+                        <label>Review Lead Name</label>
+                        <input type="text" id="create-review-lead-name" class="form-control" placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label>Review Scope & Boundaries</label>
+                        <textarea id="create-review-scope" class="form-control" placeholder="Define platforms, services, and operational components in scope..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-create-review" class="btn btn-primary">Create Review</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Modal: Create Finding -->
+    <div id="modal-create-finding" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Add Finding / Root Cause</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-create-finding">
+                    <div class="form-group">
+                        <label>Finding Type *</label>
+                        <select id="create-finding-type" class="form-control" required>
+                            <option value="ROOT_CAUSE">ROOT_CAUSE — Primary Root Cause</option>
+                            <option value="CONTRIBUTING_FACTOR">CONTRIBUTING_FACTOR — Contributing Factor</option>
+                            <option value="TRIGGER">TRIGGER — Trigger / Catalyst</option>
+                            <option value="SYSTEMIC_GAP">SYSTEMIC_GAP — Systemic Vulnerability</option>
+                            <option value="ORGANIZATIONAL_GAP">ORGANIZATIONAL_GAP — Organizational Gap</option>
+                            <option value="UNDETERMINED">UNDETERMINED — Undetermined Cause</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Category *</label>
+                        <select id="create-finding-category" class="form-control" required>
+                            <option value="SOFTWARE_DEFECT">SOFTWARE_DEFECT — Code / Logic Bug</option>
+                            <option value="INFRASTRUCTURE_FAILURE">INFRASTRUCTURE_FAILURE — Hardware / Node Failure</option>
+                            <option value="DEPENDENCY_OUTAGE">DEPENDENCY_OUTAGE — 3rd Party / Cloud Provider Outage</option>
+                            <option value="CONFIG_ERROR">CONFIG_ERROR — Misconfiguration / Bad Deployment</option>
+                            <option value="SECURITY_BREACH">SECURITY_BREACH — Security Incident / Attack</option>
+                            <option value="HUMAN_ERROR">HUMAN_ERROR — Operational Mistake</option>
+                            <option value="PROCESS_GAP">PROCESS_GAP — Incomplete Runbook / Workflow</option>
+                            <option value="CAPACITY_LIMITATION">CAPACITY_LIMITATION — Resource Saturation / Rate Limits</option>
+                            <option value="MONITORING_BLINDSPOT">MONITORING_BLINDSPOT — Missing Alerting / Telemetry</option>
+                            <option value="UNKNOWN">UNKNOWN — Unspecified</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Short Description *</label>
+                        <input type="text" id="create-finding-desc" class="form-control" placeholder="e.g. Database connection pool exhaustion under sudden traffic surge" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Detailed Explanation</label>
+                        <textarea id="create-finding-details" class="form-control" placeholder="Provide full mechanical explanation of how the defect manifested..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Confidence Level</label>
+                        <select id="create-finding-confidence" class="form-control">
+                            <option value="CONFIRMED">CONFIRMED — Scientifically Proven</option>
+                            <option value="PROBABLE">PROBABLE — Highly Likely Based on Logs</option>
+                            <option value="HYPOTHESIS">HYPOTHESIS — Unverified Working Hypothesis</option>
+                            <option value="INCONCLUSIVE">INCONCLUSIVE — Ambiguous Telemetry</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="create-finding-is-primary">
+                            Mark as Primary Root Cause
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-create-finding" class="btn btn-primary">Save Finding</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modal: Add Timeline Annotation -->
+    <div id="modal-add-annotation" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Add Timeline Annotation</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-add-annotation">
+                    <div class="form-group">
+                        <label>Timestamp *</label>
+                        <input type="datetime-local" id="annotation-timestamp" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Annotation Type *</label>
+                        <select id="annotation-type" class="form-control" required>
+                            <option value="SYSTEM_FACT">SYSTEM_FACT — Telemetry / Confirmed Fact</option>
+                            <option value="OBSERVATION">OBSERVATION — Reviewer Observation</option>
+                            <option value="CORRECTION">CORRECTION — Correction of Prior Record</option>
+                            <option value="HYPOTHESIS">HYPOTHESIS — Hypothesis / Assumption</option>
+                            <option value="DISCREPANCY">DISCREPANCY — Unresolved Discrepancy</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Event Source</label>
+                        <select id="annotation-source" class="form-control">
+                            <option value="MANUAL_OBSERVATION">MANUAL_OBSERVATION</option>
+                            <option value="INCIDENT_TIMELINE">INCIDENT_TIMELINE</option>
+                            <option value="CUSTOMER_IMPACT">CUSTOMER_IMPACT</option>
+                            <option value="ESCALATION">ESCALATION</option>
+                            <option value="COMMUNICATION">COMMUNICATION</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Title *</label>
+                        <input type="text" id="annotation-title" class="form-control" placeholder="e.g. Redis primary failover completed" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="annotation-description" class="form-control" placeholder="Provide context or explanation..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="annotation-is-milestone">
+                            Key Milestone Event
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-add-annotation" class="btn btn-primary">Add Annotation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Modal: Create Action (CAPA) -->
+    <div id="modal-create-action" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Create Corrective / Preventive Action (CAPA)</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-create-action">
+                    <div class="form-group">
+                        <label>Action Type *</label>
+                        <select id="action-type-select" class="form-control" required>
+                            <option value="CORRECTIVE">CORRECTIVE — Direct Fix for Manifested Bug</option>
+                            <option value="PREVENTIVE">PREVENTIVE — Structural / Architectural Immunity</option>
+                            <option value="DETECTION_IMPROVEMENT">DETECTION_IMPROVEMENT — Earlier Alerting & Synthetic Monitoring</option>
+                            <option value="MITIGATION_IMPROVEMENT">MITIGATION_IMPROVEMENT — Circuit Breaker / Automated Rollback</option>
+                            <option value="PROCESS_IMPROVEMENT">PROCESS_IMPROVEMENT — Runbook / Training / On-Call Process</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Title *</label>
+                        <input type="text" id="action-title-input" class="form-control" placeholder="e.g. Implement resilient circuit breaker on Redis pool" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description & Scope</label>
+                        <textarea id="action-desc-input" class="form-control" placeholder="Detailed technical requirement..."></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="action-priority-select" class="form-control">
+                                <option value="CRITICAL">CRITICAL</option>
+                                <option value="HIGH">HIGH</option>
+                                <option value="MEDIUM" selected>MEDIUM</option>
+                                <option value="LOW">LOW</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Target Department</label>
+                            <input type="text" id="action-dept-input" class="form-control" placeholder="Platform Engineering">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label>Owner User ID</label>
+                            <input type="text" id="action-owner-id-input" class="form-control" placeholder="user-eng-42">
+                        </div>
+                        <div class="form-group">
+                            <label>Owner Name</label>
+                            <input type="text" id="action-owner-name-input" class="form-control" placeholder="Jane Smith">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="datetime-local" id="action-due-date-input" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="action-is-mandatory" checked>
+                            Mandatory for Review Closure Gate
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-create-action" class="btn btn-primary">Create Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Modal: Submit Action for Verification -->
+    <div id="modal-submit-verification" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Submit Action for Independent Verification</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Provide implementation evidence and verification guidance. Another team member or quality lead must independently verify this action.
+                </p>
+                <div class="form-group">
+                    <label>Implementation Notes *</label>
+                    <textarea id="submit-verify-notes" class="form-control" placeholder="Describe deployed code changes, config updates, or runbooks..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Evidence of Completion (PR URL, Dashboards, Test Results)</label>
+                    <input type="text" id="submit-verify-evidence" class="form-control" placeholder="https://github.com/hyrrapp/pull/1234">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-action-verify" class="btn btn-primary">Submit for Verification</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Modal: Verify Action (Separation of Duties) -->
+    <div id="modal-verify-action" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Independent Action Verification</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px; font-size: 0.825rem; color: #fcd34d;">
+                    <strong>Separation of Duties Enforced:</strong> The action owner cannot verify their own action. Verification must be performed by an independent evaluator.
+                </div>
+                <div class="form-group">
+                    <label>Effectiveness Evaluation *</label>
+                    <select id="verify-effectiveness-select" class="form-control" required>
+                        <option value="EFFECTIVE">EFFECTIVE — Action completely eliminates identified risk</option>
+                        <option value="PARTIALLY_EFFECTIVE">PARTIALLY_EFFECTIVE — Risk reduced but supplementary controls needed</option>
+                        <option value="INEFFECTIVE">INEFFECTIVE — Action failed to eliminate risk; Rework required</option>
+                        <option value="NOT_APPLICABLE">NOT_APPLICABLE — Superseded or architecture changed</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Verification Notes *</label>
+                    <textarea id="verify-notes-input" class="form-control" placeholder="Detail verification tests, load tests, or telemetry reviewed..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="verify-requires-rework">
+                        Reject / Require Rework
+                    </label>
+                </div>
+                <div class="form-group" id="group-rework-guidance" style="display: none;">
+                    <label>Rework Guidance</label>
+                    <textarea id="verify-rework-guidance" class="form-control" placeholder="Explain what additional work is required before re-submitting..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-verify-action" class="btn btn-success">Complete Verification</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Modal: Report Approval -->
+    <div id="modal-report-approval" class="modal-overlay">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Post-Incident Review Report Approval</h3>
+                <button class="btn btn-secondary btn-sm close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Decision *</label>
+                    <select id="approval-decision-select" class="form-control" required>
+                        <option value="APPROVE">APPROVE — Approve Final Report</option>
+                        <option value="REJECT">REJECT — Request Revisions</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Approval / Review Notes</label>
+                    <textarea id="approval-notes-input" class="form-control" placeholder="Document management review feedback..."></textarea>
+                </div>
+                <div class="form-group" id="group-rejection-reason" style="display: none;">
+                    <label>Rejection Reason *</label>
+                    <textarea id="rejection-reason-input" class="form-control" placeholder="Detail required corrections before re-submission..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal">Cancel</button>
+                <button id="btn-submit-report-approval" class="btn btn-primary">Submit Decision</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script loading -->
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>
+
