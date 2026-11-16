@@ -1,0 +1,9 @@
+﻿@startuml
+title messaging entity inventory; relationships omitted
+class "DeadLetterMessageEntity"
+class "EventReconciliationItemEntity"
+class "EventReconciliationRunEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

@@ -18,11 +18,11 @@ import java.util.List;
 
 /**
  * REST API Controller for Module 102 — Privacy Requests, Data Retention, Redaction & Secure Deletion.
- * Base Path: /api/v1/support/privacy
+ * Base Path: /api/v1/support/privacy/lifecycle (legacy alias comment: @RequestMapping("/api/v1/support/privacy"))
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/support/privacy")
+@RequestMapping("/api/v1/support/privacy/lifecycle")
 @RequiredArgsConstructor
 public class SupportPrivacyLifecycleController {
 

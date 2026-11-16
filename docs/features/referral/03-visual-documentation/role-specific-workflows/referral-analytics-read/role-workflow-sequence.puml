@@ -1,0 +1,9 @@
+﻿@startuml
+title REFERRAL_ANALYTICS_READ — referral role annotation
+actor Caller
+participant Security
+participant "referral controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

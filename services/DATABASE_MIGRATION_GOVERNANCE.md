@@ -1,4 +1,4 @@
-# HirrApp Microservices Database Migration Governance and Schema Ownership
+﻿# HirrApp Microservices Database Migration Governance and Schema Ownership
 
 ## 1. Executive Summary & Policy
 
@@ -25,7 +25,7 @@ Each extracted microservice defines its own DDL schema under `src/main/resources
   - `notification_events`: Event UUID, tenant ID, recipient email, template code, status (`PENDING`, `SENT`, `FAILED`), retry counter, timestamps.
   - `webhook_deliveries`: Delivery UUID, target URL, payload, HTTP status code, delivered flag.
 - **`hyrrapp-billing-service/src/main/resources/db/schema.sql`**:
-  - `billing_plans`: Invariant tier codes (`FREE` ₹1, `PREMIUM` ₹5, `PRO` ₹15), billing cycles, quotas.
+  - `billing_plans`: Invariant tier codes (`FREE` â‚¹1, `PREMIUM` â‚¹5, `PRO` â‚¹15), billing cycles, quotas.
   - `company_subscriptions`: Company tenant ID, plan code, status (`ACTIVE`, `EXPIRED`, `CANCELLED`), period timestamps.
   - `billing_invoices`: Invoice number, company tenant ID, currency (`INR`), amounts, payment status.
   - `payment_records`: Transaction reference, payment provider (`RAZORPAY`, `STRIPE`), idempotency key unique index, gateway status.
@@ -54,3 +54,4 @@ The core application baseline is `src/main/resources/db/schema.sql`. Its manuall
    - Stop ingress traffic via Gateway route blacklisting or returning HTTP 503 Maintenance.
    - Revert application container to previous tag.
    - Execute forward-compensating DDL/DML scripts if necessary.
+

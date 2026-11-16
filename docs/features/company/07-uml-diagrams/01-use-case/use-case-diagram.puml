@@ -1,0 +1,11 @@
+﻿@startuml
+title company mapping use cases
+actor "Authorized caller; role varies" as Caller
+rectangle "company package" {
+ usecase "Mapped controller operations" as Ops
+}
+Caller --> Ops
+note bottom
+Business meaning and exact role association require verification.
+end note
+@enduml

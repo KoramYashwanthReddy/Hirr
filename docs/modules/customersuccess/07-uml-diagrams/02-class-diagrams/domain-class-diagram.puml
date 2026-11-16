@@ -1,0 +1,23 @@
+﻿@startuml
+title customersuccess entity inventory; relationships omitted
+class "AdoptionEvaluationRunEntity"
+class "AdoptionMetricSnapshotEntity"
+class "AdoptionSignalEntity"
+class "CompanyOnboardingEntity"
+class "CompanyOnboardingMilestoneEntity"
+class "CompanyRelationshipEntity"
+class "CustomerFollowUpActivityEntity"
+class "CustomerInteractionEntity"
+class "CustomerObjectiveEntity"
+class "OnboardingBlockerEntity"
+class "OnboardingTemplateEntity"
+class "OnboardingTemplateMilestoneEntity"
+class "ProactiveRecommendationEntity"
+class "ProactiveRuleEntity"
+class "RelationshipHealthAssessmentEntity"
+class "RelationshipOwnershipHistoryEntity"
+class "RelationshipRiskEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

@@ -1,0 +1,44 @@
+﻿# billing backend audit
+
+- src/main/java/com/hyrrapp/modules/billing/audit/SuperAdminBillingAuditController.java
+- src/main/java/com/hyrrapp/modules/billing/cache/SuperAdminCacheController.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/SubscriptionFeatureCatalogController.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/SubscriptionPublicCatalogController.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/concurrency/SuperAdminConcurrencyDiagnosticsController.java
+- src/main/java/com/hyrrapp/modules/billing/contract/controller/EnterpriseContractCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/contract/controller/SuperAdminEnterpriseContractController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/BillingAccountController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/BillingPermissionCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CanonicalAdminPlanController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CanonicalPaymentController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CanonicalSubscriptionController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CompanySeatCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CouponCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CreditCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CustomerCheckoutController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CustomerQuotaController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CustomerUsageController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CustomerUsageDashboardController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/CustomerUsagePeriodController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/DunningAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/DunningCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/EntitlementAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/EntitlementCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/FeatureRuntimeCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/FinancialLedgerAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/InvoiceAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/InvoiceCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/PaymentAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/PaymentWebhookAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/PaymentWebhookController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/PlanCapabilityAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/PlanCatalogController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/ReconciliationAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/RecruitmentEntitlementController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/RefundAdminController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/RefundCustomerController.java
+- src/main/java/com/hyrrapp/modules/billing/controller/RenewalAdminController.java
+
+Services=110, repositories=99, entities=99, DTOs=346. Verify calls, transactions, validation, persistence and errors.

@@ -1,0 +1,8 @@
+﻿@startuml
+title cache entity inventory; relationships omitted
+class "DistributedCacheInvalidationEventEntity"
+class "DistributedCachePolicyEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

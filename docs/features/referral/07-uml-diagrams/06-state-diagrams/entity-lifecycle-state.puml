@@ -1,0 +1,5 @@
+﻿@startuml
+title referral lifecycle not inferred
+[*] --> Unknown
+state Unknown : Inspect status enums and transitions
+@enduml

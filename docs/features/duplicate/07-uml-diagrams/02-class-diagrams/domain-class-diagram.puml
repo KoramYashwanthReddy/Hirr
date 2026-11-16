@@ -1,0 +1,9 @@
+﻿@startuml
+title duplicate entity inventory; relationships omitted
+class "DuplicateFindingEntity"
+class "DuplicateMatchEntity"
+class "ResumeContentFingerprintEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

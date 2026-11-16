@@ -1,4 +1,4 @@
-# HirrApp Enterprise Integration Platform — Outbound Egress Architecture
+﻿# HirrApp Enterprise Integration Platform â€” Outbound Egress Architecture
 
 ## Overview
 This directory contains production deployment configurations for enforcing strict, connection-level outbound network security across all external integration connectors (Slack, Greenhouse, Workday, OpenAI, webhooks, etc.).
@@ -38,3 +38,4 @@ By routing all outbound traffic through a dedicated forward proxy (Smokescreen o
    Expected: HTTP 403 Forbidden generated directly by proxy.
 3. **Verification of Bypass Prevention**:
    Attempting `curl -v https://api.slack.com` directly from the backend container without `-x` fails with connection timeout / rejected by firewall.
+

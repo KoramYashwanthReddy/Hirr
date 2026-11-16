@@ -1,4 +1,4 @@
-# HirrApp
+﻿# HirrApp
 
 HirrApp is a recruitment platform for candidate discovery, employer job management, and hiring workflows. This repository contains a Java/Spring Boot backend, two maintained browser UI surfaces, and an optional Maven service reactor.
 
@@ -133,3 +133,4 @@ Start at the [engineering documentation index](docs/README.md). Key references:
 - Preserve authorization, tenant isolation, API compatibility, and data ownership boundaries.
 - Update the owning feature and contract documentation when behavior changes.
 - Record which checks were run and their results; do not report unrun checks as passing.
+

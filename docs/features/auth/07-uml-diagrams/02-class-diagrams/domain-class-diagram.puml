@@ -1,0 +1,7 @@
+﻿@startuml
+title auth entity inventory; relationships omitted
+class "ExternalIdentity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

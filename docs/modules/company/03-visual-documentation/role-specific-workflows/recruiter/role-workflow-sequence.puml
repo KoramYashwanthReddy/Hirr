@@ -1,0 +1,9 @@
+﻿@startuml
+title RECRUITER — company role annotation
+actor Caller
+participant Security
+participant "company controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

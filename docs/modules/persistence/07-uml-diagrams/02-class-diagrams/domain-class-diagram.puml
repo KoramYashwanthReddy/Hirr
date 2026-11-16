@@ -1,0 +1,7 @@
+﻿@startuml
+title persistence entity inventory; relationships omitted
+class "MigrationLedgerEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

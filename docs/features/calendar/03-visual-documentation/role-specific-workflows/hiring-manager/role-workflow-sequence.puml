@@ -1,0 +1,9 @@
+﻿@startuml
+title HIRING_MANAGER — calendar role annotation
+actor Caller
+participant Security
+participant "calendar controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

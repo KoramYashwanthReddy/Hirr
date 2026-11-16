@@ -1,0 +1,79 @@
+﻿# referral data evidence
+
+Entity-named files:
+
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/CampaignBountyReservationEntity.java
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/CampaignBudgetAllocationEntity.java
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/CampaignBudgetAuditLogEntity.java
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/CampaignReferralBudgetEntity.java
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/ReferralBudgetConsumptionRecordEntity.java
+- src/main/java/com/hyrrapp/modules/referral/budget/entity/ReferralFinancialLimitEntity.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/entity/ReferralRewardCompensationRecordEntity.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/entity/ReferralResumeCompletenessPolicyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/entity/ReferralResumeCompletenessPolicyVersionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/entity/ReferralResumeValidationEntity.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/entity/ReferralResumeValidationRuleResultEntity.java
+- src/main/java/com/hyrrapp/modules/referral/consent/entity/ReferralCandidateConsentEntity.java
+- src/main/java/com/hyrrapp/modules/referral/consent/entity/ReferralCandidateDisclosureEntity.java
+- src/main/java/com/hyrrapp/modules/referral/consent/entity/ReferralConsentHistoryEntity.java
+- src/main/java/com/hyrrapp/modules/referral/consent/entity/ReferralEvidenceAccessAuditEntity.java
+- src/main/java/com/hyrrapp/modules/referral/consent/entity/ReferralVerificationEvidenceEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditAccountPositionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditAddonRedemptionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditDomainAuditLogEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditLedgerTransactionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditPricingDecisionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditReconciliationFindingEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditReconciliationRunEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRecruitmentFeatureRedemptionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRedemptionPricingPolicyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRedemptionRecoveryCaseEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRefundPolicyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRefundRequestEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditReservationEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditResumeOperationEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditRewardPolicyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditSubscriptionRedemptionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditValuationPolicyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/HirrCreditWalletStatementEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/ReferralCreditAwardRecordEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/ReferralCreditMigrationExceptionEntity.java
+- src/main/java/com/hyrrapp/modules/referral/credits/entity/ReferralCreditMigrationRunEntity.java
+- src/main/java/com/hyrrapp/modules/referral/currency/entity/CurrencyAuditLogEntity.java
+- src/main/java/com/hyrrapp/modules/referral/currency/entity/SupportedCurrencyEntity.java
+- src/main/java/com/hyrrapp/modules/referral/dispute/entity/ReferralCreditAdjustmentEntity.java
+
+DTO-named files:
+
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/AllocateCampaignBudgetRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/CampaignBountyReservationDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/CampaignBudgetAllocationDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/CampaignBudgetAuditLogDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/CampaignBudgetDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ConfigureFinancialLimitsRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ConsumeBountyReservationRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/CreateBountyReservationRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ExpiredReservationsSummaryDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/FinancialLockRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ModifyCampaignBudgetRequest.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ReferralBudgetConsumptionDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ReferralConcurrencyDiagnosticsDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ReferralFinancialLimitsDto.java
+- src/main/java/com/hyrrapp/modules/referral/budget/dto/ReleaseBountyReservationRequest.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/dto/BatchCompensationExecutionSummaryDto.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/dto/CompensationDecisionResultDto.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/dto/EvaluateCompensationImpactRequest.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/dto/ProcessEarlyTerminationCompensationRequest.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/CompletenessPolicyDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/CompletenessPolicyVersionDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/CompletenessRemediationDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/CompletenessRuleConfigDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/CreateCompletenessPolicyRequest.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/EvaluateCompletenessRequest.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/ResumeCompletenessValidationDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/RuleValidationResultDto.java
+- src/main/java/com/hyrrapp/modules/referral/completeness/dto/UpdateCompletenessPolicyRequest.java
+- src/main/java/com/hyrrapp/modules/referral/consent/dto/AcknowledgeDisclosureRequest.java
+- src/main/java/com/hyrrapp/modules/referral/consent/dto/CandidateConsentDto.java
+
+Fields and relationships require source/schema review.

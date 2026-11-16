@@ -641,7 +641,7 @@ public class RecruiterController {
         return ResponseEntity.ok(ApiResponse.success("Recruitment team retrieved successfully", result));
     }
 
-    @GetMapping("/applications")
+    @GetMapping("/applications/legacy")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getApplications(
             @RequestParam(required = false) Long companyId,

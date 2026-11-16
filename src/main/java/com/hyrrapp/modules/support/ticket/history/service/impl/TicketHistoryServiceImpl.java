@@ -7,6 +7,12 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.dto.TicketPageResponse;
 import com.hyrrapp.modules.support.ticket.history.dto.*;
+import com.hyrrapp.modules.support.ticket.history.persistence.entity.SupportTicketHistoryEntity;
+import com.hyrrapp.modules.support.ticket.history.persistence.entity.SupportTicketResolutionEntity;
+import com.hyrrapp.modules.support.ticket.history.persistence.repository.SupportTicketHistoryRepository;
+import com.hyrrapp.modules.support.ticket.history.persistence.repository.SupportTicketResolutionRepository;
+import com.hyrrapp.modules.support.ticket.persistence.entity.SupportTicketEntity;
+import com.hyrrapp.modules.support.ticket.persistence.repository.SupportTicketRepository;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import jakarta.annotation.PostConstruct;
@@ -15,14 +21,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -34,31 +42,39 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final PathMatchingResourcePatternResolver resourceResolver = new PathMatchingResourcePatternResolver();
 
-    private final Map<String, List<TicketHistoryRecordDto>> historyByRef = new ConcurrentHashMap<>();
+    private final Map<String, List<TicketHistoryRecordDto>> historyByRef = new HashMap<>();
     private final List<TicketHistoryRecordDto> allHistoryRecords = Collections.synchronizedList(new ArrayList<>());
 
-    private final Map<String, List<TicketResolutionRecordDto>> resolutionsByRef = new ConcurrentHashMap<>();
+    private final Map<String, List<TicketResolutionRecordDto>> resolutionsByRef = new HashMap<>();
     private final List<TicketResolutionRecordDto> allResolutions = Collections.synchronizedList(new ArrayList<>());
 
-    private final Map<String, ActivityTypeDefinitionDto> activityTypesByCode = new ConcurrentHashMap<>();
+    private final Map<String, ActivityTypeDefinitionDto> activityTypesByCode = new HashMap<>();
     private final List<String> resolutionCategories = Collections.synchronizedList(new ArrayList<>());
     private final List<String> resolutionMethods = Collections.synchronizedList(new ArrayList<>());
     private final List<String> securityInvariants = Collections.synchronizedList(new ArrayList<>());
 
-    private final AtomicLong historyIdSeq = new AtomicLong(100);
-    private final AtomicLong resolutionIdSeq = new AtomicLong(100);
-
     private final SupportTicketService supportTicketService;
+    private SupportTicketHistoryRepository historyRepository;
+    private SupportTicketResolutionRepository resolutionRepository;
+    private SupportTicketRepository ticketRepository;
 
     @Autowired
     public TicketHistoryServiceImpl(@Lazy @Autowired(required = false) SupportTicketService supportTicketService) {
         this.supportTicketService = supportTicketService;
     }
 
+    @Autowired
+    public void setPersistenceRepositories(SupportTicketHistoryRepository historyRepository,
+                                           SupportTicketResolutionRepository resolutionRepository,
+                                           SupportTicketRepository ticketRepository) {
+        this.historyRepository = historyRepository;
+        this.resolutionRepository = resolutionRepository;
+        this.ticketRepository = ticketRepository;
+    }
+
     @PostConstruct
     public void init() {
         loadCatalog();
-        seedInitialHistory();
     }
 
     private synchronized void loadCatalog() {
@@ -251,9 +267,11 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
 
     @Override
     public HistorySummaryDto getSummary() {
-        int totalHist = allHistoryRecords.size();
-        int totalRes = allResolutions.size();
-        int custVis = (int) allHistoryRecords.stream().filter(TicketHistoryRecordDto::isCustomerVisible).count();
+        int totalHist = historyRepository != null ? Math.toIntExact(historyRepository.count()) : allHistoryRecords.size();
+        int totalRes = resolutionRepository != null ? Math.toIntExact(resolutionRepository.count()) : allResolutions.size();
+        int custVis = historyRepository != null
+                ? Math.toIntExact(historyRepository.countByVisibilityIgnoreCase("CUSTOMER_VISIBLE"))
+                : (int) allHistoryRecords.stream().filter(TicketHistoryRecordDto::isCustomerVisible).count();
         int internalOnly = totalHist - custVis;
 
         return HistorySummaryDto.builder()
@@ -269,11 +287,18 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
     }
 
     @Override
+    @Transactional
     public TicketHistoryRecordDto recordActivity(TicketHistoryRecordDto record) {
         if (record == null) return null;
+        if (record.getTicketId() == null
+                || record.getPublicReference() == null || record.getPublicReference().isBlank()
+                || record.getActivityType() == null || record.getActivityType().isBlank()
+                || record.getSummary() == null || record.getSummary().isBlank()) {
+            throw new IllegalArgumentException("Ticket history requires ticket ID, reference, activity type, and summary");
+        }
 
         if (record.getHistoryId() == null || record.getHistoryId().isBlank()) {
-            record.setHistoryId("HIST-TCK-" + String.format("%03d", historyIdSeq.incrementAndGet()));
+            record.setHistoryId("HIST-TCK-" + UUID.randomUUID().toString().replace("-", ""));
         }
         if (record.getCreatedAt() == null) {
             record.setCreatedAt(Instant.now());
@@ -286,10 +311,18 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
             record.setActorType("SYSTEM");
         }
 
-        allHistoryRecords.add(0, record);
-        if (record.getPublicReference() != null) {
-            String normRef = record.getPublicReference().trim().toUpperCase();
-            historyByRef.computeIfAbsent(normRef, k -> Collections.synchronizedList(new ArrayList<>())).add(0, record);
+        if (record.getActorUserId() == null && (record.getActorEmail() == null || record.getActorEmail().isBlank())) {
+            record.setActorEmail("system@hyrrapp.internal");
+        }
+        if (historyRepository != null) {
+            SupportTicketHistoryEntity saved = historyRepository.saveAndFlush(toHistoryEntity(record));
+            return toHistoryDto(saved);
+        } else {
+            allHistoryRecords.add(0, record);
+            if (record.getPublicReference() != null) {
+                String normRef = record.getPublicReference().trim().toUpperCase();
+                historyByRef.computeIfAbsent(normRef, k -> Collections.synchronizedList(new ArrayList<>())).add(0, record);
+            }
         }
 
         log.info("Recorded ticket history [{}] for reference {}: {}",
@@ -315,6 +348,17 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
         // Anti-IDOR Authorization Check via SupportTicketService
         TicketDto ticket = getAuthorizedTicket(normRef, callerUserId, callerEmail, isSupportAgent);
 
+        if (historyRepository != null) {
+            int normalizedPage = Math.max(0, page);
+            int normalizedSize = Math.max(1, Math.min(size, 100));
+            Page<SupportTicketHistoryEntity> result = historyRepository.findTicketTimeline(
+                    normRef,
+                    activityType == null || activityType.isBlank() ? null : activityType.trim(),
+                    isSupportAgent,
+                    PageRequest.of(normalizedPage, normalizedSize));
+            return pageResponse(result.map(this::toHistoryDto));
+        }
+
         List<TicketHistoryRecordDto> records = historyByRef.getOrDefault(normRef, Collections.emptyList());
 
         // Filter by visibility: customers MUST NOT receive internal-only entries
@@ -328,6 +372,7 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
     }
 
     @Override
+    @Transactional
     public TicketResolutionRecordDto createOrUpdateResolution(
             String publicReference,
             CreateResolutionRecordRequest request,
@@ -337,6 +382,9 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
             boolean isSupportAgent,
             String clientIp) {
 
+        if (callerUserId == null || callerEmail == null || callerEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required to record a resolution");
+        }
         if (!isSupportAgent) {
             throw new AccessDeniedException("Access denied: Only authorized support agents or administrators can resolve tickets");
         }
@@ -347,9 +395,14 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
         String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
         TicketDto ticket = getAuthorizedTicket(normRef, callerUserId, callerEmail, isSupportAgent);
 
-        List<TicketResolutionRecordDto> existingList = resolutionsByRef.computeIfAbsent(normRef, k -> Collections.synchronizedList(new ArrayList<>()));
-        int nextVersion = existingList.size() + 1;
-        String resId = "RES-TCK-" + String.format("%03d", resolutionIdSeq.incrementAndGet());
+        if (ticketRepository != null) {
+            ticketRepository.findByPublicReferenceForUpdate(normRef)
+                    .orElseThrow(() -> new ResourceNotFoundException("SupportTicket", "reference", normRef));
+        }
+        int nextVersion = resolutionRepository != null
+                ? Math.toIntExact(resolutionRepository.countByPublicReferenceIgnoreCase(normRef)) + 1
+                : resolutionsByRef.computeIfAbsent(normRef, k -> Collections.synchronizedList(new ArrayList<>())).size() + 1;
+        String resId = "RES-TCK-" + UUID.randomUUID().toString().replace("-", "");
 
         TicketResolutionRecordDto resolution = TicketResolutionRecordDto.builder()
                 .resolutionId(resId)
@@ -358,8 +411,8 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
                 .resolutionSummary(request.getResolutionSummary().trim())
                 .resolutionCategory(request.getResolutionCategory() != null ? request.getResolutionCategory() : "WORKAROUND_PROVIDED")
                 .resolutionMethod(request.getResolutionMethod() != null ? request.getResolutionMethod() : "IN_APP_CONFIGURATION")
-                .resolvedByUserId(callerUserId != null ? callerUserId : 1L)
-                .resolvedByEmail(callerEmail != null ? callerEmail : "admin.support@hyrrapp.com")
+                .resolvedByUserId(callerUserId)
+                .resolvedByEmail(callerEmail)
                 .resolvedByName(callerName != null ? callerName : "Support Engineer")
                 .supportingEvidenceUrl(request.getSupportingEvidenceUrl())
                 .resolutionVersion(nextVersion)
@@ -367,8 +420,13 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
                 .updatedAt(Instant.now())
                 .build();
 
-        existingList.add(0, resolution);
-        allResolutions.add(0, resolution);
+        if (resolutionRepository != null) {
+            resolution = toResolutionDto(resolutionRepository.saveAndFlush(toResolutionEntity(resolution)));
+        } else {
+            List<TicketResolutionRecordDto> existingList = resolutionsByRef.computeIfAbsent(normRef, k -> Collections.synchronizedList(new ArrayList<>()));
+            existingList.add(0, resolution);
+            allResolutions.add(0, resolution);
+        }
 
         // Record History Activity
         String activityType = nextVersion == 1 ? "TICKET_RESOLVED" : "RESOLUTION_UPDATED";
@@ -380,8 +438,8 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
                 .activityType(activityType)
                 .summary(summary)
                 .description(resolution.getResolutionSummary())
-                .actorUserId(callerUserId != null ? callerUserId : 1L)
-                .actorEmail(callerEmail != null ? callerEmail : "admin.support@hyrrapp.com")
+                .actorUserId(callerUserId)
+                .actorEmail(callerEmail)
                 .actorDisplayName(callerName != null ? callerName : "Support Engineer")
                 .actorType("SUPPORT_AGENT")
                 .previousValue(nextVersion > 1 ? "v" + (nextVersion - 1) : null)
@@ -402,10 +460,23 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
             Long callerUserId,
             boolean isSupportAgent) {
 
-        String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
-        getAuthorizedTicket(normRef, callerUserId, null, isSupportAgent);
+        return getLatestResolution(publicReference, callerUserId, null, isSupportAgent);
+    }
 
-        List<TicketResolutionRecordDto> list = resolutionsByRef.get(normRef);
+    @Override
+    public Optional<TicketResolutionRecordDto> getLatestResolution(
+            String publicReference,
+            Long callerUserId,
+            String callerEmail,
+            boolean isSupportAgent) {
+
+        String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
+        getAuthorizedTicket(normRef, callerUserId, callerEmail, isSupportAgent);
+
+        List<TicketResolutionRecordDto> list = resolutionRepository != null
+                ? resolutionRepository.findByPublicReferenceIgnoreCaseOrderByResolutionVersionDesc(normRef)
+                    .stream().map(this::toResolutionDto).collect(Collectors.toList())
+                : resolutionsByRef.get(normRef);
         if (list == null || list.isEmpty()) {
             return Optional.empty();
         }
@@ -418,23 +489,146 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
             Long callerUserId,
             boolean isSupportAgent) {
 
-        String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
-        getAuthorizedTicket(normRef, callerUserId, null, isSupportAgent);
+        return getResolutionHistory(publicReference, callerUserId, null, isSupportAgent);
+    }
 
+    @Override
+    public List<TicketResolutionRecordDto> getResolutionHistory(
+            String publicReference,
+            Long callerUserId,
+            String callerEmail,
+            boolean isSupportAgent) {
+
+        String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
+        getAuthorizedTicket(normRef, callerUserId, callerEmail, isSupportAgent);
+
+        if (resolutionRepository != null) {
+            return resolutionRepository.findByPublicReferenceIgnoreCaseOrderByResolutionVersionDesc(normRef)
+                    .stream().map(this::toResolutionDto).collect(Collectors.toList());
+        }
         return resolutionsByRef.getOrDefault(normRef, Collections.emptyList());
+    }
+
+    private TicketPageResponse<TicketHistoryRecordDto> pageResponse(Page<TicketHistoryRecordDto> page) {
+        return TicketPageResponse.<TicketHistoryRecordDto>builder()
+                .items(page.getContent())
+                .page(page.getNumber())
+                .size(page.getSize())
+                .totalElements(Math.toIntExact(page.getTotalElements()))
+                .totalPages(Math.max(1, page.getTotalPages()))
+                .hasNext(page.hasNext())
+                .hasPrevious(page.hasPrevious())
+                .build();
+    }
+
+    private SupportTicketHistoryEntity toHistoryEntity(TicketHistoryRecordDto record) {
+        SupportTicketHistoryEntity entity = new SupportTicketHistoryEntity();
+        entity.setHistoryId(record.getHistoryId());
+        entity.setTicketId(record.getTicketId());
+        entity.setPublicReference(record.getPublicReference().trim().toUpperCase());
+        entity.setActivityType(record.getActivityType());
+        entity.setSummary(record.getSummary());
+        entity.setDescription(record.getDescription());
+        entity.setActorUserId(record.getActorUserId());
+        entity.setActorEmail(record.getActorEmail());
+        entity.setActorDisplayName(record.getActorDisplayName());
+        entity.setActorType(record.getActorType());
+        entity.setPreviousValue(record.getPreviousValue());
+        entity.setNewValue(record.getNewValue());
+        entity.setFieldName(record.getFieldName());
+        entity.setReason(record.getReason());
+        entity.setVisibility(record.getVisibility());
+        try {
+            entity.setMetadataJson(record.getMetadata() == null ? null : objectMapper.writeValueAsString(record.getMetadata()));
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Ticket history metadata is not serializable", ex);
+        }
+        entity.setCorrelationId(record.getCorrelationId());
+        entity.setCreatedAt(record.getCreatedAt());
+        return entity;
+    }
+
+    private TicketHistoryRecordDto toHistoryDto(SupportTicketHistoryEntity entity) {
+        Map<String, Object> metadata = null;
+        if (entity.getMetadataJson() != null && !entity.getMetadataJson().isBlank()) {
+            try {
+                metadata = objectMapper.readValue(entity.getMetadataJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() { });
+            } catch (Exception ex) {
+                throw new IllegalStateException("Stored ticket history metadata is invalid", ex);
+            }
+        }
+        return TicketHistoryRecordDto.builder()
+                .historyId(entity.getHistoryId())
+                .ticketId(entity.getTicketId())
+                .publicReference(entity.getPublicReference())
+                .activityType(entity.getActivityType())
+                .summary(entity.getSummary())
+                .description(entity.getDescription())
+                .actorUserId(entity.getActorUserId())
+                .actorEmail(entity.getActorEmail())
+                .actorDisplayName(entity.getActorDisplayName())
+                .actorType(entity.getActorType())
+                .previousValue(entity.getPreviousValue())
+                .newValue(entity.getNewValue())
+                .fieldName(entity.getFieldName())
+                .reason(entity.getReason())
+                .visibility(entity.getVisibility())
+                .metadata(metadata)
+                .correlationId(entity.getCorrelationId())
+                .createdAt(entity.getCreatedAt())
+                .build();
+    }
+
+    private SupportTicketResolutionEntity toResolutionEntity(TicketResolutionRecordDto record) {
+        SupportTicketResolutionEntity entity = new SupportTicketResolutionEntity();
+        entity.setResolutionId(record.getResolutionId());
+        entity.setTicketId(record.getTicketId());
+        entity.setPublicReference(record.getPublicReference());
+        entity.setResolutionSummary(record.getResolutionSummary());
+        entity.setResolutionCategory(record.getResolutionCategory());
+        entity.setResolutionMethod(record.getResolutionMethod());
+        entity.setResolvedByUserId(record.getResolvedByUserId());
+        entity.setResolvedByEmail(record.getResolvedByEmail());
+        entity.setResolvedByName(record.getResolvedByName());
+        entity.setSupportingEvidenceUrl(record.getSupportingEvidenceUrl());
+        entity.setResolutionVersion(record.getResolutionVersion());
+        entity.setCreatedAt(record.getCreatedAt());
+        entity.setUpdatedAt(record.getUpdatedAt());
+        return entity;
+    }
+
+    private TicketResolutionRecordDto toResolutionDto(SupportTicketResolutionEntity entity) {
+        return TicketResolutionRecordDto.builder()
+                .resolutionId(entity.getResolutionId())
+                .ticketId(entity.getTicketId())
+                .publicReference(entity.getPublicReference())
+                .resolutionSummary(entity.getResolutionSummary())
+                .resolutionCategory(entity.getResolutionCategory())
+                .resolutionMethod(entity.getResolutionMethod())
+                .resolvedByUserId(entity.getResolvedByUserId())
+                .resolvedByEmail(entity.getResolvedByEmail())
+                .resolvedByName(entity.getResolvedByName())
+                .supportingEvidenceUrl(entity.getSupportingEvidenceUrl())
+                .resolutionVersion(entity.getResolutionVersion())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
     }
 
     @Override
     public void recordTicketCreated(TicketDto ticket, Long actorUserId, String actorEmail, String actorName, String actorType) {
         if (ticket == null) return;
+        if (actorUserId == null || actorEmail == null || actorEmail.isBlank()) {
+            throw new IllegalArgumentException("Ticket creation history requires a persisted actor");
+        }
         recordActivity(TicketHistoryRecordDto.builder()
                 .ticketId(ticket.getId())
                 .publicReference(ticket.getPublicReference())
                 .activityType("TICKET_CREATED")
                 .summary("Support ticket created (" + ticket.getPublicReference() + ")")
                 .description(ticket.getSubject())
-                .actorUserId(actorUserId != null ? actorUserId : 0L)
-                .actorEmail(actorEmail != null ? actorEmail : "system@hyrrapp.com")
+                .actorUserId(actorUserId)
+                .actorEmail(actorEmail)
                 .actorDisplayName(actorName != null ? actorName : "Requester")
                 .actorType(actorType != null ? actorType : "CUSTOMER")
                 .newValue("OPEN")
@@ -460,10 +654,10 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
                 .activityType(activityType != null ? activityType : "TICKET_DETAILS_UPDATED")
                 .summary(summary != null ? summary : fieldName + " updated")
                 .description(fieldName + " changed from [" + previousValue + "] to [" + newValue + "]")
-                .actorUserId(actorUserId != null ? actorUserId : 0L)
-                .actorEmail(actorEmail != null ? actorEmail : "system@hyrrapp.com")
+                .actorUserId(actorUserId)
+                .actorEmail(actorEmail != null ? actorEmail : "system@hyrrapp.internal")
                 .actorDisplayName(actorName != null ? actorName : "User")
-                .actorType(actorType != null ? actorType : "SUPPORT_AGENT")
+                .actorType(actorType != null ? actorType : (actorUserId == null ? "SYSTEM" : "SUPPORT_AGENT"))
                 .previousValue(previousValue)
                 .newValue(newValue)
                 .fieldName(fieldName)
@@ -498,10 +692,10 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
                 .activityType(activityType)
                 .summary(summary)
                 .description(desc)
-                .actorUserId(actorUserId != null ? actorUserId : 0L)
+                .actorUserId(actorUserId)
                 .actorEmail(actorEmail != null ? actorEmail : "system@hyrrapp.com")
                 .actorDisplayName(actorName != null ? actorName : "User")
-                .actorType(actorType != null ? actorType : "SUPPORT_AGENT")
+                .actorType(actorType != null ? actorType : (actorUserId == null ? "SYSTEM" : "SUPPORT_AGENT"))
                 .previousValue(previousStatus)
                 .newValue(nextStatus)
                 .fieldName("status")
@@ -513,13 +707,10 @@ public class TicketHistoryServiceImpl implements TicketHistoryService {
 
     private TicketDto getAuthorizedTicket(String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
         if (supportTicketService == null) {
-            // When running without support service in standalone tests
-            return TicketDto.builder()
-                    .id(1L)
-                    .publicReference(publicReference)
-                    .requesterUserId(callerUserId != null ? callerUserId : 1L)
-                    .status("OPEN")
-                    .build();
+            throw new IllegalStateException("Support ticket service is required for history authorization");
+        }
+        if (callerUserId == null) {
+            throw new AccessDeniedException("A persisted authenticated user is required to read ticket history");
         }
         return supportTicketService.getTicketByReference(publicReference, callerUserId, callerEmail, isSupportAgent, null);
     }

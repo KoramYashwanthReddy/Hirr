@@ -1,0 +1,44 @@
+﻿# referral backend audit
+
+- src/main/java/com/hyrrapp/modules/referral/budget/controller/BudgetConsumptionAndLimitController.java
+- src/main/java/com/hyrrapp/modules/referral/budget/controller/CampaignBudgetReservationController.java
+- src/main/java/com/hyrrapp/modules/referral/budget/controller/ReferralFinancialConcurrencyController.java
+- src/main/java/com/hyrrapp/modules/referral/compensation/controller/ReferralRewardCompensationController.java
+- src/main/java/com/hyrrapp/modules/referral/consent/controller/ReferralCandidateConsentController.java
+- src/main/java/com/hyrrapp/modules/referral/consent/controller/ReferralVerificationEvidenceAdminController.java
+- src/main/java/com/hyrrapp/modules/referral/consent/controller/ReferralVerificationEvidenceController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/CandidateReferralCenterController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralAdminController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralApiController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralAttributionConflictController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralAttributionController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralAuditController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralBountyRuleController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralBudgetAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralCampaignController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralCampaignJobController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralConfigurationController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralDataIntegrityController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralDomainController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralEligibilityPolicyController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralIdentityRelationshipController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralPermissionController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralPipelineController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralResumeCompletenessController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralResumeCompletenessPolicyController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralResumeIntelligenceController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralRiskAssessmentController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralSchemaController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralSharingController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralTenantIsolationController.java
+- src/main/java/com/hyrrapp/modules/referral/controller/ReferralTokenController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditAddonRedemptionController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditHistoryAndStatementController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditLedgerController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditLifecycleController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditPricingPolicyController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditRecruitmentFeatureController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditRedemptionRecoveryAndReconciliationController.java
+- src/main/java/com/hyrrapp/modules/referral/credits/controller/HirrCreditRefundAndReversalController.java
+
+Services=85, repositories=140, entities=140, DTOs=517. Verify calls, transactions, validation, persistence and errors.

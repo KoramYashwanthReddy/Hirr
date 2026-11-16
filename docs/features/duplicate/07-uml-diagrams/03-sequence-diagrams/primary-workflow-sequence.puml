@@ -1,0 +1,9 @@
+﻿@startuml
+title duplicate request sequence; operation unverified
+actor Caller
+participant Security
+participant "duplicate controller" as C
+Caller -> Security : HTTP request
+Security -> C : continue if permitted
+C --> Caller : response contract requires audit
+@enduml

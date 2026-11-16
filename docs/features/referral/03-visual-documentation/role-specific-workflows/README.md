@@ -1,0 +1,30 @@
+﻿# Role workflow evidence: referral
+
+Folders are derived from literal controller security annotation role values only.
+
+- [ADMIN](admin/role-overview.md)
+- [CANDIDATE](candidate/role-overview.md)
+- [COMPANY_ADMIN](company-admin/role-overview.md)
+- [COMPANY_OWNER](company-owner/role-overview.md)
+- [FINANCE_ADMIN](finance-admin/role-overview.md)
+- [FINANCIAL_AUDIT_MANAGE](financial-audit-manage/role-overview.md)
+- [FINANCIAL_RECONCILIATION_VIEW](financial-reconciliation-view/role-overview.md)
+- [HIRING_MANAGER](hiring-manager/role-overview.md)
+- [PLATFORM_ADMIN](platform-admin/role-overview.md)
+- [PRIVILEGED_GOVERNANCE_READ](privileged-governance-read/role-overview.md)
+- [RECRUITER](recruiter/role-overview.md)
+- [REFERRAL_ANALYTICS_READ](referral-analytics-read/role-overview.md)
+- [REFERRAL_AUDIT_EXPLORER](referral-audit-explorer/role-overview.md)
+- [REFERRAL_CREDIT_ADJUST](referral-credit-adjust/role-overview.md)
+- [REFERRAL_DISPUTE_INVESTIGATE](referral-dispute-investigate/role-overview.md)
+- [REFERRAL_EMERGENCY_MANAGE](referral-emergency-manage/role-overview.md)
+- [REFERRAL_FINANCIAL_MANAGE](referral-financial-manage/role-overview.md)
+- [REFERRAL_FRAUD_INVESTIGATE](referral-fraud-investigate/role-overview.md)
+- [REFERRAL_KILLSWITCH_MANAGE](referral-killswitch-manage/role-overview.md)
+- [REFERRAL_POLICY_MANAGE](referral-policy-manage/role-overview.md)
+- [REFERRAL_SYSTEM_ADMIN](referral-system-admin/role-overview.md)
+- [REFERRAL_SYSTEM_MANAGE](referral-system-manage/role-overview.md)
+- [REFERRAL_SYSTEM_READ](referral-system-read/role-overview.md)
+- [SUPER_ADMIN](super-admin/role-overview.md)
+- [USER](user/role-overview.md)
+

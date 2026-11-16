@@ -12,6 +12,10 @@ import com.hyrrapp.modules.support.ticket.classification.dto.CustomFieldValueDto
 import com.hyrrapp.modules.support.ticket.classification.dto.SubcategoryDto;
 import com.hyrrapp.modules.support.ticket.classification.service.TicketClassificationService;
 import com.hyrrapp.modules.support.ticket.dto.*;
+import com.hyrrapp.modules.support.ticket.persistence.entity.SupportTicketAuditEntity;
+import com.hyrrapp.modules.support.ticket.persistence.entity.SupportTicketEntity;
+import com.hyrrapp.modules.support.ticket.persistence.repository.SupportTicketAuditRepository;
+import com.hyrrapp.modules.support.ticket.persistence.repository.SupportTicketRepository;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +23,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.security.SecureRandom;
@@ -58,11 +67,20 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private final AtomicLong ticketIdCounter = new AtomicLong(100);
     private final AtomicLong auditIdCounter = new AtomicLong(100);
     private final AtomicLong collisionCounter = new AtomicLong(0);
+    private SupportTicketRepository ticketRepository;
+    private SupportTicketAuditRepository auditRepository;
     private com.hyrrapp.modules.support.sla.deadline.service.SlaBreachDetectionService slaBreachDetectionService;
 
     @Autowired(required = false)
     public void setSlaBreachDetectionService(@org.springframework.context.annotation.Lazy com.hyrrapp.modules.support.sla.deadline.service.SlaBreachDetectionService slaBreachDetectionService) {
         this.slaBreachDetectionService = slaBreachDetectionService;
+    }
+
+    @Autowired
+    public void setPersistenceRepositories(SupportTicketRepository ticketRepository,
+                                          SupportTicketAuditRepository auditRepository) {
+        this.ticketRepository = ticketRepository;
+        this.auditRepository = auditRepository;
     }
 
     @Autowired
@@ -125,7 +143,15 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
     @PostConstruct
     public void init() {
-        loadCatalog();
+        if (ticketRepository == null || auditRepository == null) {
+            loadCatalog();
+            return;
+        }
+        ticketsById.clear();
+        ticketsByReference.clear();
+        auditLogs.clear();
+        log.info("Initialized durable ticket repositories with {} tickets and {} audit entries",
+                ticketRepository.count(), auditRepository.count());
     }
 
     private synchronized void loadCatalog() {
@@ -235,10 +261,17 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
     @Override
     public TicketSummaryDto getSummary() {
-        int total = ticketsById.size();
-        int open = (int) ticketsById.values().stream().filter(t -> "OPEN".equalsIgnoreCase(t.getStatus())).count();
-        int resolved = (int) ticketsById.values().stream().filter(t -> "RESOLVED".equalsIgnoreCase(t.getStatus())).count();
-        int personal = (int) ticketsById.values().stream().filter(t -> t.getCompanyId() == null || t.getCompanyId().isBlank()).count();
+        long totalCount = ticketRepository != null ? ticketRepository.count() : ticketsById.size();
+        long openCount = ticketRepository != null ? ticketRepository.countByStatusIgnoreCase("OPEN")
+                : ticketsById.values().stream().filter(t -> "OPEN".equalsIgnoreCase(t.getStatus())).count();
+        long resolvedCount = ticketRepository != null ? ticketRepository.countByStatusIgnoreCase("RESOLVED")
+                : ticketsById.values().stream().filter(t -> "RESOLVED".equalsIgnoreCase(t.getStatus())).count();
+        long personalCount = ticketRepository != null ? ticketRepository.countByCompanyIdIsNull()
+                : ticketsById.values().stream().filter(t -> t.getCompanyId() == null || t.getCompanyId().isBlank()).count();
+        int total = Math.toIntExact(totalCount);
+        int open = Math.toIntExact(openCount);
+        int resolved = Math.toIntExact(resolvedCount);
+        int personal = Math.toIntExact(personalCount);
         int company = total - personal;
 
         Map<String, Object> policy = Map.of(
@@ -272,7 +305,14 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
+    @Transactional
     public TicketDto createTicket(CreateTicketRequest request, Long requesterUserId, String requesterEmail, String requesterName, String clientIp) {
+        if (requesterUserId == null || requesterEmail == null || requesterEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required to create a ticket");
+        }
+        if (request == null) {
+            throw new BadRequestException("Ticket request is required");
+        }
         if (request.getSubject() == null || request.getSubject().trim().length() < 3) {
             throw new BadRequestException("Ticket subject must be at least 3 characters");
         }
@@ -381,7 +421,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
         // Generate unique reference with collision retry
         String publicReference = generateUniqueReference();
-        Long ticketId = ticketIdCounter.incrementAndGet();
+        Long ticketId = ticketRepository == null ? ticketIdCounter.incrementAndGet() : null;
         Instant now = Instant.now();
 
         TicketDto ticket = TicketDto.builder()
@@ -416,8 +456,13 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 .version(0L)
                 .build();
 
-        ticketsById.put(ticketId, ticket);
-        ticketsByReference.put(publicReference, ticket);
+        if (ticketRepository != null) {
+            ticket = saveTicket(ticket, true);
+            ticketId = ticket.getId();
+        } else {
+            ticketsById.put(ticketId, ticket);
+            ticketsByReference.put(publicReference, ticket);
+        }
 
         // Record Audit
         recordAudit(ticketId, publicReference, requesterUserId, requesterEmail, "TICKET_CREATED", "SUCCESS",
@@ -434,11 +479,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
         // Module 25: Record Ticket Creation in Activity History
         if (ticketHistoryService != null) {
-            try {
-                ticketHistoryService.recordTicketCreated(ticket, requesterUserId, requesterEmail, ticket.getRequesterName(), isSupportAgent ? "SUPPORT_AGENT" : "CUSTOMER");
-            } catch (Exception e) {
-                log.warn("Failed to record ticket creation history: {}", e.getMessage());
-            }
+            ticketHistoryService.recordTicketCreated(ticket, requesterUserId, requesterEmail, ticket.getRequesterName(), isSupportAgent ? "SUPPORT_AGENT" : "CUSTOMER");
         }
 
         log.info("Created support ticket {} (ref: {}) for user {}", ticketId, publicReference, requesterUserId);
@@ -451,7 +492,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             throw new BadRequestException("Public ticket reference is required");
         }
 
-        TicketDto ticket = ticketsByReference.get(publicReference.trim().toUpperCase());
+        TicketDto ticket = findTicketByReference(publicReference).orElse(null);
         if (ticket == null) {
             recordAudit(null, publicReference, callerUserId, callerEmail, "TICKET_RETRIEVAL_DENIED", "NOT_FOUND",
                     "Ticket reference not found", clientIp);
@@ -501,16 +542,31 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         if (publicReference == null || publicReference.isBlank()) {
             return Optional.empty();
         }
+        if (ticketRepository != null) {
+            return ticketRepository.findByPublicReferenceIgnoreCase(publicReference.trim())
+                    .map(this::toDto);
+        }
         return Optional.ofNullable(ticketsByReference.get(publicReference.trim().toUpperCase()));
     }
 
     @Override
     public List<TicketDto> getAllTickets() {
+        if (ticketRepository != null) {
+            return ticketRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).collect(Collectors.toList());
+        }
         return new ArrayList<>(ticketsById.values());
     }
 
     @Override
     public TicketPageResponse<TicketDto> getRequesterTickets(Long requesterUserId, int page, int size, String status) {
+        if (ticketRepository != null) {
+            if (requesterUserId == null) throw new AccessDeniedException("Requester identity is required");
+            PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)));
+            Page<SupportTicketEntity> result = status == null || status.isBlank()
+                    ? ticketRepository.findByRequesterUserIdOrderByCreatedAtDesc(requesterUserId, pageable)
+                    : ticketRepository.findByRequesterUserIdAndStatusIgnoreCaseOrderByCreatedAtDesc(requesterUserId, status.trim(), pageable);
+            return pageResponse(result.map(this::toDto));
+        }
         List<TicketDto> matching = ticketsById.values().stream()
                 .filter(t -> t.getRequesterUserId().equals(requesterUserId))
                 .filter(t -> status == null || status.isBlank() || status.equalsIgnoreCase(t.getStatus()))
@@ -524,6 +580,26 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     public TicketPageResponse<TicketDto> getAgentTickets(Long agentUserId, String agentCompanyScope, int page, int size, String status, String companyId) {
         boolean isGlobalAdmin = "GLOBAL".equalsIgnoreCase(agentCompanyScope)
                 || (supportAuthorizationService != null && supportAuthorizationService.hasPermission(agentUserId, "PERM-ADMIN-ACCESS"));
+
+        if (ticketRepository != null) {
+            String effectiveCompany = null;
+            if (!isGlobalAdmin) {
+                if (agentCompanyScope == null || agentCompanyScope.isBlank() || "GLOBAL".equalsIgnoreCase(agentCompanyScope)) {
+                    return pageResponse(Page.empty(PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)))));
+                }
+                effectiveCompany = agentCompanyScope;
+            }
+            if (companyId != null && !companyId.isBlank()) {
+                if (!isGlobalAdmin && !companyId.equalsIgnoreCase(effectiveCompany)) {
+                    return pageResponse(Page.empty(PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)))));
+                }
+                effectiveCompany = companyId.trim();
+            }
+            PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)));
+            Page<SupportTicketEntity> result = ticketRepository.findVisibleTickets(
+                    effectiveCompany, status == null || status.isBlank() ? null : status.trim(), pageable);
+            return pageResponse(result.map(this::toDto));
+        }
 
         List<TicketDto> accessible = ticketsById.values().stream()
                 .filter(t -> {
@@ -545,6 +621,10 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
     @Override
     public List<TicketAuditLogDto> getAudits(String publicReference, Long actorUserId) {
+        if (auditRepository != null) {
+            return auditRepository.search(publicReference == null || publicReference.isBlank() ? null : publicReference.trim(), actorUserId)
+                    .stream().map(this::toAuditDto).collect(Collectors.toList());
+        }
         return auditLogs.stream()
                 .filter(a -> publicReference == null || publicReference.isBlank() || publicReference.equalsIgnoreCase(a.getPublicReference()))
                 .filter(a -> actorUserId == null || actorUserId.equals(a.getActorUserId()))
@@ -553,6 +633,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
+    @Transactional
     public TicketDto updateTicketClassification(String publicReference, com.hyrrapp.modules.support.ticket.priority.dto.UpdateTicketClassificationRequest request, Long callerUserId, String callerEmail, boolean isSupportAgent, String clientIp) {
         if (!isSupportAgent) {
             throw new AccessDeniedException("Only authorized support personnel can update ticket classification");
@@ -561,7 +642,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             throw new BadRequestException("Public reference is required");
         }
 
-        TicketDto ticket = ticketsByReference.get(publicReference.trim().toUpperCase());
+        TicketDto ticket = findTicketByReference(publicReference).orElse(null);
         if (ticket == null) {
             throw new ResourceNotFoundException("SupportTicket", "reference", publicReference);
         }
@@ -590,7 +671,13 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             ticket.setPriorityOverrideReason(request.getPriorityOverrideReason().trim());
         }
         ticket.setUpdatedAt(Instant.now());
-        ticket.setVersion(ticket.getVersion() + 1);
+        if (ticketRepository != null) {
+            ticket = saveTicket(ticket, false);
+        } else {
+            ticket.setVersion(ticket.getVersion() + 1);
+            ticketsById.put(ticket.getId(), ticket);
+            ticketsByReference.put(ticket.getPublicReference(), ticket);
+        }
 
         String auditDetail = String.format("Updated classification: priority [%s -> %s], severity [%s -> %s], urgency [%s -> %s], impact [%s -> %s]%s",
                 prevPriority, newPriority, prevSeverity, newSeverity, prevUrgency, newUrgency, prevImpact, newImpact,
@@ -600,7 +687,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
         // Module 25: Record field changes in Activity History (no-op deduplicated)
         if (ticketHistoryService != null) {
-            try {
                 if (!Objects.equals(prevPriority, newPriority)) {
                     ticketHistoryService.recordFieldChange(ticket.getId(), publicReference, "PRIORITY_CHANGED",
                             String.format("Priority updated from %s to %s", prevPriority, newPriority),
@@ -625,9 +711,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                             "customerImpact", prevImpact, newImpact, null,
                             "INTERNAL_ONLY", callerUserId, callerEmail, null, "SUPPORT_AGENT");
                 }
-            } catch (Exception e) {
-                log.warn("Failed to record classification field change history: {}", e.getMessage());
-            }
         }
 
         log.info("Updated classification for ticket {} by user {}", publicReference, callerUserId);
@@ -657,6 +740,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
+    @Transactional
     public com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionResultDto transitionTicketStatus(
             String publicReference,
             com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionRequest request,
@@ -669,7 +753,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         }
 
         String normRef = publicReference != null ? publicReference.trim().toUpperCase() : "";
-        TicketDto ticket = ticketsByReference.get(normRef);
+        TicketDto ticket = findTicketByReference(normRef).orElse(null);
         if (ticket == null) {
             recordAudit(null, publicReference, callerUserId, callerEmail, "TRANSITION_DENIED", "NOT_FOUND", "Ticket reference not found", clientIp);
             throw new ResourceNotFoundException("Support ticket not found with reference: " + publicReference);
@@ -715,7 +799,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
         synchronized (ticket) {
             ticket.setStatus(nextStatus);
-            ticket.setVersion(newVersion);
+            if (ticketRepository == null) ticket.setVersion(newVersion);
             ticket.setUpdatedAt(Instant.now());
 
             if ("RESOLVED".equalsIgnoreCase(nextStatus)) {
@@ -749,6 +833,14 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             }
         }
 
+        if (ticketRepository != null) {
+            ticket = saveTicket(ticket, false);
+            newVersion = ticket.getVersion();
+        } else {
+            ticketsById.put(ticket.getId(), ticket);
+            ticketsByReference.put(ticket.getPublicReference(), ticket);
+        }
+
         String transitionKey = previousStatus + "_TO_" + nextStatus;
         String auditDetail = String.format("Status transition [%s -> %s] (v%d -> v%d)%s%s",
                 previousStatus, nextStatus, previousVersion, newVersion,
@@ -759,7 +851,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 
         // Module 25: Record Status Transition and optional Resolution Record in Activity History
         if (ticketHistoryService != null) {
-            try {
                 ticketHistoryService.recordStatusTransition(
                         ticket.getId(),
                         publicReference,
@@ -781,9 +872,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                             .build();
                     ticketHistoryService.createOrUpdateResolution(publicReference, resReq, callerUserId, callerEmail, null, isSupportAgent, clientIp);
                 }
-            } catch (Exception e) {
-                log.warn("Failed to record history for status transition: {}", e.getMessage());
-            }
         }
 
         boolean isTerminal = ticketLifecycleService != null
@@ -815,7 +903,8 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 sb.append(ALPHABET.charAt(idx));
             }
             String candidate = sb.toString();
-            if (!ticketsByReference.containsKey(candidate)) {
+            if ((ticketRepository == null && !ticketsByReference.containsKey(candidate))
+                    || (ticketRepository != null && !ticketRepository.existsByPublicReferenceIgnoreCase(candidate))) {
                 return candidate;
             }
             collisionCounter.incrementAndGet();
@@ -858,15 +947,178 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 .build();
     }
 
+    private TicketPageResponse<TicketDto> pageResponse(Page<TicketDto> page) {
+        return TicketPageResponse.<TicketDto>builder()
+                .items(page.getContent())
+                .page(page.getNumber())
+                .size(page.getSize())
+                .totalElements((int) page.getTotalElements())
+                .totalPages(Math.max(1, page.getTotalPages()))
+                .hasNext(page.hasNext())
+                .hasPrevious(page.hasPrevious())
+                .build();
+    }
+
+    private TicketDto saveTicket(TicketDto ticket, boolean create) {
+        SupportTicketEntity entity;
+        if (create) {
+            entity = new SupportTicketEntity();
+        } else {
+            entity = ticketRepository.findById(ticket.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("SupportTicket", "id", ticket.getId()));
+            if (!Objects.equals(entity.getVersion(), ticket.getVersion())) {
+                throw new ObjectOptimisticLockingFailureException("support_tickets", ticket.getPublicReference());
+            }
+        }
+        copyToEntity(ticket, entity);
+        SupportTicketEntity saved = ticketRepository.saveAndFlush(entity);
+        TicketDto persisted = toDto(saved);
+        ticketsById.put(persisted.getId(), persisted);
+        ticketsByReference.put(persisted.getPublicReference(), persisted);
+        return persisted;
+    }
+
+    private void copyToEntity(TicketDto ticket, SupportTicketEntity entity) {
+        entity.setPublicReference(ticket.getPublicReference());
+        entity.setRequesterUserId(ticket.getRequesterUserId());
+        entity.setRequesterEmail(ticket.getRequesterEmail());
+        entity.setRequesterName(ticket.getRequesterName());
+        entity.setCompanyId(ticket.getCompanyId());
+        entity.setSubject(ticket.getSubject());
+        entity.setDescription(ticket.getDescription());
+        entity.setStatus(ticket.getStatus());
+        entity.setPriority(ticket.getPriority());
+        entity.setChannel(ticket.getChannel());
+        entity.setCategoryId(ticket.getCategoryId());
+        entity.setCategoryCode(ticket.getCategoryCode());
+        entity.setCategoryName(ticket.getCategoryName());
+        entity.setSubcategoryId(ticket.getSubcategoryId());
+        entity.setSubcategoryCode(ticket.getSubcategoryCode());
+        entity.setSubcategoryName(ticket.getSubcategoryName());
+        entity.setTagsJson(writeJson(ticket.getTags()));
+        entity.setCustomFieldsJson(writeJson(ticket.getCustomFields()));
+        entity.setSeverity(ticket.getSeverity());
+        entity.setUrgency(ticket.getUrgency());
+        entity.setCustomerImpact(ticket.getCustomerImpact());
+        entity.setCustomerReportedUrgency(ticket.getCustomerReportedUrgency());
+        entity.setCustomerReportedImpact(ticket.getCustomerReportedImpact());
+        entity.setRecommendedPriority(ticket.getRecommendedPriority());
+        entity.setPriorityOverrideReason(ticket.getPriorityOverrideReason());
+        entity.setResolutionSummary(ticket.getResolutionSummary());
+        entity.setWaitingReason(ticket.getWaitingReason());
+        entity.setResolvedAt(ticket.getResolvedAt());
+        entity.setClosedAt(ticket.getClosedAt());
+        entity.setAssignedQueueId(ticket.getAssignedQueueId());
+        entity.setAssignedQueueName(ticket.getAssignedQueueName());
+        entity.setAssignedTeamId(ticket.getAssignedTeamId());
+        entity.setAssignedTeamName(ticket.getAssignedTeamName());
+        entity.setAssignedAgentId(ticket.getAssignedAgentId());
+        entity.setAssignedAgentName(ticket.getAssignedAgentName());
+        entity.setAssignedAgentEmail(ticket.getAssignedAgentEmail());
+        entity.setAssignedAt(ticket.getAssignedAt());
+        entity.setCreatedAt(ticket.getCreatedAt());
+        entity.setUpdatedAt(ticket.getUpdatedAt());
+    }
+
+    private TicketDto toDto(SupportTicketEntity entity) {
+        return TicketDto.builder()
+                .id(entity.getId())
+                .publicReference(entity.getPublicReference())
+                .requesterUserId(entity.getRequesterUserId())
+                .requesterEmail(entity.getRequesterEmail())
+                .requesterName(entity.getRequesterName())
+                .companyId(entity.getCompanyId())
+                .subject(entity.getSubject())
+                .description(entity.getDescription())
+                .status(entity.getStatus())
+                .priority(entity.getPriority())
+                .channel(entity.getChannel())
+                .categoryId(entity.getCategoryId())
+                .categoryCode(entity.getCategoryCode())
+                .categoryName(entity.getCategoryName())
+                .subcategoryId(entity.getSubcategoryId())
+                .subcategoryCode(entity.getSubcategoryCode())
+                .subcategoryName(entity.getSubcategoryName())
+                .tags(readTags(entity.getTagsJson()))
+                .customFields(readCustomFields(entity.getCustomFieldsJson()))
+                .severity(entity.getSeverity())
+                .urgency(entity.getUrgency())
+                .customerImpact(entity.getCustomerImpact())
+                .customerReportedUrgency(entity.getCustomerReportedUrgency())
+                .customerReportedImpact(entity.getCustomerReportedImpact())
+                .recommendedPriority(entity.getRecommendedPriority())
+                .priorityOverrideReason(entity.getPriorityOverrideReason())
+                .resolutionSummary(entity.getResolutionSummary())
+                .waitingReason(entity.getWaitingReason())
+                .resolvedAt(entity.getResolvedAt())
+                .closedAt(entity.getClosedAt())
+                .assignedQueueId(entity.getAssignedQueueId())
+                .assignedQueueName(entity.getAssignedQueueName())
+                .assignedTeamId(entity.getAssignedTeamId())
+                .assignedTeamName(entity.getAssignedTeamName())
+                .assignedAgentId(entity.getAssignedAgentId())
+                .assignedAgentName(entity.getAssignedAgentName())
+                .assignedAgentEmail(entity.getAssignedAgentEmail())
+                .assignedAt(entity.getAssignedAt())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .version(entity.getVersion() == null ? 0 : entity.getVersion())
+                .build();
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return value == null ? null : objectMapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Could not serialize ticket fields", ex);
+        }
+    }
+
+    private List<String> readTags(String value) {
+        try {
+            return value == null || value.isBlank() ? Collections.emptyList()
+                    : objectMapper.readValue(value, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { });
+        } catch (Exception ex) {
+            throw new IllegalStateException("Stored ticket tags are invalid", ex);
+        }
+    }
+
+    private List<CustomFieldValueDto> readCustomFields(String value) {
+        try {
+            return value == null || value.isBlank() ? Collections.emptyList()
+                    : objectMapper.readValue(value, new com.fasterxml.jackson.core.type.TypeReference<List<CustomFieldValueDto>>() { });
+        } catch (Exception ex) {
+            throw new IllegalStateException("Stored ticket custom fields are invalid", ex);
+        }
+    }
+
+    private TicketAuditLogDto toAuditDto(SupportTicketAuditEntity entity) {
+        return TicketAuditLogDto.builder()
+                .auditId(entity.getAuditId())
+                .ticketId(entity.getTicketId())
+                .publicReference(entity.getPublicReference())
+                .actorUserId(entity.getActorUserId())
+                .actorEmail(entity.getActorEmail())
+                .action(entity.getAction())
+                .outcome(entity.getOutcome())
+                .details(entity.getDetails())
+                .clientIp(entity.getClientIp())
+                .timestamp(entity.getTimestamp())
+                .build();
+    }
+
     private void recordAudit(Long ticketId, String publicReference, Long actorUserId, String actorEmail,
                              String action, String outcome, String details, String clientIp) {
-        String auditId = "AUD-TCK-" + String.format("%03d", auditIdCounter.incrementAndGet());
+        if (actorUserId == null || actorEmail == null || actorEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required for ticket audit events");
+        }
+        String auditId = "AUD-TCK-" + UUID.randomUUID().toString().replace("-", "");
         TicketAuditLogDto logEntry = TicketAuditLogDto.builder()
                 .auditId(auditId)
                 .ticketId(ticketId)
                 .publicReference(publicReference)
-                .actorUserId(actorUserId != null ? actorUserId : 0L)
-                .actorEmail(actorEmail != null ? actorEmail : "system@hyrrapp.internal")
+                .actorUserId(actorUserId)
+                .actorEmail(actorEmail)
                 .action(action)
                 .outcome(outcome)
                 .details(details)
@@ -874,6 +1126,20 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 .timestamp(Instant.now())
                 .build();
         auditLogs.add(0, logEntry);
+        if (auditRepository != null) {
+            SupportTicketAuditEntity entity = new SupportTicketAuditEntity();
+            entity.setAuditId(logEntry.getAuditId());
+            entity.setTicketId(logEntry.getTicketId());
+            entity.setPublicReference(logEntry.getPublicReference());
+            entity.setActorUserId(logEntry.getActorUserId());
+            entity.setActorEmail(logEntry.getActorEmail());
+            entity.setAction(logEntry.getAction());
+            entity.setOutcome(logEntry.getOutcome());
+            entity.setDetails(logEntry.getDetails());
+            entity.setClientIp(logEntry.getClientIp());
+            entity.setTimestamp(logEntry.getTimestamp());
+            auditRepository.save(entity);
+        }
     }
 }
 

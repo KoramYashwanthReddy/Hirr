@@ -8,6 +8,7 @@ import com.hyrrapp.modules.support.ticket.creation.dto.GuidedTicketFormConfigDto
 import com.hyrrapp.modules.support.ticket.creation.dto.GuidedTicketSubmissionRequest;
 import com.hyrrapp.modules.support.ticket.creation.dto.GuidedTicketSubmissionResponse;
 import com.hyrrapp.modules.support.ticket.creation.service.GuidedTicketCreationService;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,10 +35,10 @@ public class GuidedTicketCreationController {
     @GetMapping("/configuration")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<GuidedTicketFormConfigDto> getConfiguration(Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String displayName = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String displayName = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication, userId);
 
         GuidedTicketFormConfigDto config = guidedTicketCreationService.getGuidedFormConfiguration(
@@ -52,9 +53,8 @@ public class GuidedTicketCreationController {
             @RequestParam(required = false) Long subcategoryId,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        Long userId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication, userId);
 
         List<CustomFieldDefinitionDto> fields = guidedTicketCreationService.getDynamicCustomFields(
@@ -70,10 +70,10 @@ public class GuidedTicketCreationController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String displayName = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String displayName = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication, userId);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -82,21 +82,6 @@ public class GuidedTicketCreationController {
 
         HttpStatus status = response.isIdempotentReplay() ? HttpStatus.OK : HttpStatus.CREATED;
         return ResponseEntity.status(status).body(response);
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication == null) return "candidate@hirrapp.com";
-        return authentication.getName();
-    }
-
-    private User resolveUser(String email) {
-        if (email == null || userRepository == null) return null;
-        try {
-            return userRepository.findByEmail(email).orElse(null);
-        } catch (Exception ex) {
-            log.debug("Error looking up user by email {}: {}", email, ex.getMessage());
-            return null;
-        }
     }
 
     private boolean isSupportAgentOrAdmin(Authentication authentication, Long userId) {

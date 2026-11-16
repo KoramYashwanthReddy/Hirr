@@ -35,7 +35,7 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/audit/events", "/api/super-admin/audit-events"})
+@RequestMapping({"/api/v1/audit/canonical-events", "/api/super-admin/audit-events"})
 @RequiredArgsConstructor
 public class CanonicalAuditController {
 

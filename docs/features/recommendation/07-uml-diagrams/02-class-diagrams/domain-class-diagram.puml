@@ -1,0 +1,10 @@
+﻿@startuml
+title recommendation entity inventory; relationships omitted
+class "RecommendationEvaluationRunEntity"
+class "RecommendationFairnessAssessmentEntity"
+class "RecommendationGovernanceAuditEntity"
+class "RecommendationGovernanceFindingEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

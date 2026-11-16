@@ -1,6 +1,6 @@
-# HirrApp Frontend Application
+﻿# HirrApp Frontend Application
 
-Enterprise static frontend for **HirrApp — Smart Job Application & Collaborative Recruitment Management System**.
+Enterprise static frontend for **HirrApp â€” Smart Job Application & Collaborative Recruitment Management System**.
 
 Separated from the Spring Boot backend into an independently deployable microservice container with zero external runtime frameworks (Vanilla ES6+ JavaScript, Semantic HTML5, Modular CSS3).
 
@@ -10,35 +10,35 @@ Separated from the Spring Boot backend into an independently deployable microser
 
 ```
 frontend/
-├── app/                  # Role-based feature workspaces
-│   ├── admin/            # Administrator management console
-│   ├── company-admin/    # Company Administrator workspace
-│   ├── company-owner/    # Company Owner executive suite
-│   ├── hiring-manager/   # Requisitions & candidate approval pipeline
-│   ├── individual-poster/# Individual Job Poster workspace
-│   ├── integrations/     # Integration portal & webhook management
-│   ├── interviewer/      # Interviewer schedule & evaluation cards
-│   ├── onboarding/       # Multi-tenant organization onboarding
-│   ├── recruiter/        # Talent sourcing & ATS pipeline management
-│   ├── superadmin/       # System-wide platform governance & billing
-│   └── user/             # Candidate job seeker workspace
-├── assets/               # Brand assets, SVGs, favicon, and images
-├── auth/                 # Authentication views (Login, Register, 2FA, OAuth)
-├── css/                  # Shared styling sheets, resets, and variables
-├── js/                   # Core client logic, API adapters, and utilities
-│   ├── api/              # Centralized API client & service adapters
-│   ├── components/       # Reusable UI component modules
-│   └── core/             # Session storage, token security, and events
-├── landing/              # Public marketing, pricing, and documentation pages
-├── tests/                # Automated Node.js contract & unit test suites
-├── 401.html              # Unauthorized status page
-├── 404.html              # Not found status page
-├── 500.html              # Server error status page
-├── index.html            # Public root entry redirect
-├── oauth-callback.html   # OAuth provider redirect receiver
-├── Dockerfile            # Production Nginx Alpine container definition
-├── nginx.conf            # Reverse-proxy & static file server configuration
-└── package.json          # Node.js test & development configuration
+â”œâ”€â”€ app/                  # Role-based feature workspaces
+â”‚   â”œâ”€â”€ admin/            # Administrator management console
+â”‚   â”œâ”€â”€ company-admin/    # Company Administrator workspace
+â”‚   â”œâ”€â”€ company-owner/    # Company Owner executive suite
+â”‚   â”œâ”€â”€ hiring-manager/   # Requisitions & candidate approval pipeline
+â”‚   â”œâ”€â”€ individual-poster/# Individual Job Poster workspace
+â”‚   â”œâ”€â”€ integrations/     # Integration portal & webhook management
+â”‚   â”œâ”€â”€ interviewer/      # Interviewer schedule & evaluation cards
+â”‚   â”œâ”€â”€ onboarding/       # Multi-tenant organization onboarding
+â”‚   â”œâ”€â”€ recruiter/        # Talent sourcing & ATS pipeline management
+â”‚   â”œâ”€â”€ superadmin/       # System-wide platform governance & billing
+â”‚   â””â”€â”€ user/             # Candidate job seeker workspace
+â”œâ”€â”€ assets/               # Brand assets, SVGs, favicon, and images
+â”œâ”€â”€ auth/                 # Authentication views (Login, Register, 2FA, OAuth)
+â”œâ”€â”€ css/                  # Shared styling sheets, resets, and variables
+â”œâ”€â”€ js/                   # Core client logic, API adapters, and utilities
+â”‚   â”œâ”€â”€ api/              # Centralized API client & service adapters
+â”‚   â”œâ”€â”€ components/       # Reusable UI component modules
+â”‚   â””â”€â”€ core/             # Session storage, token security, and events
+â”œâ”€â”€ landing/              # Public marketing, pricing, and documentation pages
+â”œâ”€â”€ tests/                # Automated Node.js contract & unit test suites
+â”œâ”€â”€ 401.html              # Unauthorized status page
+â”œâ”€â”€ 404.html              # Not found status page
+â”œâ”€â”€ 500.html              # Server error status page
+â”œâ”€â”€ index.html            # Public root entry redirect
+â”œâ”€â”€ oauth-callback.html   # OAuth provider redirect receiver
+â”œâ”€â”€ Dockerfile            # Production Nginx Alpine container definition
+â”œâ”€â”€ nginx.conf            # Reverse-proxy & static file server configuration
+â””â”€â”€ package.json          # Node.js test & development configuration
 ```
 
 ---
@@ -100,3 +100,4 @@ From the `frontend/` directory:
 ```bash
 npm test
 ```
+

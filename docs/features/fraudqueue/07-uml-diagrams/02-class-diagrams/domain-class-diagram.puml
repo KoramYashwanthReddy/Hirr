@@ -1,0 +1,12 @@
+﻿@startuml
+title fraudqueue entity inventory; relationships omitted
+class "FraudCaseAlertEntity"
+class "FraudCaseDecisionEntity"
+class "FraudEnforcementActionEntity"
+class "FraudInvestigationCaseEntity"
+class "FraudInvestigationNoteEntity"
+class "FraudQueuePolicyEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

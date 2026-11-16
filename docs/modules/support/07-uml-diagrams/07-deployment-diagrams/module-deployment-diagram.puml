@@ -1,0 +1,10 @@
+﻿@startuml
+title support deployment; runtime unverified
+node "Spring Boot application" {
+ component "support package"
+}
+database "Configured PostgreSQL"
+note bottom
+Production topology is not verified.
+end note
+@enduml

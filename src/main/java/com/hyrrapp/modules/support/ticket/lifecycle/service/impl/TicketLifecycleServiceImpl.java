@@ -5,6 +5,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.*;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.entity.TicketAllowedTransitionEntity;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.entity.TicketLifecycleConfigurationAuditEntity;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.entity.TicketStatusDefinitionEntity;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.repository.TicketAllowedTransitionRepository;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.repository.TicketLifecycleConfigurationAuditRepository;
+import com.hyrrapp.modules.support.ticket.lifecycle.persistence.repository.TicketStatusDefinitionRepository;
 import com.hyrrapp.modules.support.ticket.lifecycle.service.TicketLifecycleService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import jakarta.annotation.PostConstruct;
@@ -13,8 +19,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.time.Instant;
@@ -40,15 +51,105 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
     private final AtomicLong transitionIdSeq = new AtomicLong(100);
 
     private final SupportTicketService supportTicketService;
+    private TicketStatusDefinitionRepository statusRepository;
+    private TicketAllowedTransitionRepository transitionRepository;
+    private TicketLifecycleConfigurationAuditRepository configurationAuditRepository;
 
     @Autowired
     public TicketLifecycleServiceImpl(@Lazy @Autowired(required = false) SupportTicketService supportTicketService) {
         this.supportTicketService = supportTicketService;
     }
 
+    @Autowired(required = false)
+    public void setPersistenceRepositories(TicketStatusDefinitionRepository statusRepository,
+                                          TicketAllowedTransitionRepository transitionRepository,
+                                          TicketLifecycleConfigurationAuditRepository configurationAuditRepository) {
+        this.statusRepository = statusRepository;
+        this.transitionRepository = transitionRepository;
+        this.configurationAuditRepository = configurationAuditRepository;
+    }
+
     @PostConstruct
     public void init() {
         loadCatalog();
+        loadPersistedConfiguration();
+    }
+
+    private synchronized void loadPersistedConfiguration() {
+        if (statusRepository == null || transitionRepository == null) return;
+
+        List<TicketStatusDefinitionEntity> storedStatuses = statusRepository.findAllByOrderByRankOrderAsc();
+        List<TicketAllowedTransitionEntity> storedTransitions = transitionRepository.findAllByOrderByTransitionKeyAsc();
+        if (storedStatuses.isEmpty()) {
+            statusRepository.saveAll(statusesByCode.values().stream().map(this::toEntity).collect(Collectors.toList()));
+            storedStatuses = statusRepository.findAllByOrderByRankOrderAsc();
+        }
+        if (storedTransitions.isEmpty()) {
+            transitionRepository.saveAll(transitionsByKey.values().stream().map(this::toEntity).collect(Collectors.toList()));
+            storedTransitions = transitionRepository.findAllByOrderByTransitionKeyAsc();
+        }
+
+        statusesByCode.clear();
+        storedStatuses.stream().map(this::toDto).forEach(status -> statusesByCode.put(status.getCode(), status));
+        transitionsByKey.clear();
+        storedTransitions.stream().map(this::toDto).forEach(transition -> transitionsByKey.put(transition.getTransitionKey(), transition));
+    }
+
+    private synchronized void refreshPersistedConfiguration() {
+        if (statusRepository == null || transitionRepository == null) return;
+        statusesByCode.clear();
+        statusRepository.findAllByOrderByRankOrderAsc().stream().map(this::toDto)
+                .forEach(status -> statusesByCode.put(status.getCode(), status));
+        transitionsByKey.clear();
+        transitionRepository.findAllByOrderByTransitionKeyAsc().stream().map(this::toDto)
+                .forEach(transition -> transitionsByKey.put(transition.getTransitionKey(), transition));
+    }
+
+    private StatusDefinitionDto toDto(TicketStatusDefinitionEntity entity) {
+        return StatusDefinitionDto.builder().id(entity.getId()).code(entity.getCode()).name(entity.getName())
+                .description(entity.getDescription()).isTerminal(entity.isTerminal()).displayColor(entity.getDisplayColor())
+                .rankOrder(entity.getRankOrder()).isActive(entity.isActive()).createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt()).build();
+    }
+
+    private TicketStatusDefinitionEntity toEntity(StatusDefinitionDto dto) {
+        TicketStatusDefinitionEntity entity = new TicketStatusDefinitionEntity();
+        entity.setCode(dto.getCode());
+        entity.setName(dto.getName());
+        entity.setDescription(dto.getDescription() == null ? "" : dto.getDescription());
+        entity.setTerminal(dto.isTerminal());
+        entity.setDisplayColor(dto.getDisplayColor() == null ? "#3B82F6" : dto.getDisplayColor());
+        entity.setRankOrder(dto.getRankOrder() == null ? 0 : dto.getRankOrder());
+        entity.setActive(dto.isActive());
+        entity.setCreatedAt(dto.getCreatedAt() == null ? Instant.now() : dto.getCreatedAt());
+        entity.setUpdatedAt(dto.getUpdatedAt() == null ? Instant.now() : dto.getUpdatedAt());
+        return entity;
+    }
+
+    private AllowedTransitionDto toDto(TicketAllowedTransitionEntity entity) {
+        List<String> roles = entity.getAllowedRoles() == null || entity.getAllowedRoles().isBlank()
+                ? Collections.emptyList()
+                : Arrays.stream(entity.getAllowedRoles().split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toList());
+        return AllowedTransitionDto.builder().id(entity.getId()).transitionKey(entity.getTransitionKey())
+                .fromStatus(entity.getFromStatus()).toStatus(entity.getToStatus()).allowedRoles(roles)
+                .requiresReason(entity.isRequiresReason()).requiresResolutionSummary(entity.isRequiresResolutionSummary())
+                .description(entity.getDescription()).isActive(entity.isActive()).createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt()).build();
+    }
+
+    private TicketAllowedTransitionEntity toEntity(AllowedTransitionDto dto) {
+        TicketAllowedTransitionEntity entity = new TicketAllowedTransitionEntity();
+        entity.setTransitionKey(dto.getTransitionKey());
+        entity.setFromStatus(dto.getFromStatus());
+        entity.setToStatus(dto.getToStatus());
+        entity.setAllowedRoles(dto.getAllowedRoles() == null ? "" : String.join(",", dto.getAllowedRoles()));
+        entity.setRequiresReason(dto.isRequiresReason());
+        entity.setRequiresResolutionSummary(dto.isRequiresResolutionSummary());
+        entity.setDescription(dto.getDescription());
+        entity.setActive(dto.isActive());
+        entity.setCreatedAt(dto.getCreatedAt() == null ? Instant.now() : dto.getCreatedAt());
+        entity.setUpdatedAt(dto.getUpdatedAt() == null ? Instant.now() : dto.getUpdatedAt());
+        return entity;
     }
 
     private synchronized void loadCatalog() {
@@ -213,33 +314,38 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
     }
 
     @Override
-    public List<StatusDefinitionDto> getStatusDefinitions() {
+    public synchronized List<StatusDefinitionDto> getStatusDefinitions() {
+        refreshPersistedConfiguration();
         return statusesByCode.values().stream()
                 .sorted(Comparator.comparingInt(StatusDefinitionDto::getRankOrder))
                 .collect(Collectors.toList());
     }
 
     @Override
-    public StatusDefinitionDto getStatusDefinition(String code) {
+    public synchronized StatusDefinitionDto getStatusDefinition(String code) {
+        refreshPersistedConfiguration();
         if (code == null) return null;
         return statusesByCode.get(code.toUpperCase());
     }
 
     @Override
-    public List<AllowedTransitionDto> getAllowedTransitions() {
+    public synchronized List<AllowedTransitionDto> getAllowedTransitions() {
+        refreshPersistedConfiguration();
         return transitionsByKey.values().stream()
                 .sorted(Comparator.comparing(AllowedTransitionDto::getTransitionKey))
                 .collect(Collectors.toList());
     }
 
     @Override
-    public AllowedTransitionDto getAllowedTransition(String fromStatus, String toStatus) {
+    public synchronized AllowedTransitionDto getAllowedTransition(String fromStatus, String toStatus) {
+        refreshPersistedConfiguration();
         if (fromStatus == null || toStatus == null) return null;
         String key = fromStatus.toUpperCase() + "_TO_" + toStatus.toUpperCase();
         return transitionsByKey.get(key);
     }
 
-    public List<AllowedTransitionDto> getAvailableTransitionsForStatus(String currentStatus, boolean isSupportAgent, boolean isAdmin) {
+    public synchronized List<AllowedTransitionDto> getAvailableTransitionsForStatus(String currentStatus, boolean isSupportAgent, boolean isAdmin) {
+        refreshPersistedConfiguration();
         if (currentStatus == null) return Collections.emptyList();
         String normalizedStatus = currentStatus.toUpperCase();
 
@@ -257,7 +363,8 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
                 .collect(Collectors.toList());
     }
 
-    public void validateTransition(String currentStatus, String targetStatus, boolean isSupportAgent, boolean isAdmin, TicketTransitionRequest request) {
+    public synchronized void validateTransition(String currentStatus, String targetStatus, boolean isSupportAgent, boolean isAdmin, TicketTransitionRequest request) {
+        refreshPersistedConfiguration();
         if (currentStatus == null || targetStatus == null) {
             throw new BadRequestException("Current status and target status are required.");
         }
@@ -285,6 +392,10 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
 
         if (transition == null || !transition.isActive()) {
             throw new BadRequestException("Invalid ticket status transition from " + from + " to " + to + ". Transition is not permitted by lifecycle policy.");
+        }
+        StatusDefinitionDto targetDefinition = statusesByCode.get(to);
+        if (targetDefinition == null || !targetDefinition.isActive()) {
+            throw new BadRequestException("Target ticket status " + to + " is not active.");
         }
 
         // Role authorization check
@@ -340,11 +451,34 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
 
     @Override
     public StatusDefinitionDto createStatusDefinition(CreateStatusDefinitionRequest request) {
+        if (statusRepository != null) {
+            throw new AccessDeniedException("Lifecycle configuration changes require an authenticated actor and change reason");
+        }
+        return createStatusDefinitionInternal(request, null, null);
+    }
+
+    @Override
+    @Transactional
+    public synchronized StatusDefinitionDto createStatusDefinition(
+            CreateStatusDefinitionRequest request, Long actorUserId, String actorEmail) {
+        requireConfigurationAuditActor(actorUserId, actorEmail, request == null ? null : request.getChangeReason());
+        return createStatusDefinitionInternal(request, actorUserId, actorEmail);
+    }
+
+    private StatusDefinitionDto createStatusDefinitionInternal(
+            CreateStatusDefinitionRequest request, Long actorUserId, String actorEmail) {
         if (request == null || request.getCode() == null || request.getName() == null) {
             throw new BadRequestException("Status definition code and name are required.");
         }
         String code = request.getCode().trim().toUpperCase();
-        if (statusesByCode.containsKey(code)) {
+        if (code.length() > 32 || request.getName().trim().length() > 64 || request.getDescription() == null || request.getDescription().length() > 10000) {
+            throw new BadRequestException("Status code, name, or description exceeds the supported length.");
+        }
+        String displayColor = request.getDisplayColor() == null ? "#64748B" : request.getDisplayColor().trim();
+        if (!displayColor.matches("#[0-9A-Fa-f]{6}") || displayColor.length() > 16) {
+            throw new BadRequestException("displayColor must be a six-digit hexadecimal color such as #64748B");
+        }
+        if (statusesByCode.containsKey(code) || (statusRepository != null && statusRepository.existsByCodeIgnoreCase(code))) {
             throw new BadRequestException("Status definition already exists with code: " + code);
         }
 
@@ -354,29 +488,53 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
                 .name(request.getName().trim())
                 .description(request.getDescription())
                 .isTerminal(request.isTerminal())
-                .displayColor(request.getDisplayColor() != null ? request.getDisplayColor() : "#64748B")
+                .displayColor(displayColor)
                 .rankOrder(request.getRankOrder())
                 .isActive(request.isActive())
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();
 
+        if (statusRepository != null) {
+            try {
+                dto = toDto(statusRepository.saveAndFlush(toEntity(dto)));
+            } catch (DataIntegrityViolationException duplicate) {
+                throw new BadRequestException("Status definition already exists with code: " + code);
+            }
+            saveConfigurationAudit("STATUS", code, actorUserId, actorEmail, request.getChangeReason(), null, dto);
+        }
         statusesByCode.put(code, dto);
         return dto;
     }
 
     @Override
     public AllowedTransitionDto createAllowedTransition(CreateAllowedTransitionRequest request) {
+        if (transitionRepository != null) {
+            throw new AccessDeniedException("Lifecycle configuration changes require an authenticated actor and change reason");
+        }
+        return createAllowedTransitionInternal(request, null, null);
+    }
+
+    @Override
+    @Transactional
+    public synchronized AllowedTransitionDto createAllowedTransition(
+            CreateAllowedTransitionRequest request, Long actorUserId, String actorEmail) {
+        requireConfigurationAuditActor(actorUserId, actorEmail, request == null ? null : request.getChangeReason());
+        return createAllowedTransitionInternal(request, actorUserId, actorEmail);
+    }
+
+    private AllowedTransitionDto createAllowedTransitionInternal(
+            CreateAllowedTransitionRequest request, Long actorUserId, String actorEmail) {
         if (request == null || request.getFromStatus() == null || request.getToStatus() == null) {
             throw new BadRequestException("fromStatus and toStatus are required.");
         }
         String from = request.getFromStatus().trim().toUpperCase();
         String to = request.getToStatus().trim().toUpperCase();
 
-        if (!statusesByCode.containsKey(from)) {
+        if (!statusesByCode.containsKey(from) || !statusesByCode.get(from).isActive()) {
             throw new ResourceNotFoundException("From status definition not found: " + from);
         }
-        if (!statusesByCode.containsKey(to)) {
+        if (!statusesByCode.containsKey(to) || !statusesByCode.get(to).isActive()) {
             throw new ResourceNotFoundException("To status definition not found: " + to);
         }
 
@@ -384,13 +542,23 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
                 ? request.getTransitionKey().trim().toUpperCase()
                 : from + "_TO_" + to;
 
-        if (transitionsByKey.containsKey(key)) {
+        if (key.length() > 64 || (request.getDescription() != null && request.getDescription().length() > 10000)) {
+            throw new BadRequestException("Transition key or description exceeds the supported length.");
+        }
+        if (transitionsByKey.containsKey(key)
+                || (transitionRepository != null && (transitionRepository.existsByTransitionKeyIgnoreCase(key)
+                || transitionRepository.existsByFromStatusIgnoreCaseAndToStatusIgnoreCase(from, to)))) {
             throw new BadRequestException("Transition already exists with key: " + key);
         }
 
         List<String> roles = request.getAllowedRoles() != null && !request.getAllowedRoles().isEmpty()
-                ? request.getAllowedRoles().stream().map(String::toUpperCase).collect(Collectors.toList())
+                ? request.getAllowedRoles().stream().map(role -> role.trim().toUpperCase()).distinct().collect(Collectors.toList())
                 : List.of("SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN");
+
+        Set<String> supportedRoles = Set.of("CUSTOMER", "SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN");
+        if (roles.isEmpty() || roles.stream().anyMatch(role -> !supportedRoles.contains(role)) || roles.size() > supportedRoles.size()) {
+            throw new BadRequestException("Transition roles must be selected from " + supportedRoles);
+        }
 
         AllowedTransitionDto dto = AllowedTransitionDto.builder()
                 .id(transitionIdSeq.incrementAndGet())
@@ -406,8 +574,72 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
                 .updatedAt(Instant.now())
                 .build();
 
+        if (transitionRepository != null) {
+            try {
+                dto = toDto(transitionRepository.saveAndFlush(toEntity(dto)));
+            } catch (DataIntegrityViolationException duplicate) {
+                throw new BadRequestException("Transition already exists for key or status pair: " + key);
+            }
+            saveConfigurationAudit("TRANSITION", key, actorUserId, actorEmail, request.getChangeReason(), null, dto);
+        }
         transitionsByKey.put(key, dto);
         return dto;
+    }
+
+    private void requireConfigurationAuditActor(Long actorUserId, String actorEmail, String reason) {
+        if (actorUserId == null || actorEmail == null || actorEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted lifecycle administrator is required");
+        }
+        if (reason == null || reason.isBlank() || reason.trim().length() > 500) {
+            throw new BadRequestException("A documented configuration change reason of 1 to 500 characters is required");
+        }
+        if (statusRepository == null || transitionRepository == null || configurationAuditRepository == null) {
+            throw new IllegalStateException("Lifecycle persistence and configuration audit repositories must be initialized");
+        }
+    }
+
+    private void saveConfigurationAudit(String type, String key, Long actorUserId, String actorEmail,
+                                        String reason, Object previous, Object current) {
+        TicketLifecycleConfigurationAuditEntity audit = new TicketLifecycleConfigurationAuditEntity();
+        audit.setAuditId(UUID.randomUUID().toString());
+        audit.setConfigurationType(type);
+        audit.setConfigurationKey(key);
+        audit.setAction("CREATED");
+        audit.setActorUserId(actorUserId);
+        audit.setActorEmail(actorEmail.trim().toLowerCase(Locale.ROOT));
+        audit.setChangeReason(reason.trim());
+        try {
+            audit.setPreviousConfiguration(previous == null ? null : objectMapper.writeValueAsString(previous));
+            audit.setNewConfiguration(objectMapper.writeValueAsString(current));
+        } catch (Exception serializationFailure) {
+            throw new IllegalStateException("Could not serialize lifecycle configuration audit data", serializationFailure);
+        }
+        audit.setCreatedAt(Instant.now());
+        configurationAuditRepository.saveAndFlush(audit);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TicketLifecycleConfigurationAuditDto> getConfigurationAudit(Pageable pageable) {
+        if (configurationAuditRepository == null) {
+            return Page.empty(pageable == null ? PageRequest.of(0, 20) : pageable);
+        }
+        int page = pageable == null ? 0 : Math.max(0, pageable.getPageNumber());
+        int size = pageable == null ? 20 : Math.max(1, Math.min(pageable.getPageSize(), 100));
+        Pageable requestedPage = PageRequest.of(page, size);
+        return configurationAuditRepository.findAllByOrderByCreatedAtDesc(requestedPage)
+                .map(entity -> TicketLifecycleConfigurationAuditDto.builder()
+                        .auditId(entity.getAuditId())
+                        .configurationType(entity.getConfigurationType())
+                        .configurationKey(entity.getConfigurationKey())
+                        .action(entity.getAction())
+                        .actorUserId(entity.getActorUserId())
+                        .actorEmail(entity.getActorEmail())
+                        .changeReason(entity.getChangeReason())
+                        .previousConfiguration(entity.getPreviousConfiguration())
+                        .newConfiguration(entity.getNewConfiguration())
+                        .createdAt(entity.getCreatedAt())
+                        .build());
     }
 }
 

@@ -1,0 +1,9 @@
+﻿@startuml
+title messaging request sequence; operation unverified
+actor Caller
+participant Security
+participant "messaging controller" as C
+Caller -> Security : HTTP request
+Security -> C : continue if permitted
+C --> Caller : response contract requires audit
+@enduml

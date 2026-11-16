@@ -1,4 +1,4 @@
-# HirrApp Library Template
+﻿# HirrApp Library Template
 
 Canonical reusable Java 21 library template for the HirrApp ecosystem.
 
@@ -12,4 +12,5 @@ Canonical reusable Java 21 library template for the HirrApp ecosystem.
 ```bash
 mvn clean test
 ```
+
 

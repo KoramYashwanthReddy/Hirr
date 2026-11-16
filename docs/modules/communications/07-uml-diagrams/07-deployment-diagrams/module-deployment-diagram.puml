@@ -1,0 +1,10 @@
+﻿@startuml
+title communications deployment; runtime unverified
+node "Spring Boot application" {
+ component "communications package"
+}
+database "Configured PostgreSQL"
+note bottom
+Production topology is not verified.
+end note
+@enduml

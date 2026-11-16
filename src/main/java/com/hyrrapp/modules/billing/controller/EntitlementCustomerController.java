@@ -29,7 +29,7 @@ public class EntitlementCustomerController {
     private final EntitlementSecurityEvaluator entitlementSecurityEvaluator;
     private final BillingAccountRepository billingAccountRepository;
 
-    @GetMapping({"", "/", "/me", "/summary"})
+    @GetMapping({"", "/me", "/summary"})
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<AccountEntitlementsSummaryDto>> getMyEntitlements(
             @RequestParam(value = "billingAccountId", required = false) Long billingAccountId,

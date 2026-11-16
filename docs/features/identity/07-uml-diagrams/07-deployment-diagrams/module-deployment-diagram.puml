@@ -1,0 +1,10 @@
+﻿@startuml
+title identity deployment; runtime unverified
+node "Spring Boot application" {
+ component "identity package"
+}
+database "Configured PostgreSQL"
+note bottom
+Production topology is not verified.
+end note
+@enduml

@@ -1,150 +1,29 @@
-# Codebase audit index
+# Audit register
 
-This folder is the canonical audit workspace. There is one detailed audit file per core feature/module, one per service-reactor project, and one per frontend workspace or shared browser surface. Each module file separates current source/UI/test evidence from the target improved flow. `UNVERIFIED` means the repository alone does not prove runtime behavior.
+Audit date: 2026-11-16 (client local date). Scope: checked-out repository source, build/configuration, SQL artifacts, frontend routes/files, test inventories, and Git status. `.env` values were not read.
 
-## Audit map
+## Findings
 
-- [Cross-cutting platform readiness](platform-readiness.md)
-- [Competitor-informed product benchmark](market-benchmark.md)
-- [Module 30 — Customer support preferences, feedback & satisfaction experience](module30-customer-feedback-implementation-report.md)
-- [Module 31 — Support agent workspace & unified ticket inbox](module31-agent-workspace-implementation-report.md)
-- [Module 32 — Support queue management, routing & assignment service](module32-queue-routing-implementation-report.md)
-- [Module 33 — Agent ownership, ticket transfer & collaborative case handling](module33-agent-ownership-implementation-report.md)
-- [Module 34 — Internal notes, private discussions & controlled case collaboration](module34-internal-notes-implementation-report.md)
-- [Module 35 — Agent workload, availability, skills & productivity management](module35-agent-workload-implementation-report.md)
-- [Module 36 — Support conversation service & message lifecycle management](module36-support-conversation-implementation-report.md)
-- [Module 37 — Secure attachment service, file storage & access-controlled downloads](module37-support-attachment-implementation-report.md)
-- [Module 38 — Attachment validation, malware scanning & sensitive data protection](module38-attachment-validation-implementation-report.md)
-- [Module 39 — Saved replies, response templates & contextual communication](module39-saved-replies-implementation-report.md)
-- [Module 40 — Evidence history, attachment integrity & secure retention policies](module40-evidence-retention-implementation-report.md)
-- [Module 36 (Legacy Audit) — Application transparency, response commitments, and notifications](module36-application-transparency-response-commitment-notification-audit.md)
-- [Module SRUI-01 — Support System Repository, Database, API, Security & UI Baseline Audit](srui01-support-repository-audit-report.md)
-- [Module SRUI-02 — User, Company Role & Support Authorization Gap Analysis](srui02-role-and-authorization-gap-analysis.md)
-- [Module SRUI-03 — Support Role Catalog, Role Hierarchy & Responsibility Matrix](srui03-support-role-catalog-and-responsibility-matrix.md)
-- [Module SRUI-04 — Feature-to-Role, Permission & UI Mapping](srui04-feature-to-role-permission-ui-mapping.md)
-- [Module SRUI-05 — Support Role Implementation Specification, UI Scope Definition & Acceptance Criteria](srui05-support-role-implementation-specification.md)
-- [Module SRUI-06 — Support Role Database Integration, Schema Migration & Existing Identity Reuse](srui06-support-role-database-integration-report.md)
-- [Module SRUI-07 — Support Role Initialization, Idempotent Seeding & Role Lifecycle Management](srui07-support-role-initialization-report.md)
-- [Module SRUI-08 — Fine-Grained Support Permissions & Role-to-Permission Mapping](srui08-support-permission-mapping-report.md)
-- [Module SRUI-09 — Support Team Membership, Ticket Assignment & Organizational Scope Integration](srui09-support-team-scope-integration-report.md)
-- [Module SRUI-10 — Support Backend API Authorization, Resource-Level Access & Tenant Isolation Verification](srui10-support-backend-authorization-report.md)
-- [Module SRUI-11 — Existing Customer Support Features: User & Company Role UI Integration](srui11-customer-support-ui-integration-report.md)
-- [Module SRUI-12 — Existing Support Ticket, Ticket Lifecycle & Customer Tracking UI Integration](srui12-ticket-lifecycle-customer-tracking-report.md)
-- [Module SRUI-13 — Existing Agent Workspace, Ticket Queues, Assignment & Collaboration UI Integration](srui13-agent-workspace-queue-assignment-report.md)
-- [Module SRUI-14 — Existing Conversation, Internal Notes, Attachments & Secure Evidence UI Integration](srui14-conversation-notes-attachments-report.md)
-- [Module SRUI-15 — Existing Saved Replies, Communication Templates, Ticket History & Retention UI Integration](srui15-saved-replies-history-retention-report.md)
-- [Module SRUI-16 — Support Team Lead, Support Manager & Support Administrator UI Integration for Existing Features](srui16-support-management-report.md)
-- [Module SRUI-12 — Existing Support Ticket, Ticket Lifecycle & Customer Tracking UI Integration](srui12-ticket-lifecycle-customer-tracking-report.md)
-- [Module SRUI-13 — Existing Agent Workspace, Ticket Queues, Assignment & Collaboration UI Integration](srui13-agent-workspace-queue-assignment-report.md)
-- [Module SRUI-14 — Existing Conversation, Internal Notes, Attachments & Secure Evidence UI Integration](srui14-conversation-notes-attachments-report.md)
-- [Module SRUI-15 — Existing Saved Replies, Communication Templates, Ticket History & Retention UI Integration](srui15-saved-replies-history-retention-report.md)
-- [Module SRUI-16 — Support Team Lead, Support Manager & Support Administrator UI Integration for Existing Features](srui16-support-management-report.md)
+| ID | Severity | Finding | Evidence | Status |
+|---|---|---|---|---|
+| AUDIT-0001 | P1_HIGH | Database change execution is not established consistently: configured SQL initializer/schema and 367 manual scripts coexist; root build lacks Flyway/Liquibase. | `pom.xml`; `src/main/resources/application.yaml`; `src/main/resources/db/manual/` | PARTIALLY_IMPLEMENTED |
+| AUDIT-0002 | P1_HIGH | Repository contains 43 modules, 648 controllers and 779 entity files; complete call-path and role coverage cannot be established by filename inventory alone. | `src/main/java/com/hyrrapp/modules/` static inventory | IMPLEMENTED_UNVERIFIED |
+| AUDIT-0003 | P1_HIGH | `ddl-auto` defaults to `update` in the checked-in main configuration, which can mutate schemas at application startup. Production override must be verified. | `src/main/resources/application.yaml` | IMPLEMENTED_VERIFIED (config value) |
+| AUDIT-0004 | P2_MEDIUM | Role names used in controller annotations include values not present in `auth.entity.Role` (for example `CANDIDATE`, `FINANCE_ADMIN`, `PLATFORM_ADMIN`, `REVIEWER`, `SUPPORT_SUPERVISOR`, `SUPERADMIN`). Authority provisioning/mapping could not be reconciled statically. | `auth/entity/Role.java`; module controller annotations | IMPLEMENTED_UNVERIFIED |
+| AUDIT-0005 | P2_MEDIUM | Frontend has hybrid React and static page implementations; full route parity, authorization UX, and error/loading states were not exhaustively traced. | `frontend/package.json`; `frontend/src/app/routes.tsx`; `frontend/app/`; `frontend/auth/` | IMPLEMENTED_UNVERIFIED |
+| AUDIT-0006 | INFO | Source and docs were already modified at audit start. Changes outside `docs/` are preserved. | `git status --short` at start | Observed |
+| AUDIT-0007 | P1_HIGH | Frontend suite currently has 1,748 failing assertions, including missing expected assets and migration/catalog expectations. | `npm.cmd test`, 2026-11-16; 3,844 total, 2,096 passed | Reproduced; root causes not fully established |
 
-## Core platform packages
+## Security review summary
 
-- [Application bootstrap](platform/application-bootstrap.md)
-- [Shared core components](platform/common.md)
-- [Core configuration and security](platform/config.md)
-- [Core gateway package](platform/gateway.md)
+Security configuration enables stateless sessions, method security and several custom filters. All requests not matched earlier end at `.anyRequest().authenticated()`. This is positive baseline evidence, not proof of resource ownership or tenant isolation for each endpoint. CSRF is disabled and must be reviewed against credential transport and browser behavior. CSP includes broad `https:` sources plus `unsafe-inline` and `unsafe-eval`, so policy effectiveness is limited. No penetration test was run.
 
-## Core features and modules
+## Verification limits
 
-- [analytics](features/analytics.md)
-- [anomaly](features/anomaly.md)
-- [application](features/application.md)
-- [auth](features/auth.md)
-- [automation](features/automation.md)
-- [billing](features/billing.md)
-- [cache](features/cache.md)
-- [calendar](features/calendar.md)
-- [candidate](features/candidate.md)
-- [communications](features/communications.md)
-- [company](features/company.md)
-- [dashboard](features/dashboard.md)
-- [duplicate](features/duplicate.md)
-- [email](features/email.md)
-- [evaluation](features/evaluation.md)
-- [event-bus](features/event-bus.md)
-- [feature-flags](features/feature-flags.md)
-- [follow](features/follow.md)
-- [fraud-governance](features/fraud-governance.md)
-- [fraud-queue](features/fraud-queue.md)
-- [fraud-ring](features/fraud-ring.md)
-- [hiring-manager](features/hiring-manager.md)
-- [identity](features/identity.md)
-- [integration](features/integration.md)
-- [interview](features/interview.md)
-- [interviewer](features/interviewer.md)
-- [jobs](features/jobs.md)
-- [messaging](features/messaging.md)
-- [notification](features/notification.md)
-- [persistence](features/persistence.md)
-- [preference](features/preference.md)
-- [recommendation](features/recommendation.md)
-- [recruiter](features/recruiter.md)
-- [recruitment](features/recruitment.md)
-- [referral](features/referral.md)
-- [resume-intelligence](features/resume-intelligence.md)
-- [screening](features/screening.md)
-- [search](features/search.md)
-- [superadmin](features/superadmin.md)
-- [user](features/user.md)
-- [velocity](features/velocity.md)
-- [webhook](features/webhook.md)
-- [websocket](features/websocket.md)
+This pass used static repository inspection. It did not start application services, connect to databases, validate production configuration, exercise a browser, or execute backend/frontend tests. Automated counts are not behavioral verification. Detailed entity relationships, unique route count, role-by-action matrix, external provider behavior, and tenant/resource authorization require targeted review.
 
-## Maven service-reactor projects
+## Replacement/deletion report
 
-- [hyrrapp-applications-service](services/hyrrapp-applications-service.md)
-- [hyrrapp-billing-service](services/hyrrapp-billing-service.md)
-- [hyrrapp-common](services/hyrrapp-common.md)
-- [hyrrapp-company-service](services/hyrrapp-company-service.md)
-- [hyrrapp-gateway](services/hyrrapp-gateway.md)
-- [hyrrapp-governance-service](services/hyrrapp-governance-service.md)
-- [hyrrapp-identity-service](services/hyrrapp-identity-service.md)
-- [hyrrapp-interview-service](services/hyrrapp-interview-service.md)
-- [hyrrapp-jobs-service](services/hyrrapp-jobs-service.md)
-- [hyrrapp-messaging-service](services/hyrrapp-messaging-service.md)
-- [hyrrapp-notification-service](services/hyrrapp-notification-service.md)
-- [hyrrapp-profile-service](services/hyrrapp-profile-service.md)
-- [hyrrapp-recommendation-service](services/hyrrapp-recommendation-service.md)
-- [hyrrapp-search-service](services/hyrrapp-search-service.md)
-- [hyrrapp-social-service](services/hyrrapp-social-service.md)
+The prior contents of `docs/` were removed after repository and application inventory. Only `.md` and `.puml` files were created in the replacement. Exact deletion and final count results are reported in the task completion summary and can be regenerated from the final tree.
 
-## Frontend workspaces and surfaces
-
-- [admin](ui/admin.md)
-- [auth-pages](ui/auth-pages.md)
-- [common](ui/common.md)
-- [company-admin](ui/company-admin.md)
-- [company-owner](ui/company-owner.md)
-- [hiring-manager](ui/hiring-manager.md)
-- [individual-poster](ui/individual-poster.md)
-- [integrations](ui/integrations.md)
-- [interviewer](ui/interviewer.md)
-- [onboarding](ui/onboarding.md)
-- [react-app](ui/react-app.md)
-- [recruiter](ui/recruiter.md)
-- [shared-browser-platform](ui/shared-browser-platform.md)
-- [static-host-and-routing](ui/static-host-and-routing.md)
-- [superadmin](ui/superadmin.md)
-- [user](ui/user.md)
-
-## Conditional new capabilities
-
-- [customer-support](proposed/customer-support.md)
-- [data-portability](proposed/data-portability.md)
-- [localization-regionalization](proposed/localization-regionalization.md)
-- [offer-workflow](proposed/offer-workflow.md)
-- [privacy-operations](proposed/privacy-operations.md)
-- [talent-crm](proposed/talent-crm.md)
-- [tenant-administration](proposed/tenant-administration.md)
-- [trust-safety-cases](proposed/trust-safety-cases.md)
-
-## How to use this audit
-
-1. Start from the desired persona journey and follow its feature, service and UI audit files.
-2. Treat source/test counts as inventory signals. They do not mean tests passed or behavior is production-ready.
-3. Resolve `UNKNOWN`/`UNVERIFIED` by tracing source, running the relevant test/build, and checking the selected staging deployment. Record evidence and commit.
-4. Close findings only when acceptance criteria, security/tenant cases, failure/recovery, observability and UI accessibility have evidence.
-5. Keep module-specific work in the owning audit file. Keep shared risks in `platform-readiness.md` to avoid duplicated backlogs.
+See [security](security.md), [data and migrations](data-and-migrations.md), and [verification record](verification.md).

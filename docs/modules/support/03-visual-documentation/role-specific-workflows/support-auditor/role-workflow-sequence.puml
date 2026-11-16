@@ -1,0 +1,9 @@
+﻿@startuml
+title SUPPORT_AUDITOR — support role annotation
+actor Caller
+participant Security
+participant "support controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

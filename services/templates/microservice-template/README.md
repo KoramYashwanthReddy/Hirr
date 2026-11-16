@@ -1,4 +1,4 @@
-# HirrApp Microservice Template
+﻿# HirrApp Microservice Template
 
 Canonical, production-grade Spring Boot 4.1 microservice template running on Java 21 LTS within the HirrApp microservices ecosystem.
 
@@ -29,4 +29,5 @@ Use the platform provisioning tool to generate a new service from this template:
 ```powershell
 .\scripts\services\provision-microservice.ps1 -ServiceName "analytics-service" -PackageName "com.hyrrapp.analytics" -Port 8085
 ```
+
 

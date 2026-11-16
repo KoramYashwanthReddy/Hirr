@@ -1,0 +1,9 @@
+﻿@startuml
+title COMPANY_ADMIN — application role annotation
+actor Caller
+participant Security
+participant "application controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

@@ -1,0 +1,9 @@
+﻿@startuml
+title ADMIN — candidate role annotation
+actor Caller
+participant Security
+participant "candidate controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

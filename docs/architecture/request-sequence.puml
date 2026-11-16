@@ -1,0 +1,21 @@
+@startuml
+title Typical REST request (structural, not endpoint-specific)
+actor User
+participant Frontend
+participant "Security filters" as Security
+participant Controller
+participant Service
+participant Repository
+database PostgreSQL
+User -> Frontend : submit action
+Frontend -> Security : HTTP request
+Security -> Security : authenticate / authorize
+Security -> Controller : continue if allowed
+Controller -> Service : validated operation
+Service -> Repository : persistence request
+Repository -> PostgreSQL : SQL
+PostgreSQL --> Repository : result
+Repository --> Service : entity/result
+Service --> Controller : response or exception
+Controller --> Frontend : HTTP response
+@enduml

@@ -1,0 +1,9 @@
+﻿@startuml
+title ADMIN — automation role annotation
+actor Caller
+participant Security
+participant "automation controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

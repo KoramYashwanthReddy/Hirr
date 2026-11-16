@@ -1,0 +1,12 @@
+﻿# COMPANY_ADMIN — jobs
+
+Status IMPLEMENTED_UNVERIFIED. Present in global Role enum.
+
+Evidence:
+
+- src/main/java/com/hyrrapp/modules/jobs/form/controller/DynamicJobFormController.java:L24 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+- src/main/java/com/hyrrapp/modules/jobs/responsiveness/controller/RecruiterResponsivenessController.java:L23 @PreAuthorize("hasAnyRole('RECRUITER', 'HIRING_MANAGER', 'COMPANY_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')")
+- src/main/java/com/hyrrapp/modules/jobs/syndication/controller/JobSyndicationController.java:L39 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+- src/main/java/com/hyrrapp/modules/jobs/syndication/controller/JobSyndicationController.java:L49 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+- src/main/java/com/hyrrapp/modules/jobs/syndication/controller/JobSyndicationController.java:L60 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+- src/main/java/com/hyrrapp/modules/jobs/syndication/controller/JobSyndicationController.java:L71 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")

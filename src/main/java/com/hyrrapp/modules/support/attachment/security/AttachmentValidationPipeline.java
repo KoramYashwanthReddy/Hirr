@@ -14,7 +14,9 @@ public interface AttachmentValidationPipeline {
             long durationMs
     ) {
         public boolean isDownloadable() {
-            return "AVAILABLE".equals(status);
+            return "AVAILABLE".equalsIgnoreCase(status)
+                    && "PASSED".equalsIgnoreCase(validationStatus)
+                    && "CLEAN".equalsIgnoreCase(scanStatus);
         }
     }
 

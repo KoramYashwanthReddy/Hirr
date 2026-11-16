@@ -1,0 +1,9 @@
+﻿@startuml
+title SUPER_ADMIN — anomaly role annotation
+actor Caller
+participant Security
+participant "anomaly controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

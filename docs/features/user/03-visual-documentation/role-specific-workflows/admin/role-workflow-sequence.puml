@@ -1,0 +1,9 @@
+﻿@startuml
+title ADMIN — user role annotation
+actor Caller
+participant Security
+participant "user controller" as C
+Caller -> Security : request
+Security -> C : continue if permitted
+C --> Caller : response contract unverified
+@enduml

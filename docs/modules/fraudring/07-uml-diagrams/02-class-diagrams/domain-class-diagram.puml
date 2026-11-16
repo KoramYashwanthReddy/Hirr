@@ -1,0 +1,11 @@
+﻿@startuml
+title fraudring entity inventory; relationships omitted
+class "FraudRingAnalysisRunEntity"
+class "FraudRingClusterEntity"
+class "FraudRingClusterMemberEntity"
+class "FraudRingDetectionRuleEntity"
+class "FraudRingRelationshipEvidenceEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

@@ -1,0 +1,30 @@
+﻿# Business requirement evidence: auth
+
+No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
+
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L25 — @RequestMapping
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L40 — @PostMapping("/api/auth/send-otp")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L47 — @PostMapping("/api/auth/verify-otp")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L57 — @PostMapping("/api/auth/register")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L65 — @PostMapping("/api/auth/login")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L85 — @PostMapping("/api/auth/refresh")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L96 — @PostMapping("/api/auth/forgot-password")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L103 — @PostMapping("/api/auth/reset-password")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L110 — @GetMapping("/api/auth/me")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L118 — @GetMapping({"/api/auth/sessions", "/api/admin/profile/sessions"})
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L127 — @DeleteMapping({"/api/auth/sessions/{sessionId}", "/api/admin/profile/sessions/{sessionId}"})
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L136 — @DeleteMapping("/api/auth/sessions")
+- src/main/java/com/hyrrapp/modules/auth/controller/AuthController.java:L145 — @PostMapping("/api/auth/logout")
+- src/main/java/com/hyrrapp/modules/auth/controller/DeviceTrustController.java:L18 — @RequestMapping("/api/auth/device-trust")
+- src/main/java/com/hyrrapp/modules/auth/controller/DeviceTrustController.java:L24 — @GetMapping("/info")
+- src/main/java/com/hyrrapp/modules/auth/controller/DeviceTrustController.java:L33 — @PostMapping("/trust")
+- src/main/java/com/hyrrapp/modules/auth/controller/OAuthController.java:L15 — @RequestMapping("/api/auth/oauth")
+- src/main/java/com/hyrrapp/modules/auth/controller/OAuthController.java:L21 — @GetMapping({ "/{provider}", "/{provider}/url" })
+- src/main/java/com/hyrrapp/modules/auth/controller/OAuthController.java:L28 — @GetMapping("/{provider}/callback")
+- src/main/java/com/hyrrapp/modules/auth/controller/OAuthController.java:L38 — @PostMapping("/callback")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L16 — @RequestMapping("/api/auth/2fa")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L26 — @PostMapping("/verify")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L37 — @PostMapping("/resend")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L47 — @GetMapping("/status")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L58 — @PostMapping("/enable")
+- src/main/java/com/hyrrapp/modules/auth/controller/TwoFactorController.java:L69 — @PostMapping("/disable")

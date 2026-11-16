@@ -1,0 +1,9 @@
+﻿@startuml
+title anomaly entity inventory; relationships omitted
+class "ReferralAnomalyFindingEntity"
+class "ReferralAnomalyRuleEntity"
+class "ReferralContextObservationEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

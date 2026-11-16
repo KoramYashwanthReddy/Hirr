@@ -1,0 +1,97 @@
+﻿# customersuccess mapping source index
+
+Mapping source lines 60, not unique endpoint count.
+
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L23 — @RequestMapping("/api/v1/customer-success")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L37 — @GetMapping("/onboarding/dashboard")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L47 — @GetMapping("/onboarding/templates")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L53 — @GetMapping("/onboarding/templates/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L59 — @PostMapping("/onboarding/templates")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L67 — @PutMapping("/onboarding/templates/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L76 — @PostMapping("/onboarding/templates/{id}/publish")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L84 — @PostMapping("/onboarding/templates/{id}/retire")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L96 — @PostMapping("/onboarding")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L104 — @GetMapping("/onboarding")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L120 — @GetMapping("/onboarding/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L126 — @GetMapping("/onboarding/company/{companyId}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L133 — @PutMapping("/onboarding/{id}/status")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L142 — @PostMapping("/onboarding/{id}/assign-owner")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L151 — @GetMapping("/onboarding/{id}/milestones")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L157 — @PutMapping("/onboarding/milestones/{id}/status")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L170 — @PostMapping("/onboarding/{id}/blockers")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L179 — @GetMapping("/onboarding/{id}/blockers")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L185 — @GetMapping("/onboarding/blockers/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L191 — @PostMapping("/onboarding/blockers/{id}/resolve")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L204 — @PostMapping("/adoption/signals")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L210 — @GetMapping("/adoption/company/{companyId}/summary")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L218 — @GetMapping("/adoption/company/{companyId}/trend")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L227 — @PostMapping("/adoption/company/{companyId}/collect")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L237 — @GetMapping("/proactive/rules")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L243 — @GetMapping("/proactive/rules/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L249 — @PostMapping("/proactive/rules")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L257 — @PutMapping("/proactive/rules/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L266 — @PostMapping("/proactive/evaluate/company/{companyId}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L272 — @PostMapping("/proactive/evaluate/scheduled")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L278 — @GetMapping("/proactive/recommendations")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L295 — @GetMapping("/proactive/recommendations/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L301 — @PutMapping("/proactive/recommendations/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L24 — @RequestMapping("/api/v1/customer-success")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L41 — @GetMapping("/dashboard")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L51 — @PostMapping("/relationships")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L60 — @GetMapping("/relationships")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L87 — @GetMapping("/relationships/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L106 — @PutMapping("/relationships/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L116 — @PostMapping("/relationships/{id}/assign-owner")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L126 — @GetMapping("/relationships/{id}/ownership-history")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L137 — @PostMapping("/relationships/{id}/objectives")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L147 — @GetMapping("/relationships/{id}/objectives")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L154 — @GetMapping("/objectives/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L160 — @PutMapping("/objectives/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L173 — @PostMapping("/relationships/{id}/interactions")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L183 — @GetMapping("/relationships/{id}/interactions")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L199 — @GetMapping("/interactions/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L215 — @PostMapping("/relationships/{id}/health-assessments")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L225 — @GetMapping("/relationships/{id}/health-assessments/latest")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L233 — @GetMapping("/relationships/{id}/health-assessments")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L244 — @PostMapping("/relationships/{id}/risks")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L254 — @GetMapping("/relationships/{id}/risks")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L261 — @GetMapping("/risks/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L267 — @PutMapping("/risks/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L280 — @PostMapping("/relationships/{id}/follow-ups")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L290 — @GetMapping("/relationships/{id}/follow-ups")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L297 — @GetMapping("/follow-ups/overdue")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L303 — @GetMapping("/follow-ups/{id}")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L309 — @PutMapping("/follow-ups/{id}")
+
+DTO candidates:
+
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/AdoptionEvaluationRunDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/AdoptionSignalDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/AdoptionTrendDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/AssignOnboardingOwnerRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/AssignRelationshipOwnerRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CompanyAdoptionSummaryDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CompanyOnboardingDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CompanyOnboardingMilestoneDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CompanyRelationshipDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateBlockerRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateCompanyRelationshipRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateCustomerInteractionRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateCustomerObjectiveRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateFollowUpActivityRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateHealthAssessmentRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateOnboardingTemplateRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateProactiveRuleRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CreateRelationshipRiskRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CustomerFollowUpActivityDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CustomerInteractionDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CustomerObjectiveDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/CustomerSuccessDashboardDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/IngestAdoptionSignalRequest.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/OnboardingBlockerDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/OnboardingDashboardMetricsDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/OnboardingTemplateDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/OnboardingTemplateMilestoneDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/ProactiveRecommendationDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/ProactiveRuleDto.java
+- src/main/java/com/hyrrapp/modules/customersuccess/dto/RelationshipHealthAssessmentDto.java

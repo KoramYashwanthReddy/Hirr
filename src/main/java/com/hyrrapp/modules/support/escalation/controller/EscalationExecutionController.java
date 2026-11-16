@@ -25,7 +25,7 @@ public class EscalationExecutionController {
 
     private final EscalationExecutionService escalationExecutionService;
 
-    @GetMapping
+    @GetMapping("/instances")
     @PreAuthorize("@supportSecurityEvaluator.canViewEscalations()")
     public ResponseEntity<List<EscalationInstanceDto>> listEscalations(
             @RequestParam(required = false) EscalationState status,
@@ -35,7 +35,7 @@ public class EscalationExecutionController {
         return ResponseEntity.ok(escalationExecutionService.listEscalations(status, ticketReference, page, size));
     }
 
-    @GetMapping("/{escalationId}")
+    @GetMapping("/instances/{escalationId}")
     @PreAuthorize("@supportSecurityEvaluator.canViewEscalations()")
     public ResponseEntity<EscalationInstanceDto> getEscalation(@PathVariable String escalationId) {
         return escalationExecutionService.getEscalationById(escalationId)

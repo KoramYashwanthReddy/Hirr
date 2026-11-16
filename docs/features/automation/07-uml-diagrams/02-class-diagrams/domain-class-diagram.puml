@@ -1,0 +1,9 @@
+﻿@startuml
+title automation entity inventory; relationships omitted
+class "ConsumerInboxEntity"
+class "WorkflowEmergencyAuditEntity"
+class "WorkflowKillSwitchEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

@@ -1,0 +1,10 @@
+﻿@startuml
+title recruiter deployment; runtime unverified
+node "Spring Boot application" {
+ component "recruiter package"
+}
+database "Configured PostgreSQL"
+note bottom
+Production topology is not verified.
+end note
+@enduml

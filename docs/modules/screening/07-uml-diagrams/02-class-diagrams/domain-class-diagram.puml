@@ -1,0 +1,9 @@
+﻿@startuml
+title screening entity inventory; relationships omitted
+class "AccountScreeningCaseEntity"
+class "EmailDomainClassificationEntity"
+class "ScreeningFindingEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

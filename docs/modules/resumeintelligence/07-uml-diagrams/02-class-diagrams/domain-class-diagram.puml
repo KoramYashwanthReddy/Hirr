@@ -1,0 +1,33 @@
+﻿@startuml
+title resumeintelligence entity inventory; relationships omitted
+class "ResumeContactExtractionEntity"
+class "CandidateReconciliationAuditEntity"
+class "DuplicateDetectionCaseEntity"
+class "ProfileEnrichmentAuditEventEntity"
+class "ProfileEnrichmentConflictEntity"
+class "ProfileEnrichmentFieldChangeEntity"
+class "ProfileEnrichmentOperationEntity"
+class "ResumeExperienceExtractionEntity"
+class "ResumeLayoutAdaptationEntity"
+class "ResumeProcessingAttemptEntity"
+class "ResumeProcessingJobEntity"
+class "ResumeProcessingStageEntity"
+class "ResumeExtractionProvenanceEntity"
+class "ResumeQualificationExtractionEntity"
+class "ResumeQualityAssessmentEntity"
+class "ResumeParsingQuotaAuditEventEntity"
+class "ResumeParsingQuotaLedgerEntity"
+class "ResumeParsingUsageOperationEntity"
+class "ResumeExtractionStagingEntity"
+class "ResumeReviewAuditEventEntity"
+class "ResumeSectionRecognitionEntity"
+class "ResumeSkillCanonicalizationEntity"
+class "SkillReviewItemEntity"
+class "ResumeEmploymentTimelineEntity"
+class "ResumeExtractionResultEntity"
+class "ResumeParsingResultEntity"
+class "ResumeVersionAuditEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

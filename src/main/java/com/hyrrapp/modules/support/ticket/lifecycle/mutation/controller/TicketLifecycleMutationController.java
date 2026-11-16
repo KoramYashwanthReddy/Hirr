@@ -6,12 +6,14 @@ import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationSer
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.lifecycle.mutation.dto.*;
 import com.hyrrapp.modules.support.ticket.lifecycle.mutation.service.TicketLifecycleMutationService;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/support/tickets/{reference}")
+@PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class TicketLifecycleMutationController {
 
@@ -30,9 +33,9 @@ public class TicketLifecycleMutationController {
     public ResponseEntity<CustomerLifecycleOptionsDto> getLifecycleOptions(
             @PathVariable("reference") String reference,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
 
         CustomerLifecycleOptionsDto options = mutationService.getLifecycleOptions(reference, userId, isSupportAgent);
@@ -45,10 +48,10 @@ public class TicketLifecycleMutationController {
             @Valid @RequestBody TicketReopenRequest request,
             Authentication authentication,
             HttpServletRequest servletRequest) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String name = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String name = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
         String clientIp = servletRequest != null ? servletRequest.getRemoteAddr() : "127.0.0.1";
 
@@ -62,10 +65,10 @@ public class TicketLifecycleMutationController {
             @Valid @RequestBody TicketCancelRequest request,
             Authentication authentication,
             HttpServletRequest servletRequest) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String name = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String name = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
         String clientIp = servletRequest != null ? servletRequest.getRemoteAddr() : "127.0.0.1";
 
@@ -79,10 +82,10 @@ public class TicketLifecycleMutationController {
             @Valid @RequestBody TicketFollowUpRequest request,
             Authentication authentication,
             HttpServletRequest servletRequest) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String name = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String name = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
         String clientIp = servletRequest != null ? servletRequest.getRemoteAddr() : "127.0.0.1";
 
@@ -94,9 +97,9 @@ public class TicketLifecycleMutationController {
     public ResponseEntity<List<TicketFollowUpRecordDto>> getFollowUps(
             @PathVariable("reference") String reference,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
 
         List<TicketFollowUpRecordDto> list = mutationService.getFollowUps(reference, userId, isSupportAgent);
@@ -109,9 +112,9 @@ public class TicketLifecycleMutationController {
             @Valid @RequestBody ResolutionConfirmationRequest request,
             Authentication authentication,
             HttpServletRequest servletRequest) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         String name = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
         String clientIp = servletRequest != null ? servletRequest.getRemoteAddr() : "127.0.0.1";
@@ -124,28 +127,13 @@ public class TicketLifecycleMutationController {
     public ResponseEntity<List<ResolutionConfirmationRecordDto>> getResolutionConfirmations(
             @PathVariable("reference") String reference,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
 
         List<ResolutionConfirmationRecordDto> list = mutationService.getResolutionConfirmations(reference, userId, isSupportAgent);
         return ResponseEntity.ok(list);
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication == null) return "candidate@hirrapp.com";
-        return authentication.getName();
-    }
-
-    private User resolveUser(String email) {
-        if (email == null || userRepository == null) return null;
-        try {
-            return userRepository.findByEmail(email).orElse(null);
-        } catch (Exception ex) {
-            log.debug("Error looking up user by email {}: {}", email, ex.getMessage());
-            return null;
-        }
     }
 
     private boolean isUserSupportAgent(Long userId, Authentication authentication) {

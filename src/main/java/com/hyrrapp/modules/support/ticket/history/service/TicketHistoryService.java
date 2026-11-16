@@ -39,10 +39,20 @@ public interface TicketHistoryService {
             Long callerUserId,
             boolean isSupportAgent);
 
+    default Optional<TicketResolutionRecordDto> getLatestResolution(
+            String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
+        return getLatestResolution(publicReference, callerUserId, isSupportAgent);
+    }
+
     List<TicketResolutionRecordDto> getResolutionHistory(
             String publicReference,
             Long callerUserId,
             boolean isSupportAgent);
+
+    default List<TicketResolutionRecordDto> getResolutionHistory(
+            String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
+        return getResolutionHistory(publicReference, callerUserId, isSupportAgent);
+    }
 
     void recordTicketCreated(TicketDto ticket, Long actorUserId, String actorEmail, String actorName, String actorType);
 

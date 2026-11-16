@@ -2,6 +2,7 @@ package com.hyrrapp.modules.support.ticket.lifecycle.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,6 +35,10 @@ public class CreateAllowedTransitionRequest {
 
     @JsonProperty("isActive")
     private Boolean isActive;
+
+    @NotBlank(message = "changeReason is required")
+    @Size(max = 500, message = "changeReason must not exceed 500 characters")
+    private String changeReason;
 
     public boolean isRequiresReason() {
         return Boolean.TRUE.equals(requiresReason);

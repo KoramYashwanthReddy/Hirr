@@ -1,0 +1,15 @@
+﻿@startuml
+title jobs entity inventory; relationships omitted
+class "BackgroundJobDefinitionEntity"
+class "BackgroundJobEntity"
+class "BackgroundJobExecutionEntity"
+class "CandidateExperienceFeedbackEntity"
+class "ContinuousImprovementProposalAuditEntity"
+class "ContinuousImprovementProposalEntity"
+class "TrustedJobSearchDefectAuditEntity"
+class "TrustedJobSearchDefectEntity"
+class "JobCategoryEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

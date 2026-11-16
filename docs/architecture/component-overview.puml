@@ -1,0 +1,17 @@
+@startuml
+title HirrApp repository component view (static structure)
+skinparam componentStyle rectangle
+actor Browser
+component "React/Vite + static pages\nfrontend/" as UI
+component "Spring Boot app\nHyrrAppApplication" as APP
+component "Backend modules\ncom.hyrrapp.modules" as MOD
+database "PostgreSQL\nconfigured datasource" as DB
+component "Redis\noptional configuration" as REDIS
+component "services/ Maven workspace\nindependent runtime unverified" as SVCS
+Browser --> UI
+UI --> APP : HTTP / JSON (configured API client)
+APP --> MOD
+MOD --> DB : JPA / SQL
+MOD ..> REDIS : optional
+SVCS ..> APP : deployment relationship unknown
+@enduml

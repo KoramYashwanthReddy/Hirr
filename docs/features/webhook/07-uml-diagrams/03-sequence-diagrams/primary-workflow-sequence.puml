@@ -1,0 +1,9 @@
+﻿@startuml
+title webhook request sequence; operation unverified
+actor Caller
+participant Security
+participant "webhook controller" as C
+Caller -> Security : HTTP request
+Security -> C : continue if permitted
+C --> Caller : response contract requires audit
+@enduml

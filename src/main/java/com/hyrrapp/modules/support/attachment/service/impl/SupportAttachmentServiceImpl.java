@@ -1,6 +1,5 @@
 package com.hyrrapp.modules.support.attachment.service.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
@@ -22,19 +21,14 @@ import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,7 +46,6 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             "exe", "bat", "cmd", "sh", "ps1", "vbs", "js", "jar", "war", "php", "py", "dll", "so", "com", "scr"
     );
 
-    private final ObjectMapper objectMapper;
     private final SupportAttachmentStorageService storageService;
     private final SupportAttachmentRepository attachmentRepository;
     private final SupportTicketService supportTicketService;
@@ -60,22 +53,15 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
     private final AttachmentValidationPipeline validationPipeline;
     private final SupportEvidenceRetentionService evidenceRetentionService;
 
-    // Fast in-memory state for atomic queries and reliable seed verification
-    private final Map<String, SupportAttachmentDto> attachmentsById = new ConcurrentHashMap<>();
-    private final Map<String, List<SupportAttachmentDto>> attachmentsByTicket = new ConcurrentHashMap<>();
-    private final Map<String, String> storageKeysByAttId = new ConcurrentHashMap<>();
-    private final AtomicLong idSequence = new AtomicLong(300);
-
     @Autowired
     public SupportAttachmentServiceImpl(
             ObjectMapper objectMapper,
             SupportAttachmentStorageService storageService,
-            @Autowired(required = false) SupportAttachmentRepository attachmentRepository,
+            SupportAttachmentRepository attachmentRepository,
             @Lazy SupportTicketService supportTicketService,
             @Lazy TicketHistoryService ticketHistoryService,
             @Autowired(required = false) AttachmentValidationPipeline validationPipeline,
             @Autowired(required = false) @Lazy SupportEvidenceRetentionService evidenceRetentionService) {
-        this.objectMapper = objectMapper;
         this.storageService = storageService;
         this.attachmentRepository = attachmentRepository;
         this.supportTicketService = supportTicketService;
@@ -105,104 +91,10 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
     @PostConstruct
     public void init() {
-        try {
-            ClassPathResource resource = new ClassPathResource("architecture/support-attachment-governance-catalog.json");
-            if (resource.exists()) {
-                try (InputStream is = resource.getInputStream()) {
-                    JsonNode root = objectMapper.readTree(is);
-                    if (root.has("seedAttachments")) {
-                        for (JsonNode attNode : root.get("seedAttachments")) {
-                            String attId = attNode.get("attachmentId").asText();
-                            String ticketRef = attNode.get("ticketReference").asText();
-                            String convId = attNode.has("conversationId") && !attNode.get("conversationId").isNull()
-                                    ? attNode.get("conversationId").asText() : null;
-                            String msgId = attNode.has("messageId") && !attNode.get("messageId").isNull()
-                                    ? attNode.get("messageId").asText() : null;
-                            Long uploaderId = attNode.get("uploaderUserId").asLong();
-                            String uploaderEmail = attNode.get("uploaderEmail").asText();
-                            String uploaderType = attNode.get("uploaderType").asText();
-                            String companyId = attNode.get("companyId").asText();
-                            String origName = attNode.get("originalFilename").asText();
-                            String mediaType = attNode.get("mediaType").asText();
-                            long size = attNode.get("fileSize").asLong();
-                            String visibility = attNode.get("visibility").asText();
-                            String status = attNode.get("status").asText();
-
-                            // Create storage file if not exists
-                            byte[] dummyContent = ("Seed attachment content for " + origName).getBytes(StandardCharsets.UTF_8);
-                            String storageKey;
-                            try {
-                                storageKey = storageService.storeAttachment(ticketRef, attId, origName, dummyContent, mediaType);
-                            } catch (Exception ex) {
-                                storageKey = "support-attachments/" + ticketRef + "/seed-" + origName;
-                            }
-                            String checksum = storageService.calculateSha256(dummyContent);
-
-                            SupportAttachmentDto dto = SupportAttachmentDto.builder()
-                                    .attachmentId(attId)
-                                    .ticketReference(ticketRef)
-                                    .conversationId(convId)
-                                    .messageId(msgId)
-                                    .noteId(null)
-                                    .uploaderUserId(uploaderId)
-                                    .uploaderEmail(uploaderEmail)
-                                    .uploaderName(uploaderType.equals("CUSTOMER") ? "Requester" : "Support Agent")
-                                    .uploaderRole(uploaderType.equals("CUSTOMER") ? "ROLE_USER" : "ROLE_SUPPORT_AGENT")
-                                    .uploaderType(uploaderType)
-                                    .companyId(companyId)
-                                    .originalFilename(origName)
-                                    .sanitizedFilename(sanitizeFilename(origName))
-                                    .mediaType(mediaType)
-                                    .fileSize(size)
-                                    .visibility(visibility)
-                                    .status(status)
-                                    .validationStatus("PASSED")
-                                    .scanStatus("CLEAN")
-                                    .scannedAt(Instant.now())
-                                    .scannerName("HEURISTIC_RULE_ENGINE")
-                                    .scanDetails("Clean seed baseline")
-                                    .quarantineReason(null)
-                                    .sensitiveDataDetected(false)
-                                    .sensitiveDataCategory(null)
-                                    .scanAttemptCount(1)
-                                    .downloadUrl("/api/v1/support/attachments/" + attId + "/download")
-                                    .canDownload("AVAILABLE".equalsIgnoreCase(status))
-                                    .sha256Checksum(checksum)
-                                    .createdAt(Instant.now())
-                                    .updatedAt(Instant.now())
-                                    .build();
-
-                            attachmentsById.put(attId, dto);
-                            attachmentsByTicket.computeIfAbsent(ticketRef, k -> new ArrayList<>()).add(dto);
-                            storageKeysByAttId.put(attId, storageKey);
-
-                            if (evidenceRetentionService != null) {
-                                try {
-                                    SupportRetentionPolicyDto pol = evidenceRetentionService.resolvePolicyForAttachment(dto);
-                                    dto.setRetentionPolicyId(pol.getPolicyId());
-                                    dto.setRetentionDeadline(dto.getCreatedAt().plus(pol.getRetentionDays(), ChronoUnit.DAYS));
-                                    evidenceRetentionService.registerAttachment(dto);
-                                } catch (Exception ignored) {}
-                            }
-
-                            if (attachmentRepository != null) {
-                                try {
-                                    if (attachmentRepository.findByAttachmentId(attId).isEmpty()) {
-                                        SupportAttachmentEntity entity = mapDtoToEntity(dto, storageKey);
-                                        attachmentRepository.save(entity);
-                                    }
-                                } catch (Exception e) {
-                                    log.debug("Database sync skipped for seed attachment {}: {}", attId, e.getMessage());
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            log.info("Initialized SupportAttachmentService with {} seed attachments", attachmentsById.size());
-        } catch (Exception e) {
-            log.warn("Could not load support attachment governance catalog: {}", e.getMessage());
+        if (attachmentRepository == null) {
+            throw new IllegalStateException("Support attachment persistence is required");
         }
+        log.info("Initialized SupportAttachmentService with repository-backed attachment access");
     }
 
     @Override
@@ -219,6 +111,10 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             boolean isSupportStaff,
             String companyScope) {
 
+        if (callerUserId == null || callerEmail == null || callerEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required to upload support attachments");
+        }
+
         // 1. Authorize ticket access and resolve company
         TicketDto ticket = validateTicketAndAccess(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
 
@@ -229,12 +125,18 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         String uploaderType = isSupportStaff ? "AGENT" : "CUSTOMER";
         String uploaderRole = callerRole != null ? callerRole : (isSupportStaff ? "ROLE_SUPPORT_AGENT" : "ROLE_USER");
         String uploaderName = (callerName != null && !callerName.isBlank()) ? callerName : (isSupportStaff ? "Support Staff" : "Customer");
-        String uploaderEmail = callerEmail != null ? callerEmail : "user@hirrapp.com";
+        String uploaderEmail = callerEmail;
 
         // 4. Resolve visibility & validate associations
         String visibility = (requestedVisibility != null && !requestedVisibility.isBlank())
                 ? requestedVisibility.trim().toUpperCase()
                 : "PUBLIC";
+        if (!Set.of("PUBLIC", "INTERNAL", "INTERNAL_ONLY").contains(visibility)) {
+            throw new BadRequestException("Attachment visibility must be PUBLIC or INTERNAL");
+        }
+        if ("INTERNAL_ONLY".equals(visibility)) {
+            visibility = "INTERNAL";
+        }
 
         if ("CUSTOMER".equals(uploaderType)) {
             if ("INTERNAL".equals(visibility) || "INTERNAL_ONLY".equals(visibility)) {
@@ -276,8 +178,12 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             pipeResult = validationPipeline.processAttachment(attachmentId, originalFilename, mediaType, fileBytes, checksum);
         } else {
             pipeResult = new AttachmentValidationPipeline.PipelineResult(
-                    "AVAILABLE", "PASSED", "CLEAN", "NONE", "Scanning bypassed", null, false, null, 0
+                    "SCAN_FAILED", "FAILED", "ERROR", "NONE", "Scanner unavailable; attachment blocked", "Scanning is required before download", false, null, 0
             );
+        }
+        if (pipeResult == null) {
+            storageService.deleteAttachment(storageKey);
+            throw new IllegalStateException("Attachment validation returned no result; upload was blocked");
         }
 
         String finalStatus = pipeResult.status();
@@ -290,7 +196,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                 .conversationId(conversationId)
                 .messageId(messageId != null && !messageId.isBlank() ? messageId.trim() : null)
                 .noteId(noteId != null && !noteId.isBlank() ? noteId.trim() : null)
-                .uploaderUserId(callerUserId != null ? callerUserId : 0L)
+                .uploaderUserId(callerUserId)
                 .uploaderEmail(uploaderEmail)
                 .uploaderName(uploaderName)
                 .uploaderRole(uploaderRole)
@@ -317,10 +223,6 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();
-
-        attachmentsById.put(attachmentId, dto);
-        attachmentsByTicket.computeIfAbsent(ticket.getPublicReference(), k -> new ArrayList<>()).add(0, dto);
-        storageKeysByAttId.put(attachmentId, storageKey);
 
         // Module 40: Retention Policy & Evidence Integration
         if (evidenceRetentionService != null) {
@@ -363,31 +265,29 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             }
         }
 
-        if (attachmentRepository != null) {
-            try {
-                SupportAttachmentEntity entity = mapDtoToEntity(dto, storageKey);
-                attachmentRepository.save(entity);
-            } catch (Exception e) {
-                log.warn("Database persistence failed for attachment {}: {}", attachmentId, e.getMessage());
-            }
+        try {
+            attachmentRepository.saveAndFlush(mapDtoToEntity(dto, storageKey));
+        } catch (RuntimeException persistenceFailure) {
+            storageService.deleteAttachment(storageKey);
+            throw persistenceFailure;
         }
-
         // 8. Audit timeline logging
         try {
             String activityType = "ATTACHMENT_UPLOADED";
             if ("QUARANTINED".equals(finalStatus)) {
                 activityType = "ATTACHMENT_QUARANTINED";
-            } else if ("SCAN_FAILED".equals(finalStatus)) {
+            } else if ("SCAN_FAILED".equals(finalStatus) || "REJECTED".equals(finalStatus)) {
                 activityType = "ATTACHMENT_SCAN_FAILED";
             }
 
             ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
+                    .ticketId(ticket.getId())
                     .publicReference(ticket.getPublicReference())
                     .activityType(activityType)
                     .summary(String.format("Attachment %s (%s) %s by %s [%s]",
                             originalFilename,
                             visibility,
-                            "QUARANTINED".equals(finalStatus) ? "quarantined" : ("SCAN_FAILED".equals(finalStatus) ? "scan failed" : "uploaded"),
+                            "QUARANTINED".equals(finalStatus) ? "quarantined" : ("AVAILABLE".equals(finalStatus) ? "uploaded" : "blocked pending review"),
                             uploaderName,
                             pipeResult.scanStatus()))
                     .description(String.format("Attachment ID: %s, Size: %d bytes, Checksum: %s, Scanner: %s, Details: %s",
@@ -396,7 +296,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                     .actorEmail(uploaderEmail)
                     .actorDisplayName(uploaderName)
                     .actorType(uploaderType)
-                    .visibility("PUBLIC".equals(visibility) && !"QUARANTINED".equals(finalStatus) ? "CUSTOMER_VISIBLE" : "INTERNAL_ONLY")
+                    .visibility("PUBLIC".equals(visibility) && "AVAILABLE".equals(finalStatus) ? "CUSTOMER_VISIBLE" : "INTERNAL_ONLY")
                     .createdAt(Instant.now())
                     .build());
         } catch (Exception e) {
@@ -417,16 +317,18 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
         validateTicketAndAccess(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
 
-        List<SupportAttachmentDto> list = attachmentsByTicket.getOrDefault(ticketReference.trim().toUpperCase(), Collections.emptyList());
+        List<SupportAttachmentDto> list = attachmentRepository
+                .findByTicketReferenceOrderByCreatedAtDesc(ticketReference.trim().toUpperCase())
+                .stream().map(this::mapEntityToDto).collect(Collectors.toList());
 
         return list.stream()
                 .filter(a -> {
                     // Non-support staff CANNOT see deleted, quarantined, or scan-failed attachments
                     if (!isSupportStaff) {
-                        if (!"AVAILABLE".equalsIgnoreCase(a.getStatus())) {
+                        if (!isApprovedForDownload(a)) {
                             return false;
                         }
-                        if ("INTERNAL".equalsIgnoreCase(a.getVisibility())) {
+                        if (isInternalVisibility(a.getVisibility())) {
                             return false;
                         }
                     } else {
@@ -443,7 +345,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                     }
                     return true;
                 })
-                .map(a -> copyWithDownloadState(a, "AVAILABLE".equalsIgnoreCase(a.getStatus()) && "CLEAN".equalsIgnoreCase(a.getScanStatus())))
+                .map(a -> copyWithDownloadState(a, isApprovedForDownload(a)))
                 .collect(Collectors.toList());
     }
 
@@ -455,17 +357,17 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             boolean isSupportStaff,
             String companyScope) {
 
-        SupportAttachmentDto att = attachmentsById.get(attachmentId);
+        SupportAttachmentDto att = findAttachment(attachmentId);
         if (att == null) {
             throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
         }
 
         // Validate ticket access
-        validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
+        TicketDto ticket = validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
 
         // Strict customer visibility check: hide internal, quarantined, scan-failed, or deleted attachments completely
         if (!isSupportStaff) {
-            if ("INTERNAL".equalsIgnoreCase(att.getVisibility()) || !"AVAILABLE".equalsIgnoreCase(att.getStatus())) {
+            if (isInternalVisibility(att.getVisibility()) || !isApprovedForDownload(att)) {
                 throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
             }
         } else {
@@ -474,7 +376,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             }
         }
 
-        boolean canDownload = "AVAILABLE".equalsIgnoreCase(att.getStatus()) && "CLEAN".equalsIgnoreCase(att.getScanStatus());
+        boolean canDownload = isApprovedForDownload(att);
         return copyWithDownloadState(att, canDownload);
     }
 
@@ -486,17 +388,17 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             boolean isSupportStaff,
             String companyScope) {
 
-        SupportAttachmentDto att = attachmentsById.get(attachmentId);
+        SupportAttachmentDto att = findAttachment(attachmentId);
         if (att == null) {
             throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
         }
 
         // Validate ticket access (Anti-IDOR)
-        validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
+        TicketDto ticket = validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
 
         // Customer download checks
         if (!isSupportStaff) {
-            if ("INTERNAL".equalsIgnoreCase(att.getVisibility())) {
+            if (isInternalVisibility(att.getVisibility())) {
                 log.warn("Blocked customer {} from downloading internal attachment {}", callerUserId, attachmentId);
                 throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
             }
@@ -521,22 +423,14 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         }
 
         // Double check scanStatus is CLEAN
-        if (!"CLEAN".equalsIgnoreCase(att.getScanStatus())) {
-            throw new BadRequestException("Attachment scanStatus is not CLEAN: " + att.getScanStatus());
+        if (!isApprovedForDownload(att)) {
+            throw new BadRequestException("Attachment validation and malware scan are not both approved");
         }
 
         // Look up storage key from memory or entity
-        String storageKey = storageKeysByAttId.get(attachmentId);
-        if (storageKey == null && attachmentRepository != null) {
-            Optional<SupportAttachmentEntity> entityOpt = attachmentRepository.findByAttachmentId(attachmentId);
-            if (entityOpt.isPresent()) {
-                storageKey = entityOpt.get().getStorageKey();
-            }
-        }
-        if (storageKey == null) {
-            // Find in seed or fallback pattern
-            storageKey = "support-attachments/" + att.getTicketReference() + "/seed-" + att.getOriginalFilename();
-        }
+        String storageKey = attachmentRepository.findByAttachmentId(attachmentId)
+                .map(SupportAttachmentEntity::getStorageKey)
+                .orElseThrow(() -> new ResourceNotFoundException("SupportAttachment", "id", attachmentId));
 
         if (!storageService.exists(storageKey)) {
             log.error("Attachment file missing on storage for key: {}", storageKey);
@@ -611,7 +505,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             boolean isSupportStaff,
             String companyScope) {
 
-        SupportAttachmentDto att = attachmentsById.get(attachmentId);
+        SupportAttachmentDto att = findAttachment(attachmentId);
         if (att == null) {
             throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
         }
@@ -633,24 +527,23 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         att.setCanDownload(false);
         att.setUpdatedAt(Instant.now());
 
-        if (attachmentRepository != null) {
-            attachmentRepository.findByAttachmentId(attachmentId).ifPresent(entity -> {
-                entity.setStatus("DELETED");
-                attachmentRepository.save(entity);
-            });
-        }
+        SupportAttachmentEntity storedAttachment = attachmentRepository.findByAttachmentId(attachmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("SupportAttachment", "id", attachmentId));
+        storedAttachment.setStatus("DELETED");
+        storedAttachment.setUpdatedAt(att.getUpdatedAt());
+        attachmentRepository.saveAndFlush(storedAttachment);
 
         if (evidenceRetentionService != null) {
             evidenceRetentionService.recordEvidence(SupportAttachmentEvidenceDto.builder()
                     .attachmentId(attachmentId)
                     .ticketReference(att.getTicketReference())
                     .contentVersion(att.getContentVersion() != null ? att.getContentVersion() : 1)
-                    .eventType("DELETION_COMPLETED")
+                    .eventType("LOGICAL_DELETION_COMPLETED")
                     .actorType(isSupportStaff ? "AGENT" : "USER")
                     .actorUserId(callerUserId)
                     .actorEmail(callerEmail)
                     .outcome("SUCCESS")
-                    .details("Attachment deleted by " + (isSupportStaff ? "support staff" : "uploader"))
+                    .details("Attachment marked DELETED by " + (isSupportStaff ? "support staff" : "uploader") + "; physical purge follows retention policy")
                     .build());
         }
 
@@ -667,7 +560,9 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
         validateTicketAndAccess(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
 
-        List<SupportAttachmentDto> list = attachmentsByTicket.getOrDefault(ticketReference.trim().toUpperCase(), Collections.emptyList());
+        List<SupportAttachmentDto> list = attachmentRepository
+                .findByTicketReferenceOrderByCreatedAtDesc(ticketReference.trim().toUpperCase())
+                .stream().map(this::mapEntityToDto).collect(Collectors.toList());
 
         int total = 0;
         int pub = 0;
@@ -675,8 +570,8 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         long totalBytes = 0;
 
         for (SupportAttachmentDto a : list) {
-            if ("AVAILABLE".equalsIgnoreCase(a.getStatus())) {
-                if ("INTERNAL".equalsIgnoreCase(a.getVisibility())) {
+            if (isApprovedForDownload(a)) {
+                if (isInternalVisibility(a.getVisibility())) {
                     if (isSupportStaff) {
                         priv++;
                         total++;
@@ -708,6 +603,9 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
         if (ticketReference == null || ticketReference.isBlank()) {
             throw new BadRequestException("Ticket reference is required");
+        }
+        if (callerUserId == null || callerEmail == null || callerEmail.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required to access support attachments");
         }
 
         String normRef = ticketReference.trim().toUpperCase();
@@ -780,9 +678,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
     }
 
     private String resolveMediaType(String declaredContentType, String filename) {
-        if (declaredContentType != null && !declaredContentType.isBlank() && !declaredContentType.equals("application/octet-stream")) {
-            return declaredContentType.toLowerCase(Locale.ROOT);
-        }
+        // Client supplied Content-Type is untrusted; derive the response type from the validated extension.
         String ext = extractExtension(filename);
         return switch (ext) {
             case "png" -> "image/png";
@@ -799,6 +695,17 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         };
     }
 
+    private boolean isApprovedForDownload(SupportAttachmentDto attachment) {
+        return attachment != null
+                && "AVAILABLE".equalsIgnoreCase(attachment.getStatus())
+                && "PASSED".equalsIgnoreCase(attachment.getValidationStatus())
+                && "CLEAN".equalsIgnoreCase(attachment.getScanStatus());
+    }
+
+    private boolean isInternalVisibility(String visibility) {
+        return "INTERNAL".equalsIgnoreCase(visibility) || "INTERNAL_ONLY".equalsIgnoreCase(visibility);
+    }
+
     @Override
     public SupportAttachmentDto rescanAttachment(
             String attachmentId,
@@ -811,27 +718,20 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             throw new AccessDeniedException("Only authorized support personnel can trigger attachment rescans");
         }
 
-        SupportAttachmentDto att = attachmentsById.get(attachmentId);
+        SupportAttachmentDto att = findAttachment(attachmentId);
         if (att == null) {
             throw new ResourceNotFoundException("SupportAttachment", "id", attachmentId);
         }
 
-        validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
+        TicketDto ticket = validateTicketAndAccess(att.getTicketReference(), callerUserId, callerEmail, isSupportStaff, companyScope);
 
         if ("DELETED".equalsIgnoreCase(att.getStatus())) {
             throw new BadRequestException("Cannot rescan deleted attachment");
         }
 
-        String storageKey = storageKeysByAttId.get(attachmentId);
-        if (storageKey == null && attachmentRepository != null) {
-            Optional<SupportAttachmentEntity> entityOpt = attachmentRepository.findByAttachmentId(attachmentId);
-            if (entityOpt.isPresent()) {
-                storageKey = entityOpt.get().getStorageKey();
-            }
-        }
-        if (storageKey == null) {
-            storageKey = "support-attachments/" + att.getTicketReference() + "/seed-" + att.getOriginalFilename();
-        }
+        String storageKey = attachmentRepository.findByAttachmentId(attachmentId)
+                .map(SupportAttachmentEntity::getStorageKey)
+                .orElseThrow(() -> new ResourceNotFoundException("SupportAttachment", "id", attachmentId));
 
         if (!storageService.exists(storageKey)) {
             throw new ResourceNotFoundException("Attachment file not found in storage");
@@ -845,8 +745,11 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             pipeResult = validationPipeline.processAttachment(attachmentId, att.getOriginalFilename(), att.getMediaType(), content, checksum);
         } else {
             pipeResult = new AttachmentValidationPipeline.PipelineResult(
-                    "AVAILABLE", "PASSED", "CLEAN", "BYPASS", "Scanner not configured", null, false, null, 0
+                    "SCAN_FAILED", "FAILED", "ERROR", "BYPASS", "Scanner not configured; attachment remains blocked", "Scanning is required before download", false, null, 0
             );
+        }
+        if (pipeResult == null) {
+            throw new IllegalStateException("Attachment validation returned no result; scan remains blocked");
         }
 
         int nextAttempt = (att.getScanAttemptCount() != null ? att.getScanAttemptCount() : 1) + 1;
@@ -864,29 +767,24 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         att.setCanDownload(pipeResult.isDownloadable());
         att.setUpdatedAt(Instant.now());
 
-        if (attachmentRepository != null) {
-            try {
-                attachmentRepository.findByAttachmentId(attachmentId).ifPresent(entity -> {
-                    entity.setStatus(pipeResult.status());
-                    entity.setValidationStatus(pipeResult.validationStatus());
-                    entity.setScanStatus(pipeResult.scanStatus());
-                    entity.setScannerName(pipeResult.scannerName());
-                    entity.setScanDetails(pipeResult.scanDetails());
-                    entity.setQuarantineReason(pipeResult.quarantineReason());
-                    entity.setSensitiveDataDetected(pipeResult.sensitiveDataDetected());
-                    entity.setSensitiveDataCategory(pipeResult.sensitiveDataCategory());
-                    entity.setScanAttemptCount(nextAttempt);
-                    entity.setScannedAt(Instant.now());
-                    entity.setUpdatedAt(Instant.now());
-                    attachmentRepository.save(entity);
-                });
-            } catch (Exception e) {
-                log.warn("Database rescan update failed for attachment {}: {}", attachmentId, e.getMessage());
-            }
-        }
+        SupportAttachmentEntity storedAttachment = attachmentRepository.findByAttachmentId(attachmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("SupportAttachment", "id", attachmentId));
+        storedAttachment.setStatus(pipeResult.status());
+        storedAttachment.setValidationStatus(pipeResult.validationStatus());
+        storedAttachment.setScanStatus(pipeResult.scanStatus());
+        storedAttachment.setScannerName(pipeResult.scannerName());
+        storedAttachment.setScanDetails(pipeResult.scanDetails());
+        storedAttachment.setQuarantineReason(pipeResult.quarantineReason());
+        storedAttachment.setSensitiveDataDetected(pipeResult.sensitiveDataDetected());
+        storedAttachment.setSensitiveDataCategory(pipeResult.sensitiveDataCategory());
+        storedAttachment.setScanAttemptCount(nextAttempt);
+        storedAttachment.setScannedAt(att.getScannedAt());
+        storedAttachment.setUpdatedAt(att.getUpdatedAt());
+        attachmentRepository.saveAndFlush(storedAttachment);
 
         try {
             ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
+                    .ticketId(ticket.getId())
                     .publicReference(att.getTicketReference())
                     .activityType("ATTACHMENT_RESCANNED")
                     .summary(String.format("Attachment %s rescanned: outcome is %s (%s)", att.getOriginalFilename(), pipeResult.scanStatus(), pipeResult.status()))
@@ -949,6 +847,63 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                 .createdAt(dto.getCreatedAt() != null ? dto.getCreatedAt() : Instant.now())
                 .updatedAt(dto.getUpdatedAt() != null ? dto.getUpdatedAt() : Instant.now())
                 .version(1L)
+                .build();
+    }
+
+    private SupportAttachmentDto findAttachment(String attachmentId) {
+        if (attachmentId == null || attachmentId.isBlank()) return null;
+        return attachmentRepository.findByAttachmentId(attachmentId)
+                .map(this::mapEntityToDto)
+                .orElse(null);
+    }
+
+    private SupportAttachmentDto mapEntityToDto(SupportAttachmentEntity entity) {
+        return SupportAttachmentDto.builder()
+                .attachmentId(entity.getAttachmentId())
+                .ticketReference(entity.getTicketReference())
+                .conversationId(entity.getConversationId())
+                .messageId(entity.getMessageId())
+                .noteId(entity.getNoteId())
+                .uploaderUserId(entity.getUploaderUserId())
+                .uploaderEmail(entity.getUploaderEmail())
+                .uploaderName(entity.getUploaderName())
+                .uploaderRole(entity.getUploaderRole())
+                .uploaderType(entity.getUploaderType())
+                .companyId(entity.getCompanyId())
+                .originalFilename(entity.getOriginalFilename())
+                .sanitizedFilename(entity.getSanitizedFilename())
+                .mediaType(entity.getMediaType())
+                .fileSize(entity.getFileSize())
+                .visibility(entity.getVisibility())
+                .status(entity.getStatus())
+                .validationStatus(entity.getValidationStatus())
+                .scanStatus(entity.getScanStatus())
+                .scannedAt(entity.getScannedAt())
+                .scannerName(entity.getScannerName())
+                .scanDetails(entity.getScanDetails())
+                .quarantineReason(entity.getQuarantineReason())
+                .sensitiveDataDetected(entity.getSensitiveDataDetected())
+                .sensitiveDataCategory(entity.getSensitiveDataCategory())
+                .scanAttemptCount(entity.getScanAttemptCount())
+                .downloadUrl("/api/v1/support/attachments/" + entity.getAttachmentId() + "/download")
+                .canDownload(isApprovedForDownload(SupportAttachmentDto.builder()
+                        .status(entity.getStatus())
+                        .validationStatus(entity.getValidationStatus())
+                        .scanStatus(entity.getScanStatus())
+                        .build()))
+                .sha256Checksum(entity.getSha256Checksum())
+                .contentVersion(entity.getContentVersion())
+                .integrityStatus(entity.getIntegrityStatus())
+                .integrityVerifiedAt(entity.getIntegrityVerifiedAt())
+                .observedChecksum(entity.getObservedChecksum())
+                .retentionPolicyId(entity.getRetentionPolicyId())
+                .retentionDeadline(entity.getRetentionDeadline())
+                .retentionHold(entity.getRetentionHold())
+                .retentionHoldReason(entity.getRetentionHoldReason())
+                .retentionHoldByUserId(entity.getRetentionHoldByUserId())
+                .retentionHoldAt(entity.getRetentionHoldAt())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
                 .build();
     }
 

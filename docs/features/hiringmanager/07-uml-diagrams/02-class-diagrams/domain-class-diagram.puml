@@ -1,0 +1,7 @@
+﻿@startuml
+title hiringmanager entity inventory; relationships omitted
+class "No Entity-suffixed source detected"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

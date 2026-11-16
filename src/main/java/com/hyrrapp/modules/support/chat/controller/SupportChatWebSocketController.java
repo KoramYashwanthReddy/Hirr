@@ -37,23 +37,20 @@ public class SupportChatWebSocketController {
             return;
         }
 
-        Long userId = 2L;
-        String email = principal.getName();
-        String name = "User";
-        String role = "ROLE_USER";
-        String senderType = "CUSTOMER";
-
-        if (principal instanceof Authentication auth && auth.getPrincipal() instanceof UserPrincipal up) {
-            userId = up.getId();
-            email = up.getEmail();
-            name = up.getFirstName() != null ? up.getFirstName() + (up.getLastName() != null ? " " + up.getLastName() : "") : "User";
-            if (auth.getAuthorities() != null && !auth.getAuthorities().isEmpty()) {
-                role = auth.getAuthorities().iterator().next().getAuthority();
-                if (role.startsWith("ROLE_SUPPORT_") || role.equals("ROLE_ADMIN") || role.equals("ROLE_SUPER_ADMIN")) {
-                    senderType = "AGENT";
-                }
-            }
+        if (!(principal instanceof Authentication auth)
+                || !(auth.getPrincipal() instanceof UserPrincipal up)
+                || up.getId() == null || up.getEmail() == null || up.getEmail().isBlank()) {
+            log.warn("WebSocket chat message rejected: principal has no persisted user identity for session {}", sessionId);
+            return;
         }
+
+        Long userId = up.getId();
+        String email = up.getEmail();
+        String name = up.getFirstName() != null ? up.getFirstName() + (up.getLastName() != null ? " " + up.getLastName() : "") : "User";
+        String role = auth.getAuthorities() == null ? "ROLE_USER" : auth.getAuthorities().stream()
+                .map(Object::toString).filter(value -> value.startsWith("ROLE_")).findFirst().orElse("ROLE_USER");
+        String senderType = role.startsWith("ROLE_SUPPORT_") || role.equals("ROLE_ADMIN") || role.equals("ROLE_SUPER_ADMIN")
+                ? "AGENT" : "CUSTOMER";
 
         chatService.postMessage(sessionId, request, userId, email, name, role, senderType);
     }

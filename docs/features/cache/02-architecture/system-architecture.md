@@ -1,0 +1,5 @@
+﻿# cache system architecture
+
+Package is nested in the Spring Boot app rooted at src/main/java/com/hyrrapp/HyrrAppApplication.java. Independent deployment is not established.
+
+Package src/main/java/com/hyrrapp/modules/cache; Java=22, controllers=1, services=3, repositories=2, entity-named=2, DTO-named=5, mapping declaration lines=10.

@@ -1,0 +1,7 @@
+﻿@startuml
+title follow entity inventory; relationships omitted
+class "ProfileIdentity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

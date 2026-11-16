@@ -61,12 +61,7 @@ public class SupportAttachmentController {
         String callerRole = resolveRole(authentication);
         boolean isSupport = isSupportStaff(authentication);
 
-        if (supportSecurity != null && authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            String assignedScope = supportSecurity.resolveUserCompanyScope(principal.getId());
-            if (assignedScope != null && !"GLOBAL".equalsIgnoreCase(assignedScope)) {
-                companyScope = assignedScope;
-            }
-        }
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         SupportAttachmentDto dto = attachmentService.uploadAttachment(
                 ticketReference,
@@ -97,12 +92,7 @@ public class SupportAttachmentController {
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
 
-        if (supportSecurity != null && authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            String assignedScope = supportSecurity.resolveUserCompanyScope(principal.getId());
-            if (assignedScope != null && !"GLOBAL".equalsIgnoreCase(assignedScope)) {
-                companyScope = assignedScope;
-            }
-        }
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         List<SupportAttachmentDto> list = attachmentService.getTicketAttachments(
                 ticketReference,
@@ -127,12 +117,7 @@ public class SupportAttachmentController {
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
 
-        if (supportSecurity != null && authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            String assignedScope = supportSecurity.resolveUserCompanyScope(principal.getId());
-            if (assignedScope != null && !"GLOBAL".equalsIgnoreCase(assignedScope)) {
-                companyScope = assignedScope;
-            }
-        }
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         AttachmentSummaryDto summary = attachmentService.getTicketAttachmentSummary(
                 ticketReference,
@@ -155,6 +140,7 @@ public class SupportAttachmentController {
         Long callerUserId = resolveUserId(authentication);
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         SupportAttachmentDto metadata = attachmentService.getAttachmentMetadata(
                 attachmentId,
@@ -177,6 +163,7 @@ public class SupportAttachmentController {
         Long callerUserId = resolveUserId(authentication);
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         SupportAttachmentDto metadata = attachmentService.getAttachmentMetadata(
                 attachmentId,
@@ -223,6 +210,7 @@ public class SupportAttachmentController {
         Long callerUserId = resolveUserId(authentication);
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         SupportAttachmentDto result = attachmentService.deleteAttachment(
                 attachmentId,
@@ -245,6 +233,7 @@ public class SupportAttachmentController {
         Long callerUserId = resolveUserId(authentication);
         String callerEmail = resolveEmail(authentication);
         boolean isSupport = isSupportStaff(authentication);
+        companyScope = resolveTrustedCompanyScope(authentication, isSupport);
 
         SupportAttachmentDto result = attachmentService.rescanAttachment(
                 attachmentId,
@@ -277,6 +266,19 @@ public class SupportAttachmentController {
             } catch (NumberFormatException ignored) {}
         }
         return null;
+    }
+
+    private String resolveTrustedCompanyScope(Authentication authentication, boolean isSupport) {
+        if (!isSupport) return null;
+        if (supportSecurity == null || authentication == null
+                || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+            throw new AccessDeniedException("Support attachment access requires a resolved support identity and company scope");
+        }
+        String assignedScope = supportSecurity.resolveUserCompanyScope(principal.getId());
+        if (assignedScope == null || assignedScope.isBlank()) {
+            throw new AccessDeniedException("No support company scope is assigned to this user");
+        }
+        return assignedScope;
     }
 
     private String resolveEmail(Authentication authentication) {

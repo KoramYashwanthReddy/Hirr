@@ -1,14 +1,11 @@
-﻿# Glossary
+# Glossary
 
-| Term | Meaning |
+| Term | Meaning in this repository |
 |---|---|
-| Candidate | A person seeking employment through the platform. |
-| Company tenant | A company-scoped data and authorization boundary. |
-| Core backend | The Spring Boot application rooted at `src/main/java`. |
-| Edge gateway | The service that receives external API traffic and routes approved requests. |
-| Internal service key | A secret shared by trusted service processes to authenticate internal calls. |
-| JWT | A signed token used to carry authenticated identity claims. |
-| Role workspace | A frontend area tailored to a user type such as recruiter or company owner. |
-| Service reactor | The Maven multi-project build rooted at `services/pom.xml`. |
-| Tenant isolation | The rule that a principal can access only data within their authorized company or user scope. |
-| Webhook | An inbound HTTP event sent by an external provider and verified before processing. |
+| HirrApp / HyrrApp | Product naming; Java root package and entry point use `hyrrapp` / `HyrrAppApplication`. |
+| Module | A top-level package under `com.hyrrapp.modules`; not necessarily an independently deployable service. |
+| Feature | A user or operator capability evidenced by controllers, frontend routes or workflow code. |
+| Company role | A company-scoped value in `CompanyRole`, distinct from global auth `Role`. |
+| Support role | Support-specific authorization vocabulary represented by `SupportRole` and global role values. |
+| Manual SQL | SQL files under `src/main/resources/db/manual`; presence does not establish automatic execution. |
+| NOT_RUN | Validation command was not executed during this audit. |

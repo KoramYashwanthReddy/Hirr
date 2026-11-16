@@ -285,7 +285,7 @@ public class TicketLifecycleMutationServiceImpl implements TicketLifecycleMutati
         }
 
         Optional<TicketResolutionRecordDto> latestRes = ticketHistoryService != null
-                ? ticketHistoryService.getLatestResolution(publicReference, callerUserId, isSupportAgent)
+                ? ticketHistoryService.getLatestResolution(publicReference, callerUserId, callerEmail, isSupportAgent)
                 : Optional.empty();
 
         String resId = latestRes.map(TicketResolutionRecordDto::getResolutionId).orElse("RES-PREVIOUS");

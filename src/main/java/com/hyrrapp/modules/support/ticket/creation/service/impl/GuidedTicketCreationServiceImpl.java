@@ -23,6 +23,7 @@ import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -63,7 +64,7 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
 
     @Override
     public GuidedTicketFormConfigDto getGuidedFormConfiguration(Long userId, String email, String displayName, boolean isSupportAgent) {
-        if (userId == null) userId = 2L;
+        requireActor(userId, email);
 
         // 1. Resolve available company contexts
         List<String> availableCompanies = resolveAuthorizedCompanyContexts(userId, isSupportAgent);
@@ -99,7 +100,7 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
 
         return GuidedTicketFormConfigDto.builder()
                 .requesterUserId(userId)
-                .requesterEmail(email != null ? email : "candidate@hirrapp.com")
+                .requesterEmail(email)
                 .requesterName(displayName != null ? displayName : "Customer")
                 .isSupportAgent(isSupportAgent)
                 .availableCompanyContexts(availableCompanies)
@@ -131,8 +132,10 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
             String clientIp,
             String idempotencyKeyHeader) {
 
-        if (requesterUserId == null) requesterUserId = 2L;
-        if (requesterEmail == null) requesterEmail = "candidate@hirrapp.com";
+        requireActor(requesterUserId, requesterEmail);
+        if (request == null) {
+            throw new BadRequestException("Guided ticket submission is required");
+        }
 
         // Idempotency Key Resolution (Header has priority over request body)
         String effectiveKey = idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()
@@ -235,6 +238,12 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
         }
 
         return response;
+    }
+
+    private void requireActor(Long userId, String email) {
+        if (userId == null || email == null || email.isBlank()) {
+            throw new AccessDeniedException("A persisted authenticated user is required for ticket operations");
+        }
     }
 
     private void validateCompanyMembership(Long userId, String companyId, boolean isSupportAgent) {

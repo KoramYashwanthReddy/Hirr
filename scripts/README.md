@@ -1,4 +1,4 @@
-# Repository scripts
+﻿# Repository scripts
 
 Scripts are grouped by the task they perform. Run commands from the repository root unless the script says otherwise.
 
@@ -12,3 +12,4 @@ Scripts are grouped by the task they perform. Run commands from the repository r
 | `testing/` | Deployment smoke-test runners. |
 
 The CI pipeline invokes `audit/scan_secrets.py` and `testing/smoke-test.mjs`. Backup and recovery commands can modify or replace database artifacts; use them only with the intended environment and paths.
+

@@ -1,0 +1,10 @@
+﻿@startuml
+title auth package components
+component "Controllers" as C
+component "Services" as S
+component "Repositories" as R
+database "Entity-named types" as E
+C ..> S : candidate path; unverified
+S ..> R : candidate path; unverified
+R ..> E : mapping unverified
+@enduml

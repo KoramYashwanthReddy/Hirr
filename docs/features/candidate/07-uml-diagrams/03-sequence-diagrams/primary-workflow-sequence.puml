@@ -1,0 +1,9 @@
+﻿@startuml
+title candidate request sequence; operation unverified
+actor Caller
+participant Security
+participant "candidate controller" as C
+Caller -> Security : HTTP request
+Security -> C : continue if permitted
+C --> Caller : response contract requires audit
+@enduml

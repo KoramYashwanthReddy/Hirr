@@ -8,6 +8,7 @@ import com.hyrrapp.modules.support.ticket.history.dto.HistorySummaryDto;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketResolutionRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,9 +46,9 @@ public class TicketHistoryController {
             @RequestParam(required = false) String activityType,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
         TicketPageResponse<TicketHistoryRecordDto> historyPage = ticketHistoryService.getTicketHistory(
@@ -62,12 +63,11 @@ public class TicketHistoryController {
             @PathVariable String reference,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
-        return ticketHistoryService.getLatestResolution(reference, callerUserId, isSupportAgent)
+        return ticketHistoryService.getLatestResolution(reference, callerUserId, user.getEmail(), isSupportAgent)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -78,13 +78,13 @@ public class TicketHistoryController {
             @PathVariable String reference,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
         List<TicketResolutionRecordDto> resolutions = ticketHistoryService.getResolutionHistory(
-                reference, callerUserId, isSupportAgent);
+                reference, callerUserId, callerEmail, isSupportAgent);
 
         return ResponseEntity.ok(resolutions);
     }
@@ -97,10 +97,10 @@ public class TicketHistoryController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
-        String callerName = (user != null && user.getName() != null) ? user.getName() : "Support Agent";
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
+        String callerName = user.getName() != null ? user.getName() : "Support Agent";
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -108,20 +108,6 @@ public class TicketHistoryController {
                 reference, request, callerUserId, callerEmail, callerName, isSupportAgent, clientIp);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication != null && authentication.getName() != null) {
-            return authentication.getName();
-        }
-        return "admin.support@hyrrapp.com";
-    }
-
-    private User resolveUser(String email) {
-        if (userRepository != null && email != null) {
-            return userRepository.findByEmail(email).orElse(null);
-        }
-        return null;
     }
 
     private boolean isSupportAgentOrAdmin(Authentication authentication) {

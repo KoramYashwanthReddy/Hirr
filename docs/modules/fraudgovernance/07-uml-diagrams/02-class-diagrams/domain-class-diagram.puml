@@ -1,0 +1,13 @@
+﻿@startuml
+title fraudgovernance entity inventory; relationships omitted
+class "FraudDetectionMonitoringEventEntity"
+class "FraudRuleActivationEntity"
+class "FraudRuleApprovalEntity"
+class "FraudRuleDefinitionEntity"
+class "FraudRuleValidationRunEntity"
+class "FraudRuleVersionEntity"
+class "FraudThresholdCalibrationEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

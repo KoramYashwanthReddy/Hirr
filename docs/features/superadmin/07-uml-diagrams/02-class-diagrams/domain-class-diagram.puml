@@ -1,0 +1,9 @@
+﻿@startuml
+title superadmin entity inventory; relationships omitted
+class "AdminIncidentEntity"
+class "AdminIncidentTimelineEntity"
+class "PlatformConfigurationChangeEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

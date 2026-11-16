@@ -1,0 +1,79 @@
+﻿# billing data evidence
+
+Entity-named files:
+
+- src/main/java/com/hyrrapp/modules/billing/audit/AuditIntegrityRunEntity.java
+- src/main/java/com/hyrrapp/modules/billing/cache/CacheGenerationEntity.java
+- src/main/java/com/hyrrapp/modules/billing/cache/CacheInvalidationAuditEntity.java
+- src/main/java/com/hyrrapp/modules/billing/capability/BillingFeatureAuditEventEntity.java
+- src/main/java/com/hyrrapp/modules/billing/capability/FeatureDependencyEntity.java
+- src/main/java/com/hyrrapp/modules/billing/capability/PlanCapabilityEntity.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/FeatureCatalogEntryEntity.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutSessionEntity.java
+- src/main/java/com/hyrrapp/modules/billing/contract/entity/ContractApprovalRecordEntity.java
+- src/main/java/com/hyrrapp/modules/billing/contract/entity/ContractDocumentEntity.java
+- src/main/java/com/hyrrapp/modules/billing/contract/entity/ContractHistoryEntity.java
+- src/main/java/com/hyrrapp/modules/billing/contract/entity/ContractVersionEntity.java
+- src/main/java/com/hyrrapp/modules/billing/contract/entity/EnterpriseContractEntity.java
+- src/main/java/com/hyrrapp/modules/billing/dunning/PaymentRecoveryAttemptEntity.java
+- src/main/java/com/hyrrapp/modules/billing/dunning/PaymentRecoveryCaseEntity.java
+- src/main/java/com/hyrrapp/modules/billing/enforcement/entity/RecruitmentEnforcementAuditEntity.java
+- src/main/java/com/hyrrapp/modules/billing/enforcement/entity/RecruitmentIdempotencyRecordEntity.java
+- src/main/java/com/hyrrapp/modules/billing/enforcement/entity/RecruitmentQuotaReservationEntity.java
+- src/main/java/com/hyrrapp/modules/billing/enforcement/entity/RecruitmentUsageLedgerEntity.java
+- src/main/java/com/hyrrapp/modules/billing/enforcement/entity/RecruitmentUsagePeriodEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entitlement/EntitlementDefinitionEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entitlement/EntitlementEvaluationAuditEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entitlement/EntitlementOverrideEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entitlement/SubscriptionEntitlementEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/AccountCreditBalanceEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/AddonProductEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/AddonPurchaseEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/BillingAccountEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/BillingAuditLogEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/BillingSettingEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/BillingTrialHistoryEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/CouponEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/CouponRedemptionEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/CreditLedgerEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/FinancialAdjustmentEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/FinancialLedgerEntryEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/InvoiceDeliveryAttemptEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/InvoiceDeliveryEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/InvoiceDocumentEntity.java
+- src/main/java/com/hyrrapp/modules/billing/entity/InvoiceEntity.java
+
+DTO-named files:
+
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/AuditIntegrityVerificationRequest.java
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/AuditIntegrityVerificationResultDto.java
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/AuditMetricsOverviewDto.java
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/AuditResourceTimelineDto.java
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/BillingAuditEventRequest.java
+- src/main/java/com/hyrrapp/modules/billing/audit/dto/BillingAuditLogDto.java
+- src/main/java/com/hyrrapp/modules/billing/cache/CachedPriceDto.java
+- src/main/java/com/hyrrapp/modules/billing/cache/CachedSubscriptionSummaryDto.java
+- src/main/java/com/hyrrapp/modules/billing/cache/CacheMetricsDto.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/CompositeFeatureDecisionDto.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/CompositeFeatureEvaluationRequest.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/CreateFeatureDependencyRequest.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/EmergencyDisableFeatureRequest.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/FeatureDependencyDto.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/PlanCapabilityDto.java
+- src/main/java/com/hyrrapp/modules/billing/capability/dto/UpsertPlanCapabilityRequest.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/FeatureCatalogDto.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/FeatureRegistrationRequest.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/FeatureValidationResultDto.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/RegistryDiagnosticsDto.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/UsageMetricDefinitionDto.java
+- src/main/java/com/hyrrapp/modules/billing/catalog/dto/ValidateConfigRequest.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CancelCheckoutRequest.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutCompletionResultDto.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutConfirmationDto.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutPaymentOrderDto.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutPreviewRequest.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutPreviewResponse.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CheckoutSessionDto.java
+- src/main/java/com/hyrrapp/modules/billing/checkout/CompleteCheckoutRequest.java
+
+Fields and relationships require source/schema review.

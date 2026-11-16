@@ -5,6 +5,7 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.priority.dto.*;
 import com.hyrrapp.modules.support.ticket.priority.service.TicketPriorityClassificationService;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -87,9 +88,9 @@ public class TicketPriorityClassificationController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 1L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -169,20 +170,6 @@ public class TicketPriorityClassificationController {
         return authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(a -> a.equals("ROLE_ADMIN") || a.equals("ROLE_SUPER_ADMIN") || a.startsWith("ROLE_SUPPORT_") || a.endsWith("_SPECIALIST") || a.equals("ROLE_ESCALATION_MANAGER") || a.equals("ROLE_CUSTOMER_SUCCESS_MANAGER"));
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication != null && authentication.getName() != null) {
-            return authentication.getName();
-        }
-        return "admin.support@hyrrapp.com";
-    }
-
-    private User resolveUser(String email) {
-        if (userRepository != null && email != null) {
-            return userRepository.findByEmail(email).orElse(null);
-        }
-        return null;
     }
 
     private String resolveClientIp(HttpServletRequest request) {

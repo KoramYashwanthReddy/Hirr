@@ -1,0 +1,50 @@
+﻿# recruitment dependency evidence
+
+Controllers:
+
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java
+- src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java
+- src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterOfferDeliveryController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterPreHireVerificationController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruitmentConsumerOperationsController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruitmentDocumentController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruitmentTaskController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruitmentWorkflowController.java
+- src/main/java/com/hyrrapp/modules/recruitment/controller/ScreeningWorkflowController.java
+- src/main/java/com/hyrrapp/modules/recruitment/fairhiring/controller/FairHiringController.java
+- src/main/java/com/hyrrapp/modules/recruitment/governance/controller/RecruitmentAuditAndGovernanceController.java
+- src/main/java/com/hyrrapp/modules/recruitment/jobs/controller/RecruitmentJobOperationsController.java
+- src/main/java/com/hyrrapp/modules/recruitment/talentpool/controller/RecruiterTalentPoolController.java
+
+Services:
+
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/service/RecruitmentAdvancedAnalyticsService.java
+- src/main/java/com/hyrrapp/modules/recruitment/cache/RecruitmentCacheKeyService.java
+- src/main/java/com/hyrrapp/modules/recruitment/cache/RecruitmentCacheService.java
+- src/main/java/com/hyrrapp/modules/recruitment/calibration/service/HiringCalibrationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/compensation/service/SalaryComparisonService.java
+- src/main/java/com/hyrrapp/modules/recruitment/consistency/service/RecruitmentDistributedConsistencyService.java
+- src/main/java/com/hyrrapp/modules/recruitment/fairhiring/service/FairHiringService.java
+- src/main/java/com/hyrrapp/modules/recruitment/governance/service/RecruitmentAuditLogService.java
+- src/main/java/com/hyrrapp/modules/recruitment/governance/service/RecruitmentPrivacyAndRetentionService.java
+- src/main/java/com/hyrrapp/modules/recruitment/notification/service/RecruitmentNotificationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/HiringCollaborationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/JobOfferService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/OfferDeliveryAndNegotiationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/PreHireVerificationAndConfirmationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/RecruitmentCommunicationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/RecruitmentDocumentService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/RecruitmentTaskService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/RecruitmentWorkflowAutomationService.java
+- src/main/java/com/hyrrapp/modules/recruitment/service/ScreeningWorkflowService.java
+- src/main/java/com/hyrrapp/modules/recruitment/talentpool/service/RecruiterTalentPoolService.java
+
+Runtime dependencies require configuration/call-path review.

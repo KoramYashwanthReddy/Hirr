@@ -1,0 +1,44 @@
+﻿# support backend audit
+
+- src/main/java/com/hyrrapp/modules/support/admin/controller/SupportAdminConfigurationController.java
+- src/main/java/com/hyrrapp/modules/support/agent/workspace/controller/AgentWorkspaceController.java
+- src/main/java/com/hyrrapp/modules/support/ai/controller/AiConfigurationAdminController.java
+- src/main/java/com/hyrrapp/modules/support/ai/controller/AiExecutionController.java
+- src/main/java/com/hyrrapp/modules/support/ai/evaluation/controller/AiEvaluationGovernanceController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/bi/controller/SupportBiExecutiveAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/controller/SupportAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/executive/controller/SupportExecutiveDashboardExportController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/forecasting/controller/SupportDemandForecastingController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/intelligence/controller/SupportIntelligenceAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/support/analytics/performance/controller/SupportPerformanceAnalyticsController.java
+- src/main/java/com/hyrrapp/modules/support/architecture/controller/SupportArchitectureController.java
+- src/main/java/com/hyrrapp/modules/support/assignment/controller/SupportAssignmentController.java
+- src/main/java/com/hyrrapp/modules/support/assignment/controller/SupportEligibleAgentsController.java
+- src/main/java/com/hyrrapp/modules/support/attachment/controller/SupportAttachmentController.java
+- src/main/java/com/hyrrapp/modules/support/attachment/controller/SupportEvidenceRetentionController.java
+- src/main/java/com/hyrrapp/modules/support/audit/controller/SupportAuditController.java
+- src/main/java/com/hyrrapp/modules/support/audit/platform/controller/SupportAuditPlatformController.java
+- src/main/java/com/hyrrapp/modules/support/authorization/controller/SupportAuthorizationController.java
+- src/main/java/com/hyrrapp/modules/support/automation/controller/SupportWorkflowAutomationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingCommunicationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingConsolidatedAuditController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingContextLookupController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingEscalationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingInvestigationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingRefundInquiryController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingReportingController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingResolutionVerificationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/BillingSupportCaseController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/InvoiceReceiptInvestigationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/PaymentTransactionInvestigationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/PaymentWebhookInvestigationController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportPaymentDisputeController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportPlanChangeRequestController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundApprovalController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundExecutionController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundRequestController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportSubscriptionInspectionController.java
+- src/main/java/com/hyrrapp/modules/support/billing/controller/SupportSubscriptionReconciliationController.java
+- src/main/java/com/hyrrapp/modules/support/build/controller/ServiceBuildController.java
+
+Services=221, repositories=280, entities=280, DTOs=1152. Verify calls, transactions, validation, persistence and errors.

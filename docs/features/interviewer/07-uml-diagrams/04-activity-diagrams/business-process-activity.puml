@@ -1,0 +1,13 @@
+﻿@startuml
+title interviewer request activity; business rules omitted
+start
+Receive request
+if (Security permits?) then (yes)
+Route to controller
+Execute operation-specific logic (not modeled)
+Return response or exception
+else (no)
+Reject according to security configuration
+endif
+stop
+@enduml

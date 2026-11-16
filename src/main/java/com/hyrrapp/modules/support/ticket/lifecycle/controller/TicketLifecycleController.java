@@ -4,12 +4,16 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.*;
 import com.hyrrapp.modules.support.ticket.lifecycle.service.TicketLifecycleService;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -51,8 +55,11 @@ public class TicketLifecycleController {
     @PostMapping("/statuses")
     @PreAuthorize("hasAnyRole('SUPPORT_ADMIN', 'ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<StatusDefinitionDto> createStatusDefinition(
-            @Valid @RequestBody CreateStatusDefinitionRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(lifecycleService.createStatusDefinition(request));
+            @Valid @RequestBody CreateStatusDefinitionRequest request,
+            Authentication authentication) {
+        User actor = TicketActorResolver.requireUser(authentication, userRepository);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(lifecycleService.createStatusDefinition(request, actor.getId(), actor.getEmail()));
     }
 
     @GetMapping("/transitions")
@@ -64,8 +71,18 @@ public class TicketLifecycleController {
     @PostMapping("/transitions")
     @PreAuthorize("hasAnyRole('SUPPORT_ADMIN', 'ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<AllowedTransitionDto> createAllowedTransition(
-            @Valid @RequestBody CreateAllowedTransitionRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(lifecycleService.createAllowedTransition(request));
+            @Valid @RequestBody CreateAllowedTransitionRequest request,
+            Authentication authentication) {
+        User actor = TicketActorResolver.requireUser(authentication, userRepository);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(lifecycleService.createAllowedTransition(request, actor.getId(), actor.getEmail()));
+    }
+
+    @GetMapping("/configuration-audits")
+    @PreAuthorize("hasAnyRole('SUPPORT_ADMIN', 'ADMIN', 'SUPER_ADMIN')")
+    public ResponseEntity<Page<TicketLifecycleConfigurationAuditDto>> getConfigurationAudit(
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(lifecycleService.getConfigurationAudit(pageable));
     }
 
     @GetMapping("/tickets/{reference}/available-transitions")
@@ -74,9 +91,9 @@ public class TicketLifecycleController {
             @PathVariable String reference,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
         return ResponseEntity.ok(lifecycleService.getAvailableTransitions(reference, callerUserId, isSupportAgent));
@@ -90,29 +107,15 @@ public class TicketLifecycleController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
         TicketTransitionResultDto result = lifecycleService.transitionTicket(
                 reference, request, callerUserId, callerEmail, isSupportAgent, clientIp);
         return ResponseEntity.ok(result);
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication != null && authentication.getName() != null) {
-            return authentication.getName();
-        }
-        return "admin.support@hyrrapp.com";
-    }
-
-    private User resolveUser(String email) {
-        if (userRepository != null && email != null) {
-            return userRepository.findByEmail(email).orElse(null);
-        }
-        return null;
     }
 
     private boolean isSupportAgentOrAdmin(Authentication authentication) {

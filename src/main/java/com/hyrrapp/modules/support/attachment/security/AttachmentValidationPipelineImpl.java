@@ -31,8 +31,8 @@ public class AttachmentValidationPipelineImpl implements AttachmentValidationPip
 
         if (!properties.isEnabled()) {
             return new PipelineResult(
-                    "AVAILABLE", "PASSED", "CLEAN",
-                    "SECURITY_DISABLED", "SECURITY_SCANNING_BYPASSED", null,
+                    "SCAN_FAILED", "FAILED", "ERROR",
+                    "SECURITY_DISABLED", "SECURITY_SCANNING_DISABLED_FAIL_CLOSED", "Scanning is required before download",
                     false, null, 0
             );
         }
@@ -88,10 +88,15 @@ public class AttachmentValidationPipelineImpl implements AttachmentValidationPip
             // Tier 1: Deterministic Heuristics
             scanResult = ruleBasedScanner.scan(attachmentId, filename, declaredMediaType, content, checksum);
             // Tier 2: ClamAV Daemon if online
-            if (scanResult.getOutcome() == ScanResult.ScanOutcome.CLEAN && clamAvScanner.isAvailable()) {
-                ScanResult clamResult = clamAvScanner.scan(attachmentId, filename, declaredMediaType, content, checksum);
-                if (clamResult.getOutcome() != ScanResult.ScanOutcome.CLEAN) {
-                    scanResult = clamResult;
+            if (scanResult.getOutcome() == ScanResult.ScanOutcome.CLEAN) {
+                if (clamAvScanner.isAvailable()) {
+                    ScanResult clamResult = clamAvScanner.scan(attachmentId, filename, declaredMediaType, content, checksum);
+                    if (clamResult.getOutcome() != ScanResult.ScanOutcome.CLEAN) {
+                        scanResult = clamResult;
+                    }
+                } else if (properties.isFailClosed()) {
+                    scanResult = ScanResult.error(clamAvScanner.getScannerName(), "CLAMAV_UNAVAILABLE_FAIL_CLOSED", checksum,
+                            System.currentTimeMillis() - start);
                 }
             }
         } else {
@@ -100,6 +105,14 @@ public class AttachmentValidationPipelineImpl implements AttachmentValidationPip
         }
 
         long duration = System.currentTimeMillis() - start;
+
+        if (sensitiveDetected) {
+            return new PipelineResult(
+                    "QUARANTINED", "SUSPICIOUS", "SUSPICIOUS",
+                    scanResult.getScannerName(), "Sensitive content detected: " + sensitiveCat,
+                    "Sensitive data requires review before release", true, sensitiveCat, duration
+            );
+        }
 
         // 4. Evaluate Scanner Outcome & Determine Lifecycle Transition
         return switch (scanResult.getOutcome()) {
@@ -192,6 +205,15 @@ public class AttachmentValidationPipelineImpl implements AttachmentValidationPip
                     yield null;
                 }
                 yield "GIF magic header missing (expected GIF8)";
+            }
+            case "webp" -> {
+                if (content.length >= 12 && content[0] == 'R' && content[1] == 'I'
+                        && content[2] == 'F' && content[3] == 'F'
+                        && content[8] == 'W' && content[9] == 'E'
+                        && content[10] == 'B' && content[11] == 'P') {
+                    yield null;
+                }
+                yield "WebP RIFF/WEBP signature missing";
             }
             case "pdf" -> {
                 // %PDF-

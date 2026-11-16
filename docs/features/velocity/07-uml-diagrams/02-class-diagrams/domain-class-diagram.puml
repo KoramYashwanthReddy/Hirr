@@ -1,0 +1,9 @@
+﻿@startuml
+title velocity entity inventory; relationships omitted
+class "ReferralVelocityEnforcementEntity"
+class "ReferralVelocityEventEntity"
+class "ReferralVelocityPolicyEntity"
+note bottom
+Keys/relations not inferred from names.
+end note
+@enduml

@@ -1,7 +1,8 @@
 package com.hyrrapp.modules.support.ticket.controller;
 
-import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import com.hyrrapp.modules.support.ticket.dto.*;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,10 +41,10 @@ public class SupportTicketController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String requesterEmail = resolveEmail(authentication);
-        User user = resolveUser(requesterEmail);
-        Long requesterUserId = user != null ? user.getId() : 2L;
-        String requesterName = user != null && user.getName() != null ? user.getName() : requesterEmail.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String requesterEmail = user.getEmail();
+        Long requesterUserId = user.getId();
+        String requesterName = user.getName() != null ? user.getName() : requesterEmail.split("@")[0];
         String clientIp = resolveClientIp(servletRequest);
 
         TicketDto created = ticketService.createTicket(request, requesterUserId, requesterEmail, requesterName, clientIp);
@@ -57,9 +58,9 @@ public class SupportTicketController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -75,9 +76,8 @@ public class SupportTicketController {
             @RequestParam(required = false) String status,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        Long callerUserId = user.getId();
 
         TicketPageResponse<TicketDto> response = ticketService.getRequesterTickets(callerUserId, page, size, status);
         return ResponseEntity.ok(response);
@@ -93,9 +93,9 @@ public class SupportTicketController {
             @RequestParam(required = false, defaultValue = "GLOBAL") String agentScope,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
 
         // Secure Scope Enforcement: Do not trust client-supplied scope parameters over authenticated assignment
         if (authentication != null && authentication.getPrincipal() instanceof com.hyrrapp.modules.auth.security.UserPrincipal principal) {
@@ -118,9 +118,9 @@ public class SupportTicketController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 1L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -136,9 +136,9 @@ public class SupportTicketController {
             Authentication authentication,
             HttpServletRequest servletRequest) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
         String clientIp = resolveClientIp(servletRequest);
 
@@ -153,9 +153,9 @@ public class SupportTicketController {
             @PathVariable String reference,
             Authentication authentication) {
 
-        String callerEmail = resolveEmail(authentication);
-        User user = resolveUser(callerEmail);
-        Long callerUserId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String callerEmail = user.getEmail();
+        Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
         com.hyrrapp.modules.support.ticket.lifecycle.dto.AvailableTransitionsResponse response =
@@ -170,20 +170,6 @@ public class SupportTicketController {
             @RequestParam(required = false) Long actorUserId) {
 
         return ResponseEntity.ok(ticketService.getAudits(reference, actorUserId));
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication != null && authentication.getName() != null) {
-            return authentication.getName();
-        }
-        return "admin.support@hyrrapp.com";
-    }
-
-    private User resolveUser(String email) {
-        if (userRepository != null && email != null) {
-            return userRepository.findByEmail(email).orElse(null);
-        }
-        return null;
     }
 
     private boolean isSupportAgentOrAdmin(Authentication authentication) {
