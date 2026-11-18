@@ -32,13 +32,31 @@ if (document.readyState === 'loading') {
 function populateGreeting() {
     const user = dashboardApi.getCurrentUser();
     const greetingEl = document.getElementById('co-greeting-name');
+    const companyDisplayEl = document.getElementById('co-company-display-name');
+
+    if (companyDisplayEl) {
+        const storedCompany = localStorage.getItem('hyrr_company_name');
+        if (storedCompany) {
+            companyDisplayEl.textContent = storedCompany;
+        }
+    }
+
     if (!greetingEl) return;
 
     if (user && (user.fullName || user.name) && user.name !== 'Company Owner' && user.name !== 'COMPANY_OWNER') {
         const fullName = user.fullName || user.name;
         greetingEl.textContent = fullName.split(' ')[0];
     } else {
-        greetingEl.textContent = 'Koram';
+        const rawUser = localStorage.getItem('hyrr_user_data') || localStorage.getItem('user');
+        if (rawUser) {
+            try {
+                const parsed = JSON.parse(rawUser);
+                const n = parsed.fullName || parsed.name || (parsed.email ? parsed.email.split('@')[0] : 'Workspace Owner');
+                greetingEl.textContent = n.split(' ')[0];
+                return;
+            } catch (e) {}
+        }
+        greetingEl.textContent = 'Workspace Owner';
     }
 }
 
@@ -183,14 +201,26 @@ export function initOverviewChart() {
             overviewChartInstance.destroy();
         }
 
+        let appsData = [0, 0, 0, 0, 0, 0, 0];
+        let interviewsData = [0, 0, 0, 0, 0, 0, 0];
+        let offersData = [0, 0, 0, 0, 0, 0, 0];
+        let hiredData = [0, 0, 0, 0, 0, 0, 0];
+
+        if (window._coDashboardTrends && window._coDashboardTrends.chartData) {
+            appsData = window._coDashboardTrends.chartData.applications || appsData;
+            interviewsData = window._coDashboardTrends.chartData.interviews || interviewsData;
+            offersData = window._coDashboardTrends.chartData.offers || offersData;
+            hiredData = window._coDashboardTrends.chartData.hired || hiredData;
+        }
+
         overviewChartInstance = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['Sep 1', 'Sep 5', 'Sep 10', 'Sep 15', 'Sep 20', 'Sep 25', 'Sep 30'],
+                labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'Today'],
                 datasets: [
                     {
                         label: 'Applications',
-                        data: [40, 65, 70, 115, 125, 155, 185],
+                        data: appsData,
                         borderColor: '#2563EB',
                         backgroundColor: 'rgba(37, 99, 235, 0.08)',
                         fill: true,
@@ -204,7 +234,7 @@ export function initOverviewChart() {
                     },
                     {
                         label: 'Interviews',
-                        data: [20, 38, 48, 55, 62, 88, 140],
+                        data: interviewsData,
                         borderColor: '#10B981',
                         backgroundColor: 'transparent',
                         fill: false,
@@ -218,7 +248,7 @@ export function initOverviewChart() {
                     },
                     {
                         label: 'Offers',
-                        data: [10, 15, 20, 24, 28, 38, 55],
+                        data: offersData,
                         borderColor: '#F59E0B',
                         backgroundColor: 'transparent',
                         fill: false,
@@ -232,7 +262,7 @@ export function initOverviewChart() {
                     },
                     {
                         label: 'Hired',
-                        data: [2, 4, 8, 11, 14, 18, 24],
+                        data: hiredData,
                         borderColor: '#8B5CF6',
                         backgroundColor: 'transparent',
                         fill: false,
@@ -347,67 +377,42 @@ async function loadDashboardData() {
 function bindMetrics(data) {
     if (!data) return;
 
-    // Greeting Owner Name
+    // Greeting Owner Name & Company Name
     if (data.ownerName) {
         const greetingEl = document.getElementById('co-greeting-name');
         if (greetingEl) greetingEl.textContent = data.ownerName.split(' ')[0];
     }
+    if (data.companyName) {
+        const compEl = document.getElementById('co-company-display-name');
+        if (compEl) compEl.textContent = data.companyName;
+    }
 
-    // 1. Top KPI Cards & Meta Subtexts
+    // 1. Top 5 KPI Cards
     if (data.kpis) {
         if (data.kpis.activeJobs && data.kpis.activeJobs.value !== undefined) {
             updateCounterValue('stat-active-jobs', data.kpis.activeJobs.value);
-            const activeMeta = document.querySelector('.co-kpi-card[data-card="active-jobs"] .co-kpi-meta');
-            if (activeMeta) {
-                const onTrack = data.kpis.activeJobs.onTrackCount !== undefined ? data.kpis.activeJobs.onTrackCount : data.kpis.activeJobs.value;
-                const paused = data.kpis.activeJobs.pausedCount !== undefined ? data.kpis.activeJobs.pausedCount : 0;
-                activeMeta.innerHTML = `<span class="co-status-dot green"></span><span class="co-meta-text">${onTrack} on track</span><span class="co-meta-divider"></span><span class="co-status-dot amber"></span><span class="co-meta-text">${paused} paused</span>`;
-            }
         }
         if (data.kpis.totalApplications && data.kpis.totalApplications.value !== undefined) {
             updateCounterValue('stat-total-apps', data.kpis.totalApplications.value);
-            const appsMeta = document.querySelector('.co-kpi-card[data-card="total-apps"] .co-kpi-meta');
-            if (appsMeta) {
-                const n7d = data.kpis.totalApplications.newLast7Days || 0;
-                const pday = data.kpis.totalApplications.perDayAvg || 0;
-                appsMeta.innerHTML = `<span class="co-meta-text">${n7d.toLocaleString()} new / 7d · ${pday}/day</span>`;
-            }
         }
         if (data.kpis.candidates && data.kpis.candidates.value !== undefined) {
             updateCounterValue('stat-candidates', data.kpis.candidates.value);
-            const candMeta = document.querySelector('.co-kpi-card[data-card="candidates"] .co-kpi-meta');
-            if (candMeta) {
-                const inEval = data.kpis.candidates.inEvaluationCount || 0;
-                const inEvalPct = data.kpis.candidates.inEvaluationPercent || '37%';
-                candMeta.innerHTML = `<span class="co-meta-text">${inEval} in evaluation · ${inEvalPct}</span>`;
-            }
         }
         if (data.kpis.scheduledInterviews && data.kpis.scheduledInterviews.value !== undefined) {
             updateCounterValue('stat-interviews', data.kpis.scheduledInterviews.value);
-            const intMeta = document.querySelector('.co-kpi-card[data-card="interviews"] .co-kpi-meta');
-            if (intMeta) {
-                const todayC = data.kpis.scheduledInterviews.todayCount || 0;
-                const n48 = data.kpis.scheduledInterviews.next48HoursRounds || 0;
-                intMeta.innerHTML = `<span class="co-meta-text">${todayC} today · ${n48} rounds next 48 hrs</span>`;
-            }
         }
         if (data.kpis.offersHired && data.kpis.offersHired.value !== undefined) {
             updateCounterValue('stat-offers', data.kpis.offersHired.value);
-            const offMeta = document.querySelector('.co-kpi-card[data-card="offers"] .co-kpi-meta');
-            if (offMeta) {
-                const targetPct = data.kpis.offersHired.targetPercent || '96.6%';
-                const pendingOff = data.kpis.offersHired.pendingOffers || 1;
-                offMeta.innerHTML = `<span class="co-meta-text">${targetPct} target · ${pendingOff} offer</span>`;
-            }
         }
     } else {
-        if (data.activeJobs && data.activeJobs > 0) updateCounterValue('stat-active-jobs', data.activeJobs);
-        if (data.totalApplications && data.totalApplications > 0) updateCounterValue('stat-total-apps', data.totalApplications);
-        if (data.interviewsScheduled && data.interviewsScheduled > 0) updateCounterValue('stat-interviews', data.interviewsScheduled);
-        if (data.offers && data.offers > 0) updateCounterValue('stat-offers', data.offers);
+        updateCounterValue('stat-active-jobs', data.activeJobs || 0);
+        updateCounterValue('stat-total-apps', data.totalApplications || 0);
+        updateCounterValue('stat-candidates', data.candidates || 0);
+        updateCounterValue('stat-interviews', data.interviewsScheduled || 0);
+        updateCounterValue('stat-offers', data.offers || 0);
     }
 
-    // 2. Action Items (Needs Your Attention)
+    // 2. Action Items
     if (data.actionItems && Array.isArray(data.actionItems) && data.actionItems.length > 0) {
         const grid = document.querySelector('.co-attention-grid');
         if (grid) {
@@ -436,163 +441,191 @@ function bindMetrics(data) {
 
     // 4. Hiring Funnel
     if (data.hiringFunnel) {
-        const conversionPill = document.querySelector('.co-funnel-pill');
-        if (conversionPill && data.hiringFunnel.overallConversion) {
-            conversionPill.textContent = `Overall: ${data.hiringFunnel.overallConversion} Conversion`;
-        }
+        const appsCountEl = document.getElementById('funnel-apps-count');
+        const appsBarEl = document.getElementById('funnel-apps-bar');
+        const scrCountEl = document.getElementById('funnel-screened-count');
+        const scrBarEl = document.getElementById('funnel-screened-bar');
+        const intCountEl = document.getElementById('funnel-interviewed-count');
+        const intBarEl = document.getElementById('funnel-interviewed-bar');
+        const offCountEl = document.getElementById('funnel-offers-count');
+        const offBarEl = document.getElementById('funnel-offers-bar');
+        const hrdCountEl = document.getElementById('funnel-hired-count');
+        const hrdBarEl = document.getElementById('funnel-hired-bar');
+        const timeToHireEl = document.getElementById('funnel-time-to-hire');
+        const offerAccEl = document.getElementById('funnel-offer-acceptance');
 
-        if (data.hiringFunnel.stages && Array.isArray(data.hiringFunnel.stages)) {
-            const stagesContainer = document.querySelector('.co-funnel-stages');
-            if (stagesContainer) {
-                stagesContainer.innerHTML = data.hiringFunnel.stages.map(st => `
-                    <div class="co-funnel-item">
-                        <div class="co-funnel-label-row">
-                            <span class="co-stage-name">${escapeHtml(st.name)}</span>
-                            <span class="co-stage-metric ${st.highlight ? 'highlight-green' : ''}">${typeof st.count === 'number' ? st.count.toLocaleString() : st.count} (${st.percentage})</span>
-                        </div>
-                        <div class="co-funnel-bar-track">
-                            <div class="co-funnel-bar-fill ${st.color || 'blue'} anim-bar" data-width="${st.barWidth}"></div>
-                        </div>
-                    </div>
-                `).join('');
+        if (timeToHireEl) timeToHireEl.textContent = data.hiringFunnel.avgTimeToHire || '—';
+        if (offerAccEl) offerAccEl.textContent = data.hiringFunnel.offerAcceptance || '—';
+
+        if (Array.isArray(data.hiringFunnel.stages)) {
+            const stages = data.hiringFunnel.stages;
+            if (stages[0] && appsCountEl) {
+                appsCountEl.innerHTML = `${Number(stages[0].count || 0).toLocaleString()} <span class="co-funnel-pct">(${stages[0].percentage})</span>`;
+                if (appsBarEl) appsBarEl.setAttribute('data-width', stages[0].barWidth || '0%');
+            }
+            if (stages[1] && scrCountEl) {
+                scrCountEl.innerHTML = `${Number(stages[1].count || 0).toLocaleString()} <span class="co-funnel-pct">(${stages[1].percentage})</span>`;
+                if (scrBarEl) scrBarEl.setAttribute('data-width', stages[1].barWidth || '0%');
+            }
+            if (stages[2] && intCountEl) {
+                intCountEl.innerHTML = `${Number(stages[2].count || 0).toLocaleString()} <span class="co-funnel-pct">(${stages[2].percentage})</span>`;
+                if (intBarEl) intBarEl.setAttribute('data-width', stages[2].barWidth || '0%');
+            }
+            if (stages[3] && offCountEl) {
+                offCountEl.innerHTML = `${Number(stages[3].count || 0).toLocaleString()} <span class="co-funnel-pct">(${stages[3].percentage})</span>`;
+                if (offBarEl) offBarEl.setAttribute('data-width', stages[3].barWidth || '0%');
+            }
+            if (stages[4] && hrdCountEl) {
+                hrdCountEl.innerHTML = `${Number(stages[4].count || 0).toLocaleString()} <span class="co-funnel-pct">(${stages[4].percentage})</span>`;
+                if (hrdBarEl) hrdBarEl.setAttribute('data-width', stages[4].barWidth || '0%');
             }
         }
     }
 
-    // 5. Job Pipeline Performance Table & Footer
-    if (data.jobPipeline) {
-        const headerLink = document.querySelector('.co-pipeline-table-card .co-card-header-link');
-        if (headerLink && data.jobPipeline.totalActive !== undefined) {
-            headerLink.textContent = `View all jobs (${data.jobPipeline.totalActive}) →`;
+    // 5. Job Pipeline Performance Table
+    const tbody = document.getElementById('co-pipeline-tbody');
+    if (tbody) {
+        if (data.jobPipeline && Array.isArray(data.jobPipeline.jobs) && data.jobPipeline.jobs.length > 0) {
+            tbody.innerHTML = data.jobPipeline.jobs.map(j => `
+                <tr class="table-row-hover" onclick="window.location.href='/app/company-owner/recruitment/jobs/'">
+                    <td>
+                        <div class="co-job-cell">
+                            <div class="co-job-icon-badge ${j.colorClass || ''}">${escapeHtml(j.initials || 'JD')}</div>
+                            <div class="co-job-cell-title">${escapeHtml(j.title)}</div>
+                        </div>
+                    </td>
+                    <td><span class="co-dept-name-text">${escapeHtml(j.department)}</span></td>
+                    <td class="text-right">${j.apps}</td>
+                    <td><span class="co-pill-status ${j.statusClass || 'green'}"><span class="dot"></span>${escapeHtml(j.status || 'Active')}</span></td>
+                    <td class="text-center" onclick="event.stopPropagation();"><button class="co-action-dots" title="More options">⋮</button></td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = `
+                <tr id="co-empty-jobs-row">
+                    <td colspan="5" style="text-align:center; padding: 28px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                        No active job requisitions published yet. Post your first job to start receiving candidates.
+                    </td>
+                </tr>
+            `;
         }
+    }
 
-        if (data.jobPipeline.jobs && Array.isArray(data.jobPipeline.jobs) && data.jobPipeline.jobs.length > 0) {
-            const tbody = document.getElementById('co-pipeline-tbody');
-            if (tbody) {
-                tbody.innerHTML = data.jobPipeline.jobs.map(j => `
-                    <tr class="table-row-hover" onclick="window.location.href='/app/company-owner/recruitment/jobs/'">
-                        <td>
-                            <div class="co-job-cell">
-                                <div class="co-job-icon-badge ${j.colorClass || ''}">${escapeHtml(j.initials || 'JD')}</div>
-                                <div class="co-job-cell-title">${escapeHtml(j.title)}</div>
-                            </div>
-                        </td>
-                        <td><span class="co-dept-name-text">${escapeHtml(j.department)}</span></td>
-                        <td class="text-right">${j.apps}</td>
-                        <td><span class="co-pill-status ${j.statusClass || 'green'}"><span class="dot"></span>${escapeHtml(j.status || 'Active')}</span></td>
-                        <td class="text-center" onclick="event.stopPropagation();"><button class="co-action-dots" title="More options">⋮</button></td>
-                    </tr>
+    // 6. Upcoming Interviews
+    const agendaList = document.getElementById('co-agenda-list');
+    if (agendaList) {
+        if (data.upcomingInterviews && Array.isArray(data.upcomingInterviews) && data.upcomingInterviews.length > 0) {
+            agendaList.innerHTML = data.upcomingInterviews.map(inv => `
+                <div class="co-agenda-item">
+                    <div class="co-agenda-time">${escapeHtml(inv.time || '10:00 AM')}</div>
+                    <div class="co-agenda-profile">
+                        <div class="co-agenda-avatar ${inv.avatarClass || ''}">${escapeHtml(inv.initials || 'CD')}</div>
+                        <div>
+                            <div class="co-agenda-name">${escapeHtml(inv.name)}</div>
+                            <div class="co-agenda-role">${escapeHtml(inv.role)}</div>
+                        </div>
+                    </div>
+                    <span class="co-agenda-tag ${inv.tagClass || 'blue'}">${escapeHtml(inv.type || 'Interview')}</span>
+                </div>
+            `).join('');
+        } else {
+            agendaList.innerHTML = `
+                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                    No interviews scheduled for today.
+                </div>
+            `;
+        }
+    }
+
+    // 7. Recent Activity Feed
+    const actStream = document.getElementById('co-activity-stream') || document.getElementById('co-activity-list');
+    if (actStream) {
+        if (data.recentActivity && Array.isArray(data.recentActivity) && data.recentActivity.length > 0) {
+            actStream.innerHTML = data.recentActivity.map(act => `
+                <div class="co-activity-feed-item">
+                    <div class="co-feed-icon ${act.iconColor || 'blue'}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <div class="co-feed-body">
+                        <div class="co-feed-title"><span class="co-feed-person">${escapeHtml(act.person || 'Candidate')}</span> ${escapeHtml(act.text || 'updated application')} ${act.targetTitle ? `<strong>${escapeHtml(act.targetTitle)}</strong>` : ''}</div>
+                        <div class="co-feed-meta">${escapeHtml(act.stageTag || '')} · ${escapeHtml(act.timeAgo || 'Recently')}</div>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            actStream.innerHTML = `
+                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                    No recent recruitment activity. Activities will appear as candidates apply.
+                </div>
+            `;
+        }
+    }
+
+    // 8. Top Leading Candidates
+    const candMiniList = document.getElementById('co-candidate-mini-list') || document.querySelector('.co-candidate-list');
+    if (candMiniList) {
+        if (data.topCandidates && Array.isArray(data.topCandidates) && data.topCandidates.length > 0) {
+            candMiniList.innerHTML = data.topCandidates.map(c => `
+                <div class="co-cand-item">
+                    <div class="co-cand-profile">
+                        <div class="co-cand-avatar ${c.avatarClass || 'blue'}">${escapeHtml(c.initials || 'CD')}</div>
+                        <div>
+                            <div class="co-cand-name">${escapeHtml(c.name)}</div>
+                            <div class="co-cand-role">${escapeHtml(c.role)} · ⭐ ${escapeHtml(c.score || 'N/A')}</div>
+                        </div>
+                    </div>
+                    <span class="co-cand-badge ${c.badgeClass || 'green'}">${escapeHtml(c.matchPercent || 'High Match')}</span>
+                </div>
+            `).join('');
+        } else {
+            candMiniList.innerHTML = `
+                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                    No active candidates in the hiring pipeline yet.
+                </div>
+            `;
+        }
+    }
+
+    // 9. Sourcing Channels
+    if (data.sourcing && data.sourcing.channels && Array.isArray(data.sourcing.channels)) {
+        const segBar = document.getElementById('co-sourcing-bar-track') || document.querySelector('.co-segmented-bar');
+        const segLegend = document.getElementById('co-sourcing-legend-grid') || document.querySelector('.co-segmented-legend');
+        
+        const hasApps = data.sourcing.totalApplications && data.sourcing.totalApplications > 0;
+        if (segBar) {
+            if (hasApps) {
+                segBar.innerHTML = data.sourcing.channels.map(ch => `
+                    <div class="co-sourcing-seg ${ch.colorClass || 'blue'}" style="width: ${ch.percentage}%;" title="${escapeHtml(ch.name)}: ${ch.percentage}%"></div>
                 `).join('');
+            } else {
+                segBar.innerHTML = `<div class="co-sourcing-seg gray" style="width: 100%;" title="No sourcing data yet"></div>`;
             }
-
-            const footer = document.querySelector('.co-pipeline-table-card .co-table-footer');
-            if (footer) {
-                footer.innerHTML = `
-                    <div>Showing ${data.jobPipeline.jobs.length} of ${data.jobPipeline.totalActive} active job requisitions · Sorted by volume</div>
-                    <div class="co-table-footer-legend">
-                        <span><span class="co-status-dot green"></span> ${data.jobPipeline.onTrackCount || 0} on track (${data.jobPipeline.onTrackPercent || '100%'})</span>
-                        <span><span class="co-status-dot coral"></span> ${data.jobPipeline.attentionCount || 0} attention required (${data.jobPipeline.attentionPercent || '0%'})</span>
+        }
+        if (segLegend) {
+            if (hasApps) {
+                segLegend.innerHTML = data.sourcing.channels.map(ch => `
+                    <div class="co-sourcing-leg-item">
+                        <span class="leg-dot ${ch.colorClass || 'blue'}"></span>
+                        <span>${escapeHtml(ch.name)}: <strong>${ch.percentage}%</strong> (${typeof ch.count === 'number' ? ch.count.toLocaleString() : ch.count})</span>
+                    </div>
+                `).join('');
+            } else {
+                segLegend.innerHTML = `
+                    <div class="co-sourcing-leg-item">
+                        <span class="leg-dot blue"></span>
+                        <span>Direct Applications: <strong>0%</strong> (0)</span>
+                    </div>
+                    <div class="co-sourcing-leg-item">
+                        <span class="leg-dot green"></span>
+                        <span>Referrals: <strong>0%</strong> (0)</span>
                     </div>
                 `;
             }
         }
     }
 
-    // 6. Top Leading Candidates
-    if (data.topCandidates && Array.isArray(data.topCandidates) && data.topCandidates.length > 0) {
-        const candidateList = document.querySelector('.co-candidate-list');
-        if (candidateList) {
-            candidateList.innerHTML = data.topCandidates.map((c, idx) => `
-                <div class="co-candidate-card ${idx === 0 ? 'highlight' : ''}">
-                    <div class="co-candidate-top">
-                        <div class="co-candidate-profile">
-                            <div class="co-candidate-avatar ${c.avatarClass || 'avatar-ps'}">${escapeHtml(c.initials || 'CD')}</div>
-                            <div>
-                                <div class="co-candidate-name">${escapeHtml(c.name)}</div>
-                                <div class="co-candidate-role">${escapeHtml(c.role)}</div>
-                            </div>
-                        </div>
-                        <span class="co-match-badge ${c.badgeClass || 'green'}">${escapeHtml(c.matchPercent)}</span>
-                    </div>
-                    <div class="co-candidate-details">
-                        <span>⭐ Score: <span class="score-val">${escapeHtml(c.score)}</span></span>
-                        <span class="co-dot-sep">·</span>
-                        <span>${escapeHtml(c.scheduleText)}</span>
-                    </div>
-                    ${c.hasRoomCta ? `
-                        <a href="${c.roomLink || '/app/company-owner/recruitment/interviews/'}" class="co-btn-join-room" id="btn-join-interview">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                            <span>Join Interview Room</span>
-                        </a>
-                    ` : ''}
-                </div>
-            `).join('');
-        }
-    }
-
-    // 7. Sourcing & Demographics
-    if (data.sourcing) {
-        if (data.sourcing.channels && Array.isArray(data.sourcing.channels)) {
-            const segBar = document.querySelector('.co-segmented-bar');
-            if (segBar) {
-                segBar.innerHTML = data.sourcing.channels.map(ch => `
-                    <div class="seg-item ${ch.segClass} anim-seg" data-width="${ch.percentage}%" title="${escapeHtml(ch.name)}: ${ch.percentage}%"></div>
-                `).join('');
-            }
-
-            const segLegend = document.querySelector('.co-segmented-legend');
-            if (segLegend) {
-                segLegend.innerHTML = data.sourcing.channels.map(ch => `
-                    <div class="seg-leg-col">
-                        <span class="co-legend-box ${ch.colorClass}"></span>
-                        <span>${escapeHtml(ch.name)}: <span class="leg-val">${ch.percentage}%</span> (${typeof ch.count === 'number' ? ch.count.toLocaleString() : ch.count})</span>
-                    </div>
-                `).join('');
-            }
-        }
-
-        if (data.sourcing.departments && Array.isArray(data.sourcing.departments)) {
-            const deptList = document.querySelector('.co-dept-list');
-            if (deptList) {
-                deptList.innerHTML = data.sourcing.departments.map(d => `
-                    <div class="co-dept-row">
-                        <div class="co-dept-name">${escapeHtml(d.name)}</div>
-                        <div class="co-dept-bar-track">
-                            <div class="co-dept-bar-fill ${d.color || 'blue'} anim-bar" data-width="${d.barWidth}"></div>
-                        </div>
-                        <div class="co-dept-val">${d.percentage}% (${typeof d.count === 'number' ? d.count.toLocaleString() : d.count} apps)</div>
-                    </div>
-                `).join('');
-            }
-        }
-    }
-
-    // 8. Recent Activity Feed
-    if (data.recentActivity && Array.isArray(data.recentActivity) && data.recentActivity.length > 0) {
-        const actList = document.getElementById('co-activity-list');
-        if (actList) {
-            actList.innerHTML = data.recentActivity.map(act => `
-                <div class="co-activity-item">
-                    <div class="co-activity-icon-wrap ${act.iconColor || 'blue'}">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    </div>
-                    <div class="co-activity-content">
-                        <div class="co-activity-text">
-                            ${act.textPre ? escapeHtml(act.textPre) : ''}
-                            ${act.person ? `<span class="act-person">${escapeHtml(act.person)}</span>` : ''}
-                            ${act.text ? escapeHtml(act.text) : ''}
-                            ${act.targetTitle ? `<a href="${act.targetLink || '#'}">${escapeHtml(act.targetTitle)}</a>` : ''}
-                        </div>
-                        <div class="co-activity-meta">
-                            <span>${escapeHtml(act.timeAgo)}</span>
-                            <span class="co-dot-sep">·</span>
-                            <span class="co-stage-pill ${act.stageColor || 'blue'}">${escapeHtml(act.stageTag)}</span>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-    }
+    animateProgressBars();
+}
 
     animateProgressBars();
 }

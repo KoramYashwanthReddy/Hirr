@@ -2941,5 +2941,484 @@ body.selection-mode-active .sa-bulk-toolbar {
     50% { opacity: 0.75; }
 }
 
+/* ==========================================================================
+   Enterprise Toast Notification System
+   ========================================================================== */
+#sa-toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 440px;
+    pointer-events: none;
+}
 
+.sa-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    animation: saToastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
 
+.sa-toast.sa-toast-closing {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+}
+
+.sa-toast-icon-wrap {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+}
+
+.sa-toast.success .sa-toast-icon-wrap {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34D399;
+}
+.sa-toast.info .sa-toast-icon-wrap {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60A5FA;
+}
+.sa-toast.warning .sa-toast-icon-wrap {
+    background: rgba(245, 158, 11, 0.2);
+    color: #FBBF24;
+}
+.sa-toast.error .sa-toast-icon-wrap {
+    background: rgba(239, 68, 68, 0.2);
+    color: #F87171;
+}
+
+.sa-toast-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.sa-toast-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 2px;
+}
+
+.sa-toast-message {
+    font-size: 0.775rem;
+    color: #CBD5E1;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.sa-toast-close {
+    background: none;
+    border: none;
+    color: #64748B;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+.sa-toast-close:hover {
+    color: #FFFFFF;
+}
+
+@keyframes saToastSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-16px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ==========================================================================
+   Enterprise Stage Clearance Matrix & Stepper Enhancements
+   ========================================================================== */
+.sa-stage-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.sa-stage-card-row:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.sa-stage-card-row.is-passed {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+}
+
+.sa-stage-card-row.is-active {
+    background: #F8FAFC;
+    border-color: #93C5FD;
+    box-shadow: 0 0 0 1px #BFDBFE;
+}
+
+.sa-stage-badge-passed {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #15803D;
+    background: #DCFCE7;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid #86EFAC;
+    letter-spacing: 0.02em;
+}
+
+.sa-stage-btn-approve {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.775rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #2563EB;
+    border: 1px solid #1D4ED8;
+    padding: 0.38rem 0.85rem;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    transition: all 0.15s ease;
+}
+
+.sa-stage-btn-approve:hover {
+    background: #1D4ED8;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+    transform: translateY(-1px);
+}
+
+.sa-stage-btn-license {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    border: 1px solid #065F46;
+    padding: 0.42rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(5, 150, 105, 0.3);
+    transition: all 0.15s ease;
+}
+
+.sa-stage-btn-license:hover {
+    background: linear-gradient(135deg, #047857 0%, #065F46 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(5, 150, 105, 0.4);
+}
+
+/* ==========================================================================
+   Dual-Sided Activity Telemetry Stream
+   ========================================================================== */
+.sa-dual-activity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-top: 1rem;
+}
+@media (max-width: 900px) {
+    .sa-dual-activity-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-activity-column-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-activity-col-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.sa-activity-col-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sa-activity-col-badge {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+}
+
+.sa-badge-applicant {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.sa-badge-governance {
+    background: #FAF5FF;
+    color: #6B21A8;
+    border: 1px solid #E9D5FF;
+}
+
+.sa-activity-stream {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    position: relative;
+}
+
+.sa-stream-item {
+    display: flex;
+    gap: 0.85rem;
+    position: relative;
+}
+
+.sa-stream-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 24px;
+    bottom: -12px;
+    width: 2px;
+    background: #E2E8F0;
+}
+
+.sa-stream-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    z-index: 1;
+}
+
+.sa-stream-dot.blue {
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 2px solid #93C5FD;
+}
+.sa-stream-dot.green {
+    background: #ECFDF5;
+    color: #059669;
+    border: 2px solid #6EE7B7;
+}
+.sa-stream-dot.purple {
+    background: #FAF5FF;
+    color: #7C3AED;
+    border: 2px solid #C4B5FD;
+}
+.sa-stream-dot.amber {
+    background: #FFFBEB;
+    color: #D97706;
+    border: 2px solid #FCD34D;
+}
+
+.sa-stream-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.sa-stream-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #1E293B;
+    line-height: 1.3;
+}
+
+.sa-stream-desc {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin-top: 2px;
+    line-height: 1.4;
+}
+
+.sa-stream-time {
+    font-size: 0.6875rem;
+    color: #94A3B8;
+    margin-top: 3px;
+    font-family: monospace;
+}
+
+/* ==========================================================================
+   Dedicated Stage Review & Decision Cards
+   ========================================================================== */
+.sa-stage-hero-banner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.25rem;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.sa-stage-hero-left {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.sa-stage-number-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #0F172A;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.7rem;
+    line-height: 1.1;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+}
+
+.sa-stage-number-box span {
+    font-size: 1rem;
+}
+
+.sa-stage-hero-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sa-stage-hero-sub {
+    font-size: 0.8125rem;
+    color: #64748B;
+    line-height: 1.4;
+}
+
+.sa-stage-hero-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.sa-stage-decision-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.sa-stage-decision-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.sa-stage-decision-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.sa-stage-decision-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+/* ==========================================================================
+   Complete Dossier Tab Styling
+   ========================================================================== */
+.sa-dossier-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 1.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.sa-dossier-section {
+    margin-bottom: 2rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.sa-dossier-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.sa-dossier-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.sa-dossier-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

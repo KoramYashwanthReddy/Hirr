@@ -49,6 +49,9 @@ public class AdminVerificationService {
     @Transactional(readOnly = true)
     public VerificationCaseResponse getVerificationCaseDetails(Long caseId) {
         CompanyVerificationCase vCase = caseRepository.findById(caseId)
+                .or(() -> caseRepository.findByCompanyId(caseId))
+                .or(() -> caseRepository.findByCaseNumber("HIRR-VER-" + caseId))
+                .or(() -> caseRepository.findByCaseNumber(String.valueOf(caseId)))
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found with ID: " + caseId));
 
         return mapToFullResponse(vCase);

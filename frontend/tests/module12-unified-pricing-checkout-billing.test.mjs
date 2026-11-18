@@ -13,7 +13,9 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
 
   await t.test('1. Pricing Consistency & Canonical Plan Code Preservation', () => {
     // A. Landing Pricing Page
-    const pricingTsxPath = join(frontendDir, 'src', 'landing', 'pages', 'PricingPage.tsx');
+    const pricingTsxPath = existsSync(join(frontendDir, 'src', 'features', 'landing', 'pages', 'PricingPage.tsx'))
+      ? join(frontendDir, 'src', 'features', 'landing', 'pages', 'PricingPage.tsx')
+      : join(frontendDir, 'src', 'landing', 'pages', 'PricingPage.tsx');
     assert.equal(existsSync(pricingTsxPath), true, 'PricingPage.tsx must exist');
     const pricingTsx = readFileSync(pricingTsxPath, 'utf-8');
 

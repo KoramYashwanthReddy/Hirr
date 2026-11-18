@@ -1,0 +1,101 @@
+@reference "../../../styles/index.css";
+
+@keyframes hirrFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hirrScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hirrSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hirrFloatBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* Feature-scoped Tailwind v4 layer utilities for the Landing feature */
+@layer components {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .hirr-cta-radial {
+    background-image: radial-gradient(circle at 20% 20%, #1e293b 0%, #09090b 75%);
+  }
+
+  .hirr-animate-fade-up {
+    animation: hirrFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hirr-animate-scale-in {
+    animation: hirrScaleIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hirr-animate-slide-down {
+    animation: hirrSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hirr-animate-float {
+    animation: hirrFloatBounce 2.2s ease-in-out infinite;
+  }
+
+  .hirr-delay-100 {
+    animation-delay: 90ms;
+  }
+
+  .hirr-delay-200 {
+    animation-delay: 180ms;
+  }
+
+  .hirr-delay-300 {
+    animation-delay: 270ms;
+  }
+
+  .hirr-delay-400 {
+    animation-delay: 360ms;
+  }
+
+  /* Scroll-triggered reveal transition */
+  .hirr-reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+      opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .hirr-reveal-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}

@@ -143,10 +143,36 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                     <select id="um-role-select" class="um-role-select">
                         <option value="all" selected>All Roles</option>
-                        <option value="USER">User</option>
+                        <option value="USER">User / Candidate</option>
                         <option value="COMPANY_OWNER">Company Owner</option>
+                        <option value="COMPANY_ADMIN">Company Admin</option>
+                        <option value="RECRUITER">Recruiter</option>
+                        <option value="HIRING_MANAGER">Hiring Manager</option>
+                        <option value="INTERVIEWER">Interviewer</option>
                         <option value="ADMIN">System Admin</option>
                         <option value="SUPER_ADMIN">Super Admin</option>
+                        <optgroup label="Administrative & System Roles">
+                            <option value="SYSTEM_ADMIN">System Admin (Infrastructure)</option>
+                            <option value="SECURITY_ADMIN">Security Admin</option>
+                            <option value="COMPLIANCE_ADMIN">Compliance Admin</option>
+                            <option value="AUDIT_ADMIN">Audit Admin</option>
+                            <option value="FINANCE_ADMIN">Finance Admin</option>
+                        </optgroup>
+                        <optgroup label="Support System Roles">
+                            <option value="SUPPORT_AGENT">Support Agent (Tier 1)</option>
+                            <option value="SUPPORT_SPECIALIST">Support Specialist (Tier 2)</option>
+                            <option value="SUPPORT_LEAD">Support Lead</option>
+                            <option value="SUPPORT_TEAM_LEAD">Support Team Lead</option>
+                            <option value="SUPPORT_MANAGER">Support Operations Manager</option>
+                            <option value="SUPPORT_ADMIN">Support Operations Admin</option>
+                            <option value="SUPPORT_AUDITOR">Support Compliance Auditor</option>
+                            <option value="SUPPORT_QUALITY_AUDITOR">Quality Auditor</option>
+                            <option value="TECHNICAL_SUPPORT_SPECIALIST">Technical Support Specialist</option>
+                            <option value="BILLING_SUPPORT_SPECIALIST">Billing Support Specialist</option>
+                            <option value="TRUST_SAFETY_SPECIALIST">Trust & Safety Specialist</option>
+                            <option value="ESCALATION_MANAGER">Support Escalation Manager</option>
+                            <option value="CUSTOMER_SUCCESS_MANAGER">Customer Success Manager</option>
+                        </optgroup>
                     </select>
                 </div>
 
@@ -308,13 +334,37 @@
                                 <div class="um-input-icon-group">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                     <select id="um-create-role" class="um-form-control um-select-control" required>
-                                        <option value="ADMIN" selected>ADMIN</option>
-                                        <option value="COMPANY_OWNER">COMPANY_OWNER</option>
-                                        <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
-                                        <option value="RECRUITER">RECRUITER</option>
-                                        <option value="HIRING_MANAGER">HIRING_MANAGER</option>
-                                        <option value="INTERVIEWER">INTERVIEWER</option>
-                                        <option value="USER">USER</option>
+                                        <optgroup label="Standard Roles">
+                                            <option value="ADMIN" selected>ADMIN (System Administrator)</option>
+                                            <option value="COMPANY_OWNER">COMPANY_OWNER (Company Owner)</option>
+                                            <option value="COMPANY_ADMIN">COMPANY_ADMIN (Company Admin)</option>
+                                            <option value="RECRUITER">RECRUITER (Recruiter)</option>
+                                            <option value="HIRING_MANAGER">HIRING_MANAGER (Hiring Manager)</option>
+                                            <option value="INTERVIEWER">INTERVIEWER (Interviewer)</option>
+                                            <option value="USER">USER (Candidate)</option>
+                                        </optgroup>
+                                        <optgroup label="Administrative & System Roles">
+                                            <option value="SYSTEM_ADMIN">SYSTEM_ADMIN (Platform System Administrator)</option>
+                                            <option value="SECURITY_ADMIN">SECURITY_ADMIN (Security & Protection Administrator)</option>
+                                            <option value="COMPLIANCE_ADMIN">COMPLIANCE_ADMIN (Statutory Compliance Administrator)</option>
+                                            <option value="AUDIT_ADMIN">AUDIT_ADMIN (Audit & Governance Administrator)</option>
+                                            <option value="FINANCE_ADMIN">FINANCE_ADMIN (Financial Controls Administrator)</option>
+                                        </optgroup>
+                                        <optgroup label="Support System Roles">
+                                            <option value="SUPPORT_AGENT">SUPPORT_AGENT (Support Agent - Tier 1)</option>
+                                            <option value="SUPPORT_SPECIALIST">SUPPORT_SPECIALIST (Support Specialist - Tier 2)</option>
+                                            <option value="SUPPORT_LEAD">SUPPORT_LEAD (Support Lead)</option>
+                                            <option value="SUPPORT_TEAM_LEAD">SUPPORT_TEAM_LEAD (Support Team Lead)</option>
+                                            <option value="SUPPORT_MANAGER">SUPPORT_MANAGER (Support Operations Manager)</option>
+                                            <option value="SUPPORT_ADMIN">SUPPORT_ADMIN (Support Administrator)</option>
+                                            <option value="SUPPORT_AUDITOR">SUPPORT_AUDITOR (Support Compliance Auditor)</option>
+                                            <option value="SUPPORT_QUALITY_AUDITOR">SUPPORT_QUALITY_AUDITOR (Quality Auditor)</option>
+                                            <option value="TECHNICAL_SUPPORT_SPECIALIST">TECHNICAL_SUPPORT_SPECIALIST (Tech Specialist)</option>
+                                            <option value="BILLING_SUPPORT_SPECIALIST">BILLING_SUPPORT_SPECIALIST (Billing Specialist)</option>
+                                            <option value="TRUST_SAFETY_SPECIALIST">TRUST_SAFETY_SPECIALIST (Trust & Safety)</option>
+                                            <option value="ESCALATION_MANAGER">ESCALATION_MANAGER (Escalation Manager)</option>
+                                            <option value="CUSTOMER_SUCCESS_MANAGER">CUSTOMER_SUCCESS_MANAGER (CSM)</option>
+                                        </optgroup>
                                     </select>
                                 </div>
                             </div>
@@ -434,10 +484,31 @@
                     <div class="um-form-group">
                         <label class="um-form-label">System Role <span style="font-size: 11px; color: #64748B; font-weight: normal;">(Super Admin Authorization Required)</span></label>
                         <select id="um-edit-role" class="um-form-control" disabled title="Role changes require Super Administrator authorization">
-                            <option value="USER">User</option>
+                            <option value="USER">User / Candidate</option>
                             <option value="COMPANY_OWNER">Company Owner</option>
+                            <option value="COMPANY_ADMIN">Company Admin</option>
+                            <option value="RECRUITER">Recruiter</option>
                             <option value="ADMIN">System Admin</option>
                             <option value="SUPER_ADMIN">Super Admin</option>
+                            <option value="SYSTEM_ADMIN">System Admin (Infrastructure)</option>
+                            <option value="SECURITY_ADMIN">Security Admin</option>
+                            <option value="COMPLIANCE_ADMIN">Compliance Admin</option>
+                            <option value="AUDIT_ADMIN">Audit Admin</option>
+                            <option value="FINANCE_ADMIN">Finance Admin</option>
+                            <option value="CANDIDATE">Candidate</option>
+                            <option value="SUPPORT_AGENT">Support Agent</option>
+                            <option value="SUPPORT_SPECIALIST">Support Specialist</option>
+                            <option value="SUPPORT_LEAD">Support Lead</option>
+                            <option value="SUPPORT_TEAM_LEAD">Support Team Lead</option>
+                            <option value="SUPPORT_MANAGER">Support Manager</option>
+                            <option value="SUPPORT_ADMIN">Support Admin</option>
+                            <option value="SUPPORT_AUDITOR">Support Auditor</option>
+                            <option value="SUPPORT_QUALITY_AUDITOR">Quality Auditor</option>
+                            <option value="TECHNICAL_SUPPORT_SPECIALIST">Technical Support Specialist</option>
+                            <option value="BILLING_SUPPORT_SPECIALIST">Billing Support Specialist</option>
+                            <option value="TRUST_SAFETY_SPECIALIST">Trust & Safety Specialist</option>
+                            <option value="ESCALATION_MANAGER">Escalation Manager</option>
+                            <option value="CUSTOMER_SUCCESS_MANAGER">Customer Success Manager</option>
                         </select>
                     </div>
                     <div class="um-form-group">

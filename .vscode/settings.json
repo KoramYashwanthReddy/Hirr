@@ -1,5 +1,0 @@
-{
-  "java.configuration.annotationProcessing.enabled": true,
-  "java.lombokSupport.enabled": true,
-  "java.configuration.updateBuildConfiguration": "automatic"
-}

@@ -252,6 +252,68 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     @Transactional
+    public FullProfileResponse saveInitialProfile(String email, ProfileRequests.InitialProfileRequest request) {
+        User user = findUserByEmail(email);
+        UserProfile profile = getOrCreateProfile(user);
+
+        if (request.getFirstName() != null && !request.getFirstName().isBlank()) {
+            profile.setFirstName(request.getFirstName().trim());
+            user.setFirstName(request.getFirstName().trim());
+        }
+        if (request.getLastName() != null && !request.getLastName().isBlank()) {
+            profile.setLastName(request.getLastName().trim());
+            user.setLastName(request.getLastName().trim());
+        }
+        String fullName = ((user.getFirstName() != null ? user.getFirstName() : "") + " " +
+                (user.getLastName() != null ? user.getLastName() : "")).trim();
+        if (!fullName.isEmpty()) {
+            user.setName(fullName);
+        }
+
+        if (request.getHeadline() != null && !request.getHeadline().isBlank()) {
+            profile.setHeadline(request.getHeadline().trim());
+            user.setTitle(request.getHeadline().trim());
+        }
+
+        if (request.getBio() != null && !request.getBio().isBlank()) {
+            profile.setAboutSummary(request.getBio().trim());
+            user.setBio(request.getBio().trim());
+        }
+
+        if (request.getPhone() != null && !request.getPhone().isBlank()) {
+            profile.setPhone(request.getPhone().trim());
+            user.setPhone(request.getPhone().trim());
+        }
+
+        if (request.getCountry() != null && !request.getCountry().isBlank()) {
+            profile.setCountry(request.getCountry().trim());
+        } else if (profile.getCountry() == null || profile.getCountry().isBlank()) {
+            profile.setCountry("Global");
+        }
+
+        if (request.getCity() != null && !request.getCity().isBlank()) {
+            profile.setCity(request.getCity().trim());
+            user.setWorkLocation(request.getCity().trim());
+        } else if (profile.getCity() == null || profile.getCity().isBlank()) {
+            profile.setCity("Remote");
+        }
+
+        if (request.getCurrentStatus() != null && !request.getCurrentStatus().isBlank()) {
+            profile.setCurrentStatus(com.hyrrapp.modules.user.entity.UserStatus.fromString(request.getCurrentStatus().trim()));
+        } else if (profile.getCurrentStatus() == null) {
+            profile.setCurrentStatus(com.hyrrapp.modules.user.entity.UserStatus.WORKING_PROFESSIONAL);
+        }
+
+        userRepository.save(user);
+        userProfileRepository.save(profile);
+
+        notifyProfileUpdate(user, "Initial Profile Setup");
+
+        return getFullProfile(email);
+    }
+
+    @Override
+    @Transactional
     public FullProfileResponse updateAbout(String email, ProfileRequests.AboutRequest request) {
         User user = findUserByEmail(email);
         UserProfile profile = getOrCreateProfile(user);

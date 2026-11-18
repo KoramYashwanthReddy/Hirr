@@ -80,3 +80,14 @@ data/documents/users/*
 !data/documents/users/61/
 data/company-branding/*
 data/invoices/*
+
+# AI agents, assistant configurations & local governance rules
+/rules/
+AGENTS.md
+AGENT.md
+CLAUDE.md
+.cursorrules
+.cursor/rules/
+.windsurfrules
+.gemini/
+.claude/

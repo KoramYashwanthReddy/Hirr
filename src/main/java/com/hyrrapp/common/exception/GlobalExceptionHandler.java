@@ -185,8 +185,8 @@ public class GlobalExceptionHandler {
                 || (!uri.startsWith("/api") && !uri.startsWith("/actuator") && !uri.startsWith("/v3/api-docs"));
 
         if (isHtml) {
-            log.warn("HTML resource not found: {}, redirecting to /404.html", uri);
-            response.sendRedirect("/404.html");
+            log.warn("HTML resource not found: {}, redirecting to /404", uri);
+            response.sendRedirect("/404");
             return null;
         }
 

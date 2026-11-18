@@ -1,0 +1,16 @@
+export const complianceAdminStyles = {
+  container: 'min-h-screen bg-slate-50 text-slate-900',
+  main: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8',
+  headerBanner: 'bg-gradient-to-r from-slate-900 via-sky-950 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white shadow-sm border border-slate-700/60',
+  card: 'bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all',
+  cardHeader: 'flex items-center justify-between pb-4 border-b border-slate-100 mb-5',
+  cardTitle: 'text-base font-bold font-display tracking-tight text-slate-900 flex items-center gap-2',
+  cardSubtitle: 'text-xs text-slate-500 mt-0.5',
+  badgeGreen: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200',
+  badgeAmber: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200',
+  badgeBlue: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200',
+  badgeNeutral: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-700',
+  buttonPrimary: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white font-bold transition-all cursor-pointer disabled:opacity-50 shadow-xs',
+  buttonSecondary: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all cursor-pointer disabled:opacity-50',
+  buttonWarning: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all cursor-pointer disabled:opacity-50 shadow-xs',
+};

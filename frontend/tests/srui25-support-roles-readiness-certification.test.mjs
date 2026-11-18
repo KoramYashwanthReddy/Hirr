@@ -62,18 +62,18 @@ describe('SRUI-25: Final Support Role UI Readiness & Integration Suite', () => {
 
     describe('2. Navigation, Route Guarding & Context Switcher Parity', () => {
         const supportNavPath = path.join(projectRoot, 'frontend', 'app', 'common', 'support-nav.js');
-        const loginScriptPath = path.join(projectRoot, 'frontend', 'auth', 'login', 'script.js');
+        const authDataPath = path.join(projectRoot, 'frontend', 'src', 'features', 'auth', 'data', 'auth.data.ts');
 
-        it('should verify all 10 canonical support roles map to valid home routes in login script', () => {
-            const loginScript = fs.readFileSync(loginScriptPath, 'utf8');
+        it('should verify all 10 canonical support roles map to valid home routes in auth module', () => {
+            const authData = fs.readFileSync(authDataPath, 'utf8');
             CANONICAL_SUPPORT_ROLES.forEach(({ id, dir }) => {
                 assert.ok(
-                    loginScript.includes(`case '${id}':`) || loginScript.includes(`'${id}'`),
-                    `Login script must map ${id}`
+                    authData.includes(`'${id}'`) || authData.includes(`${id}:`),
+                    `Auth module must map ${id}`
                 );
                 assert.ok(
-                    loginScript.includes(`/app/${dir}/`),
-                    `Login script must route ${id} to /app/${dir}/`
+                    authData.includes(`/app/${dir}/`),
+                    `Auth module must route ${id} to /app/${dir}/`
                 );
             });
         });

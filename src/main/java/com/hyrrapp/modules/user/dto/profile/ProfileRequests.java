@@ -247,4 +247,36 @@ public class ProfileRequests {
         @Size(max = 2048, message = "Cover photo URL must not exceed 2048 characters")
         private String coverPhotoUrl;
     }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class InitialProfileRequest {
+        @NotBlank(message = "First name is required")
+        @Size(max = 50, message = "First name must not exceed 50 characters")
+        private String firstName;
+
+        @NotBlank(message = "Last name is required")
+        @Size(max = 50, message = "Last name must not exceed 50 characters")
+        private String lastName;
+
+        @Size(max = 255, message = "Headline must not exceed 255 characters")
+        private String headline;
+
+        @Size(max = 4000, message = "Bio must not exceed 4000 characters")
+        private String bio;
+
+        @Size(max = 30, message = "Phone must not exceed 30 characters")
+        private String phone;
+
+        @Size(max = 100, message = "Country must not exceed 100 characters")
+        private String country;
+
+        @Size(max = 100, message = "City must not exceed 100 characters")
+        private String city;
+
+        @Size(max = 50, message = "Current status must not exceed 50 characters")
+        private String currentStatus;
+    }
 }

@@ -1,4 +1,4 @@
-import { existsSync, cpSync, copyFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, cpSync, copyFileSync, readdirSync, statSync, unlinkSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const distDir = join(process.cwd(), 'dist');
@@ -7,6 +7,15 @@ const distIndex = join(distDir, 'index.html');
 
 const frontendAssets = join(process.cwd(), 'assets');
 const targetStatic = join(process.cwd(), '..', 'target', 'classes', 'static');
+
+// Remove obsolete hashed bundles to avoid accumulating duplicate files
+if (existsSync(frontendAssets)) {
+  for (const file of readdirSync(frontendAssets)) {
+    if (file.startsWith('index-') || file.startsWith('favicon-')) {
+      unlinkSync(join(frontendAssets, file));
+    }
+  }
+}
 
 if (existsSync(distAssets)) {
   // Sync to frontend/assets so Maven packaging picks it up
@@ -22,6 +31,31 @@ if (existsSync(targetStatic)) {
   const targetIndex = join(targetStatic, 'index.html');
   if (existsSync(distIndex)) {
     copyFileSync(distIndex, targetIndex);
+  }
+
+  const targetDist = join(targetStatic, 'dist');
+  if (existsSync(distDir)) {
+    cpSync(distDir, targetDist, { recursive: true });
+  }
+
+  const staleAuthDirs = ['login', 'register', 'forgot-password', 'reset-password', '2fa', 'device-trust', 'invitation', 'oauth-callback'];
+  for (const d of staleAuthDirs) {
+    const targetDir = join(targetStatic, 'auth', d);
+    if (existsSync(targetDir)) {
+      rmSync(targetDir, { recursive: true, force: true });
+    }
+  }
+
+  const targetOnboarding = join(targetStatic, 'app', 'onboarding');
+  if (existsSync(targetOnboarding)) {
+    rmSync(targetOnboarding, { recursive: true, force: true });
+  }
+
+  for (const f of ['401.html', '404.html', '500.html', 'oauth-callback.html']) {
+    const targetFile = join(targetStatic, f);
+    if (existsSync(targetFile)) {
+      unlinkSync(targetFile);
+    }
   }
 
   // Update any landing forward targets

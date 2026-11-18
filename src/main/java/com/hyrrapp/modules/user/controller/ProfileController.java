@@ -60,6 +60,14 @@ public class ProfileController {
         return ResponseEntity.ok(ApiResponse.success("Header intro updated successfully", response));
     }
 
+    @PutMapping({"/initial-setup", "/initial"})
+    public ResponseEntity<ApiResponse<FullProfileResponse>> saveInitialProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody ProfileRequests.InitialProfileRequest request) {
+        FullProfileResponse response = profileService.saveInitialProfile(userPrincipal.getUsername(), request);
+        return ResponseEntity.ok(ApiResponse.success("Initial profile saved successfully", response));
+    }
+
     @PutMapping("/about")
     public ResponseEntity<ApiResponse<FullProfileResponse>> updateAbout(
             @AuthenticationPrincipal UserPrincipal userPrincipal,

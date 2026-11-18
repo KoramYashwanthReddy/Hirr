@@ -448,6 +448,9 @@ public class CompanyWorkflowEngineService {
 
     private CompanyVerificationCase getCaseOrThrow(Long caseId) {
         return caseRepository.findById(caseId)
+                .or(() -> caseRepository.findByCompanyId(caseId))
+                .or(() -> caseRepository.findByCaseNumber("HIRR-VER-" + caseId))
+                .or(() -> caseRepository.findByCaseNumber(String.valueOf(caseId)))
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found with ID: " + caseId));
     }
 }

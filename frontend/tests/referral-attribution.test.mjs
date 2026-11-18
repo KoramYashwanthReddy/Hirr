@@ -40,7 +40,11 @@ test('Module 16: campaigns.js integrates attribution drawer rendering and first-
 });
 
 test('Module 16: candidate registration API preserves referral context token', () => {
-    const registerApiPath = path.join(rootDir, 'frontend/auth/register/api.js');
+    const legacyRegisterPath = path.join(rootDir, 'frontend/auth/register');
+    assert.ok(!fs.existsSync(legacyRegisterPath), 'frontend/auth/register legacy files must be eliminated in favor of React');
+
+    const registerApiPath = path.join(rootDir, 'frontend/src/features/auth/api/register.api.ts');
+    assert.ok(fs.existsSync(registerApiPath), 'register.api.ts must exist');
     const regApi = fs.readFileSync(registerApiPath, 'utf8');
 
     assert.ok(regApi.includes('userData.referralToken'), 'registerApi should bind referralToken property to register payload');

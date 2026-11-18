@@ -6,13 +6,21 @@
     <title>Dashboard — HirrApp Company Owner</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <!-- Immediate Synchronous Auth Guard -->
+    <!-- Immediate Synchronous Auth & Verification Guard -->
     <script>
         (function() {
             var token = localStorage.getItem('hyrr_access_token') || 
                         localStorage.getItem('auth_token') || 
                         localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
+            if (!token) {
+                window.location.replace('/auth/login/');
+                return;
+            }
+
+            var coStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
+            if (!coStatus || (coStatus !== 'APPROVED' && coStatus !== 'VERIFIED')) {
+                window.location.replace('/onboarding/verification');
+            }
         })();
     </script>
 
@@ -52,8 +60,8 @@
                      ======================================================== -->
                 <div class="co-page-header co-animate-fade-in" style="--anim-delay: 0.05s;">
                     <div class="co-header-left">
-                        <h1 class="co-page-title">Good morning, <span id="co-greeting-name">Koram</span>! 👋</h1>
-                        <p class="co-page-subtitle">Here's an overview of your hiring progress and talent pipeline telemetry at Google.</p>
+                        <h1 class="co-page-title">Good morning, <span id="co-greeting-name">Workspace Owner</span>! 👋</h1>
+                        <p class="co-page-subtitle">Here's an overview of your hiring progress and talent pipeline telemetry at <span id="co-company-display-name">your company</span>.</p>
                     </div>
 
                     <div class="co-header-actions">
@@ -79,13 +87,13 @@
                             <div class="co-kpi-icon-wrap green">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                             </div>
-                            <span class="co-kpi-badge green">↑ +20%</span>
+                            <span class="co-kpi-badge green">Active</span>
                         </div>
                         <div class="co-kpi-label">ACTIVE JOBS</div>
                         <div class="co-kpi-val-row">
-                            <span class="co-kpi-value counter-num" id="stat-active-jobs" data-target="18">18</span>
+                            <span class="co-kpi-value counter-num" id="stat-active-jobs" data-target="0">0</span>
                         </div>
-                        <div class="co-kpi-footer-text">4 new jobs this month</div>
+                        <div class="co-kpi-footer-text">0 active jobs published</div>
                     </div>
 
                     <!-- 2. Total Applications -->
@@ -94,13 +102,13 @@
                             <div class="co-kpi-icon-wrap blue">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                             </div>
-                            <span class="co-kpi-badge blue">↑ +28%</span>
+                            <span class="co-kpi-badge blue">Telemetry</span>
                         </div>
                         <div class="co-kpi-label">TOTAL APPLICATIONS</div>
                         <div class="co-kpi-val-row">
-                            <span class="co-kpi-value counter-num" id="stat-total-apps" data-target="1248">1,248</span>
+                            <span class="co-kpi-value counter-num" id="stat-total-apps" data-target="0">0</span>
                         </div>
-                        <div class="co-kpi-footer-text">312 new applicants this week</div>
+                        <div class="co-kpi-footer-text">0 new applicants this week</div>
                     </div>
 
                     <!-- 3. Active Candidates -->
@@ -109,13 +117,13 @@
                             <div class="co-kpi-icon-wrap purple">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             </div>
-                            <span class="co-kpi-badge purple">↑ +15%</span>
+                            <span class="co-kpi-badge purple">Pipeline</span>
                         </div>
                         <div class="co-kpi-label">ACTIVE CANDIDATES</div>
                         <div class="co-kpi-val-row">
-                            <span class="co-kpi-value counter-num" id="stat-candidates" data-target="487">487</span>
+                            <span class="co-kpi-value counter-num" id="stat-candidates" data-target="0">0</span>
                         </div>
-                        <div class="co-kpi-footer-text">372 in active interview stages</div>
+                        <div class="co-kpi-footer-text">0 in active interview stages</div>
                     </div>
 
                     <!-- 4. Scheduled Interviews -->
@@ -124,13 +132,13 @@
                             <div class="co-kpi-icon-wrap cyan">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                             </div>
-                            <span class="co-kpi-badge cyan">↑ +18%</span>
+                            <span class="co-kpi-badge cyan">Schedule</span>
                         </div>
                         <div class="co-kpi-label">INTERVIEWS SCHEDULED</div>
                         <div class="co-kpi-val-row">
-                            <span class="co-kpi-value counter-num" id="stat-interviews" data-target="32">32</span>
+                            <span class="co-kpi-value counter-num" id="stat-interviews" data-target="0">0</span>
                         </div>
-                        <div class="co-kpi-footer-text">12 rounds next 48 hrs</div>
+                        <div class="co-kpi-footer-text">0 rounds next 48 hrs</div>
                     </div>
 
                     <!-- 5. Hired -->
@@ -139,12 +147,14 @@
                             <div class="co-kpi-icon-wrap orange">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </div>
-                            <span class="co-kpi-badge orange">↑ +33%</span>
+                            <span class="co-kpi-badge orange">Outcome</span>
                         </div>
                         <div class="co-kpi-label">HIRED</div>
                         <div class="co-kpi-val-row">
-                            <span class="co-kpi-value counter-num" id="stat-offers" data-target="24">24</span>
+                            <span class="co-kpi-value counter-num" id="stat-offers" data-target="0">0</span>
                         </div>
+                        <div class="co-kpi-footer-text">0 hired this period</div>
+                    </div>
                         <div class="co-kpi-footer-text">6 hired this month</div>
                     </div>
                 </div>
@@ -269,10 +279,10 @@
                                 <div class="co-funnel-row">
                                     <div class="co-funnel-meta">
                                         <span class="co-funnel-name">Applications Received</span>
-                                        <span class="co-funnel-count">1,248 <span class="co-funnel-pct">(100%)</span></span>
+                                        <span class="co-funnel-count" id="funnel-apps-count">0 <span class="co-funnel-pct">(0%)</span></span>
                                     </div>
                                     <div class="co-funnel-track">
-                                        <div class="co-funnel-fill deep-blue anim-bar" data-width="100%"></div>
+                                        <div class="co-funnel-fill deep-blue anim-bar" id="funnel-apps-bar" data-width="0%"></div>
                                     </div>
                                 </div>
 
@@ -280,10 +290,10 @@
                                 <div class="co-funnel-row">
                                     <div class="co-funnel-meta">
                                         <span class="co-funnel-name">Screened</span>
-                                        <span class="co-funnel-count">842 <span class="co-funnel-pct">(67%)</span></span>
+                                        <span class="co-funnel-count" id="funnel-screened-count">0 <span class="co-funnel-pct">(0%)</span></span>
                                     </div>
                                     <div class="co-funnel-track">
-                                        <div class="co-funnel-fill cyan-blue anim-bar" data-width="67%"></div>
+                                        <div class="co-funnel-fill cyan-blue anim-bar" id="funnel-screened-bar" data-width="0%"></div>
                                     </div>
                                 </div>
 
@@ -291,10 +301,10 @@
                                 <div class="co-funnel-row">
                                     <div class="co-funnel-meta">
                                         <span class="co-funnel-name">Interviewed</span>
-                                        <span class="co-funnel-count">487 <span class="co-funnel-pct">(39%)</span></span>
+                                        <span class="co-funnel-count" id="funnel-interviewed-count">0 <span class="co-funnel-pct">(0%)</span></span>
                                     </div>
                                     <div class="co-funnel-track">
-                                        <div class="co-funnel-fill purple anim-bar" data-width="39%"></div>
+                                        <div class="co-funnel-fill purple anim-bar" id="funnel-interviewed-bar" data-width="0%"></div>
                                     </div>
                                 </div>
 
@@ -302,10 +312,10 @@
                                 <div class="co-funnel-row">
                                     <div class="co-funnel-meta">
                                         <span class="co-funnel-name">Offers Made</span>
-                                        <span class="co-funnel-count">29 <span class="co-funnel-pct">(2.3%)</span></span>
+                                        <span class="co-funnel-count" id="funnel-offers-count">0 <span class="co-funnel-pct">(0%)</span></span>
                                     </div>
                                     <div class="co-funnel-track">
-                                        <div class="co-funnel-fill amber anim-bar" data-width="15%"></div>
+                                        <div class="co-funnel-fill amber anim-bar" id="funnel-offers-bar" data-width="0%"></div>
                                     </div>
                                 </div>
 
@@ -313,10 +323,10 @@
                                 <div class="co-funnel-row">
                                     <div class="co-funnel-meta">
                                         <span class="co-funnel-name">Hired</span>
-                                        <span class="co-funnel-count">24 <span class="co-funnel-pct">(1.9%)</span></span>
+                                        <span class="co-funnel-count" id="funnel-hired-count">0 <span class="co-funnel-pct">(0%)</span></span>
                                     </div>
                                     <div class="co-funnel-track">
-                                        <div class="co-funnel-fill green anim-bar" data-width="10%"></div>
+                                        <div class="co-funnel-fill green anim-bar" id="funnel-hired-bar" data-width="0%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -330,10 +340,10 @@
                                         </div>
                                         <div>
                                             <div class="co-stat-box-label">Avg. Time to Hire</div>
-                                            <div class="co-stat-box-val">21.4 Days</div>
+                                            <div class="co-stat-box-val" id="funnel-time-to-hire">—</div>
                                         </div>
                                     </div>
-                                    <span class="co-stat-badge green">↓ -18%</span>
+                                    <span class="co-stat-badge green" id="funnel-time-badge">Pipeline</span>
                                 </div>
 
                                 <div class="co-stat-box">
@@ -343,10 +353,10 @@
                                         </div>
                                         <div>
                                             <div class="co-stat-box-label">Offer Acceptance</div>
-                                            <div class="co-stat-box-val">86%</div>
+                                            <div class="co-stat-box-val" id="funnel-offer-acceptance">—</div>
                                         </div>
                                     </div>
-                                    <span class="co-stat-badge green">↑ 12%</span>
+                                    <span class="co-stat-badge green" id="funnel-acceptance-badge">Active</span>
                                 </div>
                             </div>
                         </div>
@@ -379,29 +389,10 @@
                                         </tr>
                                     </thead>
                                     <tbody id="co-pipeline-tbody">
-                                        <tr class="table-row-hover" onclick="window.location.href='/app/company-owner/recruitment/jobs/'">
-                                            <td>
-                                                <div class="co-job-cell">
-                                                    <div class="co-job-icon-badge">JD</div>
-                                                    <div class="co-job-cell-title">Senior Java Developer</div>
-                                                </div>
+                                        <tr id="co-empty-jobs-row">
+                                            <td colspan="5" style="text-align:center; padding: 28px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                                                No active job requisitions published yet. Post your first job to start receiving candidates.
                                             </td>
-                                            <td><span class="co-dept-name-text">Engineering</span></td>
-                                            <td class="text-right">142</td>
-                                            <td><span class="co-pill-status green"><span class="dot"></span>Active</span></td>
-                                            <td class="text-center" onclick="event.stopPropagation();"><button class="co-action-dots" title="More options">⋮</button></td>
-                                        </tr>
-                                        <tr class="table-row-hover" onclick="window.location.href='/app/company-owner/recruitment/jobs/'">
-                                            <td>
-                                                <div class="co-job-cell">
-                                                    <div class="co-job-icon-badge blue">FE</div>
-                                                    <div class="co-job-cell-title">Frontend Engineer</div>
-                                                </div>
-                                            </td>
-                                            <td><span class="co-dept-name-text">Engineering</span></td>
-                                            <td class="text-right">98</td>
-                                            <td><span class="co-pill-status green"><span class="dot"></span>Active</span></td>
-                                            <td class="text-center" onclick="event.stopPropagation();"><button class="co-action-dots" title="More options">⋮</button></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -419,28 +410,9 @@
                             <a href="/app/company-owner/recruitment/interviews/" class="co-card-link-action">View calendar →</a>
                         </div>
                         <div class="co-card-body">
-                            <div class="co-agenda-list">
-                                <div class="co-agenda-item">
-                                    <div class="co-agenda-time">10:00 AM</div>
-                                    <div class="co-agenda-profile">
-                                        <div class="co-agenda-avatar">PN</div>
-                                        <div>
-                                            <div class="co-agenda-name">Priya Nair</div>
-                                            <div class="co-agenda-role">UI/UX Designer</div>
-                                        </div>
-                                    </div>
-                                    <span class="co-agenda-tag blue">Technical</span>
-                                </div>
-                                <div class="co-agenda-item">
-                                    <div class="co-agenda-time">02:30 PM</div>
-                                    <div class="co-agenda-profile">
-                                        <div class="co-agenda-avatar orange">RV</div>
-                                        <div>
-                                            <div class="co-agenda-name">Rohit Verma</div>
-                                            <div class="co-agenda-role">Frontend Engineer</div>
-                                        </div>
-                                    </div>
-                                    <span class="co-agenda-tag purple">System Design</span>
+                            <div class="co-agenda-list" id="co-agenda-list">
+                                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                                    No interviews scheduled for today.
                                 </div>
                             </div>
                         </div>
@@ -456,25 +428,9 @@
                             <a href="/app/company-owner/compliance/audit-logs/" class="co-card-link-action">View all →</a>
                         </div>
                         <div class="co-card-body">
-                            <div class="co-activity-stream">
-                                <div class="co-activity-feed-item">
-                                    <div class="co-feed-icon green">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                                    </div>
-                                    <div class="co-feed-body">
-                                        <div class="co-feed-title"><span class="co-feed-person">Rahul Verma</span> published a new job</div>
-                                        <div class="co-feed-meta">Data Analyst · 10 mins ago</div>
-                                    </div>
-                                </div>
-
-                                <div class="co-activity-feed-item">
-                                    <div class="co-feed-icon blue">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                    </div>
-                                    <div class="co-feed-body">
-                                        <div class="co-feed-title"><span class="co-feed-person">Sneha Kulkarni</span> scheduled 5 interviews</div>
-                                        <div class="co-feed-meta">Engineering · 25 mins ago</div>
-                                    </div>
+                            <div class="co-activity-stream" id="co-activity-stream">
+                                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                                    No recent recruitment activity. Team activities will appear here.
                                 </div>
                             </div>
                         </div>
@@ -492,39 +448,12 @@
                                 <h3 class="co-card-title">Top Leading Candidates</h3>
                                 <p class="co-card-subtitle">High match score talent in active rounds</p>
                             </div>
-                            <a href="/app/company-owner/recruitment/candidates/" class="co-card-link-action">View pipeline (42) →</a>
+                            <a href="/app/company-owner/recruitment/candidates/" class="co-card-link-action" id="co-candidates-header-link">View pipeline →</a>
                         </div>
                         <div class="co-card-body">
-                            <div class="co-candidate-mini-list">
-                                <div class="co-cand-item">
-                                    <div class="co-cand-profile">
-                                        <div class="co-cand-avatar blue">PS</div>
-                                        <div>
-                                            <div class="co-cand-name">Priya Sharma</div>
-                                            <div class="co-cand-role">Senior Java Developer · ⭐ 9.4/10</div>
-                                        </div>
-                                    </div>
-                                    <span class="co-cand-badge green">94% Match</span>
-                                </div>
-                                <div class="co-cand-item">
-                                    <div class="co-cand-profile">
-                                        <div class="co-cand-avatar orange">RV</div>
-                                        <div>
-                                            <div class="co-cand-name">Rohit Verma</div>
-                                            <div class="co-cand-role">Frontend Engineer · ⭐ 8.9/10</div>
-                                        </div>
-                                    </div>
-                                    <span class="co-cand-badge blue">89% Match</span>
-                                </div>
-                                <div class="co-cand-item">
-                                    <div class="co-cand-profile">
-                                        <div class="co-cand-avatar purple">AK</div>
-                                        <div>
-                                            <div class="co-cand-name">Ananya Kapoor</div>
-                                            <div class="co-cand-role">Product Designer · ⭐ 8.7/10</div>
-                                        </div>
-                                    </div>
-                                    <span class="co-cand-badge purple">87% Match</span>
+                            <div class="co-candidate-mini-list" id="co-candidate-mini-list">
+                                <div style="text-align:center; padding: 24px 16px; color: var(--co-text-muted, #94a3b8); font-size: 13px;">
+                                    No active candidates in the hiring pipeline yet.
                                 </div>
                             </div>
                         </div>
@@ -540,29 +469,18 @@
                             <a href="/app/company-owner/analytics/reports/" class="co-card-link-action">Analytics report →</a>
                         </div>
                         <div class="co-card-body">
-                            <div class="co-sourcing-summary">
-                                <div class="co-sourcing-bar-track">
-                                    <div class="co-sourcing-seg blue" style="width: 48%;" title="LinkedIn: 48%"></div>
-                                    <div class="co-sourcing-seg green" style="width: 26%;" title="Hirr Direct: 26%"></div>
-                                    <div class="co-sourcing-seg amber" style="width: 16%;" title="Referrals: 16%"></div>
-                                    <div class="co-sourcing-seg gray" style="width: 10%;" title="Agencies: 10%"></div>
+                            <div class="co-sourcing-summary" id="co-sourcing-summary">
+                                <div class="co-sourcing-bar-track" id="co-sourcing-bar-track">
+                                    <div class="co-sourcing-seg gray" style="width: 100%;" title="No sourcing data yet"></div>
                                 </div>
-                                <div class="co-sourcing-legend-grid">
+                                <div class="co-sourcing-legend-grid" id="co-sourcing-legend-grid">
                                     <div class="co-sourcing-leg-item">
                                         <span class="leg-dot blue"></span>
-                                        <span>LinkedIn Talent: <strong>48%</strong> (599)</span>
+                                        <span>Direct Applications: <strong>0%</strong> (0)</span>
                                     </div>
                                     <div class="co-sourcing-leg-item">
                                         <span class="leg-dot green"></span>
-                                        <span>Hirr Direct: <strong>26%</strong> (324)</span>
-                                    </div>
-                                    <div class="co-sourcing-leg-item">
-                                        <span class="leg-dot amber"></span>
-                                        <span>Referrals: <strong>16%</strong> (200)</span>
-                                    </div>
-                                    <div class="co-sourcing-leg-item">
-                                        <span class="leg-dot gray"></span>
-                                        <span>Agencies: <strong>10%</strong> (125)</span>
+                                        <span>Referrals: <strong>0%</strong> (0)</span>
                                     </div>
                                 </div>
                             </div>

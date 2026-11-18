@@ -35,12 +35,20 @@ public class CustomErrorController implements ErrorController {
                 || !originalUri.startsWith("/api");
 
         if (isHtmlRequest) {
-            if (statusCode == HttpStatus.UNAUTHORIZED.value() || statusCode == HttpStatus.FORBIDDEN.value()) {
-                return "redirect:/401.html";
+            if (statusCode == HttpStatus.UNAUTHORIZED.value()) {
+                return "redirect:/401";
+            } else if (statusCode == HttpStatus.FORBIDDEN.value()) {
+                return "redirect:/403";
             } else if (statusCode == HttpStatus.NOT_FOUND.value()) {
-                return "redirect:/404.html";
+                return "redirect:/404";
+            } else if (statusCode == HttpStatus.BAD_REQUEST.value()) {
+                return "redirect:/400";
+            } else if (statusCode == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                return "redirect:/429";
+            } else if (statusCode == HttpStatus.SERVICE_UNAVAILABLE.value()) {
+                return "redirect:/503";
             } else {
-                return "redirect:/500.html";
+                return "redirect:/500";
             }
         }
 

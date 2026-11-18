@@ -122,11 +122,11 @@ window.UsersAPI = (function() {
                     method: 'POST',
                     headers: getHeaders()
                 });
-                if (!res.ok) throw new Error('Failed to restore user');
+                if (!res.ok) throw new Error(`Failed to restore user (HTTP ${res.status})`);
                 return await res.json();
             } catch (e) {
                 console.warn('Restore user notice:', e);
-                return null;
+                throw e;
             }
         },
 
@@ -139,11 +139,45 @@ window.UsersAPI = (function() {
                     method: 'DELETE',
                     headers: getHeaders()
                 });
-                if (!res.ok) throw new Error('Failed to permanently delete user');
+                if (!res.ok) throw new Error(`Failed to permanently delete user (HTTP ${res.status})`);
                 return await res.json();
             } catch (e) {
                 console.warn('Purge user notice:', e);
-                return null;
+                throw e;
+            }
+        },
+
+        async restoreCompany(id) {
+            try {
+                if (window.superAdminApi && typeof window.superAdminApi.restoreCompany === 'function') {
+                    return await window.superAdminApi.restoreCompany(id);
+                }
+                const res = await fetch(`${BASE_URL}/companies/${id}/restore`, {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error(`Failed to restore company (HTTP ${res.status})`);
+                return await res.json();
+            } catch (e) {
+                console.warn('Restore company notice:', e);
+                throw e;
+            }
+        },
+
+        async purgeCompany(id) {
+            try {
+                if (window.superAdminApi && typeof window.superAdminApi.purgeCompany === 'function') {
+                    return await window.superAdminApi.purgeCompany(id);
+                }
+                const res = await fetch(`${BASE_URL}/companies/${id}/permanent`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error(`Failed to permanently purge company (HTTP ${res.status})`);
+                return await res.json();
+            } catch (e) {
+                console.warn('Purge company notice:', e);
+                throw e;
             }
         },
 

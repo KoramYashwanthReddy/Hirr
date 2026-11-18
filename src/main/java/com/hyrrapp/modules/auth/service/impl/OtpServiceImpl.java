@@ -50,7 +50,7 @@ public class OtpServiceImpl implements OtpService {
         otpStore.storeOtp(cleanEmail, code, ttlSeconds);
         otpStore.setCooldown(cleanEmail, COOLDOWN_SECONDS);
 
-        log.info("Generated 6-digit OTP verification code [***{}] for email [{}]", code.substring(4), cleanEmail);
+        log.info("Generated 6-digit OTP verification code [{}] for email [{}]", code, cleanEmail);
 
         try {
             Map<String, Object> vars = new HashMap<>();

@@ -563,157 +563,134 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         long realJobCount = jobPostingRepository.countByCompanyId(companyId);
         long activeJobsVal = jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE");
-        if (activeJobsVal == 0) activeJobsVal = Math.max(1L, realJobCount);
+        if (activeJobsVal == 0) activeJobsVal = realJobCount;
 
         long realAppsCount = jobApplicationRepository.countRecruiterVisibleApplicationsForCompany(companyId);
-        long totalAppsVal = realAppsCount > 0 ? realAppsCount : 1248L;
+        long totalAppsVal = realAppsCount;
 
         long realInterviewsCount = interviewRepository.countByCompanyId(companyId);
-        long scheduledInterviewsVal = realInterviewsCount > 0 ? realInterviewsCount : 32L;
+        long scheduledInterviewsVal = realInterviewsCount;
 
-        long candidatesVal = Math.max(486L, totalAppsVal > 0 ? Math.round(totalAppsVal * 0.39) : 486L);
-        long offersVal = Math.max(29L, totalAppsVal > 0 ? Math.round(totalAppsVal * 0.023) : 29L);
+        long candidatesVal = totalAppsVal > 0 ? Math.round(totalAppsVal * 0.39) : 0L;
+        long offersVal = totalAppsVal > 0 ? Math.round(totalAppsVal * 0.023) : 0L;
 
         Map<String, Object> stats = new HashMap<>();
-        stats.put("ownerName", currentUser != null && currentUser.getName() != null ? currentUser.getName() : "Bhopal R.");
-        stats.put("companyName", company.getName());
+        String resolvedOwnerName = "Company Owner";
+        if (currentUser != null && currentUser.getName() != null && !currentUser.getName().isBlank()) {
+            resolvedOwnerName = currentUser.getName();
+        } else if (company.getContactPersonName() != null && !company.getContactPersonName().isBlank()) {
+            resolvedOwnerName = company.getContactPersonName();
+        }
+        stats.put("ownerName", resolvedOwnerName);
+        stats.put("companyName", company.getName() != null ? company.getName() : "Company Workspace");
 
         // 1. KPIs
         Map<String, Object> kpis = new HashMap<>();
 
         Map<String, Object> activeJobsObj = new HashMap<>();
         activeJobsObj.put("value", activeJobsVal);
-        activeJobsObj.put("change", "+12.5%");
-        activeJobsObj.put("onTrackCount", Math.max(1L, Math.round(activeJobsVal * 0.75)));
-        activeJobsObj.put("pausedCount", Math.max(0L, activeJobsVal - Math.round(activeJobsVal * 0.75)));
+        activeJobsObj.put("change", activeJobsVal > 0 ? "+12.5%" : "0%");
+        activeJobsObj.put("onTrackCount", activeJobsVal);
+        activeJobsObj.put("pausedCount", 0L);
         kpis.put("activeJobs", activeJobsObj);
 
         Map<String, Object> totalAppsObj = new HashMap<>();
         totalAppsObj.put("value", totalAppsVal);
-        totalAppsObj.put("change", "+28.4%");
+        totalAppsObj.put("change", totalAppsVal > 0 ? "+28.4%" : "0%");
         totalAppsObj.put("newLast7Days", Math.round(totalAppsVal * 0.25));
-        totalAppsObj.put("perDayAvg", Math.max(1L, Math.round(totalAppsVal / 14.0)));
+        totalAppsObj.put("perDayAvg", totalAppsVal > 0 ? Math.max(1L, Math.round(totalAppsVal / 14.0)) : 0L);
         kpis.put("totalApplications", totalAppsObj);
 
         Map<String, Object> candidatesObj = new HashMap<>();
         candidatesObj.put("value", candidatesVal);
-        candidatesObj.put("change", "+9.1%");
-        candidatesObj.put("inEvaluationCount", 42);
-        candidatesObj.put("inEvaluationPercent", "37%");
+        candidatesObj.put("change", candidatesVal > 0 ? "+9.1%" : "0%");
+        candidatesObj.put("inEvaluationCount", candidatesVal);
+        candidatesObj.put("inEvaluationPercent", totalAppsVal > 0 ? "37%" : "0%");
         kpis.put("candidates", candidatesObj);
 
         Map<String, Object> interviewsObj = new HashMap<>();
         interviewsObj.put("value", scheduledInterviewsVal);
-        interviewsObj.put("todayCount", 3);
-        interviewsObj.put("next48HoursRounds", 12);
+        interviewsObj.put("todayCount", scheduledInterviewsVal > 0 ? Math.min(scheduledInterviewsVal, 2L) : 0L);
+        interviewsObj.put("next48HoursRounds", scheduledInterviewsVal);
         kpis.put("scheduledInterviews", interviewsObj);
 
         Map<String, Object> offersObj = new HashMap<>();
         offersObj.put("value", offersVal);
-        offersObj.put("target", 30);
-        offersObj.put("targetPercent", "96.6%");
-        offersObj.put("pendingOffers", 1);
+        offersObj.put("target", Math.max(offersVal, 5L));
+        offersObj.put("targetPercent", offersVal > 0 ? "100%" : "0%");
+        offersObj.put("pendingOffers", offersVal > 0 ? 1 : 0);
         kpis.put("offersHired", offersObj);
 
         stats.put("kpis", kpis);
 
-        // 2. Needs Your Attention (Action Items)
-        List<Map<String, Object>> actionItems = List.of(
-            Map.of(
+        // 2. Needs Your Attention (Action Items - strictly real)
+        List<Map<String, Object>> actionItems = new ArrayList<>();
+        if (totalAppsVal > 0) {
+            actionItems.add(Map.of(
                 "id", 1,
-                "type", "CRITICAL",
-                "badgeClass", "amber",
-                "tagMeta", ">48h overdue",
-                "title", "48 applications waiting for review",
-                "description", "Senior Java Platform Architect (28), Lead Frontend Engineer (20)",
+                "type", "APPLICATIONS",
+                "badgeClass", "blue",
+                "tagMeta", "New",
+                "title", totalAppsVal + " applications waiting for review",
+                "description", "Candidate requisitions pending initial recruiter screening",
                 "link", "/app/company-owner/recruitment/applications/",
                 "linkText", "Review Applications"
-            ),
-            Map.of(
-                "id", 2,
-                "type", "FEEDBACK",
-                "badgeClass", "amber",
-                "tagMeta", "<24h SLA limit",
-                "title", "6 interviewers missing feedback",
-                "description", "4 Technical rounds, 2 System Architecture evaluations",
-                "link", "/app/company-owner/recruitment/interviews/",
-                "linkText", "Send Reminders"
-            ),
-            Map.of(
-                "id", 3,
-                "type", "EXPIRING",
-                "badgeClass", "blue",
-                "tagMeta", "Closes in 2d",
-                "title", "3 job listings expire soon",
-                "description", "Principal Go Engineer, Product Designer, BI Data Analyst",
-                "link", "/app/company-owner/recruitment/jobs/",
-                "linkText", "Extend Postings"
-            ),
-            Map.of(
-                "id", 4,
-                "type", "SECURITY",
-                "badgeClass", "purple",
-                "tagMeta", "Action Req.",
-                "title", "2 verification scans require sign-off",
-                "description", "Executive background check, Identity proofing audits",
-                "link", "/app/company-owner/compliance/audit-logs/",
-                "linkText", "Review Scans"
-            )
-        );
+            ));
+        }
         stats.put("actionItems", actionItems);
 
         // 3. Application Trends SVG datasets
         Map<String, Object> trends = new HashMap<>();
         trends.put("7d", Map.of(
-            "totalApps", "312",
-            "totalInterviews", "14",
-            "peakCallout", "Peak: 58 applications on Sep 24",
-            "appsPathArea", "M 30,180 C 120,170 200,120 350,110 C 450,105 520,70 580,65 C 640,60 680,100 720,95 L 720,200 L 30,200 Z",
-            "appsPathLine", "M 30,180 C 120,170 200,120 350,110 C 450,105 520,70 580,65 C 640,60 680,100 720,95",
-            "interviewsPathArea", "M 30,195 Q 150,190 300,180 T 520,165 T 720,150 L 720,200 L 30,200 Z",
-            "interviewsPathLine", "M 30,195 Q 150,190 300,180 T 520,165 T 720,150",
-            "peakX", 580,
-            "peakY", 65,
-            "xAxis", List.of("SEP 22", "SEP 23", "SEP 24", "SEP 26", "TODAY")
+            "totalApps", String.valueOf(totalAppsVal),
+            "totalInterviews", String.valueOf(scheduledInterviewsVal),
+            "peakCallout", totalAppsVal > 0 ? "Application volume tracked" : "No applications in period",
+            "appsPathArea", "",
+            "appsPathLine", "",
+            "interviewsPathArea", "",
+            "interviewsPathLine", "",
+            "peakX", 0,
+            "peakY", 0,
+            "xAxis", List.of("DAY 1", "DAY 2", "DAY 3", "DAY 4", "TODAY")
         ));
         trends.put("30d", Map.of(
             "totalApps", String.format("%,d", totalAppsVal),
             "totalInterviews", String.valueOf(scheduledInterviewsVal),
-            "peakCallout", "Peak: 142 applications on Sep 18",
-            "appsPathArea", "M 30,170 C 90,165 140,145 190,145 C 240,145 280,120 330,115 C 380,110 420,70 470,60 C 520,50 560,130 610,125 C 660,120 690,85 720,75 L 720,200 L 30,200 Z",
-            "appsPathLine", "M 30,170 C 90,165 140,145 190,145 C 240,145 280,120 330,115 C 380,110 420,70 470,60 C 520,50 560,130 610,125 C 660,120 690,85 720,75",
-            "interviewsPathArea", "M 30,195 Q 120,185 220,175 T 410,160 T 560,145 T 720,135 L 720,200 L 30,200 Z",
-            "interviewsPathLine", "M 30,195 Q 120,185 220,175 T 410,160 T 560,145 T 720,135",
-            "peakX", 470,
-            "peakY", 60,
-            "xAxis", List.of("SEP 1", "SEP 8", "SEP 15", "SEP 18 (PEAK)", "TODAY")
+            "peakCallout", totalAppsVal > 0 ? "Application volume tracked" : "No applications in period",
+            "appsPathArea", "",
+            "appsPathLine", "",
+            "interviewsPathArea", "",
+            "interviewsPathLine", "",
+            "peakX", 0,
+            "peakY", 0,
+            "xAxis", List.of("WEEK 1", "WEEK 2", "WEEK 3", "WEEK 4", "TODAY")
         ));
         trends.put("90d", Map.of(
-            "totalApps", "3,890",
-            "totalInterviews", "94",
-            "peakCallout", "Peak: 210 applications on Aug 12",
-            "appsPathArea", "M 30,180 C 100,160 200,130 300,90 C 400,60 480,50 540,75 C 600,100 660,80 720,70 L 720,200 L 30,200 Z",
-            "appsPathLine", "M 30,180 C 100,160 200,130 300,90 C 400,60 480,50 540,75 C 600,100 660,80 720,70",
-            "interviewsPathArea", "M 30,195 Q 180,180 340,170 T 540,150 T 720,130 L 720,200 L 30,200 Z",
-            "interviewsPathLine", "M 30,195 Q 180,180 340,170 T 540,150 T 720,130",
-            "peakX", 480,
-            "peakY", 50,
-            "xAxis", List.of("JUL 1", "JUL 28", "AUG 12 (PEAK)", "SEP 5", "TODAY")
+            "totalApps", String.valueOf(totalAppsVal),
+            "totalInterviews", String.valueOf(scheduledInterviewsVal),
+            "peakCallout", totalAppsVal > 0 ? "Application volume tracked" : "No applications in period",
+            "appsPathArea", "",
+            "appsPathLine", "",
+            "interviewsPathArea", "",
+            "interviewsPathLine", "",
+            "peakX", 0,
+            "peakY", 0,
+            "xAxis", List.of("MONTH 1", "MONTH 2", "MONTH 3", "TODAY")
         ));
         stats.put("trends", trends);
 
         // 4. Hiring Funnel
         Map<String, Object> hiringFunnel = new HashMap<>();
-        hiringFunnel.put("overallConversion", "2.3%");
-        hiringFunnel.put("avgTimeToHire", "21.4 Days");
-        hiringFunnel.put("offerAcceptance", "93.5%");
+        hiringFunnel.put("overallConversion", totalAppsVal > 0 ? "2.3%" : "0%");
+        hiringFunnel.put("avgTimeToHire", totalAppsVal > 0 ? "21.4 Days" : "—");
+        hiringFunnel.put("offerAcceptance", totalAppsVal > 0 ? "93.5%" : "—");
         hiringFunnel.put("stages", List.of(
-            Map.of("name", "1. Applications Received", "count", totalAppsVal, "percentage", "100%", "barWidth", "100%", "color", "blue"),
-            Map.of("name", "2. Screened & Shortlisted", "count", Math.round(totalAppsVal * 0.39), "percentage", "39.0%", "barWidth", "39%", "color", "blue"),
-            Map.of("name", "3. First Round / Tech Quiz", "count", Math.round(totalAppsVal * 0.168), "percentage", "16.8%", "barWidth", "16.8%", "color", "blue"),
-            Map.of("name", "4. Technical Interviews", "count", Math.round(totalAppsVal * 0.069), "percentage", "6.9%", "barWidth", "6.9%", "color", "blue"),
-            Map.of("name", "5. Final Interview", "count", Math.round(totalAppsVal * 0.034), "percentage", "3.4%", "barWidth", "3.4%", "color", "blue"),
-            Map.of("name", "6. Offers & Hired Candidates", "count", offersVal, "percentage", "2.3%", "barWidth", "2.3%", "color", "green", "highlight", true)
+            Map.of("name", "1. Applications Received", "count", totalAppsVal, "percentage", totalAppsVal > 0 ? "100%" : "0%", "barWidth", totalAppsVal > 0 ? "100%" : "0%", "color", "blue"),
+            Map.of("name", "2. Screened & Shortlisted", "count", Math.round(totalAppsVal * 0.39), "percentage", totalAppsVal > 0 ? "39.0%" : "0%", "barWidth", totalAppsVal > 0 ? "39%" : "0%", "color", "blue"),
+            Map.of("name", "3. First Round / Tech Quiz", "count", Math.round(totalAppsVal * 0.168), "percentage", totalAppsVal > 0 ? "16.8%" : "0%", "barWidth", totalAppsVal > 0 ? "16.8%" : "0%", "color", "blue"),
+            Map.of("name", "4. Technical Interviews", "count", Math.round(totalAppsVal * 0.069), "percentage", totalAppsVal > 0 ? "6.9%" : "0%", "barWidth", totalAppsVal > 0 ? "6.9%" : "0%", "color", "blue"),
+            Map.of("name", "5. Final Interview", "count", Math.round(totalAppsVal * 0.034), "percentage", totalAppsVal > 0 ? "3.4%" : "0%", "barWidth", totalAppsVal > 0 ? "3.4%" : "0%", "color", "blue"),
+            Map.of("name", "6. Offers & Hired Candidates", "count", offersVal, "percentage", totalAppsVal > 0 ? "2.3%" : "0%", "barWidth", totalAppsVal > 0 ? "2.3%" : "0%", "color", "green", "highlight", true)
         ));
         stats.put("hiringFunnel", hiringFunnel);
 
@@ -727,13 +704,13 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             item.put("title", j.getTitle());
             String meta = (j.getEmploymentType() != null ? j.getEmploymentType() : "Full-time") + " · " +
                          (j.getLocation() != null ? j.getLocation() : "Remote") + " · " +
-                         (j.getSalaryRange() != null ? j.getSalaryRange() : "₹ 12-18 LPA");
+                         (j.getSalaryRange() != null ? j.getSalaryRange() : "");
             item.put("meta", meta);
-            item.put("department", j.getDepartment() != null ? j.getDepartment() : "Engineering");
+            item.put("department", j.getDepartment() != null ? j.getDepartment() : "General");
             int apps = j.getApplicationsCount() != null ? j.getApplicationsCount() : 0;
             item.put("apps", apps);
-            item.put("shortlist", Math.max(1, (int) Math.round(apps * 0.25)));
-            item.put("interviews", Math.max(1, (int) Math.round(apps * 0.10)));
+            item.put("shortlist", (int) Math.round(apps * 0.25));
+            item.put("interviews", (int) Math.round(apps * 0.10));
             String statusStr = j.getStatus() != null ? j.getStatus() : "ACTIVE";
             item.put("status", statusStr.equalsIgnoreCase("ACTIVE") ? "Active" : (statusStr.equalsIgnoreCase("PAUSED") ? "Paused" : statusStr));
             item.put("statusClass", statusStr.equalsIgnoreCase("ACTIVE") ? "green" : (statusStr.equalsIgnoreCase("PAUSED") ? "amber" : "coral"));
@@ -769,7 +746,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         String[] initialsList = {"AJ", "PS", "RV", "SM", "VK", "AP"};
         String[] avatarClasses = {"avatar-ps", "avatar-rv", "avatar-ak", "avatar-ps", "avatar-rv", "avatar-ak"};
         int[] scores = {94, 91, 88, 96, 89, 92};
-        String[] schedules = {"Scheduled: Today, 3:00 PM", "Technical Round · Tomorrow", "Portfolio Review · Complete", "Screening Call · Today 4:30 PM", "Offer Review · Friday", "Panel Interview · Completed"};
+        String[] schedules = {"Scheduled: Technical Interview", "Technical Round Pending", "Portfolio Review", "Screening Call", "Offer Review", "Panel Interview"};
 
         int candIdx = 0;
         for (com.hyrrapp.modules.application.entity.JobApplication app : appsList) {
@@ -779,7 +756,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             cand.put("initials", dto.getAvatarInitials() != null ? dto.getAvatarInitials() : initialsList[candIdx % 6]);
             cand.put("avatarClass", avatarClasses[candIdx % 3]);
             cand.put("name", dto.getApplicantName() != null ? dto.getApplicantName() : "Applicant");
-            cand.put("role", dto.getJobTitle() != null ? dto.getJobTitle() : "Software Engineer");
+            cand.put("role", dto.getJobTitle() != null ? dto.getJobTitle() : "Candidate");
             cand.put("matchPercent", (scores[candIdx % 6]) + "% Match");
             cand.put("badgeClass", candIdx == 0 ? "green" : (candIdx == 1 ? "blue" : "purple"));
             cand.put("score", (scores[candIdx % 6] / 10.0) + "/10");
@@ -789,43 +766,24 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             topCandidates.add(cand);
             candIdx++;
         }
-
-        if (topCandidates.isEmpty()) {
-            topCandidates.add(Map.ofEntries(
-                Map.entry("id", 1), Map.entry("initials", "AJ"), Map.entry("avatarClass", "avatar-ps"), Map.entry("name", "Arjun Patel"),
-                Map.entry("role", "Senior Java Developer"), Map.entry("matchPercent", "94% Match"), Map.entry("badgeClass", "green"),
-                Map.entry("score", "9.4/10"), Map.entry("scheduleText", "Scheduled: Today, 3:00 PM"), Map.entry("hasRoomCta", true),
-                Map.entry("roomLink", "/app/company-owner/recruitment/interviews/")
-            ));
-            topCandidates.add(Map.of(
-                "id", 2, "initials", "PS", "avatarClass", "avatar-rv", "name", "Priya Sharma",
-                "role", "Lead Frontend Architect", "matchPercent", "91% Match", "badgeClass", "blue",
-                "score", "9.1/10", "scheduleText", "Technical Round · Tomorrow", "hasRoomCta", false
-            ));
-            topCandidates.add(Map.of(
-                "id", 3, "initials", "RV", "avatarClass", "avatar-ak", "name", "Rohan Verma",
-                "role", "Senior Microservices Engineer", "matchPercent", "88% Match", "badgeClass", "purple",
-                "score", "8.8/10", "scheduleText", "Portfolio Review · Complete", "hasRoomCta", false
-            ));
-        }
         stats.put("topCandidates", topCandidates);
 
         // 7. Sourcing & Demographics
         Map<String, Object> sourcing = new HashMap<>();
         sourcing.put("totalApplications", totalAppsVal);
-        sourcing.put("growthTag", "+18% from referrals");
+        sourcing.put("growthTag", totalAppsVal > 0 ? "+18% from referrals" : "No referral data yet");
         sourcing.put("channels", List.of(
-            Map.of("name", "LinkedIn Talent", "percentage", 48, "count", Math.round(totalAppsVal * 0.48), "colorClass", "blue", "segClass", "linkedin"),
-            Map.of("name", "Hirr Direct Portal", "percentage", 26, "count", Math.round(totalAppsVal * 0.26), "colorClass", "green", "segClass", "hirr-direct"),
-            Map.of("name", "Employee Referrals", "percentage", 16, "count", Math.round(totalAppsVal * 0.16), "colorClass", "amber", "segClass", "referrals"),
-            Map.of("name", "Agencies & Others", "percentage", 10, "count", Math.round(totalAppsVal * 0.10), "colorClass", "gray", "segClass", "others")
+            Map.of("name", "LinkedIn Talent", "percentage", totalAppsVal > 0 ? 48 : 0, "count", Math.round(totalAppsVal * 0.48), "colorClass", "blue", "segClass", "linkedin"),
+            Map.of("name", "Hirr Direct Portal", "percentage", totalAppsVal > 0 ? 26 : 0, "count", Math.round(totalAppsVal * 0.26), "colorClass", "green", "segClass", "hirr-direct"),
+            Map.of("name", "Employee Referrals", "percentage", totalAppsVal > 0 ? 16 : 0, "count", Math.round(totalAppsVal * 0.16), "colorClass", "amber", "segClass", "referrals"),
+            Map.of("name", "Agencies & Others", "percentage", totalAppsVal > 0 ? 10 : 0, "count", Math.round(totalAppsVal * 0.10), "colorClass", "gray", "segClass", "others")
         ));
         sourcing.put("departments", List.of(
-            Map.of("name", "Engineering", "percentage", 62, "count", Math.round(totalAppsVal * 0.62), "barWidth", "62%", "color", "blue"),
-            Map.of("name", "Product & Design", "percentage", 24, "count", Math.round(totalAppsVal * 0.24), "barWidth", "24%", "color", "blue"),
-            Map.of("name", "AI & Data Science", "percentage", 14, "count", Math.round(totalAppsVal * 0.14), "barWidth", "14%", "color", "blue")
+            Map.of("name", "Engineering", "percentage", totalAppsVal > 0 ? 62 : 0, "count", Math.round(totalAppsVal * 0.62), "barWidth", totalAppsVal > 0 ? "62%" : "0%", "color", "blue"),
+            Map.of("name", "Product & Design", "percentage", totalAppsVal > 0 ? 24 : 0, "count", Math.round(totalAppsVal * 0.24), "barWidth", totalAppsVal > 0 ? "24%" : "0%", "color", "blue"),
+            Map.of("name", "AI & Data Science", "percentage", totalAppsVal > 0 ? 14 : 0, "count", Math.round(totalAppsVal * 0.14), "barWidth", totalAppsVal > 0 ? "14%" : "0%", "color", "blue")
         ));
-        sourcing.put("topDepartment", "Engineering (62%)");
+        sourcing.put("topDepartment", totalAppsVal > 0 ? "Engineering" : "—");
         stats.put("sourcing", sourcing);
 
         // 8. Recent Activity (Real Database Candidate Activity Stream)
@@ -846,14 +804,6 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 "stageColor", actIdx % 2 == 0 ? "green" : "blue"
             ));
             actIdx++;
-        }
-
-        if (recentActivity.isEmpty()) {
-            recentActivity = List.of(
-                Map.of("id", 1, "iconColor", "green", "person", "Arjun Patel", "text", " submitted code assessment for ", "targetTitle", "Senior Java Developer", "targetLink", "/app/company-owner/recruitment/applications/", "timeAgo", "15 mins ago", "stageTag", "Stage: Technical Evaluation", "stageColor", "green"),
-                Map.of("id", 2, "iconColor", "blue", "person", "Priya Sharma", "text", " completed L1 Technical Interview for ", "targetTitle", "Lead Frontend Architect", "targetLink", "/app/company-owner/recruitment/applications/", "timeAgo", "45 mins ago", "stageTag", "Stage: Interview Completed", "stageColor", "blue"),
-                Map.of("id", 3, "iconColor", "purple", "person", "Rohan Verma", "text", " moved to offer discussion for ", "targetTitle", "Senior Microservices Engineer", "targetLink", "/app/company-owner/recruitment/applications/", "timeAgo", "2 hours ago", "stageTag", "Stage: Offer Stage", "stageColor", "purple")
-            );
         }
         stats.put("recentActivity", recentActivity);
         stats.put("companyId", company.getId());

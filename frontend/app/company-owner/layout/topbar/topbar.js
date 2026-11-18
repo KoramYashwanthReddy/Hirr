@@ -10,10 +10,47 @@ import { initCompanySwitcher } from '/js/components/company-switcher/company-swi
 // INITIALIZATION
 // ==================================================
 export function initTopbar() {
+    checkCompanyApprovalGuard();
     renderTopbar();
     populateUserInfo();
     setupEventListeners();
     initCompanySwitcher('#co-company-switcher-container');
+}
+
+async function checkCompanyApprovalGuard() {
+    try {
+        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+        if (!token) {
+            window.location.replace('/auth/login/');
+            return;
+        }
+
+        const storedStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
+        if (!storedStatus || (storedStatus !== 'APPROVED' && storedStatus !== 'VERIFIED')) {
+            window.location.replace('/onboarding/verification');
+            return;
+        }
+
+        const res = await fetch('/api/company-verification/status', {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json'
+            }
+        });
+        if (res.ok) {
+            const body = await res.json();
+            const data = body.data || body;
+            const status = (data.status || data.verificationStatus || '').toUpperCase();
+            if (status && status !== 'VERIFIED' && status !== 'APPROVED') {
+                localStorage.setItem('hyrr_company_status', status);
+                window.location.replace('/onboarding/verification');
+            } else if (status === 'VERIFIED' || status === 'APPROVED') {
+                localStorage.setItem('hyrr_company_status', 'APPROVED');
+            }
+        }
+    } catch (e) {
+        // Fallback safely if endpoint is unreachable
+    }
 }
 
 // Auto-initialize when DOM is ready
@@ -66,7 +103,7 @@ function renderTopbar() {
             </button>
 
             <div class="co-topbar-profile-btn" id="co-topbar-profile-trigger" role="button" tabindex="0" aria-label="User account menu" aria-haspopup="true" aria-expanded="false" title="Owner Profile & Account Settings">
-                <div class="co-topbar-avatar" id="co-topbar-user-avatar">BR</div>
+                <div class="co-topbar-avatar" id="co-topbar-user-avatar">CO</div>
             </div>
         </div>
     `;
@@ -80,11 +117,19 @@ function populateUserInfo() {
     const avatarEl = document.getElementById('co-topbar-user-avatar');
 
     if (avatarEl) {
-        if (user.initials && user.initials !== 'CO') {
-            avatarEl.textContent = user.initials;
-        } else {
-            avatarEl.textContent = 'BR';
+        let initials = user.initials;
+        if (!initials || initials === 'CO' || initials === 'BR') {
+            const name = user.fullName || user.name || user.email || '';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length >= 2 && parts[0] && parts[1]) {
+                initials = (parts[0][0] + parts[1][0]).toUpperCase();
+            } else if (parts.length === 1 && parts[0].length > 0) {
+                initials = parts[0].substring(0, 2).toUpperCase();
+            } else {
+                initials = 'CO';
+            }
         }
+        avatarEl.textContent = initials;
     }
 }
 

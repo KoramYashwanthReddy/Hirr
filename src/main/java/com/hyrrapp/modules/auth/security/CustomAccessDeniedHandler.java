@@ -32,8 +32,13 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         log.warn("Access denied on URI: {} - Error: {}", request.getRequestURI(), accessDeniedException.getMessage());
 
         String acceptHeader = request.getHeader("Accept");
-        if (acceptHeader != null && acceptHeader.contains("text/html") && !request.getRequestURI().startsWith("/api")) {
-            response.sendRedirect("/401.html");
+        String uri = request.getRequestURI();
+        if (acceptHeader != null && acceptHeader.contains("text/html") && !uri.startsWith("/api")) {
+            if (uri.startsWith("/403") || uri.startsWith("/auth/login") || uri.startsWith("/error")) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            response.sendRedirect("/403");
             return;
         }
 

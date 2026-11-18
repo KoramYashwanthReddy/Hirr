@@ -301,6 +301,8 @@ public class CompanyVerificationController {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
 
         CompanyVerificationCase vCase = caseRepository.findByOwnerUserId(user.getId())
+                .or(() -> companyMemberRepository.findByUserId(user.getId()).stream().findFirst()
+                        .flatMap(m -> caseRepository.findByCompanyId(m.getCompany().getId())))
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found for user: " + userEmail));
 
         VerificationCaseResponse response = adminVerificationService.getVerificationCaseDetails(vCase.getId());

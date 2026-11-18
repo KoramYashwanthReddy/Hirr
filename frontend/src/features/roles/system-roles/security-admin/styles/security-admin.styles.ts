@@ -1,0 +1,17 @@
+export const securityAdminStyles = {
+  container: 'min-h-screen bg-slate-50 text-slate-900',
+  main: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8',
+  headerBanner: 'bg-gradient-to-r from-slate-950 via-slate-900 to-rose-950 rounded-2xl p-6 sm:p-8 text-white shadow-sm border border-slate-800',
+  card: 'bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all',
+  cardHeader: 'flex items-center justify-between pb-4 border-b border-slate-100 mb-5',
+  cardTitle: 'text-base font-bold font-display tracking-tight text-slate-900 flex items-center gap-2',
+  cardSubtitle: 'text-xs text-slate-500 mt-0.5',
+  badgeGreen: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200',
+  badgeAmber: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200',
+  badgeRed: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200',
+  badgeNeutral: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-700',
+  buttonDanger: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-all cursor-pointer disabled:opacity-50 shadow-xs',
+  buttonSecondary: 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all cursor-pointer disabled:opacity-50 shadow-xs',
+  tableHeader: 'text-left text-xs font-semibold text-slate-500 uppercase tracking-wider py-3 px-4 border-b border-slate-100',
+  tableCell: 'py-3.5 px-4 text-xs text-slate-700 border-b border-slate-50',
+};

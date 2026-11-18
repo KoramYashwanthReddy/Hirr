@@ -13,6 +13,7 @@ public interface ProfileService {
 
     // Primary Section Updates
     FullProfileResponse updateHeaderIntro(String email, ProfileRequests.HeaderIntroRequest request);
+    FullProfileResponse saveInitialProfile(String email, ProfileRequests.InitialProfileRequest request);
     FullProfileResponse updateAbout(String email, ProfileRequests.AboutRequest request);
     FullProfileResponse updateContactInfo(String email, ProfileRequests.ContactInfoRequest request);
     FullProfileResponse updatePreferences(String email, ProfileRequests.PreferencesRequest request);

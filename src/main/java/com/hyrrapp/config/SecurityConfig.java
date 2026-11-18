@@ -128,8 +128,14 @@ public class SecurityConfig {
                                 "/device-trust/**",
                                 "/2fa",
                                 "/2fa/**",
+                                "/welcome",
+                                "/welcome/**",
+                                "/app/welcome",
+                                "/app/welcome/**",
                                 "/onboarding",
                                 "/onboarding/**",
+                                "/app/onboarding",
+                                "/app/onboarding/**",
                                 "/pricing",
                                 "/pricing/**",
                                 "/about",
@@ -190,7 +196,26 @@ public class SecurityConfig {
                                 "/api/v1/reference-data/**",
                                 "/api/v1/search/**",
                                 "/ws/**",
+                                "/400",
+                                "/400/**",
+                                "/401",
+                                "/401/**",
+                                "/403",
+                                "/403/**",
+                                "/404",
+                                "/404/**",
+                                "/429",
+                                "/429/**",
+                                "/500",
+                                "/500/**",
+                                "/503",
+                                "/503/**",
+                                "/unauthorized",
+                                "/unauthorized/**",
+                                "/forbidden",
+                                "/forbidden/**",
                                 "/error",
+                                "/error/**",
                                 "/actuator/health",
                                 "/actuator/health/liveness",
                                 "/actuator/health/readiness",
@@ -286,13 +311,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
                         .requestMatchers("/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
                         .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasRole("SUPER_ADMIN")
-                        .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/support/security/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_QUALITY_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN", "AUDIT_ADMIN", "FINANCE_ADMIN")
+                        .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")
+                        .requestMatchers("/api/v1/support/security/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_QUALITY_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/api/v1/support/privacy/**").authenticated()
                         .requestMatchers("/api/v1/support/compliance/**").authenticated()
                         .requestMatchers("/api/v1/support/incidents/**").authenticated()
@@ -323,7 +348,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/support/acceptance-testing/**").authenticated()
                         .requestMatchers("/api/v1/support/load-recovery/**").authenticated()
                         .requestMatchers("/api/v1/support/roadmap-closure/**").authenticated()
-                        .requestMatchers("/api/v1/support/audit/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/audit/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN")
                         .requestMatchers("/api/v1/support/requirements/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/architecture/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/matrix/**").hasAnyRole("ADMIN", "SUPER_ADMIN")

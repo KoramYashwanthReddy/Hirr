@@ -49,17 +49,20 @@ test('Dedicated role directories exist under frontend/app/', () => {
     }
 });
 
-test('Login script routes all support roles to dedicated role folders instead of admin', () => {
-    const loginScriptPath = path.join(projectRoot, 'frontend', 'auth', 'login', 'script.js');
-    assert.ok(fs.existsSync(loginScriptPath), 'frontend/auth/login/script.js must exist');
-    const script = fs.readFileSync(loginScriptPath, 'utf8');
+test('Login module routes all support roles to dedicated role folders instead of admin', () => {
+    const legacyLoginPath = path.join(projectRoot, 'frontend', 'auth', 'login');
+    assert.ok(!fs.existsSync(legacyLoginPath), 'frontend/auth/login legacy files must be eliminated in favor of React');
 
-    assert.ok(script.includes("case 'SUPPORT_AGENT':      return '/app/support-agent/';"), 'SUPPORT_AGENT must route to /app/support-agent/');
-    assert.ok(script.includes("case 'SUPPORT_SPECIALIST': return '/app/support-specialist/';"), 'SUPPORT_SPECIALIST must route to /app/support-specialist/');
-    assert.ok(script.includes("case 'SUPPORT_LEAD':       return '/app/support-lead/';"), 'SUPPORT_LEAD must route to /app/support-lead/');
-    assert.ok(script.includes("case 'SUPPORT_MANAGER':    return '/app/support-manager/';"), 'SUPPORT_MANAGER must route to /app/support-manager/');
-    assert.ok(script.includes("case 'SUPPORT_ADMIN':      return '/app/support-admin/';"), 'SUPPORT_ADMIN must route to /app/support-admin/');
-    assert.ok(script.includes("case 'SUPPORT_AUDITOR':    return '/app/support-auditor/';"), 'SUPPORT_AUDITOR must route to /app/support-auditor/');
+    const authDataPath = path.join(projectRoot, 'frontend', 'src', 'features', 'auth', 'data', 'auth.data.ts');
+    assert.ok(fs.existsSync(authDataPath), 'frontend/src/features/auth/data/auth.data.ts must exist');
+    const authData = fs.readFileSync(authDataPath, 'utf8');
+
+    assert.ok(authData.includes("SUPPORT_AGENT: '/app/support-agent/'"), 'SUPPORT_AGENT must route to /app/support-agent/');
+    assert.ok(authData.includes("SUPPORT_SPECIALIST: '/app/support-specialist/'"), 'SUPPORT_SPECIALIST must route to /app/support-specialist/');
+    assert.ok(authData.includes("SUPPORT_LEAD: '/app/support-lead/'"), 'SUPPORT_LEAD must route to /app/support-lead/');
+    assert.ok(authData.includes("SUPPORT_MANAGER: '/app/support-manager/'"), 'SUPPORT_MANAGER must route to /app/support-manager/');
+    assert.ok(authData.includes("SUPPORT_ADMIN: '/app/support-admin/'"), 'SUPPORT_ADMIN must route to /app/support-admin/');
+    assert.ok(authData.includes("SUPPORT_AUDITOR: '/app/support-auditor/'"), 'SUPPORT_AUDITOR must route to /app/support-auditor/');
 });
 
 test('Dedicated role workspaces adhere to Vanilla HTML/CSS/JS without React/Vue/Tailwind', () => {
@@ -88,4 +91,39 @@ test('Dedicated role workspaces correctly link their scoped api.js and script.js
         assert.ok(html.includes('script.js'), `${dirName}/index.html must reference script.js`);
         assert.ok(script.includes('./api.js') || html.includes('api.js'), `${dirName} must import or link api.js`);
     }
+});
+
+test('Role.java and auth.data.ts define specialized administrative, security, and candidate roles', () => {
+    const roleJavaPath = path.join(projectRoot, 'src', 'main', 'java', 'com', 'hyrrapp', 'modules', 'auth', 'entity', 'Role.java');
+    const roleJava = fs.readFileSync(roleJavaPath, 'utf8');
+
+    const expectedAdminRoles = [
+        'SYSTEM_ADMIN',
+        'SECURITY_ADMIN',
+        'COMPLIANCE_ADMIN',
+        'AUDIT_ADMIN',
+        'FINANCE_ADMIN',
+        'CANDIDATE'
+    ];
+
+    for (const r of expectedAdminRoles) {
+        assert.ok(roleJava.includes(r), `Role.java must define ${r}`);
+    }
+
+    const authDataPath = path.join(projectRoot, 'frontend', 'src', 'features', 'auth', 'data', 'auth.data.ts');
+    const authData = fs.readFileSync(authDataPath, 'utf8');
+
+    assert.ok(authData.includes("SYSTEM_ADMIN: '/system-admin'"), 'SYSTEM_ADMIN must route to /system-admin');
+    assert.ok(authData.includes("SECURITY_ADMIN: '/security-admin'"), 'SECURITY_ADMIN must route to /security-admin');
+    assert.ok(authData.includes("COMPLIANCE_ADMIN: '/compliance-admin'"), 'COMPLIANCE_ADMIN must route to /compliance-admin');
+    assert.ok(authData.includes("AUDIT_ADMIN: '/audit-admin'"), 'AUDIT_ADMIN must route to /audit-admin');
+    assert.ok(authData.includes("FINANCE_ADMIN: '/finance-admin'"), 'FINANCE_ADMIN must route to /finance-admin');
+    assert.ok(authData.includes("CANDIDATE: '/app/user/'"), 'CANDIDATE must route to /app/user/');
+});
+
+test('Database schema ensures users.role is VARCHAR(50) to support all administrative and support tracks', () => {
+    const schemaPath = path.join(projectRoot, 'src', 'main', 'resources', 'db', 'schema.sql');
+    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+
+    assert.ok(schemaSql.includes('role VARCHAR(50) NOT NULL DEFAULT \'USER\''), 'schema.sql users table must define role VARCHAR(50)');
 });

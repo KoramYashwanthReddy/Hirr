@@ -97,16 +97,16 @@ test('Suite 2: Pure Vanilla Stack Preservation across all Support Role Workspace
 });
 
 test('Suite 3: Routing & Login Navigation Integration for all 10 Roles', () => {
-    const loginScriptPath = path.join(projectRoot, 'frontend', 'auth', 'login', 'script.js');
-    const loginScript = fs.readFileSync(loginScriptPath, 'utf8');
+    const authDataPath = path.join(projectRoot, 'frontend', 'src', 'features', 'auth', 'data', 'auth.data.ts');
+    const authDataContent = fs.readFileSync(authDataPath, 'utf8');
 
     const navbarPath = path.join(projectRoot, 'frontend', 'js', 'components', 'navbar.js');
     const navbarScript = fs.readFileSync(navbarPath, 'utf8');
 
     for (const roleDef of APPROVED_SUPPORT_ROLES) {
         assert.ok(
-            loginScript.includes(roleDef.roleId),
-            `frontend/auth/login/script.js must route role ${roleDef.roleId}`
+            authDataContent.includes(roleDef.roleId),
+            `frontend/src/features/auth/data/auth.data.ts must route role ${roleDef.roleId}`
         );
         assert.ok(
             navbarScript.includes(roleDef.roleId),

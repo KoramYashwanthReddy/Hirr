@@ -118,11 +118,11 @@ describe('SRUI-30: Complete Support Role End-to-End Workflow Validation & Produc
     describe('Suite 2: Ten-Role Acceptance & Authorization Matrix', () => {
         for (const item of CANONICAL_SUPPORT_ROLES) {
             it(`Role ${item.role} is authenticated, route-guarded, and bound to dedicated folder`, () => {
-                const loginScript = fs.readFileSync(path.join(rootDir, 'frontend', 'auth', 'login', 'script.js'), 'utf8');
-                const roleRoutePattern = new RegExp(`case\\s+['"]${item.role}['"]\\s*:\\s*return\\s+['"]/app/${item.dir}/['"]`);
+                const authData = fs.readFileSync(path.join(rootDir, 'frontend', 'src', 'features', 'auth', 'data', 'auth.data.ts'), 'utf8');
+                const roleRoutePattern = new RegExp(`${item.role}:\\s*['"]/app/${item.dir}/['"]`);
                 assert.ok(
-                    roleRoutePattern.test(loginScript),
-                    `Login script must route ${item.role} to /app/${item.dir}/`
+                    roleRoutePattern.test(authData),
+                    `Auth data must route ${item.role} to /app/${item.dir}/`
                 );
 
                 const htmlPath = path.join(rootDir, 'frontend', 'app', item.dir, 'index.html');

@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,5 +14,8 @@ public class OtpResponse {
     private String email;
     private boolean verified;
     private String message;
+
+    @JsonIgnore
     private String generatedCode;
 }
+

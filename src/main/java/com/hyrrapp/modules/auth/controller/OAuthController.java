@@ -18,10 +18,27 @@ public class OAuthController {
 
     private final OAuthService oAuthService;
 
-    @GetMapping({ "/{provider}", "/{provider}/url" })
+    @GetMapping("/{provider}/url")
     public ResponseEntity<ApiResponse<OAuthInitResponse>> getAuthUrl(@PathVariable("provider") String providerStr) {
         OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
         OAuthInitResponse response = oAuthService.getAuthUrl(provider);
+        return ResponseEntity.ok(ApiResponse.success("OAuth authorization URL generated", response));
+    }
+
+    @GetMapping("/{provider}")
+    public ResponseEntity<?> initiateOAuth(
+            @PathVariable("provider") String providerStr,
+            @RequestHeader(value = "Accept", required = false) String acceptHeader) {
+        OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
+        OAuthInitResponse response = oAuthService.getAuthUrl(provider);
+
+        // If accessed directly from browser navigation or non-JSON client, redirect 302 Found
+        if (acceptHeader == null || !acceptHeader.contains("application/json") || acceptHeader.contains("text/html")) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FOUND)
+                    .location(java.net.URI.create(response.getAuthUrl()))
+                    .build();
+        }
+
         return ResponseEntity.ok(ApiResponse.success("OAuth authorization URL generated", response));
     }
 

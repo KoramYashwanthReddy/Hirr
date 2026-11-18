@@ -137,6 +137,26 @@ function setupPageLayout(isSuspended, isDeleted) {
                 </div>
             `;
         }
+
+        const bulkBar = document.getElementById('sa-bulk-actions-bar');
+        if (bulkBar) {
+            const btnActivate = document.getElementById('btn-bulk-activate');
+            const btnSuspend = document.getElementById('btn-bulk-suspend');
+            const btnDelete = document.getElementById('btn-bulk-delete');
+            if (btnActivate) {
+                btnActivate.id = 'btn-bulk-restore';
+                btnActivate.className = 'sa-bulk-btn success';
+                btnActivate.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Restore Selected`;
+                btnActivate.title = 'Restore Selected Accounts';
+            }
+            if (btnSuspend) {
+                btnSuspend.style.display = 'none';
+            }
+            if (btnDelete) {
+                btnDelete.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Permanently Purge`;
+                btnDelete.title = 'Permanently Purge Selected Accounts';
+            }
+        }
     } else if (isSuspended) {
         if (titleEl) titleEl.textContent = 'Suspended Users';
         if (subEl) subEl.textContent = 'View and manage suspended users, review suspension reasons, and take action.';
@@ -784,6 +804,9 @@ function renderSuspendedGrid() {
                 else if (user.role === 'MODERATOR') roleBadgeClass = 'role-moderator';
                 else if (user.role === 'COMPANY_OWNER' || user.role === 'COMPANY') roleBadgeClass = 'role-company';
                 else if (user.role === 'CANDIDATE') roleBadgeClass = 'role-candidate';
+                else if (user.role === 'SYSTEM_ADMIN') roleBadgeClass = 'role-systemadmin';
+                else if (user.role === 'SECURITY_ADMIN' || user.role === 'COMPLIANCE_ADMIN' || user.role === 'AUDIT_ADMIN' || user.role === 'FINANCE_ADMIN') roleBadgeClass = 'role-securityadmin';
+                else if (user.role && (user.role.startsWith('SUPPORT_') || user.role.includes('SPECIALIST') || user.role.includes('AUDITOR') || user.role.includes('ESCALATION') || user.role.includes('CUSTOMER_SUCCESS'))) roleBadgeClass = 'role-support';
 
                 const isPendingReview = user.statusType === 'Pending Review';
                 const statusBadgeHtml = isPendingReview
@@ -1542,6 +1565,9 @@ function renderDirectoryTable() {
         else if (user.role === 'HIRING_MANAGER') roleBadgeClass = 'role-hiringmanager';
         else if (user.role === 'INTERVIEWER') roleBadgeClass = 'role-interviewer';
         else if (user.role === 'CANDIDATE' || user.role === 'JOB_SEEKER') roleBadgeClass = 'role-candidate';
+        else if (user.role === 'SYSTEM_ADMIN') roleBadgeClass = 'role-systemadmin';
+        else if (user.role === 'SECURITY_ADMIN' || user.role === 'COMPLIANCE_ADMIN' || user.role === 'AUDIT_ADMIN' || user.role === 'FINANCE_ADMIN') roleBadgeClass = 'role-securityadmin';
+        else if (user.role && (user.role.startsWith('SUPPORT_') || user.role.includes('SPECIALIST') || user.role.includes('AUDITOR') || user.role.includes('ESCALATION') || user.role.includes('CUSTOMER_SUCCESS'))) roleBadgeClass = 'role-support';
 
         const statusHtml = user.status === 'SUSPENDED' 
             ? `<span class="sa-status-pill-red"><span style="font-size:0.6rem;">●</span> Suspended</span>`
@@ -1660,6 +1686,9 @@ function renderDirectoryGrid() {
                 else if (user.role === 'HIRING_MANAGER') roleBadgeClass = 'role-hiringmanager';
                 else if (user.role === 'INTERVIEWER') roleBadgeClass = 'role-interviewer';
                 else if (user.role === 'CANDIDATE' || user.role === 'JOB_SEEKER') roleBadgeClass = 'role-candidate';
+                else if (user.role === 'SYSTEM_ADMIN') roleBadgeClass = 'role-systemadmin';
+                else if (user.role === 'SECURITY_ADMIN' || user.role === 'COMPLIANCE_ADMIN' || user.role === 'AUDIT_ADMIN' || user.role === 'FINANCE_ADMIN') roleBadgeClass = 'role-securityadmin';
+                else if (user.role && (user.role.startsWith('SUPPORT_') || user.role.includes('SPECIALIST') || user.role.includes('AUDITOR') || user.role.includes('ESCALATION') || user.role.includes('CUSTOMER_SUCCESS'))) roleBadgeClass = 'role-support';
 
                 const statusValHtml = user.status === 'SUSPENDED'
                     ? `<span style="color:#EF4444; font-weight:500; font-size:0.8125rem; display:inline-flex; align-items:center; gap:5px;"><span style="font-size:0.55rem;">●</span> Suspended</span>`
@@ -1845,7 +1874,7 @@ function updateSelectionUI() {
     const count = selectedUserIds.size;
     if (badge) badge.textContent = `${count} selected`;
 
-    const btnActivate = document.getElementById('btn-bulk-activate');
+    const btnActivate = document.getElementById('btn-bulk-activate') || document.getElementById('btn-bulk-restore');
     const btnSuspend = document.getElementById('btn-bulk-suspend');
     const btnDelete = document.getElementById('btn-bulk-delete');
     const btnExport = document.getElementById('btn-bulk-export');
@@ -1930,6 +1959,10 @@ function performBulkSuspend() {
 
 function performBulkDelete() {
     if (selectedUserIds.size === 0) return;
+    if (isDeletedView) {
+        performBulkPurge();
+        return;
+    }
     const count = selectedUserIds.size;
 
     showUserActionModal({
@@ -1954,6 +1987,112 @@ function performBulkDelete() {
             }
             selectedUserIds.clear();
             showToast(`Moved ${count} selected users to Deleted Pool.`, 'success');
+            await loadData();
+        }
+    });
+}
+
+function performBulkPurge() {
+    if (selectedUserIds.size === 0) return;
+    const count = selectedUserIds.size;
+
+    showUserActionModal({
+        title: `Permanently Purge ${count} Selected Accounts?`,
+        description: `⚠️ PERMANENT DELETION WARNING: This will permanently remove all ${count} selected accounts, submissions, preferences, and documents from the database. THIS CANNOT BE UNDONE.`,
+        iconBg: '#FEF2F2',
+        iconColor: '#DC2626',
+        iconHtml: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>',
+        confirmText: `Permanently Purge ${count} Accounts`,
+        confirmBg: '#DC2626',
+        confirmColor: '#FFFFFF',
+        onConfirm: async () => {
+            const ids = Array.from(selectedUserIds);
+            let successCount = 0;
+            let failCount = 0;
+            for (const id of ids) {
+                try {
+                    const item = allUsersList.find(u => String(u.id) === String(id));
+                    const isComp = Boolean(item && item.isCompany);
+                    if (isComp) {
+                        if (window.UsersAPI && typeof window.UsersAPI.purgeCompany === 'function') {
+                            await window.UsersAPI.purgeCompany(id);
+                        } else if (window.CompaniesAPI && typeof window.CompaniesAPI.purgeCompany === 'function') {
+                            await window.CompaniesAPI.purgeCompany(id);
+                        } else if (window.superAdminApi && typeof window.superAdminApi.purgeCompany === 'function') {
+                            await window.superAdminApi.purgeCompany(id);
+                        }
+                    } else {
+                        if (window.UsersAPI && typeof window.UsersAPI.purgeUser === 'function') {
+                            await window.UsersAPI.purgeUser(id);
+                        } else if (window.superAdminApi && typeof window.superAdminApi.purgeUser === 'function') {
+                            await window.superAdminApi.purgeUser(id);
+                        }
+                    }
+                    successCount++;
+                } catch (e) {
+                    console.error('Error purging account ID:', id, e);
+                    failCount++;
+                }
+            }
+            selectedUserIds.clear();
+            if (failCount === 0) {
+                showToast(`Permanently purged ${successCount} accounts from database.`, 'danger');
+            } else {
+                showToast(`Purged ${successCount} accounts (${failCount} failed).`, 'warning');
+            }
+            await loadData();
+        }
+    });
+}
+
+function performBulkRestore() {
+    if (selectedUserIds.size === 0) return;
+    const count = selectedUserIds.size;
+
+    showUserActionModal({
+        title: `Restore ${count} Selected Accounts?`,
+        description: `This will restore ${count} selected accounts from the deleted pool back to active state in the directory.`,
+        iconBg: '#ECFDF5',
+        iconColor: '#059669',
+        iconHtml: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>',
+        confirmText: `Restore ${count} Accounts`,
+        confirmBg: '#10B981',
+        confirmColor: '#FFFFFF',
+        onConfirm: async () => {
+            const ids = Array.from(selectedUserIds);
+            let successCount = 0;
+            let failCount = 0;
+            for (const id of ids) {
+                try {
+                    const item = allUsersList.find(u => String(u.id) === String(id));
+                    const isComp = Boolean(item && item.isCompany);
+                    if (isComp) {
+                        if (window.UsersAPI && typeof window.UsersAPI.restoreCompany === 'function') {
+                            await window.UsersAPI.restoreCompany(id);
+                        } else if (window.CompaniesAPI && typeof window.CompaniesAPI.restoreCompany === 'function') {
+                            await window.CompaniesAPI.restoreCompany(id);
+                        } else if (window.superAdminApi && typeof window.superAdminApi.restoreCompany === 'function') {
+                            await window.superAdminApi.restoreCompany(id);
+                        }
+                    } else {
+                        if (window.UsersAPI && typeof window.UsersAPI.restoreUser === 'function') {
+                            await window.UsersAPI.restoreUser(id);
+                        } else if (window.superAdminApi && typeof window.superAdminApi.restoreUser === 'function') {
+                            await window.superAdminApi.restoreUser(id);
+                        }
+                    }
+                    successCount++;
+                } catch (e) {
+                    console.error('Error restoring account ID:', id, e);
+                    failCount++;
+                }
+            }
+            selectedUserIds.clear();
+            if (failCount === 0) {
+                showToast(`Restored ${successCount} accounts to active directory successfully!`, 'success');
+            } else {
+                showToast(`Restored ${successCount} accounts (${failCount} failed).`, 'warning');
+            }
             await loadData();
         }
     });
@@ -2028,7 +2167,7 @@ function downloadFile(content, fileName, mimeType) {
 }
 
 /* FLOATING ROW ACTION DROPDOWN FOR '...' BUTTON */
-function toggleRowActionMenu(event, userId) {
+function toggleRowActionMenu(event, userId, isCompanyFlag) {
     event.stopPropagation();
     closeRowActionMenu();
 
@@ -2056,7 +2195,8 @@ function toggleRowActionMenu(event, userId) {
     menu.style.left = `${left}px`;
     menu.style.zIndex = '99999';
 
-    const user = allUsersList.find(u => String(u.id) === String(userId));
+    const isComp = isCompanyFlag !== undefined ? Boolean(isCompanyFlag) : Boolean(allUsersList.find(u => String(u.id) === String(userId))?.isCompany);
+    const user = allUsersList.find(u => String(u.id) === String(userId) && (isCompanyFlag === undefined || Boolean(u.isCompany) === isComp));
     const isSuspended = user && user.status === 'SUSPENDED';
 
     if (isDeletedView) {
@@ -2065,11 +2205,11 @@ function toggleRowActionMenu(event, userId) {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 View Profile Details
             </button>
-            <button class="sa-action-popover-item" style="color:#10B981;" onclick="restoreUserItem(${userId})">
+            <button class="sa-action-popover-item" style="color:#10B981;" onclick="restoreUserItem(${userId}, ${isComp ? 'true' : 'false'})">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                Restore User Account
+                Restore ${isComp ? 'Company' : 'User'} Account
             </button>
-            <button class="sa-action-popover-item danger" onclick="purgeUserItem(${userId})">
+            <button class="sa-action-popover-item danger" onclick="purgeUserItem(${userId}, ${isComp ? 'true' : 'false'})">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 Permanently Purge Account
             </button>
@@ -2211,6 +2351,9 @@ async function openViewUserModal(id) {
         else if (user.role === 'HIRING_MANAGER') roleBadgeClass = 'role-hiringmanager';
         else if (user.role === 'INTERVIEWER') roleBadgeClass = 'role-interviewer';
         else if (user.role === 'CANDIDATE' || user.role === 'JOB_SEEKER') roleBadgeClass = 'role-candidate';
+        else if (user.role === 'SYSTEM_ADMIN') roleBadgeClass = 'role-systemadmin';
+        else if (user.role === 'SECURITY_ADMIN' || user.role === 'COMPLIANCE_ADMIN' || user.role === 'AUDIT_ADMIN' || user.role === 'FINANCE_ADMIN') roleBadgeClass = 'role-securityadmin';
+        else if (user.role && (user.role.startsWith('SUPPORT_') || user.role.includes('SPECIALIST') || user.role.includes('AUDITOR') || user.role.includes('ESCALATION') || user.role.includes('CUSTOMER_SUCCESS'))) roleBadgeClass = 'role-support';
         headerRole.className = `sa-role-pill ${roleBadgeClass}`;
     }
 
@@ -2646,9 +2789,9 @@ function renderDeletedTable() {
                 <td><span class="sa-status-badge-permanent" style="background:#FFF1F2; color:#E11D48; border:1px solid #FECDD3; font-size:0.75rem; font-weight:600; padding:2px 8px; border-radius:9999px;">Soft Deleted</span></td>
                 <td style="text-align:right;">
                     <div style="display:inline-flex; gap:6px;">
-                        <button class="sa-action-btn-view" style="background:#10B981; border-color:#10B981; color:#FFF; font-weight:600; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;" onclick="restoreUserItem(${user.id})" title="Restore User Account">Restore</button>
-                        <button class="sa-action-btn-view" style="background:#DC2626; border-color:#DC2626; color:#FFF; font-weight:600; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;" onclick="purgeUserItem(${user.id})" title="Permanently Purge">Purge</button>
-                        <button class="sa-action-btn-more" onclick="toggleRowActionMenu(event, ${user.id})">...</button>
+                        <button class="sa-action-btn-view" style="background:#10B981; border-color:#10B981; color:#FFF; font-weight:600; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;" onclick="restoreUserItem(${user.id}, ${user.isCompany ? 'true' : 'false'})" title="Restore User Account">Restore</button>
+                        <button class="sa-action-btn-view" style="background:#DC2626; border-color:#DC2626; color:#FFF; font-weight:600; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;" onclick="purgeUserItem(${user.id}, ${user.isCompany ? 'true' : 'false'})" title="Permanently Purge">Purge</button>
+                        <button class="sa-action-btn-more" onclick="toggleRowActionMenu(event, ${user.id}, ${user.isCompany ? 'true' : 'false'})">...</button>
                     </div>
                 </td>
             </tr>
@@ -2791,11 +2934,11 @@ async function deleteUserItem(id) {
     });
 }
 
-async function restoreUserItem(id) {
+async function restoreUserItem(id, isCompanyFlag) {
     closeRowActionMenu();
-    const user = allUsersList.find(u => String(u.id) === String(id));
+    const isComp = isCompanyFlag !== undefined ? Boolean(isCompanyFlag) : Boolean(allUsersList.find(u => String(u.id) === String(id))?.isCompany);
+    const user = allUsersList.find(u => String(u.id) === String(id) && (isCompanyFlag === undefined || Boolean(u.isCompany) === isComp));
     const userName = user ? user.name : 'this item';
-    const isComp = user && user.isCompany;
 
     showUserActionModal({
         title: isComp ? 'Restore Company Account?' : 'Restore User Account?',
@@ -2811,7 +2954,9 @@ async function restoreUserItem(id) {
         onConfirm: async () => {
             try {
                 if (isComp) {
-                    if (window.CompaniesAPI && typeof window.CompaniesAPI.restoreCompany === 'function') {
+                    if (window.UsersAPI && typeof window.UsersAPI.restoreCompany === 'function') {
+                        await window.UsersAPI.restoreCompany(id);
+                    } else if (window.CompaniesAPI && typeof window.CompaniesAPI.restoreCompany === 'function') {
                         await window.CompaniesAPI.restoreCompany(id);
                     } else if (window.superAdminApi && typeof window.superAdminApi.restoreCompany === 'function') {
                         await window.superAdminApi.restoreCompany(id);
@@ -2834,11 +2979,11 @@ async function restoreUserItem(id) {
     });
 }
 
-async function purgeUserItem(id) {
+async function purgeUserItem(id, isCompanyFlag) {
     closeRowActionMenu();
-    const user = allUsersList.find(u => String(u.id) === String(id));
+    const isComp = isCompanyFlag !== undefined ? Boolean(isCompanyFlag) : Boolean(allUsersList.find(u => String(u.id) === String(id))?.isCompany);
+    const user = allUsersList.find(u => String(u.id) === String(id) && (isCompanyFlag === undefined || Boolean(u.isCompany) === isComp));
     const userName = user ? user.name : 'this item';
-    const isComp = user && user.isCompany;
 
     showUserActionModal({
         title: isComp ? 'Permanently Purge Company?' : 'Permanently Purge User?',
@@ -2854,7 +2999,9 @@ async function purgeUserItem(id) {
         onConfirm: async () => {
             try {
                 if (isComp) {
-                    if (window.CompaniesAPI && typeof window.CompaniesAPI.purgeCompany === 'function') {
+                    if (window.UsersAPI && typeof window.UsersAPI.purgeCompany === 'function') {
+                        await window.UsersAPI.purgeCompany(id);
+                    } else if (window.CompaniesAPI && typeof window.CompaniesAPI.purgeCompany === 'function') {
                         await window.CompaniesAPI.purgeCompany(id);
                     } else if (window.superAdminApi && typeof window.superAdminApi.purgeCompany === 'function') {
                         await window.superAdminApi.purgeCompany(id);
@@ -2882,6 +3029,8 @@ window.closeUserActionModal = closeUserActionModal;
 window.deleteUserItem = deleteUserItem;
 window.restoreUserItem = restoreUserItem;
 window.purgeUserItem = purgeUserItem;
+window.performBulkPurge = performBulkPurge;
+window.performBulkRestore = performBulkRestore;
 
 function bindEvents() {
     // Search input listener
@@ -2925,9 +3074,16 @@ function bindEvents() {
         }
 
         // Bulk Actions Buttons
-        if (e.target.id === 'btn-bulk-activate' || e.target.closest('#btn-bulk-activate')) performBulkActivate();
+        if (e.target.id === 'btn-bulk-restore' || e.target.closest('#btn-bulk-restore')) performBulkRestore();
+        if (e.target.id === 'btn-bulk-activate' || e.target.closest('#btn-bulk-activate')) {
+            if (isDeletedView) performBulkRestore();
+            else performBulkActivate();
+        }
         if (e.target.id === 'btn-bulk-suspend' || e.target.closest('#btn-bulk-suspend')) performBulkSuspend();
-        if (e.target.id === 'btn-bulk-delete' || e.target.closest('#btn-bulk-delete')) performBulkDelete();
+        if (e.target.id === 'btn-bulk-delete' || e.target.closest('#btn-bulk-delete') || e.target.id === 'btn-bulk-purge' || e.target.closest('#btn-bulk-purge')) {
+            if (isDeletedView) performBulkPurge();
+            else performBulkDelete();
+        }
         if (e.target.id === 'btn-bulk-export' || e.target.closest('#btn-bulk-export')) performBulkExport();
 
         // Export Popup Menu Toggle

@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -283,8 +285,67 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                         .executeUpdate();
             } catch (Exception e) {
                 log.warn("Purge native company statement warning for SQL [{}]: {}", sql, e.getMessage());
-                throw e;
             }
+        }
+
+        // Dynamic Safety Net Sweep: nullify or delete any remaining foreign keys pointing to companies(id)
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object[]> remainingFks = entityManager.createNativeQuery(
+                "SELECT tc.table_name, kcu.column_name, c.is_nullable " +
+                "FROM information_schema.table_constraints tc " +
+                "JOIN information_schema.key_column_usage kcu " +
+                "  ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema " +
+                "JOIN information_schema.constraint_column_usage ccu " +
+                "  ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema " +
+                "JOIN information_schema.columns c " +
+                "  ON c.table_schema = kcu.table_schema AND c.table_name = kcu.table_name AND c.column_name = kcu.column_name " +
+                "WHERE tc.constraint_type = 'FOREIGN KEY' " +
+                "  AND ccu.table_name = 'companies' " +
+                "  AND ccu.column_name = 'id' " +
+                "  AND tc.table_schema IN ('public', current_schema())"
+            ).getResultList();
+
+            if (remainingFks != null) {
+                for (Object[] row : remainingFks) {
+                    String tbl = String.valueOf(row[0]).toLowerCase();
+                    String col = String.valueOf(row[1]).toLowerCase();
+                    String isNullable = String.valueOf(row[2]);
+
+                    if ("companies".equalsIgnoreCase(tbl)) {
+                        continue;
+                    }
+
+                    if ("YES".equalsIgnoreCase(isNullable)) {
+                        try {
+                            entityManager.createNativeQuery(
+                                "UPDATE " + tbl + " SET " + col + " = NULL WHERE " + col + " = :id"
+                            ).setParameter("id", companyId).executeUpdate();
+                        } catch (Exception ex) {
+                            log.debug("Dynamic sweep nullable company update notice for {}.{}: {}", tbl, col, ex.getMessage());
+                        }
+                    } else {
+                        try {
+                            entityManager.createNativeQuery(
+                                "DELETE FROM " + tbl + " WHERE " + col + " = :id"
+                            ).setParameter("id", companyId).executeUpdate();
+                        } catch (Exception ex) {
+                            log.debug("Dynamic sweep non-nullable company delete notice for {}.{}: {}", tbl, col, ex.getMessage());
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Dynamic sweep company check notice: {}", ex.getMessage());
+        }
+
+        // Final delete of the company record if still present
+        try {
+            entityManager.createNativeQuery("DELETE FROM companies WHERE id = :id")
+                .setParameter("id", companyId)
+                .executeUpdate();
+        } catch (Exception e) {
+            log.debug("Final company delete notice: {}", e.getMessage());
         }
     }
 

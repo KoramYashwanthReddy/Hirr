@@ -36,9 +36,16 @@ export const dashboardApi = {
     getCurrentUser() {
         try {
             const user = storage.getUser();
-            return typeof user === 'string' ? JSON.parse(user) : user;
+            if (user) {
+                return typeof user === 'string' ? JSON.parse(user) : user;
+            }
+            const rawUser = localStorage.getItem('hyrr_user_data') || localStorage.getItem('user');
+            if (rawUser) {
+                return JSON.parse(rawUser);
+            }
+            return { name: 'Company Owner', role: 'COMPANY_OWNER' };
         } catch (e) {
-            return { name: 'Bhopal R.', role: 'COMPANY_OWNER' };
+            return { name: 'Company Owner', role: 'COMPANY_OWNER' };
         }
     },
 

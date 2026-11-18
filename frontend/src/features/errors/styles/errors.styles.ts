@@ -1,0 +1,17 @@
+export const errorStyles = {
+  container: 'min-h-screen bg-slate-50 flex flex-col justify-between items-center px-4 py-8 select-none',
+  header: 'w-full max-w-5xl flex items-center justify-between py-2',
+  logoLink: 'text-2xl font-bold font-heading text-slate-900 tracking-tight hover:opacity-90 transition-opacity',
+  main: 'w-full flex-1 flex items-center justify-center py-8',
+  card: 'w-full max-w-lg bg-white border border-slate-200/90 rounded-2xl p-8 sm:p-10 shadow-sm text-center animate-in fade-in duration-200',
+  badge: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-5 border',
+  iconWrapper: 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 transition-transform hover:scale-105 duration-200',
+  title: 'text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight font-heading leading-tight mb-3',
+  description: 'text-slate-600 text-sm sm:text-base leading-relaxed max-w-md mx-auto mb-8',
+  actionsWrapper: 'flex flex-wrap items-center justify-center gap-3',
+  btnPrimary: 'inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 cursor-pointer shadow-sm',
+  btnSecondary: 'inline-flex items-center justify-center px-5 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/20 cursor-pointer shadow-xs',
+  footer: 'w-full max-w-5xl text-center py-4 border-t border-slate-200/60 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3',
+  footerLinks: 'flex items-center gap-4 text-slate-500',
+  footerLink: 'hover:text-slate-900 transition-colors cursor-pointer',
+} as const;

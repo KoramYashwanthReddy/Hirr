@@ -31,24 +31,33 @@ window.VerificationAPI = (function() {
             return null;
         },
 
-        async fetchCaseDetails(caseId) {
+        async fetchCaseDetails(caseId, rawId) {
             try {
-                const numericId = typeof caseId === 'string' ? caseId.replace(/[^0-9]/g, '') : caseId;
-                if (!numericId) return null;
+                const candidates = [];
+                if (rawId) candidates.push(rawId);
+                if (caseId) {
+                    candidates.push(caseId);
+                    const numericId = typeof caseId === 'string' ? caseId.replace(/[^0-9]/g, '') : caseId;
+                    if (numericId && numericId !== caseId) candidates.push(numericId);
+                }
 
-                const endpoints = [
-                    `/api/admin/verifications/${numericId}`,
-                    `/api/super-admin/verifications/${numericId}`,
-                    `/api/app/admin/verifications/${numericId}`
-                ];
-                for (const url of endpoints) {
-                    try {
-                        const res = await fetch(url, { headers: getHeaders() });
-                        if (res.ok) {
-                            const data = await res.json();
-                            return data.data || data;
-                        }
-                    } catch (e) {}
+                for (const targetId of candidates) {
+                    const endpoints = [
+                        `/api/admin/verifications/${targetId}`,
+                        `/api/v1/company-verification/cases/${targetId}`,
+                        `/api/super-admin/verifications/${targetId}`
+                    ];
+                    for (const url of endpoints) {
+                        try {
+                            const res = await fetch(url, { headers: getHeaders() });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data && (data.data || data.companyName || data.id)) {
+                                    return data.data || data;
+                                }
+                            }
+                        } catch (e) {}
+                    }
                 }
             } catch (err) {
                 console.warn('API fetchCaseDetails fallback:', err);
@@ -56,16 +65,17 @@ window.VerificationAPI = (function() {
             return null;
         },
 
-        async postReviewAction(caseId, actionData) {
-            const numericId = typeof caseId === 'string' ? caseId.replace(/[^0-9]/g, '') : caseId;
-            let url = `/api/admin/verifications/${numericId || 101}/assign`;
+        async postReviewAction(caseId, actionData, rawId) {
+            const targetId = rawId || (typeof caseId === 'string' ? caseId.replace(/[^0-9]/g, '') : caseId);
+            let url = `/api/admin/verifications/${targetId}/assign`;
             
             if (actionData.action === 'REQUEST_CHANGES') {
-                url = `/api/admin/verifications/${numericId || 101}/request-changes`;
+                url = `/api/admin/verifications/${targetId}/request-changes`;
             } else if (actionData.action === 'REJECT') {
-                url = `/api/admin/verifications/${numericId || 101}/reject`;
+                url = `/api/admin/verifications/${targetId}/reject`;
             } else if (actionData.action === 'APPROVE') {
-                url = `/api/admin/verifications/${numericId || 101}/stages/FINAL_REVIEW/approve`;
+                const stage = actionData.stage || 'FINAL_REVIEW';
+                url = `/api/admin/verifications/${targetId}/stages/${stage}/approve`;
             }
 
             try {

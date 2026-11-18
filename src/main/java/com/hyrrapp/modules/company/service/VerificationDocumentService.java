@@ -648,6 +648,7 @@ public class VerificationDocumentService {
 
     public boolean isSupportedTaxIdentificationType(VerificationDocumentType docType) {
         return docType == VerificationDocumentType.TAX_REGISTRATION
+                || docType == VerificationDocumentType.TAX_IDENTIFICATION_DOCUMENT
                 || docType == VerificationDocumentType.GST_DOCUMENT
                 || docType == VerificationDocumentType.EIN_DOCUMENT
                 || docType == VerificationDocumentType.PAN_CARD
@@ -656,6 +657,7 @@ public class VerificationDocumentService {
 
     public boolean isSupportedAuthorizedRepresentativeType(VerificationDocumentType docType) {
         return docType == VerificationDocumentType.AUTHORIZATION_LETTER
+                || docType == VerificationDocumentType.AUTHORIZED_SIGNATORY_LETTER
                 || docType == VerificationDocumentType.BOARD_RESOLUTION
                 || docType == VerificationDocumentType.POWER_OF_ATTORNEY
                 || docType == VerificationDocumentType.PARTNERSHIP_DEED
@@ -665,9 +667,11 @@ public class VerificationDocumentService {
     public boolean isSupportedBusinessAddressType(VerificationDocumentType docType) {
         return docType == VerificationDocumentType.PROOF_OF_BUSINESS_ADDRESS
                 || docType == VerificationDocumentType.UTILITY_BILL
+                || docType == VerificationDocumentType.UTILITY_BILL_LEASE
                 || docType == VerificationDocumentType.COMMERCIAL_LEASE_AGREEMENT
                 || docType == VerificationDocumentType.PROPERTY_TAX_RECEIPT
                 || docType == VerificationDocumentType.REGISTERED_OFFICE_CERTIFICATE
+                || docType == VerificationDocumentType.DOMAIN_OWNERSHIP_PROOF
                 || docType == VerificationDocumentType.OTHER;
     }
 

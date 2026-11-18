@@ -330,7 +330,7 @@ function bindLiveChatEvents() {
                         'Content-Type': 'application/json',
                         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
                     },
-                    body: JSON.stringify({ topic, initialMessage })
+                    body: JSON.stringify({ subject: topic, topic, initialMessage })
                 });
 
                 if (!res.ok) {

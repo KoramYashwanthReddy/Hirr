@@ -396,13 +396,13 @@
                     <div class="sa-detail-tabs-card">
                         <div class="sa-tabs-container" style="background:transparent; border-bottom:none;">
                             <div class="sa-tab-item active" onclick="switchDetailTab(this, 'overview')">Overview</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'owner')">Owner Information</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'company')">Company Information</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'profile')">Business Profile</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'docs')">Documents</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'verif')">Verification</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'reviews')">Reviews</div>
-                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'audit')">Audit Timeline</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage1')">Stage 1: Identity</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage2')">Stage 2: Registration</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage3')">Stage 3: Tax Clearance</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage4')">Stage 4: Signatory</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage5')">Stage 5: Premises</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'stage6')">Stage 6: License</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'dossier')" style="font-weight:700; color:#2563EB;">Complete Info</div>
                         </div>
                     </div>
 
@@ -418,16 +418,16 @@
                                     <div class="sa-detail-card-header">
                                         <h3 class="sa-detail-card-title">Verification Progress</h3>
                                         <div class="sa-progress-header-right">
-                                            <span class="sa-progress-text-muted">2 of 6 stages completed</span>
-                                            <span class="sa-progress-pill-badge">33%</span>
+                                            <span class="sa-progress-text-muted" id="detail-progress-stages-text">2 of 6 stages completed</span>
+                                            <span class="sa-progress-pill-badge" id="detail-progress-percent-badge">33%</span>
                                         </div>
                                     </div>
                                     <div class="sa-progress-bar-wrapper">
                                         <div class="sa-progress-bar-track">
-                                            <div class="sa-progress-bar-fill" style="width: 33%;"></div>
+                                            <div class="sa-progress-bar-fill" id="detail-progress-bar-fill" style="width: 33%;"></div>
                                         </div>
                                     </div>
-                                    <div class="sa-stepper-line">
+                                    <div class="sa-stepper-line" id="detail-stepper-line-container">
                                         <div class="sa-step-item completed">
                                             <div class="sa-step-dot">✓</div>
                                             <span class="sa-step-label">Owner Info</span>
@@ -459,59 +459,44 @@
                                             <span class="sa-step-sublabel">Pending</span>
                                         </div>
                                     </div>
+
                                 </div>
 
-                                <!-- Recent Activity Timeline Card -->
+                                <!-- Dual-Sided Telemetry Activity Grid -->
                                 <div class="sa-detail-card">
                                     <div class="sa-detail-card-header">
-                                        <h3 class="sa-detail-card-title">Recent Activity</h3>
-                                        <a href="#" class="sa-widget-link">View All</a>
+                                        <div>
+                                            <h3 class="sa-detail-card-title">Dual-Sided Verification Activity Telemetry</h3>
+                                            <p style="font-size: 0.75rem; color: #64748B; margin-top: 2px;">Real-time synchronized audit events from applicant onboarding actions and platform governance operations.</p>
+                                        </div>
+                                        <a href="#" class="sa-widget-link" onclick="switchDetailTab(document.querySelector('.sa-tab-item:last-child'), 'dossier'); return false;">View Master Dossier</a>
                                     </div>
-                                    <div class="sa-detail-timeline">
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time" id="detail-tl-time1">14 Sep 2026, 06:21 PM</div>
-                                            <div class="sa-timeline-dot blue"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Registration submitted</div>
-                                                <div class="sa-tl-sub">Company registration has been submitted for review</div>
+                                    <div class="sa-dual-activity-grid">
+                                        <!-- Left Column: Applicant & Company Submissions -->
+                                        <div class="sa-activity-column-card">
+                                            <div class="sa-activity-col-header">
+                                                <div class="sa-activity-col-title">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                                    Applicant &amp; Corporate Submissions
+                                                </div>
+                                                <span class="sa-activity-col-badge sa-badge-applicant">Applicant Stream</span>
+                                            </div>
+                                            <div class="sa-activity-stream" id="detail-stream-applicant">
+                                                <!-- Dynamic items from applicant perspective -->
                                             </div>
                                         </div>
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time" id="detail-tl-time2">14 Sep 2026, 06:21 PM</div>
-                                            <div class="sa-timeline-dot blue"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Verification case created</div>
-                                                <div class="sa-tl-sub" id="detail-tl-casesub">Case HIRR-VER-106 has been created</div>
+
+                                        <!-- Right Column: Super Admin & Governance Operations -->
+                                        <div class="sa-activity-column-card">
+                                            <div class="sa-activity-col-header">
+                                                <div class="sa-activity-col-title">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                                    Platform Governance &amp; Clearance
+                                                </div>
+                                                <span class="sa-activity-col-badge sa-badge-governance">Admin Stream</span>
                                             </div>
-                                        </div>
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time">14 Sep 2026, 06:15 PM</div>
-                                            <div class="sa-timeline-dot blue"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Documents uploaded</div>
-                                                <div class="sa-tl-sub">3 documents uploaded</div>
-                                            </div>
-                                        </div>
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time">14 Sep 2026, 06:10 PM</div>
-                                            <div class="sa-timeline-dot blue"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Company information completed</div>
-                                            </div>
-                                        </div>
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time">14 Sep 2026, 06:05 PM</div>
-                                            <div class="sa-timeline-dot green"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Email verified</div>
-                                                <div class="sa-tl-sub" id="detail-tl-emailsub">john@healthplus.com</div>
-                                            </div>
-                                        </div>
-                                        <div class="sa-timeline-item">
-                                            <div class="sa-timeline-time">14 Sep 2026, 06:00 PM</div>
-                                            <div class="sa-timeline-dot blue"></div>
-                                            <div class="sa-timeline-content">
-                                                <div class="sa-tl-title">Registration started</div>
+                                            <div class="sa-activity-stream" id="detail-stream-governance">
+                                                <!-- Dynamic items from governance perspective -->
                                             </div>
                                         </div>
                                     </div>
@@ -648,424 +633,638 @@
                         </div>
                     </div>
 
-                    <!-- TAB 2: OWNER INFORMATION -->
-                    <div class="sa-tab-content-panel" id="detail-tab-owner" style="display: none;">
+                    <!-- ==========================================================================
+                         STAGE 1: COMPANY IDENTITY & DOMAIN
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage1" style="display: none;">
+                        <div class="sa-stage-hero-banner">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box">STAGE<span>01</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title">
+                                        Company Identity &amp; Corporate Domain
+                                        <span class="sa-status-pill approved" id="stage1-hero-status">CLEARED</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub">Validates legal enterprise brand nomenclature, official website, and corporate email domain MX records against global corporate registries.</p>
+                                </div>
+                            </div>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Stage 1 of 6</span>
+                            </div>
+                        </div>
+
                         <div class="sa-tab-section-card">
                             <div class="sa-tab-section-header">
                                 <div>
-                                    <h3 class="sa-tab-section-title">Ultimate Beneficial Owners (UBO) & Key Executives</h3>
-                                    <p class="sa-tab-section-sub">Corporate governance structure, significant equity holders (&ge;10%), and executive verification status.</p>
+                                    <h3 class="sa-tab-section-title">Submitted Identity &amp; Domain Credentials</h3>
+                                    <p class="sa-tab-section-sub">Corporate identity details entered by the organization administrator during onboarding.</p>
                                 </div>
-                                <span class="sa-status-pill approved">KYC/AML CLEARED</span>
+                                <span class="sa-status-pill approved" id="stage1-data-pill">VERIFIED DATA</span>
                             </div>
-                            <div class="sa-ubo-grid">
-                                <div class="sa-ubo-card">
-                                    <div class="sa-ubo-header">
-                                        <div class="sa-ubo-avatar" id="detail-ubo-avatar">JS</div>
-                                        <div>
-                                            <h4 class="sa-ubo-name" id="detail-ubo-name">John Smith</h4>
-                                            <span class="sa-ubo-role" id="detail-ubo-role">Founder & Chief Executive Officer</span>
-                                        </div>
-                                        <span class="sa-equity-badge" id="detail-ubo-equity">51.0% Equity</span>
-                                    </div>
-                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Passport / Govt ID</span><span class="sa-kv-val mono">US-P98421094 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">SSN / Tax Ref</span><span class="sa-kv-val mono">XXX-XX-9812</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">PEP Screening</span><span class="sa-kv-val risk-low">● Clear (No Match)</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Residency</span><span class="sa-kv-val">United States</span></div>
-                                    </div>
-                                </div>
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Legal Registered Name</span><span class="sa-kv-val bold" id="stage1-legal-name">Sri Laksmi LMT</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Operating Trade Brand</span><span class="sa-kv-val" id="stage1-trade-name">Sri Laksmi LMT</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Official Corporate Website</span><span class="sa-kv-val"><a href="#" id="stage1-website-link" target="_blank" class="sa-link">https://www.brandforce.com/</a></span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Email Domain</span><span class="sa-kv-val mono" id="stage1-domain">brandforce.com (Verified MX)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Operating Industry Domain</span><span class="sa-kv-val" id="stage1-industry">Technology</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Organization Headcount Scale</span><span class="sa-kv-val" id="stage1-scale">201-1000 employees</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Registered Corporate Jurisdiction</span><span class="sa-kv-val" id="stage1-jurisdiction">Hyderabad, India</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Bio / Overview</span><span class="sa-kv-val" id="stage1-overview">A premium Brand is your sustainable competitive advantage and your Force multiplier. Let us upgrade your Brand, build trust and scale infinitely!</span></div>
+                            </div>
+                        </div>
 
-                                <div class="sa-ubo-card">
-                                    <div class="sa-ubo-header">
-                                        <div class="sa-ubo-avatar" style="background:#7C3AED;">SJ</div>
-                                        <div>
-                                            <h4 class="sa-ubo-name">Sarah Jenkins</h4>
-                                            <span class="sa-ubo-role">Co-Founder & Chief Technology Officer</span>
-                                        </div>
-                                        <span class="sa-equity-badge" style="background:#F3E8FF; color:#7C3AED;">35.0% Equity</span>
-                                    </div>
-                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Passport / Govt ID</span><span class="sa-kv-val mono">US-P44819021 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">SSN / Tax Ref</span><span class="sa-kv-val mono">XXX-XX-4410</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">PEP Screening</span><span class="sa-kv-val risk-low">● Clear (No Match)</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Residency</span><span class="sa-kv-val">United States</span></div>
-                                    </div>
+                        <div class="sa-tab-section-card" style="margin-top: 1.25rem;">
+                            <div class="sa-tab-section-header">
+                                <h3 class="sa-tab-section-title">Stage 1 Automated Verification Signals</h3>
+                            </div>
+                            <div class="sa-signals-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0.75rem;">
+                                <div class="sa-signal-item" style="border:1px solid #E2E8F0; border-radius:8px; padding:0.75rem 1rem;">
+                                    <div class="sa-signal-left"><div class="sa-signal-icon pass">✓</div><div><div class="sa-signal-name">Corporate Domain WHOIS</div><div class="sa-signal-sub">Active registration, TLS certificate valid</div></div></div>
+                                    <span class="sa-status-pill approved">PASS</span>
                                 </div>
+                                <div class="sa-signal-item" style="border:1px solid #E2E8F0; border-radius:8px; padding:0.75rem 1rem;">
+                                    <div class="sa-signal-left"><div class="sa-signal-icon pass">✓</div><div><div class="sa-signal-name">Domain MX Record Attestation</div><div class="sa-signal-sub">Deliverable MX servers responding</div></div></div>
+                                    <span class="sa-status-pill approved">PASS</span>
+                                </div>
+                                <div class="sa-signal-item" style="border:1px solid #E2E8F0; border-radius:8px; padding:0.75rem 1rem;">
+                                    <div class="sa-signal-left"><div class="sa-signal-icon pass">✓</div><div><div class="sa-signal-name">Duplicate Identity Check</div><div class="sa-signal-sub">Zero identical entities across active platform</div></div></div>
+                                    <span class="sa-status-pill approved">PASS</span>
+                                </div>
+                            </div>
+                        </div>
 
-                                <div class="sa-ubo-card">
-                                    <div class="sa-ubo-header">
-                                        <div class="sa-ubo-avatar" style="background:#2563EB;">VH</div>
-                                        <div>
-                                            <h4 class="sa-ubo-name">Venture Horizon Partners</h4>
-                                            <span class="sa-ubo-role">Institutional Series A Lead Investor</span>
-                                        </div>
-                                        <span class="sa-equity-badge" style="background:#EFF6FF; color:#2563EB;">14.0% Equity</span>
-                                    </div>
-                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Entity Filing Reg</span><span class="sa-kv-val mono">DE-LP-7891240 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">EIN / Reg Tax</span><span class="sa-kv-val mono">XX-XXX4109</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Institutional KYC</span><span class="sa-kv-val risk-low">● Completed</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
-                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Registration State</span><span class="sa-kv-val">Delaware, USA</span></div>
-                                    </div>
+                        <div class="sa-stage-decision-box">
+                            <div class="sa-stage-decision-header">
+                                <div>
+                                    <h4 class="sa-stage-decision-title">Stage 1 Compliance Clearance Decision</h4>
+                                    <div style="font-size:0.75rem; color:#64748B; margin-top:2px;">Confirm legal brand identity and corporate email domain before advancing to statutory registration.</div>
                                 </div>
+                                <span class="sa-status-pill approved" id="stage1-decision-status-pill">CLEARED</span>
+                            </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage1-approve-btn" onclick="approveStageFromTab('COMPANY_IDENTITY', 'Company Identity', 1)">✓ Approve Stage 1 (Identity)</button>
+                                <button class="sa-btn-secondary" onclick="requestChangesForStage('COMPANY_IDENTITY', 'Stage 1: Company Identity')">Request Stage 1 Clarification</button>
+                                <span id="stage1-clearance-time" style="font-size:0.75rem; color:#64748B; margin-left:auto; font-family:monospace;">Cleared on 18 Nov 2026, 04:35 AM</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- TAB 3: COMPANY INFORMATION -->
-                    <div class="sa-tab-content-panel" id="detail-tab-company" style="display: none;">
-                        <div class="sa-detail-content-grid">
-                            <div class="sa-detail-card">
-                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
-                                    <h3 class="sa-tab-section-title">Legal Corporate Entity Information</h3>
-                                    <span class="sa-status-pill approved">REGISTERED</span>
-                                </div>
-                                <div class="sa-info-kv-grid">
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Legal Registered Name</span><span class="sa-kv-val bold" id="tab-comp-legal-name">Acme Technologies Incorporated</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Structure</span><span class="sa-kv-val">C-Corporation (Delaware)</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate ID Number (CIN / CRN)</span><span class="sa-kv-val mono" id="tab-comp-cin">C1098234-US-2021</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Federal EIN / Tax ID</span><span class="sa-kv-val mono" id="tab-comp-ein">84-9842109</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">GST / VAT Identification</span><span class="sa-kv-val mono" id="tab-comp-gst">GSTIN-98421094</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Incorporation Date</span><span class="sa-kv-val">14 March 2021 (5 Years)</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Registered Jurisdiction</span><span class="sa-kv-val">Delaware, United States</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Headquarters Address</span><span class="sa-kv-val">100 Enterprise Way, Suite 400, New York, NY 10001</span></div>
+                    <!-- ==========================================================================
+                         STAGE 2: BUSINESS REGISTRATION & INCORPORATION
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage2" style="display: none;">
+                        <div class="sa-stage-hero-banner">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box">STAGE<span>02</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title">
+                                        Business Registration &amp; Incorporation
+                                        <span class="sa-status-pill approved" id="stage2-hero-status">CLEARED</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub">Evaluates Corporate Identification Number (CIN), Articles of Incorporation, and state regulatory filing records.</p>
                                 </div>
                             </div>
-
-                            <div class="sa-detail-card">
-                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
-                                    <h3 class="sa-tab-section-title">Web Domain & Technical Infrastructure</h3>
-                                    <span class="sa-status-pill approved">ACTIVE</span>
-                                </div>
-                                <div class="sa-info-kv-grid">
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Primary Corporate Domain</span><span class="sa-kv-val bold" id="tab-comp-domain">acmetechnologies.com</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">WHOIS Registration Age</span><span class="sa-kv-val">5 Years 4 Months</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">SSL Certificate</span><span class="sa-kv-val risk-low">● EV SSL Valid (DigiCert)</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">MX Mail Authentication</span><span class="sa-kv-val risk-low">● SPF / DKIM / DMARC Valid</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Global Employee Count</span><span class="sa-kv-val">51 - 200 Full-Time Employees</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Official Business Email</span><span class="sa-kv-val" id="tab-comp-email">contact@acmetechnologies.com</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Headquarters Phone</span><span class="sa-kv-val">+1 (555) 123-4567</span></div>
-                                </div>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Stage 2 of 6</span>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- TAB 4: BUSINESS PROFILE -->
-                    <div class="sa-tab-content-panel" id="detail-tab-profile" style="display: none;">
-                        <div class="sa-detail-content-grid">
-                            <div class="sa-detail-card">
-                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
-                                    <h3 class="sa-tab-section-title">Industry & Operational Scope</h3>
-                                </div>
-                                <div class="sa-info-kv-grid">
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Industry Sector</span><span class="sa-kv-val bold" id="tab-prof-industry">Technology & SaaS</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Business Model</span><span class="sa-kv-val">B2B Enterprise Software & Solutions</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Annual Revenue Tier</span><span class="sa-kv-val">$5,000,000 - $10,000,000 USD ARR</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Operating Regions</span><span class="sa-kv-val">North America, Europe, Asia Pacific</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Target Market</span><span class="sa-kv-val">Fortune 500 Enterprise Customers</span></div>
-                                </div>
-                            </div>
-
-                            <div class="sa-detail-card">
-                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
-                                    <h3 class="sa-tab-section-title">Banking & Compliance Certifications</h3>
-                                </div>
-                                <div class="sa-info-kv-grid">
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Primary Banking Partner</span><span class="sa-kv-val bold">JPMorgan Chase Bank, N.A.</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">SWIFT / BIC Code</span><span class="sa-kv-val mono">CHASUS33XXX</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Account Settlement Status</span><span class="sa-kv-val risk-low">● Verified (Plaid ACH)</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Regulatory Compliance</span><span class="sa-kv-val risk-low">● SOC 2 Type II Certified</span></div>
-                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Data Privacy Standards</span><span class="sa-kv-val risk-low">● ISO 27001 & GDPR Compliant</span></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TAB 5: DOCUMENTS -->
-                    <div class="sa-tab-content-panel" id="detail-tab-docs" style="display: none;">
                         <div class="sa-tab-section-card">
                             <div class="sa-tab-section-header">
                                 <div>
-                                    <h3 class="sa-tab-section-title">Legal & Compliance Documents Matrix</h3>
-                                    <p class="sa-tab-section-sub">Uploaded corporate registration, tax compliance, and authorized signatory documents.</p>
+                                    <h3 class="sa-tab-section-title">Statutory Incorporation Details</h3>
+                                    <p class="sa-tab-section-sub">Corporate registration numbers and legal charter submitted by applicant.</p>
                                 </div>
-                                <button class="sa-btn-header sa-btn-dark" onclick="openNewVerificationModal()">+ Upload Document</button>
+                                <span class="sa-status-pill approved" id="stage2-data-pill">MCA VERIFIED</span>
                             </div>
-                            <div class="sa-table-container" style="margin-top: 1rem;">
-                                <table class="sa-verif-table">
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">CIN / Registration No.</span><span class="sa-kv-val mono bold" id="stage2-cin">123456/89/525644sdf5df</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Entity Type</span><span class="sa-kv-val" id="stage2-entity-type">Private Corporation</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Incorporation Jurisdiction</span><span class="sa-kv-val" id="stage2-jurisdiction">Hyderabad, India (Registrar of Companies)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Date of Incorporation</span><span class="sa-kv-val" id="stage2-incorp-date">14 Jan 2021</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Entity Legal Standing</span><span class="sa-kv-val risk-low">● Active / Good Standing</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Authorized Share Capital</span><span class="sa-kv-val">₹10,000,000 INR (Standard Enterprise Class)</span></div>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card" style="margin-top: 1.25rem;">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Incorporation Evidence &amp; Charter Vault</h3>
+                                    <p class="sa-tab-section-sub">Certificate of Incorporation and Memorandum of Association uploaded by company.</p>
+                                </div>
+                            </div>
+                            <div class="sa-detail-table-wrapper">
+                                <table class="sa-data-table">
                                     <thead>
                                         <tr>
                                             <th>DOCUMENT NAME</th>
                                             <th>CATEGORY</th>
                                             <th>UPLOAD DATE</th>
-                                            <th>FILE SIZE</th>
+                                            <th>SIZE</th>
                                             <th>STATUS</th>
-                                            <th style="text-align: right;">ACTIONS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>
-                                                <div class="sa-company-cell-flex">
-                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
-                                                    <div class="sa-company-info">
-                                                        <span class="sa-company-name">Certificate_of_Incorporation_Delaware.pdf</span>
-                                                        <span class="sa-company-domain">Official Filing #C1098234</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>Corporate Filing</td>
-                                            <td>14 Sep 2026, 06:15 PM</td>
-                                            <td>2.4 MB</td>
-                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
-                                            <td style="text-align: right;">
-                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-101')">View</button>
-                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-101')">Download</button>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>
-                                                <div class="sa-company-cell-flex">
-                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
-                                                    <div class="sa-company-info">
-                                                        <span class="sa-company-name">IRS_EIN_Confirmation_Letter_84-9842109.pdf</span>
-                                                        <span class="sa-company-domain">IRS Form SS-4</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>Tax Identification</td>
-                                            <td>14 Sep 2026, 06:15 PM</td>
-                                            <td>1.1 MB</td>
-                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
-                                            <td style="text-align: right;">
-                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-102')">View</button>
-                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-102')">Download</button>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>
-                                                <div class="sa-company-cell-flex">
-                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
-                                                    <div class="sa-company-info">
-                                                        <span class="sa-company-name">Proof_of_Address_Lease_Agreement_2026.pdf</span>
-                                                        <span class="sa-company-domain">Office Headquarters Proof</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>Address Proof</td>
-                                            <td>14 Sep 2026, 06:15 PM</td>
-                                            <td>3.8 MB</td>
-                                            <td><span class="sa-status-pill under_review">IN REVIEW</span></td>
-                                            <td style="text-align: right;">
-                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-103')">View</button>
-                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-103')">Download</button>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>
-                                                <div class="sa-company-cell-flex">
-                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
-                                                    <div class="sa-company-info">
-                                                        <span class="sa-company-name">CEO_Passport_Identification_John_Smith.pdf</span>
-                                                        <span class="sa-company-domain">Primary Contact ID</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>Signatory KYC</td>
-                                            <td>14 Sep 2026, 06:10 PM</td>
-                                            <td>4.2 MB</td>
-                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
-                                            <td style="text-align: right;">
-                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-104')">View</button>
-                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-104')">Download</button>
-                                            </td>
-                                        </tr>
+                                    <tbody id="stage2-docs-table-body">
+                                        <!-- Populated dynamically via JS -->
                                     </tbody>
                                 </table>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- TAB 6: VERIFICATION CHECKS -->
-                    <div class="sa-tab-content-panel" id="detail-tab-verif" style="display: none;">
-                        <div class="sa-tab-section-card">
-                            <div class="sa-tab-section-header" style="margin-bottom:1.25rem;">
+                        <div class="sa-stage-decision-box">
+                            <div class="sa-stage-decision-header">
                                 <div>
-                                    <h3 class="sa-tab-section-title">Automated Risk & Compliance Verification Engine</h3>
-                                    <p class="sa-tab-section-sub">Systematic automated verification results across 6 compliance signals.</p>
+                                    <h4 class="sa-stage-decision-title">Stage 2 Compliance Clearance Decision</h4>
+                                    <div style="font-size:0.75rem; color:#64748B; margin-top:2px;">Attest Certificate of Incorporation and registration charter authenticity before granting tax clearance.</div>
                                 </div>
-                                <span class="sa-priority-pill normal" style="background:#ECFDF5; color:#059669; font-size:0.8125rem; padding:0.4rem 0.75rem;">LOW RISK (SCORE: 25/100)</span>
+                                <span class="sa-status-pill approved" id="stage2-decision-status-pill">CLEARED</span>
                             </div>
-                            <div class="sa-verif-engine-grid">
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">Email Ownership Verification</h4>
-                                    <p class="sa-verif-engine-desc">Verified via OTP timestamp on 14 Sep 2026 06:05 PM from authorized domain server.</p>
-                                </div>
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">Domain & MX Authenticity</h4>
-                                    <p class="sa-verif-engine-desc">MX DNS record points to enterprise mail. Domain registered 5+ years ago with valid EV SSL.</p>
-                                </div>
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">State Corporate Registry Match</h4>
-                                    <p class="sa-verif-engine-desc">Entity record #C1098234 verified active with Delaware Secretary of State database.</p>
-                                </div>
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">AML & Sanctions Screening</h4>
-                                    <p class="sa-verif-engine-desc">0 matches found across OFAC, UN Security Council, EU, Interpol, and 1,400 global sanction lists.</p>
-                                </div>
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">Tax ID & EIN Cross-Check</h4>
-                                    <p class="sa-verif-engine-desc">Federal Tax ID matched with IRS database. Entity registered under active tax standing.</p>
-                                </div>
-                                <div class="sa-verif-engine-card">
-                                    <div class="sa-verif-engine-top">
-                                        <span class="sa-signal-icon pass">✓</span>
-                                        <span class="sa-status-pill approved">PASS</span>
-                                    </div>
-                                    <h4 class="sa-verif-engine-title">Duplicate Organization Check</h4>
-                                    <p class="sa-verif-engine-desc">No existing accounts or duplicate registration matches found in Hyrr platform index.</p>
-                                </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage2-approve-btn" onclick="approveStageFromTab('BUSINESS_REGISTRATION', 'Business Registration', 2)">✓ Approve Stage 2 (Registration)</button>
+                                <button class="sa-btn-secondary" onclick="requestChangesForStage('BUSINESS_REGISTRATION', 'Stage 2: Business Registration')">Request Stage 2 Clarification</button>
+                                <span id="stage2-clearance-time" style="font-size:0.75rem; color:#64748B; margin-left:auto; font-family:monospace;">Cleared on 18 Nov 2026, 04:36 AM</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- TAB 7: REVIEWS -->
-                    <div class="sa-tab-content-panel" id="detail-tab-reviews" style="display: none;">
-                        <div class="sa-detail-content-grid">
-                            <div class="sa-detail-card">
-                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
-                                    <h3 class="sa-tab-section-title">Compliance Reviews & Officer Remarks</h3>
-                                    <button class="sa-btn-header sa-btn-dark" onclick="assignReviewerFromDetail()">+ Assign Reviewer</button>
-                                </div>
-                                <div class="sa-reviews-stream">
-                                    <div class="sa-review-item">
-                                        <div class="sa-review-header">
-                                            <div class="sa-contact-avatar">SJ</div>
-                                            <div>
-                                                <div class="sa-contact-name">Sarah Jenkins</div>
-                                                <div class="sa-contact-role">Senior Compliance Lead • 22 Sep 2026 11:30 AM</div>
-                                            </div>
-                                            <span class="sa-status-pill under_review">UNDER REVIEW</span>
-                                        </div>
-                                        <p class="sa-review-notes">Initial KYB verification completed. Certificate of Incorporation and Federal Tax ID match Delaware state corporate filings. Address proof document is currently under secondary review by legal team.</p>
-                                    </div>
-
-                                    <div class="sa-review-item">
-                                        <div class="sa-review-header">
-                                            <div class="sa-contact-avatar" style="background:#F1F5F9; color:#475569;">🤖</div>
-                                            <div>
-                                                <div class="sa-contact-name">Hyrr Compliance Engine</div>
-                                                <div class="sa-contact-role">Automated Audit System • 14 Sep 2026 06:21 PM</div>
-                                            </div>
-                                            <span class="sa-status-pill approved">LOW RISK</span>
-                                        </div>
-                                        <p class="sa-review-notes">Automated verification case created. Calculated composite risk score: 25/100 (Low Risk). All primary email domain, WHOIS, and OFAC sanction checks passed automatically.</p>
-                                    </div>
+                    <!-- ==========================================================================
+                         STAGE 3: STATUTORY TAX CLEARANCE
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage3" style="display: none;">
+                        <div class="sa-stage-hero-banner">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box">STAGE<span>03</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title">
+                                        Statutory Tax Identification &amp; Clearance
+                                        <span class="sa-status-pill under_review" id="stage3-hero-status">IN REVIEW</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub">Examines national tax identifiers (GSTIN, PAN, EIN), active taxpayer standing, and verified withholding compliance.</p>
                                 </div>
                             </div>
-
-                            <div class="sa-detail-card">
-                                <h3 class="sa-detail-card-title">Add Officer Review Note</h3>
-                                <div class="sa-drawer-field" style="margin-top: 0.75rem;">
-                                    <label class="sa-drawer-label">Review Action Status</label>
-                                    <select class="sa-drawer-select" id="review-note-action">
-                                        <option value="NOTE">General Audit Remark</option>
-                                        <option value="APPROVE">Recommend Approval</option>
-                                        <option value="REQUEST_CHANGES">Flag Document Discrepancy</option>
-                                    </select>
-                                </div>
-                                <div class="sa-drawer-field" style="margin-top: 0.75rem;">
-                                    <label class="sa-drawer-label">Reviewer Remarks</label>
-                                    <textarea class="sa-modal-textarea" id="review-note-text" style="height: 120px;" placeholder="Add detailed internal compliance notes..."></textarea>
-                                </div>
-                                <button class="sa-btn-drawer-apply" style="margin-top: 1rem; width: 100%;" onclick="alert('Review note added to case audit history.')">Submit Review Note</button>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Stage 3 of 6</span>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- TAB 8: AUDIT TIMELINE -->
-                    <div class="sa-tab-content-panel" id="detail-tab-audit" style="display: none;">
                         <div class="sa-tab-section-card">
                             <div class="sa-tab-section-header">
                                 <div>
-                                    <h3 class="sa-tab-section-title">Full Immutable Audit Log</h3>
-                                    <p class="sa-tab-section-sub">Chronological system events, user actions, IP addresses, and verification state transitions.</p>
+                                    <h3 class="sa-tab-section-title">Submitted Tax Identification Credentials</h3>
+                                    <p class="sa-tab-section-sub">Statutory tax numbers provided during enterprise registration.</p>
                                 </div>
-                                <button class="sa-btn-header" onclick="exportVerifData()">Export Audit Log (CSV)</button>
+                                <span class="sa-status-pill under_review" id="stage3-data-pill">OFFICER AUDIT</span>
                             </div>
-                            <div class="sa-table-container" style="margin-top: 1rem;">
-                                <table class="sa-verif-table">
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Tax Identifier (GSTIN / EIN)</span><span class="sa-kv-val mono bold" id="stage3-tax-id">123456789dfg</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Statutory PAN Number</span><span class="sa-kv-val mono bold" id="stage3-pan-number">AABCS1234F</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Tax Authority Jurisdiction</span><span class="sa-kv-val" id="stage3-tax-jurisdiction">Central Board of Indirect Taxes &amp; Customs (CBIC)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Tax Filing Regularity</span><span class="sa-kv-val risk-low">● Monthly Regular Filer (Active)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Tax Withholding Exemption Status</span><span class="sa-kv-val">Standard Withholding (No Active Statutory Liens)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Statutory Tax Category</span><span class="sa-kv-val">Enterprise IT &amp; Commercial Services</span></div>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card" style="margin-top: 1.25rem;">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Tax Evidence &amp; Clearance Certificates</h3>
+                                    <p class="sa-tab-section-sub">Official tax registration document and GST certificate uploaded by applicant.</p>
+                                </div>
+                            </div>
+                            <div class="sa-detail-table-wrapper">
+                                <table class="sa-data-table">
                                     <thead>
                                         <tr>
-                                            <th>TIMESTAMP</th>
-                                            <th>EVENT CATEGORY</th>
-                                            <th>INITIATED BY</th>
-                                            <th>IP ADDRESS</th>
-                                            <th>ACTION & EVENT SUMMARY</th>
+                                            <th>DOCUMENT NAME</th>
+                                            <th>CATEGORY</th>
+                                            <th>UPLOAD DATE</th>
+                                            <th>SIZE</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td style="color:#64748B;" class="mono">22/09/2026 11:30 AM</td>
-                                            <td><span class="sa-priority-pill normal">Review</span></td>
-                                            <td>Sarah Jenkins (Compliance)</td>
-                                            <td class="mono">192.168.1.42</td>
-                                            <td>Assigned reviewer to case <strong id="audit-case-id-1">HIRR-VER-106</strong></td>
-                                        </tr>
-                                        <tr>
-                                            <td style="color:#64748B;" class="mono">14/09/2026 06:21 PM</td>
-                                            <td><span class="sa-priority-pill high">System Engine</span></td>
-                                            <td>Hyrr Engine Bot</td>
-                                            <td class="mono">10.0.0.1 (Internal)</td>
-                                            <td>Generated Risk Score 25/100 (Low Risk Tier)</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="color:#64748B;" class="mono">14/09/2026 06:15 PM</td>
-                                            <td><span class="sa-priority-pill normal">User Action</span></td>
-                                            <td>John Smith (Admin)</td>
-                                            <td class="mono">172.56.21.90</td>
-                                            <td>Uploaded 4 verification documents (COI, Tax ID, Address, Passport)</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="color:#64748B;" class="mono">14/09/2026 06:05 PM</td>
-                                            <td><span class="sa-priority-pill normal">User Action</span></td>
-                                            <td>John Smith (Admin)</td>
-                                            <td class="mono">172.56.21.90</td>
-                                            <td>Email verified via magic link confirmation OTP</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="color:#64748B;" class="mono">14/09/2026 06:00 PM</td>
-                                            <td><span class="sa-priority-pill normal">User Action</span></td>
-                                            <td>John Smith (Admin)</td>
-                                            <td class="mono">172.56.21.90</td>
-                                            <td>Initiated enterprise company registration application</td>
-                                        </tr>
+                                    <tbody id="stage3-docs-table-body">
+                                        <!-- Populated dynamically via JS -->
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+
+                        <div class="sa-stage-decision-box">
+                            <div class="sa-stage-decision-header">
+                                <div>
+                                    <h4 class="sa-stage-decision-title">Stage 3 Compliance Clearance Decision</h4>
+                                    <div style="font-size:0.75rem; color:#64748B; margin-top:2px;">Validate active taxpayer standing and tax registration certificate matches legal entity name.</div>
+                                </div>
+                                <span class="sa-status-pill under_review" id="stage3-decision-status-pill">IN REVIEW</span>
+                            </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage3-approve-btn" onclick="approveStageFromTab('TAX_IDENTIFICATION', 'Tax Identification', 3)">✓ Approve Stage 3 (Tax Clearance)</button>
+                                <button class="sa-btn-secondary" onclick="requestChangesForStage('TAX_IDENTIFICATION', 'Stage 3: Tax Identification')">Request Stage 3 Clarification</button>
+                                <span id="stage3-clearance-time" style="font-size:0.75rem; color:#64748B; margin-left:auto; font-family:monospace;">Pending Officer Sign-off</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================================
+                         STAGE 4: AUTHORIZED SIGNATORY & REPRESENTATIVE
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage4" style="display: none;">
+                        <div class="sa-stage-hero-banner">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box">STAGE<span>04</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title">
+                                        Authorized Signatory &amp; Executive Credentials
+                                        <span class="sa-status-pill pending" id="stage4-hero-status">PENDING</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub">Validates primary workspace administrator authority, two-factor authentication, corporate board signatory resolution, and executive identity.</p>
+                                </div>
+                            </div>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Stage 4 of 6</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Primary Workspace Administrator Details</h3>
+                                    <p class="sa-tab-section-sub">Credentials and contact coordinates of the corporate authority.</p>
+                                </div>
+                                <span class="sa-status-pill approved" id="stage4-data-pill">EMAIL OTP VERIFIED</span>
+                            </div>
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Administrator Full Name</span><span class="sa-kv-val bold" id="stage4-admin-name">Koram Reddy</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Work Email</span><span class="sa-kv-val mono bold" id="stage4-admin-email">yashwanthkoram@gmail.com</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Contact Phone</span><span class="sa-kv-val" id="stage4-admin-phone">+1 (555) 019-2831</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Platform Authority Role</span><span class="sa-kv-val" id="stage4-admin-role">Company Owner / Master Administrator</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Two-Factor Authentication (2FA)</span><span class="sa-kv-val risk-low">● Enabled &amp; Active (Time-based OTP)</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Signatory Authorization Instrument</span><span class="sa-kv-val">Board Resolution &amp; Power of Attorney on File</span></div>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card" style="margin-top: 1.25rem;">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Signatory Authorization Documents</h3>
+                                    <p class="sa-tab-section-sub">Board resolution, executive government ID, or power of attorney uploaded.</p>
+                                </div>
+                            </div>
+                            <div class="sa-detail-table-wrapper">
+                                <table class="sa-data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>DOCUMENT NAME</th>
+                                            <th>CATEGORY</th>
+                                            <th>UPLOAD DATE</th>
+                                            <th>SIZE</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="stage4-docs-table-body">
+                                        <!-- Populated dynamically via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="sa-stage-decision-box">
+                            <div class="sa-stage-decision-header">
+                                <div>
+                                    <h4 class="sa-stage-decision-title">Stage 4 Compliance Clearance Decision</h4>
+                                    <div style="font-size:0.75rem; color:#64748B; margin-top:2px;">Confirm administrator possesses authorized platform binding capacity on behalf of the corporation.</div>
+                                </div>
+                                <span class="sa-status-pill pending" id="stage4-decision-status-pill">PENDING</span>
+                            </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage4-approve-btn" onclick="approveStageFromTab('AUTHORIZED_REPRESENTATIVE', 'Authorized Representative', 4)">✓ Approve Stage 4 (Signatory)</button>
+                                <button class="sa-btn-secondary" onclick="requestChangesForStage('AUTHORIZED_REPRESENTATIVE', 'Stage 4: Authorized Representative')">Request Stage 4 Clarification</button>
+                                <span id="stage4-clearance-time" style="font-size:0.75rem; color:#64748B; margin-left:auto; font-family:monospace;">Awaiting Review</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================================
+                         STAGE 5: PHYSICAL PREMISES & ADDRESS PROOF
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage5" style="display: none;">
+                        <div class="sa-stage-hero-banner">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box">STAGE<span>05</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title">
+                                        Physical Premises &amp; Address Proof
+                                        <span class="sa-status-pill pending" id="stage5-hero-status">PENDING</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub">Validates headquarters commercial premises, registered corporate lease, and recent utility service statement.</p>
+                                </div>
+                            </div>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Stage 5 of 6</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Registered Headquarters Location</h3>
+                                    <p class="sa-tab-section-sub">Headquarters physical coordinates submitted during registration.</p>
+                                </div>
+                                <span class="sa-status-pill approved" id="stage5-data-pill">GEOCODED VALID</span>
+                            </div>
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Physical Address</span><span class="sa-kv-val bold" id="stage5-address">Plot 42, Cyber Gateway, HITEC City</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">City</span><span class="sa-kv-val" id="stage5-city">Hyderabad</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">State / Province</span><span class="sa-kv-val" id="stage5-state">Telangana</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Country</span><span class="sa-kv-val" id="stage5-country">India</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Postal / ZIP Code</span><span class="sa-kv-val mono bold" id="stage5-postal">500081</span></div>
+                                <div class="sa-info-kv-row"><span class="sa-kv-label">Premises Classification</span><span class="sa-kv-val">Commercial Enterprise Facility (Leasehold)</span></div>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card" style="margin-top: 1.25rem;">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Premises Verification Evidence</h3>
+                                    <p class="sa-tab-section-sub">Utility bill, commercial lease agreement, or property deed uploaded by applicant.</p>
+                                </div>
+                            </div>
+                            <div class="sa-detail-table-wrapper">
+                                <table class="sa-data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>DOCUMENT NAME</th>
+                                            <th>CATEGORY</th>
+                                            <th>UPLOAD DATE</th>
+                                            <th>SIZE</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="stage5-docs-table-body">
+                                        <!-- Populated dynamically via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="sa-stage-decision-box">
+                            <div class="sa-stage-decision-header">
+                                <div>
+                                    <h4 class="sa-stage-decision-title">Stage 5 Compliance Clearance Decision</h4>
+                                    <div style="font-size:0.75rem; color:#64748B; margin-top:2px;">Certify utility bill or lease agreement address aligns with registered corporate jurisdiction.</div>
+                                </div>
+                                <span class="sa-status-pill pending" id="stage5-decision-status-pill">PENDING</span>
+                            </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage5-approve-btn" onclick="approveStageFromTab('BUSINESS_ADDRESS', 'Physical Premises', 5)">✓ Approve Stage 5 (Premises)</button>
+                                <button class="sa-btn-secondary" onclick="requestChangesForStage('BUSINESS_ADDRESS', 'Stage 5: Physical Premises')">Request Stage 5 Clarification</button>
+                                <span id="stage5-clearance-time" style="font-size:0.75rem; color:#64748B; margin-left:auto; font-family:monospace;">Awaiting Review</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================================
+                         STAGE 6: COMMERCIAL LICENSE ISSUANCE
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-stage6" style="display: none;">
+                        <div class="sa-stage-hero-banner" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color:#FFFFFF;">
+                            <div class="sa-stage-hero-left">
+                                <div class="sa-stage-number-box" style="background:#2563EB; color:#FFFFFF;">FINAL<span>06</span></div>
+                                <div>
+                                    <h3 class="sa-stage-hero-title" style="color:#FFFFFF;">
+                                        Enterprise Commercial License Issuance
+                                        <span class="sa-status-pill pending" id="stage6-hero-status" style="background:rgba(255,255,255,0.15); color:#93C5FD; border-color:rgba(147,197,253,0.3);">READY FOR ISSUANCE</span>
+                                    </h3>
+                                    <p class="sa-stage-hero-sub" style="color:#94A3B8;">Final executive clearance authority. Issuing this commercial license permanently unlocks company workspace, talent publishing, and candidate discovery.</p>
+                                </div>
+                            </div>
+                            <div class="sa-stage-hero-right">
+                                <span style="font-size:0.75rem; color:#94A3B8; font-weight:600;">Executive Authority</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Statutory Verification Readiness Audit</h3>
+                                    <p class="sa-tab-section-sub">Cumulative sign-off log across stages 1 through 5 required before platform license grant.</p>
+                                </div>
+                                <span class="sa-status-pill approved" id="stage6-audit-pill">AUDIT ACTIVE</span>
+                            </div>
+                            <div class="sa-stage-review-matrix" id="stage6-summary-matrix" style="margin-top:0.5rem;">
+                                <!-- Populated dynamically via JS -->
+                            </div>
+                        </div>
+
+                        <div class="sa-tab-section-card" style="margin-top:1.25rem; border:2px solid #E2E8F0; background:#F8FAFC;">
+                            <div class="sa-tab-section-header" style="border-bottom: 1px solid #E2E8F0; padding-bottom: 0.75rem;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <div style="width:36px; height:36px; border-radius:8px; background:#0F172A; display:flex; align-items:center; justify-content:center; color:#F59E0B; font-size:1.1rem;">★</div>
+                                    <div>
+                                        <h3 class="sa-tab-section-title" style="font-size:1rem;">HirrApp Enterprise Commercial Talent License</h3>
+                                        <p class="sa-tab-section-sub">Official platform certificate generated upon regulatory sign-off.</p>
+                                    </div>
+                                </div>
+                                <span class="sa-status-pill approved" style="background:#ECFDF5; color:#059669; font-weight:800;" id="stage6-license-status-badge">READY TO ISSUE</span>
+                            </div>
+                            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-top:1.25rem;">
+                                <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:1rem;">
+                                    <div style="font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">License Serial</div>
+                                    <div style="font-size:0.95rem; font-weight:800; color:#0F172A; font-family:monospace; margin-top:4px;" id="stage6-license-key">HIRR-LIC-2026-470440</div>
+                                </div>
+                                <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:1rem;">
+                                    <div style="font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">Licensed Organization</div>
+                                    <div style="font-size:0.95rem; font-weight:800; color:#0F172A; margin-top:4px;" id="stage6-license-company">Sri Laksmi LMT</div>
+                                </div>
+                                <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:1rem;">
+                                    <div style="font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">Authorized License Class</div>
+                                    <div style="font-size:0.95rem; font-weight:700; color:#2563EB; margin-top:4px;">Tier-1 Commercial Employer</div>
+                                </div>
+                                <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:1rem;">
+                                    <div style="font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">Issuing Platform Authority</div>
+                                    <div style="font-size:0.95rem; font-weight:700; color:#059669; margin-top:4px;">Hirr Global Trust &amp; Safety</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sa-stage-decision-box" style="background:#F0FDF4; border:1px solid #BBF7D0;">
+                            <div class="sa-stage-decision-header" style="border-bottom-color:#DCFCE7;">
+                                <div>
+                                    <h4 class="sa-stage-decision-title" style="color:#166534; font-size:1rem;">Final Commercial License Issuance</h4>
+                                    <div style="font-size:0.75rem; color:#15803D; margin-top:2px;">Executing this grant finalizes verification, unlocks candidate search pipelines, and sends compliance clearance notifications.</div>
+                                </div>
+                                <span class="sa-status-pill approved" id="stage6-license-pill">SUPER ADMIN AUTHORIZATION</span>
+                            </div>
+                            <div class="sa-stage-decision-actions">
+                                <button class="sa-btn-primary" id="stage6-license-grant-btn" style="background:#059669; border-color:#059669; padding:0.65rem 1.5rem; font-size:0.9rem;" onclick="approveSingleStage('FINAL_REVIEW', 'Enterprise Commercial License')">★ Grant Full Enterprise Commercial License</button>
+                                <button class="sa-btn-secondary" onclick="openReviewModal()">Record Officer Concurrence Note</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================================
+                         COMPLETE INFO: UNIFIED MASTER DOSSIER
+                         ========================================================================== -->
+                    <div class="sa-tab-content-panel" id="detail-tab-dossier" style="display: none;">
+                        <div class="sa-dossier-card">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:1.25rem; border-bottom:2px solid #0F172A;">
+                                <div>
+                                    <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.08em; color:#2563EB; text-transform:uppercase;">HirrApp Enterprise Verification Authority</div>
+                                    <h2 style="font-size:1.5rem; font-weight:800; color:#0F172A; margin:4px 0;" id="dossier-title">Commercial Verification Master Dossier</h2>
+                                    <div style="font-size:0.8125rem; color:#64748B;" id="dossier-case-meta">Case ID: CASE-470440 • Generated: 18 Nov 2026, 06:40 AM • Status: Pending Review</div>
+                                </div>
+                                <div style="display:flex; gap:0.75rem;">
+                                    <button class="sa-btn-secondary" onclick="window.print()" style="display:flex; align-items:center; gap:6px;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Print Dossier
+                                    </button>
+                                    <button class="sa-btn-primary" onclick="downloadFullDossierJson()" style="display:flex; align-items:center; gap:6px;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        Export Dossier
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Section 1: Executive Case Telemetry -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        1. Executive Case Summary &amp; Compliance Scorecard
+                                    </h3>
+                                    <span class="sa-status-pill approved" id="dossier-risk-pill">LOW RISK (20/100)</span>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Verification Case ID</span><span class="sa-kv-val mono bold" id="dossier-case-id">CASE-470440</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Commercial License Number</span><span class="sa-kv-val mono bold" id="dossier-license-id">HIRR-LIC-2026-470440</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Initial Submission Date</span><span class="sa-kv-val" id="dossier-submitted-on">18 Nov 2026, 02:34 AM</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Compliance Service Level (SLA)</span><span class="sa-kv-val risk-low">● &lt; 48 Hours Standard (On Track)</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Assigned Compliance Reviewer</span><span class="sa-kv-val" id="dossier-reviewer">System Super Admin</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">AML / PEP Sanctions Scan</span><span class="sa-kv-val risk-low">● PASS (Zero Hits Across 240+ Global Watchlists)</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Section 2: Full Entity Registration & Profile -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                        2. Complete Corporate Registration &amp; Tax Structure
+                                    </h3>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Legal Entity Name</span><span class="sa-kv-val bold" id="dossier-legal-name">Sri Laksmi LMT</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Trade / Operating Brand</span><span class="sa-kv-val" id="dossier-trade-name">Sri Laksmi LMT</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Website</span><span class="sa-kv-val" id="dossier-website">https://www.brandforce.com/</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">CIN / Registration No.</span><span class="sa-kv-val mono bold" id="dossier-cin">123456/89/525644sdf5df</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Tax Identification (GSTIN / EIN)</span><span class="sa-kv-val mono bold" id="dossier-tax-id">123456789dfg</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Permanent Account Number (PAN)</span><span class="sa-kv-val mono" id="dossier-pan">AABCS1234F</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Entity Classification</span><span class="sa-kv-val" id="dossier-entity-type">Private Corporation</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Headquarters Address</span><span class="sa-kv-val" id="dossier-full-address">Plot 42, Cyber Gateway, HITEC City, Hyderabad, Telangana, 500081, India</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Section 3: Primary Workspace Administrator -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                        3. Primary Administrator &amp; Signatory Attestation
+                                    </h3>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Full Legal Name</span><span class="sa-kv-val bold" id="dossier-admin-name">Koram Reddy</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Work Email Address</span><span class="sa-kv-val mono bold" id="dossier-admin-email">yashwanthkoram@gmail.com</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Contact Telephone</span><span class="sa-kv-val" id="dossier-admin-phone">+1 (555) 019-2831</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Title &amp; Role</span><span class="sa-kv-val" id="dossier-admin-role">Company Owner &amp; Master Administrator</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Two-Factor Authentication</span><span class="sa-kv-val risk-low">● Enabled &amp; Active</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Terms &amp; Privacy Timestamp</span><span class="sa-kv-val mono" id="dossier-terms-stamp">Accepted 18 Nov 2026, 02:34:10 UTC</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Section 4: Complete Statutory Evidence Vault -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                        4. Statutory Evidence Documents Repository
+                                    </h3>
+                                </div>
+                                <div class="sa-detail-table-wrapper">
+                                    <table class="sa-data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>DOCUMENT NAME</th>
+                                                <th>CATEGORY</th>
+                                                <th>UPLOAD DATE</th>
+                                                <th>SIZE</th>
+                                                <th>STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dossier-docs-table-body">
+                                            <!-- Populated dynamically via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Section 5: Stage-by-Stage Verification Ledger -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                        5. Stage-by-Stage Regulatory Clearance Ledger
+                                    </h3>
+                                </div>
+                                <div class="sa-detail-table-wrapper">
+                                    <table class="sa-data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>STAGE #</th>
+                                                <th>REGULATORY GATEWAY</th>
+                                                <th>STATUS</th>
+                                                <th>CLEARANCE OFFICER</th>
+                                                <th>TIMESTAMP</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dossier-stages-table-body">
+                                            <!-- Populated dynamically via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Section 6: Cryptographic Audit Trail -->
+                            <div class="sa-dossier-section">
+                                <div class="sa-dossier-section-header">
+                                    <h3 class="sa-dossier-section-title">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        6. Cryptographic Audit Trail &amp; Telemetry
+                                    </h3>
+                                </div>
+                                <div class="sa-detail-table-wrapper">
+                                    <table class="sa-data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>TIMESTAMP</th>
+                                                <th>EVENT TYPE</th>
+                                                <th>PRINCIPAL</th>
+                                                <th>IP ADDRESS</th>
+                                                <th>AUDIT ENTRY / ACTION DETAILS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dossier-audit-table-body">
+                                            <!-- Populated dynamically via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1303,25 +1502,40 @@
         </div>
     </div>
 
-    <!-- Modal 4: Approve Verification Modal -->
+    <!-- Modal 4: Approve Verification & Grant Enterprise License Modal -->
     <div class="sa-modal-backdrop" id="modal-approve-backdrop" onclick="closeApproveModal()"></div>
-    <div class="sa-modal-panel" id="modal-approve">
+    <div class="sa-modal-panel" id="modal-approve" style="width: 580px;">
         <div class="sa-modal-header">
             <h3 class="sa-modal-title" style="color:#059669;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                Approve Enterprise Verification
+                Grant Hirr Enterprise License & Fully Approve
             </h3>
             <button class="sa-btn-drawer-close" onclick="closeApproveModal()">&times;</button>
         </div>
         <div class="sa-modal-body">
-            <div class="sa-modal-success-alert">
-                This will mark <strong id="approve-modal-company-name">the company</strong> as officially <strong>VERIFIED</strong> on the Hyrr Platform, granting full access to recruitment tools.
+            <div class="sa-modal-success-alert" style="background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; padding:0.875rem 1rem; border-radius:8px; font-size:0.8125rem;">
+                This will grant an official <strong>Hirr Enterprise Commercial License</strong> to <strong id="approve-modal-company-name">the company</strong> and fully unlock all talent recruitment tools, candidate pipelines, and team seats.
             </div>
+
+            <!-- License Certificate Details Box -->
+            <div style="margin-top:1rem; padding:0.875rem; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:0.8125rem;">
+                <div style="font-weight:700; color:#0F172A; margin-bottom:0.5rem; display:flex; align-items:center; justify-content:space-between;">
+                    <span>Official License Specification</span>
+                    <span style="font-size:0.6875rem; color:#059669; font-weight:700; background:#ECFDF5; padding:0.2rem 0.5rem; border-radius:4px; border:1px solid #A7F3D0;">COMMERCIAL TIER 1</span>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.75rem; color:#475569;">
+                    <div>License ID: <strong style="color:#0F172A; font-family:monospace;" id="approve-license-id-preview">HIRR-LIC-2026-470440</strong></div>
+                    <div>Validity: <strong style="color:#0F172A;">1 Year (Auto-Renew)</strong></div>
+                    <div>Regulatory Attestation: <strong style="color:#0F172A;">MCA & GSTIN Verified</strong></div>
+                    <div>Compliance Seal: <strong style="color:#059669;">SOC 2 Type II Certified</strong></div>
+                </div>
+            </div>
+
             <div class="sa-drawer-field" style="margin-top: 1rem;">
-                <label class="sa-drawer-label">Verification Tier</label>
+                <label class="sa-drawer-label">Commercial License Tier</label>
                 <select class="sa-drawer-select" id="approve-tier-select">
-                    <option value="ENTERPRISE_STANDARD">Enterprise Standard Verified</option>
-                    <option value="ENTERPRISE_PREMIUM">Enterprise Premium Gold Verified</option>
+                    <option value="ENTERPRISE_PREMIUM">Enterprise Commercial Gold License (Full Suite)</option>
+                    <option value="ENTERPRISE_STANDARD">Enterprise Standard Commercial License</option>
                 </select>
             </div>
             <div class="sa-drawer-field">
@@ -1331,8 +1545,11 @@
         </div>
         <div class="sa-modal-footer">
             <button class="sa-btn-drawer-reset" onclick="closeApproveModal()">Cancel</button>
-            <button class="sa-btn-drawer-apply" style="background:#059669; border-color:#059669;" onclick="submitApproveVerification()">Approve Application</button>
+            <button class="sa-btn-drawer-apply" style="background:#059669; border-color:#059669; font-weight:700;" onclick="submitApproveVerification()">
+                ★ Grant License & Complete Approval
+            </button>
         </div>
+    </div>
     <!-- Modal 5: Bulk Action Confirmation Modal -->
     <div class="sa-modal-backdrop" id="modal-bulk-confirm-backdrop" onclick="closeBulkConfirmModal()"></div>
     <div class="sa-modal-panel" id="modal-bulk-confirm" style="max-width: 580px;">
@@ -1645,6 +1862,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Enterprise Toast Notification Container -->
+    <div id="sa-toast-container" class="sa-toast-container"></div>
 
     <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
     <script src="/app/superadmin/components/topbar/topbar.js"></script>

@@ -1,0 +1,118 @@
+import { StageDataModel, StageContext } from './verificationStages.types';
+
+export function getStagesPart1(ctx: StageContext): Record<string, StageDataModel> {
+  const { legalName, brandName, website, companyType, industry, companySize, location, taxId, regNum, description } = ctx;
+
+  return {
+    stage1: {
+      stageId: 'stage1',
+      canonicalKey: 'COMPANY_IDENTITY',
+      stageNumber: 1,
+      name: 'Corporate Identity & Brand Nomenclature',
+      shortName: '01 Identity',
+      category: 'Enterprise Identity',
+      description: 'Validates legal enterprise brand nomenclature, official corporate website, and corporate email domain MX records against global corporate registries.',
+      status: 'COMPLETED',
+      statusLabel: 'Cleared & Verified',
+      slaText: 'Completed',
+      reviewerName: 'HirrApp Identity Verification Engine',
+      reviewerRole: 'Automated Attestation Desk',
+      reviewedAt: 'Nov 17, 2026 • 14:32 UTC',
+      reviewDecision: 'APPROVED',
+      reviewNotes: 'Corporate domain MX records verified successfully. Brand nomenclature matches authorized registry records. Primary domain ownership attested.',
+      filledData: {
+        legalName: { label: 'Legal Registered Name', value: legalName, badge: 'Official Name' },
+        tradeName: { label: 'Operating Brand Name', value: brandName },
+        website: { label: 'Official Corporate Website', value: website, isLink: true, linkUrl: website },
+        domain: { label: 'Corporate Email Domain', value: 'brandforce.com', badge: 'Verified MX' },
+        industry: { label: 'Industry & Sector', value: industry },
+        scale: { label: 'Operating Scale & Headcount', value: companySize },
+        mission: { label: 'Corporate Value Proposition', value: description },
+      },
+      history: [
+        { id: 'h1', timestamp: 'Nov 17, 2026 • 12:10 UTC', actor: 'Koram Reddy (Applicant)', action: 'Identity Telemetry Submitted', note: 'Initial onboarding registration data transmitted.' },
+        { id: 'h2', timestamp: 'Nov 17, 2026 • 14:32 UTC', actor: 'HirrApp Attestation Desk', action: 'Stage 1 Cleared', note: 'Domain DNS, MX records, and corporate name verified against MCA databases.', badge: 'APPROVED' },
+      ],
+    },
+    stage2: {
+      stageId: 'stage2',
+      canonicalKey: 'BUSINESS_REGISTRATION',
+      stageNumber: 2,
+      name: 'Business Registration & Incorporation',
+      shortName: '02 Registration',
+      category: 'Statutory Registration',
+      description: 'Verifies corporate registration number (CIN/LLPIN/Registration No.), incorporation date, and official statutory certificate issued by national registrars.',
+      status: 'ACTION_REQUIRED',
+      statusLabel: 'Modifications Requested',
+      slaText: 'SLA: < 24 Hours',
+      reviewerName: 'Priya Sharma (Sr. Compliance Officer)',
+      reviewerRole: 'HirrApp Trust & Compliance Desk',
+      reviewedAt: 'Nov 17, 2026 • 18:45 UTC',
+      reviewDecision: 'REQUEST_CHANGES',
+      reviewNotes: 'Corporate CIN format verified against Ministry of Corporate Affairs (MCA) registrar. Please provide the updated Certificate of Incorporation with the official seal or digital signature stamp clearly visible.',
+      modificationsRequested: [
+        {
+          fieldKey: 'certificateDocument',
+          fieldName: 'Certificate of Incorporation',
+          currentValue: 'Certificate_of_Incorporation_2026.pdf',
+          requestedChange: 'Upload a certified clear PDF copy showing the registrar official seal & digital signature.',
+          status: 'PENDING',
+        },
+        {
+          fieldKey: 'incorporationDate',
+          fieldName: 'Date of Incorporation',
+          currentValue: '15/03/2021',
+          requestedChange: 'Confirm exact incorporation date matching MCA record (DD/MM/YYYY).',
+          status: 'PENDING',
+        },
+      ],
+      filledData: {
+        legalName: { label: 'Legal Registered Entity', value: legalName },
+        regNum: { label: 'Corporate Identification Number (CIN)', value: regNum, badge: 'MCA Indexed' },
+        companyType: { label: 'Corporate Entity Structure', value: companyType },
+        incorporationDate: { label: 'Date of Incorporation', value: '15 March 2021' },
+        issuingAuthority: { label: 'Issuing Statutory Authority', value: 'Registrar of Companies (RoC), Ministry of Corporate Affairs' },
+        jurisdiction: { label: 'Registered Jurisdiction', value: location },
+      },
+      attachedDocuments: [
+        { id: 'doc-1', name: 'Certificate_of_Incorporation_2026.pdf', type: 'CERTIFICATE_OF_INCORPORATION', size: '2.4 MB', status: 'REQUIRES_REVISION', uploadedAt: 'Nov 17, 2026' },
+        { id: 'doc-2', name: 'Memorandum_of_Association_MoA.pdf', type: 'MEMORANDUM_OF_ASSOCIATION', size: '4.1 MB', status: 'VERIFIED', uploadedAt: 'Nov 17, 2026' },
+      ],
+      history: [
+        { id: 'h2-1', timestamp: 'Nov 17, 2026 • 12:12 UTC', actor: 'Koram Reddy (Applicant)', action: 'Incorporation Evidence Submitted', note: 'CIN and statutory documents uploaded.' },
+        { id: 'h2-2', timestamp: 'Nov 17, 2026 • 18:45 UTC', actor: 'Priya Sharma (Compliance Officer)', action: 'Modifications Requested', note: 'Requested re-upload of incorporation certificate with official stamp.', badge: 'ACTION_REQUIRED' },
+      ],
+    },
+    stage3: {
+      stageId: 'stage3',
+      canonicalKey: 'TAX_IDENTIFICATION',
+      stageNumber: 3,
+      name: 'Tax Identification & GSTIN Clearance',
+      shortName: '03 Tax Clearance',
+      category: 'Fiscal Compliance',
+      description: 'Verifies corporate tax identifiers (GSTIN, Corporate PAN, or W-8/W-9 EIN) and statutory fiscal certificates for invoicing compliance.',
+      status: 'UNDER_REVIEW',
+      statusLabel: 'Under Active Audit',
+      slaText: 'SLA: < 36 Hours',
+      reviewerName: 'Tax & Treasury Compliance Team',
+      reviewerRole: 'Platform Fiscal Governance',
+      reviewedAt: 'Nov 18, 2026 • 01:20 UTC',
+      reviewDecision: 'UNDER_REVIEW',
+      reviewNotes: 'GSTIN identifier format matches state jurisdiction code 36 (Telangana). Automated API cross-verification against GST portal in progress.',
+      filledData: {
+        taxId: { label: 'Tax Identification Number (GSTIN / EIN)', value: taxId, badge: 'State Active' },
+        panNumber: { label: 'Corporate Permanent Account Number (PAN)', value: 'ABCDE1234F', isSensitive: true },
+        taxType: { label: 'Tax Filing Classification', value: 'Regular Corporate GSTIN' },
+        jurisdictionState: { label: 'Tax Assessing Jurisdiction', value: 'Telangana - Ward 12, Hyderabad' },
+        complianceStandard: { label: 'Statutory Fiscal Standard', value: 'Goods and Services Tax Act adhering to Indian & International standards' },
+      },
+      attachedDocuments: [
+        { id: 'doc-3', name: 'GSTIN_Registration_Certificate.pdf', type: 'TAX_REGISTRATION', size: '1.8 MB', status: 'UNDER_REVIEW', uploadedAt: 'Nov 17, 2026' },
+      ],
+      history: [
+        { id: 'h3-1', timestamp: 'Nov 17, 2026 • 12:14 UTC', actor: 'Koram Reddy (Applicant)', action: 'Tax Identifiers Filed', note: 'GSTIN and PAN documentation submitted.' },
+        { id: 'h3-2', timestamp: 'Nov 18, 2026 • 01:20 UTC', actor: 'Tax & Treasury Compliance Desk', action: 'API Attestation Active', note: 'Live handshake with GSTN registry underway.' },
+      ],
+    },
+  };
+}

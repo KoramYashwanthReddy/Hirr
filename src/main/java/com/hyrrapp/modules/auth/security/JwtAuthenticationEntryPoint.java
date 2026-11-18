@@ -32,8 +32,13 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         log.warn("Unauthorized access attempt on URI: {} - Error: {}", request.getRequestURI(), authException.getMessage());
 
         String acceptHeader = request.getHeader("Accept");
-        if (acceptHeader != null && acceptHeader.contains("text/html") && !request.getRequestURI().startsWith("/api")) {
-            response.sendRedirect("/401.html");
+        String uri = request.getRequestURI();
+        if (acceptHeader != null && acceptHeader.contains("text/html") && !uri.startsWith("/api")) {
+            if (uri.startsWith("/401") || uri.startsWith("/auth/login") || uri.startsWith("/error")) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
+            response.sendRedirect("/401");
             return;
         }
 

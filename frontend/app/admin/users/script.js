@@ -127,6 +127,10 @@ function getRoleBadgeClass(roleStr) {
         s = String(roleStr || '');
     }
     const r = s.toLowerCase();
+    if (r.includes('super_admin') || r.includes('superadmin')) return 'superadmin';
+    if (r.includes('system_admin') || r.includes('systemadmin')) return 'system-admin';
+    if (r.includes('security') || r.includes('compliance') || r.includes('audit') || r.includes('finance')) return 'security-admin';
+    if (r.includes('support') || r.includes('specialist') || r.includes('auditor') || r.includes('escalation') || r.includes('success')) return 'support';
     if (r.includes('admin')) return 'admin';
     if (r.includes('company') || r.includes('owner')) return 'company';
     return 'user';

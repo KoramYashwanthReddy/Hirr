@@ -46,49 +46,81 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        // ── Auth Pages Mappings ──
-        addRoute(registry, "/auth/login", "/auth/login/index.html");
-        addRoute(registry, "/auth/login/", "/auth/login/index.html");
-        addRoute(registry, "/login", "/auth/login/index.html");
-        addRoute(registry, "/login/", "/auth/login/index.html");
-        addRoute(registry, "/login.html", "/auth/login/index.html");
-        addRoute(registry, "/admin/login", "/auth/login/index.html");
-        addRoute(registry, "/admin/login/", "/auth/login/index.html");
+        // ── Auth Pages Mappings (React SPA) ──
+        addRoute(registry, "/auth/login", "/dist/index.html");
+        addRoute(registry, "/auth/login/", "/dist/index.html");
+        addRoute(registry, "/auth/login/index.html", "/dist/index.html");
+        addRoute(registry, "/login", "/dist/index.html");
+        addRoute(registry, "/login/", "/dist/index.html");
+        addRoute(registry, "/login.html", "/dist/index.html");
+        addRoute(registry, "/admin/login", "/dist/index.html");
+        addRoute(registry, "/admin/login/", "/dist/index.html");
 
-        addRoute(registry, "/auth/register", "/auth/register/index.html");
-        addRoute(registry, "/auth/register/", "/auth/register/index.html");
-        addRoute(registry, "/register", "/auth/register/index.html");
-        addRoute(registry, "/register/", "/auth/register/index.html");
+        // ── Register Pages Mappings (React SPA) ──
+        addRoute(registry, "/auth/register", "/dist/index.html");
+        addRoute(registry, "/auth/register/", "/dist/index.html");
+        addRoute(registry, "/auth/register/index.html", "/dist/index.html");
+        addRoute(registry, "/register", "/dist/index.html");
+        addRoute(registry, "/register/", "/dist/index.html");
+        addRoute(registry, "/register.html", "/dist/index.html");
 
-        addRoute(registry, "/auth/forgot-password", "/auth/forgot-password/index.html");
-        addRoute(registry, "/auth/forgot-password/", "/auth/forgot-password/index.html");
-        addRoute(registry, "/forgot-password", "/auth/forgot-password/index.html");
-        addRoute(registry, "/forgot-password/", "/auth/forgot-password/index.html");
-        addRoute(registry, "/forgot-password.html", "/auth/forgot-password/index.html");
+        // ── Error Pages Mappings (React SPA) ──
+        String[] errorCodes = {"400", "401", "403", "404", "429", "500", "503"};
+        for (String code : errorCodes) {
+            addRoute(registry, "/" + code, "/dist/index.html");
+            addRoute(registry, "/" + code + "/", "/dist/index.html");
+            addRoute(registry, "/" + code + ".html", "/dist/index.html");
+            addRoute(registry, "/error/" + code, "/dist/index.html");
+            addRoute(registry, "/error/" + code + "/", "/dist/index.html");
+        }
+        addRoute(registry, "/error", "/dist/index.html");
+        addRoute(registry, "/error/", "/dist/index.html");
+        addRoute(registry, "/unauthorized", "/dist/index.html");
+        addRoute(registry, "/unauthorized/", "/dist/index.html");
+        addRoute(registry, "/forbidden", "/dist/index.html");
+        addRoute(registry, "/forbidden/", "/dist/index.html");
 
-        addRoute(registry, "/auth/reset-password", "/auth/reset-password/index.html");
-        addRoute(registry, "/auth/reset-password/", "/auth/reset-password/index.html");
-        addRoute(registry, "/auth/reset-password.html", "/auth/reset-password/index.html");
-        addRoute(registry, "/reset-password", "/auth/reset-password/index.html");
-        addRoute(registry, "/reset-password/", "/auth/reset-password/index.html");
-        addRoute(registry, "/reset-password.html", "/auth/reset-password/index.html");
+        // —— Forgot Password Pages Mappings (React SPA) ——
+        addRoute(registry, "/auth/forgot-password", "/dist/index.html");
+        addRoute(registry, "/auth/forgot-password/", "/dist/index.html");
+        addRoute(registry, "/auth/forgot-password/index.html", "/dist/index.html");
+        addRoute(registry, "/forgot-password", "/dist/index.html");
+        addRoute(registry, "/forgot-password/", "/dist/index.html");
+        addRoute(registry, "/forgot-password.html", "/dist/index.html");
 
-        addRoute(registry, "/auth/oauth-callback", "/auth/oauth-callback/index.html");
-        addRoute(registry, "/auth/oauth-callback/", "/auth/oauth-callback/index.html");
+        // —— Reset Password Pages Mappings (React SPA) ——
+        addRoute(registry, "/auth/reset-password", "/dist/index.html");
+        addRoute(registry, "/auth/reset-password/", "/dist/index.html");
+        addRoute(registry, "/auth/reset-password/index.html", "/dist/index.html");
+        addRoute(registry, "/auth/reset-password.html", "/dist/index.html");
+        addRoute(registry, "/reset-password", "/dist/index.html");
+        addRoute(registry, "/reset-password/", "/dist/index.html");
+        addRoute(registry, "/reset-password.html", "/dist/index.html");
 
-        addRoute(registry, "/auth/device-trust", "/auth/device-trust/index.html");
-        addRoute(registry, "/auth/device-trust/", "/auth/device-trust/index.html");
-        addRoute(registry, "/auth/device-trust.html", "/auth/device-trust/index.html");
-        addRoute(registry, "/device-trust", "/auth/device-trust/index.html");
-        addRoute(registry, "/device-trust/", "/auth/device-trust/index.html");
-        addRoute(registry, "/device-trust.html", "/auth/device-trust/index.html");
+        // —— OAuth Callback Pages Mappings (React SPA) ——
+        addRoute(registry, "/auth/oauth-callback", "/dist/index.html");
+        addRoute(registry, "/auth/oauth-callback/", "/dist/index.html");
+        addRoute(registry, "/auth/oauth-callback/index.html", "/dist/index.html");
+        addRoute(registry, "/oauth-callback", "/dist/index.html");
+        addRoute(registry, "/oauth-callback/", "/dist/index.html");
+        addRoute(registry, "/oauth-callback.html", "/dist/index.html");
 
-        addRoute(registry, "/auth/2fa", "/auth/2fa/index.html");
-        addRoute(registry, "/auth/2fa/", "/auth/2fa/index.html");
-        addRoute(registry, "/auth/2fa.html", "/auth/2fa/index.html");
-        addRoute(registry, "/2fa", "/auth/2fa/index.html");
-        addRoute(registry, "/2fa/", "/auth/2fa/index.html");
-        addRoute(registry, "/2fa.html", "/auth/2fa/index.html");
+        // —— Device Trust Pages Mappings (React SPA) ——
+        addRoute(registry, "/auth/device-trust", "/dist/index.html");
+        addRoute(registry, "/auth/device-trust/", "/dist/index.html");
+        addRoute(registry, "/auth/device-trust.html", "/dist/index.html");
+        addRoute(registry, "/auth/device-trust/index.html", "/dist/index.html");
+        addRoute(registry, "/device-trust", "/dist/index.html");
+        addRoute(registry, "/device-trust/", "/dist/index.html");
+        addRoute(registry, "/device-trust.html", "/dist/index.html");
+
+        addRoute(registry, "/auth/2fa", "/dist/index.html");
+        addRoute(registry, "/auth/2fa/", "/dist/index.html");
+        addRoute(registry, "/auth/2fa.html", "/dist/index.html");
+        addRoute(registry, "/auth/2fa/index.html", "/dist/index.html");
+        addRoute(registry, "/2fa", "/dist/index.html");
+        addRoute(registry, "/2fa/", "/dist/index.html");
+        addRoute(registry, "/2fa.html", "/dist/index.html");
 
         // ── Landing Pages Mappings ──
         addRoute(registry, "/", "/dist/index.html");
@@ -96,7 +128,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         String[] landingModules = {
             "about", "blog", "careers", "company-register", "contact",
-            "data-policy", "guides", "help-center", "home", "organization",
+            "data-policy", "guides", "help-center", "home", "organization", "organizations",
             "pricing", "privacy", "system-status", "templates", "terms", "trust-center"
         };
         for (String module : landingModules) {
@@ -109,13 +141,35 @@ public class WebMvcConfig implements WebMvcConfigurer {
             addRoute(registry, "/" + module + ".html", targetView);
         }
 
+        // ── Welcome & Onboarding Views Mappings (React Dist) ──
+        addRoute(registry, "/welcome", "/dist/index.html");
+        addRoute(registry, "/welcome/", "/dist/index.html");
+        addRoute(registry, "/app/welcome", "/dist/index.html");
+        addRoute(registry, "/onboarding", "/dist/index.html");
+        addRoute(registry, "/onboarding/", "/dist/index.html");
+        addRoute(registry, "/app/onboarding", "/dist/index.html");
+        addRoute(registry, "/app/onboarding/", "/dist/index.html");
+        addRoute(registry, "/onboarding/role-activation", "/dist/index.html");
+        addRoute(registry, "/onboarding/role-activation/", "/dist/index.html");
+        addRoute(registry, "/onboarding/verification", "/dist/index.html");
+        addRoute(registry, "/onboarding/verification/", "/dist/index.html");
+
+        // ── Specialized System & Administrative Roles Consoles (React SPA) ──
+        String[] adminRoleConsoles = {
+            "system-admin", "security-admin", "compliance-admin", "audit-admin", "finance-admin"
+        };
+        for (String console : adminRoleConsoles) {
+            addRoute(registry, "/" + console, "/dist/index.html");
+            addRoute(registry, "/" + console + "/", "/dist/index.html");
+            addRoute(registry, "/app/" + console, "/dist/index.html");
+            addRoute(registry, "/app/" + console + "/", "/dist/index.html");
+        }
+        addRoute(registry, "/admin/console", "/dist/index.html");
+        addRoute(registry, "/admin/console/", "/dist/index.html");
+        addRoute(registry, "/app/admin/console", "/dist/index.html");
+        addRoute(registry, "/app/admin/console/", "/dist/index.html");
+
         // ── App Views Mappings ──
-        addRoute(registry, "/onboarding", "/app/onboarding/index.html");
-        addRoute(registry, "/onboarding/", "/app/onboarding/index.html");
-        addRoute(registry, "/onboarding.html", "/app/onboarding/index.html");
-        addRoute(registry, "/app/onboarding", "/app/onboarding/index.html");
-        addRoute(registry, "/app/onboarding/", "/app/onboarding/index.html");
-        addRoute(registry, "/app/onboarding.html", "/app/onboarding/index.html");
 
         addRoute(registry, "/dashboard", "/app/dashboard/index.html");
         addRoute(registry, "/dashboard/", "/app/dashboard/index.html");

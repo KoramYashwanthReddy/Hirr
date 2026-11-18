@@ -490,16 +490,40 @@
                                 <div class="sa-add-user-input-wrap">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                                     <select id="add-user-role-select" class="sa-add-user-select">
-                                        <option value="USER" selected>USER</option>
-                                        <option value="CANDIDATE">CANDIDATE</option>
-                                        <option value="RECRUITER">RECRUITER</option>
-                                        <option value="HIRING_MANAGER">HIRING_MANAGER</option>
-                                        <option value="INTERVIEWER">INTERVIEWER</option>
-                                        <option value="COMPANY_OWNER">COMPANY_OWNER</option>
-                                        <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
-                                        <option value="ADMIN">ADMIN</option>
-                                        <option value="MODERATOR">MODERATOR</option>
-                                        <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                                        <optgroup label="Standard Platform Roles">
+                                            <option value="USER" selected>USER (Standard Candidate)</option>
+                                            <option value="CANDIDATE">CANDIDATE (Job Applicant)</option>
+                                            <option value="RECRUITER">RECRUITER (Talent Recruiter)</option>
+                                            <option value="HIRING_MANAGER">HIRING_MANAGER (Hiring Manager)</option>
+                                            <option value="INTERVIEWER">INTERVIEWER (Technical Interviewer)</option>
+                                            <option value="COMPANY_OWNER">COMPANY_OWNER (Company Owner)</option>
+                                            <option value="COMPANY_ADMIN">COMPANY_ADMIN (Company Admin)</option>
+                                            <option value="ADMIN">ADMIN (System Administrator)</option>
+                                            <option value="MODERATOR">MODERATOR (Trust & Safety)</option>
+                                            <option value="SUPER_ADMIN">SUPER_ADMIN (Super Administrator)</option>
+                                        </optgroup>
+                                        <optgroup label="Administrative & System Roles">
+                                            <option value="SYSTEM_ADMIN">SYSTEM_ADMIN (Platform System Administrator)</option>
+                                            <option value="SECURITY_ADMIN">SECURITY_ADMIN (Security & Protection Administrator)</option>
+                                            <option value="COMPLIANCE_ADMIN">COMPLIANCE_ADMIN (Statutory Compliance Administrator)</option>
+                                            <option value="AUDIT_ADMIN">AUDIT_ADMIN (Audit & Governance Administrator)</option>
+                                            <option value="FINANCE_ADMIN">FINANCE_ADMIN (Financial Controls Administrator)</option>
+                                        </optgroup>
+                                        <optgroup label="Support System Roles">
+                                            <option value="SUPPORT_AGENT">SUPPORT_AGENT (Support Agent - Tier 1)</option>
+                                            <option value="SUPPORT_SPECIALIST">SUPPORT_SPECIALIST (Support Specialist - Tier 2)</option>
+                                            <option value="SUPPORT_LEAD">SUPPORT_LEAD (Support Lead)</option>
+                                            <option value="SUPPORT_TEAM_LEAD">SUPPORT_TEAM_LEAD (Support Team Lead)</option>
+                                            <option value="SUPPORT_MANAGER">SUPPORT_MANAGER (Support Operations Manager)</option>
+                                            <option value="SUPPORT_ADMIN">SUPPORT_ADMIN (Support Administrator)</option>
+                                            <option value="SUPPORT_AUDITOR">SUPPORT_AUDITOR (Support Compliance Auditor)</option>
+                                            <option value="SUPPORT_QUALITY_AUDITOR">SUPPORT_QUALITY_AUDITOR (Quality Auditor)</option>
+                                            <option value="TECHNICAL_SUPPORT_SPECIALIST">TECHNICAL_SUPPORT_SPECIALIST (Tech Specialist)</option>
+                                            <option value="BILLING_SUPPORT_SPECIALIST">BILLING_SUPPORT_SPECIALIST (Billing Specialist)</option>
+                                            <option value="TRUST_SAFETY_SPECIALIST">TRUST_SAFETY_SPECIALIST (Trust & Safety)</option>
+                                            <option value="ESCALATION_MANAGER">ESCALATION_MANAGER (Escalation Manager)</option>
+                                            <option value="CUSTOMER_SUCCESS_MANAGER">CUSTOMER_SUCCESS_MANAGER (CSM)</option>
+                                        </optgroup>
                                     </select>
                                 </div>
                             </div>
@@ -736,6 +760,12 @@
                         <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="ADMIN" onclick="selectDrawerFilterChip('role', 'ADMIN', this)">ADMIN</button>
                         <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="MODERATOR" onclick="selectDrawerFilterChip('role', 'MODERATOR', this)">MODERATOR</button>
                         <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPER_ADMIN" onclick="selectDrawerFilterChip('role', 'SUPER_ADMIN', this)">SUPER ADMIN</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_AGENT" onclick="selectDrawerFilterChip('role', 'SUPPORT_AGENT', this)">SUPPORT AGENT</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_SPECIALIST" onclick="selectDrawerFilterChip('role', 'SUPPORT_SPECIALIST', this)">SUPPORT SPECIALIST</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_LEAD" onclick="selectDrawerFilterChip('role', 'SUPPORT_LEAD', this)">SUPPORT LEAD</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_MANAGER" onclick="selectDrawerFilterChip('role', 'SUPPORT_MANAGER', this)">SUPPORT MANAGER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_ADMIN" onclick="selectDrawerFilterChip('role', 'SUPPORT_ADMIN', this)">SUPPORT ADMIN</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPPORT_AUDITOR" onclick="selectDrawerFilterChip('role', 'SUPPORT_AUDITOR', this)">SUPPORT AUDITOR</button>
                     </div>
                 </div>
 

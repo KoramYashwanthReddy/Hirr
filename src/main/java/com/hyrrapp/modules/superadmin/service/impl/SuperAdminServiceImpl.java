@@ -33,7 +33,9 @@ import com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 @Slf4j
@@ -223,7 +225,8 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<SuperAdminUserResponse> getAdmins(String query, Pageable pageable) {
-        List<Role> adminRoles = List.of(Role.ADMIN, Role.SUPER_ADMIN, Role.MODERATOR);
+        List<Role> adminRoles = List.of(Role.ADMIN, Role.SUPER_ADMIN, Role.MODERATOR,
+                Role.SYSTEM_ADMIN, Role.SECURITY_ADMIN, Role.COMPLIANCE_ADMIN, Role.AUDIT_ADMIN, Role.FINANCE_ADMIN);
         Page<User> page;
         if (StringUtils.hasText(query)) {
             page = userRepository.searchAdminsByRoles(adminRoles, query.trim(), pageable);
@@ -239,7 +242,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && user.getRole() != Role.MODERATOR) {
+        if (!isAdministrativeRole(user.getRole())) {
             throw new BadRequestException("Requested user is not an administrator");
         }
 
@@ -261,7 +264,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         if (request.getRole() != null && !request.getRole().isBlank()) {
             try {
                 Role parsed = Role.valueOf(request.getRole().trim().toUpperCase());
-                if (parsed == Role.ADMIN || parsed == Role.SUPER_ADMIN || parsed == Role.MODERATOR) {
+                if (isAdministrativeRole(parsed)) {
                     assignedRole = parsed;
                 }
             } catch (IllegalArgumentException ignored) {}
@@ -308,7 +311,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && user.getRole() != Role.MODERATOR) {
+        if (!isAdministrativeRole(user.getRole())) {
             throw new BadRequestException("Target user is not an administrator");
         }
 
@@ -353,7 +356,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         }
 
-        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN) {
+        if (!isAdministrativeRole(user.getRole())) {
             throw new BadRequestException("User does not have an admin role to remove");
         }
 
@@ -637,7 +640,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             final String finalPassword = rawPassword;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
-                    if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR) {
+                    if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR || isSupportRole(savedUser.getRole()) || isSystemAdminRole(savedUser.getRole())) {
                         sendAdminCreationEmails(savedUser, finalPassword, savedUser.getRole());
                     } else {
                         sendUserCreationEmails(savedUser, finalPassword);
@@ -651,10 +654,52 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         return SuperAdminUserResponse.fromEntity(savedUser);
     }
 
+    public static boolean isSystemAdminRole(Role role) {
+        if (role == null) return false;
+        return switch (role) {
+            case SYSTEM_ADMIN, SECURITY_ADMIN, COMPLIANCE_ADMIN, AUDIT_ADMIN, FINANCE_ADMIN -> true;
+            default -> false;
+        };
+    }
+
+    public static boolean isAdministrativeRole(Role role) {
+        if (role == null) return false;
+        return role == Role.ADMIN || role == Role.SUPER_ADMIN || role == Role.MODERATOR || isSystemAdminRole(role);
+    }
+
+    public static boolean isSupportRole(Role role) {
+        if (role == null) return false;
+        return switch (role) {
+            case SUPPORT_AGENT, SUPPORT_SPECIALIST, SUPPORT_LEAD, SUPPORT_TEAM_LEAD,
+                 SUPPORT_MANAGER, SUPPORT_ADMIN, SUPPORT_AUDITOR, SUPPORT_QUALITY_AUDITOR,
+                 TECHNICAL_SUPPORT_SPECIALIST, BILLING_SUPPORT_SPECIALIST,
+                 TRUST_SAFETY_SPECIALIST, ESCALATION_MANAGER, CUSTOMER_SUCCESS_MANAGER -> true;
+            default -> false;
+        };
+    }
+
     private void sendAdminCreationEmails(User savedUser, String rawPassword, Role assignedRole) {
         String roleDisplay = switch (assignedRole) {
             case SUPER_ADMIN -> "Super Administrator";
+            case SYSTEM_ADMIN -> "Platform System Administrator";
+            case SECURITY_ADMIN -> "Security & Protection Administrator";
+            case COMPLIANCE_ADMIN -> "Statutory Compliance Administrator";
+            case AUDIT_ADMIN -> "Audit & Governance Administrator";
+            case FINANCE_ADMIN -> "Financial Controls Administrator";
             case MODERATOR -> "Moderator (Trust & Safety)";
+            case SUPPORT_AGENT -> "Support Agent (Tier 1)";
+            case SUPPORT_SPECIALIST -> "Support Specialist (Tier 2)";
+            case SUPPORT_LEAD -> "Support Lead";
+            case SUPPORT_TEAM_LEAD -> "Support Team Lead";
+            case SUPPORT_MANAGER -> "Support Operations Manager";
+            case SUPPORT_ADMIN -> "Support System Administrator";
+            case SUPPORT_AUDITOR -> "Support Compliance Auditor";
+            case SUPPORT_QUALITY_AUDITOR -> "Support Quality Auditor";
+            case TECHNICAL_SUPPORT_SPECIALIST -> "Technical Support Specialist";
+            case BILLING_SUPPORT_SPECIALIST -> "Billing Support Specialist";
+            case TRUST_SAFETY_SPECIALIST -> "Trust & Safety Specialist";
+            case ESCALATION_MANAGER -> "Support Escalation Manager";
+            case CUSTOMER_SUCCESS_MANAGER -> "Customer Success Manager";
             default -> "Administrator";
         };
 
@@ -685,12 +730,18 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             credVars.put("password", rawPassword != null ? rawPassword : "********");
             credVars.put("role", assignedRole.name());
             credVars.put("roleDisplay", roleDisplay);
-            credVars.put("loginUrl", "http://localhost:8080/index.html");
+            credVars.put("loginUrl", "http://localhost:8080/login");
+
+            String emailSubject = isSupportRole(assignedRole)
+                    ? "Welcome to Hyrr - " + roleDisplay + " Account & Credentials"
+                    : isSystemAdminRole(assignedRole)
+                    ? "Welcome to Hyrr - " + roleDisplay + " Provisioning & Credentials"
+                    : "Welcome to Hyrr - Administrator Account & Credentials";
 
             com.hyrrapp.modules.email.dto.SendEmailRequest credReq = com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
                     .recipientEmail(savedUser.getEmail())
                     .recipientName(savedUser.getName())
-                    .subject("Welcome to Hyrr - Administrator Account & Credentials")
+                    .subject(emailSubject)
                     .emailType(com.hyrrapp.modules.email.entity.EmailType.ADMIN_WELCOME)
                     .templateVariables(credVars)
                     .build();
@@ -771,16 +822,20 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
+        User actor = userRepository.findByEmail(actorEmail).orElse(null);
+        String targetEmail = user.getEmail();
+
+        if (actor != null && actor.getId().equals(id)) {
+            throw new BadRequestException("You cannot delete your own account");
+        }
+
         // Self-Protection check: Cannot delete the last active SUPER_ADMIN
-        if (user.getRole() == Role.SUPER_ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN && user.isActive()) {
             long activeSuperAdmins = userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true);
             if (activeSuperAdmins <= 1) {
                 throw new BadRequestException("Cannot delete the last active SUPER_ADMIN account");
             }
         }
-
-        User actor = userRepository.findByEmail(actorEmail).orElse(null);
-        String targetEmail = user.getEmail();
 
         // Soft delete: move to Deleted pool
         user.setDeleted(true);
@@ -832,19 +887,19 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        if (user.getRole() == Role.SUPER_ADMIN) {
-            long activeSuperAdmins = userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true);
-            if (activeSuperAdmins <= 1) {
-                throw new BadRequestException("Cannot purge the last active SUPER_ADMIN account");
-            }
-        }
-
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         String targetEmail = user.getEmail();
         Long actorId = actor != null ? actor.getId() : null;
 
         if (actor != null && actor.getId().equals(id)) {
             throw new BadRequestException("You cannot purge your own account");
+        }
+
+        if (user.getRole() == Role.SUPER_ADMIN && user.isActive()) {
+            long activeSuperAdmins = userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true);
+            if (activeSuperAdmins <= 1) {
+                throw new BadRequestException("Cannot purge the last active SUPER_ADMIN account");
+            }
         }
 
         try {
@@ -876,7 +931,16 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM user_preferred_locations WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
             "DELETE FROM user_preferred_employment_types WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
 
-            // 2. User profile sub-entities
+            // 2. Resume & document stagings (MUST precede user_documents)
+            "DELETE FROM resume_extraction_stagings WHERE candidate_id = :id OR approved_by_id = :id OR reviewed_by_id = :id OR document_id IN (SELECT id FROM user_documents WHERE user_id = :id)",
+            "DELETE FROM resume_versions WHERE candidate_id = :id",
+
+            // 3. User profile sub-entities & Job Alerts
+            "DELETE FROM job_alert_deliveries WHERE user_id = :id OR alert_id IN (SELECT id FROM job_alerts WHERE user_id = :id)",
+            "DELETE FROM job_alerts WHERE user_id = :id",
+            "DELETE FROM user_documents WHERE user_id = :id",
+            "DELETE FROM individual_poster_verifications WHERE user_id = :id",
+            "DELETE FROM auth_refresh_tokens WHERE user_id = :id",
             "DELETE FROM user_job_preferences WHERE user_id = :id",
             "DELETE FROM user_profiles WHERE user_id = :id",
             "DELETE FROM user_skills WHERE user_id = :id",
@@ -884,19 +948,55 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM user_career_goals WHERE user_id = :id",
             "DELETE FROM user_onboarding_progress WHERE user_id = :id",
             "DELETE FROM user_preferences WHERE user_id = :id",
+            "DELETE FROM user_search_histories WHERE user_id = :id",
+            "DELETE FROM user_recent_searches WHERE user_id = :id",
+            "DELETE FROM user_educations WHERE user_id = :id",
+            "DELETE FROM user_experiences WHERE user_id = :id",
+            "DELETE FROM user_certifications WHERE user_id = :id",
+            "DELETE FROM user_projects WHERE user_id = :id",
+            "DELETE FROM user_career_breaks WHERE user_id = :id",
+            "DELETE FROM user_causes WHERE user_id = :id",
+            "DELETE FROM user_courses WHERE user_id = :id",
+            "DELETE FROM user_honors WHERE user_id = :id",
+            "DELETE FROM user_organizations WHERE user_id = :id",
+            "DELETE FROM user_patents WHERE user_id = :id",
+            "DELETE FROM user_publications WHERE user_id = :id",
+            "DELETE FROM user_test_scores WHERE user_id = :id",
+            "DELETE FROM user_volunteers WHERE user_id = :id",
+            "DELETE FROM user_working_hours WHERE user_id = :id",
+            "DELETE FROM user_availability_exceptions WHERE user_id = :id",
+            "DELETE FROM user_correction_requests WHERE user_id = :id",
+            "DELETE FROM user_data_export_requests WHERE user_id = :id",
+            "DELETE FROM user_deletion_requests WHERE user_id = :id",
+            "DELETE FROM user_profile_views WHERE viewed_user_id = :id OR viewer_user_id = :id",
+            "DELETE FROM user_saved_jobs WHERE user_id = :id",
+            "DELETE FROM user_interest_profiles WHERE user_id = :id",
+            "DELETE FROM user_learning_objectives WHERE user_id = :id",
+            "DELETE FROM user_profile_metric_snapshots WHERE user_id = :id",
+            "DELETE FROM user_profile_privacies WHERE user_id = :id",
+            "DELETE FROM user_profile_recommendation_states WHERE user_id = :id",
+            "DELETE FROM user_recommendation_preferences WHERE user_id = :id",
+            "DELETE FROM user_consents WHERE user_id = :id",
+            "DELETE FROM user_consent_history WHERE user_id = :id",
+            "DELETE FROM job_stars WHERE user_id = :id",
+            "DELETE FROM job_collections WHERE user_id = :id",
+            "DELETE FROM job_feedbacks WHERE user_id = :id",
+            "DELETE FROM job_posting_quotas WHERE user_id = :id",
+            "DELETE FROM job_promotions WHERE user_id = :id",
+            "DELETE FROM job_quota_usage_ledger WHERE user_id = :id",
 
-            // 3. Notifications & Notification Preferences
+            // 4. Notifications & Notification Preferences
             "DELETE FROM notifications WHERE user_id = :id",
             "DELETE FROM notification_preferences WHERE user_id = :id",
 
-            // 4. External Accounts, Calendar Connections & OAuth
+            // 5. External Accounts, Calendar Connections & OAuth
             "DELETE FROM external_identities WHERE user_id = :id",
             "DELETE FROM oauth_states WHERE user_id = :id",
             "DELETE FROM email_messages WHERE user_id = :id",
             "DELETE FROM automation_executions WHERE user_id = :id",
             "DELETE FROM outbox_events WHERE user_id = :id",
 
-            // 5. Applications, Interviews & Calendar Events
+            // 6. Applications, Interviews & Calendar Events
             "DELETE FROM external_calendar_events WHERE user_id = :id OR interview_id IN (SELECT i.id FROM interviews i JOIN job_applications ja ON i.application_id = ja.id WHERE ja.user_id = :id)",
             "DELETE FROM calendar_connections WHERE user_id = :id",
             "DELETE FROM interview_evaluations WHERE interviewer_id = :id OR interview_id IN (SELECT i.id FROM interviews i JOIN job_applications ja ON i.application_id = ja.id WHERE ja.user_id = :id)",
@@ -906,28 +1006,126 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM application_status_history WHERE changed_by_user_id = :id OR application_id IN (SELECT id FROM job_applications WHERE user_id = :id)",
             "DELETE FROM job_applications WHERE user_id = :id",
 
-            // 6. Company references & memberships
+            // 7. Role activation profiles & Company invitations
+            "DELETE FROM role_activation_profiles WHERE user_id = :id OR invitation_id IN (SELECT id FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email)",
+            "DELETE FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email",
+
+            // 7b. Company references & memberships
             "UPDATE companies SET members_count = GREATEST(0, members_count - 1) WHERE id IN (SELECT company_id FROM company_members WHERE user_id = :id)",
             "UPDATE company_members SET invited_by_user_id = NULL WHERE invited_by_user_id = :id",
             "UPDATE company_members SET removed_by_user_id = NULL WHERE removed_by_user_id = :id",
             "DELETE FROM company_members WHERE user_id = :id",
-            "DELETE FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email",
+            "UPDATE departments SET department_head_id = NULL WHERE department_head_id = :id",
+            "UPDATE departments SET secondary_head_id = NULL WHERE secondary_head_id = :id",
             "UPDATE company_verifications SET reviewed_by_user_id = NULL WHERE reviewed_by_user_id = :id",
             "UPDATE company_activity_logs SET actor_id = NULL WHERE actor_id = :id",
             "DELETE FROM company_ownership_transfers WHERE current_owner_id = :id OR proposed_owner_id = :id",
 
-            // 7. Audit logs, Moderation & Communications
+            // 7c. Company verification cases & review workflows
+            "DELETE FROM verification_message_read_states WHERE user_id = :id OR conversation_id IN (SELECT id FROM verification_conversations WHERE created_by_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id))",
+            "DELETE FROM verification_messages WHERE sender_user_id = :id OR conversation_id IN (SELECT id FROM verification_conversations WHERE created_by_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id))",
+            "DELETE FROM verification_conversations WHERE created_by_user_id = :id OR assigned_reviewer_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_change_requests WHERE requested_by_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_reviews WHERE reviewer_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_documents WHERE uploaded_by_user_id = :id OR reviewed_by_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_stages WHERE reviewed_by_user_id = :id OR verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_audit_events WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_signals WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_case_sla_trackers WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM verification_escalation_history WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM company_verification_sync_events WHERE case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id)",
+            "DELETE FROM company_duplicate_investigations WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id) OR assigned_reviewer_id = :id OR resolved_by_id = :id",
+            "UPDATE company_verification_cases SET assigned_reviewer_user_id = NULL WHERE assigned_reviewer_user_id = :id",
+            "DELETE FROM company_verification_cases WHERE owner_user_id = :id",
+            "DELETE FROM company_registration_drafts WHERE user_id = :id",
+
+            // 7d. Candidate Planner, Reusable Answers, Resumes & Integrations
+            "DELETE FROM candidate_cover_letters WHERE user_id = :id",
+            "DELETE FROM candidate_reusable_answers WHERE user_id = :id",
+            "DELETE FROM candidate_application_priorities WHERE user_id = :id",
+            "DELETE FROM candidate_planner_tasks WHERE user_id = :id",
+            "DELETE FROM candidate_planner_reminders WHERE user_id = :id",
+            "DELETE FROM candidate_analytics_preferences WHERE user_id = :id",
+            "DELETE FROM integration_instances WHERE user_id = :id",
+
+            // 7e. Recruitment Offers, Hiring Decisions, Screenings, Pre-hire & Talent Pools
+            "DELETE FROM pre_hire_evidence_submissions WHERE candidate_id = :id",
+            "DELETE FROM pre_hire_verification_cases WHERE candidate_id = :id OR reviewer_user_id = :id OR waived_by_user_id = :id",
+            "DELETE FROM final_hiring_confirmations WHERE candidate_id = :id OR confirmed_by_user_id = :id",
+            "DELETE FROM pre_hire_workflows WHERE candidate_id = :id OR confirmed_by_user_id = :id",
+            "DELETE FROM offer_delivery_attempts WHERE candidate_id = :id OR initiated_by_user_id = :id",
+            "DELETE FROM offer_negotiations WHERE submitted_by_user_id = :id OR reviewed_by_user_id = :id",
+            "DELETE FROM job_offer_actions WHERE actor_id = :id",
+            "DELETE FROM job_offers WHERE candidate_id = :id OR created_by_user_id = :id OR approver_id = :id OR submitted_by_user_id = :id OR withdrawn_by_user_id = :id OR extended_by_user_id = :id",
+            "DELETE FROM hiring_decision_actions WHERE actor_id = :id",
+            "DELETE FROM hiring_decisions WHERE decision_maker_id = :id OR approver_id = :id OR override_actor_id = :id OR submitted_by_user_id = :id",
+            "DELETE FROM application_screening_assessments WHERE reviewer_id = :id OR second_reviewer_id = :id",
+            "DELETE FROM recruitment_communication_delivery_attempts WHERE actor_user_id = :id",
+            "DELETE FROM recruitment_communications WHERE candidate_id = :id OR sender_user_id = :id OR recipient_user_id = :id",
+            "DELETE FROM recruitment_task_assignments WHERE assignee_id = :id OR assigned_by_user_id = :id",
+            "DELETE FROM recruiter_candidate_notes WHERE author_user_id = :id OR candidate_user_id = :id",
+            "DELETE FROM talent_pool_activity_logs WHERE actor_user_id = :id",
+            "DELETE FROM saved_candidate_cohorts WHERE created_by_user_id = :id",
+            "DELETE FROM talent_pool_members WHERE candidate_user_id = :id OR added_by_user_id = :id OR removed_by_user_id = :id",
+            "DELETE FROM talent_pools WHERE created_by_user_id = :id",
+            "DELETE FROM calibration_action_items WHERE assigned_to_user_id = :id OR created_by_user_id = :id",
+            "DELETE FROM calibration_discussion_comments WHERE author_user_id = :id",
+            "DELETE FROM calibration_discussion_topics WHERE created_by_user_id = :id OR resolved_by_user_id = :id",
+            "DELETE FROM calibration_consensus_history WHERE actor_user_id = :id",
+            "UPDATE hiring_calibration_workspaces SET consensus_recorded_by_user_id = NULL WHERE consensus_recorded_by_user_id = :id",
+            "DELETE FROM calendar_event_reschedule_history WHERE rescheduled_by_user_id = :id",
+            "DELETE FROM event_attendance_history WHERE changed_by_user_id = :id",
+            "DELETE FROM calendar_permissions WHERE user_id = :id OR granted_by_user_id = :id",
+            "DELETE FROM calendar_events WHERE created_by_user_id = :id",
+            "DELETE FROM billing_ownership_transfers WHERE current_owner_user_id = :id OR target_owner_user_id = :id",
+            "DELETE FROM company_seat_allocation_history WHERE actor_id = :id",
+            "DELETE FROM company_seat_allocations WHERE user_id = :id OR allocated_by_user_id = :id OR released_by_user_id = :id",
+            "DELETE FROM billing_permission_audit_logs WHERE actor_id = :id",
+            "DELETE FROM billing_permission_assignments WHERE user_id = :id OR granted_by_user_id = :id OR revoked_by_user_id = :id",
+
+            // 8. Audit logs, Moderation & Communications
             "UPDATE super_admin_audit_logs SET target_id = NULL WHERE target_id = :id",
             "UPDATE super_admin_audit_logs SET actor_id = NULL WHERE actor_id = :id",
             "DELETE FROM moderation_reports WHERE target_id = :id OR LOWER(target_email) = :email OR LOWER(reporter) = :email",
             "DELETE FROM communication_messages WHERE LOWER(email) = :email",
             "DELETE FROM api_idempotency_records WHERE LOWER(actor_email) = :email",
 
-            // 8. Delete user record
+            // 9. Delete user record
             "DELETE FROM users WHERE id = :id"
         };
 
+        Set<String> existingTables = new HashSet<>();
+        try {
+            @SuppressWarnings("unchecked")
+            List<String> list = entityManager.createNativeQuery(
+                "SELECT LOWER(table_name) FROM information_schema.tables WHERE table_schema IN ('public', current_schema())"
+            ).getResultList();
+            if (list != null) {
+                existingTables.addAll(list);
+            }
+        } catch (Exception ex) {
+            log.warn("Could not query information_schema.tables for purge user validation: {}", ex.getMessage());
+        }
+
+        java.util.regex.Pattern tablePattern = java.util.regex.Pattern.compile("(?i)(?:from|join|update)\\s+([a-zA-Z0-9_]+)");
+
         for (String sql : nativeQueries) {
+            if (!existingTables.isEmpty()) {
+                boolean allTablesExist = true;
+                java.util.regex.Matcher m = tablePattern.matcher(sql);
+                while (m.find()) {
+                    String refTable = m.group(1).toLowerCase();
+                    if (!refTable.equals("select") && !existingTables.contains(refTable)) {
+                        log.debug("Skipping purge query because table '{}' does not exist in database: {}", refTable, sql);
+                        allTablesExist = false;
+                        break;
+                    }
+                }
+                if (!allTablesExist) {
+                    continue;
+                }
+            }
+
             try {
                 jakarta.persistence.Query query = entityManager.createNativeQuery(sql);
                 if (sql.contains(":id")) {
@@ -941,6 +1139,66 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 log.warn("Purge user statement failed for SQL [{}]: {}", sql, e.getMessage());
                 throw e;
             }
+        }
+
+        // Dynamic Safety Net Sweep: nullify or delete any remaining foreign keys pointing to users(id)
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object[]> remainingFks = entityManager.createNativeQuery(
+                "SELECT tc.table_name, kcu.column_name, c.is_nullable " +
+                "FROM information_schema.table_constraints tc " +
+                "JOIN information_schema.key_column_usage kcu " +
+                "  ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema " +
+                "JOIN information_schema.constraint_column_usage ccu " +
+                "  ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema " +
+                "JOIN information_schema.columns c " +
+                "  ON c.table_schema = kcu.table_schema AND c.table_name = kcu.table_name AND c.column_name = kcu.column_name " +
+                "WHERE tc.constraint_type = 'FOREIGN KEY' " +
+                "  AND ccu.table_name = 'users' " +
+                "  AND ccu.column_name = 'id' " +
+                "  AND tc.table_schema IN ('public', current_schema())"
+            ).getResultList();
+
+            if (remainingFks != null) {
+                for (Object[] row : remainingFks) {
+                    String tbl = String.valueOf(row[0]).toLowerCase();
+                    String col = String.valueOf(row[1]).toLowerCase();
+                    String isNullable = String.valueOf(row[2]);
+
+                    if ("users".equalsIgnoreCase(tbl)) {
+                        continue;
+                    }
+
+                    if ("YES".equalsIgnoreCase(isNullable)) {
+                        try {
+                            entityManager.createNativeQuery(
+                                "UPDATE " + tbl + " SET " + col + " = NULL WHERE " + col + " = :id"
+                            ).setParameter("id", userId).executeUpdate();
+                        } catch (Exception ex) {
+                            log.debug("Dynamic sweep nullable update notice for {}.{}: {}", tbl, col, ex.getMessage());
+                        }
+                    } else {
+                        try {
+                            entityManager.createNativeQuery(
+                                "DELETE FROM " + tbl + " WHERE " + col + " = :id"
+                            ).setParameter("id", userId).executeUpdate();
+                        } catch (Exception ex) {
+                            log.debug("Dynamic sweep non-nullable delete notice for {}.{}: {}", tbl, col, ex.getMessage());
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Dynamic sweep check notice: {}", ex.getMessage());
+        }
+
+        // Final delete of the user record if still present
+        try {
+            entityManager.createNativeQuery("DELETE FROM users WHERE id = :id")
+                .setParameter("id", userId)
+                .executeUpdate();
+        } catch (Exception e) {
+            log.debug("Final user delete notice: {}", e.getMessage());
         }
     }
 
@@ -1632,7 +1890,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     private byte[] generatePlatformAdministratorsCsv(String actorEmail) {
         List<User> list = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .filter(u -> isAdministrativeRole(u.getRole()))
                 .toList();
 
         DateTimeFormatter dtFmtHeader = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
@@ -1723,7 +1981,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     private byte[] generatePlatformAdministratorsJson(String actorEmail) {
         List<User> list = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .filter(u -> isAdministrativeRole(u.getRole()))
                 .toList();
 
         String isoNow = LocalDateTime.now().toString();
@@ -1826,7 +2084,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     private byte[] generatePlatformAdministratorsExcel(String actorEmail) {
         List<User> list = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .filter(u -> isAdministrativeRole(u.getRole()))
                 .toList();
 
         DateTimeFormatter dtFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");

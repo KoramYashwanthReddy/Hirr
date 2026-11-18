@@ -49,7 +49,12 @@ public class AuthController {
             @Valid @RequestBody VerifyOtpRequest request) {
         OtpResponse response = otpService.verifyOtp(request.getEmail(), request.getOtpCode());
         if (!response.isVerified()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.success(response.getMessage(), response));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.<OtpResponse>builder()
+                            .success(false)
+                            .message(response.getMessage())
+                            .data(response)
+                            .build());
         }
         return ResponseEntity.ok(ApiResponse.success("Email verified successfully", response));
     }

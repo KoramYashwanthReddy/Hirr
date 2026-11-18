@@ -284,9 +284,9 @@ function renderSidebar() {
         <!-- 3. FIXED BOTTOM OWNER PROFILE SECTION -->
         <div class="co-sidebar-footer">
             <div class="co-sidebar-user-card" id="co-sidebar-profile-trigger" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Account settings &amp; actions">
-                <div class="co-avatar-circle" id="co-sidebar-user-avatar">BR</div>
+                <div class="co-avatar-circle" id="co-sidebar-user-avatar">CO</div>
                 <div class="co-user-meta">
-                    <span class="co-user-name" id="co-sidebar-user-name">Bhopal R.</span>
+                    <span class="co-user-name" id="co-sidebar-user-name">Company Owner</span>
                     <span class="co-user-role-label">Company Owner</span>
                 </div>
                 <svg class="co-user-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
@@ -335,15 +335,31 @@ async function populateUserInfo() {
         if (user.name && user.name !== 'Company Owner' && user.name !== 'COMPANY_OWNER') {
             nameEl.textContent = user.name;
         } else {
-            nameEl.textContent = 'Bhopal R.';
+            const rawUser = localStorage.getItem('hyrr_user_data') || localStorage.getItem('user');
+            let resolved = 'Company Owner';
+            if (rawUser) {
+                try {
+                    const parsed = JSON.parse(rawUser);
+                    resolved = parsed.fullName || parsed.name || parsed.email || resolved;
+                } catch (e) {}
+            }
+            nameEl.textContent = resolved;
         }
     }
     if (avatarEl) {
-        if (user.initials && user.initials !== 'CO') {
-            avatarEl.textContent = user.initials;
-        } else {
-            avatarEl.textContent = 'BR';
+        let initials = user.initials;
+        if (!initials || initials === 'CO' || initials === 'BR') {
+            const name = (nameEl ? nameEl.textContent : user.name || '') || '';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length >= 2 && parts[0] && parts[1]) {
+                initials = (parts[0][0] + parts[1][0]).toUpperCase();
+            } else if (parts.length === 1 && parts[0].length > 0) {
+                initials = parts[0].substring(0, 2).toUpperCase();
+            } else {
+                initials = 'CO';
+            }
         }
+        avatarEl.textContent = initials;
     }
 
     // 1. Immediately update from cached count if present

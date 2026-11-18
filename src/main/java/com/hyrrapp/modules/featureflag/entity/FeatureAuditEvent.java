@@ -9,19 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(
-        name = "feature_audit_events",
-        indexes = {
-                @Index(name = "idx_fa_sequence", columnList = "sequence_number", unique = true),
-                @Index(name = "idx_fa_timestamp", columnList = "timestamp"),
-                @Index(name = "idx_fa_feature_key", columnList = "feature_key"),
-                @Index(name = "idx_fa_resource", columnList = "resource_type, resource_id"),
-                @Index(name = "idx_fa_event_type", columnList = "event_type"),
-                @Index(name = "idx_fa_action", columnList = "action"),
-                @Index(name = "idx_fa_actor_email", columnList = "actor_email"),
-                @Index(name = "idx_fa_company_id", columnList = "company_id")
-        }
-)
+@Table(name = "feature_audit_events")
 @Getter
 @Setter
 @NoArgsConstructor
