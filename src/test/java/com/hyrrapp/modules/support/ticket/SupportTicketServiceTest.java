@@ -5,6 +5,7 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.team.service.SupportTeamService;
 import com.hyrrapp.modules.support.tenant.service.TenantSecurityBoundaryService;
+import com.hyrrapp.modules.support.tenant.service.SupportCompanyMembershipService;
 import com.hyrrapp.modules.support.ticket.dto.*;
 import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +15,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +37,9 @@ class SupportTicketServiceTest {
     @Mock
     private TenantSecurityBoundaryService tenantSecurityBoundaryService;
 
+    @Mock
+    private SupportCompanyMembershipService supportCompanyMembershipService;
+
     @InjectMocks
     private SupportTicketServiceImpl ticketService;
 
@@ -41,6 +47,8 @@ class SupportTicketServiceTest {
     void setUp() {
         lenient().when(supportAuthorizationService.hasPermission(anyLong(), anyString())).thenReturn(false);
         lenient().when(supportTeamService.canUserAccessTeamScope(anyLong(), anyString())).thenReturn(false);
+        ticketService.setSupportCompanyMembershipService(supportCompanyMembershipService);
+        lenient().doNothing().when(supportCompanyMembershipService).requireMembership(anyLong(), anyString());
         ticketService.init();
     }
 
@@ -124,6 +132,21 @@ class SupportTicketServiceTest {
     }
 
     @Test
+    @DisplayName("Company-scoped ticket creation delegates membership enforcement before saving")
+    void testCreateTicket_RequiresVerifiedCompanyMembership() {
+        CreateTicketRequest request = CreateTicketRequest.builder()
+                .subject("Unauthorized tenant assignment")
+                .description("Attempt to attach this ticket to a company without membership proof.")
+                .companyId("COMP-42")
+                .build();
+        org.mockito.Mockito.doThrow(new org.springframework.security.access.AccessDeniedException("denied"))
+                .when(supportCompanyMembershipService).requireMembership(22L, "COMP-42");
+
+        assertThatThrownBy(() -> ticketService.createTicket(request, 22L, "u@example.com", "User", "127.0.0.1"))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    }
+
+    @Test
     @DisplayName("Test 5: Unique reference generator conforms to format and Crockford-style alphabet")
     void testGenerateUniqueReference_FormatAndAlphabet() {
         String regex = "^HIRR-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$";
@@ -177,11 +200,48 @@ class SupportTicketServiceTest {
         TicketDto created = ticketService.createTicket(req, 40L, "finance@fintech.com", "Finance User", "127.0.0.1");
 
         // Configure agent scope
+        lenient().when(supportAuthorizationService.hasPermission(50L, "PERM-SUPPORT-READ")).thenReturn(true);
         lenient().when(supportTeamService.canUserAccessTeamScope(50L, "COMP-FINTECH")).thenReturn(true);
 
         TicketDto retrieved = ticketService.getTicketByReference(created.getPublicReference(), 50L, "agent50@hyrrapp.com", true, "127.0.0.1");
         assertThat(retrieved).isNotNull();
         assertThat(retrieved.getId()).isEqualTo(created.getId());
+    }
+
+    @Test
+    @DisplayName("Ticket reads fail closed when support permission or team scope cannot be verified")
+    void testGetTicketByReference_FailsClosedWhenSupportAuthorizationDependenciesAreMissing() {
+        CreateTicketRequest req = CreateTicketRequest.builder()
+                .subject("Company support access check")
+                .description("A scoped support agent must have permission and a verified company team scope.")
+                .companyId("COMP-FINTECH")
+                .build();
+        TicketDto created = ticketService.createTicket(req, 40L, "finance@fintech.com", "Finance User", "127.0.0.1");
+
+        ReflectionTestUtils.setField(ticketService, "supportAuthorizationService", null);
+        lenient().when(supportTeamService.canUserAccessTeamScope(50L, "COMP-FINTECH")).thenReturn(true);
+
+        assertThatThrownBy(() -> ticketService.getTicketByReference(
+                created.getPublicReference(), 50L, "agent50@hyrrapp.com", true, "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Company-scoped ticket reads fail closed when team membership cannot be checked")
+    void testGetTicketByReference_FailsClosedWhenTeamScopeServiceIsMissing() {
+        CreateTicketRequest req = CreateTicketRequest.builder()
+                .subject("Company support scope check")
+                .description("A support agent must be assigned to the ticket company before reading it.")
+                .companyId("COMP-FINTECH")
+                .build();
+        TicketDto created = ticketService.createTicket(req, 40L, "finance@fintech.com", "Finance User", "127.0.0.1");
+
+        lenient().when(supportAuthorizationService.hasPermission(50L, "PERM-SUPPORT-READ")).thenReturn(true);
+        ReflectionTestUtils.setField(ticketService, "supportTeamService", null);
+
+        assertThatThrownBy(() -> ticketService.getTicketByReference(
+                created.getPublicReference(), 50L, "agent50@hyrrapp.com", true, "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -218,6 +278,30 @@ class SupportTicketServiceTest {
     }
 
     @Test
+    @DisplayName("Requester search returns bounded database-style pages while metrics cover all matching tickets")
+    void requesterSearchIsBoundedAndMetricsAreNotPageLimited() {
+        for (int i = 0; i < 105; i++) {
+            ticketService.createTicket(CreateTicketRequest.builder()
+                    .subject("Portal ticket " + i)
+                    .description("Customer portal pagination test ticket number " + i + ".")
+                    .companyId("COMP-PORTAL")
+                    .build(), 6060L, "portal@example.test", "Portal User", "127.0.0.1");
+        }
+
+        var page = ticketService.searchRequesterTickets(6060L, "COMP-PORTAL", "OPEN", null,
+                null, null, null, "Portal ticket", "updatedAt", false, 0, 500);
+        var metrics = ticketService.getRequesterTicketMetrics(6060L, "COMP-PORTAL");
+
+        assertThat(page.getItems()).hasSize(100);
+        assertThat(page.getSize()).isEqualTo(100);
+        assertThat(page.getTotalElements()).isEqualTo(105);
+        assertThat(page.isHasNext()).isTrue();
+        assertThat(metrics.totalTickets()).isEqualTo(105);
+        assertThat(metrics.openTickets()).isEqualTo(105);
+        assertThat(ticketService.getRequesterCompanyIds(6060L)).containsExactly("COMP-PORTAL");
+    }
+
+    @Test
     @DisplayName("Test 11: Agent ticket listing filters by status and company")
     void testGetAgentTickets_FiltersByCompanyAndStatus() {
         CreateTicketRequest req = CreateTicketRequest.builder()
@@ -248,6 +332,152 @@ class SupportTicketServiceTest {
         assertThat(audits.get(0).getAction()).isEqualTo("TICKET_CREATED");
         assertThat(audits.get(0).getOutcome()).isEqualTo("SUCCESS");
         assertThat(audits.get(0).getActorUserId()).isEqualTo(90L);
+    }
+
+    @Test
+    @DisplayName("Tenant-scoped audit reads contain only events attached to that company")
+    void testGetAudits_FiltersByVerifiedCompanyScope() {
+        TicketDto companyTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Company ticket audit scope")
+                        .description("Audit rows for this ticket belong to the ACME company tenant.")
+                        .companyId("COMP-ACME")
+                        .build(), 91L, "member@acme.example", "Member", "127.0.0.1");
+        TicketDto personalTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Personal ticket audit scope")
+                        .description("Audit rows for this personal ticket are not company visible.")
+                        .build(), 92L, "user@example.invalid", "User", "127.0.0.1");
+
+        List<TicketAuditLogDto> scopedAudits = ticketService.getAudits(null, null, "COMP-ACME");
+
+        assertThat(scopedAudits).anyMatch(a -> companyTicket.getPublicReference().equals(a.getPublicReference()));
+        assertThat(scopedAudits).noneMatch(a -> personalTicket.getPublicReference().equals(a.getPublicReference()));
+    }
+
+    @Test
+    @DisplayName("Ticket audit pages are bounded, ordered, and restricted to the verified tenant")
+    void testGetAuditsPage_IsBoundedAndTenantScoped() {
+        TicketDto first = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("First tenant audit pagination ticket")
+                        .description("Synthetic test record for paged audit history.")
+                        .companyId("COMP-PAGE")
+                        .build(), 201L, "first@example.test", "First", "127.0.0.1");
+        TicketDto second = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Second tenant audit pagination ticket")
+                        .description("Synthetic test record for paged audit history.")
+                        .companyId("COMP-PAGE")
+                        .build(), 202L, "second@example.test", "Second", "127.0.0.1");
+
+        TicketPageResponse<TicketAuditLogDto> firstPage = ticketService.getAuditsPage(null, null, "COMP-PAGE", 0, 1);
+        TicketPageResponse<TicketAuditLogDto> secondPage = ticketService.getAuditsPage(null, null, "COMP-PAGE", 1, 1);
+        TicketPageResponse<TicketAuditLogDto> otherTenant = ticketService.getAuditsPage(null, null, "COMP-OTHER", 0, 1000);
+
+        assertThat(firstPage.getItems()).hasSize(1);
+        assertThat(firstPage.getSize()).isEqualTo(1);
+        assertThat(firstPage.isHasNext()).isTrue();
+        assertThat(secondPage.getItems()).hasSize(1);
+        assertThat(secondPage.getItems().getFirst().getAuditId())
+                .isNotEqualTo(firstPage.getItems().getFirst().getAuditId());
+        assertThat(firstPage.getItems()).allMatch(a -> first.getPublicReference().equals(a.getPublicReference())
+                || second.getPublicReference().equals(a.getPublicReference()));
+        assertThat(otherTenant.getSize()).isEqualTo(100);
+        assertThat(otherTenant.getItems()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Requester and agent ticket pages use ticket ID as a stable creation-time tie-breaker")
+    void ticketQueuePagesHaveDeterministicOrderingAndMaximumSize() {
+        TicketDto olderId = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("First stable queue ticket")
+                        .description("Synthetic record with a shared timestamp for queue ordering.")
+                        .companyId("COMP-QUEUE")
+                        .build(), 801L, "queue@example.test", "Queue User", "127.0.0.1");
+        TicketDto newerId = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Second stable queue ticket")
+                        .description("Synthetic record with a shared timestamp for queue ordering.")
+                        .companyId("COMP-QUEUE")
+                        .build(), 801L, "queue@example.test", "Queue User", "127.0.0.1");
+        var sharedTimestamp = Instant.parse("2026-01-01T00:00:00Z");
+        olderId.setCreatedAt(sharedTimestamp);
+        newerId.setCreatedAt(sharedTimestamp);
+
+        TicketPageResponse<TicketDto> requesterFirst = ticketService.getRequesterTickets(801L, 0, 1, null);
+        TicketPageResponse<TicketDto> requesterSecond = ticketService.getRequesterTickets(801L, 1, 1, null);
+        TicketPageResponse<TicketDto> agentFirst = ticketService.getAgentTickets(1L, "GLOBAL", 0, 1,
+                null, "COMP-QUEUE");
+        TicketPageResponse<TicketDto> oversized = ticketService.getRequesterTickets(801L, 0, 1000, null);
+
+        assertThat(requesterFirst.getItems().getFirst().getId()).isEqualTo(newerId.getId());
+        assertThat(requesterSecond.getItems().getFirst().getId()).isEqualTo(olderId.getId());
+        assertThat(agentFirst.getItems().getFirst().getId()).isEqualTo(newerId.getId());
+        assertThat(oversized.getSize()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("Classification updates require update permission and the ticket company scope")
+    void classificationUpdatesEnforcePermissionAndTenantScopeInService() {
+        TicketDto companyTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Company-scoped classification security")
+                        .description("Synthetic ticket used to verify service-level tenant enforcement.")
+                        .companyId("COMP-CLASSIFY")
+                        .build(), 401L, "requester@company.test", "Requester", "127.0.0.1");
+        var update = com.hyrrapp.modules.support.ticket.priority.dto.UpdateTicketClassificationRequest.builder()
+                .priority("HIGH").build();
+
+        lenient().when(supportAuthorizationService.hasPermission(501L, "support.ticket.update")).thenReturn(true);
+        lenient().when(supportTeamService.canUserAccessTeamScope(501L, "COMP-CLASSIFY")).thenReturn(false);
+        assertThatThrownBy(() -> ticketService.updateTicketClassification(companyTicket.getPublicReference(),
+                update, 501L, "agent@other-company.test", true, "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(ticketService.findTicketByReference(companyTicket.getPublicReference()).orElseThrow().getPriority())
+                .isEqualTo(companyTicket.getPriority());
+        assertThat(ticketService.getAudits(companyTicket.getPublicReference(), null)).anyMatch(a ->
+                "TICKET_CLASSIFICATION_UPDATE_DENIED".equals(a.getAction()) && "DENIED".equals(a.getOutcome()));
+
+        TicketDto scopedTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Authorized company-scoped classification")
+                        .description("Synthetic ticket used to verify an assigned support scope can update it.")
+                        .companyId("COMP-ASSIGNED")
+                        .build(), 402L, "another@company.test", "Requester", "127.0.0.1");
+        lenient().when(supportAuthorizationService.hasPermission(502L, "support.ticket.update")).thenReturn(true);
+        lenient().when(supportTeamService.canUserAccessTeamScope(502L, "COMP-ASSIGNED")).thenReturn(true);
+
+        TicketDto updated = ticketService.updateTicketClassification(scopedTicket.getPublicReference(), update,
+                502L, "assigned-agent@company.test", true, "127.0.0.1");
+        assertThat(updated.getPriority()).isEqualTo("HIGH");
+    }
+
+    @Test
+    @DisplayName("Status transitions require update permission and the ticket company scope")
+    void statusTransitionsEnforcePermissionAndTenantScopeInService() {
+        TicketDto companyTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Company-scoped transition authorization")
+                        .description("Synthetic ticket used to verify service-level transition authorization.")
+                        .companyId("COMP-TRANSITION")
+                        .build(), 601L, "requester@company.test", "Requester", "127.0.0.1");
+        var request = com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionRequest.builder()
+                .targetStatus("IN_PROGRESS").expectedCurrentStatus("OPEN").expectedVersion(0L).build();
+
+        lenient().when(supportAuthorizationService.hasPermission(701L, "support.ticket.update")).thenReturn(true);
+        lenient().when(supportTeamService.canUserAccessTeamScope(701L, "COMP-TRANSITION")).thenReturn(false);
+        assertThatThrownBy(() -> ticketService.transitionTicketStatus(companyTicket.getPublicReference(), request,
+                701L, "agent@other-company.test", true, "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        TicketDto unchanged = ticketService.findTicketByReference(companyTicket.getPublicReference()).orElseThrow();
+        assertThat(unchanged.getStatus()).isEqualTo("OPEN");
+        assertThat(unchanged.getVersion()).isZero();
+        assertThat(ticketService.getAudits(companyTicket.getPublicReference(), null)).anyMatch(a ->
+                "TRANSITION_DENIED".equals(a.getAction()) && "DENIED".equals(a.getOutcome()));
+
+        lenient().when(supportTeamService.canUserAccessTeamScope(702L, "COMP-TRANSITION")).thenReturn(true);
+        lenient().when(supportAuthorizationService.hasPermission(702L, "support.ticket.update")).thenReturn(true);
+        TicketDto allowedTicket = ticketService.createTicket(CreateTicketRequest.builder()
+                        .subject("Authorized company transition")
+                        .description("Synthetic ticket used to verify an assigned support scope can transition it.")
+                        .companyId("COMP-TRANSITION")
+                        .build(), 602L, "another@company.test", "Requester", "127.0.0.1");
+        var allowed = ticketService.transitionTicketStatus(allowedTicket.getPublicReference(), request,
+                702L, "assigned-agent@company.test", true, "127.0.0.1");
+        assertThat(allowed.getNewStatus()).isEqualTo("IN_PROGRESS");
     }
 }
 

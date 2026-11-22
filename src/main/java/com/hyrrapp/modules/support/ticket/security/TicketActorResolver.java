@@ -13,6 +13,9 @@ public final class TicketActorResolver {
     }
 
     public static User requireUser(Authentication authentication, UserRepository userRepository) {
+        if (userRepository == null) {
+            throw new AccessDeniedException("Persisted user identity could not be verified");
+        }
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication.getPrincipal() == null
                 || "anonymousUser".equals(authentication.getPrincipal())) {

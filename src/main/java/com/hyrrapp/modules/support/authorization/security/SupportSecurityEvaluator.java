@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
@@ -136,14 +137,9 @@ public class SupportSecurityEvaluator {
             return true;
         }
 
-        if (ticketService == null) {
-            return hasPermission("support.ticket.read");
-        }
-
-        Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
         if (ticketOpt.isEmpty()) {
-            // Conceal non-existence; let controller/service throw standard 404
-            return true;
+            return false;
         }
 
         TicketDto ticket = ticketOpt.get();
@@ -188,12 +184,8 @@ public class SupportSecurityEvaluator {
             return true;
         }
 
-        if (ticketService == null) {
-            return hasPermission("support.ticket.update");
-        }
-
-        Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-        if (ticketOpt.isEmpty()) return true;
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isEmpty()) return false;
 
         TicketDto ticket = ticketOpt.get();
         if (principal.getId().equals(ticket.getRequesterUserId())) {
@@ -217,12 +209,8 @@ public class SupportSecurityEvaluator {
             return true;
         }
 
-        if (ticketService == null) {
-            return hasPermission("support.ticket.close");
-        }
-
-        Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-        if (ticketOpt.isEmpty()) return true;
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isEmpty()) return false;
 
         TicketDto ticket = ticketOpt.get();
         if (principal.getId().equals(ticket.getRequesterUserId())) {
@@ -252,14 +240,11 @@ public class SupportSecurityEvaluator {
             return false;
         }
 
-        if (ticketService != null) {
-            Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-            if (ticketOpt.isPresent()) {
-                return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
-            }
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isPresent()) {
+            return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
         }
-
-        return true;
+        return false;
     }
 
     // =========================================================================
@@ -285,14 +270,12 @@ public class SupportSecurityEvaluator {
             return false;
         }
 
-        if (ticketService != null) {
-            Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-            if (ticketOpt.isPresent()) {
-                return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
-            }
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isPresent()) {
+            return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
         }
 
-        return true;
+        return false;
     }
 
     public boolean canCreateInternalNote(String ticketReference) {
@@ -316,14 +299,12 @@ public class SupportSecurityEvaluator {
             return false;
         }
 
-        if (ticketService != null) {
-            Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-            if (ticketOpt.isPresent()) {
-                return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
-            }
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isPresent()) {
+            return checkCompanyScopeMatch(principal.getId(), ticketOpt.get().getCompanyId());
         }
 
-        return true;
+        return false;
     }
 
     public boolean canReadAttachments(String ticketReference) {
@@ -782,10 +763,8 @@ public class SupportSecurityEvaluator {
             return true;
         }
 
-        if (ticketService == null) return true;
-
-        Optional<TicketDto> ticketOpt = ticketService.findTicketByReference(ticketReference);
-        if (ticketOpt.isEmpty()) return true;
+        Optional<TicketDto> ticketOpt = findTicketForAuthorization(ticketReference);
+        if (ticketOpt.isEmpty()) return false;
 
         TicketDto ticket = ticketOpt.get();
         if (principal.getId().equals(ticket.getRequesterUserId())) {
@@ -3559,6 +3538,20 @@ public class SupportSecurityEvaluator {
             return true;
         }
         return userScope != null && userScope.equalsIgnoreCase(ticketCompanyId);
+    }
+
+    private Optional<TicketDto> findTicketForAuthorization(String ticketReference) {
+        if (ticketService == null) {
+            log.error("Ticket authorization denied because ticket lookup is unavailable");
+            throw new AccessDeniedException("Ticket access cannot be verified");
+        }
+        try {
+            return Optional.ofNullable(ticketService.findTicketByReference(ticketReference)).orElseGet(Optional::empty);
+        } catch (RuntimeException exception) {
+            log.error("Ticket authorization lookup failed; denying access (exception type: {})",
+                    exception.getClass().getSimpleName());
+            throw new AccessDeniedException("Ticket access cannot be verified", exception);
+        }
     }
 
     private UserPrincipal getCurrentPrincipal() {

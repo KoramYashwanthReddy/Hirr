@@ -89,7 +89,7 @@ public class ApiIntegrationsController {
         return ResponseEntity.ok(ApiResponse.success("API key regenerated successfully", response));
     }
 
-    @PostMapping("/test-all")
+    @RequestMapping(value = "/test-all", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseEntity<ApiResponse<List<IntegrationTestResultDto>>> testAllIntegrations(
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
         List<IntegrationTestResultDto> response = integrationsService.testAllIntegrations(currentSuperAdmin.getUsername());

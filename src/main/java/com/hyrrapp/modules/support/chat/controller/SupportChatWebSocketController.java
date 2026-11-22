@@ -4,7 +4,6 @@ import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.support.chat.dto.ChatMessageDto;
 import com.hyrrapp.modules.support.chat.dto.SendChatMessageRequest;
 import com.hyrrapp.modules.support.chat.service.SupportChatService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Controller;
 import java.security.Principal;
 
 @Controller
-@Slf4j
 public class SupportChatWebSocketController {
 
     private final SupportChatService chatService;
@@ -33,22 +31,24 @@ public class SupportChatWebSocketController {
             Principal principal) {
 
         if (principal == null) {
-            log.warn("WebSocket chat message rejected: unauthenticated sender for session {}", sessionId);
-            return;
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "An authenticated persisted user is required to send a chat message");
         }
 
         if (!(principal instanceof Authentication auth)
                 || !(auth.getPrincipal() instanceof UserPrincipal up)
                 || up.getId() == null || up.getEmail() == null || up.getEmail().isBlank()) {
-            log.warn("WebSocket chat message rejected: principal has no persisted user identity for session {}", sessionId);
-            return;
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Authenticated chat sender has no persisted user identity");
         }
 
         Long userId = up.getId();
         String email = up.getEmail();
         String name = up.getFirstName() != null ? up.getFirstName() + (up.getLastName() != null ? " " + up.getLastName() : "") : "User";
         String role = auth.getAuthorities() == null ? "ROLE_USER" : auth.getAuthorities().stream()
-                .map(Object::toString).filter(value -> value.startsWith("ROLE_")).findFirst().orElse("ROLE_USER");
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .filter(value -> value.startsWith("ROLE_SUPPORT_") || "ROLE_ADMIN".equals(value) || "ROLE_SUPER_ADMIN".equals(value))
+                .findFirst().orElse("ROLE_USER");
         String senderType = role.startsWith("ROLE_SUPPORT_") || role.equals("ROLE_ADMIN") || role.equals("ROLE_SUPER_ADMIN")
                 ? "AGENT" : "CUSTOMER";
 

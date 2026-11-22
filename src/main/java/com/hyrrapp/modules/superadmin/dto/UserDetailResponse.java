@@ -22,6 +22,7 @@ public class UserDetailResponse {
 
     // ── Core identity ──────────────────────────────────────────────────────────
     private Long id;
+    private String userCode;
     private String name;
     private String firstName;
     private String lastName;
@@ -31,6 +32,8 @@ public class UserDetailResponse {
     private String phone;
     private String department;
     private String title;
+    private String company;
+    private String companyName;
     private String workLocation;
     private String timezone;
     private String employeeId;
@@ -94,6 +97,11 @@ public class UserDetailResponse {
 
         String accountType = deriveAccountType(user.getRole());
         String accountSource = deriveAccountSource(user.getRole());
+        String formattedCode = String.format("USR%03d", user.getId());
+        String compName = user.getCompanyName();
+        if ((compName == null || compName.isBlank()) && user.getCompanyMembers() != null && !user.getCompanyMembers().isEmpty()) {
+            compName = user.getCompanyMembers().get(0).getCompany() != null ? user.getCompanyMembers().get(0).getCompany().getName() : null;
+        }
 
         long ageDays = 0;
         LocalDateTime lastLogin = null;
@@ -109,6 +117,7 @@ public class UserDetailResponse {
 
         return UserDetailResponse.builder()
                 .id(user.getId())
+                .userCode(formattedCode)
                 .name(user.getName())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
@@ -118,6 +127,8 @@ public class UserDetailResponse {
                 .phone(user.getPhone())
                 .department(user.getDepartment())
                 .title(user.getTitle())
+                .company(compName)
+                .companyName(compName)
                 .workLocation(user.getWorkLocation())
                 .timezone(user.getTimezone())
                 .employeeId(user.getEmployeeId())
@@ -141,16 +152,25 @@ public class UserDetailResponse {
     }
 
     private static String deriveAccountType(Role role) {
+        if (role == null) return "Registered User";
         return switch (role) {
-            case SUPER_ADMIN -> "System Account";
+            case SUPER_ADMIN -> "System Account (Super Admin)";
+            case SYSTEM_ADMIN -> "Platform Operations (System Admin)";
+            case COMPANY_OWNER -> "Enterprise Workspace Owner";
+            case COMPANY_ADMIN -> "Enterprise Administrator";
+            case RECRUITER -> "Talent Acquisition Recruiter";
+            case HIRING_MANAGER -> "Department Hiring Manager";
             case ADMIN -> "Platform Administrator";
+            case USER -> "Candidate / Job Seeker";
             default -> "Registered User";
         };
     }
 
     private static String deriveAccountSource(Role role) {
+        if (role == null) return "Self Registration";
         return switch (role) {
             case SUPER_ADMIN -> "System Initialization";
+            case SYSTEM_ADMIN -> "Internal Infrastructure";
             case ADMIN -> "Admin Created";
             default -> "Self Registration";
         };

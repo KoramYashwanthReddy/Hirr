@@ -22,24 +22,24 @@ public class SupportTicketAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(name = "audit_id", nullable = false, unique = true, length = 64)
+    @Column(name = "audit_id", nullable = false, unique = true, length = 64, updatable = false)
     private String auditId;
-    @Column(name = "ticket_id")
+    @Column(name = "ticket_id", updatable = false)
     private Long ticketId;
-    @Column(name = "public_reference", nullable = false, length = 32)
+    @Column(name = "public_reference", nullable = false, length = 32, updatable = false)
     private String publicReference;
-    @Column(name = "actor_user_id", nullable = false)
+    @Column(name = "actor_user_id", nullable = false, updatable = false)
     private Long actorUserId;
-    @Column(name = "actor_email", nullable = false, length = 128)
+    @Column(name = "actor_email", nullable = false, length = 128, updatable = false)
     private String actorEmail;
-    @Column(nullable = false, length = 32)
+    @Column(nullable = false, length = 32, updatable = false)
     private String action;
-    @Column(nullable = false, length = 32)
+    @Column(nullable = false, length = 32, updatable = false)
     private String outcome;
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT", updatable = false)
     private String details;
-    @Column(name = "client_ip", length = 64)
+    @Column(name = "client_ip", length = 64, updatable = false)
     private String clientIp;
-    @Column(name = "timestamp", nullable = false)
+    @Column(name = "timestamp", nullable = false, updatable = false)
     private Instant timestamp;
 }

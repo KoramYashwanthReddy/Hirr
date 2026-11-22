@@ -61,11 +61,8 @@ public interface OmnichannelSupportContinuityService {
             OmnichannelAuthContext auth
     );
 
-    String computeWebhookSignature(
-            String providerCode,
-            String webhookEventId,
-            String externalMessageId,
-            long timestampEpochSeconds
-    );
+    String computeInboundWebhookSignature(InboundOmnichannelWebhookRequest request);
+
+    String computeDeliveryStatusWebhookSignature(OmnichannelDeliveryStatusCallbackRequest request);
 }
 

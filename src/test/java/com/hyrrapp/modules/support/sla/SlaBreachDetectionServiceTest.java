@@ -52,6 +52,24 @@ class SlaBreachDetectionServiceTest {
     }
 
     @Test
+    @DisplayName("Ticket waiting pauses SLA clocks and active progress resumes them")
+    void testTicketStatusChangesPauseAndResumeClocks() {
+        String ticketRef = "TCK-STATUS-CLOCK-01";
+        Instant createdAt = Instant.parse("2026-06-08T04:00:00Z");
+        clockService.initializeClocksForTicket(ticketRef, createdAt, "SYSTEM");
+
+        breachDetectionService.onTicketStatusChanged(ticketRef, "WAITING_FOR_CUSTOMER",
+                createdAt.plus(10, ChronoUnit.MINUTES), "agent@example.invalid", "Waiting for customer");
+        assertTrue(clockService.getTicketClocks(ticketRef).stream()
+                .allMatch(clock -> clock.getClockState() == SlaClockState.PAUSED));
+
+        breachDetectionService.onTicketStatusChanged(ticketRef, "IN_PROGRESS",
+                createdAt.plus(20, ChronoUnit.MINUTES), "customer@example.invalid", "Customer replied");
+        assertTrue(clockService.getTicketClocks(ticketRef).stream()
+                .allMatch(clock -> clock.getClockState() == SlaClockState.RUNNING));
+    }
+
+    @Test
     @DisplayName("BDT-01: Qualifying public agent response before deadline marks commitment MET")
     void testQualifyingResponseBeforeDeadline() {
         String ticketRef = "TCK-BDT-001";
@@ -264,5 +282,27 @@ class SlaBreachDetectionServiceTest {
         List<SlaBreachRecordDto> afterReopenBreaches = breachDetectionService.listBreaches(SlaCommitmentType.RESOLUTION, null, ticketRef, null, null, 0, 10);
         assertEquals(1, afterReopenBreaches.size());
         assertEquals(initialBreaches.get(0).getId(), afterReopenBreaches.get(0).getId());
+    }
+
+    @Test
+    @DisplayName("BDT-11: Cancelling a ticket durably cancels pending deadlines and suppresses later breach detection")
+    void testCancellationCancelsPendingDeadlines() {
+        String ticketRef = "TCK-BDT-011";
+        Instant created = Instant.parse("2026-06-08T04:00:00Z");
+        deadlineService.calculateDeadlinesForTicket(ticketRef, created, "SYSTEM");
+        Instant cancelledAt = created.plus(20, ChronoUnit.MINUTES);
+
+        breachDetectionService.onTicketCancelled(ticketRef, cancelledAt, "agent@hyrrapp.com");
+
+        List<TicketSlaDeadlineDto> cancelled = deadlineService.getTicketDeadlines(ticketRef);
+        assertTrue(cancelled.stream().allMatch(dl -> dl.getStatus() == DeadlineStatus.CANCELLED));
+
+        Instant afterDeadlines = cancelled.stream()
+                .map(TicketSlaDeadlineDto::getCalculatedDeadline)
+                .max(Instant::compareTo)
+                .orElseThrow()
+                .plus(1, ChronoUnit.DAYS);
+        assertTrue(breachDetectionService.evaluateTicketBreaches(ticketRef, afterDeadlines).isEmpty());
+        assertTrue(breachDetectionService.listBreaches(null, null, ticketRef, null, null, 0, 10).isEmpty());
     }
 }

@@ -385,8 +385,10 @@ public class EscalationExecutionServiceImpl implements EscalationExecutionServic
             supportAssignmentService.transferTicket(ticketRef, transferReq, actorId, actorEmail);
             log.info("Transferred ticket {} ownership to {}:{} due to escalation", ticketRef, targetType, targetId);
         } catch (Exception e) {
-            log.warn("Ownership transfer for ticket {} encountered: {}", ticketRef, e.getMessage());
-            // Handled gracefully without aborting if target is role/manager or simulated queue
+            log.warn("Ownership transfer failed for ticket {} to {}:{}", ticketRef, targetType, targetId, e);
+            throw new IllegalStateException(
+                    "Could not transfer ticket " + ticketRef + " during escalation to " + targetType + ":" + targetId,
+                    e);
         }
     }
 

@@ -5,6 +5,7 @@ import { SecurityThreatRadar } from '../components/SecurityThreatRadar';
 import { IamPrivilegedPoliciesTable } from '../components/IamPrivilegedPoliciesTable';
 import { IncidentQuarantineStream } from '../components/IncidentQuarantineStream';
 import { CryptographicKeyRotationCard } from '../components/CryptographicKeyRotationCard';
+import { AdminConsoleLayout } from '../../components/AdminConsoleLayout';
 import { securityAdminStyles } from '../styles/security-admin.styles';
 
 export const SecurityAdminDashboardPage: React.FC = () => {
@@ -19,8 +20,8 @@ export const SecurityAdminDashboardPage: React.FC = () => {
   } = useSecurityAdmin();
 
   return (
-    <div className={securityAdminStyles.container}>
-      <main className={securityAdminStyles.main}>
+    <AdminConsoleLayout activeRole="SECURITY_ADMIN" pageTitle="Security Admin">
+      <div className={securityAdminStyles.main}>
         <SecurityAdminHeader
           data={data}
           isLoading={isLoading}
@@ -42,7 +43,7 @@ export const SecurityAdminDashboardPage: React.FC = () => {
           isExecuting={isExecuting}
           onRotateKey={triggerKeyRotation}
         />
-      </main>
-    </div>
+      </div>
+    </AdminConsoleLayout>
   );
 };

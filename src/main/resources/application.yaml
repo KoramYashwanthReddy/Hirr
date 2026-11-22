@@ -334,6 +334,8 @@ hyrrapp:
     tickets:
       default-sla-hours: ${SUPPORT_DEFAULT_SLA_HOURS:24}
       max-attachment-size-mb: ${SUPPORT_MAX_ATTACHMENT_SIZE_MB:25}
+    omnichannel:
+      webhook-signing-key: ${SUPPORT_OMNICHANNEL_WEBHOOK_SIGNING_KEY:}
     refunds:
       dual-control-threshold: ${SUPPORT_DUAL_CONTROL_REFUND_THRESHOLD:250}
     ai:

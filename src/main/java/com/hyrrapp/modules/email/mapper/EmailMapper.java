@@ -35,6 +35,7 @@ public final class EmailMapper {
                 .failureReason(emailMessage.getFailureReason())
                 .relatedResourceType(emailMessage.getRelatedResourceType())
                 .relatedResourceId(emailMessage.getRelatedResourceId())
+                .idempotencyKey(emailMessage.getIdempotencyKey())
                 .createdAt(emailMessage.getCreatedAt())
                 .build();
     }

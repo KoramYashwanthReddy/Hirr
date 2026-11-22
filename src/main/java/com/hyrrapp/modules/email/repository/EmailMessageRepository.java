@@ -30,6 +30,11 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long
 
     Optional<EmailMessage> findByIdAndUserId(Long id, Long userId);
 
+    Optional<EmailMessage> findByIdAndRelatedResourceTypeAndRelatedResourceId(Long id, String relatedResourceType, Long relatedResourceId);
+
+    List<EmailMessage> findByRelatedResourceTypeAndRelatedResourceIdOrderByCreatedAtDescIdDesc(
+            String relatedResourceType, Long relatedResourceId, Pageable pageable);
+
     Optional<EmailMessage> findByIdempotencyKey(String idempotencyKey);
 
     long countByUserIdAndStatus(Long userId, EmailStatus status);

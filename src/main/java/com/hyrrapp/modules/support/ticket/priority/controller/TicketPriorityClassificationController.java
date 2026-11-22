@@ -81,7 +81,7 @@ public class TicketPriorityClassificationController {
     }
 
     @PutMapping("/tickets/{reference}")
-    @PreAuthorize("hasAnyRole('SUPPORT_ADMIN', 'SUPPORT_MANAGER', 'ESCALATION_MANAGER', 'TECHNICAL_SUPPORT_SPECIALIST', 'BILLING_SUPPORT_SPECIALIST', 'TRUST_SAFETY_SPECIALIST', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_ADMIN', 'SUPPORT_MANAGER', 'ESCALATION_MANAGER', 'TECHNICAL_SUPPORT_SPECIALIST', 'BILLING_SUPPORT_SPECIALIST', 'TRUST_SAFETY_SPECIALIST', 'ADMIN', 'SUPER_ADMIN') and @supportSecurity.canModifyTicket(#reference)")
     public ResponseEntity<TicketDto> updateTicketClassification(
             @PathVariable String reference,
             @Valid @RequestBody UpdateTicketClassificationRequest request,

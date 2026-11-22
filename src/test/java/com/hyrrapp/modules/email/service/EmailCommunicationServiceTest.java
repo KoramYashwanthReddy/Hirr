@@ -438,4 +438,54 @@ class EmailCommunicationServiceTest {
         verify(emailMessageRepository, never()).findById(99L);
         verify(emailProvider, never()).send(any());
     }
+
+    @Test
+    @DisplayName("support email retry is scoped to its ticket resource and returns to the durable queue")
+    void retryFailedResourceEmailQueuesOnlyMatchingResource() {
+        EmailMessage message = EmailMessage.builder().id(81L).user(testUser).emailType(EmailType.GENERAL)
+                .recipientEmail("alice@example.com").subject("Support reply").relatedResourceType("SUPPORT_TICKET_REPLY")
+                .relatedResourceId(44L).status(EmailStatus.FAILED).attemptCount(2)
+                .failureReason("PROVIDER_DELIVERY_FAILURE").createdAt(LocalDateTime.now()).build();
+        when(emailMessageRepository.findByIdAndRelatedResourceTypeAndRelatedResourceId(
+                81L, "SUPPORT_TICKET_REPLY", 44L)).thenReturn(Optional.of(message));
+        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EmailResponse response = emailCommunicationService.retryFailedEmailForResource(
+                81L, "SUPPORT_TICKET_REPLY", 44L);
+
+        assertThat(response.getStatus()).isEqualTo(EmailStatus.QUEUED);
+        assertThat(response.getAttemptCount()).isEqualTo(2);
+        assertThat(response.getFailureReason()).isNull();
+        verify(emailProvider, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("support email retry cannot cross ticket resource boundaries")
+    void retryFailedResourceEmailRejectsOtherResource() {
+        when(emailMessageRepository.findByIdAndRelatedResourceTypeAndRelatedResourceId(
+                81L, "SUPPORT_TICKET_REPLY", 44L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> emailCommunicationService.retryFailedEmailForResource(
+                81L, "SUPPORT_TICKET_REPLY", 44L)).isInstanceOf(ResourceNotFoundException.class);
+        verify(emailMessageRepository, never()).findById(81L);
+        verify(emailProvider, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("support delivery lookup is resource-scoped and bounded to the latest 100 records")
+    void listsEmailsForResourceWithStableIdempotencyMetadata() {
+        EmailMessage message = EmailMessage.builder().id(82L).emailType(EmailType.GENERAL)
+                .recipientEmail("alice@example.com").subject("Support reply").relatedResourceType("SUPPORT_TICKET_REPLY")
+                .relatedResourceId(44L).idempotencyKey("support-reply:HIRR-ABCD1234:MSG-82")
+                .status(EmailStatus.QUEUED).attemptCount(0).createdAt(LocalDateTime.now()).build();
+        when(emailMessageRepository.findByRelatedResourceTypeAndRelatedResourceIdOrderByCreatedAtDescIdDesc(
+                eq("SUPPORT_TICKET_REPLY"), eq(44L), any(Pageable.class))).thenReturn(List.of(message));
+
+        List<EmailResponse> responses = emailCommunicationService.getEmailsForResource("SUPPORT_TICKET_REPLY", 44L);
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).getIdempotencyKey()).isEqualTo("support-reply:HIRR-ABCD1234:MSG-82");
+        verify(emailMessageRepository).findByRelatedResourceTypeAndRelatedResourceIdOrderByCreatedAtDescIdDesc(
+                eq("SUPPORT_TICKET_REPLY"), eq(44L), eq(PageRequest.of(0, 100)));
+    }
 }

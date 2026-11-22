@@ -24,4 +24,6 @@ public interface SlaDeadlineCalculationService {
     void updateDeadlineStatus(String deadlineId, DeadlineStatus status, Instant completionTime, Instant breachedTime, Long overdueMinutes);
 
     List<SlaDeadlineHistoryDto> getDeadlineHistory(String deadlineId);
+
+    Optional<TicketSlaDeadlineDto> getDeadlineById(String deadlineId);
 }

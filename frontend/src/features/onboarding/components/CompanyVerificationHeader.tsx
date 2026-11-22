@@ -22,9 +22,9 @@ export const CompanyVerificationHeader: React.FC<HeaderProps> = ({
   onSelectCompany,
   user,
   onLogout,
-  companyName = 'Sri Laksmi LMT',
-  caseId = 'CASE-470440',
-  statusLabel = 'Stage 2 of 6 • Under Review',
+  companyName = 'Enterprise Workspace',
+  caseId = 'CASE-VERIFICATION',
+  statusLabel = 'Under Active Review',
 }) => {
   const displayName = user?.name || 'Workspace Administrator';
   const displayEmail = user?.email || 'admin@company.com';

@@ -78,6 +78,22 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
             );
         }
 
+        if (isProduction) {
+            String supportWebhookSecret = environment.getProperty("hyrrapp.support.omnichannel.webhook-signing-key");
+            if (!StringUtils.hasText(supportWebhookSecret)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.support.omnichannel.webhook-signing-key]: Missing mandatory support webhook signing key in production environment."
+                );
+            }
+            String normalizedSupportWebhookSecret = supportWebhookSecret.trim();
+            if (isProhibitedSecret(normalizedSupportWebhookSecret)
+                    || normalizedSupportWebhookSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.support.omnichannel.webhook-signing-key]: Production support webhook signing key must be non-placeholder and contain at least 256 bits (32 bytes)."
+                );
+            }
+        }
+
         // 2. Production Database & Redis Invariant Validation
         if (isProduction) {
             String datasourceUrl = environment.getProperty("spring.datasource.url");

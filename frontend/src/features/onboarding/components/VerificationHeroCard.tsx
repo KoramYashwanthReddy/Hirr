@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, CheckCircle2, ShieldCheck, ShieldAlert, ArrowRight, Lock, Award } from 'lucide-react';
+import { Building2, Award, Lock } from 'lucide-react';
 import { VerificationCaseOverview, CompanyVerificationStatus } from '../types/onboarding.types';
 
 interface HeroCardProps {
@@ -19,8 +19,13 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
 }) => {
   const rawStatus = (overview?.status || statusData?.status || localStorage.getItem('hyrr_company_status') || 'SUBMITTED').toUpperCase();
   const isApproved = rawStatus === 'VERIFIED' || rawStatus === 'APPROVED';
-  const caseId = overview?.caseNumber || statusData?.caseNumber || statusData?.caseId || localStorage.getItem('hyrr_case_id') || 'CASE-470440';
-  const companyName = statusData?.companyName || localStorage.getItem('hyrr_company_name') || 'Sri Laksmi LMT';
+  const caseId = overview?.caseNumber || statusData?.caseNumber || statusData?.caseId || localStorage.getItem('hyrr_case_id') || 'CASE-VERIFICATION';
+  const companyName = overview?.companyName || statusData?.companyName || localStorage.getItem('hyrr_company_name') || 'Enterprise Workspace';
+
+  const totalStages = overview?.totalStagesCount ?? 6;
+  const completedStages = overview?.completedStagesCount ?? (isApproved ? totalStages : 0);
+  const currentStageNum = Math.min(completedStages + 1, totalStages);
+
   const stageProgress = (() => {
     try {
       const stored = localStorage.getItem(`hyrr_stages_${caseId}`);
@@ -34,7 +39,8 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
     } catch {}
     return null;
   })();
-  const targetProgress = isApproved ? 100 : (stageProgress ?? overview?.progressPercentage ?? (rawStatus === 'SUBMITTED' ? 25 : 50));
+
+  const targetProgress = isApproved ? 100 : (stageProgress ?? overview?.progressPercentage ?? overview?.completionPercentage ?? (rawStatus === 'SUBMITTED' ? 14 : 0));
 
   const [animatedProgress, setAnimatedProgress] = useState(0);
 
@@ -49,7 +55,7 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (animatedProgress / 100) * circumference;
-  const effectiveLicense = licenseNumber || `HIRR-LIC-2026-${caseId.replace(/[^0-9]/g, '') || '470440'}`;
+  const effectiveLicense = licenseNumber || (isApproved ? `HIRR-LIC-2026-${caseId.replace(/[^0-9]/g, '') || '001'}` : 'Pending Verification');
 
   return (
     <div className="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-7 shadow-xs space-y-6">
@@ -149,7 +155,7 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-zinc-500 font-medium">
-              {isApproved ? 'All 6 Stages Completed' : 'Workflow Stage 2 of 6'}
+              {isApproved ? `All ${totalStages} Stages Completed` : `Workflow Stage ${currentStageNum} of ${totalStages}`}
             </p>
             <p className="text-[10px] text-zinc-400 font-mono">
               {isApproved ? 'Enterprise License Active' : 'SLA Turnaround < 48 Hours'}
@@ -202,7 +208,6 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
               className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white bg-zinc-900 hover:bg-zinc-800 shadow-sm transition-all cursor-pointer"
             >
               <span>Enter Workspace</span>
-              <ArrowRight size={13} />
             </button>
           </div>
         )}

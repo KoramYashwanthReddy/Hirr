@@ -8,7 +8,7 @@ import {
   CompanyVerificationStatus,
   VerificationDocument,
 } from '../types/onboarding.types';
-import { getDefaultStagesData } from '../data/verificationStages.data';
+import { buildDynamicStagesData } from '../data/verificationStages.data';
 import { VerificationStageOverviewView } from './VerificationStageOverviewView';
 import { VerificationTimelineView } from './VerificationTimelineView';
 import { VerificationStageDetailView } from './VerificationStageDetailView';
@@ -47,8 +47,11 @@ export const VerificationStagesTab: React.FC<StagesTabProps> = ({
   onOpenGuideModal,
   profile = null,
   user = null,
+  workflow = null,
+  overview = null,
   corrections = [],
-  activeStageKey = 'stage2',
+  evidence = [],
+  activeStageKey = 'stage1',
   onSelectStage,
   isExternalModalOpen = false,
   onCloseExternalModal,
@@ -76,7 +79,16 @@ export const VerificationStagesTab: React.FC<StagesTabProps> = ({
   }, []);
 
   const stagesData = useMemo(() => {
-    const data = getDefaultStagesData(profile, user, savedDossier);
+    const rawStages = workflow?.stages && workflow.stages.length > 0 ? workflow.stages : (overview as any)?.stages || [];
+    const data = buildDynamicStagesData({
+      rawStages,
+      overview,
+      evidence,
+      corrections,
+      profile,
+      user,
+      savedDossier,
+    });
     Object.entries(localModifications).forEach(([stKey, mod]) => {
       if (data[stKey]) {
         data[stKey].companyResponse = mod.note;
@@ -90,11 +102,11 @@ export const VerificationStagesTab: React.FC<StagesTabProps> = ({
         }
         data[stKey].status = 'UNDER_REVIEW';
         data[stKey].statusLabel = 'Pending Approval • In Review';
-        data[stKey].reviewNotes = `Modifications submitted by applicant on ${mod.timestamp}. Awaiting HirrApp compliance officer review and approval.`;
+        data[stKey].reviewNotes = `Modifications submitted by applicant on ${mod.timestamp}. Awaiting compliance review.`;
       }
     });
     return data;
-  }, [profile, user, savedDossier, localModifications]);
+  }, [workflow, overview, evidence, corrections, profile, user, savedDossier, localModifications]);
 
   const handleSubmitModal = async (stageId: string, formValues: Record<string, string>, responseNote: string, file?: File | null) => {
     const now = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });

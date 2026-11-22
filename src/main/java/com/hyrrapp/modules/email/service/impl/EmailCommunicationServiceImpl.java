@@ -288,4 +288,37 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
         EmailMessage saved = emailMessageRepository.save(emailMessage);
         return EmailMapper.toResponse(saved);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmailResponse> getEmailsForResource(String resourceType, Long resourceId) {
+        if (resourceType == null || resourceType.isBlank() || resourceId == null) {
+            return List.of();
+        }
+        return emailMessageRepository.findByRelatedResourceTypeAndRelatedResourceIdOrderByCreatedAtDescIdDesc(
+                        resourceType, resourceId, org.springframework.data.domain.PageRequest.of(0, 100))
+                .stream().map(EmailMapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public EmailResponse retryFailedEmailForResource(Long id, String resourceType, Long resourceId) {
+        EmailMessage emailMessage = emailMessageRepository
+                .findByIdAndRelatedResourceTypeAndRelatedResourceId(id, resourceType, resourceId)
+                .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
+        if (emailMessage.getStatus() == EmailStatus.SENT) {
+            return EmailMapper.toResponse(emailMessage);
+        }
+        if (emailMessage.getStatus() != EmailStatus.FAILED) {
+            throw new ResourceNotFoundException("Failed email", "id", id);
+        }
+        if (emailMessage.getAttemptCount() >= 5) {
+            throw new IllegalStateException("Email delivery retry limit has been reached");
+        }
+        emailMessage.setStatus(EmailStatus.QUEUED);
+        emailMessage.setNextAttemptAt(null);
+        emailMessage.setFailedAt(null);
+        emailMessage.setFailureReason(null);
+        return EmailMapper.toResponse(emailMessageRepository.save(emailMessage));
+    }
 }

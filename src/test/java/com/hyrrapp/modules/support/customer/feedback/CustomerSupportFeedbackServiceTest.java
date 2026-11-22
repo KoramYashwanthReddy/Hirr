@@ -4,8 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.modules.support.customer.feedback.dto.*;
+import com.hyrrapp.modules.support.customer.feedback.entity.SupportTicketFeedbackEntity;
+import com.hyrrapp.modules.support.customer.feedback.repository.CustomerSupportPreferencesRepository;
+import com.hyrrapp.modules.support.customer.feedback.repository.SupportTicketFeedbackRepository;
+import com.hyrrapp.modules.support.customer.feedback.service.CustomerSupportFeedbackService;
 import com.hyrrapp.modules.support.customer.feedback.service.impl.CustomerSupportFeedbackServiceImpl;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
+import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +21,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,15 +47,42 @@ class CustomerSupportFeedbackServiceTest {
     @Mock
     private TicketHistoryService ticketHistoryService;
 
+    @Mock
+    private CustomerSupportPreferencesRepository preferencesRepository;
+
+    @Mock
+    private SupportTicketFeedbackRepository feedbackRepository;
+
     private CustomerSupportFeedbackServiceImpl feedbackService;
+    private final Map<String, SupportTicketFeedbackEntity> persistedFeedback = new ConcurrentHashMap<>();
 
     @BeforeEach
     void setUp() {
         feedbackService = new CustomerSupportFeedbackServiceImpl(
                 supportTicketService,
                 ticketHistoryService,
-                new ObjectMapper()
+                new ObjectMapper(),
+                preferencesRepository,
+                feedbackRepository
         );
+        persistedFeedback.clear();
+        lenient().when(feedbackRepository.findByPublicReferenceIgnoreCase(anyString()))
+                .thenAnswer(invocation -> Optional.ofNullable(persistedFeedback.get(invocation.getArgument(0, String.class).toUpperCase())));
+        lenient().when(feedbackRepository.findByPublicReferenceIgnoreCaseAndIdempotencyKey(anyString(), anyString()))
+                .thenAnswer(invocation -> {
+                    SupportTicketFeedbackEntity record = persistedFeedback.get(invocation.getArgument(0, String.class).toUpperCase());
+                    return record != null && invocation.getArgument(1, String.class).equals(record.getIdempotencyKey())
+                            ? Optional.of(record) : Optional.empty();
+                });
+        lenient().when(feedbackRepository.existsByPublicReferenceIgnoreCase(anyString()))
+                .thenAnswer(invocation -> persistedFeedback.containsKey(invocation.getArgument(0, String.class).toUpperCase()));
+        lenient().when(feedbackRepository.saveAndFlush(any(SupportTicketFeedbackEntity.class))).thenAnswer(invocation -> {
+            SupportTicketFeedbackEntity entity = invocation.getArgument(0);
+            entity.setId(1L);
+            entity.setCreatedAt(Instant.now());
+            persistedFeedback.put(entity.getPublicReference().toUpperCase(), entity);
+            return entity;
+        });
         feedbackService.init();
     }
 
@@ -55,6 +98,15 @@ class CustomerSupportFeedbackServiceTest {
         assertThat(prefs.isFeedbackInvitationsEnabled()).isTrue();
         assertThat(prefs.getPreferredChannel()).isEqualTo("IN_APP");
         assertThat(prefs.isMandatorySecurityAlertsEnabled()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Should reject preferences access without a persisted user identity")
+    void shouldRejectMissingUserIdentityForPreferences() {
+        assertThatThrownBy(() -> feedbackService.getPreferences(null))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> feedbackService.updatePreferences(null, UpdateCustomerSupportPreferencesRequest.builder().build()))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -191,6 +243,65 @@ class CustomerSupportFeedbackServiceTest {
     }
 
     @Test
+    @DisplayName("Should fail feedback submission when its ticket history event cannot be recorded")
+    void shouldPropagateTicketHistoryFailureForAtomicFeedbackSubmission() {
+        TicketDto resolvedTicket = TicketDto.builder()
+                .id(109L)
+                .publicReference("HIRR-HISTFAIL")
+                .status("RESOLVED")
+                .requesterUserId(10L)
+                .requesterEmail("user@example.com")
+                .build();
+        when(supportTicketService.getTicketByReference(eq("HIRR-HISTFAIL"), any(), any(), anyBoolean(), any()))
+                .thenReturn(resolvedTicket);
+        doThrow(new IllegalStateException("history persistence unavailable"))
+                .when(ticketHistoryService).recordActivity(any(TicketHistoryRecordDto.class));
+
+        SubmitSupportFeedbackRequest request = SubmitSupportFeedbackRequest.builder().rating(4).build();
+
+        assertThatThrownBy(() -> feedbackService.submitFeedback(
+                "HIRR-HISTFAIL", request, 10L, "user@example.com", "Alice", false, "127.0.0.1"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("history persistence unavailable");
+        verify(feedbackRepository).saveAndFlush(any(SupportTicketFeedbackEntity.class));
+    }
+
+    @Test
+    @DisplayName("Should roll back the feedback row when its history event fails")
+    void shouldRollBackFeedbackWhenHistoryPersistenceFails() {
+        var dataSource = new DriverManagerDataSource(
+                "jdbc:h2:mem:feedback_atomic_" + java.util.UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", "");
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.execute("CREATE TABLE support_ticket_feedback (public_reference VARCHAR(32) PRIMARY KEY)");
+
+        when(supportTicketService.getTicketByReference(eq("HIRR-ROLLBACK"), any(), any(), anyBoolean(), any()))
+                .thenReturn(TicketDto.builder().id(110L).publicReference("HIRR-ROLLBACK")
+                        .status("RESOLVED").requesterUserId(10L).requesterEmail("user@example.com").build());
+        when(feedbackRepository.saveAndFlush(any(SupportTicketFeedbackEntity.class))).thenAnswer(invocation -> {
+            SupportTicketFeedbackEntity entity = invocation.getArgument(0);
+            jdbc.update("INSERT INTO support_ticket_feedback (public_reference) VALUES (?)", entity.getPublicReference());
+            entity.setFeedbackId("FB-ROLLBACK-TEST");
+            entity.setCreatedAt(Instant.now());
+            return entity;
+        });
+        doThrow(new IllegalStateException("history persistence unavailable"))
+                .when(ticketHistoryService).recordActivity(any(TicketHistoryRecordDto.class));
+
+        var transactionManager = new DataSourceTransactionManager(dataSource);
+        ProxyFactory proxyFactory = new ProxyFactory(feedbackService);
+        proxyFactory.addAdvice(new TransactionInterceptor(
+                transactionManager, new AnnotationTransactionAttributeSource()));
+        CustomerSupportFeedbackService transactionalService =
+                (CustomerSupportFeedbackService) proxyFactory.getProxy();
+
+        assertThatThrownBy(() -> transactionalService.submitFeedback(
+                "HIRR-ROLLBACK", SubmitSupportFeedbackRequest.builder().rating(4).build(),
+                10L, "user@example.com", "Alice", false, "127.0.0.1"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM support_ticket_feedback", Integer.class)).isZero();
+    }
+
+    @Test
     @DisplayName("Should reject feedback submission on active ticket")
     void shouldRejectFeedbackOnActiveTicket() {
         TicketDto inProgressTicket = TicketDto.builder()
@@ -310,6 +421,35 @@ class CustomerSupportFeedbackServiceTest {
 
         assertThat(first.getFeedbackId()).isEqualTo(second.getFeedbackId());
         assertThat(second.getRating()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Should reject reuse of an idempotency key with a different payload")
+    void shouldRejectIdempotencyKeyReuseWithDifferentPayload() {
+        TicketDto resolvedTicket = TicketDto.builder()
+                .id(111L)
+                .publicReference("HIRR-IDEMP-CONFLICT")
+                .status("RESOLVED")
+                .requesterUserId(10L)
+                .build();
+        when(supportTicketService.getTicketByReference(eq("HIRR-IDEMP-CONFLICT"), any(), any(), anyBoolean(), any()))
+                .thenReturn(resolvedTicket);
+
+        SubmitSupportFeedbackRequest firstRequest = SubmitSupportFeedbackRequest.builder()
+                .rating(5).feedbackCategory("RESPONSE_TIME").comment("Quick response")
+                .idempotencyKey("same-request-key").build();
+        SubmitSupportFeedbackRequest conflictingRequest = SubmitSupportFeedbackRequest.builder()
+                .rating(2).feedbackCategory("RESPONSE_TIME").comment("Slow response")
+                .idempotencyKey("same-request-key").build();
+
+        feedbackService.submitFeedback("HIRR-IDEMP-CONFLICT", firstRequest,
+                10L, "user@example.com", "Alice", false, "127.0.0.1");
+
+        assertThatThrownBy(() -> feedbackService.submitFeedback("HIRR-IDEMP-CONFLICT", conflictingRequest,
+                10L, "user@example.com", "Alice", false, "127.0.0.1"))
+                .isInstanceOf(DuplicateResourceException.class)
+                .hasMessageContaining("different feedback payload");
+        verify(feedbackRepository, times(1)).saveAndFlush(any(SupportTicketFeedbackEntity.class));
     }
 }
 

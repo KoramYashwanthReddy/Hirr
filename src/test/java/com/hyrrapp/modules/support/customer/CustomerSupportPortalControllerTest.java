@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.support.customer;
 
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.support.customer.controller.CustomerSupportPortalController;
 import com.hyrrapp.modules.support.customer.dto.CustomerDashboardMetricsDto;
 import com.hyrrapp.modules.support.customer.dto.CustomerDashboardResponse;
@@ -16,12 +17,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.springframework.security.access.AccessDeniedException;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,7 +49,13 @@ class CustomerSupportPortalControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(customerSupportPortalController).build();
+        var authentication = UsernamePasswordAuthenticationToken.authenticated("candidate@hirrapp.com", "n/a", List.of());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        lenient().when(userRepository.findByEmail("candidate@hirrapp.com"))
+                .thenReturn(Optional.of(User.builder().id(2L).email("candidate@hirrapp.com").name("Test Candidate").build()));
+        mockMvc = MockMvcBuilders.standaloneSetup(customerSupportPortalController)
+                .defaultRequest(get("/").principal(authentication))
+                .build();
     }
 
     @Test
@@ -121,5 +134,12 @@ class CustomerSupportPortalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].publicReference").value("HIRR-ATTN01"))
                 .andExpect(jsonPath("$[0].status").value("WAITING_FOR_CUSTOMER"));
+    }
+
+    @Test
+    @DisplayName("Customer portal denies requests without a persisted authenticated identity")
+    void deniesMissingAuthenticatedIdentity() {
+        assertThrows(AccessDeniedException.class,
+                () -> customerSupportPortalController.getMetricsSummary(null, null));
     }
 }

@@ -170,7 +170,7 @@ public class CorrectiveActionController {
                 return securityEvaluator.resolveUserCompanyScope(p.getId());
             }
         }
-        return "GLOBAL";
+        return null;
     }
 
     private Long extractUserId(Authentication authentication) {

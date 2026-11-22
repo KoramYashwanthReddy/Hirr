@@ -136,6 +136,26 @@ public class SecurityConfig {
                                 "/onboarding/**",
                                 "/app/onboarding",
                                 "/app/onboarding/**",
+                                "/system-admin",
+                                "/system-admin/**",
+                                "/security-admin",
+                                "/security-admin/**",
+                                "/compliance-admin",
+                                "/compliance-admin/**",
+                                "/audit-admin",
+                                "/audit-admin/**",
+                                "/finance-admin",
+                                "/finance-admin/**",
+                                "/billing-admin",
+                                "/billing-admin/**",
+                                "/billing-operations",
+                                "/billing-operations/**",
+                                "/refund-disputes",
+                                "/refund-disputes/**",
+                                "/revenue-tax",
+                                "/revenue-tax/**",
+                                "/credits-entitlement",
+                                "/credits-entitlement/**",
                                 "/pricing",
                                 "/pricing/**",
                                 "/about",
@@ -259,7 +279,8 @@ public class SecurityConfig {
                                 "/api/v1/support/omnichannel/catalog",
                                 "/api/v1/support/omnichannel/channels",
                                 "/api/v1/support/omnichannel/webhooks/**",
-                                "/api/v1/support/analytics/bi/catalog"
+                                "/api/v1/support/analytics/bi/catalog",
+                                "/api/v1/telemetry/**"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
@@ -314,7 +335,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
                         .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
-                        .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasAnyRole("SUPER_ADMIN", "SYSTEM_ADMIN", "ADMIN")
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN", "AUDIT_ADMIN", "FINANCE_ADMIN")
                         .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/api/v1/support/security/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_QUALITY_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")

@@ -96,7 +96,7 @@ public class TicketLifecycleController {
         Long callerUserId = user.getId();
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
-        return ResponseEntity.ok(lifecycleService.getAvailableTransitions(reference, callerUserId, isSupportAgent));
+        return ResponseEntity.ok(lifecycleService.getAvailableTransitions(reference, callerUserId, callerEmail, isSupportAgent));
     }
 
     @PostMapping("/tickets/{reference}/transitions")

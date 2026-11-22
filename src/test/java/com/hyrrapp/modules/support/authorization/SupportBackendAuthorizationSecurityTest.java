@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -142,6 +143,33 @@ class SupportBackendAuthorizationSecurityTest {
     class AntiIdorTests {
 
         @Test
+        @DisplayName("Ticket resource checks fail closed when the ticket lookup service is unavailable")
+        void ticketResourceChecksDenyWhenLookupServiceIsUnavailable() {
+            authenticate(AGENT_COMPANY_A_ID, "agentA@companyA.com", "ROLE_SUPPORT_AGENT");
+            evaluator = new SupportSecurityEvaluator(authorizationService, null, identityService, teamService);
+            when(authorizationService.hasPermission(eq(AGENT_COMPANY_A_ID), anyString(), anyString(), nullable(String.class)))
+                    .thenReturn(true);
+
+            assertThrows(AccessDeniedException.class, () -> evaluator.canAccessTicket(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canModifyTicket(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canCloseTicket(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canAssignTicket(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canReadInternalNotes(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canCreateInternalNote(TICKET_REF_A));
+            assertThrows(AccessDeniedException.class, () -> evaluator.canUploadAttachment(TICKET_REF_A));
+        }
+
+        @Test
+        @DisplayName("Ticket resource checks deny when ticket lookup fails")
+        void ticketResourceChecksDenyWhenLookupFails() {
+            authenticate(CUSTOMER_USER_ID, "customer@example.com", "ROLE_USER");
+            when(ticketService.findTicketByReference(TICKET_REF_A))
+                    .thenThrow(new IllegalStateException("ticket store unavailable"));
+
+            assertThrows(AccessDeniedException.class, () -> evaluator.canAccessTicket(TICKET_REF_A));
+        }
+
+        @Test
         @DisplayName("Customer can access their own ticket")
         void testCustomerAccessOwnTicketAllowed() {
             authenticate(CUSTOMER_USER_ID, "customer@example.com", "ROLE_USER");
@@ -160,12 +188,14 @@ class SupportBackendAuthorizationSecurityTest {
         }
 
         @Test
-        @DisplayName("Missing ticket reference returns true to allow uniform 404 response")
-        void testMissingTicketConcealedForUniform404() {
+        @DisplayName("Missing ticket reference never grants resource access")
+        void testMissingTicketIsDenied() {
             authenticate(CUSTOMER_USER_ID, "customer@example.com", "ROLE_USER");
             when(ticketService.findTicketByReference("NON-EXISTENT")).thenReturn(Optional.empty());
 
-            assertTrue(evaluator.canAccessTicket("NON-EXISTENT"));
+            assertFalse(evaluator.canAccessTicket("NON-EXISTENT"));
+            assertFalse(evaluator.canModifyTicket("NON-EXISTENT"));
+            assertFalse(evaluator.canCloseTicket("NON-EXISTENT"));
         }
     }
 
@@ -226,8 +256,9 @@ class SupportBackendAuthorizationSecurityTest {
         @Test
         @DisplayName("Auditor is permitted read operations")
         void testAuditorReadOperationsAllowed() {
+            mockTicket(TICKET_REF_A, CUSTOMER_USER_ID, COMPANY_A);
+            mockUserCompanyAssignment(AUDITOR_USER_ID, "GLOBAL", null);
             when(authorizationService.hasPermission(AUDITOR_USER_ID, "support.audit.read", "GLOBAL", null)).thenReturn(true);
-            when(authorizationService.hasPermission(AUDITOR_USER_ID, "support.team.read", "GLOBAL", null)).thenReturn(true);
             when(authorizationService.hasPermission(AUDITOR_USER_ID, "support.identity.read", "GLOBAL", null)).thenReturn(true);
             when(authorizationService.hasPermission(AUDITOR_USER_ID, "support.internal_note.read", "GLOBAL", null)).thenReturn(true);
 

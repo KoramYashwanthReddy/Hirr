@@ -5,6 +5,7 @@ import com.hyrrapp.modules.support.customer.service.CustomerSupportPortalService
 import com.hyrrapp.modules.support.customer.service.impl.CustomerSupportPortalServiceImpl;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.dto.TicketPageResponse;
+import com.hyrrapp.modules.support.ticket.dto.RequesterTicketMetrics;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
@@ -18,13 +19,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
+import org.mockito.ArgumentMatchers;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerSupportPortalServiceTest {
@@ -93,21 +100,53 @@ class CustomerSupportPortalServiceTest {
                 .updatedAt(Instant.parse("2026-11-12T15:00:00Z"))
                 .resolvedAt(Instant.parse("2026-11-12T15:00:00Z"))
                 .build();
+
+        stubRequesterPortalData();
+    }
+
+    private void stubRequesterPortalData() {
+        List<TicketDto> all = List.of(ticket1, ticket2, ticket3);
+        lenient().when(supportTicketService.getRequesterCompanyIds(2L)).thenReturn(List.of("COMP-ACME"));
+        lenient().when(supportTicketService.getRequesterTicketMetrics(eq(2L), ArgumentMatchers.nullable(String.class)))
+                .thenAnswer(invocation -> metricsFor(all, invocation.getArgument(1)));
+        lenient().doAnswer(invocation -> {
+            String companyId = invocation.getArgument(1);
+            String status = invocation.getArgument(2);
+            int page = invocation.getArgument(10);
+            int size = invocation.getArgument(11);
+            List<TicketDto> matched = all.stream()
+                    .filter(ticket -> companyId == null || companyId.equalsIgnoreCase(ticket.getCompanyId()))
+                    .filter(ticket -> status == null || status.equalsIgnoreCase(ticket.getStatus()))
+                    .sorted(java.util.Comparator.comparing(TicketDto::getUpdatedAt,
+                            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                    .toList();
+            int start = Math.min(page * size, matched.size());
+            List<TicketDto> items = matched.subList(start, Math.min(start + size, matched.size()));
+            int totalPages = (int) Math.ceil((double) matched.size() / size);
+            return TicketPageResponse.<TicketDto>builder().items(items).page(page).size(size)
+                    .totalElements(matched.size()).totalPages(totalPages)
+                    .hasNext(start + items.size() < matched.size()).hasPrevious(page > 0).build();
+        }).when(supportTicketService).searchRequesterTickets(anyLong(), ArgumentMatchers.nullable(String.class),
+                ArgumentMatchers.nullable(String.class), ArgumentMatchers.nullable(String.class),
+                ArgumentMatchers.nullable(String.class), ArgumentMatchers.nullable(Instant.class),
+                ArgumentMatchers.nullable(Instant.class), ArgumentMatchers.nullable(String.class),
+                anyString(), anyBoolean(), anyInt(), anyInt());
+    }
+
+    private RequesterTicketMetrics metricsFor(List<TicketDto> all, String companyId) {
+        List<TicketDto> tickets = all.stream()
+                .filter(ticket -> companyId == null || companyId.equalsIgnoreCase(ticket.getCompanyId())).toList();
+        long open = tickets.stream().filter(ticket -> "OPEN".equals(ticket.getStatus())).count();
+        long inProgress = tickets.stream().filter(ticket -> "IN_PROGRESS".equals(ticket.getStatus())).count();
+        long waiting = tickets.stream().filter(ticket -> "WAITING_FOR_CUSTOMER".equals(ticket.getStatus())).count();
+        long resolved = tickets.stream().filter(ticket -> "RESOLVED".equals(ticket.getStatus())).count();
+        long closed = tickets.stream().filter(ticket -> "CLOSED".equals(ticket.getStatus())).count();
+        return new RequesterTicketMetrics(tickets.size(), open, inProgress, waiting, resolved, closed);
     }
 
     @Test
     @DisplayName("Dashboard aggregates metrics accurately across all statuses")
     void testGetDashboard_AggregatesMetrics() {
-        TicketPageResponse<TicketDto> mockPage = TicketPageResponse.<TicketDto>builder()
-                .items(Arrays.asList(ticket1, ticket2, ticket3))
-                .totalElements(3)
-                .page(0)
-                .size(1000)
-                .build();
-
-        when(supportTicketService.getRequesterTickets(eq(2L), anyInt(), anyInt(), isNull()))
-                .thenReturn(mockPage);
-
         TicketHistoryRecordDto publicHistory = TicketHistoryRecordDto.builder()
                 .publicReference("HIRR-TEST02")
                 .activityType("STATUS_CHANGED")
@@ -143,18 +182,15 @@ class CustomerSupportPortalServiceTest {
     }
 
     @Test
+    @DisplayName("Customer portal service rejects a missing persisted user identity")
+    void rejectsMissingUserIdentity() {
+        assertThatThrownBy(() -> customerSupportPortalService.getMetricsSummary(null, null))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    }
+
+    @Test
     @DisplayName("Tenant filtering isolates tickets to specified companyId")
     void testGetDashboard_CompanyTenantIsolation() {
-        TicketPageResponse<TicketDto> mockPage = TicketPageResponse.<TicketDto>builder()
-                .items(Arrays.asList(ticket1, ticket2, ticket3))
-                .totalElements(3)
-                .page(0)
-                .size(1000)
-                .build();
-
-        when(supportTicketService.getRequesterTickets(eq(2L), anyInt(), anyInt(), isNull()))
-                .thenReturn(mockPage);
-
         CustomerDashboardResponse dashboard = customerSupportPortalService.getDashboard(2L, "candidate@hirrapp.com", "John Doe", "COMP-ACME", 5);
 
         // Only ticket2 and ticket3 belong to COMP-ACME
@@ -167,16 +203,6 @@ class CustomerSupportPortalServiceTest {
     @Test
     @DisplayName("Customer cannot see INTERNAL_ONLY history events in activity stream")
     void testActivityStream_FiltersInternalOnlyEvents() {
-        TicketPageResponse<TicketDto> mockPage = TicketPageResponse.<TicketDto>builder()
-                .items(Collections.singletonList(ticket2))
-                .totalElements(1)
-                .page(0)
-                .size(1000)
-                .build();
-
-        when(supportTicketService.getRequesterTickets(eq(2L), anyInt(), anyInt(), isNull()))
-                .thenReturn(mockPage);
-
         TicketHistoryRecordDto internalHistory = TicketHistoryRecordDto.builder()
                 .publicReference("HIRR-TEST02")
                 .activityType("INTERNAL_NOTE")
@@ -198,5 +224,20 @@ class CustomerSupportPortalServiceTest {
 
         // Internal note must be filtered out
         assertThat(dashboard.getRecentActivities()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Customer ticket pages preserve database totals and request only the bounded page")
+    void testCustomerTicketPageUsesBoundedRequesterQuery() {
+        TicketPageResponse<CustomerDashboardTicketDto> page =
+                customerSupportPortalService.getCustomerTickets(2L, null, null, 1, 1);
+
+        assertThat(page.getPage()).isEqualTo(1);
+        assertThat(page.getSize()).isEqualTo(1);
+        assertThat(page.getTotalElements()).isEqualTo(3);
+        assertThat(page.getItems()).hasSize(1);
+        assertThat(page.isHasPrevious()).isTrue();
+        verify(supportTicketService).searchRequesterTickets(eq(2L), isNull(), isNull(), isNull(), isNull(),
+                isNull(), isNull(), isNull(), eq("updatedAt"), eq(false), eq(1), eq(1));
     }
 }

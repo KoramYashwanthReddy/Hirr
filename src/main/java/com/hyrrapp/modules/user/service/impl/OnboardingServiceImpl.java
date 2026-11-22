@@ -35,7 +35,7 @@ public class OnboardingServiceImpl implements OnboardingService {
     private final ProfileCompletionService profileCompletionService;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public OnboardingStatusResponse getOnboardingStatus(Long userId) {
         User user = findUserById(userId);
         UserOnboardingProgress progress = getOrCreateProgress(user);

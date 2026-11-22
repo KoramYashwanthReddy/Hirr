@@ -95,7 +95,7 @@ public class SlaComplianceAnalyticsController {
                 return securityEvaluator.resolveUserCompanyScope(p.getId());
             }
         }
-        return "GLOBAL";
+        return null;
     }
 
     private Long extractUserId(Authentication authentication) {

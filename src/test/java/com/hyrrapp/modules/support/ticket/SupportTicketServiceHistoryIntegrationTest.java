@@ -13,6 +13,7 @@ import com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionResultDt
 import com.hyrrapp.modules.support.ticket.lifecycle.service.impl.TicketLifecycleServiceImpl;
 import com.hyrrapp.modules.support.ticket.priority.service.impl.TicketPriorityClassificationServiceImpl;
 import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
+import com.hyrrapp.modules.support.tenant.service.SupportCompanyMembershipService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Support Ticket Service History and Resolution End-to-End Integration Tests")
@@ -42,6 +44,7 @@ class SupportTicketServiceHistoryIntegrationTest {
         mockAuthService = Mockito.mock(SupportAuthorizationService.class);
         when(mockAuthService.hasPermission(eq(2L), eq("PERM-ADMIN-ACCESS"))).thenReturn(true);
         when(mockAuthService.hasPermission(eq(2L), eq("PERM-SUPPORT-WRITE"))).thenReturn(true);
+        when(mockAuthService.hasPermission(eq(2L), eq("support.ticket.update"))).thenReturn(true);
         when(mockAuthService.hasPermission(eq(99L), anyString())).thenReturn(false);
         when(mockAuthService.hasPermission(eq(100L), anyString())).thenReturn(false);
 
@@ -50,6 +53,9 @@ class SupportTicketServiceHistoryIntegrationTest {
 
         lifecycleService = new TicketLifecycleServiceImpl(null);
         lifecycleService.init();
+
+        SupportCompanyMembershipService membershipService = Mockito.mock(SupportCompanyMembershipService.class);
+        doNothing().when(membershipService).requireMembership(anyLong(), anyString());
 
         ticketService = new SupportTicketServiceImpl(
                 mockAuthService,
@@ -61,11 +67,10 @@ class SupportTicketServiceHistoryIntegrationTest {
                 null
         );
         ticketService.init();
+        ticketService.setSupportCompanyMembershipService(membershipService);
 
-        historyService = new TicketHistoryServiceImpl(ticketService);
-        historyService.init();
-
-        // Wire historyService into ticketService and vice versa
+        // Use one history service bound to the active ticket service. History entries are
+        // recorded explicitly below so the test does not rely on circular test wiring.
         SupportTicketServiceImpl realTicketService = new SupportTicketServiceImpl(
                 mockAuthService,
                 null,
@@ -73,12 +78,12 @@ class SupportTicketServiceHistoryIntegrationTest {
                 null,
                 priorityService,
                 lifecycleService,
-                historyService
+                null
         );
         realTicketService.init();
+        realTicketService.setSupportCompanyMembershipService(membershipService);
         this.ticketService = realTicketService;
 
-        // Rewire historyService with the realTicketService
         this.historyService = new TicketHistoryServiceImpl(realTicketService);
         this.historyService.init();
     }

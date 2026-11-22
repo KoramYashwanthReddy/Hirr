@@ -16164,10 +16164,149 @@ CREATE TABLE IF NOT EXISTS referral_emergency_control_audits (
 CREATE INDEX IF NOT EXISTS idx_reca_control_id ON referral_emergency_control_audits(control_id)^^^
 CREATE INDEX IF NOT EXISTS idx_reca_created_at ON referral_emergency_control_audits(created_at DESC)^^^
 
+-- SUPPORT CHAT: durable sessions and ordered message history.
+CREATE TABLE IF NOT EXISTS support_chat_sessions (
+    id BIGSERIAL PRIMARY KEY,
+    session_id VARCHAR(40) NOT NULL,
+    customer_user_id BIGINT NOT NULL,
+    customer_email VARCHAR(255) NOT NULL,
+    customer_name VARCHAR(200),
+    company_id VARCHAR(100),
+    assigned_agent_id BIGINT,
+    assigned_agent_email VARCHAR(255),
+    assigned_agent_name VARCHAR(200),
+    queue_id VARCHAR(100) NOT NULL,
+    queue_name VARCHAR(200),
+    status VARCHAR(40) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    initial_message TEXT NOT NULL,
+    message_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE,
+    last_activity_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    ended_at TIMESTAMP WITH TIME ZONE,
+    end_reason VARCHAR(100),
+    converted_ticket_reference VARCHAR(80),
+    converted_at TIMESTAMP WITH TIME ZONE,
+    client_idempotency_key VARCHAR(128),
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_chat_session_public_id UNIQUE (session_id),
+    CONSTRAINT uk_chat_session_customer_idempotency UNIQUE (customer_user_id, client_idempotency_key)
+)^^^
+CREATE INDEX IF NOT EXISTS idx_chat_session_customer_created ON support_chat_sessions(customer_user_id, created_at DESC, id DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_chat_session_queue_status_created ON support_chat_sessions(queue_id, status, created_at, id)^^^
+CREATE INDEX IF NOT EXISTS idx_chat_session_agent_status_activity ON support_chat_sessions(assigned_agent_id, status, last_activity_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS support_chat_messages (
+    id BIGSERIAL PRIMARY KEY,
+    message_id VARCHAR(80) NOT NULL,
+    chat_session_id BIGINT NOT NULL,
+    sender_user_id BIGINT,
+    sender_email VARCHAR(255),
+    sender_name VARCHAR(200),
+    sender_role VARCHAR(80),
+    sender_type VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    delivery_status VARCHAR(20) NOT NULL,
+    client_idempotency_key VARCHAR(128),
+    sent_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT uk_chat_message_public_id UNIQUE (message_id),
+    CONSTRAINT uk_chat_message_idempotency UNIQUE (chat_session_id, client_idempotency_key),
+    CONSTRAINT fk_chat_message_session FOREIGN KEY (chat_session_id) REFERENCES support_chat_sessions(id) ON DELETE CASCADE
+)^^^
+CREATE INDEX IF NOT EXISTS idx_chat_message_session_sent ON support_chat_messages(chat_session_id, sent_at, id)^^^
+
+-- SUPPORT AGENT AVAILABILITY: persisted self-reported state and append-only change history.
+-- SUPPORT CONVERSATIONS: durable ticket conversations and customer-visible messages.
+CREATE TABLE IF NOT EXISTS support_conversations (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id VARCHAR(100) NOT NULL,
+    ticket_reference VARCHAR(40) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    company_id VARCHAR(100),
+    message_count INTEGER NOT NULL DEFAULT 0,
+    last_message_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_support_conversation_public_id UNIQUE (conversation_id),
+    CONSTRAINT uk_support_conversation_ticket UNIQUE (ticket_reference)
+)^^^
+CREATE INDEX IF NOT EXISTS idx_support_conversation_company_updated ON support_conversations(company_id, updated_at)^^^
+
+CREATE TABLE IF NOT EXISTS support_messages (
+    id BIGSERIAL PRIMARY KEY,
+    message_id VARCHAR(80) NOT NULL,
+    conversation_id BIGINT NOT NULL,
+    ticket_reference VARCHAR(40) NOT NULL,
+    sender_user_id BIGINT,
+    sender_email VARCHAR(255),
+    sender_name VARCHAR(200),
+    sender_role VARCHAR(80),
+    sender_type VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    visibility VARCHAR(20) NOT NULL,
+    company_id VARCHAR(100),
+    is_edited BOOLEAN NOT NULL DEFAULT FALSE,
+    edited_at TIMESTAMP WITH TIME ZONE,
+    client_idempotency_key VARCHAR(128),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_support_message_public_id UNIQUE (message_id),
+    CONSTRAINT uk_support_message_idempotency UNIQUE (conversation_id, client_idempotency_key),
+    CONSTRAINT fk_support_message_conversation FOREIGN KEY (conversation_id) REFERENCES support_conversations(id) ON DELETE CASCADE
+)^^^
+CREATE INDEX IF NOT EXISTS idx_support_message_conversation_created ON support_messages(conversation_id, created_at, id)^^^
+CREATE TABLE IF NOT EXISTS support_inbound_email_events (
+    id BIGSERIAL PRIMARY KEY,
+    message_id VARCHAR(998) NOT NULL,
+    provider_event_id VARCHAR(255),
+    ticket_reference VARCHAR(40),
+    processing_status VARCHAR(20) NOT NULL DEFAULT 'PROCESSING',
+    received_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT uk_support_inbound_email_message_id UNIQUE (message_id),
+    CONSTRAINT uk_support_inbound_email_provider_event UNIQUE (provider_event_id),
+    CONSTRAINT chk_support_inbound_email_status CHECK (processing_status IN ('PROCESSING', 'COMPLETED'))
+)^^^
+CREATE INDEX IF NOT EXISTS idx_support_inbound_email_ticket_received
+    ON support_inbound_email_events(ticket_reference, received_at, id)^^^
+
+-- SUPPORT AGENT AVAILABILITY: persisted self-reported state and append-only change history.
+CREATE TABLE IF NOT EXISTS support_agent_availabilities (
+    agent_user_id BIGINT PRIMARY KEY,
+    display_name VARCHAR(200) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    role VARCHAR(80) NOT NULL,
+    company_scope VARCHAR(100) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    status_reason VARCHAR(500),
+    max_capacity INTEGER NOT NULL,
+    last_updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_by_user_id BIGINT,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT chk_agent_availability_status CHECK (status IN ('AVAILABLE', 'BUSY', 'AWAY', 'OFFLINE')),
+    CONSTRAINT chk_agent_availability_capacity CHECK (max_capacity BETWEEN 1 AND 50)
+)^^^
+CREATE INDEX IF NOT EXISTS idx_agent_availability_company_status ON support_agent_availabilities(company_scope, status)^^^
+
+CREATE TABLE IF NOT EXISTS support_agent_availability_history (
+    id BIGSERIAL PRIMARY KEY,
+    agent_user_id BIGINT NOT NULL,
+    previous_status VARCHAR(20),
+    new_status VARCHAR(20) NOT NULL,
+    reason VARCHAR(500),
+    actor_user_id BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+)^^^
+CREATE INDEX IF NOT EXISTS idx_agent_availability_history_agent_created ON support_agent_availability_history(agent_user_id, created_at, id)^^^
+
 -- SUPPORT TICKETS: durable core records and actor audit history.
 CREATE TABLE IF NOT EXISTS support_tickets (
     id BIGSERIAL PRIMARY KEY,
-    public_reference VARCHAR(32) NOT NULL UNIQUE,
+    public_reference VARCHAR(32) NOT NULL,
     requester_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     requester_email VARCHAR(128) NOT NULL,
     requester_name VARCHAR(128),
@@ -16237,6 +16376,43 @@ ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_agent_email VARCHA
 ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMP WITHOUT TIME ZONE^^^
 CREATE INDEX IF NOT EXISTS idx_st_requester_created ON support_tickets(requester_user_id, created_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_st_company_status_created ON support_tickets(company_id, status, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_st_requester_created_id ON support_tickets(requester_user_id, created_at DESC, id DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_st_company_status_created_id ON support_tickets(company_id, status, created_at DESC, id DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_st_created_id ON support_tickets(created_at DESC, id DESC)^^^
+
+CREATE TABLE IF NOT EXISTS customer_support_preferences (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    email_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    feedback_invitations_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    preferred_channel VARCHAR(32) NOT NULL DEFAULT 'IN_APP',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE INDEX IF NOT EXISTS idx_csp_preferred_channel ON customer_support_preferences(preferred_channel)^^^
+
+CREATE TABLE IF NOT EXISTS support_ticket_feedback (
+    id BIGSERIAL PRIMARY KEY,
+    feedback_id VARCHAR(64) NOT NULL UNIQUE,
+    ticket_id BIGINT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+    public_reference VARCHAR(32) NOT NULL UNIQUE,
+    requester_user_id BIGINT NOT NULL,
+    requester_email VARCHAR(128) NOT NULL,
+    requester_name VARCHAR(128),
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    feedback_category VARCHAR(64),
+    comment TEXT,
+    idempotency_key VARCHAR(128),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_stf_ticket_requester UNIQUE (ticket_id, requester_user_id)
+)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS idx_stf_feedback_id ON support_ticket_feedback(feedback_id)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_stf_public_reference ON support_ticket_feedback(LOWER(public_reference))^^^
+CREATE INDEX IF NOT EXISTS idx_stf_ticket_id ON support_ticket_feedback(ticket_id, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_stf_public_ref ON support_ticket_feedback(public_reference, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_stf_requester_user ON support_ticket_feedback(requester_user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_stf_rating ON support_ticket_feedback(rating)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_stf_reference_idempotency ON support_ticket_feedback(LOWER(public_reference), idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 
 CREATE TABLE IF NOT EXISTS support_ticket_status_definitions (
     id BIGSERIAL PRIMARY KEY,
@@ -16305,6 +16481,20 @@ CREATE TABLE IF NOT EXISTS support_ticket_audits (
 )^^^
 CREATE INDEX IF NOT EXISTS idx_sta_ticket_ref_time ON support_ticket_audits(public_reference, timestamp DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_sta_actor_time ON support_ticket_audits(actor_user_id, timestamp DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_sta_timestamp_id ON support_ticket_audits(timestamp DESC, id DESC)^^^
+CREATE OR REPLACE FUNCTION prevent_support_ticket_audit_mutation() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'support_ticket_audits is append-only';
+END;
+$$ LANGUAGE plpgsql^^^
+DROP TRIGGER IF EXISTS trg_support_ticket_audit_append_only ON support_ticket_audits^^^
+CREATE TRIGGER trg_support_ticket_audit_append_only
+    BEFORE UPDATE OR DELETE ON support_ticket_audits
+    FOR EACH ROW EXECUTE FUNCTION prevent_support_ticket_audit_mutation()^^^
+  DROP TRIGGER IF EXISTS trg_support_ticket_audit_no_truncate ON support_ticket_audits^^^
+  CREATE TRIGGER trg_support_ticket_audit_no_truncate
+      BEFORE TRUNCATE ON support_ticket_audits
+      FOR EACH STATEMENT EXECUTE FUNCTION prevent_support_ticket_audit_mutation()^^^
 
 
 CREATE TABLE IF NOT EXISTS support_ticket_history (
@@ -16428,3 +16618,140 @@ CREATE INDEX IF NOT EXISTS idx_sa_validation_status ON support_attachments(valid
 CREATE INDEX IF NOT EXISTS idx_sa_integrity_status ON support_attachments(integrity_status)^^^
 CREATE INDEX IF NOT EXISTS idx_sa_retention_deadline ON support_attachments(retention_deadline)^^^
 CREATE INDEX IF NOT EXISTS idx_sa_retention_hold ON support_attachments(retention_hold)^^^
+
+-- Support SLA persistence baseline: clocks, transitions, deadlines, breaches and history.
+CREATE TABLE IF NOT EXISTS support_holiday_calendars (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(128) NOT NULL,
+    description VARCHAR(512),
+    timezone VARCHAR(64) NOT NULL DEFAULT 'UTC',
+    tenant_id VARCHAR(64),
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(128),
+    last_updated_by VARCHAR(128)
+)^^^
+CREATE TABLE IF NOT EXISTS support_business_schedules (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(128) NOT NULL,
+    description VARCHAR(512),
+    timezone VARCHAR(64) NOT NULL DEFAULT 'UTC',
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    scope VARCHAR(32) NOT NULL DEFAULT 'GLOBAL',
+    tenant_id VARCHAR(64),
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    holiday_calendar_id VARCHAR(64) REFERENCES support_holiday_calendars(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    activated_at TIMESTAMP WITH TIME ZONE,
+    deactivated_at TIMESTAMP WITH TIME ZONE,
+    created_by VARCHAR(128),
+    last_updated_by VARCHAR(128)
+)^^^
+CREATE TABLE IF NOT EXISTS support_schedule_operating_periods (
+    id VARCHAR(64) PRIMARY KEY,
+    schedule_id VARCHAR(64) NOT NULL REFERENCES support_business_schedules(id) ON DELETE CASCADE,
+    day_of_week VARCHAR(16) NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL
+)^^^
+CREATE TABLE IF NOT EXISTS support_ticket_sla_clocks (
+    id VARCHAR(64) PRIMARY KEY,
+    ticket_reference VARCHAR(64) NOT NULL,
+    commitment_type VARCHAR(32) NOT NULL,
+    target_minutes BIGINT NOT NULL,
+    business_hours_only BOOLEAN NOT NULL DEFAULT TRUE,
+    clock_state VARCHAR(32) NOT NULL DEFAULT 'RUNNING',
+    schedule_id VARCHAR(64) REFERENCES support_business_schedules(id) ON DELETE SET NULL,
+    policy_id VARCHAR(64),
+    policy_version INT NOT NULL DEFAULT 1,
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_transition_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    paused_at TIMESTAMP WITH TIME ZONE,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    accumulated_business_minutes BIGINT NOT NULL DEFAULT 0,
+    accumulated_calendar_minutes BIGINT NOT NULL DEFAULT 0,
+    deadline TIMESTAMP WITH TIME ZONE
+)^^^
+CREATE TABLE IF NOT EXISTS support_sla_clock_transitions (
+    id VARCHAR(64) PRIMARY KEY,
+    clock_id VARCHAR(64) NOT NULL REFERENCES support_ticket_sla_clocks(id) ON DELETE CASCADE,
+    from_state VARCHAR(32),
+    to_state VARCHAR(32) NOT NULL,
+    reason VARCHAR(256),
+    transitioned_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actor VARCHAR(128),
+    accumulated_business_minutes BIGINT NOT NULL DEFAULT 0
+)^^^
+CREATE TABLE IF NOT EXISTS support_ticket_sla_deadlines (
+    id VARCHAR(64) PRIMARY KEY,
+    ticket_reference VARCHAR(64) NOT NULL,
+    commitment_type VARCHAR(32) NOT NULL,
+    policy_id VARCHAR(64) NOT NULL,
+    policy_version INT NOT NULL DEFAULT 1,
+    clock_id VARCHAR(64) REFERENCES support_ticket_sla_clocks(id) ON DELETE SET NULL,
+    schedule_id VARCHAR(64) REFERENCES support_business_schedules(id) ON DELETE SET NULL,
+    schedule_timezone VARCHAR(64) NOT NULL DEFAULT 'UTC',
+    target_minutes BIGINT NOT NULL,
+    business_hours_only BOOLEAN NOT NULL DEFAULT TRUE,
+    calculated_deadline TIMESTAMP WITH TIME ZONE NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'RUNNING',
+    actual_completion_at TIMESTAMP WITH TIME ZONE,
+    breached_at TIMESTAMP WITH TIME ZONE,
+    evaluated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    business_minutes_accumulated BIGINT NOT NULL DEFAULT 0,
+    remaining_business_minutes BIGINT NOT NULL DEFAULT 0,
+    overdue_minutes BIGINT NOT NULL DEFAULT 0,
+    recalculation_count INT NOT NULL DEFAULT 0,
+    last_recalculation_reason VARCHAR(256),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 1
+)^^^
+CREATE TABLE IF NOT EXISTS support_sla_breach_records (
+    id VARCHAR(64) PRIMARY KEY,
+    ticket_reference VARCHAR(64) NOT NULL,
+    commitment_type VARCHAR(32) NOT NULL,
+    deadline_id VARCHAR(64) REFERENCES support_ticket_sla_deadlines(id) ON DELETE CASCADE,
+    deadline TIMESTAMP WITH TIME ZONE NOT NULL,
+    breach_confirmed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actual_completion_at TIMESTAMP WITH TIME ZONE,
+    policy_id VARCHAR(64) NOT NULL,
+    policy_version INT NOT NULL DEFAULT 1,
+    schedule_id VARCHAR(64),
+    target_minutes BIGINT NOT NULL,
+    business_minutes_accumulated_at_breach BIGINT NOT NULL DEFAULT 0,
+    overdue_minutes BIGINT NOT NULL DEFAULT 0,
+    breach_reason VARCHAR(128) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'CONFIRMED',
+    evaluated_by VARCHAR(128) NOT NULL DEFAULT 'SYSTEM_EVALUATOR',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_sla_breach_occurrence UNIQUE (ticket_reference, commitment_type, breach_reason)
+)^^^
+CREATE TABLE IF NOT EXISTS support_sla_deadline_history (
+    id VARCHAR(64) PRIMARY KEY,
+    deadline_id VARCHAR(64) NOT NULL REFERENCES support_ticket_sla_deadlines(id) ON DELETE CASCADE,
+    previous_deadline TIMESTAMP WITH TIME ZONE,
+    new_deadline TIMESTAMP WITH TIME ZONE NOT NULL,
+    recalculation_reason VARCHAR(256) NOT NULL,
+    trigger_event VARCHAR(64) NOT NULL,
+    recalculated_by VARCHAR(128) NOT NULL,
+    recalculated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_sla_clock_ticket_commitment ON support_ticket_sla_clocks (LOWER(ticket_reference), commitment_type)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_sla_deadline_ticket_commitment ON support_ticket_sla_deadlines (LOWER(ticket_reference), commitment_type)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_clock_ticket ON support_ticket_sla_clocks(ticket_reference)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_clock_state ON support_ticket_sla_clocks(clock_state)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_clock_trans_clock ON support_sla_clock_transitions(clock_id)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_dl_ticket ON support_ticket_sla_deadlines(ticket_reference)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_dl_status ON support_ticket_sla_deadlines(status)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_dl_deadline ON support_ticket_sla_deadlines(calculated_deadline)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_brch_ticket ON support_sla_breach_records(ticket_reference)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_brch_status ON support_sla_breach_records(status)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_brch_time ON support_sla_breach_records(breach_confirmed_at)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_dl_hist_dl ON support_sla_deadline_history(deadline_id)^^^
+INSERT INTO support_business_schedules (id, name, timezone, status, scope, is_default)
+VALUES ('SCHED-GLOBAL-STANDARD', 'Global Standard Business Hours (Mon-Fri 09:00-18:00 IST)', 'Asia/Kolkata', 'ACTIVE', 'GLOBAL', TRUE)
+ON CONFLICT (id) DO NOTHING^^^

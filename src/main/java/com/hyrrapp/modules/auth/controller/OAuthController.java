@@ -46,8 +46,34 @@ public class OAuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> handleGetCallback(
             @PathVariable("provider") String providerStr,
             @RequestParam("code") String code,
-            @RequestParam("state") String state) {
+            @RequestParam(value = "state", required = false) String state) {
         OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
+        if (state == null || state.isBlank()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("State parameter is required");
+        }
+        AuthResponse response = oAuthService.processCallback(provider, code, state);
+        return ResponseEntity.ok(ApiResponse.success("OAuth authentication successful", response));
+    }
+
+    @PostMapping("/{provider}/callback")
+    public ResponseEntity<ApiResponse<AuthResponse>> handlePostProviderCallback(
+            @PathVariable("provider") String providerStr,
+            @RequestParam(value = "code", required = false) String codeParam,
+            @RequestParam(value = "state", required = false) String stateParam,
+            @RequestBody(required = false) OAuthCallbackRequest requestBody) {
+        OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
+        String code = (requestBody != null && requestBody.getCode() != null && !requestBody.getCode().isBlank())
+                ? requestBody.getCode() : codeParam;
+        String state = (requestBody != null && requestBody.getState() != null && !requestBody.getState().isBlank())
+                ? requestBody.getState() : stateParam;
+
+        if (code == null || code.isBlank()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Authorization code is required");
+        }
+        if (state == null || state.isBlank()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("State parameter is required");
+        }
+
         AuthResponse response = oAuthService.processCallback(provider, code, state);
         return ResponseEntity.ok(ApiResponse.success("OAuth authentication successful", response));
     }

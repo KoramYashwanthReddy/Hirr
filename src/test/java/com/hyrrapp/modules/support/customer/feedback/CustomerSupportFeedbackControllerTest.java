@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.support.customer.feedback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.customer.feedback.controller.CustomerSupportFeedbackController;
@@ -14,13 +15,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -47,7 +52,13 @@ class CustomerSupportFeedbackControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var authentication = UsernamePasswordAuthenticationToken.authenticated("candidate@hirrapp.com", "n/a", java.util.List.of());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        lenient().when(userRepository.findByEmail("candidate@hirrapp.com"))
+                .thenReturn(Optional.of(User.builder().id(2L).email("candidate@hirrapp.com").name("Test Candidate").build()));
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .defaultRequest(get("/").principal(authentication))
+                .build();
     }
 
     @Test

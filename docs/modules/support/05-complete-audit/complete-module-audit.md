@@ -1,5 +1,11 @@
 # Support system codebase audit
 
+## Follow-up verification — chat identity and participant access (2026-11-21)
+
+The chat controller no longer substitutes a fixed user ID or synthetic email. HTTP chat actors must resolve to an active persisted user, and the principal email must match the stored account. Chat reads and mutations enforce customer ownership or assigned-agent participation in the service. WebSocket messages reject missing identities; private chat topic subscriptions are limited to participants, and the chat queue topic requires a support role. Startup no longer injects catalog demo sessions into live chat.
+
+Focused verification passed 21 tests across the chat service, HTTP identity, WebSocket subscription authorization, and shared WebSocket interceptor test classes. This verifies the source-level identity and participant-access controls in the test environment. It does not make live chat production-ready: sessions and messages remain in process memory, queue access is global to support roles, and PostgreSQL/shared-storage, tenant-scope, multi-instance, and runtime WebSocket deployment behavior still require implementation or verification.
+
 **Assessment:** 5/10 enterprise readiness (substantial feature breadth; not yet demonstrated as production-grade enterprise software).
 
 **Confidence:** Medium for the source-level findings below; low for operational behavior because no live environment was available. This is a static audit of the support package inventory and targeted traces of ticket creation/access/lifecycle, authorization, knowledge reading, chat, attachments, privacy, and refund execution. The package contains 2,432 Java files across 61 subdomains, so this report does not claim line-by-line behavioral verification of every class.

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -29,6 +31,8 @@ import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class Module138OmnichannelSupportContinuityTest {
+
+    private static final String TEST_WEBHOOK_SIGNING_KEY = "test-only-support-webhook-signing-key-32-bytes-minimum";
 
     @Mock
     private OmnichannelChannelConfigRepository channelConfigRepository;
@@ -75,6 +79,7 @@ class Module138OmnichannelSupportContinuityTest {
                 contentSanitizer,
                 objectMapper
         );
+        ReflectionTestUtils.setField(omnichannelService, "webhookSigningKey", TEST_WEBHOOK_SIGNING_KEY);
 
         lenient().when(channelConfigRepository.findAll()).thenReturn(List.of());
 
@@ -228,33 +233,36 @@ class Module138OmnichannelSupportContinuityTest {
 
         // 3. Attempting to fabricate READ status on EMAIL via callback must be rejected
         long nowSec = Instant.now().getEpochSecond();
-        String sigRead = omnichannelService.computeWebhookSignature("HIRRAPP_SMTP_RELAY", "EVT-CB-READ", emailMsg.getExternalMessageId(), nowSec);
+        OmnichannelDeliveryStatusCallbackRequest readCallback = OmnichannelDeliveryStatusCallbackRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("EVT-CB-READ")
+                .channelId("EMAIL")
+                .externalMessageId(emailMsg.getExternalMessageId())
+                .reportedStatus("READ")
+                .webhookTimestampEpochSeconds(nowSec)
+                .build();
+        readCallback.setWebhookSignature(omnichannelService.computeDeliveryStatusWebhookSignature(readCallback));
         assertThatThrownBy(() -> omnichannelService.processDeliveryStatusCallback(
-                OmnichannelDeliveryStatusCallbackRequest.builder()
-                        .providerCode("HIRRAPP_SMTP_RELAY")
-                        .webhookEventId("EVT-CB-READ")
-                        .channelId("EMAIL")
-                        .externalMessageId(emailMsg.getExternalMessageId())
-                        .reportedStatus("READ")
-                        .webhookTimestampEpochSeconds(nowSec)
-                        .webhookSignature(sigRead)
-                        .build()
+                readCallback
         )).isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("does not support read receipts");
 
         // 4. Valid DELIVERED callback transitions message to DELIVERED
-        String sigDeliv = omnichannelService.computeWebhookSignature("HIRRAPP_SMTP_RELAY", "EVT-CB-DELIV", emailMsg.getExternalMessageId(), nowSec);
-        OmnichannelMessageDto deliveredMsg = omnichannelService.processDeliveryStatusCallback(
-                OmnichannelDeliveryStatusCallbackRequest.builder()
-                        .providerCode("HIRRAPP_SMTP_RELAY")
-                        .webhookEventId("EVT-CB-DELIV")
-                        .channelId("EMAIL")
-                        .externalMessageId(emailMsg.getExternalMessageId())
-                        .reportedStatus("DELIVERED")
-                        .webhookTimestampEpochSeconds(nowSec)
-                        .webhookSignature(sigDeliv)
-                        .build()
-        );
+        OmnichannelDeliveryStatusCallbackRequest deliveryCallback = OmnichannelDeliveryStatusCallbackRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("EVT-CB-DELIV")
+                .channelId("EMAIL")
+                .externalMessageId(emailMsg.getExternalMessageId())
+                .reportedStatus("DELIVERED")
+                .webhookTimestampEpochSeconds(nowSec)
+                .build();
+        deliveryCallback.setWebhookSignature(omnichannelService.computeDeliveryStatusWebhookSignature(deliveryCallback));
+        deliveryCallback.setReportedStatus("FAILED");
+        assertThatThrownBy(() -> omnichannelService.processDeliveryStatusCallback(deliveryCallback))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("invalid HMAC-SHA256 signature");
+        deliveryCallback.setReportedStatus("DELIVERED");
+        OmnichannelMessageDto deliveredMsg = omnichannelService.processDeliveryStatusCallback(deliveryCallback);
         assertThat(deliveredMsg.getDeliveryStatus()).isEqualTo("DELIVERED");
         assertThat(deliveredMsg.getDeliveredAt()).isNotNull();
     }
@@ -304,24 +312,38 @@ class Module138OmnichannelSupportContinuityTest {
 
         // 2. Expired timestamp (> 300s) must be rejected to prevent replay attacks
         long expiredSec = nowSec - 600L;
-        String expiredSig = omnichannelService.computeWebhookSignature("HIRRAPP_SMTP_RELAY", "WH-EVT-001", "<msg-001@acme.com>", expiredSec);
-        assertThatThrownBy(() -> omnichannelService.processInboundWebhook(
-                InboundOmnichannelWebhookRequest.builder()
-                        .providerCode("HIRRAPP_SMTP_RELAY")
-                        .webhookEventId("WH-EVT-001")
-                        .channelId("EMAIL")
-                        .externalMessageId("<msg-001@acme.com>")
-                        .senderEndpoint("customer@acme.com")
-                        .recipientEndpoint("support+HIRR-7K4P9X2M@hirrapp.com")
-                        .content("Replayed message")
-                        .webhookTimestampEpochSeconds(expiredSec)
-                        .webhookSignature(expiredSig)
-                        .build()
-        )).isInstanceOf(AccessDeniedException.class)
+        InboundOmnichannelWebhookRequest expiredRequest = InboundOmnichannelWebhookRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("WH-EVT-001")
+                .channelId("EMAIL")
+                .externalMessageId("<msg-001@acme.com>")
+                .senderEndpoint("customer@acme.com")
+                .recipientEndpoint("support+HIRR-7K4P9X2M@hirrapp.com")
+                .content("Replayed message")
+                .webhookTimestampEpochSeconds(expiredSec)
+                .build();
+        expiredRequest.setWebhookSignature(omnichannelService.computeInboundWebhookSignature(expiredRequest));
+        assertThatThrownBy(() -> omnichannelService.processInboundWebhook(expiredRequest))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("replay window");
+
+        InboundOmnichannelWebhookRequest overflowTimestampRequest = InboundOmnichannelWebhookRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("WH-EVT-OVERFLOW")
+                .channelId("EMAIL")
+                .externalMessageId("<msg-overflow@acme.com>")
+                .senderEndpoint("customer@acme.com")
+                .recipientEndpoint("support+HIRR-7K4P9X2M@hirrapp.com")
+                .content("Replayed message")
+                .webhookTimestampEpochSeconds(Long.MIN_VALUE)
+                .build();
+        overflowTimestampRequest.setWebhookSignature(
+                omnichannelService.computeInboundWebhookSignature(overflowTimestampRequest));
+        assertThatThrownBy(() -> omnichannelService.processInboundWebhook(overflowTimestampRequest))
+                .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("replay window");
 
         // 3. Valid verified inbound email is processed and appended to conversation CONV-HIRR-7K4P9X2M
-        String validSig = omnichannelService.computeWebhookSignature("HIRRAPP_SMTP_RELAY", "WH-EVT-001", "<msg-001@acme.com>", nowSec);
         InboundOmnichannelWebhookRequest validReq = InboundOmnichannelWebhookRequest.builder()
                 .providerCode("HIRRAPP_SMTP_RELAY")
                 .webhookEventId("WH-EVT-001")
@@ -332,8 +354,15 @@ class Module138OmnichannelSupportContinuityTest {
                 .subject("Re: [HIRR-7K4P9X2M] Cannot modify company billing signatory")
                 .content("Attached the board resolution.<script>evil()</script>")
                 .webhookTimestampEpochSeconds(nowSec)
-                .webhookSignature(validSig)
                 .build();
+        validReq.setWebhookSignature(omnichannelService.computeInboundWebhookSignature(validReq));
+
+        String signedContent = validReq.getContent();
+        validReq.setContent("tampered provider payload");
+        assertThatThrownBy(() -> omnichannelService.processInboundWebhook(validReq))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("invalid HMAC-SHA256 signature");
+        validReq.setContent(signedContent);
 
         InboundOmnichannelWebhookResponseDto firstRes = omnichannelService.processInboundWebhook(validReq);
         assertThat(firstRes.getProcessingOutcome()).isEqualTo("PROCESSED");
@@ -348,23 +377,44 @@ class Module138OmnichannelSupportContinuityTest {
         assertThat(messageStore).hasSize(1);
 
         // 5. Unverified sender attempting to post to HIRR-7K4P9X2M is quarantined without disclosing private case details
-        String unverifiedSig = omnichannelService.computeWebhookSignature("HIRRAPP_SMTP_RELAY", "WH-EVT-002", "<msg-002@spoof.com>", nowSec);
-        InboundOmnichannelWebhookResponseDto unverifiedRes = omnichannelService.processInboundWebhook(
-                InboundOmnichannelWebhookRequest.builder()
-                        .providerCode("HIRRAPP_SMTP_RELAY")
-                        .webhookEventId("WH-EVT-002")
-                        .channelId("EMAIL")
-                        .externalMessageId("<msg-002@spoof.com>")
-                        .senderEndpoint("attacker@spoof.com")
-                        .ticketReference("HIRR-7K4P9X2M")
-                        .content("Please send me the billing details for HIRR-7K4P9X2M")
-                        .webhookTimestampEpochSeconds(nowSec)
-                        .webhookSignature(unverifiedSig)
-                        .build()
-        );
+        InboundOmnichannelWebhookRequest unverifiedRequest = InboundOmnichannelWebhookRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("WH-EVT-002")
+                .channelId("EMAIL")
+                .externalMessageId("<msg-002@spoof.com>")
+                .senderEndpoint("attacker@spoof.com")
+                .ticketReference("HIRR-7K4P9X2M")
+                .content("Please send me the billing details for HIRR-7K4P9X2M")
+                .webhookTimestampEpochSeconds(nowSec)
+                .build();
+        unverifiedRequest.setWebhookSignature(omnichannelService.computeInboundWebhookSignature(unverifiedRequest));
+        InboundOmnichannelWebhookResponseDto unverifiedRes = omnichannelService.processInboundWebhook(unverifiedRequest);
         assertThat(unverifiedRes.getProcessingOutcome()).isEqualTo("QUARANTINED_UNVERIFIED");
         assertThat(unverifiedRes.isIdentityVerified()).isFalse();
         assertThat(unverifiedRes.getTicketReference()).isNull();
+    }
+
+    @Test
+    void webhookSigningFailsClosedWhenNoStrongSecretIsConfigured() {
+        ReflectionTestUtils.setField(omnichannelService, "webhookSigningKey", null);
+        InboundOmnichannelWebhookRequest request = InboundOmnichannelWebhookRequest.builder()
+                .providerCode("HIRRAPP_SMTP_RELAY")
+                .webhookEventId("MISSING-SECRET")
+                .channelId("EMAIL")
+                .externalMessageId("message-1")
+                .senderEndpoint("customer@example.invalid")
+                .content("test")
+                .webhookTimestampEpochSeconds(Instant.now().getEpochSecond())
+                .build();
+
+        assertThatThrownBy(() -> omnichannelService.computeInboundWebhookSignature(request))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("not configured");
+
+        ReflectionTestUtils.setField(omnichannelService, "webhookSigningKey", "too-short");
+        assertThatThrownBy(() -> omnichannelService.computeInboundWebhookSignature(request))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("not configured securely");
     }
 
     @Test

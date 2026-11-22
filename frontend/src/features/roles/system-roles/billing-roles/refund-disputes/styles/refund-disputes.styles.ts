@@ -1,0 +1,16 @@
+export const refundDisputesStyles = {
+  container: 'max-w-7xl mx-auto space-y-6',
+  main: 'space-y-6',
+  headerBanner: 'p-6 rounded-2xl bg-gradient-to-r from-rose-950 via-slate-900 to-amber-950 text-white shadow-sm border border-rose-800/40',
+  card: 'p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4',
+  cardHeader: 'flex items-center justify-between pb-3 border-b border-slate-100',
+  cardTitle: 'text-sm font-bold text-slate-900 flex items-center gap-2',
+  cardSubtitle: 'text-xs text-slate-500',
+  badgeGreen: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200',
+  badgeAmber: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200',
+  badgeRed: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200',
+  buttonPrimary: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors cursor-pointer',
+  buttonSecondary: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer',
+  tableHeader: 'px-4 py-2.5 text-xs font-semibold text-slate-600',
+  tableCell: 'px-4 py-3 text-xs text-slate-700',
+};

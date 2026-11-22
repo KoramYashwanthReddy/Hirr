@@ -2,6 +2,7 @@ package com.hyrrapp.modules.websocket.security;
 
 import com.hyrrapp.modules.auth.security.CustomUserDetailsService;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
+import com.hyrrapp.modules.support.chat.service.SupportChatService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,11 +36,14 @@ class WebSocketAuthInterceptorTest {
     @Mock
     private MessageChannel channel;
 
+    @Mock
+    private SupportChatService supportChatService;
+
     private WebSocketAuthInterceptor interceptor;
 
     @BeforeEach
     void setUp() {
-        interceptor = new WebSocketAuthInterceptor(jwtTokenProvider, userDetailsService);
+        interceptor = new WebSocketAuthInterceptor(jwtTokenProvider, userDetailsService, supportChatService);
     }
 
     private Message<?> buildConnectMessage(String authHeader) {

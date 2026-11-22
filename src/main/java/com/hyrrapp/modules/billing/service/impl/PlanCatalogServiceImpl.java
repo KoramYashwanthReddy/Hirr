@@ -147,7 +147,7 @@ public class PlanCatalogServiceImpl implements PlanCatalogService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<PlanDefinitionDto> getAllPlans(boolean includeAllVersions) {
         List<SubscriptionPlanEntity> plans = planRepository.findAll();
         List<PlanDefinitionDto> result = new ArrayList<>();

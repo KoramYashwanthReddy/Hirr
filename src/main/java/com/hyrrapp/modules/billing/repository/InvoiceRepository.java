@@ -44,11 +44,11 @@ public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Long> {
 
     @Query("SELECT i FROM InvoiceEntity i WHERE " +
            "(:status IS NULL OR i.status = :status) AND " +
-           "(:paymentStatus IS NULL OR LOWER(i.paymentStatus) = LOWER(:paymentStatus)) AND " +
+           "(:paymentStatus IS NULL OR LOWER(i.paymentStatus) = LOWER(CAST(:paymentStatus AS string))) AND " +
            "(:search IS NULL OR " +
-           " LOWER(i.invoiceNumber) LIKE :search OR " +
-           " LOWER(i.customerName) LIKE :search OR " +
-           " LOWER(i.customerEmail) LIKE :search) " +
+           " LOWER(i.invoiceNumber) LIKE CAST(:search AS string) OR " +
+           " LOWER(i.customerName) LIKE CAST(:search AS string) OR " +
+           " LOWER(i.customerEmail) LIKE CAST(:search AS string)) " +
            "ORDER BY i.createdAt DESC")
     List<InvoiceEntity> filterInvoices(
             @Param("status") InvoiceStatus status,

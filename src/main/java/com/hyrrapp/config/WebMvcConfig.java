@@ -156,13 +156,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         // ── Specialized System & Administrative Roles Consoles (React SPA) ──
         String[] adminRoleConsoles = {
-            "system-admin", "security-admin", "compliance-admin", "audit-admin", "finance-admin"
+            "system-admin", "security-admin", "compliance-admin", "audit-admin", "finance-admin",
+            "billing-admin", "billing-operations", "refund-disputes", "revenue-tax", "credits-entitlement"
         };
         for (String console : adminRoleConsoles) {
             addRoute(registry, "/" + console, "/dist/index.html");
             addRoute(registry, "/" + console + "/", "/dist/index.html");
+            addRoute(registry, "/" + console + "/**", "/dist/index.html");
             addRoute(registry, "/app/" + console, "/dist/index.html");
             addRoute(registry, "/app/" + console + "/", "/dist/index.html");
+            addRoute(registry, "/app/" + console + "/**", "/dist/index.html");
         }
         addRoute(registry, "/admin/console", "/dist/index.html");
         addRoute(registry, "/admin/console/", "/dist/index.html");

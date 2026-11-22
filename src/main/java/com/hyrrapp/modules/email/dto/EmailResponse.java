@@ -4,6 +4,7 @@ import com.hyrrapp.modules.email.entity.EmailStatus;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -52,6 +53,9 @@ public class EmailResponse {
     private String relatedResourceType;
 
     private Long relatedResourceId;
+
+    @JsonIgnore
+    private String idempotencyKey;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;

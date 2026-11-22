@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.support.conversation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.support.conversation.controller.SupportConversationController;
 import com.hyrrapp.modules.support.conversation.dto.CreateSupportMessageRequest;
 import com.hyrrapp.modules.support.conversation.dto.SupportConversationDto;
@@ -41,7 +42,10 @@ class SupportConversationControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(new SupportConversationController(conversationService)).build();
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                "candidate@hirrapp.com", "n/a", List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                UserPrincipal.builder().id(2L).firstName("Jane").lastName("Candidate")
+                        .email("candidate@hirrapp.com").password("n/a").enabled(true)
+                        .authorities(List.of(new SimpleGrantedAuthority("ROLE_USER"))).build(),
+                "n/a", List.of(new SimpleGrantedAuthority("ROLE_USER"))
         );
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
@@ -126,6 +130,19 @@ class SupportConversationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isEdited").value(true))
                 .andExpect(jsonPath("$.content").value("Edited text"));
+    }
+
+    @Test
+    @DisplayName("Conversation endpoints reject authenticated principals without a verified user identity")
+    void rejectsPrincipalWithoutUserIdentity() throws Exception {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                "candidate@hirrapp.com", "n/a", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        mockMvc.perform(get("/api/v1/support/tickets/HIRR-1X9C4V3B/conversation"))
+                .andExpect(status().isForbidden());
+
+        Mockito.verifyNoInteractions(conversationService);
     }
 }
 

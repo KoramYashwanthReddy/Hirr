@@ -1,6 +1,9 @@
 package com.hyrrapp.modules.support.ticket;
 
 import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
+import com.hyrrapp.modules.support.team.service.SupportTeamService;
+import com.hyrrapp.modules.support.tenant.service.SupportCompanyMembershipService;
 import com.hyrrapp.modules.support.ticket.dto.CreateTicketRequest;
 import com.hyrrapp.modules.support.ticket.dto.TicketAuditLogDto;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
@@ -14,6 +17,12 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SupportTicketServicePriorityTest {
@@ -26,7 +35,14 @@ class SupportTicketServicePriorityTest {
         priorityClassificationService = new TicketPriorityClassificationServiceImpl();
         priorityClassificationService.init();
 
-        ticketService = new SupportTicketServiceImpl(null, null, null, null, priorityClassificationService);
+        SupportAuthorizationService authorizationService = mock(SupportAuthorizationService.class);
+        SupportCompanyMembershipService membershipService = mock(SupportCompanyMembershipService.class);
+        doNothing().when(membershipService).requireMembership(anyLong(), anyString());
+        when(authorizationService.hasPermission(1L, "support.ticket.update")).thenReturn(true);
+        when(authorizationService.hasPermission(1L, "PERM-ADMIN-ACCESS")).thenReturn(true);
+        ticketService = new SupportTicketServiceImpl(authorizationService, mock(SupportTeamService.class),
+                null, null, priorityClassificationService);
+        ticketService.setSupportCompanyMembershipService(membershipService);
         ticketService.init();
     }
 

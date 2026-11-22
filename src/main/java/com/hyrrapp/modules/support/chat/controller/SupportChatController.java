@@ -1,6 +1,8 @@
 package com.hyrrapp.modules.support.chat.controller;
 
-import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import com.hyrrapp.modules.support.chat.dto.*;
 import com.hyrrapp.modules.support.chat.service.SupportChatService;
 import jakarta.validation.Valid;
@@ -9,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,15 +20,18 @@ import java.util.List;
 public class SupportChatController {
 
     private final SupportChatService chatService;
+    private final UserRepository userRepository;
 
-    public SupportChatController(SupportChatService chatService) {
+    public SupportChatController(SupportChatService chatService, UserRepository userRepository) {
         this.chatService = chatService;
+        this.userRepository = userRepository;
     }
 
     /**
      * Authenticated customer initiates a new live-chat support session.
      */
     @PostMapping("/sessions")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ChatSessionDto> createSession(
             @Valid @RequestBody CreateChatSessionRequest request,
             Authentication authentication) {
@@ -215,6 +219,7 @@ public class SupportChatController {
      * Customer's past and current chat sessions.
      */
     @GetMapping("/customer/my-sessions")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ChatSessionDto>> getCustomerSessions(
             Authentication authentication) {
 
@@ -236,43 +241,31 @@ public class SupportChatController {
 
     // Helper methods
     private Long resolveUserId(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal up) {
-            return up.getId();
-        }
-        return 2L;
+        return requireActiveUser(authentication).getId();
     }
 
     private String resolveEmail(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal up) {
-            return up.getEmail();
-        }
-        return auth != null && auth.getName() != null ? auth.getName() : "user@hirrapp.com";
+        return requireActiveUser(authentication).getEmail();
     }
 
     private String resolveName(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal up) {
-            String first = up.getFirstName();
-            String last = up.getLastName();
-            if (first != null && !first.isBlank()) {
-                return last != null && !last.isBlank() ? first + " " + last : first;
-            }
-        }
-        return "Customer";
+        User user = requireActiveUser(authentication);
+        if (user.getName() != null && !user.getName().isBlank()) return user.getName().trim();
+        return (user.getFirstName() + " " + user.getLastName()).trim();
     }
 
     private String resolveRole(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
+        Authentication auth = authentication;
         if (auth != null && auth.getAuthorities() != null && !auth.getAuthorities().isEmpty()) {
-            return auth.getAuthorities().iterator().next().getAuthority();
+            return auth.getAuthorities().stream().map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                    .filter(role -> role.startsWith("ROLE_SUPPORT_") || "ROLE_ADMIN".equals(role) || "ROLE_SUPER_ADMIN".equals(role))
+                    .findFirst().orElseGet(() -> auth.getAuthorities().iterator().next().getAuthority());
         }
         return "ROLE_USER";
     }
 
     private boolean isSupportStaff(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
+        Authentication auth = authentication;
         if (auth == null || auth.getAuthorities() == null) return false;
         return auth.getAuthorities().stream().anyMatch(a -> {
             String role = a.getAuthority();
@@ -289,5 +282,18 @@ public class SupportChatController {
         if (isAuditor && !isPrivileged) {
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot " + operation);
         }
+    }
+
+    private User requireActiveUser(Authentication authentication) {
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        if (!user.isActive() || user.isDeleted()) {
+            throw new AccessDeniedException("An active persisted user is required for chat operations");
+        }
+        if (authentication.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails principal
+                && principal.getUsername() != null && principal.getUsername().contains("@")
+                && !principal.getUsername().equalsIgnoreCase(user.getEmail())) {
+            throw new AccessDeniedException("Authenticated identity does not match the persisted chat user");
+        }
+        return user;
     }
 }

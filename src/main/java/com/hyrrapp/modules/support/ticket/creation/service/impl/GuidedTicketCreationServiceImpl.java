@@ -6,6 +6,7 @@ import com.hyrrapp.modules.company.service.IdempotencyService;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.team.service.SupportTeamService;
 import com.hyrrapp.modules.support.tenant.service.TenantSecurityBoundaryService;
+import com.hyrrapp.modules.support.tenant.service.SupportCompanyMembershipService;
 import com.hyrrapp.modules.support.ticket.classification.dto.CategoryDto;
 import com.hyrrapp.modules.support.ticket.classification.dto.CustomFieldDefinitionDto;
 import com.hyrrapp.modules.support.ticket.classification.dto.SubcategoryDto;
@@ -51,6 +52,9 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
 
     @Autowired(required = false)
     private TenantSecurityBoundaryService tenantSecurityBoundaryService;
+
+    @Autowired(required = false)
+    private SupportCompanyMembershipService supportCompanyMembershipService;
 
     @Autowired(required = false)
     private IdempotencyService idempotencyService;
@@ -247,40 +251,10 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
     }
 
     private void validateCompanyMembership(Long userId, String companyId, boolean isSupportAgent) {
-        // Global admins or support agents with global scope can submit in any company context
-        if (isSupportAgent && supportAuthorizationService != null && supportAuthorizationService.hasPermission(userId, "PERM-ADMIN-ACCESS")) {
-            return;
+        if (supportCompanyMembershipService == null) {
+            throw new AccessDeniedException("Company membership validation is unavailable");
         }
-
-        // Verify team / organizational scope
-        if (supportTeamService != null && supportTeamService.canUserAccessTeamScope(userId, companyId)) {
-            return;
-        }
-
-        // Check if user has explicit tickets or verified membership with company
-        TicketPageResponse<TicketDto> userTickets = supportTicketService.getRequesterTickets(userId, 0, 100, null);
-        if (userTickets != null && userTickets.getItems() != null) {
-            boolean hasCompanyHistory = userTickets.getItems().stream()
-                    .anyMatch(t -> companyId.equalsIgnoreCase(t.getCompanyId()));
-            if (hasCompanyHistory) {
-                return;
-            }
-        }
-
-        // If companyId starts with COMP- and user is authenticated, check known tenant scopes
-        if (tenantSecurityBoundaryService != null) {
-            var scopes = tenantSecurityBoundaryService.getKnownTenantScopes();
-            if (scopes != null) {
-                boolean knownTenant = scopes.stream().anyMatch(s -> companyId.equalsIgnoreCase(s.getCompanyId()));
-                if (knownTenant) {
-                    // Valid known enterprise tenant
-                    return;
-                }
-            }
-        }
-
-        log.warn("User {} is not an authorized member of requested company {}", userId, companyId);
-        throw new BadRequestException("You do not have authorized membership or scope for company tenant: " + companyId);
+        supportCompanyMembershipService.requireMembership(userId, companyId);
     }
 
     private List<String> resolveAuthorizedCompanyContexts(Long userId, boolean isSupportAgent) {

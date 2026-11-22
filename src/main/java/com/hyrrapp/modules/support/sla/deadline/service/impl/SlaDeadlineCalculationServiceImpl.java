@@ -6,14 +6,21 @@ import com.hyrrapp.modules.support.businesshours.service.BusinessTimeCalculation
 import com.hyrrapp.modules.support.sla.deadline.dto.DeadlineStatus;
 import com.hyrrapp.modules.support.sla.deadline.dto.SlaDeadlineHistoryDto;
 import com.hyrrapp.modules.support.sla.deadline.dto.TicketSlaDeadlineDto;
+import com.hyrrapp.modules.support.sla.deadline.entity.SupportSlaDeadlineHistoryEntity;
+import com.hyrrapp.modules.support.sla.deadline.entity.SupportTicketSlaDeadlineEntity;
+import com.hyrrapp.modules.support.sla.deadline.repository.SupportSlaDeadlineHistoryRepository;
+import com.hyrrapp.modules.support.sla.deadline.repository.SupportTicketSlaDeadlineRepository;
 import com.hyrrapp.modules.support.sla.deadline.service.SlaDeadlineCalculationService;
 import com.hyrrapp.modules.support.sla.dto.SlaClockState;
 import com.hyrrapp.modules.support.sla.dto.SlaCommitmentType;
 import com.hyrrapp.modules.support.sla.dto.TicketSlaClockDto;
 import com.hyrrapp.modules.support.sla.service.TicketSlaClockService;
-import lombok.RequiredArgsConstructor;
+import com.hyrrapp.modules.support.ticket.persistence.repository.SupportTicketRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -24,27 +31,54 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculationService {
 
     private final BusinessTimeCalculationService businessTimeCalculationService;
     private final BusinessScheduleService businessScheduleService;
     private final TicketSlaClockService ticketSlaClockService;
+    private final SupportTicketSlaDeadlineRepository deadlineRepository;
+    private final SupportSlaDeadlineHistoryRepository historyRepository;
+    private SupportTicketRepository ticketRepository;
 
-    private final Map<String, TicketSlaDeadlineDto> deadlineMap = new ConcurrentHashMap<>();
-    private final Map<String, List<SlaDeadlineHistoryDto>> historyMap = new ConcurrentHashMap<>();
+    @Autowired(required = false)
+    public void setTicketRepository(SupportTicketRepository ticketRepository) {
+        this.ticketRepository = ticketRepository;
+    }
+
+    private final Map<String, TicketSlaDeadlineDto> testDeadlineMap = new ConcurrentHashMap<>();
+    private final Map<String, List<SlaDeadlineHistoryDto>> testHistoryMap = new ConcurrentHashMap<>();
+
+    @Autowired
+    public SlaDeadlineCalculationServiceImpl(BusinessTimeCalculationService businessTimeCalculationService,
+            BusinessScheduleService businessScheduleService, TicketSlaClockService ticketSlaClockService,
+            SupportTicketSlaDeadlineRepository deadlineRepository,
+            SupportSlaDeadlineHistoryRepository historyRepository) {
+        this.businessTimeCalculationService = businessTimeCalculationService;
+        this.businessScheduleService = businessScheduleService;
+        this.ticketSlaClockService = ticketSlaClockService;
+        this.deadlineRepository = deadlineRepository;
+        this.historyRepository = historyRepository;
+    }
+
+    /** Test-only constructor retaining the lightweight in-memory behavior of the SLA unit suite. */
+    public SlaDeadlineCalculationServiceImpl(BusinessTimeCalculationService businessTimeCalculationService,
+            BusinessScheduleService businessScheduleService, TicketSlaClockService ticketSlaClockService) {
+        this.businessTimeCalculationService = businessTimeCalculationService;
+        this.businessScheduleService = businessScheduleService;
+        this.ticketSlaClockService = ticketSlaClockService;
+        this.deadlineRepository = null;
+        this.historyRepository = null;
+    }
 
     @Override
+    @Transactional
     public synchronized List<TicketSlaDeadlineDto> calculateDeadlinesForTicket(String ticketReference, Instant createdAt, String actor) {
         if (ticketReference == null || ticketReference.isBlank()) {
             throw new IllegalArgumentException("Ticket reference is required");
         }
 
         // Idempotency: return existing deadlines if already calculated
-        List<TicketSlaDeadlineDto> existing = deadlineMap.values().stream()
-                .filter(d -> ticketReference.equalsIgnoreCase(d.getTicketReference()))
-                .sorted(Comparator.comparing(TicketSlaDeadlineDto::getCommitmentType))
-                .collect(Collectors.toList());
+        List<TicketSlaDeadlineDto> existing = findDeadlinesByTicket(ticketReference);
         if (!existing.isEmpty()) {
             return existing.stream().map(this::enrichDeadlineMetrics).collect(Collectors.toList());
         }
@@ -91,7 +125,7 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
                     .version(1L)
                     .build();
 
-            deadlineMap.put(deadline.getId(), deadline);
+            saveDeadline(deadline);
             createdDeadlines.add(enrichDeadlineMetrics(deadline));
         }
 
@@ -101,6 +135,7 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
     }
 
     @Override
+    @Transactional
     public synchronized List<TicketSlaDeadlineDto> recalculateDeadlinesForTicket(String ticketReference, String reason, String triggerEvent, String actor) {
         if (ticketReference == null || ticketReference.isBlank()) {
             throw new IllegalArgumentException("Ticket reference is required");
@@ -145,7 +180,7 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
                 deadline.setRecalculationCount(deadline.getRecalculationCount() + 1);
                 deadline.setLastRecalculationReason(recalcReason);
                 deadline.setUpdatedAt(now);
-                deadline.setVersion(deadline.getVersion() + 1);
+                if (deadlineRepository == null) deadline.setVersion(deadline.getVersion() + 1);
 
                 if (clock.getClockState() == SlaClockState.PAUSED) {
                     deadline.setStatus(DeadlineStatus.PAUSED);
@@ -161,7 +196,7 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
                 recordHistory(deadline.getId(), previousDeadline, newDeadline, recalcReason, eventName, actorName, now);
             }
 
-            deadlineMap.put(deadline.getId(), deadline);
+            saveDeadline(deadline);
             updatedDeadlines.add(enrichDeadlineMetrics(deadline));
         }
 
@@ -179,14 +214,13 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
     }
 
     @Override
+    @Transactional
     public List<TicketSlaDeadlineDto> getTicketDeadlines(String ticketReference) {
         if (ticketReference == null || ticketReference.isBlank()) {
             return Collections.emptyList();
         }
 
-        List<TicketSlaDeadlineDto> list = deadlineMap.values().stream()
-                .filter(d -> ticketReference.equalsIgnoreCase(d.getTicketReference()))
-                .sorted(Comparator.comparing(TicketSlaDeadlineDto::getCommitmentType))
+        List<TicketSlaDeadlineDto> list = findDeadlinesByTicket(ticketReference).stream()
                 .map(this::enrichDeadlineMetrics)
                 .collect(Collectors.toList());
 
@@ -202,33 +236,56 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(100, size));
 
-        return deadlineMap.values().stream()
-                .filter(d -> status == null || d.getStatus() == status)
-                .filter(d -> commitmentType == null || d.getCommitmentType() == commitmentType)
-                .sorted(Comparator.comparing(TicketSlaDeadlineDto::getCalculatedDeadline))
-                .skip((long) safePage * safeSize)
-                .limit(safeSize)
-                .map(this::enrichDeadlineMetrics)
-                .collect(Collectors.toList());
+        List<TicketSlaDeadlineDto> pageItems;
+        if (deadlineRepository != null) {
+            pageItems = deadlineRepository.findFilteredForTenant(status, commitmentType, tenantId, PageRequest.of(safePage, safeSize))
+                    .getContent().stream().map(this::toDto).collect(Collectors.toList());
+        } else {
+            pageItems = findAllDeadlines().stream()
+                    .filter(d -> status == null || d.getStatus() == status)
+                    .filter(d -> commitmentType == null || d.getCommitmentType() == commitmentType)
+                    .filter(d -> tenantId == null || Objects.equals(tenantId, ticketCompanyId(d.getTicketReference())))
+                    .sorted(Comparator.comparing(TicketSlaDeadlineDto::getCalculatedDeadline)
+                            .thenComparing(TicketSlaDeadlineDto::getId))
+                    .skip((long) safePage * safeSize).limit(safeSize).collect(Collectors.toList());
+        }
+        return pageItems.stream().map(this::enrichDeadlineMetrics).collect(Collectors.toList());
+    }
+
+    private String ticketCompanyId(String ticketReference) {
+        if (ticketRepository == null || ticketReference == null) return null;
+        return ticketRepository.findByPublicReferenceIgnoreCase(ticketReference)
+                .map(com.hyrrapp.modules.support.ticket.persistence.entity.SupportTicketEntity::getCompanyId)
+                .orElse(null);
     }
 
     @Override
     public List<SlaDeadlineHistoryDto> getDeadlineHistory(String deadlineId) {
         if (deadlineId == null) return Collections.emptyList();
-        return historyMap.getOrDefault(deadlineId, Collections.emptyList());
+        if (historyRepository != null) {
+            return historyRepository.findAllByDeadlineIdOrderByRecalculatedAtAsc(deadlineId).stream()
+                    .map(this::toDto).collect(Collectors.toList());
+        }
+        return testHistoryMap.getOrDefault(deadlineId, Collections.emptyList());
     }
 
     @Override
+    public Optional<TicketSlaDeadlineDto> getDeadlineById(String deadlineId) {
+        return deadlineId == null ? Optional.empty() : findDeadlineById(deadlineId);
+    }
+
+    @Override
+    @Transactional
     public void updateDeadlineStatus(String deadlineId, DeadlineStatus status, Instant completionTime, Instant breachedTime, Long overdueMinutes) {
         if (deadlineId == null) return;
-        TicketSlaDeadlineDto existing = deadlineMap.get(deadlineId);
+        TicketSlaDeadlineDto existing = findDeadlineById(deadlineId).orElse(null);
         if (existing != null) {
             existing.setStatus(status);
             if (completionTime != null) existing.setActualCompletionAt(completionTime);
             if (breachedTime != null) existing.setBreachedAt(breachedTime);
             if (overdueMinutes != null) existing.setOverdueMinutes(overdueMinutes);
             existing.setUpdatedAt(Instant.now());
-            deadlineMap.put(deadlineId, existing);
+            saveDeadline(existing);
         }
     }
 
@@ -243,7 +300,93 @@ public class SlaDeadlineCalculationServiceImpl implements SlaDeadlineCalculation
                 .recalculatedBy(actor)
                 .recalculatedAt(when)
                 .build();
-        historyMap.computeIfAbsent(deadlineId, k -> Collections.synchronizedList(new ArrayList<>())).add(h);
+        if (historyRepository != null) {
+            SupportSlaDeadlineHistoryEntity entity = new SupportSlaDeadlineHistoryEntity();
+            entity.setId(h.getId());
+            entity.setDeadlineId(h.getDeadlineId());
+            entity.setPreviousDeadline(h.getPreviousDeadline());
+            entity.setNewDeadline(h.getNewDeadline());
+            entity.setRecalculationReason(h.getRecalculationReason());
+            entity.setTriggerEvent(h.getTriggerEvent());
+            entity.setRecalculatedBy(h.getRecalculatedBy());
+            entity.setRecalculatedAt(h.getRecalculatedAt());
+            historyRepository.save(entity);
+        } else {
+            testHistoryMap.computeIfAbsent(deadlineId, k -> Collections.synchronizedList(new ArrayList<>())).add(h);
+        }
+    }
+
+    private List<TicketSlaDeadlineDto> findDeadlinesByTicket(String ticketReference) {
+        if (deadlineRepository != null) {
+            return deadlineRepository.findAllByTicketReferenceIgnoreCaseOrderByCommitmentType(ticketReference)
+                    .stream().map(this::toDto).collect(Collectors.toList());
+        }
+        return testDeadlineMap.values().stream()
+                .filter(d -> ticketReference.equalsIgnoreCase(d.getTicketReference()))
+                .sorted(Comparator.comparing(TicketSlaDeadlineDto::getCommitmentType)).collect(Collectors.toList());
+    }
+
+    private List<TicketSlaDeadlineDto> findAllDeadlines() {
+        if (deadlineRepository != null) return deadlineRepository.findAll().stream().map(this::toDto).collect(Collectors.toList());
+        return new ArrayList<>(testDeadlineMap.values());
+    }
+
+    private Optional<TicketSlaDeadlineDto> findDeadlineById(String id) {
+        if (deadlineRepository != null) return deadlineRepository.findById(id).map(this::toDto);
+        return Optional.ofNullable(testDeadlineMap.get(id));
+    }
+
+    private void saveDeadline(TicketSlaDeadlineDto dto) {
+        if (deadlineRepository == null) {
+            testDeadlineMap.put(dto.getId(), dto);
+            return;
+        }
+        SupportTicketSlaDeadlineEntity entity = deadlineRepository.findById(dto.getId())
+                .orElseGet(SupportTicketSlaDeadlineEntity::new);
+        entity.setId(dto.getId());
+        entity.setTicketReference(dto.getTicketReference());
+        entity.setCommitmentType(dto.getCommitmentType());
+        entity.setPolicyId(dto.getPolicyId());
+        entity.setPolicyVersion(dto.getPolicyVersion());
+        entity.setClockId(dto.getClockId());
+        entity.setScheduleId(dto.getScheduleId());
+        entity.setScheduleTimezone(dto.getScheduleTimezone());
+        entity.setTargetMinutes(dto.getTargetMinutes());
+        entity.setBusinessHoursOnly(dto.isBusinessHoursOnly());
+        entity.setCalculatedDeadline(dto.getCalculatedDeadline());
+        entity.setStatus(dto.getStatus());
+        entity.setActualCompletionAt(dto.getActualCompletionAt());
+        entity.setBreachedAt(dto.getBreachedAt());
+        entity.setEvaluatedAt(dto.getEvaluatedAt());
+        entity.setBusinessMinutesAccumulated(dto.getBusinessMinutesAccumulated());
+        entity.setRemainingBusinessMinutes(dto.getRemainingBusinessMinutes());
+        entity.setOverdueMinutes(dto.getOverdueMinutes());
+        entity.setRecalculationCount(dto.getRecalculationCount());
+        entity.setLastRecalculationReason(dto.getLastRecalculationReason());
+        entity.setCreatedAt(dto.getCreatedAt());
+        entity.setUpdatedAt(dto.getUpdatedAt());
+        deadlineRepository.save(entity);
+        dto.setVersion(entity.getVersion());
+    }
+
+    private TicketSlaDeadlineDto toDto(SupportTicketSlaDeadlineEntity entity) {
+        return TicketSlaDeadlineDto.builder().id(entity.getId()).ticketReference(entity.getTicketReference())
+                .commitmentType(entity.getCommitmentType()).policyId(entity.getPolicyId()).policyVersion(entity.getPolicyVersion())
+                .clockId(entity.getClockId()).scheduleId(entity.getScheduleId()).scheduleTimezone(entity.getScheduleTimezone())
+                .targetMinutes(entity.getTargetMinutes()).businessHoursOnly(entity.isBusinessHoursOnly())
+                .calculatedDeadline(entity.getCalculatedDeadline()).status(entity.getStatus())
+                .actualCompletionAt(entity.getActualCompletionAt()).breachedAt(entity.getBreachedAt())
+                .evaluatedAt(entity.getEvaluatedAt()).businessMinutesAccumulated(entity.getBusinessMinutesAccumulated())
+                .remainingBusinessMinutes(entity.getRemainingBusinessMinutes()).overdueMinutes(entity.getOverdueMinutes())
+                .recalculationCount(entity.getRecalculationCount()).lastRecalculationReason(entity.getLastRecalculationReason())
+                .createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).version(entity.getVersion()).build();
+    }
+
+    private SlaDeadlineHistoryDto toDto(SupportSlaDeadlineHistoryEntity entity) {
+        return SlaDeadlineHistoryDto.builder().id(entity.getId()).deadlineId(entity.getDeadlineId())
+                .previousDeadline(entity.getPreviousDeadline()).newDeadline(entity.getNewDeadline())
+                .recalculationReason(entity.getRecalculationReason()).triggerEvent(entity.getTriggerEvent())
+                .recalculatedBy(entity.getRecalculatedBy()).recalculatedAt(entity.getRecalculatedAt()).build();
     }
 
     private TicketSlaDeadlineDto enrichDeadlineMetrics(TicketSlaDeadlineDto original) {

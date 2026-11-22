@@ -57,7 +57,7 @@ public class SuperAdminMessagingReliabilityController {
             @RequestParam(required = false) String eventType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        PageRequest pageRequest = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
+        PageRequest pageRequest = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "quarantinedAt"));
         PageResponse<DeadLetterMessageDto> response = dlqService.listDeadLetters(status, category, eventType, pageRequest);
         return ResponseEntity.ok(ApiResponse.success("DLQ messages retrieved successfully", response));
     }

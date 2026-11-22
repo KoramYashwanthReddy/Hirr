@@ -1,46 +1,27 @@
-import { RunbookAction, SystemClusterMetrics } from '../types/system-admin.types';
+import {
+  RunbookAction,
+  SystemClusterMetrics,
+  SystemAdminDashboardMetrics,
+} from '../types/system-admin.types';
+
+export const DEFAULT_SYSTEM_ADMIN_DASHBOARD_METRICS: SystemAdminDashboardMetrics = {
+  totalUsersCount: 0,
+  activeUsersCount: 0,
+  newUsersThisMonth: 0,
+  totalCompaniesCount: 0,
+  verifiedCompaniesCount: 0,
+  pendingVerificationsCount: 0,
+  enterpriseSubscriptionsCount: 0,
+  recentCompanies: [],
+  recentUsers: [],
+};
 
 export const SYSTEM_RUNBOOKS: RunbookAction[] = [
-  {
-    id: 'FLUSH_REDIS_CACHE',
-    name: 'Purge Auxiliary Redis Caches',
-    category: 'CACHE',
-    description: 'Evicts all tenant query caches and recommendation keys with zero DB data loss.',
-    riskLevel: 'LOW',
-    isSafeDuringPeak: true,
-  },
-  {
-    id: 'TRIGGER_HEAP_DUMP',
-    name: 'Run JVM Heap Diagnostic & GC Sweep',
-    category: 'MEMORY',
-    description: 'Triggers a concurrent mark sweep and records memory telemetry for leak prevention.',
-    riskLevel: 'LOW',
-    isSafeDuringPeak: true,
-  },
-  {
-    id: 'DRAIN_WORKER_POOL',
-    name: 'Graceful Asynchronous Worker Drain',
-    category: 'WORKER',
-    description: 'Instructs background job workers to complete current tasks before restarting.',
-    riskLevel: 'MEDIUM',
-    isSafeDuringPeak: false,
-  },
-  {
-    id: 'REPLAY_DLQ_MESSAGES',
-    name: 'Replay Dead Letter Queue (DLQ)',
-    category: 'WORKER',
-    description: 'Re-dispatches stalled outbox events back into their active processing streams.',
-    riskLevel: 'MEDIUM',
-    isSafeDuringPeak: true,
-  },
-  {
-    id: 'TOGGLE_MAINTENANCE_MODE',
-    name: 'Toggle Operational Maintenance Window',
-    category: 'MAINTENANCE',
-    description: 'Enables graceful 503 read-only mode for non-admin tenant traffic.',
-    riskLevel: 'HIGH',
-    isSafeDuringPeak: false,
-  },
+  { id: 'FLUSH_REDIS_CACHE', name: 'Purge Auxiliary Redis Caches', category: 'CACHE', description: 'Evicts all tenant query caches and recommendation keys with zero DB data loss.', riskLevel: 'LOW', isSafeDuringPeak: true },
+  { id: 'TRIGGER_HEAP_DUMP', name: 'Run JVM Heap Diagnostic & GC Sweep', category: 'MEMORY', description: 'Triggers a concurrent mark sweep and records memory telemetry for leak prevention.', riskLevel: 'LOW', isSafeDuringPeak: true },
+  { id: 'DRAIN_WORKER_POOL', name: 'Graceful Asynchronous Worker Drain', category: 'WORKER', description: 'Instructs background job workers to complete current tasks before restarting.', riskLevel: 'MEDIUM', isSafeDuringPeak: false },
+  { id: 'REPLAY_DLQ_MESSAGES', name: 'Replay Dead Letter Queue (DLQ)', category: 'WORKER', description: 'Re-dispatches stalled outbox events back into their active processing streams.', riskLevel: 'MEDIUM', isSafeDuringPeak: true },
+  { id: 'TOGGLE_MAINTENANCE_MODE', name: 'Toggle Operational Maintenance Window', category: 'MAINTENANCE', description: 'Enables graceful 503 read-only mode for non-admin tenant traffic.', riskLevel: 'HIGH', isSafeDuringPeak: false },
 ];
 
 export const DEFAULT_CLUSTER_METRICS: SystemClusterMetrics = {

@@ -4,6 +4,7 @@ import { FinanceAdminHeader } from '../components/FinanceAdminHeader';
 import { FinancialLedgerOverview } from '../components/FinancialLedgerOverview';
 import { RefundApprovalQueue } from '../components/RefundApprovalQueue';
 import { BillingTransactionsTable } from '../components/BillingTransactionsTable';
+import { AdminConsoleLayout } from '../../components/AdminConsoleLayout';
 import { financeAdminStyles } from '../styles/finance-admin.styles';
 
 export const FinanceAdminDashboardPage: React.FC = () => {
@@ -17,8 +18,8 @@ export const FinanceAdminDashboardPage: React.FC = () => {
   } = useFinanceAdmin();
 
   return (
-    <div className={financeAdminStyles.container}>
-      <main className={financeAdminStyles.main}>
+    <AdminConsoleLayout activeRole="FINANCE_ADMIN" pageTitle="Finance Admin">
+      <div className={financeAdminStyles.main}>
         <FinanceAdminHeader
           data={data}
           isLoading={isLoading}
@@ -39,7 +40,7 @@ export const FinanceAdminDashboardPage: React.FC = () => {
         />
 
         <BillingTransactionsTable transactions={data.recentTransactions} />
-      </main>
-    </div>
+      </div>
+    </AdminConsoleLayout>
   );
 };

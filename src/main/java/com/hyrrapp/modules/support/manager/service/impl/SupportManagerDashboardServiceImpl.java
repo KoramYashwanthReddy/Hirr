@@ -446,7 +446,7 @@ public class SupportManagerDashboardServiceImpl implements SupportManagerDashboa
 
         for (TicketDto t : tickets) {
             try {
-                var audits = ticketService.getAudits(t.getPublicReference(), null);
+                var audits = ticketService.getAudits(t.getPublicReference(), null, companyScope);
                 if (audits != null) {
                     for (var a : audits) {
                         events.add(OperationalActivityEventDto.builder()

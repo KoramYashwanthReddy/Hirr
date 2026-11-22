@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/super-admin")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminController {
 
@@ -553,7 +553,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminDashboardResponse>> getDashboardMetrics() {
         SuperAdminDashboardResponse response = superAdminService.getDashboardMetrics();
         return ResponseEntity.ok(ApiResponse.success("Dashboard metrics retrieved successfully", response));
@@ -662,6 +662,12 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.application.entity.JobApplication>>> getUserApplications(@PathVariable Long id) {
         java.util.List<com.hyrrapp.modules.application.entity.JobApplication> list = superAdminService.getUserApplications(id);
         return ResponseEntity.ok(ApiResponse.success("User applications retrieved successfully", list));
+    }
+
+    @GetMapping("/users/{id}/jobs")
+    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>>> getUserJobs(@PathVariable Long id) {
+        java.util.List<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse> list = superAdminService.getUserJobs(id);
+        return ResponseEntity.ok(ApiResponse.success("User job postings retrieved successfully", list));
     }
 
     @GetMapping("/users/{id}/interviews")

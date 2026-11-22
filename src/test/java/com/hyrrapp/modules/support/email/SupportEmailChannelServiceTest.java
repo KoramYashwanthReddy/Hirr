@@ -3,6 +3,10 @@ package com.hyrrapp.modules.support.email;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.modules.email.dto.EmailResponse;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.entity.EmailStatus;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.support.conversation.dto.SupportMessageDto;
 import com.hyrrapp.modules.support.conversation.service.SupportConversationService;
 import com.hyrrapp.modules.support.email.dto.*;
@@ -33,6 +37,7 @@ class SupportEmailChannelServiceTest {
     private SupportConversationService conversationService;
     private TicketHistoryService ticketHistoryService;
     private TicketLifecycleMutationService ticketLifecycleMutationService;
+    private EmailCommunicationService emailCommunicationService;
     private SupportEmailChannelServiceImpl emailChannelService;
 
     private TicketDto existingTicket;
@@ -44,13 +49,22 @@ class SupportEmailChannelServiceTest {
         conversationService = Mockito.mock(SupportConversationService.class);
         ticketHistoryService = Mockito.mock(TicketHistoryService.class);
         ticketLifecycleMutationService = Mockito.mock(TicketLifecycleMutationService.class);
+        emailCommunicationService = Mockito.mock(EmailCommunicationService.class);
+        when(emailCommunicationService.sendEmail(any(SendEmailRequest.class))).thenAnswer(invocation -> {
+            SendEmailRequest request = invocation.getArgument(0);
+            return EmailResponse.builder().id(77L).recipientEmail(request.getRecipientEmail())
+                    .recipientName(request.getRecipientName()).subject(request.getSubject())
+                    .emailType(request.getEmailType()).status(EmailStatus.QUEUED).attemptCount(0)
+                    .idempotencyKey(request.getIdempotencyKey()).createdAt(java.time.LocalDateTime.now()).build();
+        });
 
         emailChannelService = new SupportEmailChannelServiceImpl(
                 objectMapper,
                 ticketService,
                 conversationService,
                 ticketHistoryService,
-                ticketLifecycleMutationService
+                ticketLifecycleMutationService,
+                emailCommunicationService
         );
         emailChannelService.init();
 
@@ -201,8 +215,8 @@ class SupportEmailChannelServiceTest {
     }
 
     @Test
-    @DisplayName("AC-06: Outbound public reply dispatches email with thread headers and correlation tokens")
-    void testOutboundDispatchSetsStandardHeadersAndCorrelation() {
+    @DisplayName("AC-06: Outbound public reply is durably queued with retry-safe idempotency")
+    void testOutboundDispatchQueuesDurableEmail() {
         SupportMessageDto publicMessage = new SupportMessageDto(
                 50L,
                 "MSG-50",
@@ -228,10 +242,17 @@ class SupportEmailChannelServiceTest {
 
         assertNotNull(delivery);
         assertEquals("HIRR-7K4P9X2M", delivery.getTicketReference());
-        assertEquals("SENT", delivery.getStatus());
-        assertTrue(delivery.getMessageId().startsWith("<hirr.HIRR-7K4P9X2M."));
+        assertEquals("QUEUED", delivery.getStatus());
+        assertEquals("EMAIL-77", delivery.getId());
+        assertNull(delivery.getMessageId(), "Provider message ID is unavailable until SMTP accepts the queued email");
         assertTrue(delivery.getSubject().contains("[HIRR-7K4P9X2M]"));
         assertEquals("agent.triage@hyrrapp.com", delivery.getRecipientEmail());
+        var requestCaptor = org.mockito.ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(emailCommunicationService).sendEmail(requestCaptor.capture());
+        assertEquals("SUPPORT_TICKET_REPLY", requestCaptor.getValue().getRelatedResourceType());
+        assertEquals(1L, requestCaptor.getValue().getRelatedResourceId());
+        assertEquals("support-reply:HIRR-7K4P9X2M:MSG-50", requestCaptor.getValue().getIdempotencyKey());
+        assertEquals(publicMessage.getContent(), requestCaptor.getValue().getTemplateVariables().get("message"));
     }
 
     @Test
@@ -295,18 +316,23 @@ class SupportEmailChannelServiceTest {
     @Test
     @DisplayName("AC-09: Authorized agent can retry failed email delivery")
     void testRetryEmailDeliveryAuthorizedAgent() {
-        // DELV-1003 is seeded in FAILED status with retryPermitted=true
+        when(emailCommunicationService.retryFailedEmailForResource(77L, "SUPPORT_TICKET_REPLY", 1L))
+                .thenReturn(EmailResponse.builder().id(77L).recipientEmail(existingTicket.getRequesterEmail())
+                        .recipientName(existingTicket.getRequesterName()).subject("Support reply")
+                        .emailType(com.hyrrapp.modules.email.entity.EmailType.GENERAL)
+                        .status(EmailStatus.QUEUED).attemptCount(3)
+                        .createdAt(java.time.LocalDateTime.now()).build());
         EmailDeliveryRecordDto retried = emailChannelService.retryEmailDelivery(
-                "HIRR-9B2N5V8K",
-                "DELV-1003",
+                "HIRR-7K4P9X2M",
+                "EMAIL-77",
                 101L,
                 "ROLE_SUPPORT_AGENT"
         );
 
         assertNotNull(retried);
-        assertEquals("SENT", retried.getStatus());
-        assertEquals(4, retried.getAttemptCount());
-        assertFalse(retried.isRetryPermitted());
+        assertEquals("QUEUED", retried.getStatus());
+        assertEquals(3, retried.getAttemptCount());
+        verify(emailCommunicationService).retryFailedEmailForResource(77L, "SUPPORT_TICKET_REPLY", 1L);
         assertNull(retried.getFailureReason());
     }
 

@@ -22,7 +22,7 @@ public interface TicketLifecycleService {
 
     void validateTransition(String currentStatus, String targetStatus, boolean isSupportAgent, boolean isAdmin, TicketTransitionRequest request);
 
-    AvailableTransitionsResponse getAvailableTransitions(String publicReference, Long callerUserId, boolean isSupportAgent);
+    AvailableTransitionsResponse getAvailableTransitions(String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent);
 
     TicketTransitionResultDto transitionTicket(String publicReference,
                                                 TicketTransitionRequest request,

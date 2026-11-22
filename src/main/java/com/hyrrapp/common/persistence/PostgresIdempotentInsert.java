@@ -2,6 +2,7 @@ package com.hyrrapp.common.persistence;
 
 import com.hyrrapp.modules.email.entity.EmailMessage;
 import com.hyrrapp.modules.notification.entity.Notification;
+import com.hyrrapp.modules.support.email.persistence.entity.SupportInboundEmailEventEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ConnectionCallback;
@@ -55,6 +56,20 @@ public class PostgresIdempotentInsert {
                 email.getRecipientEmail(), email.getRecipientName(), email.getSubject(), email.getTemplateCode(),
                 email.getRenderedBody(), email.getStatus() == null ? null : email.getStatus().name(), email.getAttemptCount(),
                 email.getRelatedResourceType(), email.getRelatedResourceId(), email.getIdempotencyKey());
+    }
+
+    public InsertResult supportInboundEmail(SupportInboundEmailEventEntity event) {
+        if (event.getMessageId() == null || event.getMessageId().isBlank() || !isPostgres()) {
+            return InsertResult.unsupported();
+        }
+        return insert("""
+                INSERT INTO support_inbound_email_events
+                    (message_id, provider_event_id, ticket_reference, processing_status, received_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
+                RETURNING id
+                """, event.getMessageId(), event.getProviderEventId(), event.getTicketReference(),
+                event.getProcessingStatus(), event.getReceivedAt());
     }
 
     private InsertResult insert(String sql, Object... args) {

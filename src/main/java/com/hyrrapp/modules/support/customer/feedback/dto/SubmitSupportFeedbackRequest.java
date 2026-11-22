@@ -20,11 +20,13 @@ public class SubmitSupportFeedbackRequest {
     @Max(value = 5, message = "Rating must be between 1 and 5")
     private Integer rating;
 
+    @Size(max = 64, message = "Feedback category must not exceed 64 characters")
     private String feedbackCategory;
 
     @Size(max = 1000, message = "Comment must not exceed 1000 characters")
     private String comment;
 
+    @Size(max = 128, message = "Idempotency key must not exceed 128 characters")
     private String idempotencyKey;
 }
 

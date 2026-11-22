@@ -171,7 +171,7 @@ public class BreachInvestigationController {
                 return securityEvaluator.resolveUserCompanyScope(p.getId());
             }
         }
-        return "GLOBAL";
+        return null;
     }
 
     private Long extractUserId(Authentication authentication) {

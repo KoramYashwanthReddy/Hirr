@@ -226,7 +226,9 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     @Transactional(readOnly = true)
     public PageResponse<SuperAdminUserResponse> getAdmins(String query, Pageable pageable) {
         List<Role> adminRoles = List.of(Role.ADMIN, Role.SUPER_ADMIN, Role.MODERATOR,
-                Role.SYSTEM_ADMIN, Role.SECURITY_ADMIN, Role.COMPLIANCE_ADMIN, Role.AUDIT_ADMIN, Role.FINANCE_ADMIN);
+                Role.SYSTEM_ADMIN, Role.SECURITY_ADMIN, Role.COMPLIANCE_ADMIN, Role.AUDIT_ADMIN, Role.FINANCE_ADMIN,
+                Role.BILLING_ADMIN, Role.BILLING_OPERATIONS_SPECIALIST, Role.REFUND_DISPUTE_SPECIALIST,
+                Role.REVENUE_TAX_SPECIALIST, Role.CREDITS_ENTITLEMENT_SPECIALIST);
         Page<User> page;
         if (StringUtils.hasText(query)) {
             page = userRepository.searchAdminsByRoles(adminRoles, query.trim(), pageable);
@@ -463,6 +465,43 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse> getUserJobs(Long userId) {
+        if (jobPostingRepository == null) return java.util.Collections.emptyList();
+        User user = userRepository.findById(userId).orElse(null);
+        List<com.hyrrapp.modules.superadmin.entity.JobPosting> jobs = new ArrayList<>(jobPostingRepository.findByUserId(userId));
+        if (user != null && jobs.isEmpty()) {
+            if (user.getCompanyMembers() != null && !user.getCompanyMembers().isEmpty()) {
+                Long compId = user.getCompanyMembers().get(0).getCompanyId();
+                if (compId != null) {
+                    jobs.addAll(jobPostingRepository.findByCompanyId(compId));
+                }
+            }
+        }
+        return jobs.stream().map(j -> com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse.builder()
+                .id(j.getId())
+                .title(j.getTitle())
+                .subtitle(j.getSubtitle())
+                .company(j.getCompany())
+                .companyDomain(j.getCompanyDomain())
+                .location(j.getLocation())
+                .employmentType(j.getEmploymentType())
+                .department(j.getDepartment())
+                .experienceLevel(j.getExperienceLevel())
+                .status(j.getStatus())
+                .applicationsCount(j.getApplicationsCount() != null ? j.getApplicationsCount() : 0)
+                .description(j.getDescription())
+                .salaryRange(j.getSalaryRange())
+                .postedBy(j.getPostedBy())
+                .companyId(j.getCompanyId())
+                .userId(j.getUserId())
+                .publishedAt(j.getPublishedAt())
+                .createdAt(j.getCreatedAt())
+                .updatedAt(j.getUpdatedAt())
+                .build()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Object> getUserInterviews(Long userId) {
         return java.util.Collections.emptyList();
     }
@@ -657,7 +696,9 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     public static boolean isSystemAdminRole(Role role) {
         if (role == null) return false;
         return switch (role) {
-            case SYSTEM_ADMIN, SECURITY_ADMIN, COMPLIANCE_ADMIN, AUDIT_ADMIN, FINANCE_ADMIN -> true;
+            case SYSTEM_ADMIN, SECURITY_ADMIN, COMPLIANCE_ADMIN, AUDIT_ADMIN, FINANCE_ADMIN,
+                 BILLING_ADMIN, BILLING_OPERATIONS_SPECIALIST, REFUND_DISPUTE_SPECIALIST,
+                 REVENUE_TAX_SPECIALIST, CREDITS_ENTITLEMENT_SPECIALIST -> true;
             default -> false;
         };
     }
@@ -686,6 +727,11 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             case COMPLIANCE_ADMIN -> "Statutory Compliance Administrator";
             case AUDIT_ADMIN -> "Audit & Governance Administrator";
             case FINANCE_ADMIN -> "Financial Controls Administrator";
+            case BILLING_ADMIN -> "Enterprise Billing Administrator";
+            case BILLING_OPERATIONS_SPECIALIST -> "Billing Operations Specialist";
+            case REFUND_DISPUTE_SPECIALIST -> "Refund & Disputes Specialist";
+            case REVENUE_TAX_SPECIALIST -> "Revenue Recognition & Tax Specialist";
+            case CREDITS_ENTITLEMENT_SPECIALIST -> "Credits & Entitlements Specialist";
             case MODERATOR -> "Moderator (Trust & Safety)";
             case SUPPORT_AGENT -> "Support Agent (Tier 1)";
             case SUPPORT_SPECIALIST -> "Support Specialist (Tier 2)";

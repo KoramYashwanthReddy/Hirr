@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Module 49: Escalation Execution Engine - Workflow, Ownership Transfer & Progression")
@@ -112,6 +113,32 @@ class EscalationExecutionServiceTest {
         EscalationInstanceDto instance2 = executionService.triggerEscalation(req1, "SYSTEM", "ENGINE");
 
         assertSame(instance1, instance2, "Subsequent trigger with same event ID must return existing instance");
+    }
+
+    @Test
+    @DisplayName("EXE-02a: Failed ticket handoff must not be reported as a successful escalation")
+    void failedOwnershipTransferDoesNotCreateSuccessfulEscalation() {
+        String ticketRef = "HIRR-TEST-9902A";
+        TicketDto ticket = TicketDto.builder()
+                .publicReference(ticketRef)
+                .priority("CRITICAL")
+                .severity("SEV1")
+                .status("IN_PROGRESS")
+                .build();
+        when(ticketService.findTicketByReference(ticketRef)).thenReturn(Optional.of(ticket));
+        doThrow(new IllegalStateException("assignment store unavailable"))
+                .when(assignmentService).transferTicket(anyString(), any(TransferTicketRequest.class), anyLong(), anyString());
+
+        TriggerEscalationRequest request = TriggerEscalationRequest.builder()
+                .ticketReference(ticketRef)
+                .triggerType(EscalationTriggerType.CRITICAL_SEVERITY)
+                .reason("Critical incident")
+                .triggerEventId("INC-9902A")
+                .build();
+
+        assertThrows(IllegalStateException.class,
+                () -> executionService.triggerEscalation(request, "SYSTEM", "ENGINE"));
+        assertTrue(executionService.listEscalations(null, ticketRef, 0, 20).isEmpty());
     }
 
     @Test

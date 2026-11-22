@@ -10,7 +10,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { VerificationTabKey } from '../types/onboarding.types';
-import { STAGES_NAV_ITEMS } from '../data/verificationStages.data';
+import { STAGES_NAV_ITEMS, StageDataModel } from '../data/verificationStages.data';
 
 interface NavTabsProps {
   activeTab: VerificationTabKey;
@@ -18,6 +18,10 @@ interface NavTabsProps {
   pendingCorrectionsCount?: number;
   onOpenGuideModal?: () => void;
   onOpenStageFormModal?: (stageKey: string) => void;
+  stagesData?: Record<string, StageDataModel>;
+  progressPercentage?: number;
+  currentStageIndex?: number;
+  totalStagesCount?: number;
 }
 
 const STAGE_ICON_MAP: Record<string, React.ElementType> = {
@@ -33,6 +37,10 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
   activeTab,
   onTabChange,
   onOpenStageFormModal: _onOpenStageFormModal,
+  stagesData,
+  progressPercentage,
+  currentStageIndex,
+  totalStagesCount,
 }) => {
   const isOverviewActive = activeTab === 'stages' || activeTab === 'overview';
   const isTimelineActive = activeTab === 'timeline';
@@ -58,6 +66,10 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
     }
   }, [activeTab]);
 
+  const displayTotal = totalStagesCount ?? (stagesData ? Object.keys(stagesData).length : 6);
+  const displayCurrent = currentStageIndex ?? (stagesData ? (Object.values(stagesData).findIndex((s) => s.status !== 'COMPLETED') + 1 || 1) : 1);
+  const displayProgress = progressPercentage ?? (stagesData ? Math.round((Object.values(stagesData).filter((s) => s.status === 'COMPLETED').length / displayTotal) * 100) : 0);
+
   return (
     <div className="bg-white rounded-2xl border border-zinc-200 p-3 shadow-xs space-y-3">
       {/* Header */}
@@ -66,7 +78,7 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
           Compliance Stages
         </span>
         <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-          Stage 2 of 6
+          Stage {displayCurrent} of {displayTotal}
         </span>
       </div>
 
@@ -90,7 +102,7 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
           <span className="truncate">All Stages Overview</span>
         </div>
         <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">
-          43%
+          {displayProgress}%
         </span>
       </button>
 
@@ -122,18 +134,20 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
       <div className="space-y-1 pt-1 border-t border-zinc-100">
         <div className="px-2 pb-1.5 pt-0.5 text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
           <span>Sequential Stages</span>
-          <span className="text-zinc-400 font-mono text-[9px]">6 Gates</span>
+          <span className="text-zinc-400 font-mono text-[9px]">{displayTotal} Gates</span>
         </div>
 
         {STAGES_NAV_ITEMS.map((st) => {
+          const liveStage = stagesData ? stagesData[st.key] : null;
           const Icon = STAGE_ICON_MAP[st.key] || Building2;
           const isActive = activeTab === st.key;
           const isNavigating = navigatingKey === st.key;
           const isModified = Boolean(modifiedStages[st.key]);
-          const isDone = st.status === 'CLEARED' && !isModified;
-          const isAction = st.status === 'ACTION_REQUIRED' && !isModified;
-          const isReview = st.status === 'UNDER_REVIEW' || isModified;
-          const displayLabel = isModified ? 'In Review' : st.label;
+          const isDone = (liveStage ? liveStage.status === 'COMPLETED' : st.status === 'CLEARED') && !isModified;
+          const isAction = (liveStage ? liveStage.status === 'ACTION_REQUIRED' : st.status === 'ACTION_REQUIRED') && !isModified;
+          const isReview = (liveStage ? (liveStage.status === 'UNDER_REVIEW' || liveStage.status === 'IN_PROGRESS' || liveStage.status === 'SUBMITTED') : st.status === 'UNDER_REVIEW') || isModified;
+          const displayLabel = isModified ? 'In Review' : (liveStage ? liveStage.statusLabel : st.label);
+          const displayTitle = liveStage?.shortName?.replace(/^[0-9]+\s*/, '') || st.title;
 
           return (
             <button
@@ -169,7 +183,7 @@ export const VerificationNavTabs: React.FC<NavTabsProps> = ({
                   />
                 )}
                 <span className="truncate">
-                  Stage {st.num}: {st.title}
+                  Stage {st.num}: {displayTitle}
                 </span>
               </div>
 

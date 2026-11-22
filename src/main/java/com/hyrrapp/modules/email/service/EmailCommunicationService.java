@@ -6,6 +6,8 @@ import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailStatus;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 public interface EmailCommunicationService {
 
     EmailResponse sendEmail(SendEmailRequest request);
@@ -17,6 +19,10 @@ public interface EmailCommunicationService {
     EmailResponse getEmailById(Long id, String userEmail);
 
     EmailResponse retryFailedEmail(Long id, String userEmail);
+
+    List<EmailResponse> getEmailsForResource(String resourceType, Long resourceId);
+
+    EmailResponse retryFailedEmailForResource(Long id, String resourceType, Long resourceId);
 
     int processQueuedEmails();
 }

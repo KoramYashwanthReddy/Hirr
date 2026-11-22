@@ -10,6 +10,8 @@ public interface SupportChatService {
 
     ChatSessionDto getSession(String sessionId, Long callerUserId, boolean isStaff);
 
+    void requireSessionParticipant(String sessionId, Long callerUserId, boolean isSupportStaff);
+
     List<ChatMessageDto> getSessionMessages(String sessionId, int page, int size, Long callerUserId, boolean isStaff);
 
     ChatMessageDto postMessage(String sessionId, SendChatMessageRequest request, Long callerUserId, String callerEmail, String callerName, String callerRole, String senderType);

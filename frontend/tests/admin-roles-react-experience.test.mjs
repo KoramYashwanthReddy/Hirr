@@ -170,3 +170,45 @@ test('6. Auth Redirect Map & Spring Boot WebMvcConfig Forwarding', () => {
   assert.ok(webMvc.includes('"audit-admin"'), 'WebMvcConfig must forward audit-admin');
   assert.ok(webMvc.includes('"finance-admin"'), 'WebMvcConfig must forward finance-admin');
 });
+
+test('7. Collapsible Left Navigation Bar & Layout with Enterprise System Admin Controls', () => {
+  const sidebarPath = path.join(rolesDir, 'system-roles', 'components', 'AdminSidebar.tsx');
+  const layoutPath = path.join(rolesDir, 'system-roles', 'components', 'AdminConsoleLayout.tsx');
+  const navDataPath = path.join(rolesDir, 'system-roles', 'data', 'admin-sidebar.data.ts');
+
+  assert.ok(fs.existsSync(sidebarPath), 'AdminSidebar.tsx must exist');
+  assert.ok(fs.existsSync(layoutPath), 'AdminConsoleLayout.tsx must exist');
+  assert.ok(fs.existsSync(navDataPath), 'admin-sidebar.data.ts must exist');
+
+  const sidebarContent = fs.readFileSync(sidebarPath, 'utf8');
+  const navData = fs.readFileSync(navDataPath, 'utf8');
+  const layoutContent = fs.readFileSync(layoutPath, 'utf8');
+
+  // Verify file length limits (rules/ui/limits.md)
+  const sidebarLines = sidebarContent.split('\n').length;
+  const layoutLines = layoutContent.split('\n').length;
+  assert.ok(sidebarLines <= 250, `AdminSidebar.tsx must be <= 250 lines (has ${sidebarLines})`);
+  assert.ok(layoutLines <= 250, `AdminConsoleLayout.tsx must be <= 250 lines (has ${layoutLines})`);
+
+  // Verify required buttons in navigation data
+  const requiredButtons = [
+    'Dashboard',
+    'Users',
+    'Companies',
+    'Company Verification',
+    'Billings',
+    'Security',
+    'Compliance',
+    'Audit Logs',
+  ];
+
+  for (const btn of requiredButtons) {
+    assert.ok(navData.includes(btn), `Navigation data must define '${btn}' button`);
+  }
+
+  // Verify collapsibility
+  assert.ok(sidebarContent.includes('isCollapsed'), 'Sidebar must support isCollapsed state');
+  assert.ok(sidebarContent.includes('onToggleCollapse'), 'Sidebar must provide onToggleCollapse handler');
+  assert.ok(layoutContent.includes('localStorage'), 'Layout must persist sidebar collapse preference');
+});
+

@@ -1,48 +1,72 @@
 import { VerificationCompanyProfile } from '../types/onboarding.types';
-import { StageDataModel, StageContext, StageHistoryItem, StageModificationItem } from './verificationStages.types';
-import { getStagesPart1 } from './verificationStagesPart1.data';
-import { getStagesPart2 } from './verificationStagesPart2.data';
+import { StageDataModel, DynamicStageParams, StageHistoryItem, StageModificationItem } from './verificationStages.types';
+import { buildStagesPart1 } from './verificationStagesPart1.data';
+import { buildStagesPart2 } from './verificationStagesPart2.data';
 
-export type { StageDataModel, StageContext, StageHistoryItem, StageModificationItem };
+export type { StageDataModel, DynamicStageParams, StageHistoryItem, StageModificationItem };
+
+export function buildDynamicStagesData(params: DynamicStageParams): Record<string, StageDataModel> {
+  return {
+    ...buildStagesPart1(params),
+    ...buildStagesPart2(params),
+  };
+}
 
 export function getDefaultStagesData(
   profile: VerificationCompanyProfile | null,
   user: { name?: string; email?: string; role?: string } | null,
-  savedDossier: any | null
+  savedDossier: any | null,
+  rawStages?: any[],
+  overview?: any | null,
+  evidence?: any[],
+  corrections?: any[]
 ): Record<string, StageDataModel> {
-  const adminName = user?.name || (savedDossier?.firstName ? `${savedDossier.firstName} ${savedDossier.lastName}` : 'Koram Reddy');
-  const adminEmail = user?.email || savedDossier?.workEmail || 'yashwanthkoram@gmail.com';
-  const adminPhone = savedDossier?.phone || '+1 (555) 019-2831';
-
-  const legalName = profile?.legalName || savedDossier?.legalName || localStorage.getItem('hyrr_company_name') || 'Sri Laksmi LMT';
-  const brandName = profile?.displayName || savedDossier?.displayName || 'Sri Laksmi LMT';
-  const website = profile?.websiteUrl || savedDossier?.website || 'https://www.brandforce.com/';
-  const companyType = profile?.companyType || savedDossier?.companyType || 'Private Corporation';
-  const industry = profile?.industry || savedDossier?.industry || 'Technology & Software / Other';
-  const companySize = profile?.companySize || savedDossier?.companySize || '201-1000 Employees';
-  const location = profile?.city || savedDossier?.location || 'Hyderabad, India';
-  const taxId = profile?.taxId || savedDossier?.taxId || '123456789dfg';
-  const regNum = profile?.businessRegistrationNumber || savedDossier?.registrationNumber || '123456789/525644sdfsdf';
-  const description = profile?.description || savedDossier?.description || 'A premium Brand is your sustainable competitive advantage and your Force multiplier. Let us upgrade your Brand, build trust and scale infinitely!';
-
-  const ctx: StageContext = {
-    adminName, adminEmail, adminPhone, legalName, brandName, website,
-    companyType, industry, companySize, location, taxId, regNum, description,
-  };
-
-  return {
-    ...getStagesPart1(ctx),
-    ...getStagesPart2(ctx),
-  };
+  return buildDynamicStagesData({
+    profile,
+    user,
+    savedDossier,
+    rawStages: rawStages || overview?.stages || [],
+    overview,
+    evidence: evidence || [],
+    corrections: corrections || [],
+  });
 }
 
-export const STAGES_NAV_ITEMS = [
-  { key: 'stage1', num: '01', title: 'Identity & Brand', status: 'CLEARED', label: 'Cleared', remark: 'Domain MX and company nomenclature verified against MCA.' },
-  { key: 'stage2', num: '02', title: 'Registration', status: 'ACTION_REQUIRED', label: 'Modifications', remark: 'Please re-upload Certificate of Incorporation with official seal.' },
-  { key: 'stage3', num: '03', title: 'Tax Clearance', status: 'UNDER_REVIEW', label: 'In Review', remark: 'Automated GSTIN & PAN verification under active audit.' },
-  { key: 'stage4', num: '04', title: 'Signatory', status: 'CLEARED', label: 'Cleared', remark: 'Signatory identity authenticated via corporate OTP.' },
-  { key: 'stage5', num: '05', title: 'Premises Proof', status: 'UNDER_REVIEW', label: 'In Review', remark: 'Commercial lease agreement address cross-verification.' },
-  { key: 'stage6', num: '06', title: 'Commercial License', status: 'PENDING', label: 'Pending', remark: 'Awaiting completion of Stage 2 & 5 before final issuance.' },
+export interface NavItemModel {
+  key: string;
+  num: string;
+  title: string;
+  status: string;
+  label: string;
+  remark: string;
+}
+
+export function getDynamicNavItems(stagesData?: Record<string, StageDataModel>): NavItemModel[] {
+  if (!stagesData) return [...STAGES_NAV_ITEMS];
+
+  const keys = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6'];
+  return keys
+    .filter((k) => Boolean(stagesData[k]))
+    .map((k, idx) => {
+      const s = stagesData[k];
+      return {
+        key: k,
+        num: String(idx + 1).padStart(2, '0'),
+        title: s.shortName.replace(/^[0-9]+\s*/, '') || s.name,
+        status: s.status,
+        label: s.statusLabel,
+        remark: s.description,
+      };
+    });
+}
+
+export const STAGES_NAV_ITEMS: readonly NavItemModel[] = [
+  { key: 'stage1', num: '01', title: 'Identity & Brand', status: 'IN_PROGRESS', label: 'In Progress', remark: 'Enterprise identity & domain MX validation.' },
+  { key: 'stage2', num: '02', title: 'Registration', status: 'LOCKED', label: 'Locked', remark: 'Corporate CIN registration verification.' },
+  { key: 'stage3', num: '03', title: 'Tax Clearance', status: 'NOT_APPLICABLE', label: 'Not Applicable', remark: 'Tax identification & GSTIN verification.' },
+  { key: 'stage4', num: '04', title: 'Signatory', status: 'LOCKED', label: 'Locked', remark: 'Authorized workspace administrator verification.' },
+  { key: 'stage5', num: '05', title: 'Premises Proof', status: 'LOCKED', label: 'Locked', remark: 'Registered office premises verification.' },
+  { key: 'stage6', num: '06', title: 'Commercial License', status: 'LOCKED', label: 'Locked', remark: 'Super Admin final approval and license issuance.' },
 ] as const;
 
 export const SECONDARY_NAV_ITEMS = [

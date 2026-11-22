@@ -16,13 +16,23 @@ import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.lifecycle.mutation.dto.TicketReopenRequest;
 import com.hyrrapp.modules.support.ticket.lifecycle.mutation.service.TicketLifecycleMutationService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
+import com.hyrrapp.modules.email.dto.EmailResponse;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.entity.EmailStatus;
+import com.hyrrapp.modules.email.entity.EmailType;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
+import com.hyrrapp.common.persistence.PostgresIdempotentInsert;
+import com.hyrrapp.modules.support.email.persistence.entity.SupportInboundEmailEventEntity;
+import com.hyrrapp.modules.support.email.persistence.repository.SupportInboundEmailEventRepository;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.time.Instant;
@@ -48,6 +58,9 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
     private final SupportConversationService supportConversationService;
     private final TicketHistoryService ticketHistoryService;
     private final TicketLifecycleMutationService ticketLifecycleMutationService;
+    private final EmailCommunicationService emailCommunicationService;
+    private final SupportInboundEmailEventRepository inboundEmailEventRepository;
+    private final PostgresIdempotentInsert postgresIdempotentInsert;
 
     // In-memory thread-safe state stores
     private final Map<String, List<EmailDeliveryRecordDto>> deliveriesByTicket = new ConcurrentHashMap<>();
@@ -59,17 +72,39 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
 
     private final AtomicLong deliverySeq = new AtomicLong(2000);
 
+    @Autowired
     public SupportEmailChannelServiceImpl(
             ObjectMapper objectMapper,
             @Lazy SupportTicketService supportTicketService,
             @Lazy SupportConversationService supportConversationService,
             @Lazy TicketHistoryService ticketHistoryService,
-            @Lazy TicketLifecycleMutationService ticketLifecycleMutationService) {
+            @Lazy TicketLifecycleMutationService ticketLifecycleMutationService,
+            @Lazy EmailCommunicationService emailCommunicationService,
+            SupportInboundEmailEventRepository inboundEmailEventRepository,
+            PostgresIdempotentInsert postgresIdempotentInsert) {
         this.objectMapper = objectMapper;
         this.supportTicketService = supportTicketService;
         this.supportConversationService = supportConversationService;
         this.ticketHistoryService = ticketHistoryService;
         this.ticketLifecycleMutationService = ticketLifecycleMutationService;
+        this.emailCommunicationService = emailCommunicationService;
+        this.inboundEmailEventRepository = inboundEmailEventRepository;
+        this.postgresIdempotentInsert = postgresIdempotentInsert;
+    }
+
+    public SupportEmailChannelServiceImpl(ObjectMapper objectMapper,
+            SupportTicketService supportTicketService, SupportConversationService supportConversationService,
+            TicketHistoryService ticketHistoryService, TicketLifecycleMutationService ticketLifecycleMutationService,
+            EmailCommunicationService emailCommunicationService) {
+        this(objectMapper, supportTicketService, supportConversationService, ticketHistoryService,
+                ticketLifecycleMutationService, emailCommunicationService, null, null);
+    }
+
+    public SupportEmailChannelServiceImpl(ObjectMapper objectMapper,
+            SupportTicketService supportTicketService, SupportConversationService supportConversationService,
+            TicketHistoryService ticketHistoryService, TicketLifecycleMutationService ticketLifecycleMutationService) {
+        this(objectMapper, supportTicketService, supportConversationService, ticketHistoryService,
+                ticketLifecycleMutationService, null, null, null);
     }
 
     @PostConstruct
@@ -166,6 +201,7 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
     }
 
     @Override
+    @Transactional
     public InboundEmailResultDto processInboundEmail(InboundEmailRequest request) {
         if (request == null) {
             throw new BadRequestException("Inbound email request cannot be null");
@@ -195,10 +231,16 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
                     .build();
         }
 
-        // Register idempotency tokens
-        processedMessageIds.add(msgId);
-        if (eventId != null && !eventId.isBlank()) {
-            processedProviderEventIds.add(eventId);
+        SupportInboundEmailEventEntity claimedEvent = null;
+        if (inboundEmailEventRepository != null) {
+            claimedEvent = claimInboundEmail(request, msgId, eventId);
+            if (claimedEvent == null) {
+                return duplicateInboundResult(msgId);
+            }
+        } else {
+            // Test-only fallback when persistence is not configured.
+            processedMessageIds.add(msgId);
+            if (eventId != null && !eventId.isBlank()) processedProviderEventIds.add(eventId);
         }
 
         // 2. Multi-Strategy Thread Correlation
@@ -250,8 +292,11 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
             );
 
             // Update thread correlation
-            updateThreadCorrelation(ticketRef, msgId, true);
-            messageIdToTicketRef.put(msgId, ticketRef);
+            completeInboundEmail(claimedEvent, ticketRef);
+            if (inboundEmailEventRepository == null) {
+                updateThreadCorrelation(ticketRef, msgId, true);
+                messageIdToTicketRef.put(msgId, ticketRef);
+            }
 
             // Timeline Audit History
             if (ticketHistoryService != null) {
@@ -301,6 +346,8 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
 
         String newRef = newTicket.getPublicReference();
 
+        completeInboundEmail(claimedEvent, newRef);
+
         // Initialize thread correlation
         EmailThreadCorrelationDto corr = EmailThreadCorrelationDto.builder()
                 .ticketReference(newRef)
@@ -309,8 +356,10 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
                 .tokenizedAddress("support+" + newRef + "@hirrapp.com")
                 .messageIdHistory(new CopyOnWriteArrayList<>(List.of(msgId)))
                 .build();
-        correlationByTicket.put(newRef, corr);
-        messageIdToTicketRef.put(msgId, newRef);
+        if (inboundEmailEventRepository == null) {
+            correlationByTicket.put(newRef, corr);
+            messageIdToTicketRef.put(msgId, newRef);
+        }
 
         // Timeline Audit History
         if (ticketHistoryService != null) {
@@ -354,45 +403,76 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
         TicketDto ticket = supportTicketService.findTicketByReference(ticketReference)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + ticketReference));
 
-        String outboundMsgId = "<hirr." + ticketReference + "." + deliverySeq.incrementAndGet() + "@mail.hirrapp.com>";
-        EmailThreadCorrelationDto corr = getThreadCorrelation(ticketReference);
-        String inReplyTo = corr.getLastInboundMessageId();
+        if (emailCommunicationService == null) {
+            throw new IllegalStateException("Durable email delivery service is required for support replies");
+        }
+        String normalizedReference = ticket.getPublicReference() != null
+                ? ticket.getPublicReference().trim().toUpperCase(Locale.ROOT) : ticketReference.trim().toUpperCase(Locale.ROOT);
+        String idempotencyKey = "support-reply:" + normalizedReference + ":" + message.getMessageId();
+        Map<String, Object> templateVariables = new HashMap<>();
+        templateVariables.put("name", ticket.getRequesterName() != null ? ticket.getRequesterName() : "Customer");
+        templateVariables.put("noticeTitle", "A support agent replied to your ticket");
+        templateVariables.put("noticePriority", "Support update");
+        templateVariables.put("noticeRef", normalizedReference);
+        templateVariables.put("message", message.getContent());
+        EmailResponse queued = emailCommunicationService.sendEmail(SendEmailRequest.builder()
+                .userId(ticket.getRequesterUserId())
+                .recipientEmail(ticket.getRequesterEmail())
+                .recipientName(ticket.getRequesterName() != null ? ticket.getRequesterName() : "Customer")
+                .emailType(EmailType.GENERAL)
+                .subject("Re: [" + normalizedReference + "] " + ticket.getSubject())
+                .templateVariables(templateVariables)
+                .relatedResourceType("SUPPORT_TICKET_REPLY")
+                .relatedResourceId(ticket.getId())
+                .idempotencyKey(idempotencyKey)
+                .build());
+        if (queued == null) {
+            EmailDeliveryRecordDto suppressed = EmailDeliveryRecordDto.builder()
+                    .id("SUPPRESSED-" + normalizedReference + "-" + message.getMessageId())
+                    .ticketReference(normalizedReference)
+                    .conversationMessageId(message.getMessageId())
+                    .recipientEmail(ticket.getRequesterEmail())
+                    .recipientName(ticket.getRequesterName() != null ? ticket.getRequesterName() : "Customer")
+                    .subject("Re: [" + normalizedReference + "] " + ticket.getSubject())
+                    .status("SUPPRESSED").attemptCount(0).retryPermitted(false).createdAt(Instant.now()).build();
+            deliveriesById.put(suppressed.getId(), suppressed);
+            deliveriesByTicket.computeIfAbsent(normalizedReference, k -> new CopyOnWriteArrayList<>()).add(suppressed);
+            return suppressed;
+        }
 
-        String deliveryId = "DELV-" + deliverySeq.get();
         EmailDeliveryRecordDto record = EmailDeliveryRecordDto.builder()
-                .id(deliveryId)
-                .ticketReference(ticketReference)
+                .id("EMAIL-" + queued.getId())
+                .ticketReference(normalizedReference)
                 .conversationMessageId(message.getMessageId())
                 .recipientEmail(ticket.getRequesterEmail())
                 .recipientName(ticket.getRequesterName() != null ? ticket.getRequesterName() : "Customer")
                 .subject("Re: [" + ticketReference + "] " + ticket.getSubject())
-                .messageId(outboundMsgId)
-                .inReplyTo(inReplyTo)
-                .status("SENT")
-                .attemptCount(1)
-                .sentAt(Instant.now())
-                .lastAttemptAt(Instant.now())
-                .retryPermitted(false)
-                .createdAt(Instant.now())
+                .messageId(queued.getProviderMessageId())
+                .status(queued.getStatus() != null ? queued.getStatus().name() : "QUEUED")
+                .attemptCount(queued.getAttemptCount())
+                .sentAt(toInstant(queued.getSentAt()))
+                .lastAttemptAt(toInstant(queued.getLastAttemptAt()))
+                .failedAt(toInstant(queued.getFailedAt()))
+                .failureReason(queued.getFailureReason())
+                .retryPermitted(queued.getStatus() == EmailStatus.FAILED && queued.getAttemptCount() < 5)
+                .createdAt(toInstant(queued.getCreatedAt()))
                 .build();
 
-        deliveriesById.put(deliveryId, record);
-        deliveriesByTicket.computeIfAbsent(ticketReference, k -> new CopyOnWriteArrayList<>()).add(record);
+        deliveriesById.put(record.getId(), record);
+        deliveriesByTicket.computeIfAbsent(normalizedReference, k -> new CopyOnWriteArrayList<>()).add(record);
 
         // Update thread correlation
-        updateThreadCorrelation(ticketReference, outboundMsgId, false);
-        messageIdToTicketRef.put(outboundMsgId, ticketReference);
-
-        log.info("Dispatched outbound email {} for ticket {} to {}", outboundMsgId, ticketReference, ticket.getRequesterEmail());
+        log.info("Queued support reply email {} for ticket {}", queued.getId(), normalizedReference);
 
         // Timeline Audit History
         if (ticketHistoryService != null) {
             ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
                     .publicReference(ticketReference)
-                    .activityType("EMAIL_DISPATCH_SENT")
-                    .summary("Support reply dispatched via email to " + ticket.getRequesterEmail())
-                    .description("Dispatched outbound email " + outboundMsgId + " for reply " + message.getMessageId())
-                    .visibility("CUSTOMER_VISIBLE")
+                    .ticketId(ticket.getId())
+                    .activityType("EMAIL_DISPATCH_QUEUED")
+                    .summary("Support reply email queued for delivery")
+                    .description("Queued email " + queued.getId() + " for conversation message " + message.getMessageId())
+                    .visibility("INTERNAL_ONLY")
                     .actorUserId(message.getSenderUserId())
                     .actorEmail(message.getSenderEmail())
                     .actorDisplayName(message.getSenderName())
@@ -408,10 +488,51 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
         if (ticketReference == null || ticketReference.isBlank()) {
             return Collections.emptyList();
         }
+        if (emailCommunicationService != null) {
+            TicketDto ticket = supportTicketService.findTicketByReference(ticketReference.trim())
+                    .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + ticketReference));
+            List<EmailDeliveryRecordDto> persisted = emailCommunicationService
+                    .getEmailsForResource("SUPPORT_TICKET_REPLY", ticket.getId()).stream()
+                    .map(email -> toDeliveryDto(email, ticket)).toList();
+            List<EmailDeliveryRecordDto> seeded = Collections.emptyList();
+            List<EmailDeliveryRecordDto> result = new ArrayList<>(persisted);
+            result.addAll(seeded);
+            return result.stream().sorted(Comparator.comparing(EmailDeliveryRecordDto::getCreatedAt,
+                    Comparator.nullsLast(Comparator.reverseOrder()))).toList();
+        }
         return deliveriesByTicket.getOrDefault(ticketReference, Collections.emptyList())
                 .stream()
                 .sorted(Comparator.comparing(EmailDeliveryRecordDto::getCreatedAt).reversed())
                 .collect(Collectors.toList());
+    }
+
+    private EmailDeliveryRecordDto toDeliveryDto(EmailResponse email, TicketDto ticket) {
+        String conversationMessageId = null;
+        String keyPrefix = "support-reply:" + ticket.getPublicReference() + ":";
+        if (email.getIdempotencyKey() != null && email.getIdempotencyKey().startsWith(keyPrefix)) {
+            conversationMessageId = email.getIdempotencyKey().substring(keyPrefix.length());
+        }
+        return EmailDeliveryRecordDto.builder()
+                .id("EMAIL-" + email.getId())
+                .ticketReference(ticket.getPublicReference())
+                .conversationMessageId(conversationMessageId)
+                .recipientEmail(email.getRecipientEmail())
+                .recipientName(email.getRecipientName())
+                .subject(email.getSubject())
+                .messageId(email.getProviderMessageId())
+                .status(email.getStatus() != null ? email.getStatus().name() : "QUEUED")
+                .attemptCount(email.getAttemptCount())
+                .lastAttemptAt(toInstant(email.getLastAttemptAt()))
+                .sentAt(toInstant(email.getSentAt()))
+                .failedAt(toInstant(email.getFailedAt()))
+                .failureReason(email.getFailureReason())
+                .retryPermitted(email.getStatus() == EmailStatus.FAILED && email.getAttemptCount() < 5)
+                .createdAt(toInstant(email.getCreatedAt()))
+                .build();
+    }
+
+    private Instant toInstant(java.time.LocalDateTime dateTime) {
+        return dateTime != null ? dateTime.atZone(java.time.ZoneId.systemDefault()).toInstant() : null;
     }
 
     @Override
@@ -420,6 +541,33 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
         if (callerRole != null && (callerRole.contains("AUDITOR") || callerRole.contains("QUALITY_AUDITOR"))) {
             log.warn("Auditor zero-mutation guard: Quality auditor {} attempted email delivery retry on {}", callerUserId, deliveryId);
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot retry email deliveries");
+        }
+
+        if (deliveryId != null && deliveryId.startsWith("EMAIL-") && emailCommunicationService != null) {
+            TicketDto ticket = supportTicketService.findTicketByReference(ticketReference.trim())
+                    .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + ticketReference));
+            long emailId;
+            try {
+                emailId = Long.parseLong(deliveryId.substring("EMAIL-".length()));
+            } catch (NumberFormatException ex) {
+                throw new ResourceNotFoundException("Email delivery record not found: " + deliveryId);
+            }
+            EmailResponse retried = emailCommunicationService.retryFailedEmailForResource(
+                    emailId, "SUPPORT_TICKET_REPLY", ticket.getId());
+            EmailDeliveryRecordDto mapped = toDeliveryDto(retried, ticket);
+            if (ticketHistoryService != null) {
+                ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
+                        .ticketId(ticket.getId()).publicReference(ticket.getPublicReference())
+                        .activityType("EMAIL_DELIVERY_RETRY_QUEUED")
+                        .summary("Support reply email retry queued")
+                        .description("Queued retry for email delivery " + deliveryId)
+                        .visibility("INTERNAL_ONLY").actorUserId(callerUserId)
+                        .actorType(callerRole != null ? callerRole : "ROLE_SUPPORT_AGENT").build());
+            }
+            return mapped;
+        }
+        if (emailCommunicationService != null) {
+            throw new ResourceNotFoundException("Email delivery record not found: " + deliveryId);
         }
 
         EmailDeliveryRecordDto existing = deliveriesById.get(deliveryId);
@@ -514,6 +662,24 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
 
     @Override
     public EmailThreadCorrelationDto getThreadCorrelation(String ticketReference) {
+        if (inboundEmailEventRepository != null) {
+            List<SupportInboundEmailEventEntity> events = inboundEmailEventRepository
+                    .findTop100ByTicketReferenceIgnoreCaseAndProcessingStatusOrderByReceivedAtAscIdAsc(
+                            ticketReference, "COMPLETED");
+            if (!events.isEmpty()) {
+                List<String> messageIds = events.stream().map(SupportInboundEmailEventEntity::getMessageId).toList();
+                return EmailThreadCorrelationDto.builder()
+                        .ticketReference(ticketReference)
+                        .rootMessageId(messageIds.getFirst())
+                        .lastInboundMessageId(messageIds.getLast())
+                        .tokenizedAddress("support+" + ticketReference + "@hirrapp.com")
+                        .messageIdHistory(new CopyOnWriteArrayList<>(messageIds))
+                        .build();
+            }
+            return EmailThreadCorrelationDto.builder().ticketReference(ticketReference)
+                    .tokenizedAddress("support+" + ticketReference + "@hirrapp.com")
+                    .messageIdHistory(new CopyOnWriteArrayList<>()).build();
+        }
         return correlationByTicket.computeIfAbsent(ticketReference, ref -> EmailThreadCorrelationDto.builder()
                 .ticketReference(ref)
                 .tokenizedAddress("support+" + ref + "@hirrapp.com")
@@ -547,6 +713,8 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
             if (messageIdToTicketRef.containsKey(inReplyTo)) {
                 return messageIdToTicketRef.get(inReplyTo);
             }
+            String persistedTicketRef = findPersistedTicketReference(inReplyTo);
+            if (persistedTicketRef != null) return persistedTicketRef;
             Matcher m = HEADER_MSGID_REF_PATTERN.matcher(inReplyTo);
             if (m.find()) {
                 String token = m.group(1).toUpperCase();
@@ -561,6 +729,8 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
                 if (messageIdToTicketRef.containsKey(part)) {
                     return messageIdToTicketRef.get(part);
                 }
+                String persistedTicketRef = findPersistedTicketReference(part);
+                if (persistedTicketRef != null) return persistedTicketRef;
                 Matcher m = HEADER_MSGID_REF_PATTERN.matcher(part);
                 if (m.find()) {
                     String token = m.group(1).toUpperCase();
@@ -583,6 +753,11 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
 
     @Override
     public boolean isDuplicate(String messageId, String providerEventId) {
+        if (inboundEmailEventRepository != null) {
+            return (messageId != null && inboundEmailEventRepository.existsByMessageId(messageId.trim()))
+                    || (providerEventId != null && !providerEventId.isBlank()
+                    && inboundEmailEventRepository.existsByProviderEventId(providerEventId.trim()));
+        }
         if (messageId != null && processedMessageIds.contains(messageId.trim())) {
             return true;
         }
@@ -590,6 +765,52 @@ public class SupportEmailChannelServiceImpl implements SupportEmailChannelServic
             return true;
         }
         return false;
+    }
+
+    private SupportInboundEmailEventEntity claimInboundEmail(InboundEmailRequest request, String messageId,
+            String providerEventId) {
+        if (messageId.length() > 998 || (providerEventId != null && providerEventId.length() > 255)) {
+            throw new BadRequestException("Inbound email idempotency identifier exceeds the supported length");
+        }
+        SupportInboundEmailEventEntity event = new SupportInboundEmailEventEntity();
+        event.setMessageId(messageId);
+        event.setProviderEventId(providerEventId == null || providerEventId.isBlank() ? null : providerEventId);
+        event.setProcessingStatus("PROCESSING");
+        event.setReceivedAt(request.getReceivedAt() != null ? request.getReceivedAt() : Instant.now());
+
+        PostgresIdempotentInsert.InsertResult insert = postgresIdempotentInsert != null
+                ? postgresIdempotentInsert.supportInboundEmail(event) : null;
+        if (insert != null && insert.handled()) {
+            if (insert.insertedId().isEmpty()) return null;
+            return inboundEmailEventRepository.findById(insert.insertedId().getAsLong())
+                    .orElseThrow(() -> new IllegalStateException("Claimed inbound email event could not be reloaded"));
+        }
+        return inboundEmailEventRepository.saveAndFlush(event);
+    }
+
+    private void completeInboundEmail(SupportInboundEmailEventEntity event, String ticketReference) {
+        if (event == null) return;
+        event.setTicketReference(ticketReference);
+        event.setProcessingStatus("COMPLETED");
+        event.setProcessedAt(Instant.now());
+        inboundEmailEventRepository.save(event);
+    }
+
+    private InboundEmailResultDto duplicateInboundResult(String messageId) {
+        return InboundEmailResultDto.builder()
+                .status("DUPLICATE_IGNORED")
+                .messageId(messageId)
+                .isNewTicket(false)
+                .description("Duplicate message or provider event already processed")
+                .processedAt(Instant.now())
+                .build();
+    }
+
+    private String findPersistedTicketReference(String messageId) {
+        if (inboundEmailEventRepository == null || messageId == null || messageId.isBlank()) return null;
+        return inboundEmailEventRepository.findByMessageIdIgnoreCase(messageId.trim())
+                .filter(event -> "COMPLETED".equals(event.getProcessingStatus()))
+                .map(SupportInboundEmailEventEntity::getTicketReference).orElse(null);
     }
 
     private boolean isValidTicketRefPattern(String candidate) {

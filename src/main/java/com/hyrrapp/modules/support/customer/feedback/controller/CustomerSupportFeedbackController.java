@@ -8,14 +8,13 @@ import com.hyrrapp.modules.support.customer.feedback.service.CustomerSupportFeed
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@Slf4j
 @RestController
 @RequiredArgsConstructor
 public class CustomerSupportFeedbackController {
@@ -29,9 +28,7 @@ public class CustomerSupportFeedbackController {
     @GetMapping("/api/v1/support/preferences")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<CustomerSupportPreferencesDto> getPreferences(Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         CustomerSupportPreferencesDto preferences = feedbackService.getPreferences(userId);
         return ResponseEntity.ok(preferences);
@@ -42,9 +39,7 @@ public class CustomerSupportFeedbackController {
     public ResponseEntity<CustomerSupportPreferencesDto> updatePreferences(
             @Valid @RequestBody UpdateCustomerSupportPreferencesRequest request,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         CustomerSupportPreferencesDto updated = feedbackService.updatePreferences(userId, request);
         return ResponseEntity.ok(updated);
@@ -53,12 +48,13 @@ public class CustomerSupportFeedbackController {
     // --- FEEDBACK & SATISFACTION ENDPOINTS ---
 
     @GetMapping("/api/v1/support/tickets/{reference}/feedback/eligibility")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<SupportFeedbackEligibilityDto> checkEligibility(
             @PathVariable("reference") String reference,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
 
         SupportFeedbackEligibilityDto eligibility = feedbackService.checkFeedbackEligibility(reference, userId, email, isSupportAgent);
@@ -66,15 +62,16 @@ public class CustomerSupportFeedbackController {
     }
 
     @PostMapping("/api/v1/support/tickets/{reference}/feedback")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<SupportFeedbackRecordDto> submitFeedback(
             @PathVariable("reference") String reference,
             @Valid @RequestBody SubmitSupportFeedbackRequest request,
             Authentication authentication,
             HttpServletRequest servletRequest) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String name = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String name = user.getName() != null ? user.getName() : email.split("@")[0];
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
         String clientIp = servletRequest != null ? servletRequest.getRemoteAddr() : "127.0.0.1";
 
@@ -84,12 +81,13 @@ public class CustomerSupportFeedbackController {
     }
 
     @GetMapping("/api/v1/support/tickets/{reference}/feedback")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<SupportFeedbackRecordDto> getFeedback(
             @PathVariable("reference") String reference,
             Authentication authentication) {
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        User user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
         boolean isSupportAgent = isUserSupportAgent(userId, authentication);
 
         SupportFeedbackRecordDto record = feedbackService.getFeedbackForTicket(reference, userId, email, isSupportAgent);
@@ -97,21 +95,6 @@ public class CustomerSupportFeedbackController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(record);
-    }
-
-    private String resolveEmail(Authentication authentication) {
-        if (authentication == null) return "candidate@hirrapp.com";
-        return authentication.getName();
-    }
-
-    private User resolveUser(String email) {
-        if (email == null || userRepository == null) return null;
-        try {
-            return userRepository.findByEmail(email).orElse(null);
-        } catch (Exception ex) {
-            log.debug("Error looking up user by email {}: {}", email, ex.getMessage());
-            return null;
-        }
     }
 
     private boolean isUserSupportAgent(Long userId, Authentication authentication) {

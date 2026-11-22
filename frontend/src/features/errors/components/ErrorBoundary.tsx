@@ -27,10 +27,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    const correlationId = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `err-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+
     reportClientError({
       message: error.message,
       pathname: typeof window !== 'undefined' ? window.location.pathname : '',
-      correlationId: errorInfo.componentStack || undefined,
+      correlationId,
+      componentStack: errorInfo.componentStack || undefined,
     });
   }
 

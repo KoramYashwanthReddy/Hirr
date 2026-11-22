@@ -8,6 +8,10 @@ import com.hyrrapp.modules.support.conversation.dto.CreateSupportMessageRequest;
 import com.hyrrapp.modules.support.conversation.dto.SupportConversationDto;
 import com.hyrrapp.modules.support.conversation.dto.SupportMessageDto;
 import com.hyrrapp.modules.support.conversation.dto.SupportMessagePageResponse;
+import com.hyrrapp.modules.support.conversation.persistence.entity.SupportConversationEntity;
+import com.hyrrapp.modules.support.conversation.persistence.entity.SupportMessageEntity;
+import com.hyrrapp.modules.support.conversation.persistence.repository.SupportConversationRepository;
+import com.hyrrapp.modules.support.conversation.persistence.repository.SupportMessageRepository;
 import com.hyrrapp.modules.support.conversation.service.SupportConversationService;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
@@ -20,8 +24,14 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,6 +47,8 @@ public class SupportConversationServiceImpl implements SupportConversationServic
     private final ObjectMapper objectMapper;
     private final SupportTicketService supportTicketService;
     private final TicketHistoryService ticketHistoryService;
+    private final SupportConversationRepository conversationRepository;
+    private final SupportMessageRepository messageRepository;
     private com.hyrrapp.modules.support.sla.deadline.service.SlaBreachDetectionService slaBreachDetectionService;
 
     private final Map<String, SupportConversationDto> conversationsByRef = new ConcurrentHashMap<>();
@@ -44,13 +56,23 @@ public class SupportConversationServiceImpl implements SupportConversationServic
     private final AtomicLong convSeq = new AtomicLong(100);
     private final AtomicLong msgSeq = new AtomicLong(200);
 
+    @Autowired
     public SupportConversationServiceImpl(
             ObjectMapper objectMapper,
             @Lazy SupportTicketService supportTicketService,
-            @Lazy TicketHistoryService ticketHistoryService) {
+            @Lazy TicketHistoryService ticketHistoryService,
+            SupportConversationRepository conversationRepository,
+            SupportMessageRepository messageRepository) {
         this.objectMapper = objectMapper;
         this.supportTicketService = supportTicketService;
         this.ticketHistoryService = ticketHistoryService;
+        this.conversationRepository = conversationRepository;
+        this.messageRepository = messageRepository;
+    }
+
+    public SupportConversationServiceImpl(ObjectMapper objectMapper,
+            SupportTicketService supportTicketService, TicketHistoryService ticketHistoryService) {
+        this(objectMapper, supportTicketService, ticketHistoryService, null, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -60,6 +82,7 @@ public class SupportConversationServiceImpl implements SupportConversationServic
 
     @PostConstruct
     public void init() {
+        if (conversationRepository != null || messageRepository != null) return;
         try {
             ClassPathResource resource = new ClassPathResource("architecture/support-conversation-message-lifecycle-catalog.json");
             if (resource.exists()) {
@@ -124,10 +147,78 @@ public class SupportConversationServiceImpl implements SupportConversationServic
         }
     }
 
+    private SupportConversationDto toDto(SupportConversationEntity entity) {
+        return new SupportConversationDto(entity.getId(), entity.getConversationId(), entity.getTicketReference(), entity.getStatus(),
+                entity.getCompanyId(), entity.getMessageCount(), entity.getLastMessageAt(), entity.getCreatedAt(),
+                entity.getUpdatedAt(), entity.getVersion());
+    }
+
+    private SupportMessageDto toDto(SupportMessageEntity entity) {
+        return new SupportMessageDto(entity.getId(), entity.getMessageId(), entity.getConversation().getConversationId(),
+                entity.getTicketReference(), entity.getSenderUserId(), entity.getSenderEmail(), entity.getSenderName(),
+                entity.getSenderRole(), entity.getSenderType(), entity.getContent(), entity.getVisibility(), entity.getCompanyId(),
+                entity.isEdited(), entity.getEditedAt(), entity.getClientIdempotencyKey(), entity.getCreatedAt(),
+                entity.getUpdatedAt(), entity.getVersion());
+    }
+
+    private SupportConversationDto persistConversation(SupportConversationDto dto) {
+        if (conversationRepository == null) return dto;
+        SupportConversationEntity entity = conversationRepository.findByTicketReferenceIgnoreCase(dto.getTicketReference())
+                .orElseGet(SupportConversationEntity::new);
+        entity.setConversationId(dto.getConversationId());
+        entity.setTicketReference(dto.getTicketReference());
+        entity.setStatus(dto.getStatus());
+        entity.setCompanyId(dto.getCompanyId());
+        entity.setMessageCount(dto.getMessageCount());
+        entity.setLastMessageAt(dto.getLastMessageAt());
+        entity.setCreatedAt(dto.getCreatedAt());
+        entity.setUpdatedAt(dto.getUpdatedAt());
+        SupportConversationEntity saved = conversationRepository.save(entity);
+        return toDto(saved);
+    }
+
+    private SupportMessageDto persistMessage(SupportMessageDto dto, SupportConversationEntity conversation) {
+        if (messageRepository == null) return dto;
+        SupportMessageEntity entity = new SupportMessageEntity();
+        entity.setMessageId(dto.getMessageId());
+        entity.setConversation(conversation);
+        entity.setTicketReference(dto.getTicketReference());
+        entity.setSenderUserId(dto.getSenderUserId());
+        entity.setSenderEmail(dto.getSenderEmail());
+        entity.setSenderName(dto.getSenderName());
+        entity.setSenderRole(dto.getSenderRole());
+        entity.setSenderType(dto.getSenderType());
+        entity.setContent(dto.getContent());
+        entity.setVisibility(dto.getVisibility());
+        entity.setCompanyId(dto.getCompanyId());
+        entity.setEdited(dto.isEdited());
+        entity.setEditedAt(dto.getEditedAt());
+        entity.setClientIdempotencyKey(dto.getClientIdempotencyKey());
+        entity.setCreatedAt(dto.getCreatedAt());
+        entity.setUpdatedAt(dto.getUpdatedAt());
+        return toDto(messageRepository.save(entity));
+    }
+
     @Override
+    @Transactional
     public SupportConversationDto getOrCreateConversationForTicket(String ticketReference, Long callerUserId, String callerEmail, boolean isSupportStaff, String companyScope) {
         TicketDto ticket = validateTicketAndAccess(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
-        String normRef = ticket.getPublicReference().toUpperCase();
+        String normRef = ticket.getPublicReference().trim().toUpperCase(Locale.ROOT);
+
+        if (conversationRepository != null) {
+            return conversationRepository.findByTicketReferenceIgnoreCase(normRef).map(this::toDto).orElseGet(() -> {
+                Instant now = Instant.now();
+                SupportConversationEntity entity = new SupportConversationEntity();
+                entity.setConversationId("CONV-" + normRef);
+                entity.setTicketReference(normRef);
+                entity.setStatus("ACTIVE");
+                entity.setCompanyId(ticket.getCompanyId() != null ? ticket.getCompanyId() : "GLOBAL");
+                entity.setMessageCount(0);
+                entity.setCreatedAt(now);
+                entity.setUpdatedAt(now);
+                return toDto(conversationRepository.save(entity));
+            });
+        }
 
         return conversationsByRef.computeIfAbsent(normRef, ref -> {
             String convId = "CONV-" + ref;
@@ -149,13 +240,28 @@ public class SupportConversationServiceImpl implements SupportConversationServic
     }
 
     @Override
+    @Transactional
     public SupportConversationDto getConversationByReference(String ticketReference, Long callerUserId, String callerEmail, boolean isSupportStaff, String companyScope) {
         return getOrCreateConversationForTicket(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
     }
 
     @Override
+    @Transactional
     public SupportMessagePageResponse getConversationMessages(String ticketReference, int page, int size, Long callerUserId, String callerEmail, boolean isSupportStaff, String companyScope) {
         SupportConversationDto conv = getOrCreateConversationForTicket(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
+        int safeSize = Math.max(1, Math.min(100, size));
+        int safePage = Math.max(0, page);
+        if (messageRepository != null) {
+            List<SupportMessageDto> pageItems = messageRepository
+                    .findByConversation_ConversationIdAndVisibilityOrderByCreatedAtAscIdAsc(
+                            conv.getConversationId(), "PUBLIC", PageRequest.of(safePage, safeSize))
+                    .stream().map(this::toDto).toList();
+            long total = messageRepository.countByConversation_ConversationIdAndVisibility(conv.getConversationId(), "PUBLIC");
+            int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / safeSize);
+            return new SupportMessagePageResponse(conv.getConversationId(), conv.getTicketReference(), pageItems,
+                    safePage, safeSize, (int) Math.min(Integer.MAX_VALUE, total), totalPages,
+                    (long) (safePage + 1) * safeSize < total, safePage > 0);
+        }
         List<SupportMessageDto> allMessages = messagesByConvId.getOrDefault(conv.getConversationId(), Collections.emptyList());
 
         // Strictly customer-visible PUBLIC messages, deterministic chronological ordering (createdAt ASC, id ASC)
@@ -165,8 +271,6 @@ public class SupportConversationServiceImpl implements SupportConversationServic
                         .thenComparing(SupportMessageDto::getId))
                 .collect(Collectors.toList());
 
-        int safeSize = Math.max(1, Math.min(100, size));
-        int safePage = Math.max(0, page);
         int total = publicMessages.size();
         int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / safeSize);
 
@@ -188,6 +292,7 @@ public class SupportConversationServiceImpl implements SupportConversationServic
     }
 
     @Override
+    @Transactional
     public synchronized SupportMessageDto postMessage(String ticketReference, CreateSupportMessageRequest request, Long callerUserId, String callerEmail, String callerName, String callerRole, boolean isSupportStaff, String companyScope) {
         if (request == null || request.getContent() == null || request.getContent().trim().isBlank()) {
             throw new BadRequestException("Message content cannot be blank");
@@ -197,14 +302,27 @@ public class SupportConversationServiceImpl implements SupportConversationServic
         }
 
         SupportConversationDto conv = getOrCreateConversationForTicket(ticketReference, callerUserId, callerEmail, isSupportStaff, companyScope);
-        List<SupportMessageDto> list = messagesByConvId.computeIfAbsent(conv.getConversationId(), k -> new CopyOnWriteArrayList<>());
+        SupportConversationEntity storedConversation = conversationRepository != null
+                ? conversationRepository.findByTicketReferenceForUpdate(conv.getTicketReference()).orElseThrow()
+                : null;
+        List<SupportMessageDto> list = messageRepository == null
+                ? messagesByConvId.computeIfAbsent(conv.getConversationId(), k -> new CopyOnWriteArrayList<>())
+                : Collections.emptyList();
 
         // Idempotency check
         if (request.getClientIdempotencyKey() != null && !request.getClientIdempotencyKey().isBlank()) {
+            if (messageRepository != null) {
+                SupportMessageDto existing = messageRepository
+                        .findByConversation_ConversationIdAndClientIdempotencyKey(conv.getConversationId(), request.getClientIdempotencyKey())
+                        .map(this::toDto).orElse(null);
+                if (existing != null) return existing;
+            }
+            if (messageRepository == null) {
             for (SupportMessageDto existing : list) {
                 if (request.getClientIdempotencyKey().equals(existing.getClientIdempotencyKey())) {
                     return existing;
                 }
+            }
             }
         }
 
@@ -212,12 +330,12 @@ public class SupportConversationServiceImpl implements SupportConversationServic
         String msgId = "MSG-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
 
         SupportMessageDto newMessage = new SupportMessageDto(
-                msgSeq.incrementAndGet(),
+                null,
                 msgId,
                 conv.getConversationId(),
                 conv.getTicketReference(),
                 callerUserId,
-                callerEmail != null ? callerEmail : "user@hirrapp.com",
+                callerEmail,
                 callerName != null && !callerName.isBlank() ? callerName : "User #" + callerUserId,
                 callerRole != null && !callerRole.isBlank() ? callerRole : "ROLE_USER",
                 senderType,
@@ -227,18 +345,23 @@ public class SupportConversationServiceImpl implements SupportConversationServic
                 false,
                 null,
                 request.getClientIdempotencyKey(),
-                Instant.now(),
-                Instant.now(),
-                1L
+                Instant.now(), Instant.now(), null
         );
 
-        list.add(newMessage);
+        if (messageRepository != null) {
+            newMessage = persistMessage(newMessage, storedConversation);
+        } else {
+            newMessage.setId(msgSeq.incrementAndGet());
+            newMessage.setVersion(1L);
+            list.add(newMessage);
+        }
 
         // Update conversation metadata
-        conv.setMessageCount(list.size());
-        conv.setLastMessageAt(Instant.now());
-        conv.setUpdatedAt(Instant.now());
+        conv.setMessageCount(conv.getMessageCount() + 1);
+        conv.setLastMessageAt(newMessage.getCreatedAt());
+        conv.setUpdatedAt(newMessage.getUpdatedAt());
         conv.setVersion(conv.getVersion() != null ? conv.getVersion() + 1 : 1L);
+        if (conversationRepository != null) persistConversation(conv);
 
         // Timeline Audit History Integration (Module 25)
         try {
@@ -278,6 +401,7 @@ public class SupportConversationServiceImpl implements SupportConversationServic
     }
 
     @Override
+    @Transactional
     public synchronized SupportMessageDto editMessage(String ticketReference, String messageId, String newContent, Long callerUserId, boolean isSupportStaff) {
         if (newContent == null || newContent.trim().isBlank()) {
             throw new BadRequestException("Message content cannot be blank");
@@ -287,6 +411,25 @@ public class SupportConversationServiceImpl implements SupportConversationServic
         }
 
         SupportConversationDto conv = getOrCreateConversationForTicket(ticketReference, callerUserId, null, isSupportStaff, null);
+        if (messageRepository != null) {
+            conversationRepository.findByTicketReferenceForUpdate(conv.getTicketReference()).orElseThrow();
+            SupportMessageEntity entity = messageRepository
+                    .findByConversation_ConversationIdAndMessageIdIgnoreCase(conv.getConversationId(), messageId.trim())
+                    .orElseThrow(() -> new ResourceNotFoundException("SupportMessage", "messageId", messageId));
+            if (!Objects.equals(entity.getSenderUserId(), callerUserId)) {
+                throw new AccessDeniedException("You are not authorized to edit this message");
+            }
+            String previousContent = entity.getContent();
+            Instant now = Instant.now();
+            entity.setContent(newContent.trim());
+            entity.setEdited(true);
+            entity.setEditedAt(now);
+            entity.setUpdatedAt(now);
+            SupportMessageDto updated = toDto(messageRepository.save(entity));
+            recordMessageEditAudit(ticketReference, messageId, previousContent, updated.getContent(), callerUserId,
+                    entity.getSenderEmail(), isSupportStaff, now);
+            return updated;
+        }
         List<SupportMessageDto> list = messagesByConvId.get(conv.getConversationId());
         if (list == null || list.isEmpty()) {
             throw new ResourceNotFoundException("SupportMessage", "messageId", messageId);
@@ -295,19 +438,55 @@ public class SupportConversationServiceImpl implements SupportConversationServic
         for (SupportMessageDto msg : list) {
             if (msg.getMessageId().equalsIgnoreCase(messageId.trim())) {
                 // Only original author can edit
-                if (!msg.getSenderUserId().equals(callerUserId)) {
+                if (!Objects.equals(msg.getSenderUserId(), callerUserId)) {
                     throw new AccessDeniedException("You are not authorized to edit this message");
                 }
+                String previousContent = msg.getContent();
                 msg.setContent(newContent.trim());
                 msg.setEdited(true);
                 msg.setEditedAt(Instant.now());
                 msg.setUpdatedAt(Instant.now());
                 msg.setVersion(msg.getVersion() != null ? msg.getVersion() + 1 : 1L);
+                recordMessageEditAudit(ticketReference, messageId, previousContent, msg.getContent(), callerUserId,
+                        msg.getSenderEmail(), isSupportStaff, msg.getEditedAt());
                 return msg;
             }
         }
 
         throw new ResourceNotFoundException("SupportMessage", "messageId", messageId);
+    }
+
+    private void recordMessageEditAudit(String ticketReference, String messageId, String previousContent,
+            String updatedContent, Long actorUserId, String actorEmail, boolean isSupportStaff, Instant editedAt) {
+        if (ticketHistoryService == null) {
+            throw new IllegalStateException("Ticket history is required to audit support message edits");
+        }
+        TicketDto ticket = supportTicketService.findTicketByReference(ticketReference.trim().toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("SupportTicket", "reference", ticketReference));
+        ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
+                .ticketId(ticket.getId())
+                .publicReference(ticket.getPublicReference())
+                .activityType("CONVERSATION_MESSAGE_EDITED")
+                .summary("Support conversation message edited")
+                .description("Message " + messageId.trim() + " was edited; content is omitted from the audit record.")
+                .fieldName("conversation_message_content")
+                .previousValue("sha256:" + sha256(previousContent))
+                .newValue("sha256:" + sha256(updatedContent))
+                .actorUserId(actorUserId)
+                .actorEmail(actorEmail)
+                .actorType(isSupportStaff ? "SUPPORT_STAFF" : "CUSTOMER")
+                .visibility("INTERNAL_ONLY")
+                .createdAt(editedAt)
+                .build());
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     private TicketDto validateTicketAndAccess(String ticketReference, Long callerUserId, String callerEmail, boolean isSupportStaff, String companyScope) {

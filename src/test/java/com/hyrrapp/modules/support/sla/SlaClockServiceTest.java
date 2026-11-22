@@ -203,5 +203,40 @@ class SlaClockServiceTest {
         TicketSlaClockDto resClockCompleted = afterResolved.stream().filter(c -> c.getCommitmentType() == SlaCommitmentType.RESOLUTION).findFirst().orElseThrow();
         assertEquals(SlaClockState.COMPLETED, resClockCompleted.getClockState());
     }
+
+    @Test
+    @DisplayName("Lifecycle events use occurrence timestamps and ignore stale events")
+    void lifecycleEventsUseOccurrenceTimeAndIgnoreOutOfOrderEvents() {
+        String ticketRef = "TCK-SLA-EVENT-TIME";
+        Instant createdAt = Instant.parse("2026-11-20T04:00:00Z");
+        List<TicketSlaClockDto> created = clockService.handleTicketLifecycleEvent(
+                ticketRef, "TICKET_CREATED", createdAt, "CUSTOMER", "Created");
+        TicketSlaClockDto resolutionClock = created.stream()
+                .filter(clock -> clock.getCommitmentType() == SlaCommitmentType.RESOLUTION)
+                .findFirst().orElseThrow();
+        assertEquals(createdAt, resolutionClock.getStartedAt());
+
+        Instant waitingAt = createdAt.plus(15, ChronoUnit.MINUTES);
+        clockService.handleTicketLifecycleEvent(ticketRef, "STATUS_WAITING_ON_CUSTOMER", waitingAt,
+                "AGENT", "Waiting for customer");
+        TicketSlaClockDto paused = clockService.getClockById(resolutionClock.getId()).orElseThrow();
+        assertEquals(SlaClockState.PAUSED, paused.getClockState());
+        assertEquals(waitingAt, paused.getPausedAt());
+        assertEquals(waitingAt, paused.getLastTransitionAt());
+
+        Instant resumedAt = createdAt.plus(30, ChronoUnit.MINUTES);
+        clockService.handleTicketLifecycleEvent(ticketRef, "STATUS_IN_PROGRESS", resumedAt,
+                "AGENT", "Work resumed");
+        TicketSlaClockDto resumed = clockService.getClockById(resolutionClock.getId()).orElseThrow();
+        assertEquals(SlaClockState.RUNNING, resumed.getClockState());
+        assertEquals(resumedAt, resumed.getLastTransitionAt());
+
+        clockService.handleTicketLifecycleEvent(ticketRef, "STATUS_WAITING_ON_CUSTOMER",
+                createdAt.plus(20, ChronoUnit.MINUTES), "AGENT", "Delayed stale event");
+        TicketSlaClockDto afterStaleEvent = clockService.getClockById(resolutionClock.getId()).orElseThrow();
+        assertEquals(SlaClockState.RUNNING, afterStaleEvent.getClockState());
+        assertEquals(resumedAt, afterStaleEvent.getLastTransitionAt());
+        assertEquals(3, clockService.getClockTransitions(resolutionClock.getId()).size());
+    }
 }
 

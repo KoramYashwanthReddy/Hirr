@@ -1,11 +1,13 @@
 package com.hyrrapp.modules.support.chat.service.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.chat.dto.*;
 import com.hyrrapp.modules.support.chat.service.SupportChatService;
+import com.hyrrapp.modules.support.chat.persistence.entity.SupportChatMessageEntity;
+import com.hyrrapp.modules.support.chat.persistence.entity.SupportChatSessionEntity;
+import com.hyrrapp.modules.support.chat.persistence.repository.SupportChatMessageRepository;
+import com.hyrrapp.modules.support.chat.persistence.repository.SupportChatSessionRepository;
 import com.hyrrapp.modules.support.conversation.dto.CreateSupportMessageRequest;
 import com.hyrrapp.modules.support.conversation.service.SupportConversationService;
 import com.hyrrapp.modules.support.ticket.dto.CreateTicketRequest;
@@ -13,24 +15,27 @@ import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
-import com.hyrrapp.modules.support.workload.dto.AgentAvailabilityDto;
 import com.hyrrapp.modules.support.workload.service.AgentAvailabilityService;
-import jakarta.annotation.PostConstruct;
+import com.hyrrapp.modules.support.workload.dto.AgentAvailabilityDto;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.io.InputStream;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,154 +43,144 @@ public class SupportChatServiceImpl implements SupportChatService {
 
     private static final Logger log = LoggerFactory.getLogger(SupportChatServiceImpl.class);
 
-    private final ObjectMapper objectMapper;
     private final SupportTicketService supportTicketService;
     private final SupportConversationService supportConversationService;
     private final TicketHistoryService ticketHistoryService;
     private final AgentAvailabilityService agentAvailabilityService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final SupportChatSessionRepository sessionRepository;
+    private final SupportChatMessageRepository messageRepository;
+    private final UserRepository userRepository;
+    @Value("${support.chat.availability.average-seconds-per-session:90}")
+    private int averageSecondsPerSession = 90;
 
     // Concurrent in-memory stores
     private final Map<String, ChatSessionDto> sessionsById = new ConcurrentHashMap<>();
     private final Map<String, List<ChatMessageDto>> messagesBySessionId = new ConcurrentHashMap<>();
-    private final Map<String, String> sessionToTicketRef = new ConcurrentHashMap<>();
-    private final Map<String, String> idempotencyToTicketRef = new ConcurrentHashMap<>();
     private final Set<String> processedMessageIdempotencyKeys = ConcurrentHashMap.newKeySet();
 
-    private final AtomicLong msgSeq = new AtomicLong(100);
 
+    @Autowired
     public SupportChatServiceImpl(
-            ObjectMapper objectMapper,
             @Lazy SupportTicketService supportTicketService,
             @Lazy SupportConversationService supportConversationService,
             @Lazy TicketHistoryService ticketHistoryService,
             @Lazy AgentAvailabilityService agentAvailabilityService,
-            @Autowired(required = false) @Lazy SimpMessagingTemplate messagingTemplate) {
-        this.objectMapper = objectMapper;
+            @Autowired(required = false) @Lazy SimpMessagingTemplate messagingTemplate,
+            SupportChatSessionRepository sessionRepository,
+            SupportChatMessageRepository messageRepository,
+            UserRepository userRepository) {
         this.supportTicketService = supportTicketService;
         this.supportConversationService = supportConversationService;
         this.ticketHistoryService = ticketHistoryService;
         this.agentAvailabilityService = agentAvailabilityService;
         this.messagingTemplate = messagingTemplate;
+        this.sessionRepository = sessionRepository;
+        this.messageRepository = messageRepository;
+        this.userRepository = userRepository;
     }
 
-    @PostConstruct
-    public void init() {
-        try {
-            ClassPathResource resource = new ClassPathResource("architecture/support-live-chat-catalog.json");
-            if (resource.exists()) {
-                try (InputStream is = resource.getInputStream()) {
-                    JsonNode root = objectMapper.readTree(is);
-                    if (root.has("seedSessions")) {
-                        for (JsonNode sNode : root.get("seedSessions")) {
-                            String sId = sNode.path("sessionId").asText();
-                            ChatSessionStatus status = ChatSessionStatus.valueOf(sNode.path("status").asText("QUEUED"));
-                            ChatSessionDto dto = ChatSessionDto.builder()
-                                    .sessionId(sId)
-                                    .customerId(sNode.path("customerId").asLong())
-                                    .customerEmail(sNode.path("customerEmail").asText())
-                                    .customerName(sNode.path("customerName").asText())
-                                    .companyId(sNode.hasNonNull("companyId") ? sNode.path("companyId").asText() : "GLOBAL")
-                                    .assignedAgentId(sNode.hasNonNull("assignedAgentId") ? sNode.path("assignedAgentId").asLong() : null)
-                                    .assignedAgentEmail(sNode.hasNonNull("assignedAgentEmail") ? sNode.path("assignedAgentEmail").asText() : null)
-                                    .assignedAgentName(sNode.hasNonNull("assignedAgentName") ? sNode.path("assignedAgentName").asText() : null)
-                                    .queueId(sNode.path("queueId").asText("QUEUE-GENERAL-SUPPORT"))
-                                    .status(status)
-                                    .subject(sNode.path("subject").asText())
-                                    .initialMessage(sNode.path("initialMessage").asText())
-                                    .messageCount(sNode.path("messageCount").asInt(1))
-                                    .createdAt(sNode.hasNonNull("createdAt") ? Instant.parse(sNode.path("createdAt").asText()) : Instant.now())
-                                    .updatedAt(Instant.now())
-                                    .startedAt(sNode.hasNonNull("startedAt") ? Instant.parse(sNode.path("startedAt").asText()) : null)
-                                    .lastActivityAt(Instant.now())
-                                    .endedAt(sNode.hasNonNull("endedAt") ? Instant.parse(sNode.path("endedAt").asText()) : null)
-                                    .endReason(sNode.hasNonNull("endReason") ? sNode.path("endReason").asText() : null)
-                                    .convertedTicketReference(sNode.hasNonNull("convertedTicketReference") ? sNode.path("convertedTicketReference").asText() : null)
-                                    .build();
+    /** Compatibility constructor for isolated unit tests; production wiring always uses repositories. */
+    public SupportChatServiceImpl(SupportTicketService ticketService, SupportConversationService conversationService,
+            TicketHistoryService historyService, AgentAvailabilityService availabilityService,
+            SimpMessagingTemplate messagingTemplate) {
+        this(ticketService, conversationService, historyService, availabilityService, messagingTemplate, null, null, null);
+    }
 
-                            sessionsById.put(sId, dto);
+    public SupportChatServiceImpl(SupportTicketService ticketService, SupportConversationService conversationService,
+            TicketHistoryService historyService, AgentAvailabilityService availabilityService,
+            SimpMessagingTemplate messagingTemplate, SupportChatSessionRepository sessionRepository,
+            SupportChatMessageRepository messageRepository) {
+        this(ticketService, conversationService, historyService, availabilityService, messagingTemplate,
+                sessionRepository, messageRepository, null);
+    }
 
-                            // Initial seed message
-                            List<ChatMessageDto> msgList = new CopyOnWriteArrayList<>();
-                            ChatMessageDto initMsg = ChatMessageDto.builder()
-                                    .messageId("CMSG-" + sId.replace("CHAT-", "") + "-01")
-                                    .sessionId(sId)
-                                    .senderUserId(dto.getCustomerId())
-                                    .senderEmail(dto.getCustomerEmail())
-                                    .senderName(dto.getCustomerName())
-                                    .senderRole("ROLE_USER")
-                                    .senderType("CUSTOMER")
-                                    .content(dto.getInitialMessage())
-                                    .deliveryStatus("DELIVERED")
-                                    .sentAt(dto.getCreatedAt())
-                                    .build();
-                            msgList.add(initMsg);
-                            messagesBySessionId.put(sId, msgList);
-
-                            if (dto.getConvertedTicketReference() != null) {
-                                sessionToTicketRef.put(sId, dto.getConvertedTicketReference());
-                            }
-                        }
-                    }
-                }
-                log.info("Initialized SupportChatService with {} seed chat sessions", sessionsById.size());
-            } else {
-                initFallback();
-            }
-        } catch (Exception e) {
-            log.warn("Could not load support-live-chat-catalog.json: {}", e.getMessage());
-            initFallback();
+    private ChatSessionDto loadSession(String sessionId) {
+        if (sessionRepository != null) {
+            return sessionRepository.findBySessionId(sessionId).map(this::toDto).orElse(null);
         }
+        return sessionsById.get(sessionId);
     }
 
-    private void initFallback() {
-        if (!sessionsById.isEmpty()) return;
-        ChatSessionDto fallback = ChatSessionDto.builder()
-                .sessionId("CHAT-9K2M4P7X")
-                .customerId(2L)
-                .customerEmail("candidate@hirrapp.com")
-                .customerName("Jane Doe")
-                .companyId("GLOBAL")
-                .assignedAgentId(101L)
-                .assignedAgentEmail("agent@hyrrapp.com")
-                .assignedAgentName("Alex Mercer")
-                .queueId("QUEUE-TECHNICAL-SUPPORT")
-                .status(ChatSessionStatus.ACTIVE)
-                .subject("Need assistance with resume auto-parsing during job application")
-                .initialMessage("Hello, my resume PDF failed to parse during application.")
-                .messageCount(1)
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .startedAt(Instant.now())
-                .lastActivityAt(Instant.now())
-                .build();
-        sessionsById.put(fallback.getSessionId(), fallback);
+    private ChatSessionDto lockSession(String sessionId) {
+        if (sessionRepository != null) return sessionRepository.findBySessionIdForUpdate(sessionId).map(this::toDto).orElse(null);
+        return sessionsById.get(sessionId);
+    }
 
-        List<ChatMessageDto> list = new CopyOnWriteArrayList<>();
-        list.add(ChatMessageDto.builder()
-                .messageId("CMSG-9K2M4P7X-01")
-                .sessionId(fallback.getSessionId())
-                .senderUserId(2L)
-                .senderEmail("candidate@hirrapp.com")
-                .senderName("Jane Doe")
-                .senderRole("ROLE_USER")
-                .senderType("CUSTOMER")
-                .content(fallback.getInitialMessage())
-                .deliveryStatus("DELIVERED")
-                .sentAt(Instant.now())
-                .build());
-        messagesBySessionId.put(fallback.getSessionId(), list);
+    private void persistSession(ChatSessionDto dto) {
+        if (sessionRepository == null || dto == null) return;
+        SupportChatSessionEntity entity = sessionRepository.findBySessionId(dto.getSessionId()).orElseGet(SupportChatSessionEntity::new);
+        entity.setSessionId(dto.getSessionId()); entity.setCustomerId(dto.getCustomerId()); entity.setCustomerEmail(dto.getCustomerEmail());
+        entity.setCustomerName(dto.getCustomerName()); entity.setCompanyId(dto.getCompanyId()); entity.setAssignedAgentId(dto.getAssignedAgentId());
+        entity.setAssignedAgentEmail(dto.getAssignedAgentEmail()); entity.setAssignedAgentName(dto.getAssignedAgentName());
+        entity.setQueueId(dto.getQueueId()); entity.setQueueName(dto.getQueueName()); entity.setStatus(dto.getStatus());
+        entity.setSubject(dto.getSubject()); entity.setInitialMessage(dto.getInitialMessage()); entity.setMessageCount(dto.getMessageCount());
+        entity.setCreatedAt(dto.getCreatedAt()); entity.setUpdatedAt(dto.getUpdatedAt()); entity.setStartedAt(dto.getStartedAt());
+        entity.setLastActivityAt(dto.getLastActivityAt()); entity.setEndedAt(dto.getEndedAt()); entity.setEndReason(dto.getEndReason());
+        entity.setConvertedTicketReference(dto.getConvertedTicketReference()); entity.setConvertedAt(dto.getConvertedAt());
+        entity.setClientIdempotencyKey(dto.getClientIdempotencyKey());
+        sessionRepository.save(entity);
+    }
+
+    private ChatSessionDto toDto(SupportChatSessionEntity e) {
+        return ChatSessionDto.builder().sessionId(e.getSessionId()).customerId(e.getCustomerId()).customerEmail(e.getCustomerEmail())
+                .customerName(e.getCustomerName()).companyId(e.getCompanyId()).assignedAgentId(e.getAssignedAgentId())
+                .assignedAgentEmail(e.getAssignedAgentEmail()).assignedAgentName(e.getAssignedAgentName()).queueId(e.getQueueId())
+                .queueName(e.getQueueName()).status(e.getStatus()).subject(e.getSubject()).initialMessage(e.getInitialMessage())
+                .messageCount(e.getMessageCount()).createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt()).startedAt(e.getStartedAt())
+                .lastActivityAt(e.getLastActivityAt()).endedAt(e.getEndedAt()).endReason(e.getEndReason())
+                .convertedTicketReference(e.getConvertedTicketReference()).convertedAt(e.getConvertedAt())
+                .clientIdempotencyKey(e.getClientIdempotencyKey()).build();
+    }
+
+    private ChatMessageDto toDto(SupportChatMessageEntity e) {
+        return ChatMessageDto.builder().messageId(e.getMessageId()).sessionId(e.getSession().getSessionId())
+                .senderUserId(e.getSenderUserId()).senderEmail(e.getSenderEmail()).senderName(e.getSenderName())
+                .senderRole(e.getSenderRole()).senderType(e.getSenderType()).content(e.getContent())
+                .deliveryStatus(e.getDeliveryStatus()).clientIdempotencyKey(e.getClientIdempotencyKey()).sentAt(e.getSentAt()).build();
+    }
+
+    private void persistMessage(ChatMessageDto dto) {
+        if (messageRepository == null || dto == null) return;
+        SupportChatSessionEntity session = sessionRepository.findBySessionId(dto.getSessionId()).orElseThrow();
+        SupportChatMessageEntity entity = new SupportChatMessageEntity();
+        entity.setMessageId(dto.getMessageId()); entity.setSession(session); entity.setSenderUserId(dto.getSenderUserId());
+        entity.setSenderEmail(dto.getSenderEmail()); entity.setSenderName(dto.getSenderName()); entity.setSenderRole(dto.getSenderRole());
+        entity.setSenderType(dto.getSenderType()); entity.setContent(dto.getContent()); entity.setDeliveryStatus(dto.getDeliveryStatus());
+        entity.setClientIdempotencyKey(dto.getClientIdempotencyKey()); entity.setSentAt(dto.getSentAt());
+        messageRepository.save(entity);
+    }
+
+    private void publishAfterCommit(String destination, Object payload) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { broadcastWebSocketMessage(destination, payload); }
+            });
+        } else broadcastWebSocketMessage(destination, payload);
     }
 
     @Override
+    @Transactional
     public ChatSessionDto createSession(CreateChatSessionRequest request, Long customerId, String customerEmail, String customerName) {
-        if (request == null || customerId == null) {
+        if (request == null || customerId == null || customerEmail == null || customerEmail.isBlank()) {
             throw new BadRequestException("Invalid chat session request");
+        }
+        if (userRepository != null) {
+            User customer = userRepository.findByIdForUpdate(customerId)
+                    .filter(User::isEnabled)
+                    .orElseThrow(() -> new AccessDeniedException("An active customer account is required to start a chat session"));
+            if (!customer.getEmail().equalsIgnoreCase(customerEmail.trim())) {
+                throw new AccessDeniedException("Authenticated customer identity does not match the account");
+            }
         }
 
         // Idempotency check
         if (request.getClientIdempotencyKey() != null && !request.getClientIdempotencyKey().isBlank()) {
-            for (ChatSessionDto s : sessionsById.values()) {
+            if (sessionRepository != null) {
+                ChatSessionDto prior = sessionRepository.findByCustomerIdAndClientIdempotencyKey(customerId, request.getClientIdempotencyKey()).map(this::toDto).orElse(null);
+                if (prior != null) return prior;
+            }
+            if (sessionRepository == null) for (ChatSessionDto s : sessionsById.values()) {
                 if (request.getClientIdempotencyKey().equals(s.getClientIdempotencyKey())) {
                     return s;
                 }
@@ -193,7 +188,9 @@ public class SupportChatServiceImpl implements SupportChatService {
         }
 
         // Concurrency limit check: max 2 active sessions per customer
-        long activeCount = sessionsById.values().stream()
+        long activeCount = sessionRepository != null
+                ? sessionRepository.countByCustomerIdAndStatusIn(customerId, List.of(ChatSessionStatus.WAITING, ChatSessionStatus.QUEUED, ChatSessionStatus.ASSIGNED, ChatSessionStatus.ACTIVE, ChatSessionStatus.WAITING_FOR_CUSTOMER, ChatSessionStatus.WAITING_FOR_AGENT))
+                : sessionsById.values().stream()
                 .filter(s -> Objects.equals(s.getCustomerId(), customerId))
                 .filter(s -> !s.getStatus().isTerminal())
                 .count();
@@ -223,9 +220,10 @@ public class SupportChatServiceImpl implements SupportChatService {
                 .build();
 
         sessionsById.put(sessionId, session);
+        persistSession(session);
 
         // Record initial customer message
-        String initialMsgId = "CMSG-" + sessionId.replace("CHAT-", "") + "-01";
+        String initialMsgId = "CMSG-" + UUID.randomUUID();
         ChatMessageDto initialMsg = ChatMessageDto.builder()
                 .messageId(initialMsgId)
                 .sessionId(sessionId)
@@ -242,11 +240,12 @@ public class SupportChatServiceImpl implements SupportChatService {
         List<ChatMessageDto> msgList = new CopyOnWriteArrayList<>();
         msgList.add(initialMsg);
         messagesBySessionId.put(sessionId, msgList);
+        persistMessage(initialMsg);
 
         log.info("Created new chat session {} for customer {} in queue {}", sessionId, customerEmail, queueId);
 
         // Notify agents on queue topic
-        broadcastWebSocketMessage("/topic/support.queue.chats", Map.of(
+        publishAfterCommit("/topic/support.queue.chats", Map.of(
                 "eventType", "NEW_QUEUED_CHAT",
                 "sessionId", sessionId,
                 "queueId", queueId,
@@ -259,23 +258,42 @@ public class SupportChatServiceImpl implements SupportChatService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ChatSessionDto getSession(String sessionId, Long callerUserId, boolean isStaff) {
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = loadSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
         }
 
-        // Anti-IDOR Authorization Check
-        if (!isStaff && !Objects.equals(session.getCustomerId(), callerUserId)) {
-            throw new AccessDeniedException("Access denied: You are not authorized to view this chat session");
-        }
+        requireParticipant(session, callerUserId, isStaff);
 
         return session;
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public void requireSessionParticipant(String sessionId, Long callerUserId, boolean isSupportStaff) {
+        ChatSessionDto session = loadSession(sessionId);
+        if (session == null) throw new ResourceNotFoundException("Chat session not found");
+        requireParticipant(session, callerUserId, isSupportStaff);
+    }
+
+    private void requireParticipant(ChatSessionDto session, Long callerUserId, boolean isSupportStaff) {
+        boolean customerOwner = !isSupportStaff && Objects.equals(session.getCustomerId(), callerUserId);
+        boolean assignedAgent = isSupportStaff && Objects.equals(session.getAssignedAgentId(), callerUserId);
+        if (callerUserId == null || (!customerOwner && !assignedAgent)) {
+            throw new AccessDeniedException("Access denied: caller is not a participant in this chat session");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ChatMessageDto> getSessionMessages(String sessionId, int page, int size, Long callerUserId, boolean isStaff) {
         ChatSessionDto session = getSession(sessionId, callerUserId, isStaff);
+        if (messageRepository != null) {
+            return messageRepository.findBySession_SessionIdOrderBySentAtAscIdAsc(session.getSessionId(),
+                    PageRequest.of(Math.max(0, page), Math.max(1, Math.min(100, size)))).stream().map(this::toDto).toList();
+        }
         List<ChatMessageDto> list = messagesBySessionId.getOrDefault(session.getSessionId(), Collections.emptyList());
 
         int safeSize = Math.max(1, Math.min(100, size));
@@ -289,6 +307,7 @@ public class SupportChatServiceImpl implements SupportChatService {
     }
 
     @Override
+    @Transactional
     public ChatMessageDto postMessage(String sessionId, SendChatMessageRequest request, Long callerUserId, String callerEmail, String callerName, String callerRole, String senderType) {
         // Zero-mutation auditor guard
         if (callerRole != null && (callerRole.contains("AUDITOR") || callerRole.contains("QUALITY_AUDITOR"))) {
@@ -299,16 +318,18 @@ public class SupportChatServiceImpl implements SupportChatService {
             throw new BadRequestException("Message content cannot be blank");
         }
 
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = lockSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
         }
 
-        boolean isStaff = "AGENT".equalsIgnoreCase(senderType) || (callerRole != null && (callerRole.contains("SUPPORT") || callerRole.contains("ADMIN")));
-
-        // Authorization check
-        if (!isStaff && !Objects.equals(session.getCustomerId(), callerUserId)) {
-            throw new AccessDeniedException("Access denied: You cannot send messages to this session");
+        boolean isStaff = "AGENT".equalsIgnoreCase(senderType) || isSupportRole(callerRole);
+        if (isStaff && !isSupportRole(callerRole)) {
+            throw new AccessDeniedException("A support role is required to send as an agent");
+        }
+        requireParticipant(session, callerUserId, isStaff);
+        if (isStaff != Objects.equals(session.getAssignedAgentId(), callerUserId)) {
+            throw new AccessDeniedException("Access denied: sender role does not match chat session participant");
         }
 
         // Terminal lifecycle check
@@ -318,17 +339,21 @@ public class SupportChatServiceImpl implements SupportChatService {
 
         // Idempotency check
         if (request.getClientIdempotencyKey() != null && !request.getClientIdempotencyKey().isBlank()) {
-            if (processedMessageIdempotencyKeys.contains(request.getClientIdempotencyKey())) {
+            if (messageRepository != null) {
+                ChatMessageDto existing = messageRepository.findBySession_SessionIdAndClientIdempotencyKey(sessionId, request.getClientIdempotencyKey()).map(this::toDto).orElse(null);
+                if (existing != null) return existing;
+            }
+            if (sessionRepository == null && processedMessageIdempotencyKeys.contains(request.getClientIdempotencyKey())) {
                 List<ChatMessageDto> existingList = messagesBySessionId.getOrDefault(sessionId, Collections.emptyList());
                 return existingList.stream()
                         .filter(m -> request.getClientIdempotencyKey().equals(m.getClientIdempotencyKey()))
                         .findFirst()
                         .orElse(null);
             }
-            processedMessageIdempotencyKeys.add(request.getClientIdempotencyKey());
+            if (sessionRepository == null) processedMessageIdempotencyKeys.add(request.getClientIdempotencyKey());
         }
 
-        String msgId = "CMSG-" + sessionId.replace("CHAT-", "") + "-" + String.format("%02d", msgSeq.incrementAndGet());
+        String msgId = "CMSG-" + UUID.randomUUID();
         ChatMessageDto message = ChatMessageDto.builder()
                 .messageId(msgId)
                 .sessionId(sessionId)
@@ -345,9 +370,10 @@ public class SupportChatServiceImpl implements SupportChatService {
 
         List<ChatMessageDto> msgList = messagesBySessionId.computeIfAbsent(sessionId, k -> new CopyOnWriteArrayList<>());
         msgList.add(message);
+        persistMessage(message);
 
         // Update session state
-        session.setMessageCount(msgList.size());
+        session.setMessageCount(session.getMessageCount() + 1);
         session.setLastActivityAt(Instant.now());
         session.setUpdatedAt(Instant.now());
 
@@ -357,20 +383,26 @@ public class SupportChatServiceImpl implements SupportChatService {
             session.setStatus(ChatSessionStatus.WAITING_FOR_AGENT);
         }
 
+        persistSession(session);
+
         // Broadcast to WebSocket subscribers of this session
-        broadcastWebSocketMessage("/topic/chat." + sessionId, message);
+        publishAfterCommit("/topic/chat." + sessionId, message);
 
         return message;
     }
 
     @Override
+    @Transactional
     public ChatSessionDto acceptSession(String sessionId, Long agentUserId, String agentEmail, String agentName, String agentRole) {
         // Zero-mutation auditor guard
         if (agentRole != null && (agentRole.contains("AUDITOR") || agentRole.contains("QUALITY_AUDITOR"))) {
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot accept chat sessions");
         }
+        if (agentUserId == null || agentEmail == null || agentEmail.isBlank() || !isSupportRole(agentRole)) {
+            throw new AccessDeniedException("A support agent identity is required to accept a chat session");
+        }
 
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = lockSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
         }
@@ -396,7 +428,7 @@ public class SupportChatServiceImpl implements SupportChatService {
         // System joined message
         String joinNotice = session.getAssignedAgentName() + " has joined the support session.";
         ChatMessageDto systemMsg = ChatMessageDto.builder()
-                .messageId("CMSG-" + sessionId.replace("CHAT-", "") + "-JOIN")
+                .messageId("CMSG-" + UUID.randomUUID())
                 .sessionId(sessionId)
                 .senderUserId(0L)
                 .senderEmail("system@hyrrapp.com")
@@ -409,13 +441,15 @@ public class SupportChatServiceImpl implements SupportChatService {
                 .build();
 
         messagesBySessionId.computeIfAbsent(sessionId, k -> new CopyOnWriteArrayList<>()).add(systemMsg);
-        session.setMessageCount(messagesBySessionId.get(sessionId).size());
+        persistMessage(systemMsg);
+        session.setMessageCount(session.getMessageCount() + 1);
+        persistSession(session);
 
         log.info("Agent {} accepted chat session {}", agentEmail, sessionId);
 
         // Broadcast to session and queue
-        broadcastWebSocketMessage("/topic/chat." + sessionId, systemMsg);
-        broadcastWebSocketMessage("/topic/support.queue.chats", Map.of(
+        publishAfterCommit("/topic/chat." + sessionId, systemMsg);
+        publishAfterCommit("/topic/support.queue.chats", Map.of(
                 "eventType", "SESSION_ACCEPTED",
                 "sessionId", sessionId,
                 "agentEmail", agentEmail
@@ -425,14 +459,21 @@ public class SupportChatServiceImpl implements SupportChatService {
     }
 
     @Override
+    @Transactional
     public ChatSessionDto transferSession(String sessionId, TransferChatSessionRequest request, Long callerUserId, String callerRole) {
         if (callerRole != null && (callerRole.contains("AUDITOR") || callerRole.contains("QUALITY_AUDITOR"))) {
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot transfer chat sessions");
         }
+        if (callerUserId == null || !isSupportRole(callerRole)) {
+            throw new AccessDeniedException("A support agent identity is required to transfer a chat session");
+        }
 
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = lockSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
+        }
+        if (!Objects.equals(session.getAssignedAgentId(), callerUserId)) {
+            throw new AccessDeniedException("Only the assigned agent can transfer this chat session");
         }
 
         if (session.getStatus().isTerminal()) {
@@ -446,7 +487,7 @@ public class SupportChatServiceImpl implements SupportChatService {
 
         String transferNotice = "Session transferred to " + request.getTargetQueueId() + (request.getTransferReason() != null ? ": " + request.getTransferReason() : "");
         ChatMessageDto transferMsg = ChatMessageDto.builder()
-                .messageId("CMSG-" + sessionId.replace("CHAT-", "") + "-TRF")
+                .messageId("CMSG-" + UUID.randomUUID())
                 .sessionId(sessionId)
                 .senderUserId(0L)
                 .senderEmail("system@hyrrapp.com")
@@ -459,25 +500,31 @@ public class SupportChatServiceImpl implements SupportChatService {
                 .build();
 
         messagesBySessionId.computeIfAbsent(sessionId, k -> new CopyOnWriteArrayList<>()).add(transferMsg);
-        broadcastWebSocketMessage("/topic/chat." + sessionId, transferMsg);
+        persistMessage(transferMsg);
+        session.setMessageCount(session.getMessageCount() + 1);
+        persistSession(session);
+        publishAfterCommit("/topic/chat." + sessionId, transferMsg);
 
         return session;
     }
 
     @Override
+    @Transactional
     public ChatSessionDto endSession(String sessionId, String reason, Long callerUserId, String callerRole, boolean isStaff) {
         if (callerRole != null && (callerRole.contains("AUDITOR") || callerRole.contains("QUALITY_AUDITOR"))) {
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot end chat sessions");
         }
 
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = lockSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
         }
 
         // Authorization check
-        if (!isStaff && !Objects.equals(session.getCustomerId(), callerUserId)) {
-            throw new AccessDeniedException("Access denied: You cannot end this session");
+        requireParticipant(session, callerUserId, isStaff);
+        if (isStaff != isSupportRole(callerRole)
+                || isStaff != Objects.equals(session.getAssignedAgentId(), callerUserId)) {
+            throw new AccessDeniedException("Access denied: caller role does not match chat session participant");
         }
 
         if (session.getStatus().isTerminal()) {
@@ -491,7 +538,7 @@ public class SupportChatServiceImpl implements SupportChatService {
 
         String endNotice = "Chat session has ended (" + session.getEndReason() + ").";
         ChatMessageDto endMsg = ChatMessageDto.builder()
-                .messageId("CMSG-" + sessionId.replace("CHAT-", "") + "-END")
+                .messageId("CMSG-" + UUID.randomUUID())
                 .sessionId(sessionId)
                 .senderUserId(0L)
                 .senderEmail("system@hyrrapp.com")
@@ -504,60 +551,63 @@ public class SupportChatServiceImpl implements SupportChatService {
                 .build();
 
         messagesBySessionId.computeIfAbsent(sessionId, k -> new CopyOnWriteArrayList<>()).add(endMsg);
-        broadcastWebSocketMessage("/topic/chat." + sessionId, endMsg);
+        persistMessage(endMsg);
+        session.setMessageCount(session.getMessageCount() + 1);
+        persistSession(session);
+        publishAfterCommit("/topic/chat." + sessionId, endMsg);
 
         log.info("Ended chat session {} with reason: {}", sessionId, session.getEndReason());
         return session;
     }
 
     @Override
+    @Transactional
     public ChatToTicketResultDto convertChatToTicket(String sessionId, ConvertChatToTicketRequest request, Long callerUserId, String callerEmail, String callerName, String callerRole, boolean isStaff) {
         // Zero-mutation auditor guard
         if (callerRole != null && (callerRole.contains("AUDITOR") || callerRole.contains("QUALITY_AUDITOR"))) {
             throw new AccessDeniedException("Auditor zero-mutation guard: Quality auditors cannot convert chat sessions into tickets");
         }
 
-        ChatSessionDto session = sessionsById.get(sessionId);
+        ChatSessionDto session = lockSession(sessionId);
         if (session == null) {
             throw new ResourceNotFoundException("Chat session not found: " + sessionId);
         }
 
         // Authorization check: customer or support staff
-        if (!isStaff && !Objects.equals(session.getCustomerId(), callerUserId)) {
-            throw new AccessDeniedException("Access denied: You cannot convert this chat session");
+        requireParticipant(session, callerUserId, isStaff);
+        if (isStaff != isSupportRole(callerRole)
+                || isStaff != Objects.equals(session.getAssignedAgentId(), callerUserId)) {
+            throw new AccessDeniedException("Access denied: caller role does not match chat session participant");
         }
 
         // 1. Idempotency Check (Existing Conversion)
         if (session.getConvertedTicketReference() != null) {
             log.info("Chat session {} was already converted to ticket {}", sessionId, session.getConvertedTicketReference());
+            TicketDto existingTicket = supportTicketService.findTicketByReference(session.getConvertedTicketReference()).orElse(null);
+            int importedMessages = 0;
+            if (supportConversationService != null) {
+                try {
+                    var transcript = supportConversationService.getConversationMessages(session.getConvertedTicketReference(), 0, 1,
+                            callerUserId, callerEmail, isStaff, session.getCompanyId());
+                    if (transcript != null) importedMessages = (int) Math.min(Integer.MAX_VALUE, transcript.getTotalElements());
+                } catch (RuntimeException e) {
+                    log.warn("Could not reload imported transcript count for converted chat {}", sessionId, e);
+                }
+            }
             return ChatToTicketResultDto.builder()
                     .sessionId(sessionId)
                     .ticketReference(session.getConvertedTicketReference())
-                    .subject(session.getSubject())
+                    .ticketId(existingTicket != null ? existingTicket.getId() : null)
+                    .subject(existingTicket != null ? existingTicket.getSubject() : session.getSubject())
                     .status("CONVERTED_TO_TICKET")
+                    .conversationMessagesImported(importedMessages)
                     .isAlreadyConverted(true)
                     .convertedAt(session.getConvertedAt())
                     .message("Chat session was previously converted to ticket " + session.getConvertedTicketReference())
                     .build();
         }
 
-        // 2. Client idempotency key check
-        if (request != null && request.getClientIdempotencyKey() != null && !request.getClientIdempotencyKey().isBlank()) {
-            String priorRef = idempotencyToTicketRef.get(request.getClientIdempotencyKey());
-            if (priorRef != null) {
-                return ChatToTicketResultDto.builder()
-                        .sessionId(sessionId)
-                        .ticketReference(priorRef)
-                        .subject(session.getSubject())
-                        .status("CONVERTED_TO_TICKET")
-                        .isAlreadyConverted(true)
-                        .convertedAt(session.getConvertedAt())
-                        .message("Idempotent retry: Ticket " + priorRef + " already created")
-                        .build();
-            }
-        }
-
-        // 3. Create Ticket via Canonical SupportTicketService (Zero-Mock)
+        // 2. Create the ticket inside this transaction. All ticket/conversation/chat writes share the core DB.
         String description = "Transferred from Live Chat Session " + sessionId + ":\n" + session.getInitialMessage();
         if (request != null && request.getAdditionalNotes() != null && !request.getAdditionalNotes().isBlank()) {
             description += "\n\nAdditional Notes:\n" + request.getAdditionalNotes().trim();
@@ -581,10 +631,19 @@ public class SupportChatServiceImpl implements SupportChatService {
                 "live-chat-service"
         );
 
+        if (createdTicket == null || createdTicket.getPublicReference() == null || createdTicket.getPublicReference().isBlank()) {
+            throw new IllegalStateException("Ticket creation returned no persisted ticket reference");
+        }
+
         String newTicketRef = createdTicket.getPublicReference();
 
-        // 4. Import Customer-Visible Chat Messages into Ticket Conversation
-        List<ChatMessageDto> chatMessages = messagesBySessionId.getOrDefault(sessionId, Collections.emptyList());
+        // 3. Import every customer-visible chat message. Any failure aborts the whole conversion.
+        List<ChatMessageDto> chatMessages = messageRepository != null
+                ? messageRepository.findBySession_SessionIdOrderBySentAtAscIdAsc(sessionId).stream().map(this::toDto).toList()
+                : messagesBySessionId.getOrDefault(sessionId, Collections.emptyList());
+        if (chatMessages.isEmpty()) {
+            throw new IllegalStateException("Chat transcript is empty; refusing to convert without the customer conversation");
+        }
         int importedCount = 0;
 
         for (ChatMessageDto msg : chatMessages) {
@@ -592,43 +651,39 @@ public class SupportChatServiceImpl implements SupportChatService {
                 continue; // Skip join/leave system banners from ticket history
             }
 
-            try {
-                CreateSupportMessageRequest msgReq = new CreateSupportMessageRequest(
-                        "[" + msg.getSenderType() + " via Live Chat]: " + msg.getContent(),
-                        "chat_" + msg.getMessageId()
-                );
+            CreateSupportMessageRequest msgReq = new CreateSupportMessageRequest(
+                    "[" + msg.getSenderType() + " via Live Chat]: " + msg.getContent(),
+                    "chat_" + msg.getMessageId()
+            );
 
-                boolean isAgentMsg = "AGENT".equalsIgnoreCase(msg.getSenderType());
-                supportConversationService.postMessage(
-                        newTicketRef,
-                        msgReq,
-                        msg.getSenderUserId(),
-                        msg.getSenderEmail(),
-                        msg.getSenderName(),
-                        isAgentMsg ? "ROLE_SUPPORT_AGENT" : "ROLE_USER",
-                        isAgentMsg,
-                        session.getCompanyId()
-                );
-                importedCount++;
-            } catch (Exception e) {
-                log.warn("Failed to import chat message {} into ticket {}: {}", msg.getMessageId(), newTicketRef, e.getMessage());
-            }
+            boolean isAgentMsg = "AGENT".equalsIgnoreCase(msg.getSenderType());
+            supportConversationService.postMessage(
+                    newTicketRef,
+                    msgReq,
+                    msg.getSenderUserId(),
+                    msg.getSenderEmail(),
+                    msg.getSenderName(),
+                    isAgentMsg ? "ROLE_SUPPORT_AGENT" : "ROLE_USER",
+                    isAgentMsg,
+                    session.getCompanyId()
+            );
+            importedCount++;
         }
 
-        // 5. Update Session Status
+        if (importedCount == 0) {
+            throw new IllegalStateException("No customer-visible chat messages were imported; refusing partial conversion");
+        }
+
+        // 4. Mark the session converted only after ticket and transcript persistence have succeeded.
         session.setStatus(ChatSessionStatus.CONVERTED_TO_TICKET);
         session.setConvertedTicketReference(newTicketRef);
         session.setConvertedAt(Instant.now());
         session.setEndedAt(Instant.now());
         session.setEndReason("CONVERTED_TO_TICKET");
         session.setUpdatedAt(Instant.now());
+        persistSession(session);
 
-        sessionToTicketRef.put(sessionId, newTicketRef);
-        if (request != null && request.getClientIdempotencyKey() != null) {
-            idempotencyToTicketRef.put(request.getClientIdempotencyKey(), newTicketRef);
-        }
-
-        // 6. Record in Ticket History / Timeline Audit
+        // 5. Record conversion in the ticket timeline.
         if (ticketHistoryService != null) {
             ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
                     .publicReference(newTicketRef)
@@ -644,7 +699,7 @@ public class SupportChatServiceImpl implements SupportChatService {
         }
 
         // 7. Broadcast completion to WebSocket session
-        broadcastWebSocketMessage("/topic/chat." + sessionId, Map.of(
+        publishAfterCommit("/topic/chat." + sessionId, Map.of(
                 "eventType", "CONVERTED_TO_TICKET",
                 "sessionId", sessionId,
                 "ticketReference", newTicketRef
@@ -667,6 +722,13 @@ public class SupportChatServiceImpl implements SupportChatService {
 
     @Override
     public List<ChatSessionDto> getQueuedSessions(String queueId, Long agentUserId, String agentScope) {
+        if (sessionRepository != null) {
+            List<ChatSessionStatus> statuses = List.of(ChatSessionStatus.QUEUED, ChatSessionStatus.WAITING);
+            var rows = queueId == null || queueId.isBlank()
+                    ? sessionRepository.findByStatusInOrderByCreatedAtAscIdAsc(statuses, PageRequest.of(0, 100))
+                    : sessionRepository.findByQueueIdIgnoreCaseAndStatusInOrderByCreatedAtAscIdAsc(queueId, statuses, PageRequest.of(0, 100));
+            return rows.stream().map(this::toDto).toList();
+        }
         return sessionsById.values().stream()
                 .filter(s -> s.getStatus() == ChatSessionStatus.QUEUED || s.getStatus() == ChatSessionStatus.WAITING)
                 .filter(s -> queueId == null || queueId.isBlank() || queueId.equalsIgnoreCase(s.getQueueId()))
@@ -677,6 +739,8 @@ public class SupportChatServiceImpl implements SupportChatService {
     @Override
     public List<ChatSessionDto> getAgentActiveSessions(Long agentUserId) {
         if (agentUserId == null) return Collections.emptyList();
+        if (sessionRepository != null) return sessionRepository.findByAssignedAgentIdAndStatusInOrderByLastActivityAtDesc(agentUserId,
+                List.of(ChatSessionStatus.ASSIGNED, ChatSessionStatus.ACTIVE, ChatSessionStatus.WAITING_FOR_CUSTOMER, ChatSessionStatus.WAITING_FOR_AGENT), PageRequest.of(0, 100)).stream().map(this::toDto).toList();
         return sessionsById.values().stream()
                 .filter(s -> Objects.equals(s.getAssignedAgentId(), agentUserId))
                 .filter(s -> !s.getStatus().isTerminal())
@@ -687,6 +751,7 @@ public class SupportChatServiceImpl implements SupportChatService {
     @Override
     public List<ChatSessionDto> getCustomerSessions(Long customerId) {
         if (customerId == null) return Collections.emptyList();
+        if (sessionRepository != null) return sessionRepository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId, PageRequest.of(0, 100)).stream().map(this::toDto).toList();
         return sessionsById.values().stream()
                 .filter(s -> Objects.equals(s.getCustomerId(), customerId))
                 .sorted(Comparator.comparing(ChatSessionDto::getCreatedAt).reversed())
@@ -695,24 +760,40 @@ public class SupportChatServiceImpl implements SupportChatService {
 
     @Override
     public ChatAvailabilityDto getAvailability(String queueId) {
-        int queuedCount = (int) sessionsById.values().stream()
-                .filter(s -> s.getStatus() == ChatSessionStatus.QUEUED)
-                .count();
+        String effectiveQueueId = queueId == null || queueId.isBlank() ? "QUEUE-GENERAL-SUPPORT" : queueId.trim();
+        List<ChatSessionStatus> waitingStatuses = List.of(ChatSessionStatus.QUEUED, ChatSessionStatus.WAITING);
+        long queued = sessionRepository != null
+                ? sessionRepository.countByQueueIdIgnoreCaseAndStatusIn(effectiveQueueId, waitingStatuses)
+                : sessionsById.values().stream()
+                    .filter(s -> effectiveQueueId.equalsIgnoreCase(s.getQueueId()))
+                    .filter(s -> waitingStatuses.contains(s.getStatus())).count();
+        int queuedCount = (int) Math.min(Integer.MAX_VALUE, queued);
 
-        // Check availability from AgentAvailabilityService if available
-        int onlineCount = 2; // Baseline online agents
-        if (agentAvailabilityService != null) {
-            try {
-                // If service provides active agents count
-                onlineCount = 3;
-            } catch (Exception ignored) {}
+        int onlineCount = 0;
+        try {
+            if (agentAvailabilityService != null) {
+                List<AgentAvailabilityDto> agents = agentAvailabilityService.getAllAgentAvailabilities(null);
+                if (agents != null) {
+                    onlineCount = (int) agents.stream()
+                            .filter(Objects::nonNull)
+                            .filter(agent -> "AVAILABLE".equalsIgnoreCase(agent.getStatus()))
+                            .filter(agent -> agent.getRemainingCapacity() > 0)
+                            .count();
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Could not determine live support agent availability", e);
         }
 
-        boolean isAvailable = onlineCount > 0;
-        int waitTime = queuedCount * 90; // Approx 90 seconds per queued session
+        int waitTime = 0;
+        if (queuedCount > 0 && onlineCount > 0) {
+            long waves = ((long) queuedCount + onlineCount - 1L) / onlineCount;
+            long estimate = waves * Math.max(1, averageSecondsPerSession);
+            waitTime = (int) Math.min(Integer.MAX_VALUE, estimate);
+        }
 
         return ChatAvailabilityDto.builder()
-                .available(isAvailable)
+                .available(onlineCount > 0)
                 .onlineAgentsCount(onlineCount)
                 .queuedSessionsCount(queuedCount)
                 .estimatedWaitTimeSeconds(waitTime)
@@ -729,5 +810,10 @@ public class SupportChatServiceImpl implements SupportChatService {
                 log.debug("WebSocket broadcast skipped or failed to {}: {}", destination, e.getMessage());
             }
         }
+    }
+
+    private boolean isSupportRole(String role) {
+        return role != null && (role.startsWith("ROLE_SUPPORT_")
+                || "ROLE_ADMIN".equals(role) || "ROLE_SUPER_ADMIN".equals(role));
     }
 }

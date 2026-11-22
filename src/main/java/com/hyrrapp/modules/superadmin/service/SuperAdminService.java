@@ -38,6 +38,8 @@ public interface SuperAdminService {
 
     java.util.List<com.hyrrapp.modules.application.entity.JobApplication> getUserApplications(Long userId);
 
+    java.util.List<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse> getUserJobs(Long userId);
+
     java.util.List<Object> getUserInterviews(Long userId);
 
     java.util.List<Object> getUserSavedJobs(Long userId);

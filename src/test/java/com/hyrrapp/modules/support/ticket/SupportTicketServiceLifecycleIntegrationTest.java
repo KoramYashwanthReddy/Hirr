@@ -4,10 +4,12 @@ import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.support.ticket.dto.CreateTicketRequest;
 import com.hyrrapp.modules.support.ticket.dto.TicketAuditLogDto;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
+import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.AvailableTransitionsResponse;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionRequest;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionResultDto;
 import com.hyrrapp.modules.support.ticket.lifecycle.service.impl.TicketLifecycleServiceImpl;
+import com.hyrrapp.modules.support.sla.deadline.service.SlaBreachDetectionService;
 import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,20 +21,63 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @DisplayName("Support Ticket Lifecycle Integration Tests")
 class SupportTicketServiceLifecycleIntegrationTest {
 
     private SupportTicketServiceImpl ticketService;
     private TicketLifecycleServiceImpl lifecycleService;
+    private SlaBreachDetectionService slaBreachDetectionService;
 
     @BeforeEach
     void setUp() {
         lifecycleService = new TicketLifecycleServiceImpl(null);
         lifecycleService.init();
 
-        ticketService = new SupportTicketServiceImpl(null, null, null, null, null, lifecycleService);
+        SupportAuthorizationService authorizationService = mock(SupportAuthorizationService.class);
+        when(authorizationService.hasPermission(1L, "support.ticket.update")).thenReturn(true);
+        when(authorizationService.hasPermission(1L, "PERM-SUPPORT-READ")).thenReturn(true);
+        ticketService = new SupportTicketServiceImpl(authorizationService, null, null, null, null, lifecycleService);
+        slaBreachDetectionService = mock(SlaBreachDetectionService.class);
+        ticketService.setSlaBreachDetectionService(slaBreachDetectionService);
         ticketService.init();
+    }
+
+    @Test
+    @DisplayName("Waiting and resumed statuses are sent to SLA clock coordination")
+    void waitingTransitionsNotifySlaClockCoordinator() {
+        TicketDto created = ticketService.createTicket(CreateTicketRequest.builder()
+                .subject("Waiting state SLA synchronization")
+                .description("Ensure that waiting for customer pauses active SLA clock progression.")
+                .build(), 10L, "customer@acme.com", "Acme Admin", "127.0.0.1");
+
+        TicketTransitionRequest waitRequest = TicketTransitionRequest.builder()
+                .targetStatus("WAITING_FOR_CUSTOMER")
+                .expectedCurrentStatus("OPEN")
+                .expectedVersion(0L)
+                .reason("Waiting for customer evidence")
+                .build();
+        ticketService.transitionTicketStatus(created.getPublicReference(), waitRequest, 1L,
+                "agent@hyrrapp.com", true, "127.0.0.1");
+
+        verify(slaBreachDetectionService).onTicketStatusChanged(eq(created.getPublicReference()),
+                eq("WAITING_FOR_CUSTOMER"), any(), eq("agent@hyrrapp.com"), eq("Waiting for customer evidence"));
+
+        TicketTransitionRequest resumeRequest = TicketTransitionRequest.builder()
+                .targetStatus("IN_PROGRESS")
+                .expectedCurrentStatus("WAITING_FOR_CUSTOMER")
+                .expectedVersion(1L)
+                .build();
+        ticketService.transitionTicketStatus(created.getPublicReference(), resumeRequest, 10L,
+                "customer@acme.com", false, "127.0.0.1");
+
+        verify(slaBreachDetectionService).onTicketStatusChanged(eq(created.getPublicReference()),
+                eq("IN_PROGRESS"), any(), eq("customer@acme.com"), eq(null));
     }
 
     @Test
@@ -55,7 +100,7 @@ class SupportTicketServiceLifecycleIntegrationTest {
         String ref = created.getPublicReference();
 
         // 2. Fetch available transitions for Support Agent
-        AvailableTransitionsResponse agentAvail = ticketService.getAvailableTransitions(ref, 1L, true);
+        AvailableTransitionsResponse agentAvail = ticketService.getAvailableTransitions(ref, 1L, "agent@hyrrapp.com", true);
         assertThat(agentAvail.getCurrentStatus()).isEqualTo("OPEN");
         assertThat(agentAvail.isTerminal()).isFalse();
         assertThat(agentAvail.getAvailableTransitions()).extracting("toStatus")

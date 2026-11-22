@@ -45,17 +45,18 @@ public class SlaComplianceAnalyticsServiceImpl implements SlaComplianceAnalytics
         // Fetch all relevant deadlines
         List<TicketSlaDeadlineDto> allDeadlines = deadlineService.listDeadlines(null, null, companyId, 0, 5000);
 
-        // Filter by time window & company scope
-        List<TicketSlaDeadlineDto> scopedDeadlines = allDeadlines.stream()
-                .filter(d -> isWithinWindow(d.getCreatedAt(), window.start, window.end))
-                .collect(Collectors.toList());
-
-        // Also fetch all tickets to enrich queue & priority mappings
+        // Only deadlines attached to tickets visible inside the verified caller scope are reportable.
         List<TicketDto> allTickets = ticketService.getAllTickets();
         Map<String, TicketDto> ticketMap = allTickets.stream()
                 .filter(t -> isCompanyScopeAllowed(t.getCompanyId(), callerCompanyScope))
                 .filter(t -> companyId == null || companyId.isBlank() || companyId.equalsIgnoreCase(t.getCompanyId()))
                 .collect(Collectors.toMap(TicketDto::getPublicReference, t -> t, (a, b) -> a));
+
+        // Filter by time window & company scope
+        List<TicketSlaDeadlineDto> scopedDeadlines = allDeadlines.stream()
+                .filter(d -> ticketMap.containsKey(d.getTicketReference()))
+                .filter(d -> isWithinWindow(d.getCreatedAt(), window.start, window.end))
+                .collect(Collectors.toList());
 
         // First Response Metric Breakdown
         SlaMetricBreakdownDto frBreakdown = calculateCommitmentBreakdown(
@@ -379,14 +380,17 @@ public class SlaComplianceAnalyticsServiceImpl implements SlaComplianceAnalytics
     }
 
     private void enforceTenantScope(String resourceScope, String callerScope) {
-        if (!isCompanyScopeAllowed(resourceScope, callerScope)) {
+        if (callerScope == null || callerScope.isBlank()
+                || (resourceScope != null && !resourceScope.isBlank() && !"GLOBAL".equalsIgnoreCase(callerScope)
+                && !resourceScope.equalsIgnoreCase(callerScope))) {
             throw new SecurityException("Tenant access violation: Caller scope " + callerScope + " cannot access " + resourceScope);
         }
     }
 
     private boolean isCompanyScopeAllowed(String resourceScope, String callerScope) {
-        if (callerScope == null || "GLOBAL".equalsIgnoreCase(callerScope)) return true;
-        if (resourceScope == null || "GLOBAL".equalsIgnoreCase(resourceScope)) return true;
+        if (callerScope == null || callerScope.isBlank()) return false;
+        if ("GLOBAL".equalsIgnoreCase(callerScope)) return true;
+        if (resourceScope == null || "GLOBAL".equalsIgnoreCase(resourceScope)) return false;
         return callerScope.equalsIgnoreCase(resourceScope);
     }
 

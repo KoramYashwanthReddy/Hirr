@@ -1,6 +1,5 @@
 package com.hyrrapp.modules.support.customer.controller;
 
-import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.customer.dto.CustomerDashboardMetricsDto;
 import com.hyrrapp.modules.support.customer.dto.CustomerDashboardResponse;
@@ -8,7 +7,7 @@ import com.hyrrapp.modules.support.customer.dto.CustomerDashboardTicketDto;
 import com.hyrrapp.modules.support.customer.service.CustomerSupportPortalService;
 import com.hyrrapp.modules.support.ticket.dto.TicketPageResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.hyrrapp.modules.support.ticket.security.TicketActorResolver;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/v1/support/customer")
 @RequiredArgsConstructor
@@ -32,10 +30,10 @@ public class CustomerSupportPortalController {
             @RequestParam(required = false, defaultValue = "10") int recentLimit,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
-        String displayName = user != null && user.getName() != null ? user.getName() : email.split("@")[0];
+        var user = TicketActorResolver.requireUser(authentication, userRepository);
+        String email = user.getEmail();
+        Long userId = user.getId();
+        String displayName = user.getName() != null ? user.getName() : email.split("@")[0];
 
         CustomerDashboardResponse dashboard = customerSupportPortalService.getDashboard(userId, email, displayName, companyId, recentLimit);
         return ResponseEntity.ok(dashboard);
@@ -47,9 +45,7 @@ public class CustomerSupportPortalController {
             @RequestParam(required = false) String companyId,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         CustomerDashboardMetricsDto summary = customerSupportPortalService.getMetricsSummary(userId, companyId);
         return ResponseEntity.ok(summary);
@@ -61,9 +57,7 @@ public class CustomerSupportPortalController {
             @RequestParam(required = false) String companyId,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         List<CustomerDashboardTicketDto> attention = customerSupportPortalService.getAttentionRequiredTickets(userId, companyId);
         return ResponseEntity.ok(attention);
@@ -76,9 +70,7 @@ public class CustomerSupportPortalController {
             @RequestParam(required = false, defaultValue = "5") int limit,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         List<CustomerDashboardTicketDto> recent = customerSupportPortalService.getRecentTickets(userId, companyId, limit);
         return ResponseEntity.ok(recent);
@@ -93,9 +85,7 @@ public class CustomerSupportPortalController {
             @RequestParam(defaultValue = "10") int size,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         TicketPageResponse<CustomerDashboardTicketDto> tickets = customerSupportPortalService.getCustomerTickets(userId, companyId, status, page, size);
         return ResponseEntity.ok(tickets);
@@ -117,9 +107,7 @@ public class CustomerSupportPortalController {
             @RequestParam(defaultValue = "10") int size,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        Long userId = TicketActorResolver.requireUser(authentication, userRepository).getId();
 
         com.hyrrapp.modules.support.customer.dto.CustomerTicketSearchCriteria criteria =
                 com.hyrrapp.modules.support.customer.dto.CustomerTicketSearchCriteria.builder()
@@ -147,28 +135,14 @@ public class CustomerSupportPortalController {
             @PathVariable String reference,
             Authentication authentication) {
 
-        String email = resolveEmail(authentication);
-        User user = resolveUser(email);
-        Long userId = user != null ? user.getId() : 2L;
+        var user = TicketActorResolver.requireUser(authentication, userRepository);
+        Long userId = user.getId();
+        String email = user.getEmail();
 
         com.hyrrapp.modules.support.customer.dto.CustomerTicketTimelineResponse timeline =
                 customerSupportPortalService.getCustomerTicketTimeline(reference, userId, email);
         return ResponseEntity.ok(timeline);
     }
 
-    private String resolveEmail(Authentication authentication) {
-        if (authentication == null) return "candidate@hirrapp.com";
-        return authentication.getName();
-    }
-
-    private User resolveUser(String email) {
-        if (email == null || userRepository == null) return null;
-        try {
-            return userRepository.findByEmail(email).orElse(null);
-        } catch (Exception ex) {
-            log.debug("Error looking up user by email {}: {}", email, ex.getMessage());
-            return null;
-        }
-    }
 }
 

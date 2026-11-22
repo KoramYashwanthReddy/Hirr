@@ -8,12 +8,14 @@ import com.hyrrapp.modules.support.team.service.SupportTeamService;
 import com.hyrrapp.modules.support.tenant.service.TenantSecurityBoundaryService;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.dto.TicketPageResponse;
+import com.hyrrapp.modules.support.ticket.dto.RequesterTicketMetrics;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -41,40 +43,28 @@ public class CustomerSupportPortalServiceImpl implements CustomerSupportPortalSe
 
     @Override
     public CustomerDashboardResponse getDashboard(Long userId, String email, String displayName, String companyId, int recentLimit) {
-        if (userId == null) {
-            userId = 2L;
-        }
+        userId = requireUserId(userId);
         int effectiveLimit = recentLimit > 0 ? Math.min(recentLimit, 50) : 5;
 
-        // Fetch accessible tickets for user
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-
-        // Calculate metrics
-        CustomerDashboardMetricsDto metrics = calculateMetrics(userTickets);
-
-        // Extract Attention Required (WAITING_FOR_CUSTOMER)
-        List<CustomerDashboardTicketDto> attentionRequired = userTickets.stream()
-                .filter(t -> "WAITING_FOR_CUSTOMER".equalsIgnoreCase(t.getStatus()))
-                .sorted(Comparator.comparing(TicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::mapToDashboardTicketDto)
-                .collect(Collectors.toList());
-
-        // Extract Recent Tickets
-        List<CustomerDashboardTicketDto> recentTickets = userTickets.stream()
-                .sorted(Comparator.comparing(TicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(effectiveLimit)
-                .map(this::mapToDashboardTicketDto)
-                .collect(Collectors.toList());
+        CustomerDashboardMetricsDto metrics = calculateMetrics(supportTicketService.getRequesterTicketMetrics(userId, companyId));
+        List<TicketDto> attentionSource = requesterPage(userId, companyId, "WAITING_FOR_CUSTOMER", null, null,
+                null, null, null, "updatedAt", false, 0, 100).getItems();
+        List<TicketDto> recentSource = requesterPage(userId, companyId, null, null, null,
+                null, null, null, "updatedAt", false, 0, effectiveLimit).getItems();
+        List<CustomerDashboardTicketDto> attentionRequired = attentionSource.stream()
+                .map(this::mapToDashboardTicketDto).collect(Collectors.toList());
+        List<CustomerDashboardTicketDto> recentTickets = recentSource.stream()
+                .map(this::mapToDashboardTicketDto).collect(Collectors.toList());
 
         // Extract Customer Visible Activities
-        List<CustomerDashboardActivityDto> recentActivities = fetchCustomerVisibleActivities(userTickets, userId, email, effectiveLimit);
+        List<CustomerDashboardActivityDto> recentActivities = fetchCustomerVisibleActivities(recentSource, userId, email, effectiveLimit);
 
         // Resolve available tenant company affiliations
-        List<String> availableCompanies = resolveAvailableCompanies(userTickets, companyId);
+        List<String> availableCompanies = resolveAvailableCompanies(supportTicketService.getRequesterCompanyIds(userId), companyId);
 
         return CustomerDashboardResponse.builder()
                 .userId(userId)
-                .email(email != null ? email : "candidate@hirrapp.com")
+                .email(email)
                 .displayName(displayName != null && !displayName.isBlank() ? displayName : "Customer")
                 .currentCompanyId(companyId != null && !companyId.isBlank() ? companyId : null)
                 .availableCompanies(availableCompanies)
@@ -87,159 +77,51 @@ public class CustomerSupportPortalServiceImpl implements CustomerSupportPortalSe
 
     @Override
     public CustomerDashboardMetricsDto getMetricsSummary(Long userId, String companyId) {
-        if (userId == null) userId = 2L;
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-        return calculateMetrics(userTickets);
+        userId = requireUserId(userId);
+        return calculateMetrics(supportTicketService.getRequesterTicketMetrics(userId, companyId));
     }
 
     @Override
     public List<CustomerDashboardTicketDto> getAttentionRequiredTickets(Long userId, String companyId) {
-        if (userId == null) userId = 2L;
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-        return userTickets.stream()
-                .filter(t -> "WAITING_FOR_CUSTOMER".equalsIgnoreCase(t.getStatus()))
-                .sorted(Comparator.comparing(TicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+        userId = requireUserId(userId);
+        return requesterPage(userId, companyId, "WAITING_FOR_CUSTOMER", null, null, null, null,
+                null, "updatedAt", false, 0, 100).getItems().stream()
                 .map(this::mapToDashboardTicketDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<CustomerDashboardTicketDto> getRecentTickets(Long userId, String companyId, int limit) {
-        if (userId == null) userId = 2L;
+        userId = requireUserId(userId);
         int effectiveLimit = limit > 0 ? Math.min(limit, 50) : 5;
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-        return userTickets.stream()
-                .sorted(Comparator.comparing(TicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(effectiveLimit)
+        return requesterPage(userId, companyId, null, null, null, null, null, null,
+                "updatedAt", false, 0, effectiveLimit).getItems().stream()
                 .map(this::mapToDashboardTicketDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public TicketPageResponse<CustomerDashboardTicketDto> getCustomerTickets(Long userId, String companyId, String status, int page, int size) {
-        if (userId == null) userId = 2L;
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-
-        List<CustomerDashboardTicketDto> filtered = userTickets.stream()
-                .filter(t -> status == null || status.isBlank() || status.equalsIgnoreCase(t.getStatus()))
-                .sorted(Comparator.comparing(TicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::mapToDashboardTicketDto)
-                .collect(Collectors.toList());
-
+        userId = requireUserId(userId);
         int safePage = Math.max(page, 0);
         int safeSize = size <= 0 ? 10 : Math.min(size, 100);
-        int totalElements = filtered.size();
-        int totalPages = (int) Math.ceil((double) totalElements / safeSize);
-        int fromIndex = Math.min(safePage * safeSize, totalElements);
-        int toIndex = Math.min(fromIndex + safeSize, totalElements);
-
-        List<CustomerDashboardTicketDto> items = filtered.subList(fromIndex, toIndex);
-
-        return TicketPageResponse.<CustomerDashboardTicketDto>builder()
-                .items(items)
-                .page(safePage)
-                .size(safeSize)
-                .totalElements(totalElements)
-                .totalPages(totalPages)
-                .hasNext(toIndex < totalElements)
-                .hasPrevious(safePage > 0)
-                .build();
+        return mapPage(requesterPage(userId, companyId, status, null, null, null, null,
+                null, "updatedAt", false, safePage, safeSize));
     }
 
     @Override
     public TicketPageResponse<CustomerDashboardTicketDto> searchAndFilterCustomerTickets(
             Long userId,
             CustomerTicketSearchCriteria criteria) {
-        if (userId == null) userId = 2L;
+        userId = requireUserId(userId);
         final CustomerTicketSearchCriteria effectiveCriteria = criteria != null ? criteria : CustomerTicketSearchCriteria.builder().build();
-
-        String companyId = effectiveCriteria.getCompanyId();
-        List<TicketDto> userTickets = fetchAccessibleTickets(userId, companyId);
-
-        String query = effectiveCriteria.getQuery() != null ? effectiveCriteria.getQuery().trim().toLowerCase() : null;
-        String status = effectiveCriteria.getStatus() != null && !effectiveCriteria.getStatus().isBlank() ? effectiveCriteria.getStatus().trim().toUpperCase() : null;
-        String category = effectiveCriteria.getCategory() != null && !effectiveCriteria.getCategory().isBlank() ? effectiveCriteria.getCategory().trim().toLowerCase() : null;
-        String priority = effectiveCriteria.getPriority() != null && !effectiveCriteria.getPriority().isBlank() ? effectiveCriteria.getPriority().trim().toUpperCase() : null;
-        final Instant dateFrom = effectiveCriteria.getDateFrom();
-        final Instant dateTo = effectiveCriteria.getDateTo();
-
-        List<CustomerDashboardTicketDto> filtered = userTickets.stream()
-                .filter(t -> {
-                    if (query == null || query.isEmpty()) return true;
-                    boolean refMatch = t.getPublicReference() != null && t.getPublicReference().toLowerCase().contains(query);
-                    boolean subjMatch = t.getSubject() != null && t.getSubject().toLowerCase().contains(query);
-                    boolean descMatch = t.getDescription() != null && t.getDescription().toLowerCase().contains(query);
-                    boolean catMatch = t.getCategoryName() != null && t.getCategoryName().toLowerCase().contains(query);
-                    return refMatch || subjMatch || descMatch || catMatch;
-                })
-                .filter(t -> {
-                    if (status == null || status.isEmpty()) return true;
-                    return status.equalsIgnoreCase(t.getStatus());
-                })
-                .filter(t -> {
-                    if (category == null || category.isEmpty()) return true;
-                    return t.getCategoryName() != null && t.getCategoryName().toLowerCase().contains(category);
-                })
-                .filter(t -> {
-                    if (priority == null || priority.isEmpty()) return true;
-                    return priority.equalsIgnoreCase(t.getPriority());
-                })
-                .filter(t -> {
-                    if (dateFrom == null) return true;
-                    Instant created = t.getCreatedAt();
-                    return created != null && !created.isBefore(dateFrom);
-                })
-                .filter(t -> {
-                    if (dateTo == null) return true;
-                    Instant created = t.getCreatedAt();
-                    return created != null && !created.isAfter(dateTo);
-                })
-                .map(this::mapToDashboardTicketDto)
-                .collect(Collectors.toList());
-
-        // Sort dynamically or default to updatedAt DESC, id DESC
-        Comparator<CustomerDashboardTicketDto> comparator = resolveComparator(effectiveCriteria.getSortField(), effectiveCriteria.getSortDirection());
-        filtered.sort(comparator);
 
         int safePage = Math.max(effectiveCriteria.getPage(), 0);
         int safeSize = effectiveCriteria.getSize() <= 0 ? 10 : Math.min(effectiveCriteria.getSize(), 100);
-        int totalElements = filtered.size();
-        int totalPages = (int) Math.ceil((double) totalElements / safeSize);
-        int fromIndex = Math.min(safePage * safeSize, totalElements);
-        int toIndex = Math.min(fromIndex + safeSize, totalElements);
-
-        List<CustomerDashboardTicketDto> items = filtered.subList(fromIndex, toIndex);
-
-        return TicketPageResponse.<CustomerDashboardTicketDto>builder()
-                .items(items)
-                .page(safePage)
-                .size(safeSize)
-                .totalElements(totalElements)
-                .totalPages(totalPages)
-                .hasNext(toIndex < totalElements)
-                .hasPrevious(safePage > 0)
-                .build();
-    }
-
-    private Comparator<CustomerDashboardTicketDto> resolveComparator(String sortField, String sortDirection) {
-        if ("createdAt".equalsIgnoreCase(sortField)) {
-            return "ASC".equalsIgnoreCase(sortDirection)
-                    ? Comparator.comparing(CustomerDashboardTicketDto::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                    : Comparator.comparing(CustomerDashboardTicketDto::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
-        }
-        if ("priority".equalsIgnoreCase(sortField)) {
-            return "DESC".equalsIgnoreCase(sortDirection)
-                    ? Comparator.comparing(CustomerDashboardTicketDto::getPriority, Comparator.nullsLast(Comparator.reverseOrder()))
-                    : Comparator.comparing(CustomerDashboardTicketDto::getPriority, Comparator.nullsLast(Comparator.naturalOrder()));
-        }
-        if ("status".equalsIgnoreCase(sortField)) {
-            return "DESC".equalsIgnoreCase(sortDirection)
-                    ? Comparator.comparing(CustomerDashboardTicketDto::getStatus, Comparator.nullsLast(Comparator.reverseOrder()))
-                    : Comparator.comparing(CustomerDashboardTicketDto::getStatus, Comparator.nullsLast(Comparator.naturalOrder()));
-        }
-        return Comparator
-                .comparing(CustomerDashboardTicketDto::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(CustomerDashboardTicketDto::getId, Comparator.nullsLast(Comparator.reverseOrder()));
+        return mapPage(requesterPage(userId, effectiveCriteria.getCompanyId(), effectiveCriteria.getStatus(),
+                effectiveCriteria.getCategory(), effectiveCriteria.getPriority(), effectiveCriteria.getDateFrom(),
+                effectiveCriteria.getDateTo(), effectiveCriteria.getQuery(), normalizeSortField(effectiveCriteria.getSortField()),
+                "ASC".equalsIgnoreCase(effectiveCriteria.getSortDirection()), safePage, safeSize));
     }
 
     @Override
@@ -247,7 +129,7 @@ public class CustomerSupportPortalServiceImpl implements CustomerSupportPortalSe
         if (publicReference == null || publicReference.isBlank()) {
             throw new BadRequestException("Ticket reference is required");
         }
-        if (userId == null) userId = 2L;
+        userId = requireUserId(userId);
 
         // Retrieve ticket through canonical anti-IDOR checks
         TicketDto ticket = supportTicketService.getTicketByReference(publicReference, userId, email, false, "127.0.0.1");
@@ -295,56 +177,46 @@ public class CustomerSupportPortalServiceImpl implements CustomerSupportPortalSe
                 .build();
     }
 
-    private List<TicketDto> fetchAccessibleTickets(Long userId, String companyId) {
-        TicketPageResponse<TicketDto> pageResponse = supportTicketService.getRequesterTickets(userId, 0, 1000, null);
-        List<TicketDto> allTickets = pageResponse != null && pageResponse.getItems() != null
-                ? pageResponse.getItems()
-                : Collections.emptyList();
-
-        if (companyId != null && !companyId.isBlank()) {
-            return allTickets.stream()
-                    .filter(t -> companyId.equalsIgnoreCase(t.getCompanyId()))
-                    .collect(Collectors.toList());
-        }
-
-        return allTickets;
+    private TicketPageResponse<TicketDto> requesterPage(Long userId, String companyId, String status,
+                                                         String category, String priority, Instant dateFrom,
+                                                         Instant dateTo, String query, String sortField,
+                                                         boolean ascending, int page, int size) {
+        return supportTicketService.searchRequesterTickets(requireUserId(userId), companyId, status, category,
+                priority, dateFrom, dateTo, query, sortField, ascending, page, size);
     }
 
-    private CustomerDashboardMetricsDto calculateMetrics(List<TicketDto> tickets) {
-        long total = tickets.size();
-        long open = 0;
-        long inProgress = 0;
-        long awaitingAction = 0;
-        long resolved = 0;
-        long closed = 0;
+    private TicketPageResponse<CustomerDashboardTicketDto> mapPage(TicketPageResponse<TicketDto> source) {
+        List<CustomerDashboardTicketDto> items = source.getItems() == null ? Collections.emptyList()
+                : source.getItems().stream().map(this::mapToDashboardTicketDto).toList();
+        return TicketPageResponse.<CustomerDashboardTicketDto>builder()
+                .items(items).page(source.getPage()).size(source.getSize())
+                .totalElements(source.getTotalElements()).totalPages(source.getTotalPages())
+                .hasNext(source.isHasNext()).hasPrevious(source.isHasPrevious()).build();
+    }
 
-        for (TicketDto ticket : tickets) {
-            String status = ticket.getStatus() != null ? ticket.getStatus().toUpperCase() : "OPEN";
-            switch (status) {
-                case "OPEN" -> open++;
-                case "IN_PROGRESS", "WAITING_FOR_SUPPORT" -> inProgress++;
-                case "WAITING_FOR_CUSTOMER" -> awaitingAction++;
-                case "RESOLVED" -> resolved++;
-                case "CLOSED" -> closed++;
-                default -> {
-                    if (status.contains("WAITING")) {
-                        awaitingAction++;
-                    } else if (status.contains("PROGRESS")) {
-                        inProgress++;
-                    } else {
-                        open++;
-                    }
-                }
-            }
+    private String normalizeSortField(String field) {
+        if (field == null) return "updatedAt";
+        for (String supported : List.of("createdAt", "updatedAt", "priority", "status")) {
+            if (supported.equalsIgnoreCase(field)) return supported;
         }
+        return "updatedAt";
+    }
 
+    private Long requireUserId(Long userId) {
+        if (userId == null) {
+            throw new AccessDeniedException("A persisted authenticated user is required for customer support access");
+        }
+        return userId;
+    }
+
+    private CustomerDashboardMetricsDto calculateMetrics(RequesterTicketMetrics metrics) {
         return CustomerDashboardMetricsDto.builder()
-                .totalTickets(total)
-                .openTickets(open)
-                .inProgressTickets(inProgress)
-                .awaitingCustomerAction(awaitingAction)
-                .resolvedTickets(resolved)
-                .closedTickets(closed)
+                .totalTickets(metrics.totalTickets())
+                .openTickets(metrics.openTickets())
+                .inProgressTickets(metrics.inProgressTickets())
+                .awaitingCustomerAction(metrics.awaitingCustomerAction())
+                .resolvedTickets(metrics.resolvedTickets())
+                .closedTickets(metrics.closedTickets())
                 .lastRefreshedAt(Instant.now())
                 .build();
     }
@@ -432,14 +304,14 @@ public class CustomerSupportPortalServiceImpl implements CustomerSupportPortalSe
         return originalName != null && !originalName.isBlank() ? originalName : "User";
     }
 
-    private List<String> resolveAvailableCompanies(List<TicketDto> tickets, String requestedCompanyId) {
+    private List<String> resolveAvailableCompanies(List<String> ticketCompanies, String requestedCompanyId) {
         Set<String> companies = new LinkedHashSet<>();
         if (requestedCompanyId != null && !requestedCompanyId.isBlank()) {
             companies.add(requestedCompanyId);
         }
-        for (TicketDto t : tickets) {
-            if (t.getCompanyId() != null && !t.getCompanyId().isBlank()) {
-                companies.add(t.getCompanyId());
+        if (ticketCompanies != null) {
+            for (String ticketCompany : ticketCompanies) {
+                if (ticketCompany != null && !ticketCompany.isBlank()) companies.add(ticketCompany);
             }
         }
         return new ArrayList<>(companies);

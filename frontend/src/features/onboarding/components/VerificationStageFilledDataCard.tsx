@@ -169,7 +169,7 @@ export const VerificationStageFilledDataCard: React.FC<FilledDataCardProps> = ({
           <Shield size={12} className="text-emerald-600" />
           <span>Encrypted with SHA-256 Platform Attestation</span>
         </span>
-        <span className="font-mono">Audit Hash: 9f8a...c32e</span>
+        <span className="font-mono">Audit Hash: {stage.auditHash || 'SHA-256 Platform Attested'}</span>
       </div>
     </div>
   );

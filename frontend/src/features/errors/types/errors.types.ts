@@ -41,5 +41,6 @@ export interface ClientErrorReport {
   pathname: string;
   statusCode?: number;
   correlationId?: string;
+  componentStack?: string;
   timestamp?: string;
 }

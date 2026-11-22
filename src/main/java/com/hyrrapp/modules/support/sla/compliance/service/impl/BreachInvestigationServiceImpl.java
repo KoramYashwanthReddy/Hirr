@@ -300,14 +300,17 @@ public class BreachInvestigationServiceImpl implements BreachInvestigationServic
     }
 
     private void enforceTenantScope(String resourceScope, String callerScope) {
-        if (!isCompanyScopeAllowed(resourceScope, callerScope)) {
+        if (callerScope == null || callerScope.isBlank()
+                || (resourceScope != null && !resourceScope.isBlank() && !"GLOBAL".equalsIgnoreCase(callerScope)
+                && !resourceScope.equalsIgnoreCase(callerScope))) {
             throw new SecurityException("Tenant access violation: Caller scope " + callerScope + " cannot access " + resourceScope);
         }
     }
 
     private boolean isCompanyScopeAllowed(String resourceScope, String callerScope) {
-        if (callerScope == null || "GLOBAL".equalsIgnoreCase(callerScope)) return true;
-        if (resourceScope == null || "GLOBAL".equalsIgnoreCase(resourceScope)) return true;
+        if (callerScope == null || callerScope.isBlank()) return false;
+        if ("GLOBAL".equalsIgnoreCase(callerScope)) return true;
+        if (resourceScope == null || "GLOBAL".equalsIgnoreCase(resourceScope)) return false;
         return callerScope.equalsIgnoreCase(resourceScope);
     }
 }

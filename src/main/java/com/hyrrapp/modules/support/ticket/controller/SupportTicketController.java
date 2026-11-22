@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.AccessDeniedException;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
@@ -97,13 +100,16 @@ public class SupportTicketController {
         String callerEmail = user.getEmail();
         Long callerUserId = user.getId();
 
-        // Secure Scope Enforcement: Do not trust client-supplied scope parameters over authenticated assignment
-        if (authentication != null && authentication.getPrincipal() instanceof com.hyrrapp.modules.auth.security.UserPrincipal principal) {
-            String assignedScope = supportSecurity.resolveUserCompanyScope(principal.getId());
-            if (assignedScope != null && !"GLOBAL".equalsIgnoreCase(assignedScope)) {
-                agentScope = assignedScope;
-                companyId = assignedScope;
-            }
+        // Queue scope is always derived from the authenticated user's server-side assignment.
+        // In particular, never preserve the request's default or supplied GLOBAL scope when
+        // scope resolution fails.
+        String assignedScope = supportSecurity.resolveUserCompanyScope(callerUserId);
+        if (assignedScope == null || assignedScope.isBlank()) {
+            throw new AccessDeniedException("Verified support ticket queue scope is required");
+        }
+        agentScope = assignedScope;
+        if (assignedScope != null && !"GLOBAL".equalsIgnoreCase(assignedScope)) {
+            companyId = assignedScope;
         }
 
         TicketPageResponse<TicketDto> response = ticketService.getAgentTickets(callerUserId, agentScope, page, size, status, companyId);
@@ -159,7 +165,7 @@ public class SupportTicketController {
         boolean isSupportAgent = isSupportAgentOrAdmin(authentication);
 
         com.hyrrapp.modules.support.ticket.lifecycle.dto.AvailableTransitionsResponse response =
-                ticketService.getAvailableTransitions(reference, callerUserId, isSupportAgent);
+                ticketService.getAvailableTransitions(reference, callerUserId, callerEmail, isSupportAgent);
         return ResponseEntity.ok(response);
     }
 
@@ -167,9 +173,30 @@ public class SupportTicketController {
     @PreAuthorize("@supportSecurity.canReadAudits()")
     public ResponseEntity<List<TicketAuditLogDto>> getAudits(
             @RequestParam(required = false) String reference,
-            @RequestParam(required = false) Long actorUserId) {
+            @RequestParam(required = false) Long actorUserId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) throw new AccessDeniedException("Authenticated support identity is required");
+        String tenantScope = supportSecurity.resolveUserCompanyScope(principal.getId());
+        if (tenantScope == null || tenantScope.isBlank()) {
+            throw new AccessDeniedException("Verified support tenant scope is required");
+        }
+        return ResponseEntity.ok(ticketService.getAudits(reference, actorUserId, tenantScope));
+    }
 
-        return ResponseEntity.ok(ticketService.getAudits(reference, actorUserId));
+    @GetMapping("/audits/page")
+    @PreAuthorize("@supportSecurity.canReadAudits()")
+    public ResponseEntity<TicketPageResponse<TicketAuditLogDto>> getAuditsPage(
+            @RequestParam(required = false) String reference,
+            @RequestParam(required = false) Long actorUserId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) throw new AccessDeniedException("Authenticated support identity is required");
+        String tenantScope = supportSecurity.resolveUserCompanyScope(principal.getId());
+        if (tenantScope == null || tenantScope.isBlank()) {
+            throw new AccessDeniedException("Verified support tenant scope is required");
+        }
+        return ResponseEntity.ok(ticketService.getAuditsPage(reference, actorUserId, tenantScope, page, size));
     }
 
     private boolean isSupportAgentOrAdmin(Authentication authentication) {

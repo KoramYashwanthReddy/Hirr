@@ -132,19 +132,27 @@ public class SupportConversationController {
     }
 
     private Long resolveUserId(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal up) {
-            return up.getId();
+        UserPrincipal principal = requirePrincipal(authentication);
+        if (principal.getId() == null) {
+            throw new AccessDeniedException("Authenticated user identity is incomplete");
         }
-        return 2L;
+        return principal.getId();
     }
 
     private String resolveEmail(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal up) {
-            return up.getEmail();
+        UserPrincipal principal = requirePrincipal(authentication);
+        if (principal.getEmail() == null || principal.getEmail().isBlank()) {
+            throw new AccessDeniedException("Authenticated user identity is incomplete");
         }
-        return auth != null && auth.getName() != null ? auth.getName() : "user@hirrapp.com";
+        return principal.getEmail();
+    }
+
+    private UserPrincipal requirePrincipal(Authentication authentication) {
+        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
+            throw new AccessDeniedException("A valid authenticated user identity is required");
+        }
+        return principal;
     }
 
     private String resolveName(Authentication authentication) {

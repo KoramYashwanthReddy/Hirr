@@ -4,11 +4,17 @@ import com.hyrrapp.modules.support.businesshours.dto.BusinessScheduleDto;
 import com.hyrrapp.modules.support.businesshours.service.BusinessScheduleService;
 import com.hyrrapp.modules.support.businesshours.service.BusinessTimeCalculationService;
 import com.hyrrapp.modules.support.sla.dto.*;
+import com.hyrrapp.modules.support.sla.entity.SupportSlaClockTransitionEntity;
+import com.hyrrapp.modules.support.sla.entity.SupportTicketSlaClockEntity;
+import com.hyrrapp.modules.support.sla.repository.SupportSlaClockTransitionRepository;
+import com.hyrrapp.modules.support.sla.repository.SupportTicketSlaClockRepository;
 import com.hyrrapp.modules.support.sla.service.SlaPolicyService;
 import com.hyrrapp.modules.support.sla.service.TicketSlaClockService;
-import lombok.RequiredArgsConstructor;
+import com.hyrrapp.modules.support.ticket.persistence.repository.SupportTicketRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -19,26 +25,61 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class TicketSlaClockServiceImpl implements TicketSlaClockService {
 
     private final BusinessTimeCalculationService businessTimeCalculationService;
     private final BusinessScheduleService businessScheduleService;
     private final SlaPolicyService slaPolicyService;
+    private final SupportTicketSlaClockRepository clockRepository;
+    private final SupportSlaClockTransitionRepository transitionRepository;
+    private final SupportTicketRepository ticketRepository;
 
-    private final Map<String, TicketSlaClockDto> clockMap = new ConcurrentHashMap<>();
-    private final Map<String, List<SlaClockTransitionDto>> transitionsMap = new ConcurrentHashMap<>();
+    private final Map<String, TicketSlaClockDto> testClockMap = new ConcurrentHashMap<>();
+    private final Map<String, List<SlaClockTransitionDto>> testTransitionsMap = new ConcurrentHashMap<>();
+
+    @Autowired
+    public TicketSlaClockServiceImpl(BusinessTimeCalculationService businessTimeCalculationService,
+            BusinessScheduleService businessScheduleService, SlaPolicyService slaPolicyService,
+            SupportTicketSlaClockRepository clockRepository,
+            SupportSlaClockTransitionRepository transitionRepository,
+            SupportTicketRepository ticketRepository) {
+        this.businessTimeCalculationService = businessTimeCalculationService;
+        this.businessScheduleService = businessScheduleService;
+        this.slaPolicyService = slaPolicyService;
+        this.clockRepository = clockRepository;
+        this.transitionRepository = transitionRepository;
+        this.ticketRepository = ticketRepository;
+    }
+
+    /** Compatibility constructor for persistence-backed tests without a ticket-row lock fixture. */
+    public TicketSlaClockServiceImpl(BusinessTimeCalculationService businessTimeCalculationService,
+            BusinessScheduleService businessScheduleService, SlaPolicyService slaPolicyService,
+            SupportTicketSlaClockRepository clockRepository,
+            SupportSlaClockTransitionRepository transitionRepository) {
+        this(businessTimeCalculationService, businessScheduleService, slaPolicyService, clockRepository,
+                transitionRepository, null);
+    }
+
+    /** Test-only constructor retaining the lightweight in-memory behavior of the SLA unit suite. */
+    public TicketSlaClockServiceImpl(BusinessTimeCalculationService businessTimeCalculationService,
+            BusinessScheduleService businessScheduleService, SlaPolicyService slaPolicyService) {
+        this.businessTimeCalculationService = businessTimeCalculationService;
+        this.businessScheduleService = businessScheduleService;
+        this.slaPolicyService = slaPolicyService;
+        this.clockRepository = null;
+        this.transitionRepository = null;
+        this.ticketRepository = null;
+    }
 
     @Override
+    @Transactional
     public List<TicketSlaClockDto> getTicketClocks(String ticketReference) {
         if (ticketReference == null || ticketReference.isBlank()) {
             return Collections.emptyList();
         }
 
         Instant now = Instant.now();
-        List<TicketSlaClockDto> clocks = clockMap.values().stream()
-                .filter(c -> ticketReference.equalsIgnoreCase(c.getTicketReference()))
-                .sorted(Comparator.comparing(TicketSlaClockDto::getCommitmentType))
+        List<TicketSlaClockDto> clocks = findClocksByTicket(ticketReference).stream()
                 .map(c -> enrichClockMetrics(c, now))
                 .collect(Collectors.toList());
 
@@ -53,22 +94,27 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
     @Override
     public Optional<TicketSlaClockDto> getClockById(String clockId) {
         if (clockId == null) return Optional.empty();
-        TicketSlaClockDto raw = clockMap.get(clockId);
+        TicketSlaClockDto raw = findClock(clockId).orElse(null);
         if (raw == null) return Optional.empty();
         return Optional.of(enrichClockMetrics(raw, Instant.now()));
     }
 
     @Override
+    @Transactional
     public synchronized List<TicketSlaClockDto> initializeClocksForTicket(String ticketReference, Instant createdAt, String actor) {
         if (ticketReference == null || ticketReference.isBlank()) {
             throw new IllegalArgumentException("Ticket reference is required");
         }
 
+        // Serialize initial creation across application instances, not only this JVM.
+        // Production tickets exist in this repository; missing rows remain supported by
+        // the lightweight persistence fixtures and non-ticket callers.
+        if (ticketRepository != null) {
+            ticketRepository.findByPublicReferenceForUpdate(ticketReference);
+        }
+
         // Idempotency: return existing clocks if already present
-        List<TicketSlaClockDto> existing = clockMap.values().stream()
-                .filter(c -> ticketReference.equalsIgnoreCase(c.getTicketReference()))
-                .sorted(Comparator.comparing(TicketSlaClockDto::getCommitmentType))
-                .collect(Collectors.toList());
+        List<TicketSlaClockDto> existing = findClocksByTicket(ticketReference);
         if (!existing.isEmpty()) {
             Instant now = Instant.now();
             return existing.stream().map(c -> enrichClockMetrics(c, now)).collect(Collectors.toList());
@@ -143,7 +189,7 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
                     .deadline(deadline)
                     .build();
 
-            clockMap.put(clock.getId(), clock);
+            saveClock(clock);
 
             // Record initial transition
             recordTransition(clock.getId(), null, SlaClockState.RUNNING, "Clock initialized", start, actorName, 0);
@@ -157,7 +203,13 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
     }
 
     @Override
+    @Transactional
     public synchronized TicketSlaClockDto transitionClock(String clockId, ClockTransitionRequest request, String actor) {
+        return transitionClockAt(clockId, request, actor, Instant.now());
+    }
+
+    private TicketSlaClockDto transitionClockAt(String clockId, ClockTransitionRequest request, String actor,
+            Instant transitionTime) {
         if (clockId == null) {
             throw new IllegalArgumentException("Clock ID is required");
         }
@@ -165,9 +217,17 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
             throw new IllegalArgumentException("TargetState is required");
         }
 
-        TicketSlaClockDto clock = clockMap.get(clockId);
+        TicketSlaClockDto clock = (clockRepository == null ? findClock(clockId) :
+                clockRepository.findByIdForUpdate(clockId).map(this::toDto)).orElse(null);
         if (clock == null) {
             throw new NoSuchElementException("SLA clock not found: " + clockId);
+        }
+
+        Instant now = transitionTime != null ? transitionTime : Instant.now();
+        if (clock.getLastTransitionAt() != null && now.isBefore(clock.getLastTransitionAt())) {
+            log.info("Ignoring stale SLA clock event for clock {} at {} (current transition: {})",
+                    clockId, now, clock.getLastTransitionAt());
+            return enrichClockMetrics(clock, Instant.now());
         }
 
         SlaClockState current = clock.getClockState();
@@ -184,7 +244,6 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
             throw new IllegalStateException("Clock " + clockId + " is already CANCELLED and cannot be transitioned");
         }
 
-        Instant now = Instant.now();
         String actorName = actor != null ? actor : "SYSTEM";
         String reason = request.getReason() != null ? request.getReason() : "State transitioned to " + target;
 
@@ -224,7 +283,7 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
             throw new IllegalStateException("Invalid SLA clock transition from " + current + " to " + target);
         }
 
-        clockMap.put(clock.getId(), clock);
+        saveClock(clock);
         recordTransition(clock.getId(), current, target, reason, now, actorName, clock.getAccumulatedBusinessMinutes());
 
         log.info("Transitioned SLA clock {} from {} to {} for ticket {}", clockId, current, target, clock.getTicketReference());
@@ -232,15 +291,21 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
     }
 
     @Override
+    @Transactional
     public synchronized List<TicketSlaClockDto> handleTicketLifecycleEvent(String ticketReference, String eventType, Instant eventTime, String actor, String reason) {
         if (ticketReference == null || ticketReference.isBlank() || eventType == null) {
             return Collections.emptyList();
         }
 
         Instant eventInstant = eventTime != null ? eventTime : Instant.now();
-        List<TicketSlaClockDto> clocks = getTicketClocks(ticketReference);
-
         String upperEvent = eventType.toUpperCase();
+        List<TicketSlaClockDto> clocks = findClocksByTicket(ticketReference);
+        if (clocks.isEmpty()) {
+            clocks = initializeClocksForTicket(ticketReference, eventInstant, actor);
+        } else {
+            Instant metricsAt = Instant.now();
+            clocks = clocks.stream().map(clock -> enrichClockMetrics(clock, metricsAt)).collect(Collectors.toList());
+        }
 
         if (upperEvent.contains("CREATED") || upperEvent.contains("ASSIGNED")) {
             return clocks; // Already initialized in getTicketClocks
@@ -249,10 +314,10 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
         if (upperEvent.contains("FIRST_RESPONSE") || upperEvent.contains("AGENT_REPLIED")) {
             for (TicketSlaClockDto clock : clocks) {
                 if (clock.getCommitmentType() == SlaCommitmentType.FIRST_RESPONSE && clock.getClockState() == SlaClockState.RUNNING) {
-                    transitionClock(clock.getId(), ClockTransitionRequest.builder()
+                    transitionClockAt(clock.getId(), ClockTransitionRequest.builder()
                             .targetState(SlaClockState.COMPLETED)
                             .reason(reason != null ? reason : "First response recorded")
-                            .build(), actor);
+                            .build(), actor, eventInstant);
                 }
             }
         }
@@ -260,10 +325,10 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
         if (upperEvent.contains("WAITING") || upperEvent.contains("ON_HOLD") || upperEvent.contains("PENDING_CUSTOMER")) {
             for (TicketSlaClockDto clock : clocks) {
                 if (clock.getClockState() == SlaClockState.RUNNING) {
-                    transitionClock(clock.getId(), ClockTransitionRequest.builder()
+                    transitionClockAt(clock.getId(), ClockTransitionRequest.builder()
                             .targetState(SlaClockState.PAUSED)
                             .reason(reason != null ? reason : "Ticket placed in waiting state")
-                            .build(), actor);
+                            .build(), actor, eventInstant);
                 }
             }
         }
@@ -271,10 +336,10 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
         if (upperEvent.contains("IN_PROGRESS") || upperEvent.contains("OPEN") || upperEvent.contains("CUSTOMER_REPLY")) {
             for (TicketSlaClockDto clock : clocks) {
                 if (clock.getClockState() == SlaClockState.PAUSED) {
-                    transitionClock(clock.getId(), ClockTransitionRequest.builder()
+                    transitionClockAt(clock.getId(), ClockTransitionRequest.builder()
                             .targetState(SlaClockState.RUNNING)
                             .reason(reason != null ? reason : "Ticket resumed to active progress")
-                            .build(), actor);
+                            .build(), actor, eventInstant);
                 }
             }
         }
@@ -282,10 +347,10 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
         if (upperEvent.contains("RESOLVED") || upperEvent.contains("CLOSED")) {
             for (TicketSlaClockDto clock : clocks) {
                 if (clock.getClockState() == SlaClockState.RUNNING || clock.getClockState() == SlaClockState.PAUSED) {
-                    transitionClock(clock.getId(), ClockTransitionRequest.builder()
+                    transitionClockAt(clock.getId(), ClockTransitionRequest.builder()
                             .targetState(SlaClockState.COMPLETED)
                             .reason(reason != null ? reason : "Ticket resolved")
-                            .build(), actor);
+                            .build(), actor, eventInstant);
                 }
             }
         }
@@ -293,10 +358,10 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
         if (upperEvent.contains("CANCELLED")) {
             for (TicketSlaClockDto clock : clocks) {
                 if (clock.getClockState() == SlaClockState.RUNNING || clock.getClockState() == SlaClockState.PAUSED) {
-                    transitionClock(clock.getId(), ClockTransitionRequest.builder()
+                    transitionClockAt(clock.getId(), ClockTransitionRequest.builder()
                             .targetState(SlaClockState.CANCELLED)
                             .reason(reason != null ? reason : "Ticket cancelled")
-                            .build(), actor);
+                            .build(), actor, eventInstant);
                 }
             }
         }
@@ -307,7 +372,11 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
     @Override
     public List<SlaClockTransitionDto> getClockTransitions(String clockId) {
         if (clockId == null) return Collections.emptyList();
-        return transitionsMap.getOrDefault(clockId, Collections.emptyList());
+        if (transitionRepository != null) {
+            return transitionRepository.findAllByClockIdOrderByTransitionedAtAsc(clockId).stream()
+                    .map(this::toDto).collect(Collectors.toList());
+        }
+        return testTransitionsMap.getOrDefault(clockId, Collections.emptyList());
     }
 
     private long calculateElapsedBusinessMinutes(TicketSlaClockDto clock, Instant start, Instant end) {
@@ -333,7 +402,77 @@ public class TicketSlaClockServiceImpl implements TicketSlaClockService {
                 .accumulatedBusinessMinutes(accumulatedBusinessMins)
                 .build();
 
-        transitionsMap.computeIfAbsent(clockId, k -> Collections.synchronizedList(new ArrayList<>())).add(transition);
+        if (transitionRepository != null) {
+            SupportSlaClockTransitionEntity entity = new SupportSlaClockTransitionEntity();
+            entity.setId(transition.getId());
+            entity.setClockId(transition.getClockId());
+            entity.setFromState(transition.getFromState());
+            entity.setToState(transition.getToState());
+            entity.setReason(transition.getReason());
+            entity.setTransitionedAt(transition.getTransitionedAt());
+            entity.setActor(transition.getActor());
+            entity.setAccumulatedBusinessMinutes(transition.getAccumulatedBusinessMinutes());
+            transitionRepository.save(entity);
+        } else {
+            testTransitionsMap.computeIfAbsent(clockId, k -> Collections.synchronizedList(new ArrayList<>())).add(transition);
+        }
+    }
+
+    private List<TicketSlaClockDto> findClocksByTicket(String ticketReference) {
+        if (clockRepository != null) return clockRepository.findAllByTicketReferenceIgnoreCaseOrderByCommitmentType(ticketReference)
+                .stream().map(this::toDto).collect(Collectors.toList());
+        return testClockMap.values().stream().filter(c -> ticketReference.equalsIgnoreCase(c.getTicketReference()))
+                .sorted(Comparator.comparing(TicketSlaClockDto::getCommitmentType)).collect(Collectors.toList());
+    }
+
+    private Optional<TicketSlaClockDto> findClock(String clockId) {
+        if (clockRepository != null) return clockRepository.findById(clockId).map(this::toDto);
+        return Optional.ofNullable(testClockMap.get(clockId));
+    }
+
+    private void saveClock(TicketSlaClockDto dto) {
+        if (clockRepository == null) {
+            testClockMap.put(dto.getId(), dto);
+            return;
+        }
+        SupportTicketSlaClockEntity entity = clockRepository.findById(dto.getId()).orElseGet(SupportTicketSlaClockEntity::new);
+        entity.setId(dto.getId());
+        entity.setTicketReference(dto.getTicketReference());
+        entity.setCommitmentType(dto.getCommitmentType());
+        entity.setTargetMinutes(dto.getTargetMinutes());
+        entity.setBusinessHoursOnly(dto.isBusinessHoursOnly());
+        entity.setClockState(dto.getClockState());
+        entity.setScheduleId(dto.getScheduleId());
+        entity.setPolicyId(dto.getPolicyId());
+        entity.setPolicyVersion(dto.getPolicyVersion());
+        entity.setStartedAt(dto.getStartedAt());
+        entity.setLastTransitionAt(dto.getLastTransitionAt());
+        entity.setPausedAt(dto.getPausedAt());
+        entity.setCompletedAt(dto.getCompletedAt());
+        entity.setAccumulatedBusinessMinutes(dto.getAccumulatedBusinessMinutes());
+        entity.setAccumulatedCalendarMinutes(dto.getAccumulatedCalendarMinutes());
+        entity.setDeadline(dto.getDeadline());
+        clockRepository.save(entity);
+    }
+
+    private TicketSlaClockDto toDto(SupportTicketSlaClockEntity entity) {
+        BusinessScheduleDto schedule = entity.getScheduleId() == null ? null :
+                businessScheduleService.getScheduleById(entity.getScheduleId()).orElse(null);
+        return TicketSlaClockDto.builder().id(entity.getId()).ticketReference(entity.getTicketReference())
+                .commitmentType(entity.getCommitmentType()).targetMinutes(entity.getTargetMinutes())
+                .businessHoursOnly(entity.isBusinessHoursOnly()).clockState(entity.getClockState())
+                .scheduleId(entity.getScheduleId()).scheduleName(schedule == null ? null : schedule.getName())
+                .policyId(entity.getPolicyId()).policyVersion(entity.getPolicyVersion()).startedAt(entity.getStartedAt())
+                .lastTransitionAt(entity.getLastTransitionAt()).pausedAt(entity.getPausedAt()).completedAt(entity.getCompletedAt())
+                .accumulatedBusinessMinutes(entity.getAccumulatedBusinessMinutes())
+                .accumulatedCalendarMinutes(entity.getAccumulatedCalendarMinutes()).deadline(entity.getDeadline()).build();
+    }
+
+    private SlaClockTransitionDto toDto(SupportSlaClockTransitionEntity entity) {
+        return SlaClockTransitionDto.builder().id(entity.getId()).clockId(entity.getClockId())
+                .fromState(entity.getFromState()).toState(entity.getToState()).reason(entity.getReason())
+                .transitionedAt(entity.getTransitionedAt()).actor(entity.getActor())
+                .accumulatedBusinessMinutes(entity.getAccumulatedBusinessMinutes()).build();
     }
 
     private TicketSlaClockDto enrichClockMetrics(TicketSlaClockDto original, Instant now) {

@@ -1,7 +1,7 @@
 package com.hyrrapp.modules.support.chat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.chat.dto.*;
 import com.hyrrapp.modules.support.chat.service.impl.SupportChatServiceImpl;
 import com.hyrrapp.modules.support.conversation.dto.CreateSupportMessageRequest;
@@ -12,6 +12,7 @@ import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import com.hyrrapp.modules.support.workload.service.AgentAvailabilityService;
+import com.hyrrapp.modules.support.workload.dto.AgentAvailabilityDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,6 @@ import static org.mockito.Mockito.*;
 
 class SupportChatServiceTest {
 
-    private ObjectMapper objectMapper;
     private SupportTicketService ticketService;
     private SupportConversationService conversationService;
     private TicketHistoryService ticketHistoryService;
@@ -38,7 +38,6 @@ class SupportChatServiceTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
         ticketService = Mockito.mock(SupportTicketService.class);
         conversationService = Mockito.mock(SupportConversationService.class);
         ticketHistoryService = Mockito.mock(TicketHistoryService.class);
@@ -46,14 +45,19 @@ class SupportChatServiceTest {
         messagingTemplate = Mockito.mock(SimpMessagingTemplate.class);
 
         chatService = new SupportChatServiceImpl(
-                objectMapper,
                 ticketService,
                 conversationService,
                 ticketHistoryService,
                 agentAvailabilityService,
                 messagingTemplate
         );
-        chatService.init();
+    }
+
+    @Test
+    @DisplayName("Application startup does not inject catalog demo sessions into live chat")
+    void doesNotExposeSeededDemoSession() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> chatService.getSession("CHAT-9K2M4P7X", 2L, true));
     }
 
     @Test
@@ -173,6 +177,31 @@ class SupportChatServiceTest {
     }
 
     @Test
+    @DisplayName("Only the customer or assigned agent can read or subscribe to a session")
+    void sessionAccessRequiresPersistedParticipantId() {
+        ChatSessionDto session = chatService.createSession(CreateChatSessionRequest.builder()
+                .subject("Private session")
+                .initialMessage("Private message")
+                .build(), 501L, "customer@example.test", "Customer");
+        chatService.acceptSession(session.getSessionId(), 601L, "agent@example.test", "Agent", "ROLE_SUPPORT_AGENT");
+
+        assertDoesNotThrow(() -> chatService.requireSessionParticipant(session.getSessionId(), 501L, false));
+        assertDoesNotThrow(() -> chatService.requireSessionParticipant(session.getSessionId(), 601L, true));
+        assertThrows(AccessDeniedException.class,
+                () -> chatService.requireSessionParticipant(session.getSessionId(), 601L, false));
+        assertThrows(AccessDeniedException.class,
+                () -> chatService.requireSessionParticipant(session.getSessionId(), 777L, true));
+        assertThrows(AccessDeniedException.class,
+                () -> chatService.getSession(session.getSessionId(), 777L, true));
+        assertThrows(AccessDeniedException.class, () -> chatService.postMessage(
+                session.getSessionId(), new SendChatMessageRequest("Impersonated agent message", null),
+                777L, "attacker@example.test", "Attacker", "ROLE_SUPPORT_AGENT", "AGENT"));
+        assertThrows(AccessDeniedException.class, () -> chatService.transferSession(
+                session.getSessionId(), TransferChatSessionRequest.builder().targetQueueId("QUEUE-OTHER").build(),
+                777L, "ROLE_SUPPORT_AGENT"));
+    }
+
+    @Test
     @DisplayName("AC-12: Chat-to-ticket conversion creates canonical ticket and imports conversation history")
     void testConvertChatToTicketSuccess() {
         CreateChatSessionRequest req = CreateChatSessionRequest.builder()
@@ -260,6 +289,32 @@ class SupportChatServiceTest {
     }
 
     @Test
+    @DisplayName("Failed transcript import aborts conversion instead of marking a partial ticket complete")
+    void conversionFailureDoesNotMarkChatConverted() {
+        ChatSessionDto session = chatService.createSession(CreateChatSessionRequest.builder()
+                .subject("Conversion failure check")
+                .initialMessage("Initial customer report")
+                .build(), 71L, "user71@example.test", "User Seventy One");
+        chatService.postMessage(session.getSessionId(), new SendChatMessageRequest("Additional details", null),
+                71L, "user71@example.test", "User Seventy One", "ROLE_USER", "CUSTOMER");
+        when(ticketService.createTicket(any(CreateTicketRequest.class), eq(71L), eq("user71@example.test"), anyString(), anyString()))
+                .thenReturn(TicketDto.builder().id(801L).publicReference("HIRR-IMPORT-FAIL")
+                        .subject("[Live Chat] Conversion failure check").build());
+        when(conversationService.postMessage(anyString(), any(CreateSupportMessageRequest.class), anyLong(),
+                anyString(), anyString(), anyString(), anyBoolean(), any()))
+                .thenThrow(new IllegalStateException("simulated durable transcript write failure"));
+
+        assertThrows(IllegalStateException.class, () -> chatService.convertChatToTicket(session.getSessionId(),
+                new ConvertChatToTicketRequest(), 71L, "user71@example.test", "User Seventy One", "ROLE_USER", false));
+
+        ChatSessionDto unchanged = chatService.getSession(session.getSessionId(), 71L, false);
+        assertEquals(ChatSessionStatus.QUEUED, unchanged.getStatus());
+        assertNull(unchanged.getConvertedTicketReference());
+        verify(conversationService, times(1)).postMessage(anyString(), any(CreateSupportMessageRequest.class), anyLong(),
+                anyString(), anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
     @DisplayName("AC-14: Quality Auditor is strictly prohibited from mutating chat sessions (Zero-Mutation Guard)")
     void testAuditorZeroMutationGuard() {
         CreateChatSessionRequest req = CreateChatSessionRequest.builder()
@@ -311,6 +366,46 @@ class SupportChatServiceTest {
 
         assertEquals("QUEUE-TECHNICAL-ESCALATION", transferred.getQueueId());
         assertEquals(ChatSessionStatus.QUEUED, transferred.getStatus());
+    }
+
+    @Test
+    @DisplayName("Availability uses actual available agent capacity and the requested queue depth")
+    void availabilityUsesLiveAgentAndQueueData() {
+        for (long customerId = 1001; customerId <= 1003; customerId++) {
+            chatService.createSession(CreateChatSessionRequest.builder().subject("Queue test")
+                    .initialMessage("Need support").queueId("QUEUE-TECHNICAL-SUPPORT").build(),
+                    customerId, "customer" + customerId + "@example.test", "Customer");
+        }
+        when(agentAvailabilityService.getAllAgentAvailabilities(null)).thenReturn(List.of(
+                availability(1L, "AVAILABLE", 2),
+                availability(2L, "AVAILABLE", 1),
+                availability(3L, "BUSY", 5),
+                availability(4L, "AVAILABLE", 0)));
+
+        ChatAvailabilityDto availability = chatService.getAvailability("QUEUE-TECHNICAL-SUPPORT");
+
+        assertTrue(availability.isAvailable());
+        assertEquals(2, availability.getOnlineAgentsCount());
+        assertEquals(3, availability.getQueuedSessionsCount());
+        assertEquals(180, availability.getEstimatedWaitTimeSeconds());
+    }
+
+    @Test
+    @DisplayName("Availability fails closed when no agents have usable capacity")
+    void availabilityDoesNotInventOnlineAgents() {
+        when(agentAvailabilityService.getAllAgentAvailabilities(null)).thenReturn(List.of(
+                availability(3L, "BUSY", 5), availability(4L, "AVAILABLE", 0)));
+
+        ChatAvailabilityDto availability = chatService.getAvailability("QUEUE-GENERAL-SUPPORT");
+
+        assertFalse(availability.isAvailable());
+        assertEquals(0, availability.getOnlineAgentsCount());
+        assertEquals(0, availability.getEstimatedWaitTimeSeconds());
+    }
+
+    private AgentAvailabilityDto availability(Long userId, String status, int remainingCapacity) {
+        return new AgentAvailabilityDto(userId, "Agent", "agent@example.test", "ROLE_SUPPORT_AGENT", "GLOBAL",
+                status, "", 5, 5 - remainingCapacity, remainingCapacity, Instant.now(), userId, 1L);
     }
 }
 

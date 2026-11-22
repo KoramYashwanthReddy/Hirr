@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
 /* HirrApp Finalized Design System Tokens (rules/ui/design-system.md) */
 :root {
   /* 2. Base Surfaces & Text Tokens (Light Mode Default) */

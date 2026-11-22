@@ -5,6 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.modules.support.customer.feedback.dto.*;
+import com.hyrrapp.modules.support.customer.feedback.entity.CustomerSupportPreferencesEntity;
+import com.hyrrapp.modules.support.customer.feedback.entity.SupportTicketFeedbackEntity;
+import com.hyrrapp.modules.support.customer.feedback.repository.CustomerSupportPreferencesRepository;
+import com.hyrrapp.modules.support.customer.feedback.repository.SupportTicketFeedbackRepository;
 import com.hyrrapp.modules.support.customer.feedback.service.CustomerSupportFeedbackService;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
@@ -16,12 +20,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
 @Service
@@ -31,17 +36,8 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
     private final SupportTicketService supportTicketService;
     private final TicketHistoryService ticketHistoryService;
     private final ObjectMapper objectMapper;
-
-    // Concurrent in-memory stores for preferences and feedback records
-    private final Map<Long, CustomerSupportPreferencesDto> preferencesByUser = new ConcurrentHashMap<>();
-    private final Map<String, SupportFeedbackRecordDto> feedbackByRef = new ConcurrentHashMap<>();
-    private final Map<String, SupportFeedbackRecordDto> feedbackById = new ConcurrentHashMap<>();
-
-    // Idempotency cache: key -> record
-    private final Map<String, SupportFeedbackRecordDto> idempotencyCache = new ConcurrentHashMap<>();
-
-    // Feedback sequential counter
-    private final AtomicLong feedbackSeq = new AtomicLong(100);
+    private final CustomerSupportPreferencesRepository preferencesRepository;
+    private final SupportTicketFeedbackRepository feedbackRepository;
 
     // Catalog metadata caches
     private final Map<Integer, String> ratingLabels = new ConcurrentHashMap<>();
@@ -117,25 +113,21 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CustomerSupportPreferencesDto getPreferences(Long userId) {
         if (userId == null) {
-            userId = 2L;
+            throw new AccessDeniedException("A persisted authenticated user is required for support preferences");
         }
-        return preferencesByUser.computeIfAbsent(userId, uid -> CustomerSupportPreferencesDto.builder()
-                .userId(uid)
-                .emailNotificationsEnabled(true)
-                .inAppNotificationsEnabled(true)
-                .feedbackInvitationsEnabled(true)
-                .preferredChannel("IN_APP")
-                .mandatorySecurityAlertsEnabled(true)
-                .updatedAt(Instant.now())
-                .build());
+        return preferencesRepository.findById(userId)
+                .map(this::toPreferencesDto)
+                .orElseGet(() -> defaultPreferences(userId));
     }
 
     @Override
+    @Transactional
     public CustomerSupportPreferencesDto updatePreferences(Long userId, UpdateCustomerSupportPreferencesRequest request) {
         if (userId == null) {
-            userId = 2L;
+            throw new AccessDeniedException("A persisted authenticated user is required for support preferences");
         }
         CustomerSupportPreferencesDto current = getPreferences(userId);
 
@@ -167,7 +159,9 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
         current.setMandatorySecurityAlertsEnabled(true);
         current.setUpdatedAt(Instant.now());
 
-        preferencesByUser.put(userId, current);
+        preferencesRepository.upsert(userId, current.isEmailNotificationsEnabled(),
+                current.isInAppNotificationsEnabled(), current.isFeedbackInvitationsEnabled(),
+                current.getPreferredChannel());
         log.info("Updated support communication preferences for user {}: channel={}, email={}, inApp={}, feedback={}",
                 userId, current.getPreferredChannel(), current.isEmailNotificationsEnabled(),
                 current.isInAppNotificationsEnabled(), current.isFeedbackInvitationsEnabled());
@@ -176,6 +170,7 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
     }
 
     @Override
+    @Transactional(readOnly = true)
     public SupportFeedbackEligibilityDto checkFeedbackEligibility(String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
         if (publicReference == null || publicReference.isBlank()) {
             throw new BadRequestException("Ticket public reference is required.");
@@ -185,7 +180,7 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
         TicketDto ticket = supportTicketService.getTicketByReference(normRef, callerUserId, callerEmail, isSupportAgent, null);
         String status = ticket.getStatus() != null ? ticket.getStatus().toUpperCase() : "OPEN";
 
-        SupportFeedbackRecordDto existing = feedbackByRef.get(normRef);
+        SupportTicketFeedbackEntity existing = feedbackRepository.findByPublicReferenceIgnoreCase(normRef).orElse(null);
         if (existing != null) {
             return SupportFeedbackEligibilityDto.builder()
                     .publicReference(normRef)
@@ -193,7 +188,7 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
                     .eligible(false)
                     .ineligibleReason("Feedback has already been submitted for ticket " + normRef + ".")
                     .alreadySubmitted(true)
-                    .existingFeedback(existing)
+                    .existingFeedback(toFeedbackDto(existing))
                     .build();
         }
 
@@ -232,6 +227,7 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
     }
 
     @Override
+    @Transactional
     public SupportFeedbackRecordDto submitFeedback(String publicReference, SubmitSupportFeedbackRequest request, Long callerUserId, String callerEmail, String callerName, boolean isSupportAgent, String clientIp) {
         if (publicReference == null || publicReference.isBlank()) {
             throw new BadRequestException("Ticket public reference is required.");
@@ -249,22 +245,43 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
         if (request.getComment() != null && request.getComment().length() > 1000) {
             throw new BadRequestException("Feedback comment cannot exceed 1000 characters.");
         }
+        if (request.getFeedbackCategory() != null && request.getFeedbackCategory().length() > 64) {
+            throw new BadRequestException("Feedback category cannot exceed 64 characters.");
+        }
 
-        // Idempotency check
-        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
-            String ikey = "FEEDBACK:" + normRef + ":" + request.getIdempotencyKey().trim();
-            if (idempotencyCache.containsKey(ikey)) {
-                log.info("Returning cached feedback submission for idempotency key: {}", ikey);
-                return idempotencyCache.get(ikey);
-            }
+        String categoryCode = request.getFeedbackCategory() != null && !request.getFeedbackCategory().isBlank()
+                ? request.getFeedbackCategory().trim().toUpperCase()
+                : "OTHER";
+        String trimmedComment = request.getComment() != null ? request.getComment().trim() : null;
+        if (trimmedComment != null && trimmedComment.isEmpty()) {
+            trimmedComment = null;
         }
 
         TicketDto ticket = supportTicketService.getTicketByReference(normRef, callerUserId, callerEmail, isSupportAgent, clientIp);
 
-        // Anti-IDOR Authorization: only ticket requester (or support agent) can submit feedback
+        // Authenticate ticket access before returning an idempotent response.
         boolean isRequester = callerUserId != null && callerUserId.equals(ticket.getRequesterUserId());
         if (!isSupportAgent && !isRequester) {
             throw new AccessDeniedException("Only the ticket requester is authorized to submit satisfaction feedback.");
+        }
+
+        // Idempotency check is persisted and scoped to this ticket.
+        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
+            String key = request.getIdempotencyKey().trim();
+            if (key.length() > 128) throw new BadRequestException("Idempotency key cannot exceed 128 characters.");
+            SupportTicketFeedbackEntity existingByKey = feedbackRepository
+                    .findByPublicReferenceIgnoreCaseAndIdempotencyKey(normRef, key).orElse(null);
+            if (existingByKey != null) {
+                if (existingByKey.getRating() != rating
+                        || !categoryCode.equalsIgnoreCase(existingByKey.getFeedbackCategory() != null
+                                ? existingByKey.getFeedbackCategory() : "OTHER")
+                        || !Objects.equals(trimmedComment, normalizeComment(existingByKey.getComment()))) {
+                    throw new DuplicateResourceException(
+                            "Idempotency key has already been used with a different feedback payload for ticket " + normRef);
+                }
+                log.info("Returning persisted feedback for repeated idempotent submission on ticket {}", normRef);
+                return toFeedbackDto(existingByKey);
+            }
         }
 
         // Lifecycle state enforcement: must be RESOLVED or CLOSED
@@ -274,67 +291,52 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
         }
 
         // Duplicate submission prevention
-        if (feedbackByRef.containsKey(normRef)) {
+        if (feedbackRepository.existsByPublicReferenceIgnoreCase(normRef)) {
             throw new DuplicateResourceException("Satisfaction feedback has already been recorded for ticket " + normRef);
         }
 
         String ratingLabel = ratingLabels.getOrDefault(rating, resolveDefaultRatingLabel(rating));
 
-        String categoryCode = request.getFeedbackCategory() != null && !request.getFeedbackCategory().isBlank()
-                ? request.getFeedbackCategory().trim().toUpperCase()
-                : "OTHER";
         String categoryLabel = categoryLabels.getOrDefault(categoryCode, categoryCode);
 
-        String trimmedComment = request.getComment() != null ? request.getComment().trim() : null;
-        if (trimmedComment != null && trimmedComment.isEmpty()) {
-            trimmedComment = null;
+        SupportTicketFeedbackEntity entity = new SupportTicketFeedbackEntity();
+        entity.setFeedbackId("FB-" + UUID.randomUUID());
+        entity.setTicketId(ticket.getId());
+        entity.setPublicReference(normRef);
+        entity.setRequesterUserId(callerUserId != null ? callerUserId : ticket.getRequesterUserId());
+        entity.setRequesterEmail(callerEmail != null ? callerEmail : ticket.getRequesterEmail());
+        entity.setRequesterName(callerName != null ? callerName : ticket.getRequesterName());
+        entity.setRating(rating);
+        entity.setFeedbackCategory(categoryCode);
+        entity.setComment(trimmedComment);
+        entity.setIdempotencyKey(request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()
+                ? request.getIdempotencyKey().trim() : null);
+
+        SupportFeedbackRecordDto record;
+        try {
+            record = toFeedbackDto(feedbackRepository.saveAndFlush(entity));
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateResourceException("Satisfaction feedback has already been recorded for ticket " + normRef);
         }
-
-        String feedbackId = "FB-" + normRef + "-" + feedbackSeq.incrementAndGet();
-
-        SupportFeedbackRecordDto record = SupportFeedbackRecordDto.builder()
-                .feedbackId(feedbackId)
-                .ticketId(ticket.getId())
-                .publicReference(normRef)
-                .requesterUserId(callerUserId != null ? callerUserId : ticket.getRequesterUserId())
-                .requesterEmail(callerEmail != null ? callerEmail : ticket.getRequesterEmail())
-                .requesterName(callerName != null ? callerName : ticket.getRequesterName())
-                .rating(rating)
-                .ratingLabel(ratingLabel)
-                .feedbackCategory(categoryCode)
-                .feedbackCategoryLabel(categoryLabel)
-                .comment(trimmedComment)
-                .createdAt(Instant.now())
-                .build();
-
-        feedbackByRef.put(normRef, record);
-        feedbackById.put(feedbackId, record);
-
-        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
-            idempotencyCache.put("FEEDBACK:" + normRef + ":" + request.getIdempotencyKey().trim(), record);
-        }
+        String feedbackId = record.getFeedbackId();
 
         // Record auditable event in ticket history timeline
         if (ticketHistoryService != null) {
-            try {
-                ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
-                        .historyId("HIST-" + feedbackId)
-                        .ticketId(ticket.getId())
-                        .publicReference(normRef)
-                        .activityType("FEEDBACK_SUBMITTED")
-                        .summary("Customer satisfaction feedback submitted: " + rating + "/5 (" + ratingLabel + ")")
-                        .description("Rating: " + rating + "/5 (" + ratingLabel + ") | Aspect: " + categoryLabel +
-                                (trimmedComment != null ? " | Comment: " + trimmedComment : ""))
-                        .actorUserId(callerUserId)
-                        .actorEmail(callerEmail)
-                        .actorDisplayName(callerName)
-                        .actorType(isSupportAgent ? "SUPPORT_AGENT" : "CUSTOMER")
-                        .visibility("CUSTOMER_VISIBLE")
-                        .createdAt(Instant.now())
-                        .build());
-            } catch (Exception ex) {
-                log.warn("Could not log feedback activity into TicketHistoryService: {}", ex.getMessage());
-            }
+            ticketHistoryService.recordActivity(TicketHistoryRecordDto.builder()
+                    .historyId("HIST-" + feedbackId)
+                    .ticketId(ticket.getId())
+                    .publicReference(normRef)
+                    .activityType("FEEDBACK_SUBMITTED")
+                    .summary("Customer satisfaction feedback submitted: " + rating + "/5 (" + ratingLabel + ")")
+                    .description("Rating: " + rating + "/5 (" + ratingLabel + ") | Aspect: " + categoryLabel +
+                            (trimmedComment != null ? " | Comment: " + trimmedComment : ""))
+                    .actorUserId(callerUserId)
+                    .actorEmail(callerEmail)
+                    .actorDisplayName(callerName)
+                    .actorType(isSupportAgent ? "SUPPORT_AGENT" : "CUSTOMER")
+                    .visibility("CUSTOMER_VISIBLE")
+                    .createdAt(Instant.now())
+                    .build());
         }
 
         log.info("Recorded customer feedback {} for ticket {}: rating={}/5, category={}",
@@ -344,6 +346,7 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
     }
 
     @Override
+    @Transactional(readOnly = true)
     public SupportFeedbackRecordDto getFeedbackForTicket(String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
         if (publicReference == null || publicReference.isBlank()) {
             throw new BadRequestException("Ticket public reference is required.");
@@ -351,9 +354,37 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
         String normRef = publicReference.trim().toUpperCase();
 
         // Verify ticket access permissions
-        supportTicketService.getTicketByReference(normRef, callerUserId, callerEmail, isSupportAgent, null);
+        TicketDto ticket = supportTicketService.getTicketByReference(normRef, callerUserId, callerEmail, isSupportAgent, null);
+        return feedbackRepository.findByPublicReferenceIgnoreCase(normRef)
+                .map(this::toFeedbackDto)
+                .orElse(null);
+    }
 
-        return feedbackByRef.get(normRef);
+    private CustomerSupportPreferencesDto defaultPreferences(Long userId) {
+        return CustomerSupportPreferencesDto.builder().userId(userId)
+                .emailNotificationsEnabled(true).inAppNotificationsEnabled(true)
+                .feedbackInvitationsEnabled(true).preferredChannel("IN_APP")
+                .mandatorySecurityAlertsEnabled(true).updatedAt(Instant.now()).build();
+    }
+
+    private CustomerSupportPreferencesDto toPreferencesDto(CustomerSupportPreferencesEntity entity) {
+        return CustomerSupportPreferencesDto.builder().userId(entity.getUserId())
+                .emailNotificationsEnabled(entity.isEmailNotificationsEnabled())
+                .inAppNotificationsEnabled(entity.isInAppNotificationsEnabled())
+                .feedbackInvitationsEnabled(entity.isFeedbackInvitationsEnabled())
+                .preferredChannel(entity.getPreferredChannel()).mandatorySecurityAlertsEnabled(true)
+                .updatedAt(entity.getUpdatedAt()).build();
+    }
+
+    private SupportFeedbackRecordDto toFeedbackDto(SupportTicketFeedbackEntity entity) {
+        String category = entity.getFeedbackCategory() != null ? entity.getFeedbackCategory() : "OTHER";
+        return SupportFeedbackRecordDto.builder().feedbackId(entity.getFeedbackId())
+                .ticketId(entity.getTicketId()).publicReference(entity.getPublicReference())
+                .requesterUserId(entity.getRequesterUserId()).requesterEmail(entity.getRequesterEmail())
+                .requesterName(entity.getRequesterName()).rating(entity.getRating())
+                .ratingLabel(ratingLabels.getOrDefault(entity.getRating(), resolveDefaultRatingLabel(entity.getRating())))
+                .feedbackCategory(category).feedbackCategoryLabel(categoryLabels.getOrDefault(category, category))
+                .comment(entity.getComment()).createdAt(entity.getCreatedAt()).build();
     }
 
     private String resolveDefaultRatingLabel(int rating) {
@@ -365,6 +396,12 @@ public class CustomerSupportFeedbackServiceImpl implements CustomerSupportFeedba
             case 5 -> "Very Satisfied";
             default -> "Rated " + rating;
         };
+    }
+
+    private String normalizeComment(String comment) {
+        if (comment == null) return null;
+        String normalized = comment.trim();
+        return normalized.isEmpty() ? null : normalized;
     }
 }
 

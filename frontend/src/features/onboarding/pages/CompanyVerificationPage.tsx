@@ -16,6 +16,7 @@ import { VerificationGuideTab } from '../components/VerificationGuideTab';
 import { VerificationGuideModal } from '../components/VerificationGuideModal';
 import { EnterpriseLicenseModal } from '../components/EnterpriseLicenseModal';
 import { VerificationWorkspaceSkeleton } from '../components/VerificationWorkspaceSkeleton';
+import { buildDynamicStagesData } from '../data/verificationStages.data';
 
 export const CompanyVerificationPage: React.FC = () => {
   const {
@@ -47,6 +48,17 @@ export const CompanyVerificationPage: React.FC = () => {
   const [formModalStageKey, setFormModalStageKey] = useState<string | null>(null);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
 
+  const stagesData = useMemo(() => {
+    return buildDynamicStagesData({
+      rawStages: Array.isArray(workflow?.stages) && workflow.stages.length > 0 ? workflow.stages : (Array.isArray((overview as any)?.stages) ? (overview as any).stages : []),
+      overview,
+      evidence: Array.isArray(evidence) ? evidence : [],
+      corrections: Array.isArray(corrections) ? corrections : [],
+      profile,
+      user,
+    });
+  }, [workflow, overview, evidence, corrections, profile, user]);
+
   if (isLoading) {
     return <VerificationWorkspaceSkeleton />;
   }
@@ -69,9 +81,9 @@ export const CompanyVerificationPage: React.FC = () => {
     window.location.href = '/app/company-owner/dashboard/dashboard.html';
   };
 
-  const pendingCorrectionsCount = corrections.filter((c) => c.status === 'PENDING' || c.status === 'UNDER_REVIEW').length;
-  const companyDisplayName = statusData?.companyName || localStorage.getItem('hyrr_company_name') || 'Sri Laksmi LMT';
-  const caseDisplayId = overview?.caseNumber || statusData?.caseNumber || statusData?.caseId || localStorage.getItem('hyrr_case_id') || 'CASE-470440';
+  const pendingCorrectionsCount = (Array.isArray(corrections) ? corrections : []).filter((c) => c && (c.status === 'PENDING' || c.status === 'UNDER_REVIEW')).length;
+  const companyDisplayName = overview?.companyName || statusData?.companyName || profile?.legalName || localStorage.getItem('hyrr_company_name') || 'Enterprise Workspace';
+  const caseDisplayId = overview?.caseNumber || statusData?.caseNumber || statusData?.caseId || localStorage.getItem('hyrr_case_id') || 'CASE-VERIFICATION';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-900 font-sans antialiased">
@@ -112,6 +124,10 @@ export const CompanyVerificationPage: React.FC = () => {
                 setFormModalStageKey(stKey);
                 setIsFormModalOpen(true);
               }}
+              stagesData={stagesData}
+              progressPercentage={overview?.progressPercentage ?? overview?.completionPercentage}
+              currentStageIndex={overview?.completedStagesCount !== undefined ? overview.completedStagesCount + 1 : undefined}
+              totalStagesCount={overview?.totalStagesCount ?? (workflow?.stages?.length || 6)}
             />
           </aside>
 

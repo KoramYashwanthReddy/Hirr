@@ -51,10 +51,12 @@ export interface VerificationWorkflow {
 }
 
 export interface VerificationCaseOverview {
-  caseNumber?: string; caseId?: string; status?: string; currentStage?: string;
-  submittedAt?: string; lastSavedAt?: string;
+  caseNumber?: string; caseId?: string; companyId?: string | number; companyName?: string;
+  status?: string; currentStage?: string; currentStageKey?: string; currentStageName?: string;
+  submittedAt?: string; lastSavedAt?: string; completionPercentage?: number;
   progressPercentage?: number; completedStagesCount?: number; totalStagesCount?: number;
   nextStepSummary?: string; recruitmentAccessGranted?: boolean;
+  priority?: string; notes?: string; stages?: any[];
 }
 
 export interface VerificationCompanyProfile {

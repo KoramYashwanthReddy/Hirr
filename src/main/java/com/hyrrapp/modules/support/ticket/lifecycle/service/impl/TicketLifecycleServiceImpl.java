@@ -429,11 +429,11 @@ public class TicketLifecycleServiceImpl implements TicketLifecycleService {
     }
 
     @Override
-    public AvailableTransitionsResponse getAvailableTransitions(String publicReference, Long callerUserId, boolean isSupportAgent) {
+    public AvailableTransitionsResponse getAvailableTransitions(String publicReference, Long callerUserId, String callerEmail, boolean isSupportAgent) {
         if (supportTicketService == null) {
             throw new IllegalStateException("SupportTicketService is not initialized");
         }
-        return supportTicketService.getAvailableTransitions(publicReference, callerUserId, isSupportAgent);
+        return supportTicketService.getAvailableTransitions(publicReference, callerUserId, callerEmail, isSupportAgent);
     }
 
     @Override

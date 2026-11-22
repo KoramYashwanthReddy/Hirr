@@ -4,6 +4,7 @@ import { AuditAdminHeader } from '../components/AuditAdminHeader';
 import { Sha256AttestationCard } from '../components/Sha256AttestationCard';
 import { AuditJournalTable } from '../components/AuditJournalTable';
 import { ForensicExportCard } from '../components/ForensicExportCard';
+import { AdminConsoleLayout } from '../../components/AdminConsoleLayout';
 import { auditAdminStyles } from '../styles/audit-admin.styles';
 
 export const AuditAdminDashboardPage: React.FC = () => {
@@ -18,8 +19,8 @@ export const AuditAdminDashboardPage: React.FC = () => {
   } = useAuditAdmin();
 
   return (
-    <div className={auditAdminStyles.container}>
-      <main className={auditAdminStyles.main}>
+    <AdminConsoleLayout activeRole="AUDIT_ADMIN" pageTitle="Audit Admin">
+      <div className={auditAdminStyles.main}>
         <AuditAdminHeader
           chainState={chainState}
           isLoading={isLoading}
@@ -36,7 +37,7 @@ export const AuditAdminDashboardPage: React.FC = () => {
         <AuditJournalTable logs={logs} />
 
         <ForensicExportCard />
-      </main>
-    </div>
+      </div>
+    </AdminConsoleLayout>
   );
 };

@@ -9,6 +9,7 @@ import com.hyrrapp.modules.support.conversation.dto.SupportMessageDto;
 import com.hyrrapp.modules.support.conversation.dto.SupportMessagePageResponse;
 import com.hyrrapp.modules.support.conversation.service.impl.SupportConversationServiceImpl;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
+import com.hyrrapp.modules.support.ticket.history.dto.TicketHistoryRecordDto;
 import com.hyrrapp.modules.support.ticket.history.service.TicketHistoryService;
 import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -131,12 +133,25 @@ class SupportConversationServiceTest {
                 "HIRR-1X9C4V3B", req, 2L, "candidate@hirrapp.com", "Jane", "ROLE_USER", false, "GLOBAL");
 
         // Original author edits
+        Mockito.clearInvocations(ticketHistoryService);
         SupportMessageDto edited = conversationService.editMessage(
                 "HIRR-1X9C4V3B", posted.getMessageId(), "Updated corrected text", 2L, false);
 
         assertTrue(edited.isEdited());
         assertEquals("Updated corrected text", edited.getContent());
         assertNotNull(edited.getEditedAt());
+        var auditCaptor = forClass(TicketHistoryRecordDto.class);
+        verify(ticketHistoryService).recordActivity(auditCaptor.capture());
+        TicketHistoryRecordDto audit = auditCaptor.getValue();
+        assertEquals("CONVERSATION_MESSAGE_EDITED", audit.getActivityType());
+        assertEquals("INTERNAL_ONLY", audit.getVisibility());
+        assertEquals(100L, audit.getTicketId());
+        assertEquals(2L, audit.getActorUserId());
+        assertTrue(audit.getPreviousValue().startsWith("sha256:"));
+        assertTrue(audit.getNewValue().startsWith("sha256:"));
+        assertNotEquals(audit.getPreviousValue(), audit.getNewValue());
+        assertFalse(audit.getDescription().contains("Original text before edit"));
+        assertFalse(audit.getDescription().contains("Updated corrected text"));
 
         // Non-author staff with ticket access attempts to edit
         assertThrows(AccessDeniedException.class, () ->

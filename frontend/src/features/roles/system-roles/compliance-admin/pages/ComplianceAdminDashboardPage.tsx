@@ -4,6 +4,7 @@ import { ComplianceAdminHeader } from '../components/ComplianceAdminHeader';
 import { StatutoryVerificationPipeline } from '../components/StatutoryVerificationPipeline';
 import { RegulatoryFrameworksCard } from '../components/RegulatoryFrameworksCard';
 import { AccessibilitySlaMatrix } from '../components/AccessibilitySlaMatrix';
+import { AdminConsoleLayout } from '../../components/AdminConsoleLayout';
 import { complianceAdminStyles } from '../styles/compliance-admin.styles';
 
 export const ComplianceAdminDashboardPage: React.FC = () => {
@@ -11,8 +12,8 @@ export const ComplianceAdminDashboardPage: React.FC = () => {
     useComplianceAdmin();
 
   return (
-    <div className={complianceAdminStyles.container}>
-      <main className={complianceAdminStyles.main}>
+    <AdminConsoleLayout activeRole="COMPLIANCE_ADMIN" pageTitle="Compliance Admin">
+      <div className={complianceAdminStyles.main}>
         <ComplianceAdminHeader
           data={data}
           isLoading={isLoading}
@@ -31,7 +32,7 @@ export const ComplianceAdminDashboardPage: React.FC = () => {
         />
 
         <RegulatoryFrameworksCard frameworks={data.frameworks} />
-      </main>
-    </div>
+      </div>
+    </AdminConsoleLayout>
   );
 };

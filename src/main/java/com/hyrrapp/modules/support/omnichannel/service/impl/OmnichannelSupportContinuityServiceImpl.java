@@ -20,8 +20,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -50,7 +52,7 @@ public class OmnichannelSupportContinuityServiceImpl implements OmnichannelSuppo
     private final KnowledgeContentSanitizer contentSanitizer;
     private final ObjectMapper objectMapper;
 
-    @Value("${hirrapp.support.omnichannel.webhook-signing-key:hirrapp-omnichannel-webhook-hmac-key-2026}")
+    @Value("${hirrapp.support.omnichannel.webhook-signing-key:}")
     private String webhookSigningKey;
 
     private static final long MAX_WEBHOOK_REPLAY_WINDOW_SECONDS = 300L;
@@ -468,7 +470,7 @@ public class OmnichannelSupportContinuityServiceImpl implements OmnichannelSuppo
         String senderEndpoint = request.getSenderEndpoint().trim();
 
         // 1. Verify timestamp replay window and HMAC-SHA256 webhook signature (INV-OMN-04)
-        verifyWebhookAuthentication(providerCode, eventId, externalMsgId,
+        verifyWebhookAuthentication(inboundWebhookCanonicalFields(request),
                 request.getWebhookTimestampEpochSeconds(), request.getWebhookSignature());
 
         // 2. Check webhook event idempotency & external message idempotency (INV-OMN-04)
@@ -661,7 +663,7 @@ public class OmnichannelSupportContinuityServiceImpl implements OmnichannelSuppo
         String channelId = request.getChannelId().trim().toUpperCase(Locale.ROOT);
         String targetLookupId = request.getExternalMessageId() != null ? request.getExternalMessageId() : request.getMessageId();
 
-        verifyWebhookAuthentication(providerCode, eventId, targetLookupId != null ? targetLookupId : "",
+        verifyWebhookAuthentication(deliveryWebhookCanonicalFields(request),
                 request.getWebhookTimestampEpochSeconds(), request.getWebhookSignature());
 
         OmnichannelMessageEntity message = (request.getMessageId() != null && !request.getMessageId().isBlank())
@@ -1061,26 +1063,34 @@ public class OmnichannelSupportContinuityServiceImpl implements OmnichannelSuppo
     }
 
     @Override
-    public String computeWebhookSignature(
-            String providerCode,
-            String webhookEventId,
-            String externalMessageId,
-            long timestampEpochSeconds
-    ) {
+    public String computeInboundWebhookSignature(InboundOmnichannelWebhookRequest request) {
+        if (request == null) throw new IllegalArgumentException("Inbound webhook request is required");
+        return computeWebhookHmac(inboundWebhookCanonicalFields(request));
+    }
+
+    @Override
+    public String computeDeliveryStatusWebhookSignature(OmnichannelDeliveryStatusCallbackRequest request) {
+        if (request == null) throw new IllegalArgumentException("Delivery status webhook request is required");
+        return computeWebhookHmac(deliveryWebhookCanonicalFields(request));
+    }
+
+    private String computeWebhookHmac(List<String> fields) {
+        byte[] key = requireWebhookSigningKey();
         try {
-            String canonical = providerCode.trim().toUpperCase(Locale.ROOT)
-                    + ":" + webhookEventId.trim()
-                    + ":" + (externalMessageId != null ? externalMessageId.trim() : "")
-                    + ":" + timestampEpochSeconds;
-            Mac mac = Mac.getInstance("HmacSHA256");
-            String key = webhookSigningKey != null ? webhookSigningKey : "hirrapp-omnichannel-webhook-hmac-key-2026";
-            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] raw = mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder("sha256=");
-            for (byte b : raw) {
-                sb.append(String.format("%02x", b));
+            StringBuilder canonical = new StringBuilder();
+            for (String field : fields) {
+                if (field == null) {
+                    canonical.append("-1:");
+                } else {
+                    canonical.append(field.getBytes(StandardCharsets.UTF_8).length).append(':').append(field);
+                }
             }
-            return sb.toString();
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            byte[] raw = mac.doFinal(canonical.toString().getBytes(StandardCharsets.UTF_8));
+            StringBuilder signature = new StringBuilder("sha256=");
+            for (byte value : raw) signature.append(String.format("%02x", value));
+            return signature.toString();
         } catch (Exception e) {
             throw new IllegalStateException("Failed to compute HMAC-SHA256 webhook signature", e);
         }
@@ -1090,27 +1100,83 @@ public class OmnichannelSupportContinuityServiceImpl implements OmnichannelSuppo
     // INTERNAL HELPERS & SECURITY GUARDS
     // =========================================================================
 
-    private void verifyWebhookAuthentication(
-            String providerCode,
-            String webhookEventId,
-            String externalMessageId,
-            Long timestampEpochSeconds,
-            String providedSignature
-    ) {
+    private void verifyWebhookAuthentication(List<String> canonicalFields,
+                                             Long timestampEpochSeconds,
+                                             String providedSignature) {
         if (timestampEpochSeconds == null) {
             throw new AccessDeniedException("Webhook authentication failed: timestamp is required to prevent replay attacks (INV-OMN-04)");
         }
         long nowSeconds = Instant.now().getEpochSecond();
-        if (Math.abs(nowSeconds - timestampEpochSeconds) > MAX_WEBHOOK_REPLAY_WINDOW_SECONDS) {
+        if (timestampEpochSeconds < nowSeconds - MAX_WEBHOOK_REPLAY_WINDOW_SECONDS
+                || timestampEpochSeconds > nowSeconds + MAX_WEBHOOK_REPLAY_WINDOW_SECONDS) {
             throw new AccessDeniedException("Webhook authentication failed: timestamp outside allowed 300-second replay window (INV-OMN-04)");
         }
         if (providedSignature == null || providedSignature.isBlank()) {
             throw new AccessDeniedException("Webhook authentication failed: missing cryptographic HMAC signature (INV-OMN-04)");
         }
-        String expected = computeWebhookSignature(providerCode, webhookEventId, externalMessageId, timestampEpochSeconds);
+        String expected = computeWebhookHmac(canonicalFields);
         if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), providedSignature.trim().getBytes(StandardCharsets.UTF_8))) {
             throw new AccessDeniedException("Webhook authentication failed: invalid HMAC-SHA256 signature (INV-OMN-04)");
         }
+    }
+
+    private byte[] requireWebhookSigningKey() {
+        if (webhookSigningKey == null || webhookSigningKey.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Support webhook verification is not configured");
+        }
+        byte[] key = webhookSigningKey.getBytes(StandardCharsets.UTF_8);
+        if (key.length < 32) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Support webhook verification is not configured securely");
+        }
+        return key;
+    }
+
+    private List<String> inboundWebhookCanonicalFields(InboundOmnichannelWebhookRequest request) {
+        List<String> fields = new ArrayList<>(List.of("support-inbound-webhook-v1"));
+        fields.add(request.getProviderCode());
+        fields.add(request.getWebhookEventId());
+        fields.add(request.getChannelId());
+        fields.add(request.getExternalMessageId());
+        fields.add(request.getSenderEndpoint());
+        fields.add(request.getSenderName());
+        fields.add(request.getRecipientEndpoint());
+        fields.add(request.getSubject());
+        fields.add(request.getContent());
+        fields.add(request.getTicketReference());
+        fields.add(request.getInReplyToMessageId());
+        fields.add(request.getCompanyId());
+        fields.add(request.getWebhookTimestampEpochSeconds() != null
+                ? request.getWebhookTimestampEpochSeconds().toString() : null);
+        List<OmnichannelAttachmentInputDto> attachments = request.getAttachments();
+        fields.add(attachments == null ? null : Integer.toString(attachments.size()));
+        if (attachments != null) {
+            for (OmnichannelAttachmentInputDto attachment : attachments) {
+                fields.add(attachment == null ? null : attachment.getAttachmentId());
+                fields.add(attachment == null ? null : attachment.getFileName());
+                fields.add(attachment == null ? null : attachment.getMimeType());
+                fields.add(attachment == null ? null : Long.toString(attachment.getSizeBytes()));
+                fields.add(attachment == null ? null : attachment.getScanStatus());
+            }
+        }
+        return fields;
+    }
+
+    private List<String> deliveryWebhookCanonicalFields(OmnichannelDeliveryStatusCallbackRequest request) {
+        return Arrays.asList(
+                "support-delivery-webhook-v1",
+                request.getProviderCode(),
+                request.getWebhookEventId(),
+                request.getChannelId(),
+                request.getMessageId(),
+                request.getExternalMessageId(),
+                request.getReportedStatus(),
+                request.getFailureCategory(),
+                request.getFailureReason(),
+                request.getWebhookTimestampEpochSeconds() != null
+                        ? request.getWebhookTimestampEpochSeconds().toString() : null
+        );
     }
 
     private String resolveDeterministicTicketReference(InboundOmnichannelWebhookRequest request) {
