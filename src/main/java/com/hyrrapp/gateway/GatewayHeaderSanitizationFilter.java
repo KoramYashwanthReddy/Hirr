@@ -17,8 +17,9 @@ import java.io.IOException;
 import java.time.Instant;
 
 /**
- * Gateway filter that sanitizes incoming external requests, drops forged internal
- * or tenant credentials, and enforces quarantine on internal endpoints.
+ * Gateway filter that sanitizes incoming external requests, strips forged internal identity
+ * assertions, and enforces quarantine on internal endpoints. X-Company-ID remains an untrusted
+ * tenant selector; downstream tenant authorization must validate membership before use.
  */
 @Slf4j
 @Component

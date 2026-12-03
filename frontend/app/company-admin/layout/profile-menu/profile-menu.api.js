@@ -58,9 +58,14 @@ export const profileMenuApi = {
         try {
             const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
             if (token) {
+                const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
+                const csrfBody = await csrfResponse.json();
+                const csrfToken = csrfBody && csrfBody.data && csrfBody.data.token;
+                if (!csrfResponse.ok || typeof csrfToken !== 'string') throw new Error('Secure logout could not be initialized.');
                 fetch('/api/auth/logout', {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}` }
+                    headers: { 'Authorization': `Bearer ${token}`, 'X-XSRF-TOKEN': csrfToken },
+                    credentials: 'same-origin'
                 }).catch(() => {});
             }
         } catch (e) {}

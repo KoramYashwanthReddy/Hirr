@@ -6,6 +6,9 @@ import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.service.AuthService;
+import com.hyrrapp.modules.auth.dto.ForgotPasswordRequest;
+import com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.user.dto.UpdateUserStatusRequest;
 import com.hyrrapp.modules.user.service.UserService;
@@ -17,20 +20,20 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/admin/users", "/api/app/admin/users"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN')")
 @RequiredArgsConstructor
 public class AdminUserController {
-
     private final UserService userService;
     private final com.hyrrapp.modules.superadmin.service.SuperAdminService superAdminService;
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
+    private final AuthSecurityAuditLogger authSecurityAuditLogger;
     private final com.hyrrapp.modules.auth.security.JwtTokenProvider tokenProvider;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
 
@@ -81,7 +84,7 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{id}/role")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse>> updateUserRole(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -104,28 +107,30 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/reset-password")
-    public ResponseEntity<ApiResponse<Map<String, String>>> resetUserPassword(
+    public ResponseEntity<ApiResponse<String>> resetUserPassword(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, String> body,
-            @AuthenticationPrincipal UserPrincipal currentAdmin) {
+            @AuthenticationPrincipal UserPrincipal currentAdmin,
+            jakarta.servlet.http.HttpServletRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
         if (user.getRole() == Role.SUPER_ADMIN && (currentAdmin == null || currentAdmin.getRole() != Role.SUPER_ADMIN)) {
             throw new org.springframework.security.access.AccessDeniedException("Administrators are not authorized to reset passwords for Super Administrator accounts");
         }
 
-        String newPassword = (body != null && body.containsKey("password") && !body.get("password").isBlank())
-                ? body.get("password").trim()
-                : "Hyrr@" + ((int) (Math.random() * 899999) + 100000);
-
-        user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
-
-        return ResponseEntity.ok(ApiResponse.success("User password reset successfully", Map.of(
-                "userId", String.valueOf(id),
-                "email", user.getEmail(),
-                "newPassword", newPassword
-        )));
+        authService.forgotPassword(new ForgotPasswordRequest(user.getEmail()));
+        if (currentAdmin != null) {
+            authSecurityAuditLogger.logSecurityEvent(
+                    AuthSecurityAuditLogger.EventType.ADMIN_PASSWORD_RESET_REQUESTED,
+                    currentAdmin.getUsername(),
+                    AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "Admin requested password reset instructions for user id " + id,
+                    request
+            );
+        }
+        return ResponseEntity.ok(ApiResponse.success(
+                "If an account exists for this email address, password reset instructions will be sent.",
+                "Password reset instructions requested"
+        ));
     }
 
     @PostMapping("/{id}/send-email")
@@ -176,7 +181,7 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/impersonate")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> impersonateUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
@@ -238,7 +243,7 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{id}/purge")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> purgeUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {

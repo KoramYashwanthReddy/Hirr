@@ -91,9 +91,33 @@ export function showLogoutModal(onConfirm) {
             try {
                 if (window.authApi && typeof window.authApi.logout === 'function') {
                     await window.authApi.logout();
+                } else if (window.HIRR_AUTH_MANAGER && typeof window.HIRR_AUTH_MANAGER.logout === 'function') {
+                    await window.HIRR_AUTH_MANAGER.logout();
+                } else {
+                    let csrfToken = null;
+                    try {
+                        const csrfRes = await fetch('/api/auth/csrf', { method: 'GET', headers: { 'Accept': 'application/json' }, credentials: 'include' });
+                        if (csrfRes.ok) {
+                            const d = await csrfRes.json().catch(() => null);
+                            csrfToken = d?.data?.token || d?.token;
+                        }
+                    } catch (e) {}
+                    const headers = { 'Accept': 'application/json' };
+                    if (csrfToken) {
+                        headers['X-XSRF-TOKEN'] = csrfToken;
+                        headers['X-CSRF-TOKEN'] = csrfToken;
+                    }
+                    const token = storage.getToken() || localStorage.getItem('hyrr_access_token');
+                    if (token) headers['Authorization'] = `Bearer ${token}`;
+                    await fetch('/api/auth/logout', { method: 'POST', headers, credentials: 'include' }).catch(() => null);
                 }
             } catch (e) {}
             storage.clearAuth();
+            const KEYS = ['hyrr_user_data', 'user', 'hyrr_user', 'user_info', 'hyrr_access_token', 'auth_token', 'token', 'jwt', 'hyrr_refresh_token', 'refresh_token'];
+            KEYS.forEach(k => {
+                try { localStorage.removeItem(k); } catch (e) {}
+            });
+            try { sessionStorage.clear(); } catch (e) {}
             window.location.replace('/auth/login/');
         }
     });
@@ -111,7 +135,7 @@ export function initLogoutGuard() {
 
     // Attach click handler for explicit logout buttons
     document.addEventListener('click', (e) => {
-        const logoutTrigger = e.target.closest('#btn-logout, #btn-signout, #btn-admin-logout, #popover-item-logout, .co-popover-item-logout, .sa-btn-signout, .topbar-signout-btn, [data-action="logout"]');
+        const logoutTrigger = e.target.closest('#btn-logout, #btn-signout, #btn-admin-logout, #btn-sa-signout, #popover-item-logout, .co-popover-item-logout, .sa-btn-signout, .sa-sidebar-signout-btn, .topbar-signout-btn, [data-action="logout"]');
         if (logoutTrigger) {
             e.preventDefault();
             e.stopPropagation();

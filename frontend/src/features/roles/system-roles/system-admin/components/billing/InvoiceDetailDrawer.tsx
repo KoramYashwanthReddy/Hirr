@@ -17,7 +17,7 @@ export const InvoiceDetailDrawer: React.FC<Props> = ({
 }) => {
   if (!invoice) return null;
   const symbol = invoice.currency === 'INR' ? '₹' : '$';
-  const downloadUrl = `/api/super-admin/billing/invoices/${encodeURIComponent(invoice.invoiceNumber)}/download`;
+  const downloadUrl = `/api/v1/system-roles/billing/invoices/${encodeURIComponent(invoice.invoiceNumber)}/download`;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">

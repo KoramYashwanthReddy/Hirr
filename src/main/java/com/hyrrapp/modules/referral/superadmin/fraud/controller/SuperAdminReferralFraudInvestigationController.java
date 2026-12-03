@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/investigations", "/api/superadmin/referrals/investigations"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_FRAUD_INVESTIGATE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_FRAUD_INVESTIGATE')")
 public class SuperAdminReferralFraudInvestigationController {
 
     private final SuperAdminReferralFraudInvestigationService investigationService;

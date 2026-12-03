@@ -70,16 +70,16 @@ export const IntegrationServicesGrid: React.FC<Props> = ({
         const Icon = s.icon;
         const isConnected = s.card?.status === 'Connected' || s.card?.status === 'Operational';
         return (
-          <div key={s.key} className="p-5 rounded-xl border border-border/40 bg-card/60 flex flex-col justify-between">
+          <div key={s.key} className="p-5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
+                  <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600">
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-foreground">{s.name}</h4>
-                    <p className="text-xs text-muted-foreground">{s.card?.subtitle ?? s.card?.description ?? 'Platform service endpoint'}</p>
+                    <h4 className="text-sm font-semibold text-slate-900">{s.name}</h4>
+                    <p className="text-xs text-slate-500">{s.card?.subtitle ?? s.card?.description ?? 'Platform service endpoint'}</p>
                   </div>
                 </div>
                 <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
@@ -89,27 +89,27 @@ export const IntegrationServicesGrid: React.FC<Props> = ({
                 </span>
               </div>
 
-              <div className="mt-4 p-3 rounded-lg bg-muted/30 border border-border/30 text-xs font-mono space-y-1 text-muted-foreground">
-                <div className="flex justify-between"><span>Endpoint:</span> <span className="text-foreground truncate max-w-[220px]">{s.card?.connectionUrl ?? s.card?.baseUrl ?? s.card?.redirectUri ?? 'Internal Managed'}</span></div>
+              <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs font-mono space-y-1 text-slate-500">
+                <div className="flex justify-between"><span>Endpoint:</span> <span className="text-slate-900 truncate max-w-[220px]">{s.card?.connectionUrl ?? s.card?.baseUrl ?? s.card?.redirectUri ?? 'Internal Managed'}</span></div>
                 <div className="flex justify-between"><span>Speed / SLA:</span> <span className="text-emerald-500 font-semibold">{s.card?.connectionSpeed ?? 'Ultra Fast (<5ms)'}</span></div>
                 <div className="flex justify-between"><span>Verified:</span> <span>{s.card?.lastVerified ?? 'Real-time telemetry'}</span></div>
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-border/30 flex items-center justify-between gap-2">
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               {s.key === 'smtp' && (
                 <input
                   type="email"
                   value={emailInput}
                   onChange={e => setEmailInput(e.target.value)}
                   placeholder="test@domain.com"
-                  className="px-2.5 py-1 text-xs rounded border border-border/50 bg-background/50 text-foreground flex-1"
+                  className="px-2.5 py-1 text-xs rounded border border-slate-200/50 bg-slate-50 text-slate-900 flex-1"
                 />
               )}
               <button
                 onClick={() => handleAction(s.key, s.onAction)}
                 disabled={acting === s.key}
-                className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/40 transition disabled:opacity-50"
+                className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-slate-200 transition disabled:opacity-50"
               >
                 {acting === s.key ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 {s.actionLabel}

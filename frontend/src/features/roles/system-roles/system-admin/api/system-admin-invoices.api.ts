@@ -6,7 +6,7 @@ export const systemAdminInvoicesApi = {
   async getInvoiceMetrics(): Promise<InvoiceMetrics> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/invoices/stats', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/invoices/stats', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -36,7 +36,7 @@ export const systemAdminInvoicesApi = {
     if (search?.trim()) params.append('search', search.trim());
 
     try {
-      const res = await adminFetch(`/api/super-admin/billing/invoices?${params.toString()}`, headers);
+      const res = await adminFetch(`/api/v1/system-roles/billing/invoices?${params.toString()}`, headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -71,7 +71,7 @@ export const systemAdminInvoicesApi = {
 
   async voidInvoice(invoiceId: number, reason: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/invoices/${invoiceId}/void`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/invoices/${invoiceId}/void`, headers, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
@@ -80,13 +80,13 @@ export const systemAdminInvoicesApi = {
 
   async resendInvoice(invoiceId: number): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/invoices/${invoiceId}/resend`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/invoices/${invoiceId}/resend`, headers, {
       method: 'POST',
     });
     return res?.json();
   },
 
   getInvoicePdfUrl(invoiceNo: string): string {
-    return `/api/super-admin/billing/invoices/${encodeURIComponent(invoiceNo)}/download`;
+    return `/api/v1/system-roles/billing/invoices/${encodeURIComponent(invoiceNo)}/download`;
   },
 };

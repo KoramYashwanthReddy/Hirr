@@ -7,6 +7,7 @@ import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.identity.dto.UserResponse;
 import com.hyrrapp.identity.security.IdentityJwtTokenProvider;
 import com.hyrrapp.identity.service.IdentityAuthService;
+import com.hyrrapp.identity.service.IdentityRefreshTokenService;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ public class InternalIdentityController {
 
     private final IdentityAuthService authService;
     private final IdentityJwtTokenProvider tokenProvider;
+    private final IdentityRefreshTokenService refreshTokenService;
 
     @GetMapping("/users/{id}")
     public ResponseEntity<ApiResponse<UserPrincipalDto>> getUserById(@PathVariable Long id) {
@@ -49,6 +51,9 @@ public class InternalIdentityController {
         }
 
         Claims claims = tokenProvider.getClaimsFromToken(token);
+        if (!refreshTokenService.isAccessTokenSessionActive(claims)) {
+            throw new UnauthorizedException("Invalid, expired, or revoked token");
+        }
         String email = claims.getSubject();
         Long userId = claims.get("userId", Long.class);
         String role = claims.get("role", String.class);

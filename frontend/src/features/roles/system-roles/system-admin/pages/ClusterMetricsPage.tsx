@@ -1,1 +1,1 @@
-export { ClusterMetricsPage } from './cluster-nodes/metrics/ClusterMetricsPage';
+export * from '../../common/pages/ClusterMetricsPage';

@@ -254,7 +254,7 @@ public class GatewayDispatcherController {
         // 9. Distributed Edge Rate Limiting (Module 12)
         com.hyrrapp.gateway.ratelimit.RateLimitResult rateResult = null;
         if (rateLimiter != null) {
-            rateResult = rateLimiter.evaluate(request, route, principal);
+            rateResult = rateLimiter.evaluate(request, route, principal, body);
             if (!rateResult.isAllowed()) {
                 GatewayErrorResponse error = GatewayErrorResponse.builder()
                         .timestamp(Instant.now())

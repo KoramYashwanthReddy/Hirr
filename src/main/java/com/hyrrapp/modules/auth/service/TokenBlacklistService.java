@@ -41,7 +41,7 @@ public class TokenBlacklistService {
 
     public void revokeAllOtherSessions(String username, String currentSessionId) {
         if (username == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         log.info("Revoking all other sessions for user {}", userKey);
     }
 }

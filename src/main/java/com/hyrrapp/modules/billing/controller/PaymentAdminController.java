@@ -25,14 +25,14 @@ public class PaymentAdminController {
     private final com.hyrrapp.modules.billing.security.verification.PaymentVerificationService paymentVerificationService;
 
     @GetMapping({"/api/v1/admin/billing/providers", "/api/super-admin/billing/providers"})
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<PaymentProviderConfig>>> getProviders() {
         return ResponseEntity.ok(ApiResponse.success("Payment providers retrieved",
                 paymentOrchestrationService.getAdminProviderConfigs()));
     }
 
     @GetMapping({"/api/v1/admin/billing/providers/{provider}/health", "/api/super-admin/billing/providers/{provider}/health"})
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<ProviderHealthResult>> checkProviderHealth(
             @PathVariable PaymentProviderType provider) {
         return ResponseEntity.ok(ApiResponse.success("Provider health check completed",
@@ -40,7 +40,7 @@ public class PaymentAdminController {
     }
 
     @PutMapping({"/api/v1/admin/billing/providers/{provider}/status", "/api/super-admin/billing/providers/{provider}/status"})
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<String>> setProviderStatus(
             @PathVariable PaymentProviderType provider,
             @RequestBody Map<String, Boolean> body,
@@ -52,7 +52,7 @@ public class PaymentAdminController {
     }
 
     @PostMapping({"/api/v1/admin/billing/providers/default", "/api/super-admin/billing/providers/default"})
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<String>> setDefaultProvider(
             @RequestBody Map<String, String> body,
             Authentication auth) {
@@ -64,7 +64,7 @@ public class PaymentAdminController {
     }
 
     @PostMapping({"/api/v1/admin/billing/transactions/{id}/refresh-status", "/api/super-admin/billing/transactions/{id}/refresh-status"})
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<PaymentStatusResult>> refreshTransactionStatus(
             @PathVariable Long id,
             Authentication auth) {
@@ -74,7 +74,7 @@ public class PaymentAdminController {
     }
 
     @GetMapping({"/api/v1/admin/billing/payments/{orderId}/verification", "/api/super-admin/billing/payments/{orderId}/verification"})
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult>> getVerificationDetails(
             @PathVariable String orderId,
             Authentication auth) {
@@ -83,7 +83,7 @@ public class PaymentAdminController {
     }
 
     @PostMapping({"/api/v1/admin/billing/payments/{id}/reverify", "/api/super-admin/billing/payments/{id}/reverify"})
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult>> reverifyPayment(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body,

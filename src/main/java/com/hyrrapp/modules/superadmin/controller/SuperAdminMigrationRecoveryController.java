@@ -29,7 +29,7 @@ import java.util.*;
 @RestController
 @RequestMapping({"/api/v1/admin/migrations", "/api/super-admin/migrations"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminMigrationRecoveryController {
 
     private final MigrationLedgerRepository ledgerRepository;

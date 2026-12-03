@@ -218,7 +218,7 @@ class Module32RedisCachingAndConsistencyIntegrationTest {
     }
 
     @Test
-    @DisplayName("Test 6: Rate Limiter In-Memory Fallback when Redis is Down")
+    @DisplayName("Test 6: Rate limiter denies when Redis is down")
     void testRateLimiterFallbackOnRedisOutage() {
         RedisCacheService failingCacheService = mock(RedisCacheService.class);
         when(failingCacheService.increment(anyString(), anyLong(), anyLong()))
@@ -231,13 +231,13 @@ class Module32RedisCachingAndConsistencyIntegrationTest {
         String clientIp = "192.168.1.100";
         int maxAllowed = 5;
 
-        // Consume 5 allowed requests
+        // Without shared counters, every request must be denied.
         for (int i = 0; i < maxAllowed; i++) {
             boolean allowed = rateLimitService.tryConsume(rateType, clientIp, maxAllowed);
-            assertThat(allowed).isTrue();
+            assertThat(allowed).isFalse();
         }
 
-        // 6th request within the minute must be blocked by the local fallback bucket
+        // Further requests remain denied.
         boolean sixthBlocked = rateLimitService.tryConsume(rateType, clientIp, maxAllowed);
         assertThat(sixthBlocked).isFalse();
     }

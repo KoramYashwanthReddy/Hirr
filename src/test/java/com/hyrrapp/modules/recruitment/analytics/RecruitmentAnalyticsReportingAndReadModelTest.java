@@ -7,6 +7,7 @@ import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.automation.enums.EventType;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.interview.entity.Interview;
@@ -27,6 +28,7 @@ import com.hyrrapp.modules.recruitment.enums.OfferStatus;
 import com.hyrrapp.modules.recruitment.governance.service.RecruitmentAuditLogService;
 import com.hyrrapp.modules.recruitment.repository.JobOfferRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +51,11 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Module 35: Recruitment Analytics, Reporting & Read-Model Optimization Tests")
 class RecruitmentAnalyticsReportingAndReadModelTest {
+
+    @AfterEach
+    void clearTenantContext() {
+        com.hyrrapp.common.tenant.TenantContextHolder.clear();
+    }
 
     @Mock
     private RecruitmentAnalyticsDailyMetricRepository dailyMetricRepository;
@@ -410,6 +417,7 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
         CompanyMember member = CompanyMember.builder()
                 .company(company)
                 .role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE)
                 .build();
 
         com.hyrrapp.modules.auth.security.UserPrincipal principal = mock(com.hyrrapp.modules.auth.security.UserPrincipal.class);
@@ -418,6 +426,25 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
         when(companyMemberRepository.findByUserId(50L)).thenReturn(List.of(member));
 
         assertThatThrownBy(() -> controller.getFunnelAnalytics(requestedCompanyId, null, null, null, principal))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("Cross-tenant access forbidden");
+    }
+
+    @Test
+    @DisplayName("Platform administration does not bypass a verified tenant analytics boundary")
+    void platformAdminCannotReadAnalyticsForAnotherTenant() {
+        RecruitmentAnalyticsController controller = new RecruitmentAnalyticsController(
+                analyticsService,
+                mock(com.hyrrapp.modules.auth.repository.UserRepository.class),
+                companyMemberRepository
+        );
+        com.hyrrapp.modules.auth.security.UserPrincipal principal = mock(com.hyrrapp.modules.auth.security.UserPrincipal.class);
+        when(principal.getId()).thenReturn(50L);
+        when(principal.getRole()).thenReturn(com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN);
+        com.hyrrapp.common.tenant.TenantContextHolder.setContext(
+                com.hyrrapp.common.tenant.TenantContextDescriptor.builder().tenantId(100L).globalAdmin(true).build());
+
+        assertThatThrownBy(() -> controller.getFunnelAnalytics(200L, null, null, null, principal))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("Cross-tenant access forbidden");
     }

@@ -17,7 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/super-admin/billing/idempotency", "/api/v1/admin/operation-coordination"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class PaymentIdempotencyAdminController {
 
     private final IdempotencyService idempotencyService;

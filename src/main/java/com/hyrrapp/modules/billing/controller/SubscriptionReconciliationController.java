@@ -119,7 +119,7 @@ public class SubscriptionReconciliationController {
             throw new AccessDeniedException("Authentication required");
         }
 
-        if (caller.getRole() == Role.SUPER_ADMIN || caller.getRole() == Role.ADMIN) {
+        if (caller.getRole() == Role.SUPER_ADMIN || caller.getRole() == Role.SYSTEM_ADMIN || caller.getRole() == Role.ADMIN) {
             return;
         }
 

@@ -17,7 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/super-admin/billing/entitlements", "/api/v1/billing/admin/entitlements"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class EntitlementAdminController {
 
     private final EntitlementEvaluationService entitlementEvaluationService;

@@ -2,14 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   Bell,
-  CheckCircle2,
+  User,
+  Settings,
   Shield,
-  Activity,
   X,
-  Radio,
   LogOut,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { getBrowserAccessToken, logoutBrowserSession } from '../../../../core/auth/session';
 
 export interface AdminTopBarProps {
   activeRole?: string;
@@ -27,10 +27,23 @@ export const AdminTopBar: React.FC<AdminTopBarProps> = ({
   const notificationRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
+  const getStoredUser = () => {
+    try {
+      const raw = localStorage.getItem('hyrr_user_data') || localStorage.getItem('user');
+      if (raw) {
+        const p = JSON.parse(raw);
+        return { name: p.name || [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Platform Administrator', email: p.email || '' };
+      }
+    } catch {}
+    return { name: 'Platform Administrator', email: '' };
+  };
+  const user = getStoredUser();
+  const initials = user.name.split(' ').filter(Boolean).map((p: string) => p[0]).join('').slice(0, 2).toUpperCase() || 'SA';
+
   const notifications = [
-    { id: 1, title: 'Platform Telemetry Optimal', desc: 'All 4 operational nodes operating at normal load thresholds.', time: 'Just now', type: 'HEALTHY' },
-    { id: 2, title: 'Tenant Isolation Verified', desc: 'PostgreSQL schema boundaries and Redis keyspaces verified.', time: '12m ago', type: 'INFO' },
-    { id: 3, title: 'Audit Logging Active', desc: 'Immutable append-only audit trail verified with SHA-256.', time: '1h ago', type: 'SECURITY' },
+    { id: 1, title: 'Platform Telemetry Optimal', desc: 'All 4 nodes operating at normal thresholds.', time: 'Just now' },
+    { id: 2, title: 'Tenant Isolation Verified', desc: 'PostgreSQL schema boundaries verified.', time: '12m ago' },
+    { id: 3, title: 'Audit Logging Active', desc: 'SHA-256 immutable audit trail verified.', time: '1h ago' },
   ];
 
   useEffect(() => {
@@ -46,32 +59,16 @@ export const AdminTopBar: React.FC<AdminTopBarProps> = ({
     e.preventDefault();
     if (!searchQuery.trim()) return;
     const q = searchQuery.toLowerCase().trim();
-    if (q.includes('user')) {
-      navigate('/system-admin/users');
-    } else if (q.includes('comp') || q.includes('tenant')) {
-      navigate('/system-admin/companies');
-    } else {
-      navigate(`/system-admin/users?query=${encodeURIComponent(searchQuery)}`);
-    }
+    if (q.includes('user')) navigate('/system-admin/users');
+    else if (q.includes('comp') || q.includes('tenant')) navigate('/system-admin/companies');
+    else navigate(`/system-admin/users?query=${encodeURIComponent(searchQuery)}`);
   };
 
   const handleLogout = () => {
-    [
-      'hyrr_access_token', 'token', 'auth_token', 'hyrr_auth_token',
-      'hyrr_refresh_token', 'hyrr_user_data', 'user', 'careertrack_token', 'jwt'
-    ].forEach((k) => localStorage.removeItem(k));
-    sessionStorage.clear();
-    window.location.replace('/auth/login');
+    void logoutBrowserSession().finally(() => window.location.replace('/auth/login'));
   };
 
-  const hasToken = typeof window !== 'undefined' && Boolean(
-    localStorage.getItem('hyrr_access_token') ||
-    localStorage.getItem('token') ||
-    localStorage.getItem('auth_token') ||
-    localStorage.getItem('hyrr_auth_token') ||
-    localStorage.getItem('careertrack_token') ||
-    localStorage.getItem('jwt')
-  );
+  const hasToken = Boolean(getBrowserAccessToken());
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 select-none">
@@ -132,18 +129,14 @@ export const AdminTopBar: React.FC<AdminTopBarProps> = ({
                     {notifications.length}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
+                <button type="button" onClick={() => setNotificationsOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto mt-1">
                 {notifications.map((n) => (
-                  <div key={n.id} className="py-2.5 px-1 hover:bg-slate-50/80 rounded-lg transition-colors">
+                  <div key={n.id} className="py-2 px-1 hover:bg-slate-50/80 rounded-lg transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-semibold text-xs text-slate-800">{n.title}</span>
                       <span className="text-[10px] font-mono text-slate-400 shrink-0">{n.time}</span>
@@ -153,13 +146,23 @@ export const AdminTopBar: React.FC<AdminTopBarProps> = ({
                 ))}
               </div>
 
-              <div className="pt-3 mt-1 border-t border-slate-100 text-center">
+              <div className="pt-2.5 mt-1 border-t border-slate-100 flex items-center justify-between text-xs">
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(false)}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   Mark all as read
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotificationsOpen(false);
+                    navigate('/system-admin/notifications');
+                  }}
+                  className="font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                >
+                  Open Command Center →
                 </button>
               </div>
             </div>
@@ -175,32 +178,41 @@ export const AdminTopBar: React.FC<AdminTopBarProps> = ({
             aria-label="User profile menu"
           >
             <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-              SA
+              {initials}
             </div>
             <div className="hidden sm:block text-left min-w-0">
-              <div className="font-bold text-xs text-slate-900 truncate">System Admin</div>
+              <div className="font-bold text-xs text-slate-900 truncate">{user.name}</div>
               <div className="text-[10px] font-mono font-medium text-slate-400 truncate">
-                {activeRole}
+                {user.email}
               </div>
             </div>
           </button>
 
           {userMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="p-3 border-b border-slate-100">
-                <div className="font-bold text-xs text-slate-900">System Admin</div>
-                <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate">seminar.ncs@gmail.com</div>
+            <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-100 mb-1.5">
+                <div className="font-bold text-xs text-slate-900 truncate">{user.name}</div>
+                <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate">{user.email}</div>
                 <span className="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
                   {activeRole}
                 </span>
               </div>
-              <div className="p-1">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+              <div className="p-1 space-y-0.5">
+                <button type="button" onClick={() => { setUserMenuOpen(false); navigate('/system-admin/profile'); }} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  <User className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Admin Profile</span>
+                </button>
+                <button type="button" onClick={() => { setUserMenuOpen(false); navigate('/system-admin/billing/settings'); }} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  <Settings className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Platform Settings</span>
+                </button>
+                <button type="button" onClick={() => { setUserMenuOpen(false); navigate('/system-admin/security'); }} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  <Shield className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Security Center</span>
+                </button>
+                <div className="my-1 h-px bg-slate-100" />
+                <button type="button" onClick={handleLogout} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer">
+                  <LogOut className="w-3.5 h-3.5 text-rose-500" />
                   <span>Log Out of Console</span>
                 </button>
               </div>

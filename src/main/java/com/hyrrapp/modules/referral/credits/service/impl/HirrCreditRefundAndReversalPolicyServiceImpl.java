@@ -1279,7 +1279,7 @@ public class HirrCreditRefundAndReversalPolicyServiceImpl implements HirrCreditR
         if (requireSoD
                 && refundReq.getRequestedByUserId() != null
                 && refundReq.getRequestedByUserId().equals(principal.getId())
-                && principal.getRole() != Role.SUPER_ADMIN) {
+                && principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.SYSTEM_ADMIN) {
             throw new ReferralAccessDeniedException("Separation of duties violation: requester cannot approve or reject their own credit refund/reversal request");
         }
 
@@ -1853,7 +1853,7 @@ public class HirrCreditRefundAndReversalPolicyServiceImpl implements HirrCreditR
     }
 
     private boolean isPlatformAdmin(UserPrincipal principal) {
-        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
     }
 
     private boolean hasCompanyAdminRole(Long userId, Long companyId) {

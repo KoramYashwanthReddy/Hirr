@@ -6,12 +6,20 @@
     <title>Settings & Privacy — HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <!-- Auth Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-        })();
+    <!-- Restore the HttpOnly-cookie session before exposing account settings. -->
+    <script type="module">
+        document.documentElement.style.visibility = 'hidden';
+        try {
+            const { authManager } = await import('/js/api/auth-manager.js');
+            const accessToken = await authManager.refreshPromise;
+            if (!accessToken) {
+                window.location.replace('/auth/login/');
+            } else {
+                document.documentElement.style.visibility = '';
+            }
+        } catch {
+            window.location.replace('/auth/login/');
+        }
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1690,47 +1698,43 @@
 
                 <div class="st-subview-card">
                     <h2 class="st-subview-title">Change password</h2>
-                    <p class="st-subview-desc">Create a new password that is at least 8 characters long.</p>
+                    <p class="st-subview-desc">Use a unique passphrase between 15 and 128 characters. Changing it signs out every device.</p>
 
-                    <a href="#" class="st-strong-pwd-link" id="link-strong-pwd">
+                    <p class="st-strong-pwd-link">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a66c2" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         <span>What makes a strong password?</span>
-                    </a>
+                    </p>
 
                     <form id="form-change-pwd-body" class="st-change-pwd-form">
                         <div class="st-field-group">
                             <label class="st-field-label">Type your current password *</label>
                             <div class="st-input-show-wrap">
-                                <input type="password" class="st-field-input" id="pwd-input-current" required>
+                                <input type="password" class="st-field-input" id="pwd-input-current" autocomplete="current-password" required>
                                 <button type="button" class="st-btn-show-pwd" id="btn-show-current-pwd">Show</button>
                             </div>
                         </div>
 
                         <div class="st-field-group">
                             <label class="st-field-label">Type your new password *</label>
-                            <input type="password" class="st-field-input" id="pwd-input-new" required minlength="8">
+                            <input type="password" class="st-field-input" id="pwd-input-new" autocomplete="new-password" required minlength="15" maxlength="128">
                         </div>
 
                         <div class="st-field-group">
                             <label class="st-field-label">Retype your new password *</label>
                             <div class="st-input-show-wrap">
-                                <input type="password" class="st-field-input" id="pwd-input-retype" required minlength="8">
+                                <input type="password" class="st-field-input" id="pwd-input-retype" autocomplete="new-password" required minlength="15" maxlength="128">
                                 <button type="button" class="st-btn-show-pwd" id="btn-show-retype-pwd">Show</button>
                             </div>
                         </div>
 
-                        <label class="st-checkbox-item">
-                            <input type="checkbox" id="chk-require-relogin" checked>
-                            <span class="st-checkbox-custom"></span>
-                            <span class="st-checkbox-label">Require all devices to sign in with new password</span>
-                        </label>
+                        <p id="change-password-status" class="st-change-password-status" role="status" aria-live="polite" style="margin-top:16px;"></p>
 
                         <div style="margin-top:20px;">
-                            <button type="submit" class="st-btn-save-pwd-disabled" id="btn-submit-save-pwd">Save password</button>
+                            <button type="submit" class="st-btn-save-pwd-disabled" id="btn-submit-save-pwd" disabled>Save password</button>
                         </div>
 
                         <div style="margin-top:16px;">
-                            <a href="#" class="st-link-forgot-pwd" id="link-forgot-pwd">Forgot password</a>
+                            <a href="/auth/forgot-password/" class="st-link-forgot-pwd" id="link-forgot-pwd">Forgot password?</a>
                         </div>
                     </form>
                 </div>
@@ -1761,68 +1765,19 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                     <span>Back</span>
                 </button>
-
                 <div class="st-subview-card">
                     <h2 class="st-subview-title">Active sessions</h2>
-
-                    <div class="st-info-callout-box">
-                        <p>The locations listed below are an estimate of where the IP address may be located within your country, region and city. The accuracy of the look-up varies by providers and the location of the device. This should only be used as a rough guideline.</p>
+                    <p class="st-subview-desc">Review the browsers currently signed in to your account. IP addresses are recorded at sign-in; location is not verified.</p>
+                    <h4 class="st-session-summary-title" id="session-count">Loading active sessions…</h4>
+                    <div class="st-session-top-row" style="margin-top:16px;">
+                        <span class="st-session-sub-header" id="other-sessions-label">Other active sessions</span>
+                        <button type="button" class="st-link-blue-action" id="btn-refresh-sessions">Refresh</button>
                     </div>
-
-                    <h4 class="st-session-summary-title">You're signed in to 3 sessions</h4>
-                    <div class="st-session-sub-header">Other active sessions</div>
-
-                    <div style="margin-top: 16px; margin-bottom: 24px;">
-                        <button type="button" class="st-btn-blue-pill" style="width:100%;" id="btn-end-all-sessions">End these sessions</button>
+                    <div style="margin-bottom: 20px;">
+                        <button type="button" class="st-btn-blue-pill" style="width:100%;" id="btn-end-all-sessions" disabled>Sign out other sessions</button>
                     </div>
-
-                    <div class="st-session-list" id="session-items-wrap">
-                        <!-- Session 1 -->
-                        <div class="st-session-card">
-                            <div class="st-session-top-row">
-                                <span class="st-session-time">Last accessed 1 day ago</span>
-                                <button type="button" class="st-link-end-session" data-session-id="s1">End</button>
-                            </div>
-                            <div class="st-session-details">
-                                <p class="st-session-detail-line"><strong>Details:</strong></p>
-                                <p class="st-session-detail-line">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
-                                <p class="st-session-detail-line">LinkedIn on Android 12</p>
-                                <p class="st-session-detail-line">Mobile applications using this session<br>LinkedIn Mobile<br>LinkedIn Learning</p>
-                                <p class="st-session-detail-line">IP Address:<br>2401:4900:8f6f:1000:0:0:0:0</p>
-                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
-                            </div>
-                        </div>
-
-                        <!-- Session 2 -->
-                        <div class="st-session-card">
-                            <div class="st-session-top-row">
-                                <span class="st-session-time">Last accessed 1 day ago</span>
-                                <button type="button" class="st-link-end-session" data-session-id="s2">End</button>
-                            </div>
-                            <div class="st-session-details">
-                                <p class="st-session-detail-line"><strong>Details:</strong></p>
-                                <p class="st-session-detail-line">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
-                                <p class="st-session-detail-line">Chrome on Windows 10</p>
-                                <p class="st-session-detail-line">IP Address:<br>2401:4900:8939:b000:0:0:0:0</p>
-                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
-                            </div>
-                        </div>
-
-                        <!-- Session 3 -->
-                        <div class="st-session-card">
-                            <div class="st-session-top-row">
-                                <span class="st-session-time">Last accessed 1 month ago</span>
-                                <button type="button" class="st-link-end-session" data-session-id="s3">End</button>
-                            </div>
-                            <div class="st-session-details">
-                                <p class="st-session-detail-line"><strong>Details:</strong></p>
-                                <p class="st-session-detail-line">Secunderābād, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
-                                <p class="st-session-detail-line">Chrome Mobile on Android 10</p>
-                                <p class="st-session-detail-line">IP Address:<br>2401:4900:6570:6a00:0:0:0:0</p>
-                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
-                            </div>
-                        </div>
-                    </div>
+                    <p id="sessions-status" role="status" aria-live="polite">Loading your active sessions…</p>
+                    <div class="st-session-list" id="session-items-wrap" aria-live="polite"></div>
                 </div>
             </div>
             <!-- FORM SUB-VIEW 17: Remembered Devices -->
@@ -1834,20 +1789,15 @@
 
                 <div class="st-subview-card">
                     <h2 class="st-subview-title">Remembered devices</h2>
-                    <h4 class="st-subview-subtitle">1 device remember your password</h4>
+                    <p class="st-subview-desc">These browsers can skip the two-factor prompt for up to 30 days. Revoking a browser does not sign out its current session; it requires two-factor verification the next time it signs in.</p>
+                    <h4 class="st-subview-subtitle" id="remembered-device-count">Loading remembered browsers…</h4>
 
                     <div style="margin-top: 16px; margin-bottom: 16px;">
-                        <button type="button" class="st-link-blue-action" id="btn-remove-all-remembered">Remove all devices</button>
+                        <button type="button" class="st-link-blue-action" id="btn-remove-all-remembered" disabled>Revoke all remembered browsers</button>
                     </div>
 
-                    <div class="st-device-item-card" id="remembered-device-item-1">
-                        <div class="st-device-info-col">
-                            <h4 class="st-device-title">Edge on Windows 10</h4>
-                            <p class="st-device-meta">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
-                            <p class="st-device-date">January 30, 2026</p>
-                        </div>
-                        <button type="button" class="st-link-remove-btn" id="btn-remove-device-1">Remove</button>
-                    </div>
+                    <p id="remembered-devices-status" role="status" aria-live="polite">Loading your remembered browsers…</p>
+                    <div class="st-device-list" id="remembered-devices-list"></div>
                 </div>
             </div>
 
@@ -1860,34 +1810,37 @@
 
                 <div class="st-subview-card">
                     <h2 class="st-subview-title">Two-factor authentication</h2>
-
                     <div class="st-toggle-row">
-                        <span class="st-toggle-label">Two factor authentication</span>
+                        <span class="st-toggle-label">Two-factor authentication</span>
                         <div class="st-toggle-control">
-                            <span class="st-toggle-state-text" id="2fa-state-text">On</span>
-                            <label class="st-switch">
-                                <input type="checkbox" id="chk-2fa-status" checked>
+                            <span class="st-toggle-state-text" id="2fa-state-text">Loading…</span>
+                            <label class="st-switch" for="chk-2fa-status">
+                                <input type="checkbox" id="chk-2fa-status" aria-describedby="2fa-help">
                                 <span class="st-slider round"></span>
                             </label>
                         </div>
                     </div>
 
                     <div class="st-2fa-divider"></div>
+                    <p class="st-subview-desc" id="2fa-help" style="line-height:1.5;">When enabled, sign-in requires a one-time code sent to your verified email address. You must confirm a code before this setting takes effect.</p>
 
-                    <p class="st-subview-desc" style="line-height:1.5;">We'll send a authentication code to your phone number ending in 4158. This number cannot be deleted while being used for two-factor authentication. Services that have been granted access to your LinkedIn profile remain active and can be managed via your <a href="#" onclick="event.preventDefault(); alert('Permitted Services settings');">Permitted Services</a> setting.</p>
-
-                    <div class="st-security-prompt-box">
-                        <h5 class="st-prompt-title">Sign-in security prompt</h5>
-                        <p class="st-prompt-desc">If you have push notifications enabled on your device, LinkedIn will send a prompt to verify your sign in before your chosen method of two-factor authentication.</p>
+                    <div id="2fa-password-step" class="st-2fa-action" hidden>
+                        <label class="st-field-label" for="2fa-password">Confirm your current password</label>
+                        <input type="password" class="st-field-input" id="2fa-password" autocomplete="current-password" maxlength="128">
+                        <button type="button" class="st-btn-blue-pill" id="btn-2fa-password-submit" style="margin-top:12px;">Continue</button>
                     </div>
 
-                    <div style="margin-top: 20px;">
-                        <a href="#" class="st-link-blue-bold" id="btn-change-2fa-method">Change authentication method</a>
+                    <div id="2fa-enrollment-step" class="st-2fa-action" hidden>
+                        <p class="st-subview-desc"><span id="2fa-code-description">Enter the six-digit code sent to</span> <strong id="2fa-enrollment-email">your verified email address</strong>.</p>
+                        <label class="st-field-label" for="2fa-enrollment-code">Verification code</label>
+                        <input type="text" class="st-field-input" id="2fa-enrollment-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+                        <div class="st-2fa-actions">
+                            <button type="button" class="st-btn-blue-pill" id="btn-2fa-verify-enrollment">Verify and enable</button>
+                            <button type="button" class="st-btn-outline-pill" id="btn-2fa-cancel-enrollment">Cancel</button>
+                        </div>
                     </div>
 
-                    <div style="margin-top: 16px;">
-                        <a href="#" class="st-link-blue-bold" id="btn-learn-2fa">Learn more about two-factor authentication</a>
-                    </div>
+                    <p id="2fa-status-message" class="st-2fa-status" role="status" aria-live="polite" style="margin-top:16px;"></p>
                 </div>
             </div>
 

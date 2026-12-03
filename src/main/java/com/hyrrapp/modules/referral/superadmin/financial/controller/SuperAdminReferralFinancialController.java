@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/financial", "/api/superadmin/referrals/financial"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('FINANCIAL_RECONCILIATION_VIEW') or hasAuthority('FINANCIAL_AUDIT_MANAGE') or hasAuthority('REFERRAL_FINANCIAL_MANAGE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('FINANCIAL_RECONCILIATION_VIEW') or hasAuthority('FINANCIAL_AUDIT_MANAGE') or hasAuthority('REFERRAL_FINANCIAL_MANAGE')")
 public class SuperAdminReferralFinancialController {
 
     private final SuperAdminReferralFinancialService financialService;

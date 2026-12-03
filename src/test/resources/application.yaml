@@ -8,6 +8,8 @@ server:
 spring:
   application:
     name: hyrrapp-test
+  flyway:
+    enabled: false
   main:
     allow-bean-definition-overriding: true
   datasource:
@@ -47,6 +49,7 @@ hyrrapp:
     enabled: false
   jwt:
     secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351
+    service-secret: test-service-signing-key-67504F595A6E3633634F6B733F27494A
     expiration-ms: 3600000
     refresh-token-expiration-ms: 604800000
   admin:

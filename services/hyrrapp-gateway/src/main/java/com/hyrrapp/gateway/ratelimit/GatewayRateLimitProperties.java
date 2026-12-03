@@ -36,6 +36,12 @@ public class GatewayRateLimitProperties {
      */
     private boolean failClosedOnSensitive = true;
 
+    /** Password guesses allowed for one normalized login identifier across all source IPs. */
+    private int authAccountLoginLimit = 10;
+
+    /** Window duration for account-keyed password login protection. */
+    private int authAccountLoginWindowSeconds = 900;
+
     /**
      * Default window in seconds for tiers where windowSeconds is not specified.
      */

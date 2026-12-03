@@ -773,7 +773,7 @@ public class HirrCreditWalletServiceImpl implements HirrCreditWalletService {
 
     private void verifyIndividualWalletAccess(Long ownerUserId, Authentication authentication) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         if (ownerUserId == null || !ownerUserId.equals(principal.getId())) {
@@ -783,7 +783,7 @@ public class HirrCreditWalletServiceImpl implements HirrCreditWalletService {
 
     private void verifyCompanyWalletReadAccess(Long companyId, Authentication authentication) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         Company company = companyRepository.findById(companyId)
@@ -809,7 +809,7 @@ public class HirrCreditWalletServiceImpl implements HirrCreditWalletService {
 
     private void verifyCompanyWalletProvisionAccess(Long companyId, Authentication authentication) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         CompanyMember member = companyMemberRepository.findByCompanyIdAndUserId(companyId, principal.getId())
@@ -831,7 +831,7 @@ public class HirrCreditWalletServiceImpl implements HirrCreditWalletService {
             Authentication authentication
     ) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
 

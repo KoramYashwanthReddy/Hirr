@@ -214,7 +214,7 @@ public class Module19AbuseDetectionAndRateLimitingTest {
         }
 
         @Test
-        @DisplayName("Activates bounded in-memory fallback on Redis timeout without failing open")
+        @DisplayName("Denies billing requests on Redis timeout")
         void testRedisTimeoutActivatesBoundedFallback() {
             // Simulate Redis partition/timeout
             when(cacheService.increment(anyString(), anyLong(), anyLong()))
@@ -223,12 +223,12 @@ public class Module19AbuseDetectionAndRateLimitingTest {
             RateLimitService.RateLimitResult result1 =
                     redisRateLimitService.checkLimit("billing_checkout", "user:bob", 2);
 
-            assertThat(result1.allowed()).isTrue();
+            assertThat(result1.allowed()).isFalse();
             assertThat(redisRateLimitService.isDegraded()).isTrue();
 
             RateLimitService.RateLimitResult result2 =
                     redisRateLimitService.checkLimit("billing_checkout", "user:bob", 2);
-            assertThat(result2.allowed()).isTrue();
+            assertThat(result2.allowed()).isFalse();
 
             // 3rd request exceeds limit of 2 -> Bounded fallback correctly rejects with false (zero fail-open)
             RateLimitService.RateLimitResult result3 =

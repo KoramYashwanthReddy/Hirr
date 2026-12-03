@@ -2,15 +2,11 @@ package com.hyrrapp.modules.auth.security;
 
 import com.hyrrapp.config.JwtProperties;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.MalformedJwtException;
-import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SecurityException;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,19 +26,22 @@ import java.util.Set;
 @Component
 public class JwtTokenProvider {
 
+    private static final long MAX_ACCESS_TOKEN_LIFETIME_MS = 15 * 60 * 1000L;
+
     @Value("${hyrrapp.jwt.secret}")
     private String jwtSecret;
 
     @Getter
-    @Value("${hyrrapp.jwt.expiration-ms:86400000}")
-    private long expirationMs;
+    @Value("${hyrrapp.jwt.expiration-ms:900000}")
+    private long expirationMs = MAX_ACCESS_TOKEN_LIFETIME_MS;
 
     @Getter
     @Setter
     @Autowired(required = false)
     private JwtProperties jwtProperties = new JwtProperties();
 
-    private SecretKey signingKey;
+    private SecretKey userSigningKey;
+    private SecretKey serviceSigningKey;
 
     public static final String CLAIM_TOKEN_TYPE = "typ";
     public static final String TOKEN_TYPE_USER = "USER";
@@ -52,19 +51,52 @@ public class JwtTokenProvider {
 
     @PostConstruct
     public void init() {
+        if (expirationMs > MAX_ACCESS_TOKEN_LIFETIME_MS) {
+            log.warn("Configured access-token lifetime exceeds the 15-minute security maximum; applying the maximum.");
+            expirationMs = MAX_ACCESS_TOKEN_LIFETIME_MS;
+        }
         if (jwtProperties == null) {
             jwtProperties = new JwtProperties();
         }
-        byte[] keyBytes;
+        byte[] userKeyBytes = keyBytes(jwtSecret, "hyrrapp.jwt.secret");
+        String configuredServiceSecret = jwtProperties.getServiceSecret();
+        boolean hasConfiguredSecret = configuredServiceSecret != null
+                && !configuredServiceSecret.isBlank()
+                && !configuredServiceSecret.startsWith("${");
+        byte[] serviceKeyBytes = !hasConfiguredSecret
+                ? deriveDevelopmentServiceKey(userKeyBytes)
+                : keyBytes(configuredServiceSecret, "hyrrapp.jwt.service-secret");
+        if (java.security.MessageDigest.isEqual(userKeyBytes, serviceKeyBytes)) {
+            throw new IllegalStateException("User and service JWT signing keys must be distinct");
+        }
+        this.userSigningKey = Keys.hmacShaKeyFor(userKeyBytes);
+        this.serviceSigningKey = Keys.hmacShaKeyFor(serviceKeyBytes);
+    }
+
+    private byte[] keyBytes(String secret, String propertyName) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException(propertyName + " must contain at least 256 bits of key material");
+        }
+        byte[] bytes;
         try {
-            keyBytes = Decoders.BASE64.decode(jwtSecret);
+            bytes = Decoders.BASE64.decode(secret);
         } catch (RuntimeException e) {
-            keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+            bytes = secret.getBytes(StandardCharsets.UTF_8);
         }
-        if (keyBytes.length < 32) {
-            throw new IllegalStateException("hyrrapp.jwt.secret must contain at least 256 bits of key material");
+        if (bytes.length < 32) {
+            throw new IllegalStateException(propertyName + " must contain at least 256 bits of key material");
         }
-        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        return bytes;
+    }
+
+    private byte[] deriveDevelopmentServiceKey(byte[] userKeyBytes) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(userKeyBytes, "HmacSHA256"));
+            return mac.doFinal("hyrrapp-service-jwt-key-v1".getBytes(StandardCharsets.UTF_8));
+        } catch (java.security.GeneralSecurityException failure) {
+            throw new IllegalStateException("Unable to initialize service JWT signing key", failure);
+        }
     }
 
     public String generateToken(Authentication authentication) {
@@ -73,6 +105,10 @@ public class JwtTokenProvider {
     }
 
     public String generateTokenFromUserDetails(UserPrincipal userPrincipal) {
+        return generateTokenFromUserDetails(userPrincipal, null);
+    }
+
+    public String generateTokenFromUserDetails(UserPrincipal userPrincipal, String sessionId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
@@ -87,13 +123,15 @@ public class JwtTokenProvider {
                 .audience().add(audience).and()
                 .claim(CLAIM_TOKEN_TYPE, TOKEN_TYPE_USER)
                 .claim("userId", userPrincipal.getId())
+                .claim("credentialVersion", userPrincipal.getCredentialVersion())
+                .claim("sid", sessionId)
                 .claim("role", userPrincipal.getRole() != null ? userPrincipal.getRole().name() : null)
                 .claim("firstName", userPrincipal.getFirstName())
                 .claim("lastName", userPrincipal.getLastName())
                 .issuedAt(now)
                 .notBefore(now)
                 .expiration(expiryDate)
-                .signWith(signingKey)
+                .signWith(userSigningKey)
                 .compact();
     }
 
@@ -102,7 +140,7 @@ public class JwtTokenProvider {
      */
     public String generateServiceToken(String callerService, String targetAudience, List<String> scopes, long lifetimeMs) {
         Date now = new Date();
-        long validityMs = lifetimeMs > 0 ? lifetimeMs : 300_000L; // default 5 minutes
+        long validityMs = lifetimeMs > 0 ? Math.min(lifetimeMs, 300_000L) : 300_000L;
         Date expiryDate = new Date(now.getTime() + validityMs);
 
         String issuer = (jwtProperties != null && jwtProperties.getServiceIssuer() != null)
@@ -122,7 +160,7 @@ public class JwtTokenProvider {
                 .issuedAt(now)
                 .notBefore(now)
                 .expiration(expiryDate)
-                .signWith(signingKey)
+                .signWith(serviceSigningKey)
                 .compact();
     }
 
@@ -130,112 +168,88 @@ public class JwtTokenProvider {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("JWT token cannot be null or blank");
         }
-        Claims claims = Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-
-        return claims.getSubject();
+        return parseWithEitherKey(token).getSubject();
     }
 
     public Claims getClaimsFromToken(String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("JWT token cannot be null or blank");
         }
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        return parseWithEitherKey(token);
+    }
+
+    private Claims parseWithEitherKey(String token) {
+        try {
+            return parseWithKey(token, userSigningKey);
+        } catch (JwtException | IllegalArgumentException userKeyFailure) {
+            return parseWithKey(token, serviceSigningKey);
+        }
+    }
+
+    private Claims parseWithKey(String token, SecretKey key) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
+    private Claims validatedClaims(String token, SecretKey key) {
+        if (token == null || token.isBlank()) return null;
+        try {
+            Jws<Claims> jws = Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
+            String algorithm = jws.getHeader().getAlgorithm();
+            Claims claims = jws.getPayload();
+            if (algorithm == null || !Set.of("HS256", "HS384", "HS512")
+                    .contains(algorithm.toUpperCase(java.util.Locale.ROOT))
+                    || claims.getSubject() == null || claims.getSubject().isBlank()
+                    || claims.getIssuedAt() == null || claims.getExpiration() == null
+                    || !claims.getExpiration().after(claims.getIssuedAt())) return null;
+            return claims;
+        } catch (JwtException | IllegalArgumentException failure) {
+            return null;
+        }
+    }
+
+    private boolean lifetimeWithin(Claims claims, long maximumLifetimeMs) {
+        return claims.getExpiration().getTime() - claims.getIssuedAt().getTime() <= maximumLifetimeMs;
     }
 
     /**
      * Validates cryptographic properties and claims of a JWT token.
      */
     public boolean validateToken(String token) {
-        if (token == null || token.isBlank()) {
+        try {
+            Claims userClaims = validatedClaims(token, userSigningKey);
+            if (userClaims != null && TOKEN_TYPE_USER.equals(userClaims.get(CLAIM_TOKEN_TYPE, String.class))) {
+                return validateUserToken(token);
+            }
+            Claims serviceClaims = validatedClaims(token, serviceSigningKey);
+            String serviceIssuer = jwtProperties != null ? jwtProperties.getServiceIssuer() : null;
+            return serviceClaims != null
+                    && TOKEN_TYPE_SERVICE.equals(serviceClaims.get(CLAIM_TOKEN_TYPE, String.class))
+                    && serviceIssuer != null && !serviceIssuer.isBlank()
+                    && serviceIssuer.equals(serviceClaims.getIssuer())
+                    && serviceClaims.getAudience() != null && !serviceClaims.getAudience().isEmpty()
+                    && lifetimeWithin(serviceClaims, 300_000L);
+        } catch (RuntimeException invalidClaims) {
             return false;
         }
-        try {
-            Jws<Claims> jws = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
-                    .parseSignedClaims(token);
-
-            // Enforce explicit HMAC signing algorithm (reject 'none' or asymmetric confusion)
-            String alg = jws.getHeader().getAlgorithm();
-            if (alg == null || !alg.toUpperCase(java.util.Locale.ROOT).startsWith("HS")) {
-                log.warn("JWT rejected: unauthorized algorithm [{}]", alg);
-                return false;
-            }
-
-            // Enforce subject presence
-            Claims claims = jws.getPayload();
-            if (claims.getSubject() == null || claims.getSubject().isBlank()) {
-                log.warn("JWT rejected: missing subject claim");
-                return false;
-            }
-
-            // Enforce not-before time validation if present
-            Date notBefore = claims.getNotBefore();
-            if (notBefore != null) {
-                long skewMs = (jwtProperties != null ? jwtProperties.getClockSkewSeconds() : 30L) * 1000L;
-                if (new Date(System.currentTimeMillis() + skewMs).before(notBefore)) {
-                    log.warn("JWT rejected: token is not yet valid (notBefore={})", notBefore);
-                    return false;
-                }
-            }
-
-            // Enforce issuer validation if required
-            if (jwtProperties != null && jwtProperties.isRequireIssuerValidation()) {
-                String tokenIssuer = claims.getIssuer();
-                if (tokenIssuer == null || (!tokenIssuer.equals(jwtProperties.getIssuer()) && !tokenIssuer.equals(jwtProperties.getServiceIssuer()))) {
-                    log.warn("JWT rejected: issuer mismatch [tokenIssuer={}, expected={}]", tokenIssuer, jwtProperties.getIssuer());
-                    return false;
-                }
-            }
-
-            // Enforce audience validation if required
-            if (jwtProperties != null && jwtProperties.isRequireAudienceValidation()) {
-                Set<String> tokenAudience = claims.getAudience();
-                if (tokenAudience == null || (!tokenAudience.contains(jwtProperties.getAudience()) && !tokenAudience.contains(jwtProperties.getServiceAudience()))) {
-                    log.warn("JWT rejected: audience mismatch [tokenAudience={}, expected={}]", tokenAudience, jwtProperties.getAudience());
-                    return false;
-                }
-            }
-
-            return true;
-        } catch (SecurityException | MalformedJwtException e) {
-            log.warn("JWT signature validation failed: {}", e.getClass().getSimpleName());
-        } catch (ExpiredJwtException e) {
-            log.debug("JWT validation failed: token expired");
-        } catch (UnsupportedJwtException e) {
-            log.warn("JWT validation failed: unsupported token");
-        } catch (IllegalArgumentException e) {
-            log.warn("JWT validation failed: empty or invalid token");
-        } catch (JwtException e) {
-            log.warn("JWT validation failed: {}", e.getClass().getSimpleName());
-        }
-        return false;
     }
 
-    /**
-     * Validates that a token is a valid USER token and not a service token.
-     */
+    /** Validates the full core-API user-token contract, including token purpose, issuer, and audience. */
     public boolean validateUserToken(String token) {
-        if (!validateToken(token)) {
-            return false;
-        }
         try {
-            Claims claims = getClaimsFromToken(token);
-            String typ = claims.get(CLAIM_TOKEN_TYPE, String.class);
-            if (TOKEN_TYPE_SERVICE.equalsIgnoreCase(typ)) {
-                log.warn("User authentication rejected: Service token presented on user endpoint for subject [{}]", claims.getSubject());
-                return false;
-            }
-            return true;
-        } catch (Exception e) {
+            Claims claims = validatedClaims(token, userSigningKey);
+            if (claims == null) return false;
+            String issuer = jwtProperties != null ? jwtProperties.getIssuer() : "hyrrapp";
+            String audience = jwtProperties != null ? jwtProperties.getAudience() : "hyrrapp-api";
+            Set<String> audiences = claims.getAudience();
+            boolean valid = TOKEN_TYPE_USER.equals(claims.get(CLAIM_TOKEN_TYPE, String.class))
+                    && issuer != null && !issuer.isBlank() && issuer.equals(claims.getIssuer())
+                    && audience != null && !audience.isBlank() && audiences != null && audiences.contains(audience)
+                    && claims.get("userId") instanceof Number
+                    && claims.get("credentialVersion") instanceof Number
+                    && lifetimeWithin(claims, MAX_ACCESS_TOKEN_LIFETIME_MS);
+            if (!valid) log.warn("User authentication rejected: token purpose, issuer, audience, or required claims are invalid");
+            return valid;
+        } catch (RuntimeException invalidClaims) {
             return false;
         }
     }
@@ -244,27 +258,21 @@ public class JwtTokenProvider {
      * Validates that a token is a valid SERVICE token intended for the given audience.
      */
     public boolean validateServiceToken(String token, String expectedAudience) {
-        if (!validateToken(token)) {
-            return false;
-        }
         try {
-            Claims claims = getClaimsFromToken(token);
-            String typ = claims.get(CLAIM_TOKEN_TYPE, String.class);
-            if (!TOKEN_TYPE_SERVICE.equalsIgnoreCase(typ)) {
-                log.warn("Service authentication rejected: Non-service token (typ={}) presented on service endpoint", typ);
-                return false;
-            }
-
-            if (expectedAudience != null && !expectedAudience.isBlank()) {
-                Set<String> aud = claims.getAudience();
-                if (aud == null || (!aud.contains(expectedAudience) && !aud.contains("hyrrapp-internal") && !aud.contains("all-services"))) {
-                    log.warn("Service token audience mismatch: token aud={}, expected={}", aud, expectedAudience);
-                    return false;
-                }
-            }
-            return true;
-        } catch (Exception e) {
-            log.warn("Service token validation error: {}", e.getMessage());
+            Claims claims = validatedClaims(token, serviceSigningKey);
+            if (claims == null) return false;
+            String issuer = jwtProperties != null ? jwtProperties.getServiceIssuer() : "hyrrapp-service";
+            String audience = expectedAudience != null && !expectedAudience.isBlank()
+                    ? expectedAudience
+                    : (jwtProperties != null ? jwtProperties.getServiceAudience() : "hyrrapp-internal");
+            Set<String> audiences = claims.getAudience();
+            boolean valid = TOKEN_TYPE_SERVICE.equals(claims.get(CLAIM_TOKEN_TYPE, String.class))
+                    && issuer != null && !issuer.isBlank() && issuer.equals(claims.getIssuer())
+                    && audience != null && !audience.isBlank() && audiences != null && audiences.contains(audience)
+                    && lifetimeWithin(claims, 300_000L);
+            if (!valid) log.warn("Service authentication rejected: token purpose, issuer, or audience is invalid");
+            return valid;
+        } catch (RuntimeException invalidClaims) {
             return false;
         }
     }
@@ -279,7 +287,7 @@ public class JwtTokenProvider {
     }
 
     public long getRemainingLifetimeMs(String token) {
-        Claims claims = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
+        Claims claims = parseWithEitherKey(token);
         Date expiresAt = claims.getExpiration();
         return expiresAt == null ? 0 : Math.max(0, expiresAt.getTime() - System.currentTimeMillis());
     }

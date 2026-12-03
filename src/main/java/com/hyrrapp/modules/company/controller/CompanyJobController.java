@@ -16,11 +16,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/company/{companyId}/jobs")
+@Validated
 @RequiredArgsConstructor
 public class CompanyJobController {
 
@@ -37,8 +42,8 @@ public class CompanyJobController {
             @RequestParam(value = "department", required = false) String department,
             @RequestParam(value = "location", required = false) String location,
             @RequestParam(value = "sort", required = false, defaultValue = "recent") String sort,
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "size", defaultValue = "10") int size) {
+            @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
+            @RequestParam(value = "size", defaultValue = "10") @Min(1) @Max(100) int size) {
 
         Pageable pageable = PageRequest.of(page, size);
         PageResponse<CompanyJobDto> jobs = companyJobService.getCompanyJobs(companyId, search, status, department, location, sort, pageable);
@@ -65,9 +70,9 @@ public class CompanyJobController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<CompanyJobDto>> createJob(
             @PathVariable Long companyId,
-            @RequestBody CompanyJobDto dto,
+            @Valid @RequestBody CompanyJobDto dto,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        String username = userPrincipal != null ? userPrincipal.getUsername() : "Koram Bhopal Reddy";
+        String username = userPrincipal.getUsername();
         CompanyJobDto created = companyJobService.createJob(companyId, dto, username);
         return ResponseEntity.ok(ApiResponse.success("Job posting created successfully", created));
     }
@@ -77,8 +82,9 @@ public class CompanyJobController {
     public ResponseEntity<ApiResponse<CompanyJobDto>> updateJob(
             @PathVariable Long companyId,
             @PathVariable Long jobId,
-            @RequestBody CompanyJobDto dto) {
-        CompanyJobDto updated = companyJobService.updateJob(companyId, jobId, dto);
+            @Valid @RequestBody CompanyJobDto dto,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CompanyJobDto updated = companyJobService.updateJob(companyId, jobId, dto, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Job posting updated successfully", updated));
     }
 
@@ -87,9 +93,10 @@ public class CompanyJobController {
     public ResponseEntity<ApiResponse<CompanyJobDto>> updateJobStatus(
             @PathVariable Long companyId,
             @PathVariable Long jobId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         String status = body.getOrDefault("status", "ACTIVE");
-        CompanyJobDto updated = companyJobService.updateJobStatus(companyId, jobId, status);
+        CompanyJobDto updated = companyJobService.updateJobStatus(companyId, jobId, status, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Job status updated to " + status, updated));
     }
 
@@ -99,7 +106,7 @@ public class CompanyJobController {
             @PathVariable Long companyId,
             @PathVariable Long jobId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        String username = userPrincipal.getUsername();
         CompanyJobDto published = companyJobService.publishJob(companyId, jobId, username);
         return ResponseEntity.ok(ApiResponse.success("Job requisition published successfully", published));
     }
@@ -141,8 +148,9 @@ public class CompanyJobController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<Void>> deleteJob(
             @PathVariable Long companyId,
-            @PathVariable Long jobId) {
-        companyJobService.deleteJob(companyId, jobId);
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        companyJobService.deleteJob(companyId, jobId, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Job posting deleted successfully", null));
     }
 

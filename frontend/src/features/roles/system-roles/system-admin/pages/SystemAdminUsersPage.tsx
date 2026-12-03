@@ -1,1 +1,1 @@
-export { SystemAdminUsersPage } from './users/table/SystemAdminUsersPage';
+export { SystemUsersPage, SystemAdminUsersPage } from '../../common/pages/users';

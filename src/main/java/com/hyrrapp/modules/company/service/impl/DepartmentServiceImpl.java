@@ -52,14 +52,12 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         User departmentHead = null;
         if (request.getDepartmentHeadId() != null) {
-            departmentHead = userRepository.findById(request.getDepartmentHeadId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Department head user not found with ID: " + request.getDepartmentHeadId()));
+            departmentHead = resolveEligibleDepartmentLeader(companyId, request.getDepartmentHeadId(), "Department head");
         }
 
         User secondaryHead = null;
         if (request.getSecondaryHeadId() != null) {
-            secondaryHead = userRepository.findById(request.getSecondaryHeadId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Secondary head user not found with ID: " + request.getSecondaryHeadId()));
+            secondaryHead = resolveEligibleDepartmentLeader(companyId, request.getSecondaryHeadId(), "Secondary department head");
         }
 
         Department department = Department.builder()
@@ -124,14 +122,12 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
 
         if (request.getDepartmentHeadId() != null) {
-            User head = userRepository.findById(request.getDepartmentHeadId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Department head user not found: " + request.getDepartmentHeadId()));
+            User head = resolveEligibleDepartmentLeader(companyId, request.getDepartmentHeadId(), "Department head");
             department.setDepartmentHead(head);
         }
 
         if (request.getSecondaryHeadId() != null) {
-            User secHead = userRepository.findById(request.getSecondaryHeadId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Secondary head user not found: " + request.getSecondaryHeadId()));
+            User secHead = resolveEligibleDepartmentLeader(companyId, request.getSecondaryHeadId(), "Secondary department head");
             department.setSecondaryHead(secHead);
         }
 
@@ -287,6 +283,18 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         departmentRepository.saveAll(defaults);
         log.info("Seeded {} default departments for company ID: {}", defaults.size(), companyId);
+    }
+
+    private User resolveEligibleDepartmentLeader(Long companyId, Long userId, String label) {
+        User candidate = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(label + " user not found with ID: " + userId));
+        boolean activeCompanyMember = companyMemberRepository.findByCompanyIdAndUserId(companyId, userId)
+                .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE)
+                .isPresent();
+        if (!activeCompanyMember) {
+            throw new BadRequestException(label + " must hold an active membership in this company");
+        }
+        return candidate;
     }
 
     private DepartmentResponse mapToResponse(Department d, List<JobPosting> jobs, List<CompanyMember> members) {

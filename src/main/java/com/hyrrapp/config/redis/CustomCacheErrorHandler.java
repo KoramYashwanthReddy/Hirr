@@ -28,8 +28,7 @@ public class CustomCacheErrorHandler implements CacheErrorHandler {
     public void handleCacheGetError(RuntimeException exception, Cache cache, Object key) {
         String cacheName = cache != null ? cache.getName() : "unknown";
         if (shouldLog("GET", cacheName)) {
-            log.warn("Redis Cache GET failed for cache [{}] and key [{}]. Falling back to authoritative database. Error: {} (further errors suppressed for 30s)",
-                    cacheName, key, exception.getMessage());
+            log.warn("Redis cache GET failed for cache [{}]; evaluating the authoritative source (further errors suppressed for 30s)", cacheName);
         }
     }
 
@@ -37,8 +36,7 @@ public class CustomCacheErrorHandler implements CacheErrorHandler {
     public void handleCachePutError(RuntimeException exception, Cache cache, Object key, Object value) {
         String cacheName = cache != null ? cache.getName() : "unknown";
         if (shouldLog("PUT", cacheName)) {
-            log.warn("Redis Cache PUT failed for cache [{}] and key [{}]. Error: {} (further errors suppressed for 30s)",
-                    cacheName, key, exception.getMessage());
+            log.warn("Redis cache PUT failed for cache [{}] (further errors suppressed for 30s)", cacheName);
         }
     }
 
@@ -46,17 +44,17 @@ public class CustomCacheErrorHandler implements CacheErrorHandler {
     public void handleCacheEvictError(RuntimeException exception, Cache cache, Object key) {
         String cacheName = cache != null ? cache.getName() : "unknown";
         if (shouldLog("EVICT", cacheName)) {
-            log.warn("Redis Cache EVICT failed for cache [{}] and key [{}]. Error: {} (further errors suppressed for 30s)",
-                    cacheName, key, exception.getMessage());
+            log.warn("Redis cache EVICT failed for cache [{}]; refusing to serve potentially stale data", cacheName);
         }
+        throw exception;
     }
 
     @Override
     public void handleCacheClearError(RuntimeException exception, Cache cache) {
         String cacheName = cache != null ? cache.getName() : "unknown";
         if (shouldLog("CLEAR", cacheName)) {
-            log.warn("Redis Cache CLEAR failed for cache [{}]. Error: {} (further errors suppressed for 30s)",
-                    cacheName, exception.getMessage());
+            log.warn("Redis cache CLEAR failed for cache [{}]; refusing to serve potentially stale data", cacheName);
         }
+        throw exception;
     }
 }

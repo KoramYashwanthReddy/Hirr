@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { onboardingApi } from '../api/onboarding.api';
 import { RoleActivationSession, RoleActivationPayload } from '../types/onboarding.types';
+import { getBrowserAccessToken } from '../../../core/auth/session';
 
 export const useRoleActivation = () => {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ export const useRoleActivation = () => {
   const initSession = useCallback(async () => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token') || params.get('inviteToken');
-    const authToken = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+    const authToken = getBrowserAccessToken();
 
     if (!authToken) {
       window.location.replace(`/auth/login/?inviteToken=${encodeURIComponent(token || '')}`);

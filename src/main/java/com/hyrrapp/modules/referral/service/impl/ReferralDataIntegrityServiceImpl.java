@@ -421,7 +421,7 @@ public class ReferralDataIntegrityServiceImpl implements ReferralDataIntegritySe
 
     private void verifyReadAccess(Authentication authentication, Long companyId) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         Long effective = companyId != null ? companyId : TenantContextHolder.getTenantId();
@@ -436,7 +436,7 @@ public class ReferralDataIntegrityServiceImpl implements ReferralDataIntegritySe
 
     private void verifyAdminManageAccess(Authentication authentication, Long companyId) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         Long effective = companyId != null ? companyId : TenantContextHolder.getTenantId();
@@ -451,7 +451,7 @@ public class ReferralDataIntegrityServiceImpl implements ReferralDataIntegritySe
 
     private Long resolveEffectiveCompanyId(Authentication authentication, Long companyId) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return companyId;
         }
         return companyId != null ? companyId : TenantContextHolder.getTenantId();

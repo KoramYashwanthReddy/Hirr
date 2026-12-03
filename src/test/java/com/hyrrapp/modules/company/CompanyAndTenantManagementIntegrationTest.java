@@ -331,12 +331,12 @@ public class CompanyAndTenantManagementIntegrationTest {
     }
 
     @Nested
-    @DisplayName("4. Direct Atomic Ownership Transfer")
+    @DisplayName("4. Canonical Ownership Transfer Delegation")
     class OwnershipTransferTests {
 
         @Test
-        @DisplayName("Atomic Transfer: Promotes designated member to OWNER and demotes old owner to ADMIN")
-        void testDirectOwnershipTransferSuccess() {
+        @DisplayName("Legacy direct endpoint initiates, but does not execute, the canonical transfer workflow")
+        void testDirectOwnershipTransferInitiatesCanonicalWorkflow() {
             User newOwnerUser = User.builder()
                     .id(502L)
                     .name("Bob Co-Founder")
@@ -344,49 +344,32 @@ public class CompanyAndTenantManagementIntegrationTest {
                     .role(Role.USER)
                     .active(true)
                     .build();
-            when(userRepository.findById(502L)).thenReturn(Optional.of(newOwnerUser));
-
-            CompanyMember newOwnerMember = CompanyMember.builder()
-                    .id(2002L)
-                    .company(testCompany)
-                    .user(newOwnerUser)
-                    .role(CompanyRole.COMPANY_ADMIN)
-                    .status(CompanyMemberStatus.ACTIVE)
-                    .build();
-            when(companyMemberRepository.findByCompanyIdAndUserId(1001L, 502L)).thenReturn(Optional.of(newOwnerMember));
+            when(userRepository.findByEmail("alice@acme.com")).thenReturn(Optional.of(testOwner));
+            OwnershipTransferResponse pending = OwnershipTransferResponse.builder()
+                    .id(71L).companyId(1001L).companyName(testCompany.getName())
+                    .proposedOwnerEmail(newOwnerUser.getEmail()).proposedOwnerName(newOwnerUser.getName())
+                    .status(OwnershipTransferStatus.PENDING).build();
+            when(ownershipTransferService.initiateTransfer(1001L, 502L, testOwner)).thenReturn(pending);
 
             OwnershipTransferResponse response = companyTenantService.directOwnershipTransfer(
                     1001L, 502L, "alice@acme.com");
 
             assertThat(response).isNotNull();
-            assertThat(response.getStatus()).isEqualTo(OwnershipTransferStatus.ACCEPTED);
+            assertThat(response.getStatus()).isEqualTo(OwnershipTransferStatus.PENDING);
             assertThat(response.getProposedOwnerEmail()).isEqualTo("bob@acme.com");
-
-            // Verify role updates
-            assertThat(newOwnerMember.getRole()).isEqualTo(CompanyRole.COMPANY_OWNER);
-            assertThat(testOwnerMember.getRole()).isEqualTo(CompanyRole.COMPANY_ADMIN);
-            assertThat(newOwnerUser.getRole()).isEqualTo(Role.COMPANY_OWNER);
-
-            // Verify company contact updated
-            assertThat(testCompany.getContactPersonName()).isEqualTo("Bob Co-Founder");
-            assertThat(testCompany.getContactEmail()).isEqualTo("bob@acme.com");
-
-            // Verify outbox domain event
-            ArgumentCaptor<EventEnvelope> captor = ArgumentCaptor.forClass(EventEnvelope.class);
-            verify(outboxService, times(1)).recordEnvelope(captor.capture());
-            assertThat(captor.getValue().getEventType()).isEqualTo("company.owner.transferred");
+            assertThat(testOwnerMember.getRole()).isEqualTo(CompanyRole.COMPANY_OWNER);
+            verify(ownershipTransferService).initiateTransfer(1001L, 502L, testOwner);
+            verify(companyMemberRepository, never()).save(any(CompanyMember.class));
         }
 
         @Test
-        @DisplayName("Transfer to Non-Member: Rejects transfer if candidate is not an active team member")
-        void testRejectTransferToNonMember() {
-            User outsideUser = User.builder().id(777L).name("Eve Hacker").email("eve@external.com").active(true).build();
-            when(userRepository.findById(777L)).thenReturn(Optional.of(outsideUser));
-            when(companyMemberRepository.findByCompanyIdAndUserId(1001L, 777L)).thenReturn(Optional.empty());
+        @DisplayName("Transfer initiation rejects an unknown actor before delegating")
+        void testRejectTransferFromUnknownActor() {
+            when(userRepository.findByEmail("missing@acme.com")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> companyTenantService.directOwnershipTransfer(1001L, 777L, "alice@acme.com"))
-                    .isInstanceOf(BadRequestException.class)
-                    .hasMessageContaining("Proposed owner must be an active member of the company");
+            assertThatThrownBy(() -> companyTenantService.directOwnershipTransfer(1001L, 777L, "missing@acme.com"))
+                    .isInstanceOf(com.hyrrapp.common.exception.UnauthorizedException.class);
+            verifyNoInteractions(ownershipTransferService);
         }
     }
 

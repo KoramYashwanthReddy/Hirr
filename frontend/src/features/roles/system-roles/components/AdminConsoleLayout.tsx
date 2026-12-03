@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Menu } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Menu, ShieldAlert, ArrowRight } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminTopBar } from './AdminTopBar';
 import { AdminConsoleLayoutProps } from '../types/admin-layout.types';
 import { ensureAdminAuthHeaders } from '../system-admin/api/system-admin.api';
+import { isPlatformAdminRole, getCurrentUserRole, hasRememberedBrowserSession } from '../../../../core/auth/session';
 
 export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
   children,
@@ -21,7 +22,6 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sessionReady, setSessionReady] = useState<boolean>(false);
 
-  // Establish auth session before any child hooks fire API calls
   useEffect(() => {
     ensureAdminAuthHeaders().then(() => setSessionReady(true));
   }, []);
@@ -33,6 +33,71 @@ export const AdminConsoleLayout: React.FC<AdminConsoleLayoutProps> = ({
       // storage unavailable
     }
   }, [isCollapsed]);
+
+  const currentRole = useMemo(() => getCurrentUserRole() || 'USER', []);
+  const isAuthorizedAdmin = useMemo(() => {
+    // If not logged in at all, allow console to handle its own auth challenge
+    if (!hasRememberedBrowserSession()) return true;
+    return isPlatformAdminRole(currentRole);
+  }, [currentRole]);
+
+  const targetWorkspaceUrl = useMemo(() => {
+    switch (currentRole) {
+      case 'COMPANY_OWNER':
+        return '/app/company-owner/dashboard/dashboard.html';
+      case 'COMPANY_ADMIN':
+        return '/app/company-admin/';
+      case 'RECRUITER':
+        return '/app/recruiter/';
+      case 'HIRING_MANAGER':
+        return '/app/hiring-manager/';
+      case 'INTERVIEWER':
+        return '/app/interviewer/';
+      case 'HR_MANAGER':
+        return '/app/hr-manager/';
+      default:
+        return '/login';
+    }
+  }, [currentRole]);
+
+  // Deny rendering child components or triggering administrative API queries for non-admin accounts
+  if (sessionReady && !isAuthorizedAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 antialiased">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/90 shadow-xl p-8 text-center space-y-5 animate-in fade-in duration-200">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 shadow-xs">
+            <ShieldAlert className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono font-bold tracking-widest text-slate-400 uppercase">
+              Access Restricted • 403 Forbidden
+            </span>
+            <h2 className="text-xl font-bold font-display text-slate-900 tracking-tight">
+              Platform Administration Only
+            </h2>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              This console is restricted to HirrApp platform administrators. You are currently authenticated with the role <span className="font-semibold text-slate-900">{currentRole.replace(/_/g, ' ')}</span>.
+            </p>
+          </div>
+          <div className="pt-2 flex flex-col sm:flex-row items-center gap-3 justify-center">
+            <a
+              href={targetWorkspaceUrl}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm inline-flex items-center justify-center gap-1.5"
+            >
+              <span>Go to {currentRole.replace(/_/g, ' ')} Workspace</span>
+              <ArrowRight size={14} />
+            </a>
+            <a
+              href="/login"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-center"
+            >
+              Switch Account
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row antialiased">

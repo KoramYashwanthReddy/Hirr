@@ -24,8 +24,8 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/environments")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/environments", "/api/system-admin/environments", "/api/super-admin/environments"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminEnvironmentController {
 

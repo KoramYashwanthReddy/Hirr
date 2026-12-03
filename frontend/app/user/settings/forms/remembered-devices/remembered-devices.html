@@ -7,19 +7,14 @@
 
     <div class="st-subview-card">
         <h2 class="st-subview-title">Remembered devices</h2>
-        <h4 class="st-subview-subtitle">1 device remember your password</h4>
+        <p class="st-subview-desc">These browsers can skip the two-factor prompt for up to 30 days. Revoking a browser does not sign out its current session; it requires two-factor verification the next time it signs in.</p>
+        <h4 class="st-subview-subtitle" id="remembered-device-count">Loading remembered browsers…</h4>
 
         <div style="margin-top: 16px; margin-bottom: 16px;">
-            <button type="button" class="st-link-blue-action" id="btn-remove-all-remembered">Remove all devices</button>
+            <button type="button" class="st-link-blue-action" id="btn-remove-all-remembered" disabled>Revoke all remembered browsers</button>
         </div>
 
-        <div class="st-device-item-card" id="remembered-device-item-1">
-            <div class="st-device-info-col">
-                <h4 class="st-device-title">Edge on Windows 10</h4>
-                <p class="st-device-meta">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
-                <p class="st-device-date">January 30, 2026</p>
-            </div>
-            <button type="button" class="st-link-remove-btn" id="btn-remove-device-1">Remove</button>
-        </div>
+        <p id="remembered-devices-status" role="status" aria-live="polite">Loading your remembered browsers…</p>
+        <div class="st-device-list" id="remembered-devices-list"></div>
     </div>
 </div>

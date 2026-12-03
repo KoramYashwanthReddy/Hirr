@@ -34,6 +34,7 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
   errorMessage,
   onSubmit,
 }) => {
+  const passwordLength = Array.from(newPassword).length;
   const isMatch = Boolean(confirmPassword && newPassword === confirmPassword);
   const isMismatch = Boolean(confirmPassword && newPassword !== confirmPassword);
 
@@ -72,8 +73,10 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
               type={showPassword ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder="15 to 128 characters"
               required
+              minLength={15}
+              maxLength={128}
               autoComplete="new-password"
               disabled={isLoading}
               className={authStyles.inputWithIcon}
@@ -103,6 +106,8 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your password"
               required
+              minLength={15}
+              maxLength={128}
               autoComplete="new-password"
               disabled={isLoading}
               className={authStyles.inputWithIcon}
@@ -130,7 +135,7 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
 
         <button
           type="submit"
-          disabled={isLoading || newPassword.length < 8 || isMismatch || !confirmPassword}
+          disabled={isLoading || passwordLength < 15 || passwordLength > 128 || isMismatch || !confirmPassword}
           className={authStyles.submitButton}
         >
           {isLoading ? (

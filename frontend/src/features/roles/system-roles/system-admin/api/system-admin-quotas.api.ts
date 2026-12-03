@@ -5,7 +5,7 @@ export const systemAdminQuotasApi = {
   async getTenantQuotas(): Promise<TenantQuotaItem[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/quotas', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/quotas', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -35,7 +35,7 @@ export const systemAdminQuotasApi = {
 
   async adjustTenantQuota(companyId: number, adjustment: { resource: string; newLimit: number; reason: string }): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/quotas/${companyId}`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/quotas/${companyId}`, headers, {
       method: 'PUT',
       body: JSON.stringify(adjustment),
     });

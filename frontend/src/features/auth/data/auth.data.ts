@@ -73,7 +73,7 @@ export const AUTH_FOOTER_LINKS = [
 
 export const evaluatePasswordStrength = (pass: string) => {
   const checks = {
-    length: pass.length >= 12,
+    length: Array.from(pass).length >= 15,
     upper: /[A-Z]/.test(pass),
     lower: /[a-z]/.test(pass),
     number: /[0-9]/.test(pass),

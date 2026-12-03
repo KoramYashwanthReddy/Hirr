@@ -72,12 +72,8 @@ public interface CompanyTenantService {
     boolean canRemoveMember(Long companyId, Long memberId);
 
     /**
-     * Executes atomic direct ownership transfer between the current owner and an active member.
-     *
-     * @param companyId Canonical company identifier
-     * @param proposedOwnerUserId Active member user ID being promoted to COMPANY_OWNER
-     * @param actorEmail Current owner or platform administrator email
-     * @return Direct transfer response
+     * Compatibility adapter that initiates the canonical ownership-transfer workflow.
+     * It does not execute an ownership mutation; recipient acceptance remains required.
      */
     OwnershipTransferResponse directOwnershipTransfer(Long companyId, Long proposedOwnerUserId, String actorEmail);
 }

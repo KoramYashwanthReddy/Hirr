@@ -1,0 +1,2 @@
+export interface JwtPolicy { contractVersion: string; allowedAlgorithms: string[]; trustedIssuers: string[]; trustedAudiences: string[]; tokenPurposes: string[]; mandatoryClaims: string[]; productionActivationEnabled: boolean; activationDecision: string; }
+export interface JwtImplementation { component: string; responsibility: string; issuer: string; audience: string; subjectSemantics: string; status: string; evidence: string; }

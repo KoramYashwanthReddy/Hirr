@@ -1,0 +1,5 @@
+import { useCallback, useEffect, useState } from 'react';
+import { canonicalIdentityApi } from '../api/canonical-identity.api';
+import { CanonicalPrincipal, IdentityAuthorityStatus } from '../types/canonical-identity.types';
+
+export function useCanonicalIdentity() { const [principal, setPrincipal] = useState<CanonicalPrincipal | null>(null); const [authority, setAuthority] = useState<IdentityAuthorityStatus | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const load = useCallback(async () => { setLoading(true); setError(null); try { const [nextPrincipal, nextAuthority] = await Promise.all([canonicalIdentityApi.me(), canonicalIdentityApi.authorityStatus()]); setPrincipal(nextPrincipal); setAuthority(nextAuthority); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load canonical identity'); } finally { setLoading(false); } }, []); useEffect(() => { void load(); }, [load]); return { principal, authority, loading, error, refresh: load }; }

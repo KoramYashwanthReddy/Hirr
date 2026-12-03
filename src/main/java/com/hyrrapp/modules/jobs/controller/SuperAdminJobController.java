@@ -32,7 +32,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/admin/background-jobs", "/api/super-admin/background-jobs"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminJobController {
 
     private final BackgroundJobRepository jobRepository;

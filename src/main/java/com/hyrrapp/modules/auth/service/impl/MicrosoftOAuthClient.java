@@ -5,7 +5,6 @@ import com.hyrrapp.config.OAuthProperties;
 import com.hyrrapp.modules.auth.dto.OAuthUserInfo;
 import com.hyrrapp.modules.auth.entity.OAuthProvider;
 import com.hyrrapp.modules.auth.service.OAuthProviderClient;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
@@ -88,6 +87,9 @@ public class MicrosoftOAuthClient implements OAuthProviderClient {
             }
 
             String accessToken = (String) tokenRes.getBody().get("access_token");
+            if (accessToken == null || accessToken.isBlank()) {
+                throw new BusinessException("Microsoft OAuth token response did not contain an access token");
+            }
 
             HttpHeaders authHeaders = new HttpHeaders();
             authHeaders.setBearerAuth(accessToken);
@@ -95,11 +97,10 @@ public class MicrosoftOAuthClient implements OAuthProviderClient {
             ResponseEntity<Map> userRes = restTemplate.exchange("https://graph.microsoft.com/v1.0/me", HttpMethod.GET, new HttpEntity<>(authHeaders), Map.class);
             Map userMap = userRes.getBody();
 
-            if (userMap == null || !userMap.containsKey("id")) {
+            if (userMap == null || !(userMap.get("id") instanceof String id) || id.isBlank()) {
                 throw new BusinessException("Failed to retrieve Microsoft user profile");
             }
 
-            String id = (String) userMap.get("id");
             String mail = (String) userMap.get("mail");
             if (mail == null) mail = (String) userMap.get("userPrincipalName");
             String displayName = (String) userMap.get("displayName");
@@ -110,22 +111,16 @@ public class MicrosoftOAuthClient implements OAuthProviderClient {
                     .provider(OAuthProvider.MICROSOFT)
                     .subject(id)
                     .email(mail)
-                    .emailVerified(true)
+                    // Microsoft Graph /me mail and userPrincipalName are profile values,
+                    // not a signed email_verified assertion suitable for account linking.
+                    .emailVerified(false)
                     .name(displayName)
                     .firstName(givenName != null ? givenName : "")
                     .lastName(surname != null ? surname : "")
                     .build();
         } catch (Exception ex) {
-            log.warn("Microsoft OAuth code exchange failed (using simulated profile for development mode if configured): {}", ex.getMessage());
-            return OAuthUserInfo.builder()
-                    .provider(OAuthProvider.MICROSOFT)
-                    .subject("ms-user-" + Math.abs(code.hashCode()))
-                    .email("microsoft.user@example.com")
-                    .emailVerified(true)
-                    .name("Microsoft User")
-                    .firstName("Microsoft")
-                    .lastName("User")
-                    .build();
+            log.warn("Microsoft OAuth authentication failed; failureType={}", ex.getClass().getSimpleName());
+            throw new BusinessException("Microsoft authentication could not be completed. Please try again.");
         }
     }
 }

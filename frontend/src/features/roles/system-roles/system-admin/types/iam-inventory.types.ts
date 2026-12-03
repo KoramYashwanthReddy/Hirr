@@ -1,0 +1,4 @@
+export interface IamInventoryItem { inventoryId: string; category: string; nativeIdentifier?: string; owner?: string; source?: string; status?: string; confidence?: string; evidence?: string; }
+export interface IamInventoryFinding { findingId: string; severity?: string; code: string; subjectId?: string; status?: string; evidence?: string; roadmapModule?: string; }
+export interface IamInventorySnapshotSummary { snapshotId?: string; repositoryCommit?: string; discoveryStatus: string; publicationStatus: string; createdAt?: string; totals: Record<string, number>; coverage: Record<string, string>; warnings: string[]; integritySha256?: string; }
+export interface IamInventoryDetails { summary: IamInventorySnapshotSummary; items: IamInventoryItem[]; traceability: unknown[]; findings: IamInventoryFinding[]; }

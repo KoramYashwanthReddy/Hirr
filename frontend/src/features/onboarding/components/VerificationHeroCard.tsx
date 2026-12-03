@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Award, Lock } from 'lucide-react';
+import { Building2, Award, Lock, Users, Briefcase, Star } from 'lucide-react';
 import { VerificationCaseOverview, CompanyVerificationStatus } from '../types/onboarding.types';
+import { CompanyLicense } from '../types/license.types';
 
 interface HeroCardProps {
   statusData: CompanyVerificationStatus | null;
@@ -8,6 +9,7 @@ interface HeroCardProps {
   onEnterWorkspace: () => void;
   onViewLicense?: () => void;
   licenseNumber?: string;
+  license?: CompanyLicense | null;
 }
 
 export const VerificationHeroCard: React.FC<HeroCardProps> = ({
@@ -16,9 +18,10 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
   onEnterWorkspace,
   onViewLicense,
   licenseNumber,
+  license,
 }) => {
   const rawStatus = (overview?.status || statusData?.status || localStorage.getItem('hyrr_company_status') || 'SUBMITTED').toUpperCase();
-  const isApproved = rawStatus === 'VERIFIED' || rawStatus === 'APPROVED';
+  const isApproved = rawStatus === 'VERIFIED' || rawStatus === 'APPROVED' || (overview as any)?.isFullyApproved === true;
   const caseId = overview?.caseNumber || statusData?.caseNumber || statusData?.caseId || localStorage.getItem('hyrr_case_id') || 'CASE-VERIFICATION';
   const companyName = overview?.companyName || statusData?.companyName || localStorage.getItem('hyrr_company_name') || 'Enterprise Workspace';
 
@@ -187,10 +190,31 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
                 ? `License No: ${effectiveLicense} • Full recruitment pipeline, job requisition publishing, and recruiter seat invitations are permanently unlocked.`
                 : 'Publishing job requisitions, inviting recruiters, and candidate telemetry remain restricted until HirrApp Super Admins verify submitted documents.'}
             </span>
+            {/* Seat summary pills */}
+            {isApproved && license?.seatAllocations && license.seatAllocations.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {license.seatAllocations.map((seat) => (
+                  <span
+                    key={seat.roleType}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/80 border border-emerald-200 text-[10px] font-semibold text-emerald-800"
+                  >
+                    {seat.roleType === 'RECRUITER' && <Briefcase className="w-2.5 h-2.5" />}
+                    {seat.roleType === 'HR_MANAGER' && <Users className="w-2.5 h-2.5" />}
+                    {!['RECRUITER', 'HR_MANAGER'].includes(seat.roleType) && <Star className="w-2.5 h-2.5" />}
+                    {seat.seatsAllocated === -1 ? '∞' : seat.seatsAllocated} {seat.roleDisplayName}
+                  </span>
+                ))}
+                {license?.planName && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] font-semibold text-blue-800">
+                    {license.planName}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {isApproved && (
+        {(isApproved || animatedProgress === 100 || targetProgress === 100) && (
           <div className="flex items-center gap-2.5 shrink-0">
             {onViewLicense && (
               <button
@@ -205,9 +229,9 @@ export const VerificationHeroCard: React.FC<HeroCardProps> = ({
             <button
               type="button"
               onClick={onEnterWorkspace}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white bg-zinc-900 hover:bg-zinc-800 shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-zinc-900 hover:bg-zinc-800 shadow-sm transition-all cursor-pointer"
             >
-              <span>Enter Workspace</span>
+              <span>Activate &amp; Enter Workspace &rarr;</span>
             </button>
           </div>
         )}

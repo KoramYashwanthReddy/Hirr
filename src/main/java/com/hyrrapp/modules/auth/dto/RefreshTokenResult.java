@@ -13,6 +13,7 @@ import java.time.Instant;
 public class RefreshTokenResult {
     private final String rawToken;
     private final String tokenHash;
+    private final String sessionId;
     private final Instant expiresAt;
     private final RefreshToken entity;
 }

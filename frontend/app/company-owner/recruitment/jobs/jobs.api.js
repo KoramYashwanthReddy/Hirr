@@ -11,22 +11,14 @@ export const jobsApi = {
      * Get user memberships to determine company context
      */
     async getMyMemberships() {
-        try {
-            return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
     },
 
     /**
      * Get active company context
      */
     async getActiveCompanyContext() {
-        try {
-            return await apiClient.request('/api/company/active-context', { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        return await apiClient.request('/api/company/active-context', { method: 'GET' });
     },
 
     /**
@@ -45,6 +37,7 @@ export const jobsApi = {
      * Get company jobs list with search and filters
      */
     async getJobs(companyId, params = {}) {
+        assertCompanyId(companyId);
         const query = new URLSearchParams();
         if (params.search) query.append('search', params.search);
         if (params.status) query.append('status', params.status);
@@ -54,35 +47,24 @@ export const jobsApi = {
         if (params.size !== undefined) query.append('size', params.size);
         const qs = query.toString();
         const url = `/api/company/${companyId}/jobs${qs ? '?' + qs : ''}`;
-        try {
-            return await apiClient.request(url, { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        return await apiClient.request(url, { method: 'GET' });
     },
 
     /**
      * Get job metrics and stats
      */
     async getJobStats(companyId) {
-        try {
-            if (!companyId) return null;
-            return await apiClient.request(`/api/company/${companyId}/jobs/stats`, { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        assertCompanyId(companyId);
+        return await apiClient.request(`/api/company/${companyId}/jobs/stats`, { method: 'GET' });
     },
 
     /**
      * Get single job details
      */
     async getJobDetails(companyId, jobId) {
-        try {
-            if (!companyId || !jobId) return null;
-            return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}`, { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        assertCompanyId(companyId);
+        assertJobId(jobId);
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}`, { method: 'GET' });
     },
 
     /**
@@ -174,22 +156,17 @@ export const jobsApi = {
      * Get rich recruitment dashboard summary
      */
     async getDashboardSummary(companyId) {
-        try {
-            return await apiClient.request(`/api/company/${companyId}/jobs/dashboard-summary`, { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        assertCompanyId(companyId);
+        return await apiClient.request(`/api/company/${companyId}/jobs/dashboard-summary`, { method: 'GET' });
     },
 
     /**
      * Get job activity history
      */
     async getJobActivity(companyId, jobId) {
-        try {
-            return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/activity`, { method: 'GET' });
-        } catch (error) {
-            return [];
-        }
+        assertCompanyId(companyId);
+        assertJobId(jobId);
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/activity`, { method: 'GET' });
     },
 
     /**
@@ -397,3 +374,15 @@ export const jobsApi = {
         return await apiClient.request(`/api/v1/credit-recruitment-features/redemptions?${params.toString()}`, { method: 'GET' });
     }
 };
+
+function assertCompanyId(companyId) {
+    if (!Number.isSafeInteger(Number(companyId)) || Number(companyId) <= 0) {
+        throw new Error('A valid active company workspace is required.');
+    }
+}
+
+function assertJobId(jobId) {
+    if (!Number.isSafeInteger(Number(jobId)) || Number(jobId) <= 0) {
+        throw new Error('A valid job requisition is required.');
+    }
+}

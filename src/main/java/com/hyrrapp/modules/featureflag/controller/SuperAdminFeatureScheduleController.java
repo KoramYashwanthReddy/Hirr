@@ -23,8 +23,8 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/feature-schedules")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/feature-schedules", "/api/system-admin/feature-schedules", "/api/super-admin/feature-schedules"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminFeatureScheduleController {
 

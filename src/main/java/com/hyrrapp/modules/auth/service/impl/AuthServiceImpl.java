@@ -13,17 +13,24 @@ import com.hyrrapp.modules.auth.dto.ResetPasswordRequest;
 import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.entity.PasswordResetToken;
+import com.hyrrapp.modules.auth.repository.PasswordResetTokenRepository;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.AuthService;
+import com.hyrrapp.modules.auth.service.DeviceTrustService;
+import com.hyrrapp.common.iam.entity.UserSecurityProfileEntity;
+import com.hyrrapp.common.iam.repository.UserSecurityProfileRepository;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,28 +39,66 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailCommunicationService;
+    private final UserSecurityProfileRepository userSecurityProfileRepository;
+
+    private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
+    private static final long ACCOUNT_LOCK_MINUTES = 15;
+
+    @Autowired
+    public AuthServiceImpl(UserRepository userRepository,
+                           PasswordResetTokenRepository passwordResetTokenRepository,
+                           PasswordEncoder passwordEncoder,
+                           AuthenticationManager authenticationManager,
+                           JwtTokenProvider tokenProvider,
+                           EmailCommunicationService emailCommunicationService,
+                           UserSecurityProfileRepository userSecurityProfileRepository) {
+        this.userRepository = userRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.tokenProvider = tokenProvider;
+        this.emailCommunicationService = emailCommunicationService;
+        this.userSecurityProfileRepository = userSecurityProfileRepository;
+    }
+
+    /** Keeps legacy test construction source-compatible; the persistence-backed cleanup is disabled for that harness. */
+    public AuthServiceImpl(UserRepository userRepository,
+                           PasswordEncoder passwordEncoder,
+                           AuthenticationManager authenticationManager,
+                           JwtTokenProvider tokenProvider,
+                           EmailCommunicationService emailCommunicationService) {
+        this(userRepository, null, passwordEncoder, authenticationManager, tokenProvider,
+                emailCommunicationService, null);
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.auth.service.TokenBlacklistService tokenBlacklistService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DeviceTrustService deviceTrustService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
@@ -67,37 +112,23 @@ public class AuthServiceImpl implements AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.common.sso.service.EnterpriseSsoService> enterpriseSsoServiceProvider;
 
-    private static final int MAX_RESET_TOKENS = 10_000;
+    private static final SecureRandom RESET_TOKEN_RANDOM = new SecureRandom();
 
-    private static class ResetTokenEntry {
-        final String email;
-        final String token;
-        final Instant expiresAt;
-
-        ResetTokenEntry(String email, String token, Instant expiresAt) {
-            this.email = email;
-            this.token = token;
-            this.expiresAt = expiresAt;
-        }
-    }
-
-    private final Map<String, ResetTokenEntry> resetTokenCache = new ConcurrentHashMap<>();
+    @Value("${hyrrapp.auth.password-reset-url:http://localhost:8080/auth/reset-password/}")
+    private String passwordResetUrl;
 
     @Scheduled(fixedDelay = 60000)
+    @Transactional
     public void cleanupExpiredResetTokens() {
-        Instant now = Instant.now();
-        int initialSize = resetTokenCache.size();
-        resetTokenCache.entrySet().removeIf(e -> now.isAfter(e.getValue().expiresAt));
-        int removed = initialSize - resetTokenCache.size();
-        if (removed > 0) {
-            log.debug("Cleaned up {} expired password reset tokens", removed);
+        if (passwordResetTokenRepository != null) {
+            passwordResetTokenRepository.deleteExpiredOrConsumedBefore(Instant.now().minus(30, ChronoUnit.DAYS));
         }
     }
 
     @Override
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateResourceException("User with email '" + normalizedEmail + "' already exists");
@@ -185,6 +216,10 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String identifier = request.getEmail().trim();
+        User knownUser = userRepository.findByEmail(identifier.toLowerCase(java.util.Locale.ROOT))
+                .or(() -> userRepository.findByNameIgnoreCase(identifier))
+                .orElse(null);
+        enforceAccountLock(knownUser);
 
         // Module 133: Enforce company SSO policy (INV-SSO-06)
         if (enterpriseSsoServiceProvider != null && enterpriseSsoServiceProvider.getIfAvailable() != null) {
@@ -200,6 +235,7 @@ public class AuthServiceImpl implements AuthService {
                     new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
             );
         } catch (Exception ex) {
+            recordFailedLogin(knownUser);
             if (auditLogger != null) {
                 auditLogger.logSecurityEvent(
                         com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.AUTHENTICATION_FAILED,
@@ -215,18 +251,27 @@ public class AuthServiceImpl implements AuthService {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userPrincipal.getId()));
+        resetFailedLogin(user);
 
-        if (user.isTwoFactorEnabled()) {
+        if (passwordEncoder.upgradeEncoding(user.getPassword())) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+            userRepository.save(user);
+            log.info("Upgraded password hash for user id {}", user.getId());
+        }
+
+        boolean trustedDevice = user.isTwoFactorEnabled()
+                && deviceTrustService != null
+                && deviceTrustService.isTrustedDevice(user.getId(), getCurrentHttpRequest());
+        if (user.isTwoFactorEnabled() && !trustedDevice) {
             log.info("User {} has 2FA enabled. Requiring 2FA verification.", user.getEmail());
             return AuthResponse.builder()
                     .requiresTwoFactor(true)
                     .twoFactorEmail(user.getEmail())
+                    .twoFactorCredentialVersion(user.getCredentialVersion())
                     .build();
         }
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        String token = tokenProvider.generateToken(authentication);
 
         UserResponse userResponse = UserResponse.builder()
                 .id(userPrincipal.getId())
@@ -238,20 +283,17 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("User logged in successfully: {}", user.getEmail());
 
-        if (tokenBlacklistService != null) {
-            tokenBlacklistService.clearRevocationsForUser(user.getEmail());
-        }
-
         String rawRefreshToken = null;
+        String sessionId = null;
         if (refreshTokenService != null) {
-            try {
-                com.hyrrapp.modules.auth.dto.RefreshTokenResult rtResult =
-                        refreshTokenService.createRefreshToken(user, getCurrentHttpRequest());
-                rawRefreshToken = rtResult.getRawToken();
-            } catch (Exception ex) {
-                log.warn("Could not issue refresh token for user {}: {}", user.getEmail(), ex.getMessage());
-            }
+            com.hyrrapp.modules.auth.dto.RefreshTokenResult rtResult =
+                    refreshTokenService.createRefreshToken(user, getCurrentHttpRequest());
+            rawRefreshToken = rtResult.getRawToken();
+            sessionId = rtResult.getSessionId();
         }
+        String token = sessionId != null
+                ? tokenProvider.generateTokenFromUserDetails(userPrincipal, sessionId)
+                : tokenProvider.generateToken(authentication);
 
         if (auditLogger != null) {
             auditLogger.logSecurityEvent(
@@ -268,6 +310,48 @@ public class AuthServiceImpl implements AuthService {
                 : AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
     }
 
+    private void enforceAccountLock(User user) {
+        if (userSecurityProfileRepository == null || user == null) return;
+        UserSecurityProfileEntity profile = userSecurityProfileRepository.findByUserId(user.getId()).orElse(null);
+        if (profile != null && profile.isLocked()) {
+            throw new LockedException("Account is temporarily locked. Please try again later.");
+        }
+    }
+
+    private void recordFailedLogin(User user) {
+        if (userSecurityProfileRepository == null || user == null) return;
+        UserSecurityProfileEntity profile = userSecurityProfileRepository.findByUserIdForUpdate(user.getId())
+                .orElseGet(() -> UserSecurityProfileEntity.builder().userId(user.getId()).build());
+        int failures = Math.max(0, profile.getFailedLoginCount() == null ? 0 : profile.getFailedLoginCount()) + 1;
+        profile.setFailedLoginCount(failures);
+        if (failures >= MAX_FAILED_LOGIN_ATTEMPTS) {
+            profile.setLockedUntil(Instant.now().plus(ACCOUNT_LOCK_MINUTES, ChronoUnit.MINUTES));
+            profile.setSecurityFlags("ACCOUNT_LOCKED_AFTER_FAILED_LOGIN");
+            if (auditLogger != null) {
+                auditLogger.logSecurityEvent(
+                        com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.ACCOUNT_LOCKED_OR_DISABLED,
+                        user.getEmail(),
+                        com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SECURITY_ALERT,
+                        "Account temporarily locked after repeated authentication failures",
+                        getCurrentHttpRequest());
+            }
+        }
+        userSecurityProfileRepository.save(profile);
+    }
+
+    private void resetFailedLogin(User user) {
+        if (userSecurityProfileRepository == null || user == null) return;
+        userSecurityProfileRepository.findByUserId(user.getId()).ifPresent(profile -> {
+            if ((profile.getFailedLoginCount() != null && profile.getFailedLoginCount() > 0)
+                    || profile.getLockedUntil() != null) {
+                profile.setFailedLoginCount(0);
+                profile.setLockedUntil(null);
+                profile.setSecurityFlags(null);
+                userSecurityProfileRepository.save(profile);
+            }
+        });
+    }
+
     private jakarta.servlet.http.HttpServletRequest getCurrentHttpRequest() {
         try {
             org.springframework.web.context.request.RequestAttributes attrs =
@@ -282,7 +366,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser(String email) {
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
 
@@ -290,24 +374,45 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        // Keep the token table bounded during normal traffic. The scheduled job remains
+        // the backstop for accounts that never request another reset.
+        if (passwordResetTokenRepository != null) {
+            passwordResetTokenRepository.deleteExpiredOrConsumedBefore(
+                    Instant.now().minus(30, ChronoUnit.DAYS));
+        }
+        if (auditLogger != null) {
+            auditLogger.logSecurityEvent(
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.PASSWORD_RESET_REQUESTED,
+                    normalizedEmail,
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "Password reset requested; account existence is not disclosed",
+                    getCurrentHttpRequest()
+            );
+        }
         Optional<User> optionalUser = userRepository.findByEmail(normalizedEmail);
 
-        cleanupExpiredResetTokens();
-        if (resetTokenCache.size() >= MAX_RESET_TOKENS) {
-            var it = resetTokenCache.keySet().iterator();
-            if (it.hasNext()) resetTokenCache.remove(it.next());
-        }
-        String token = UUID.randomUUID().toString();
-        Instant expiresAt = Instant.now().plusSeconds(900); // 15 minutes validity
-        resetTokenCache.put(token, new ResetTokenEntry(normalizedEmail, token, expiresAt));
-
-        String resetLink = "http://localhost:8080/auth/reset-password/?token=" + token + "&email=" + normalizedEmail;
-
         if (optionalUser.isPresent()) {
-            User user = optionalUser.get();
+            User user = userRepository.findByIdForUpdate(optionalUser.get().getId()).orElseThrow();
+            if (passwordResetTokenRepository.existsByUserIdAndCreatedAtAfter(user.getId(), Instant.now().minus(60, ChronoUnit.SECONDS))) {
+                return ForgotPasswordResponse.builder()
+                        .message("If an account exists for this email address, password reset instructions will be sent.")
+                        .build();
+            }
+            PasswordResetToken resetToken = new PasswordResetToken();
             try {
+                byte[] randomBytes = new byte[32];
+                RESET_TOKEN_RANDOM.nextBytes(randomBytes);
+                String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+                passwordResetTokenRepository.deleteOutstandingForUser(user.getId());
+                resetToken.setUser(user);
+                resetToken.setTokenHash(hashResetToken(token));
+                resetToken.setExpiresAt(Instant.now().plus(15, ChronoUnit.MINUTES));
+                passwordResetTokenRepository.save(resetToken);
+                String fragmentSeparator = passwordResetUrl.contains("#") ? "&" : "#";
+                String resetLink = passwordResetUrl + fragmentSeparator + "token=" + token;
                 Map<String, Object> vars = new HashMap<>();
                 vars.put("name", user.getFirstName() != null ? user.getFirstName() : user.getName());
                 vars.put("resetLink", resetLink);
@@ -322,48 +427,51 @@ public class AuthServiceImpl implements AuthService {
                         .build();
 
                 emailCommunicationService.sendEmail(emailReq);
-                log.info("Sent password reset email to {}", normalizedEmail);
+                log.info("Sent password reset email for account id {}", user.getId());
             } catch (Exception ex) {
-                log.warn("SMTP email sending failed or email service disabled for {}: {}", normalizedEmail, ex.getMessage());
+                if (resetToken.getId() != null) {
+                    passwordResetTokenRepository.delete(resetToken);
+                }
+                log.warn("Password reset email delivery failed for account id {} ({})", user.getId(), ex.getClass().getSimpleName());
             }
-        } else {
-            log.info("Password reset requested for non-existent email {}", normalizedEmail);
         }
 
         return ForgotPasswordResponse.builder()
-                .email(normalizedEmail)
-                .message("If an account exists for " + normalizedEmail + ", a password reset link has been sent.")
-                .resetToken(token)
-                .resetLink(resetLink)
+                .message("If an account exists for this email address, password reset instructions will be sent.")
                 .build();
     }
 
     @Override
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedEmail = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         String token = request.getToken().trim();
 
-        ResetTokenEntry entry = resetTokenCache.get(token);
-        if (entry == null || !entry.email.equalsIgnoreCase(normalizedEmail)) {
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHashForUpdate(hashResetToken(token))
+                .orElseThrow(() -> new BadRequestException("Invalid or expired password reset token."));
+        if ((request.getEmail() != null && !request.getEmail().isBlank()
+                && !resetToken.getUser().getEmail().equalsIgnoreCase(normalizedEmail))
+                || resetToken.getConsumedAt() != null) {
             throw new BadRequestException("Invalid or expired password reset token.");
         }
 
-        if (Instant.now().isAfter(entry.expiresAt)) {
-            resetTokenCache.remove(token);
+        if (Instant.now().isAfter(resetToken.getExpiresAt())) {
             throw new BadRequestException("Password reset token has expired. Please request a new link.");
         }
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+        User user = resetToken.getUser();
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
         userRepository.save(user);
-
-        resetTokenCache.remove(token);
+        resetToken.setConsumedAt(Instant.now());
+        passwordResetTokenRepository.save(resetToken);
 
         if (refreshTokenService != null) {
             refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_RESET");
+        }
+        if (deviceTrustService != null) {
+            deviceTrustService.revokeAllForUser(user.getId());
         }
         if (auditLogger != null) {
             auditLogger.logSecurityEvent(
@@ -375,5 +483,14 @@ public class AuthServiceImpl implements AuthService {
             );
         }
         log.info("Password reset successfully completed for user: {}", normalizedEmail);
+    }
+
+    private String hashResetToken(String rawToken) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is required by the JVM", ex);
+        }
     }
 }

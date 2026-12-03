@@ -54,6 +54,11 @@ public class PrivilegedAccessRequestEntity {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    /** Prevents an approval/revocation race from silently overwriting lifecycle state. */
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     @PrePersist
     public void onPrePersist() {
         if (createdAt == null) createdAt = Instant.now();

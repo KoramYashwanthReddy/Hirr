@@ -16,5 +16,5 @@ public class OtpResponse {
     private String email;
     private boolean verified;
     private String message;
-    private String otpCode; // only populated in development or test profiles
+    private String verificationToken;
 }

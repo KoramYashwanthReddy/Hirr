@@ -1,0 +1,5 @@
+import { useCallback, useEffect, useState } from 'react';
+import { jwtGovernanceApi } from '../api/jwt-governance.api';
+import { JwtImplementation, JwtPolicy } from '../types/jwt-governance.types';
+
+export function useJwtGovernance() { const [policy, setPolicy] = useState<JwtPolicy | null>(null); const [implementations, setImplementations] = useState<JwtImplementation[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const load = useCallback(async () => { setLoading(true); setError(null); try { const [nextPolicy, nextImplementations] = await Promise.all([jwtGovernanceApi.policy(), jwtGovernanceApi.implementations()]); setPolicy(nextPolicy); setImplementations(nextImplementations); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load JWT governance'); } finally { setLoading(false); } }, []); useEffect(() => { void load(); }, [load]); return { policy, implementations, loading, error, refresh: load }; }

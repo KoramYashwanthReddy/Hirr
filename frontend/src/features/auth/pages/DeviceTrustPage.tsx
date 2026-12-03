@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Laptop, ShieldCheck, Check, ArrowRight, Loader2 } from 'lucide-react';
+import { Laptop, ShieldCheck, Check, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { authApi } from '../api/auth.api';
 import { ROLE_REDIRECT_MAP } from '../data/auth.data';
 import { AuthHeader } from '../components/AuthHeader';
@@ -7,9 +7,10 @@ import { AuthFooter } from '../components/AuthFooter';
 import { authStyles } from '../styles/auth.styles';
 
 export const DeviceTrustPage: React.FC = () => {
-  const [trustChoice, setTrustChoice] = useState<'TRUST' | 'DONT_TRUST'>('TRUST');
+  const [trustChoice, setTrustChoice] = useState<'TRUST' | 'DONT_TRUST'>('DONT_TRUST');
   const [deviceInfo, setDeviceInfo] = useState<string>('Your Browser & Workstation');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchInfo = async () => {
@@ -30,39 +31,35 @@ export const DeviceTrustPage: React.FC = () => {
   }, []);
 
   const handleContinue = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
+    setErrorMessage(null);
     const shouldTrust = trustChoice === 'TRUST';
 
-    if (shouldTrust) {
-      localStorage.setItem('hyrr_trusted_device_choice', 'TRUST');
-    } else {
-      localStorage.removeItem('hyrr_trusted_device_choice');
-    }
-
     try {
-      await authApi.updateDeviceTrust(shouldTrust);
-    } catch {
-      // Non-blocking
-    } finally {
-      setIsSubmitting(false);
+      const result = await authApi.updateDeviceTrust(shouldTrust);
+      if (!result.success) throw new Error(result.message || 'Could not save this device preference. Please try again.');
+      if (shouldTrust) localStorage.setItem('hyrr_trusted_device_choice', 'TRUST');
+      else localStorage.removeItem('hyrr_trusted_device_choice');
+
       const user = authApi.getStoredUser();
       const userIdKey = user?.id ? `hyrr_welcome_completed_${user.id}` : null;
       const emailKey = user?.email ? `hyrr_welcome_completed_email_${user.email}` : null;
       const welcomeDone = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
         (emailKey && localStorage.getItem(emailKey) === 'true');
 
-      if (!welcomeDone) {
-        window.location.replace('/welcome');
-        return;
-      }
+      if (!welcomeDone) return window.location.replace('/welcome');
       if (user?.role === 'COMPANY_OWNER') {
         const coStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
         if (!coStatus || (coStatus !== 'APPROVED' && coStatus !== 'VERIFIED')) {
-          window.location.replace('/onboarding/verification');
-          return;
+          return window.location.replace('/onboarding/verification');
         }
       }
       window.location.replace(ROLE_REDIRECT_MAP[user?.role || 'USER'] || '/app/user/');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not save this device preference. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -93,6 +90,13 @@ export const DeviceTrustPage: React.FC = () => {
               <p className="text-[11px] text-slate-500">Active secure browser session</p>
             </div>
           </div>
+
+          {errorMessage && (
+            <div role="alert" className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 flex items-start gap-2">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           <div className="space-y-3">
             <button

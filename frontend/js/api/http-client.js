@@ -145,6 +145,7 @@ export class HttpClient {
 
         // Attach Authorization and Tenant headers via AuthManager (strictly checked against approved origins)
         const authenticatedHeaders = authManager.applyAuthHeaders(fullUrl, headers);
+        const requestHeaders = await authManager.applyCsrfHeaders(fullUrl, options.method, authenticatedHeaders);
 
         // Prepare request body
         let requestBody = options.body;
@@ -177,7 +178,7 @@ export class HttpClient {
         try {
             response = await fetch(fullUrl, {
                 method: options.method,
-                headers: authenticatedHeaders,
+                headers: requestHeaders,
                 body: requestBody,
                 signal: controller.signal,
                 credentials: options.credentials || 'same-origin'

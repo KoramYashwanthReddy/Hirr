@@ -19,7 +19,7 @@ import java.util.Map;
 @RequestMapping({"/api/v1/billing/admin/quotas", "/api/super-admin/billing/quotas"})
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminQuotaController {
 
     private final QuotaEvaluationService quotaEvaluationService;

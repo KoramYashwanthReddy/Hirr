@@ -1,15 +1,23 @@
 import React from 'react';
-import { SystemAdminJobItem, JobApplicationItem } from '../../types/system-admin.types';
+import {
+  SystemAdminJobItem,
+  JobApplicationItem,
+  JobActivityLogItem,
+  SystemAdminJobDetailData,
+} from '../../types/system-admin.types';
 import { JobDetailTab } from '../../hooks/useJobDetail';
 import {
   JobDetailOverviewTab,
   JobDetailApplicationsTab,
+  JobDetailActivityTab,
   JobDetailGovernanceTab,
 } from '../../components/jobs';
 
 export interface JobDetailsContentSectionProps {
   job: SystemAdminJobItem;
+  company?: SystemAdminJobDetailData['company'];
   applications: JobApplicationItem[];
+  activityLogs?: JobActivityLogItem[];
   activeTab: JobDetailTab;
   isLoading: boolean;
   isUpdating: boolean;
@@ -18,7 +26,9 @@ export interface JobDetailsContentSectionProps {
 
 export const JobDetailsContentSection: React.FC<JobDetailsContentSectionProps> = ({
   job,
+  company,
   applications,
+  activityLogs = [],
   activeTab,
   isLoading,
   isUpdating,
@@ -35,9 +45,12 @@ export const JobDetailsContentSection: React.FC<JobDetailsContentSectionProps> =
 
   return (
     <div className="pt-1">
-      {activeTab === 'overview' && <JobDetailOverviewTab job={job} />}
+      {activeTab === 'overview' && <JobDetailOverviewTab job={job} company={company} />}
       {activeTab === 'applications' && (
         <JobDetailApplicationsTab applications={applications} jobTitle={job.title} />
+      )}
+      {activeTab === 'activity' && (
+        <JobDetailActivityTab activityLogs={activityLogs} jobTitle={job.title} />
       )}
       {activeTab === 'governance' && (
         <JobDetailGovernanceTab

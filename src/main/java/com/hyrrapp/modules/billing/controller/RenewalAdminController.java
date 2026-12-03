@@ -18,7 +18,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/super-admin/billing/renewals")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class RenewalAdminController {
 
     private final SubscriptionRenewalService renewalService;

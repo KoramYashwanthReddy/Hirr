@@ -28,9 +28,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/api/admin/automations", "/api/admin/automation", "/api/app/admin/automations", "/api/app/admin/automation", "/api/super-admin/automations", "/api/super-admin/automation", "/api/super-admin/automation/rules", "/api/superadmin/automations", "/api/superadmin/automation"})
+@RequestMapping({"/api/v1/system-roles/automations", "/api/system-admin/automations", "/api/admin/automations", "/api/admin/automation", "/api/app/admin/automations", "/api/app/admin/automation", "/api/super-admin/automations", "/api/super-admin/automation", "/api/super-admin/automation/rules", "/api/superadmin/automations", "/api/superadmin/automation"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class AdminAutomationController {
 
     private final AutomationAdminService automationAdminService;

@@ -5,7 +5,7 @@ export const systemAdminReconciliationApi = {
   async getReconciliationLogs(): Promise<ReconciliationItem[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/operations/reconciliation', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/operations/reconciliation', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data?.content || body.data || body;
@@ -34,7 +34,7 @@ export const systemAdminReconciliationApi = {
   async getWebhookLogs(): Promise<WebhookEventItem[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/operations/webhooks', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/operations/webhooks', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data?.content || body.data || body;

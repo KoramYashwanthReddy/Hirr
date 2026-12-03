@@ -1,1 +1,1 @@
-export { SystemAdminCompaniesPage } from './companies/table/SystemAdminCompaniesPage';
+export * from '../../common/pages/SystemAdminCompaniesPage';

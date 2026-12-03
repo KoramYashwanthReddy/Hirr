@@ -909,11 +909,12 @@ public class ReferralDisputeServiceImpl implements ReferralDisputeService {
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             throw new ReferralAccessDeniedException(message);
         }
-        boolean hasAdminRole = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean hasAdminRole = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         boolean hasAuthority = principal.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("REFERRAL_DISPUTE_INVESTIGATE") ||
                         a.getAuthority().equals("REFERRAL_FRAUD_INVESTIGATE") ||
-                        a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+                        a.getAuthority().equals("ROLE_SUPER_ADMIN") ||
+                        a.getAuthority().equals("ROLE_SYSTEM_ADMIN"));
         if (!hasAdminRole && !hasAuthority) {
             throw new ReferralAccessDeniedException(message);
         }
@@ -955,14 +956,14 @@ public class ReferralDisputeServiceImpl implements ReferralDisputeService {
 
     private boolean isPlatformAdmin(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+            return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         }
         return false;
     }
 
     private boolean isCompanyMemberOrAdmin(Long companyId, Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return true;
             }
             // Check company member roles

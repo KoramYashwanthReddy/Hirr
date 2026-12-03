@@ -37,18 +37,12 @@ public class CompanyContextServiceImpl implements CompanyContextService {
     @Override
     @Transactional
     public CompanyActiveContextResponse getActiveCompanyContext(User currentUser) {
-        if (currentUser == null) {
-            throw new UnauthorizedException("Authentication is required to resolve active company context");
-        }
+        requireEligibleUser(currentUser, "resolve active company context");
 
         List<CompanyMember> allMemberships = companyMemberRepository.findByUserId(currentUser.getId());
 
         List<CompanyMember> eligibleMemberships = allMemberships.stream()
-                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
-                .filter(m -> m.getCompany() != null
-                        && !Boolean.TRUE.equals(m.getCompany().getDeleted())
-                        && !"DELETED".equalsIgnoreCase(m.getCompany().getStatus())
-                        && !"SUSPENDED".equalsIgnoreCase(m.getCompany().getStatus()))
+                .filter(this::isEligibleMembership)
                 .toList();
 
         if (eligibleMemberships.isEmpty()) {
@@ -97,9 +91,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
     @Override
     @Transactional
     public CompanyActiveContextResponse switchActiveCompanyContext(User currentUser, Long targetCompanyId) {
-        if (currentUser == null) {
-            throw new UnauthorizedException("Authentication is required to switch company context");
-        }
+        requireEligibleUser(currentUser, "switch company context");
         if (targetCompanyId == null) {
             throw new BadRequestException("Target company ID is required");
         }
@@ -107,9 +99,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
         Company targetCompany = companyRepository.findById(targetCompanyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
 
-        if (Boolean.TRUE.equals(targetCompany.getDeleted())
-                || "DELETED".equalsIgnoreCase(targetCompany.getStatus())
-                || "SUSPENDED".equalsIgnoreCase(targetCompany.getStatus())) {
+        if (!isEligibleCompany(targetCompany)) {
             throw new BadRequestException("Access denied: Selected company is inactive or suspended");
         }
 
@@ -138,11 +128,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
 
         List<CompanyMember> allMemberships = companyMemberRepository.findByUserId(currentUser.getId());
         long eligibleCount = allMemberships.stream()
-                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
-                .filter(m -> m.getCompany() != null
-                        && !Boolean.TRUE.equals(m.getCompany().getDeleted())
-                        && !"DELETED".equalsIgnoreCase(m.getCompany().getStatus())
-                        && !"SUSPENDED".equalsIgnoreCase(m.getCompany().getStatus()))
+                .filter(this::isEligibleMembership)
                 .count();
 
         log.info("User {} successfully switched active company context to company {}", currentUser.getId(), targetCompanyId);
@@ -152,9 +138,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
     @Override
     @Transactional(readOnly = true)
     public List<TeamMemberResponse> getMyMemberships(User currentUser) {
-        if (currentUser == null) {
-            throw new UnauthorizedException("Authentication is required");
-        }
+        requireEligibleUser(currentUser, "retrieve company memberships");
 
         List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId());
 
@@ -165,11 +149,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
         // If no saved preference, try finding the deterministic default active company ID
         if (currentActiveCompanyId == null) {
             List<CompanyMember> eligible = memberships.stream()
-                    .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
-                    .filter(m -> m.getCompany() != null
-                            && !Boolean.TRUE.equals(m.getCompany().getDeleted())
-                            && !"DELETED".equalsIgnoreCase(m.getCompany().getStatus())
-                            && !"SUSPENDED".equalsIgnoreCase(m.getCompany().getStatus()))
+                    .filter(this::isEligibleMembership)
                     .toList();
             if (!eligible.isEmpty()) {
                 currentActiveCompanyId = resolveDeterministicDefault(eligible).getCompany().getId();
@@ -179,11 +159,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
         final Long activeCompanyId = currentActiveCompanyId;
 
         return memberships.stream().map(m -> {
-            boolean isEligible = m.getStatus() == CompanyMemberStatus.ACTIVE
-                    && m.getCompany() != null
-                    && !Boolean.TRUE.equals(m.getCompany().getDeleted())
-                    && !"DELETED".equalsIgnoreCase(m.getCompany().getStatus())
-                    && !"SUSPENDED".equalsIgnoreCase(m.getCompany().getStatus());
+            boolean isEligible = isEligibleMembership(m);
 
             boolean isCurrent = activeCompanyId != null
                     && m.getCompany() != null
@@ -228,7 +204,7 @@ public class CompanyContextServiceImpl implements CompanyContextService {
     @Override
     @Transactional
     public void clearActiveCompanyContext(User currentUser) {
-        if (currentUser == null) return;
+        requireEligibleUser(currentUser, "clear company context");
         userPreferenceRepository.findByUserId(currentUser.getId()).ifPresent(pref -> {
             pref.setActiveCompanyId(null);
             userPreferenceRepository.save(pref);
@@ -250,6 +226,25 @@ public class CompanyContextServiceImpl implements CompanyContextService {
 
         // Priority 3: First available eligible membership
         return eligibleMemberships.get(0);
+    }
+
+    private void requireEligibleUser(User currentUser, String operation) {
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new UnauthorizedException("Eligible authentication is required to " + operation);
+        }
+    }
+
+    private boolean isEligibleMembership(CompanyMember member) {
+        return member != null
+                && member.getStatus() == CompanyMemberStatus.ACTIVE
+                && isEligibleCompany(member.getCompany());
+    }
+
+    private boolean isEligibleCompany(Company company) {
+        return company != null
+                && !Boolean.TRUE.equals(company.getDeleted())
+                && ("ACTIVE".equalsIgnoreCase(company.getStatus())
+                || "APPROVED".equalsIgnoreCase(company.getStatus()));
     }
 
     private CompanyActiveContextResponse buildActiveContextResponse(CompanyMember member, int totalEligible) {

@@ -5,7 +5,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Entity
+@Entity(name = "AppComplianceAssessmentEntity")
 @Table(name = "app_compliance_assessments")
 @Getter
 @Setter

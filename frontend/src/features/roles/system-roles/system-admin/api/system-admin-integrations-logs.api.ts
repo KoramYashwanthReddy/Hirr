@@ -36,7 +36,7 @@ export const systemAdminIntegrationsLogsApi = {
   async getLegacyLogs(): Promise<IntegrationLogData[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/integrations/logs', headers);
+      const res = await adminFetch('/api/v1/system-roles/integrations/logs', headers);
       if (res?.ok) {
         const json = await res.json();
         return Array.isArray(json.data) ? json.data : [];

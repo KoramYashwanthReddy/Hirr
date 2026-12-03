@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Users,
   ShieldCheck,
+  Activity,
 } from 'lucide-react';
 import { SystemAdminJobItem } from '../../types/system-admin.types';
 import { JobDetailTab } from '../../hooks/useJobDetail';
@@ -17,7 +18,9 @@ export interface JobDetailsHeaderSectionProps {
   jobId: string | number;
   activeTab: JobDetailTab;
   applicationsCount: number;
+  activityCount?: number;
   isLoading: boolean;
+  basePath?: string;
   onTabChange: (tab: JobDetailTab) => void;
   onRefresh: () => void;
 }
@@ -27,13 +30,16 @@ export const JobDetailsHeaderSection: React.FC<JobDetailsHeaderSectionProps> = (
   jobId,
   activeTab,
   applicationsCount,
+  activityCount,
   isLoading,
+  basePath = '/system-admin/jobs',
   onTabChange,
   onRefresh,
 }) => {
   const tabs: { id: JobDetailTab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }[] = [
     { id: 'overview', label: 'Overview & Specs', icon: Briefcase },
     { id: 'applications', label: 'Applications Received', icon: Users, count: applicationsCount },
+    { id: 'activity', label: 'Audit & Activity', icon: Activity, count: activityCount },
     { id: 'governance', label: 'Governance & Lifecycle', icon: ShieldCheck },
   ];
 
@@ -45,7 +51,7 @@ export const JobDetailsHeaderSection: React.FC<JobDetailsHeaderSectionProps> = (
       {/* 1. Back button & Actions bar */}
       <div className="flex items-center justify-between gap-3">
         <Link
-          to="/system-admin/jobs"
+          to={basePath}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />

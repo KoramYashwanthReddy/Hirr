@@ -42,6 +42,10 @@ public class User {
     @Column(name = "password", nullable = false)
     private String password;
 
+    @Column(name = "credential_version", nullable = false)
+    @Builder.Default
+    private long credentialVersion = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
     @Builder.Default
@@ -209,7 +213,7 @@ public class User {
             this.twoFactorEnabled = Boolean.FALSE;
         }
         if (this.email != null) {
-            this.email = this.email.trim().toLowerCase();
+            this.email = this.email.trim().toLowerCase(java.util.Locale.ROOT);
         }
         if (this.role == null) {
             this.role = Role.USER;
@@ -238,7 +242,9 @@ public class User {
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
         if (this.twoFactorEnabled == null) {
-            this.twoFactorEnabled = Boolean.TRUE;
+            // A legacy/null value must fail closed. An unrelated user update
+            // must never silently enable a second-factor requirement.
+            this.twoFactorEnabled = Boolean.FALSE;
         }
         if (this.name == null || this.name.isBlank()) {
             String first = firstName != null ? firstName.trim() : "";

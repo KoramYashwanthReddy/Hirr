@@ -1,7 +1,9 @@
 import React from 'react';
 import { CompanyVerificationItem, VerificationEventItem } from '../../types/system-admin.types';
+import { VerificationWorkflowStageItem } from '../../types/verification-stages.types';
 import { VerificationDetailTab } from '../../hooks/useVerificationDetail';
 import {
+  VerificationStagesStepperTab,
   VerificationSignalsTab,
   VerificationProfileTab,
   VerificationEventsTab,
@@ -11,9 +13,13 @@ import {
 export interface VerificationCaseContentSectionProps {
   verification: CompanyVerificationItem | null;
   events: VerificationEventItem[];
+  stages: VerificationWorkflowStageItem[];
+  selectedStageKey: string;
   activeTab: VerificationDetailTab;
   isLoading: boolean;
   isSubmitting: boolean;
+  onSelectStage: (stageKey: string) => void;
+  onReviewStage: (stageKey: string, decision: string, notes?: string) => Promise<boolean>;
   onSubmitDecision: (
     action: string,
     reason?: string,
@@ -25,9 +31,13 @@ export interface VerificationCaseContentSectionProps {
 export const VerificationCaseContentSection: React.FC<VerificationCaseContentSectionProps> = ({
   verification,
   events,
+  stages,
+  selectedStageKey,
   activeTab,
   isLoading,
   isSubmitting,
+  onSelectStage,
+  onReviewStage,
   onSubmitDecision,
 }) => {
   if (isLoading && !verification) {
@@ -49,6 +59,19 @@ export const VerificationCaseContentSection: React.FC<VerificationCaseContentSec
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-8">
+      {activeTab === 'stages' && (
+        <VerificationStagesStepperTab
+          verification={verification}
+          stages={stages}
+          selectedStageKey={selectedStageKey}
+          isSubmitting={isSubmitting}
+          onSelectStage={onSelectStage}
+          onReviewStage={onReviewStage}
+          onFinalApprove={() =>
+            onSubmitDecision('APPROVE', undefined, 'Authoritative KYB verification clearance granted')
+          }
+        />
+      )}
       {activeTab === 'signals' && <VerificationSignalsTab verification={verification} />}
       {activeTab === 'profile' && <VerificationProfileTab verification={verification} />}
       {activeTab === 'history' && <VerificationEventsTab events={events} />}

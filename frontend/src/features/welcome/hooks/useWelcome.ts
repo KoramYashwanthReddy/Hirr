@@ -4,6 +4,7 @@ import { ROLE_WELCOME_CONFIGS, DEFAULT_WELCOME_CONFIG } from '../data/welcome.da
 import { ROLE_REDIRECT_MAP } from '../../auth/data/auth.data';
 import { UserSession } from '../../auth/types/auth.types';
 import { WelcomeRoleConfig, WelcomePreferences } from '../types/welcome.types';
+import { getBrowserAccessToken } from '../../../core/auth/session';
 
 export const useWelcome = () => {
   const [user, setUser] = useState<UserSession | null>(null);
@@ -27,7 +28,7 @@ export const useWelcome = () => {
   }, []);
 
   const checkWelcomeEligibility = useCallback(async () => {
-    const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+    const token = getBrowserAccessToken();
     if (!token) {
       window.location.replace('/auth/login/');
       return;

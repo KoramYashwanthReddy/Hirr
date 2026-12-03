@@ -343,13 +343,16 @@ public class JobPosting {
     }
 
     public boolean isPubliclyDiscoverable() {
-        if (!"ACTIVE".equalsIgnoreCase(this.status)) {
+        if (!("ACTIVE".equalsIgnoreCase(this.status) || "PUBLISHED".equalsIgnoreCase(this.status))) {
             return false;
         }
         if (this.approvalStatus != null && !"APPROVED".equalsIgnoreCase(this.approvalStatus)) {
             return false;
         }
-        if (this.expiresAt != null && this.expiresAt.isBefore(LocalDateTime.now())) {
+        if (this.scheduledPublishAt != null && this.scheduledPublishAt.isAfter(LocalDateTime.now())) {
+            return false;
+        }
+        if (this.expiresAt != null && !this.expiresAt.isAfter(LocalDateTime.now())) {
             return false;
         }
         return true;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, RefreshCw, Building2, Users, Briefcase, Send, Activity, Settings2,
+  ArrowLeft, RefreshCw, Building2, Users, Briefcase, Send, Activity, Settings2, ShieldCheck,
 } from 'lucide-react';
 import { CompanyDetailData } from '../../types/system-admin.types';
 import { CompanyModalTab } from '../../hooks/useCompanyDetail';
@@ -101,6 +101,15 @@ export const CompanyDetailsHeaderSection: React.FC<CompanyDetailsHeaderSectionPr
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate(`/system-admin/verification/${companyId}`)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs shadow-blue-600/20"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>KYB Verification Case</span>
+            </button>
+
             <button
               type="button"
               onClick={onRefresh}

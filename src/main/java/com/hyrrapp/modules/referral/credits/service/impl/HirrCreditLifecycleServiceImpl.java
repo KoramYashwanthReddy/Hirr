@@ -843,7 +843,7 @@ public class HirrCreditLifecycleServiceImpl implements HirrCreditLifecycleServic
             return; // Internal system worker execution
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
         }
@@ -855,7 +855,7 @@ public class HirrCreditLifecycleServiceImpl implements HirrCreditLifecycleServic
             return; // Internal system execution
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
             if (companyId != null) {
@@ -876,7 +876,7 @@ public class HirrCreditLifecycleServiceImpl implements HirrCreditLifecycleServic
             return;
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
             if (referrerUserId != null && principal.getId().equals(referrerUserId)) {

@@ -23,7 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/super-admin/billing/refunds")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'FINANCE_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'FINANCE_ADMIN')")
 public class RefundAdminController {
 
     private final RefundOrchestrationService orchestrationService;

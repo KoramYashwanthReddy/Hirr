@@ -5,4 +5,5 @@ export * from './SystemAdminJobListItem';
 export * from './JobDetailsModal';
 export * from './JobDetailOverviewTab';
 export * from './JobDetailApplicationsTab';
+export * from './JobDetailActivityTab';
 export * from './JobDetailGovernanceTab';

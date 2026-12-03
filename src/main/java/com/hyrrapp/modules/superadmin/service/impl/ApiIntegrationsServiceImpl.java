@@ -553,10 +553,10 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
                         .quickStartSteps(List.of(
                                 ApiDocumentationDto.QuickStartStep.builder().stepNumber(1).title("Request an auth token").description("Send your admin credentials to /api/v1/auth/login.").build(),
                                 ApiDocumentationDto.QuickStartStep.builder().stepNumber(2).title("Attach bearer header").description("Add 'Authorization: Bearer <token>' to subsequent HTTP headers.").build(),
-                                ApiDocumentationDto.QuickStartStep.builder().stepNumber(3).title("Token refresh").description("Tokens expire after 24 hours. Refresh via /api/v1/auth/refresh.").build()
+                                ApiDocumentationDto.QuickStartStep.builder().stepNumber(3).title("Token refresh").description("Access tokens expire after 15 minutes. Refresh via /api/v1/auth/refresh.").build()
                         ))
                         .curlExample("curl -X POST https://hyrrapp.com/api/v1/auth/login \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"email\":\"superadmin@hyrrapp.com\",\"password\":\"YOUR_PASSWORD\"}'")
-                        .jsonExample("{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlN1cGVyIEFkbWluIn0.signature\",\n    \"tokenType\": \"Bearer\",\n    \"expiresIn\": 86400\n  },\n  \"message\": \"Authentication successful\"\n}")
+                        .jsonExample("{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlN1cGVyIEFkbWluIn0.signature\",\n    \"tokenType\": \"Bearer\",\n    \"expiresIn\": 900\n  },\n  \"message\": \"Authentication successful\"\n}")
                         .build();
 
             case "rate-limits":

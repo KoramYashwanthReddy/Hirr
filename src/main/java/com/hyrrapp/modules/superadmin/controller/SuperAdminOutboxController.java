@@ -31,7 +31,7 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping({"/api/v1/billing/admin/outbox", "/api/billing/admin/outbox", "/api/v1/admin/outbox", "/api/super-admin/outbox"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
 public class SuperAdminOutboxController {
 
     private final OutboxEventRepository outboxEventRepository;

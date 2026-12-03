@@ -1,9 +1,11 @@
 import {
   RegisterPayload,
+  EmailVerificationResponse,
   InitialProfilePayload,
   AuthApiResponse,
   UserSession,
 } from '../types/auth.types';
+import { authFetch } from '../../../core/auth/session';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -29,7 +31,7 @@ export const registerApi = {
       }
     }
 
-    const res = await fetch('/api/auth/register', {
+    const res = await authFetch('/api/auth/register', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify(userData),
@@ -48,7 +50,7 @@ export const registerApi = {
   },
 
   async sendOtp(email: string): Promise<AuthApiResponse<{ generatedCode?: string }>> {
-    const res = await fetch('/api/auth/send-otp', {
+    const res = await authFetch('/api/auth/send-otp', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ email }),
@@ -60,14 +62,14 @@ export const registerApi = {
     }));
   },
 
-  async verifyOtp(email: string, otpCode: string): Promise<AuthApiResponse<{ verified?: boolean }>> {
-    const res = await fetch('/api/auth/verify-otp', {
+  async verifyOtp(email: string, otpCode: string): Promise<AuthApiResponse<EmailVerificationResponse>> {
+    const res = await authFetch('/api/auth/verify-otp', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ email, otpCode, otp: otpCode }),
     });
 
-    const data: AuthApiResponse<{ verified?: boolean }> = await res.json().catch(() => ({
+    const data: AuthApiResponse<EmailVerificationResponse> = await res.json().catch(() => ({
       success: false,
       message: 'Failed to verify OTP code.',
     }));
@@ -90,13 +92,9 @@ export const registerApi = {
   },
 
   async saveInitialProfile(payload: InitialProfilePayload): Promise<AuthApiResponse<UserSession>> {
-    const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
     const headers: Record<string, string> = { ...JSON_HEADERS };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
 
-    const res = await fetch('/api/profile/initial-setup', {
+    const res = await authFetch('/api/profile/initial-setup', {
       method: 'PUT',
       headers,
       body: JSON.stringify(payload),

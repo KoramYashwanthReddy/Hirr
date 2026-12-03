@@ -296,16 +296,7 @@ public class CompanyVerificationController {
 
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> getVerificationStatus(Authentication authentication) {
-        String userEmail = authentication.getName();
-        User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
-
-        CompanyVerificationCase vCase = caseRepository.findByOwnerUserId(user.getId())
-                .or(() -> companyMemberRepository.findByUserId(user.getId()).stream().findFirst()
-                        .flatMap(m -> caseRepository.findByCompanyId(m.getCompany().getId())))
-                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found for user: " + userEmail));
-
-        VerificationCaseResponse response = adminVerificationService.getVerificationCaseDetails(vCase.getId());
+        VerificationCaseResponse response = adminVerificationService.getVerificationStatusForUser(authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Verification status retrieved", response));
     }
 
@@ -314,15 +305,6 @@ public class CompanyVerificationController {
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> getCaseDetails(
             @PathVariable Long caseId,
             Authentication authentication) {
-        String userEmail = authentication.getName();
-        User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
-
-        CompanyVerificationCase vCase = caseRepository.findById(caseId)
-                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found: " + caseId));
-
-        documentService.validateOwnershipOrAdmin(vCase, user);
-
         VerificationCaseResponse response = adminVerificationService.getVerificationCaseDetails(caseId);
         return ResponseEntity.ok(ApiResponse.success("Case details retrieved", response));
     }
@@ -537,6 +519,17 @@ public class CompanyVerificationController {
         return ResponseEntity.ok(ApiResponse.success("Reviewer verification cases retrieved successfully", cases));
     }
 
+    @PostMapping({"/review/cases/{caseId}/approve", "/cases/{caseId}/approve"})
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or @verificationSecurity.canReviewCase(#caseId)")
+    public ResponseEntity<ApiResponse<VerificationCaseResponse>> approveFullCase(
+            @PathVariable Long caseId,
+            @RequestBody(required = false) com.hyrrapp.modules.company.dto.StageReviewRequest request,
+            Authentication authentication) {
+        VerificationCaseResponse response = adminVerificationService.approveFullCase(
+                caseId, authentication.getName(), request != null ? request.getNotes() : "Full verification approved");
+        return ResponseEntity.ok(ApiResponse.success("Verification case approved and company activated", response));
+    }
+
     @PostMapping("/review/cases/{caseId}/stages/{stageKey}/decision")
     @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canReviewCase(#caseId)")
     public ResponseEntity<ApiResponse<StageExecutionDto>> recordReviewerDecision(
@@ -690,7 +683,7 @@ public class CompanyVerificationController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.VerificationSyncStatusResponse>> getSyncStatus(
             @PathVariable Long caseId,
             Authentication authentication) {
-        CompanyVerificationCase vCase = caseRepository.findById(caseId)
+        CompanyVerificationCase vCase = caseRepository.findByIdWithCompany(caseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found: " + caseId));
         if (vCase.getCompany() != null) {
             verificationSecurity.resolveAuthorizedCompanyId(vCase.getCompany().getId());

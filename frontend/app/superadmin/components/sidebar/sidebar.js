@@ -362,17 +362,124 @@ window.SuperAdminSidebar = {
         return html;
     },
 
+    async logout() {
+        const signoutBtn = document.getElementById('btn-sa-signout');
+        if (signoutBtn) {
+            signoutBtn.disabled = true;
+            signoutBtn.style.opacity = '0.5';
+            signoutBtn.style.cursor = 'wait';
+        }
+
+        try {
+            // 1. Fetch CSRF token for secure state-changing POST /api/auth/logout
+            let csrfToken = null;
+            try {
+                const csrfRes = await fetch('/api/auth/csrf', {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'include'
+                });
+                if (csrfRes.ok) {
+                    const csrfData = await csrfRes.json().catch(() => null);
+                    csrfToken = csrfData?.data?.token || csrfData?.token;
+                }
+            } catch (e) {
+                // Non-blocking fallback
+            }
+
+            // 2. Call backend to invalidate refresh token & expire HYRR_REFRESH_TOKEN cookie
+            const token = localStorage.getItem('hyrr_access_token') ||
+                          localStorage.getItem('token') ||
+                          localStorage.getItem('auth_token') ||
+                          localStorage.getItem('jwt');
+            const headers = { 'Accept': 'application/json' };
+            if (csrfToken) {
+                headers['X-XSRF-TOKEN'] = csrfToken;
+                headers['X-CSRF-TOKEN'] = csrfToken;
+            }
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            await fetch('/api/auth/logout', {
+                method: 'POST',
+                headers,
+                credentials: 'include'
+            }).catch(() => null);
+        } catch (e) {
+            // Client cleanup must always proceed
+        } finally {
+            // 3. Clear all authentication, user, and session artifacts from localStorage
+            const KEYS_TO_REMOVE = [
+                'hyrr_access_token',
+                'auth_token',
+                'token',
+                'hyrr_auth_token',
+                'hyrr_token',
+                'careertrack_token',
+                'jwt',
+                'hyrr_refresh_token',
+                'refresh_token',
+                'hyrr_user_data',
+                'user',
+                'hyrr_user',
+                'user_info',
+                'user_email',
+                'user_role',
+                'current_company_id',
+                'active_company_id',
+                'company_id',
+                'current_company_name',
+                'company_name',
+                'current_company_role',
+                'hyrr_company_role',
+                'hyrr_company_status',
+                'role',
+                'roles',
+                'hyrr_trusted_device_choice'
+            ];
+
+            KEYS_TO_REMOVE.forEach(k => {
+                try { localStorage.removeItem(k); } catch (e) {}
+            });
+            try { sessionStorage.clear(); } catch (e) {}
+
+            // 4. Invalidate shared storage & authManager if present in memory
+            if (window.storage && typeof window.storage.clearAuth === 'function') {
+                try { window.storage.clearAuth(); } catch (e) {}
+            }
+            if (window.HIRR_AUTH_MANAGER && typeof window.HIRR_AUTH_MANAGER.logout === 'function') {
+                try { await window.HIRR_AUTH_MANAGER.logout(); } catch (e) {}
+            }
+
+            // 5. Hard redirect to login page
+            window.location.replace('/auth/login/');
+        }
+    },
+
     bindEvents() {
         const signoutBtn = document.getElementById('btn-sa-signout');
         if (signoutBtn) {
-            signoutBtn.addEventListener('click', () => {
-                localStorage.removeItem('hyrr_access_token');
-                localStorage.removeItem('auth_token');
-                localStorage.removeItem('token');
-                localStorage.removeItem('hyrr_user');
-                localStorage.removeItem('user');
-                window.location.replace('/auth/login/');
-            });
+            signoutBtn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.logout();
+            };
         }
     }
 };
+
+// Document-level fallback listener so signout always works regardless of dynamic re-rendering
+if (typeof document !== 'undefined' && !window._saSignoutListenerAttached) {
+    window._saSignoutListenerAttached = true;
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('#btn-sa-signout, .sa-sidebar-signout-btn');
+        if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (window.SuperAdminSidebar && typeof window.SuperAdminSidebar.logout === 'function') {
+                window.SuperAdminSidebar.logout();
+            }
+        }
+    });
+}

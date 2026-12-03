@@ -21,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/superadmin/subscription/plan-builder", "/api/super-admin/subscription/plan-builder"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminPlanBuilderController {
 
     private final DynamicPlanBuilderService planBuilderService;

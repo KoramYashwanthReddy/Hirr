@@ -12,9 +12,9 @@ export const IntegrationAnalyticsCharts: React.FC<Props> = ({ analytics, loading
     <div className="space-y-6">
       {/* Top metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl border border-border/40 bg-card/60">
-          <span className="text-xs text-muted-foreground">Total API Invocations</span>
-          <div className="text-2xl font-bold font-space-grotesk mt-1 text-foreground">
+        <div className="p-4 rounded-xl border border-slate-200 bg-white">
+          <span className="text-xs text-slate-500">Total API Invocations</span>
+          <div className="text-2xl font-bold font-space-grotesk mt-1 text-slate-900">
             {loading ? '...' : (analytics?.totalInvocations ?? 0).toLocaleString()}
           </div>
           <div className="flex items-center gap-1 text-[11px] text-emerald-500 mt-1">
@@ -23,37 +23,37 @@ export const IntegrationAnalyticsCharts: React.FC<Props> = ({ analytics, loading
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border/40 bg-card/60">
-          <span className="text-xs text-muted-foreground">Overall Success Rate</span>
+        <div className="p-4 rounded-xl border border-slate-200 bg-white">
+          <span className="text-xs text-slate-500">Overall Success Rate</span>
           <div className="text-2xl font-bold font-space-grotesk mt-1 text-emerald-500">
             {analytics?.successRate ?? 99.9}%
           </div>
-          <div className="text-[11px] text-muted-foreground mt-1">High fidelity SLA target</div>
+          <div className="text-[11px] text-slate-500 mt-1">High fidelity SLA target</div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border/40 bg-card/60">
-          <span className="text-xs text-muted-foreground">Average Execution Latency</span>
-          <div className="text-2xl font-bold font-space-grotesk mt-1 text-foreground">
+        <div className="p-4 rounded-xl border border-slate-200 bg-white">
+          <span className="text-xs text-slate-500">Average Execution Latency</span>
+          <div className="text-2xl font-bold font-space-grotesk mt-1 text-slate-900">
             {analytics?.avgLatencyMs ?? 38}ms
           </div>
-          <div className="text-[11px] text-muted-foreground mt-1">Sub-second execution</div>
+          <div className="text-[11px] text-slate-500 mt-1">Sub-second execution</div>
         </div>
 
-        <div className="p-4 rounded-xl border border-border/40 bg-card/60">
-          <span className="text-xs text-muted-foreground">Data Volume Transferred</span>
-          <div className="text-2xl font-bold font-space-grotesk mt-1 text-foreground">
+        <div className="p-4 rounded-xl border border-slate-200 bg-white">
+          <span className="text-xs text-slate-500">Data Volume Transferred</span>
+          <div className="text-2xl font-bold font-space-grotesk mt-1 text-slate-900">
             {analytics?.totalDataTransferredMb ?? 142} MB
           </div>
-          <div className="text-[11px] text-muted-foreground mt-1">Payload streams & syncs</div>
+          <div className="text-[11px] text-slate-500 mt-1">Payload streams & syncs</div>
         </div>
       </div>
 
       {/* Provider breakdown */}
-      <div className="rounded-xl border border-border/40 bg-card/60 p-5 space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-semibold text-foreground">Provider Traffic & Volume Distribution</h4>
-            <p className="text-xs text-muted-foreground">Throughput broken down by connected third-party platform</p>
+            <h4 className="text-sm font-semibold text-slate-900">Provider Traffic & Volume Distribution</h4>
+            <p className="text-xs text-slate-500">Throughput broken down by connected third-party platform</p>
           </div>
         </div>
 
@@ -66,11 +66,11 @@ export const IntegrationAnalyticsCharts: React.FC<Props> = ({ analytics, loading
           ]).map(p => (
             <div key={p.name} className="space-y-1">
               <div className="flex justify-between text-xs">
-                <span className="font-medium text-foreground">{p.name}</span>
-                <span className="text-muted-foreground font-mono">{p.count.toLocaleString()} calls ({p.percentage}%)</span>
+                <span className="font-medium text-slate-900">{p.name}</span>
+                <span className="text-slate-500 font-mono">{p.count.toLocaleString()} calls ({p.percentage}%)</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${p.percentage}%` }} />
+              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-full bg-blue-600 rounded-full transition-all duration-500" style={{ width: `${p.percentage}%` }} />
               </div>
             </div>
           ))}

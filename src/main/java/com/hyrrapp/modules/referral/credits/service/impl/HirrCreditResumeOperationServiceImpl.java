@@ -945,7 +945,7 @@ public class HirrCreditResumeOperationServiceImpl implements HirrCreditResumeOpe
         UserDocument doc = userDocumentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume document not found with ID: " + documentId));
         if (doc.getUser() == null || !doc.getUser().getId().equals(principal.getId())) {
-            if (principal.getRole() != Role.ADMIN && principal.getRole() != Role.SUPER_ADMIN) {
+            if (principal.getRole() != Role.ADMIN && principal.getRole() != Role.SYSTEM_ADMIN && principal.getRole() != Role.SUPER_ADMIN) {
                 throw new UnauthorizedException("Access denied: You do not own resume document " + documentId);
             }
         }
@@ -1127,7 +1127,7 @@ public class HirrCreditResumeOperationServiceImpl implements HirrCreditResumeOpe
     }
 
     private void verifyOperationOwnership(UserPrincipal principal, HirrCreditResumeOperationEntity op) {
-        if (principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN) {
+        if (principal.getRole() == Role.ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.SUPER_ADMIN) {
             return;
         }
         if (!Objects.equals(op.getOwnerUserId(), principal.getId())) {

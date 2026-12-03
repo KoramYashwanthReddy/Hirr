@@ -293,7 +293,7 @@ public class ReferralRiskAssessmentServiceImpl implements ReferralRiskAssessment
             Authentication authentication, RiskRuleCategory category, Boolean enabledOnly) {
 
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         if (!isPlatformAdmin && !authorizationService.hasPermission(authentication, ReferralPermission.REFERRAL_ADMINISTRATION_READ)) {
             throw new ReferralAccessDeniedException(
                     "REF-AUTH-001", ReferralErrorCode.REFERRAL_TENANT_ACCESS_DENIED.name(), "Platform administration rights required to view risk rules.");
@@ -317,7 +317,7 @@ public class ReferralRiskAssessmentServiceImpl implements ReferralRiskAssessment
             Authentication authentication, Long ruleId, UpdateRiskRuleRequest request) {
 
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         if (!isPlatformAdmin && !authorizationService.hasPermission(authentication, ReferralPermission.REFERRAL_ADMINISTRATION_MANAGE)) {
             throw new ReferralAccessDeniedException(
                     "REF-AUTH-001", ReferralErrorCode.REFERRAL_TENANT_ACCESS_DENIED.name(), "Platform administration rights required to modify risk rules.");
@@ -1119,7 +1119,7 @@ public class ReferralRiskAssessmentServiceImpl implements ReferralRiskAssessment
 
     private Long resolveAuthorizedCompanyId(Authentication authentication, Long requestedCompanyId, ReferralPermission permission) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         Long effectiveCompanyId = requestedCompanyId;
         if (effectiveCompanyId == null && !isPlatformAdmin) {

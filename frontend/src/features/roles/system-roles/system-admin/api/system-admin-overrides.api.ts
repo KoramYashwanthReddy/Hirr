@@ -5,7 +5,7 @@ export const systemAdminOverridesApi = {
   async getOverrides(): Promise<CompanyOverrideItem[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/company-overrides', headers);
+      const res = await adminFetch('/api/v1/system-roles/company-overrides', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -20,7 +20,7 @@ export const systemAdminOverridesApi = {
   async createOverride(data: Partial<CompanyOverrideItem>): Promise<{ success: boolean; error?: string }> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/company-overrides', headers, {
+      const res = await adminFetch('/api/v1/system-roles/company-overrides', headers, {
         method: 'POST',
         body: JSON.stringify(data),
       });
@@ -33,7 +33,7 @@ export const systemAdminOverridesApi = {
   async deleteOverride(id: number): Promise<boolean> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch(`/api/super-admin/company-overrides/${id}`, headers, {
+      const res = await adminFetch(`/api/v1/system-roles/company-overrides/${id}`, headers, {
         method: 'DELETE',
       });
       return res?.ok || false;

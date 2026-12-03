@@ -95,7 +95,7 @@ public class ReferralConfigurationServiceImpl implements ReferralConfigurationSe
     @Transactional(readOnly = true)
     public ReferralConfigurationOverviewDto getConfigurationOverview(Authentication authentication, Long companyId) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         Long effectiveCompanyId = companyId;
         if (!isPlatformAdmin) {
@@ -1091,7 +1091,7 @@ public class ReferralConfigurationServiceImpl implements ReferralConfigurationSe
 
     private Long resolveAuthorizedReadCompanyId(Authentication authentication, Long requestedCompanyId) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         Long effectiveCompanyId = requestedCompanyId != null ? requestedCompanyId : TenantContextHolder.getTenantId();
         if (effectiveCompanyId != null && !isPlatformAdmin) {

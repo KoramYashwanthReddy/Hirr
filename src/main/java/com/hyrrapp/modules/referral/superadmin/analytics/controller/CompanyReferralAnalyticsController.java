@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping({"/api/v1/company/{companyId}/referrals/analytics", "/api/company/{companyId}/referrals/analytics", "/api/v1/companies/{companyId}/referrals/analytics"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
 public class CompanyReferralAnalyticsController {
 
     private final ReferralPerformanceAnalyticsService analyticsService;

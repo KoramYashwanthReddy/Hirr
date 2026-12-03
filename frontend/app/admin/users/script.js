@@ -806,8 +806,6 @@ export function handleUmAction(actionType, targetUserId) {
         alert('Security Policy: Impersonation sessions require Super Administrator privileges.');
     } else if (actionType === 'reset-pass') {
         setElementText('um-confirm-reset-name', user.name || user.email || `User #${userId}`);
-        const customPass = document.getElementById('um-reset-custom-pass');
-        if (customPass) customPass.value = '';
         openUmModal('um-modal-confirm-reset');
     } else if (actionType === 'email') {
         openUmEmailModal(userId);
@@ -1183,18 +1181,12 @@ function initUserManagementEvents() {
         btnExecReset.dataset.bound = 'true';
         btnExecReset.addEventListener('click', async () => {
             if (!umActiveUserId) return;
-            const customPass = document.getElementById('um-reset-custom-pass')?.value || '';
             try {
-                const res = await fetch(`/api/app/admin/users/${umActiveUserId}/reset-password`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password: customPass })
-                });
-                const json = await res.json();
+                const result = await adminUsersApi.resetPassword(umActiveUserId);
                 closeUmModal('um-modal-confirm-reset');
-                alert((json && json.message) ? json.message : 'Password reset successfully!');
+                showUmToast(result?.message || 'Password reset instructions requested.', 'success');
             } catch (err) {
-                alert('Error resetting password: ' + (err.message || 'Server error'));
+                showUmToast('Could not request password reset instructions. ' + (err.message || 'Server error'), 'error');
             }
         });
     }

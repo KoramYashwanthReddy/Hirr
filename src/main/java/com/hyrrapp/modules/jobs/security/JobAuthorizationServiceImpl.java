@@ -128,12 +128,13 @@ public class JobAuthorizationServiceImpl implements JobAuthorizationService {
         // viewable in read-only mode so candidates can see an honest "Applications Closed" state.
         // Draft, pending approval, rejected, or unapproved postings remain strictly private.
         boolean isApproved = (job.getApprovalStatus() == null || "APPROVED".equalsIgnoreCase(job.getApprovalStatus()));
-        boolean isUnpublishedStatus = "DRAFT".equalsIgnoreCase(job.getStatus())
-                || "PENDING_APPROVAL".equalsIgnoreCase(job.getStatus())
-                || "REJECTED".equalsIgnoreCase(job.getStatus())
-                || "ARCHIVED".equalsIgnoreCase(job.getStatus());
+        boolean isTerminalReadOnly = "CLOSED".equalsIgnoreCase(job.getStatus())
+                || "EXPIRED".equalsIgnoreCase(job.getStatus());
+        boolean wasPublished = job.getPublishedAt() != null;
+        boolean isNotScheduledForFuture = job.getScheduledPublishAt() == null
+                || !job.getScheduledPublishAt().isAfter(java.time.LocalDateTime.now());
 
-        if (isApproved && !isUnpublishedStatus && (job.getPublishedAt() != null || "CLOSED".equalsIgnoreCase(job.getStatus()) || "EXPIRED".equalsIgnoreCase(job.getStatus()) || (job.getExpiresAt() != null && job.getExpiresAt().isBefore(java.time.LocalDateTime.now())))) {
+        if (isApproved && isTerminalReadOnly && wasPublished && isNotScheduledForFuture) {
             return true;
         }
 

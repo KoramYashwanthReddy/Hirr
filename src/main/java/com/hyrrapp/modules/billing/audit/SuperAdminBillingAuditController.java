@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping({"/api/v1/admin/billing/audit", "/api/super-admin/billing/audit-trail"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminBillingAuditController {
 

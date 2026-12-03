@@ -1,7 +1,7 @@
 package com.hyrrapp.modules.company.service.impl;
 
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
-import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.company.dto.RolePermissionConfigResponse;
 import com.hyrrapp.modules.company.dto.UpdateRolePermissionsRequest;
@@ -73,6 +73,9 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
     @Transactional
     public RolePermissionConfigResponse updateRoleConfig(Long companyId, CompanyRole role, UpdateRolePermissionsRequest request, User currentUser) {
         verifyCompanyAdminAccess(companyId, currentUser);
+        if (request.getRole() != role) {
+            throw new BadRequestException("Role configuration request does not match the target role");
+        }
         if (role == CompanyRole.COMPANY_OWNER) {
             throw new org.springframework.security.access.AccessDeniedException("Owner permissions are not configurable through company role settings");
         }
@@ -90,7 +93,7 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
             entity.setAccessScopeDescription(request.getAccessScopeDescription());
         }
 
-        List<String> perms = request.getPermissions() != null ? request.getPermissions() : getDefaultPermissionsForRole(role);
+        List<String> perms = normalizePermissions(request.getPermissions(), role);
         entity.setPermissions(String.join(",", perms));
 
         CompanyRolePermission saved = rolePermissionRepository.save(entity);
@@ -152,9 +155,6 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
         if (currentUser == null || !currentUser.isEnabled()) {
             throw new AccessDeniedException("Access denied: active authentication is required");
         }
-        if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
-            return;
-        }
         CompanyMember member = memberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
                 .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
                 .orElse(null);
@@ -167,9 +167,6 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
         if (currentUser == null || !currentUser.isEnabled()) {
             throw new AccessDeniedException("Access denied: active authentication is required");
         }
-        if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
-            return;
-        }
         CompanyMember member = memberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
                 .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
                 .orElseThrow(() -> new AccessDeniedException("Access denied: Not an active member of this company"));
@@ -177,6 +174,22 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
         if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
             throw new AccessDeniedException("Only Company Owner and Company Admin can configure role permissions");
         }
+    }
+
+    private List<String> normalizePermissions(List<String> requestedPermissions, CompanyRole role) {
+        List<String> permissions = requestedPermissions == null
+                ? getDefaultPermissionsForRole(role)
+                : requestedPermissions.stream()
+                        .filter(Objects::nonNull)
+                        .map(String::trim)
+                        .filter(permission -> !permission.isEmpty())
+                        .distinct()
+                        .toList();
+        Set<String> allowed = new HashSet<>(getDefaultPermissionsForRole(role));
+        if (!allowed.containsAll(permissions)) {
+            throw new AccessDeniedException("Role configuration cannot grant permissions outside the approved role boundary");
+        }
+        return permissions;
     }
 
     private String formatRoleName(CompanyRole role) {

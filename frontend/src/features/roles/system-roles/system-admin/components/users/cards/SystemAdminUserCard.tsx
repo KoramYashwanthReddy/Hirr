@@ -78,19 +78,19 @@ export const SystemAdminUserCard: React.FC<SystemAdminUserCardProps> = ({
               <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                 <div className="flex items-center gap-1.5 text-slate-600 truncate">
                   <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate font-medium">{user.company || 'Platform Core'}</span>
+                  <span className="truncate font-medium">{user.company ? user.company : 'Independent'}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-600 truncate">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="truncate font-medium">MFA Active</span>
+                  <span className="truncate font-medium">{user.status === 'ACTIVE' ? 'Verified Active' : user.status || 'Registered'}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-600 truncate">
                   <KeyRound className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span className="truncate font-medium font-mono text-[10px]">AUTH: Bearer</span>
+                  <span className="truncate font-medium font-mono text-[10px]">{user.role}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-600 truncate">
                   <Activity className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span className="truncate font-medium">Audit Clean</span>
+                  <span className="truncate font-medium">ID: #{user.id}</span>
                 </div>
               </div>
 

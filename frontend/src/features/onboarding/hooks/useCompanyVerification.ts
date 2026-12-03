@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { onboardingApi } from '../api/onboarding.api';
 import { verificationWorkspaceApi } from '../api/verification.api';
+import { logoutBrowserSession } from '../../../core/auth/session';
 import {
   CompanyVerificationStatus,
   VerificationCaseOverview,
@@ -38,8 +39,7 @@ export const useCompanyVerification = () => {
   });
 
   const handleLogout = () => {
-    ['hyrr_access_token', 'token', 'hyrr_refresh_token', 'hyrr_user_data', 'user'].forEach((k) => localStorage.removeItem(k));
-    window.location.replace('/login');
+    void logoutBrowserSession().finally(() => window.location.replace('/login'));
   };
 
   const fetchMemberships = useCallback(async () => {

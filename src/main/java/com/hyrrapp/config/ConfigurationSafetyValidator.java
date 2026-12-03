@@ -7,6 +7,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -79,6 +80,31 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
         }
 
         if (isProduction) {
+            String serviceJwtSecret = environment.getProperty("hyrrapp.jwt.service-secret");
+            if (!StringUtils.hasText(serviceJwtSecret)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.jwt.service-secret]: Missing mandatory service JWT signing key in production environment."
+                );
+            }
+            String normalizedServiceSecret = serviceJwtSecret.trim();
+            if (isProhibitedSecret(normalizedServiceSecret)
+                    || normalizedServiceSecret.toLowerCase(java.util.Locale.ROOT).contains("change_me")
+                    || normalizedServiceSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.jwt.service-secret]: Service JWT signing key must be non-placeholder and contain at least 256 bits (32 bytes)."
+                );
+            }
+            if (StringUtils.hasText(jwtSecret)
+                    && java.security.MessageDigest.isEqual(
+                    jwtSecret.trim().getBytes(StandardCharsets.UTF_8),
+                    normalizedServiceSecret.getBytes(StandardCharsets.UTF_8))) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.jwt.service-secret]: User and service JWT signing keys must be distinct."
+                );
+            }
+        }
+
+        if (isProduction) {
             String supportWebhookSecret = environment.getProperty("hyrrapp.support.omnichannel.webhook-signing-key");
             if (!StringUtils.hasText(supportWebhookSecret)) {
                 throw new IllegalStateException(
@@ -125,6 +151,21 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                             "CONFIGURATION REJECTED [app.redis.host]: Redis is enabled in production but host is unspecified."
                     );
                 }
+                String redisPassword = environment.getProperty("spring.data.redis.password",
+                        environment.getProperty("REDIS_PASSWORD"));
+                if (!StringUtils.hasText(redisPassword) || isProhibitedSecret(redisPassword.trim())) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [spring.data.redis.password]: Redis requires a non-placeholder password in production."
+                    );
+                }
+            }
+
+            boolean redisFallbackToMemory = Boolean.parseBoolean(
+                    environment.getProperty("hyrrapp.redis.fallback-to-memory", "false"));
+            if (redisFallbackToMemory) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.redis.fallback-to-memory]: In-memory Redis fallback is prohibited in production because it cannot provide cross-instance rate limiting, locking, or cache consistency."
+                );
             }
 
             String internalKey = environment.getProperty("hyrrapp.services.internal-service-key",
@@ -207,6 +248,13 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                 }
             }
 
+            String passwordResetUrl = environment.getProperty("hyrrapp.auth.password-reset-url");
+            if (!isPublicPasswordResetUrl(passwordResetUrl)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.auth.password-reset-url]: Production password reset URL must be a public HTTPS reset-password page URL without credentials, query, or fragment."
+                );
+            }
+
             // 5. Production Actuator Management Exposure Invariants
             String exposedActuator = environment.getProperty("management.endpoints.web.exposure.include");
             if (StringUtils.hasText(exposedActuator)) {
@@ -222,6 +270,33 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
             }
 
             log.info("Production configuration safety invariants successfully verified.");
+        }
+    }
+
+    private boolean isPublicPasswordResetUrl(String value) {
+        if (!StringUtils.hasText(value)) return false;
+        try {
+            URI uri = URI.create(value.trim()).normalize();
+            String host = uri.getHost();
+            String path = uri.getPath();
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || host.isBlank()
+                    || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
+                return false;
+            }
+            String normalizedHost = host.toLowerCase(java.util.Locale.ROOT);
+            boolean ipLiteral = normalizedHost.contains(":")
+                    || normalizedHost.matches("\\d{1,3}(\\.\\d{1,3}){3}");
+            if (ipLiteral || !normalizedHost.contains(".") || normalizedHost.equals("localhost")
+                    || normalizedHost.endsWith(".localhost") || normalizedHost.endsWith(".local")
+                    || normalizedHost.endsWith(".internal") || normalizedHost.endsWith(".test")
+                    || normalizedHost.endsWith(".example") || normalizedHost.endsWith(".invalid")) {
+                return false;
+            }
+            return path != null && (path.endsWith("/auth/reset-password")
+                    || path.endsWith("/auth/reset-password/")) && !path.contains("..")
+                    && uri.isAbsolute() && !uri.isOpaque();
+        } catch (IllegalArgumentException invalidUrl) {
+            return false;
         }
     }
 

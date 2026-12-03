@@ -47,4 +47,18 @@ class HealthIndicatorTest {
         Health health = healthIndicator.health();
         assertThat(health.getStatus().getCode()).isEqualTo("DOWN");
     }
+
+    @Test
+    @DisplayName("Should report DOWN when required Redis is unavailable")
+    void testHealthDownWhenRedisIsUnavailable() {
+        when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class))).thenReturn(1);
+        when(cacheService.isAvailable()).thenReturn(false);
+        ProductionHealthIndicator healthIndicator = new ProductionHealthIndicator(jdbcTemplate, cacheService);
+        ReflectionTestUtils.setField(healthIndicator, "redisEnabled", true);
+
+        Health health = healthIndicator.health();
+
+        assertThat(health.getStatus().getCode()).isEqualTo("DOWN");
+        assertThat(health.getDetails()).containsEntry("database", "UP");
+    }
 }

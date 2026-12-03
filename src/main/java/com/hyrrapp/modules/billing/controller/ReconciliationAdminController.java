@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping({"/api/super-admin/billing/reconciliation", "/api/v1/admin/reconciliation"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'FINANCE_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'FINANCE_ADMIN', 'ADMIN')")
 public class ReconciliationAdminController {
 
     private final ReconciliationOrchestrationService orchestrationService;

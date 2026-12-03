@@ -36,7 +36,7 @@ public class InvoiceAdminController {
      * Retrieves overall platform financial KPI metrics for invoices.
      */
     @GetMapping("/metrics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceMetricsDto>> getInvoiceMetrics(Authentication auth) {
         billingOwnershipGuard.assertPlatformAdmin(auth);
         InvoiceMetricsDto metrics = invoiceService.getInvoiceMetrics();
@@ -47,7 +47,7 @@ public class InvoiceAdminController {
      * Retrieves document generation and delivery operational KPI metrics.
      */
     @GetMapping("/documents/metrics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceDocumentMetricsDto>> getDocumentMetrics(Authentication auth) {
         billingOwnershipGuard.assertPlatformAdmin(auth);
         InvoiceDocumentMetricsDto metrics = documentManagementService.getDocumentMetrics();
@@ -58,7 +58,7 @@ public class InvoiceAdminController {
      * Lists and filters all invoices with status, payment status, and keyword search.
      */
     @GetMapping("/list")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<InvoiceResponseDto>>> getInvoices(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String paymentStatus,
@@ -73,7 +73,7 @@ public class InvoiceAdminController {
      * Retrieves detailed invoice information including line items, snapshot, and payment history.
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceResponseDto>> getInvoiceDetail(
             @PathVariable Long id,
             Authentication auth) {
@@ -86,7 +86,7 @@ public class InvoiceAdminController {
      * Inspects latest document metadata for an invoice.
      */
     @GetMapping("/{id}/document")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceDocumentResponseDto>> getInvoiceDocument(
             @PathVariable Long id,
             Authentication auth) {
@@ -100,7 +100,7 @@ public class InvoiceAdminController {
      * Inspects document version history for an invoice.
      */
     @GetMapping("/{id}/document/history")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<InvoiceDocumentResponseDto>>> getInvoiceDocumentHistory(
             @PathVariable Long id,
             Authentication auth) {
@@ -113,7 +113,7 @@ public class InvoiceAdminController {
      * Explicitly voids an invoice with an auditable reason.
      */
     @PostMapping("/{id}/void")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceResponseDto>> voidInvoice(
             @PathVariable Long id,
             @Valid @RequestBody InvoiceVoidRequestDto request,
@@ -128,7 +128,7 @@ public class InvoiceAdminController {
      * Issues an official credit note against an issued invoice with full audit tracking.
      */
     @PostMapping("/{id}/credit-note")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceResponseDto>> issueCreditNote(
             @PathVariable Long id,
             @Valid @RequestBody InvoiceCreditNoteRequestDto request,
@@ -143,7 +143,7 @@ public class InvoiceAdminController {
      * Regenerates the invoice PDF deterministically from the immutable persisted snapshot.
      */
     @PostMapping("/{id}/regenerate-pdf")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceDocumentResponseDto>> regeneratePdf(
             @PathVariable Long id,
             @RequestBody(required = false) InvoiceRegenerateRequestDto request,
@@ -159,7 +159,7 @@ public class InvoiceAdminController {
      * Retries storage for an invoice whose previous document storage attempt failed.
      */
     @PostMapping("/{id}/retry-storage")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceDocumentResponseDto>> retryStorage(
             @PathVariable Long id,
             Authentication auth) {
@@ -174,7 +174,7 @@ public class InvoiceAdminController {
      * Performs cryptographic integrity check comparing storage checksum against database records.
      */
     @GetMapping("/{id}/verify-integrity")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceIntegrityCheckResponseDto>> verifyIntegrity(
             @PathVariable Long id,
             Authentication auth) {
@@ -187,7 +187,7 @@ public class InvoiceAdminController {
      * Administratively triggers or resends an invoice notification.
      */
     @PostMapping("/{id}/resend")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceDeliveryResponseDto>> resendNotification(
             @PathVariable Long id,
             @Valid @RequestBody(required = false) InvoiceResendRequestDto request,
@@ -202,7 +202,7 @@ public class InvoiceAdminController {
      * Retrieves delivery attempt history for an invoice.
      */
     @GetMapping("/{id}/delivery")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<InvoiceDeliveryResponseDto>>> getDeliveryHistory(
             @PathVariable Long id,
             Authentication auth) {
@@ -215,7 +215,7 @@ public class InvoiceAdminController {
      * Downloads invoice PDF document.
      */
     @GetMapping("/{id}/download")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<byte[]> downloadInvoicePdf(
             @PathVariable Long id,
             Authentication auth) {
@@ -241,7 +241,7 @@ public class InvoiceAdminController {
      * Generates a new invoice from authoritative server-side billing data.
      */
     @PostMapping("/generate")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<InvoiceResponseDto>> generateInvoice(
             @RequestBody InvoiceGenerationRequestDto request,
             Authentication auth) {

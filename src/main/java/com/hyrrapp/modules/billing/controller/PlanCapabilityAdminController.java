@@ -21,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/super-admin/billing/capabilities", "/api/v1/billing/admin/capabilities"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class PlanCapabilityAdminController {
 
     private final PlanCapabilityService planCapabilityService;

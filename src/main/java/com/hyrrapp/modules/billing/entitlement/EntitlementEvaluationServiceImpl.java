@@ -1168,7 +1168,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
             if (actor != null) {
                 // Platform admin has universal visibility
-                if (actor.getRole() == Role.ADMIN || actor.getRole() == Role.SUPER_ADMIN) {
+                if (actor.getRole() == Role.ADMIN || actor.getRole() == Role.SYSTEM_ADMIN || actor.getRole() == Role.SUPER_ADMIN) {
                     return account;
                 }
                 // Individual account: actor must own it
@@ -1193,7 +1193,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         }
 
         if (companyId != null) {
-            if (actor != null && actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
+            if (actor != null && actor.getRole() != Role.ADMIN && actor.getRole() != Role.SYSTEM_ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
                 boolean isMember = companyMemberRepository.findByCompanyIdAndUserId(companyId, actor.getId())
                         .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                         .isPresent();

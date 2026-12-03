@@ -22,7 +22,7 @@ export const systemAdminAuditApi = {
     const typ = params.type && params.type !== 'ALL' ? encodeURIComponent(params.type) : '';
     const actor = params.actor ? encodeURIComponent(params.actor) : '';
 
-    const url = `/api/super-admin/audit-logs?page=${page}&size=${size}${q ? `&query=${q}` : ''}${act ? `&action=${act}` : ''}${typ ? `&type=${typ}` : ''}${actor ? `&actor=${actor}` : ''}`;
+    const url = `/api/v1/system-roles/audit-logs?page=${page}&size=${size}${q ? `&query=${q}` : ''}${act ? `&action=${act}` : ''}${typ ? `&type=${typ}` : ''}${actor ? `&actor=${actor}` : ''}`;
 
     try {
       const h = await ensureAdminAuthHeaders();
@@ -47,7 +47,7 @@ export const systemAdminAuditApi = {
   async getAuditLogStats(): Promise<AuditLogStats> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch('/api/super-admin/audit-logs/stats', h);
+      const res = await adminFetch('/api/v1/system-roles/audit-logs/stats', h);
       if (res?.ok) {
         const body = await res.json();
         if (body.data) return body.data;
@@ -74,7 +74,7 @@ export const systemAdminAuditApi = {
   async deleteAuditLog(id: number): Promise<boolean> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/audit-logs/${id}`, h, {
+      const res = await adminFetch(`/api/v1/system-roles/audit-logs/${id}`, h, {
         method: 'DELETE',
       });
       return res?.ok ?? false;

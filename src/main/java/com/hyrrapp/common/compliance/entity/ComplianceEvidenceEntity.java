@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 
-@Entity
+@Entity(name = "AppComplianceEvidenceEntity")
 @Table(name = "app_compliance_evidence")
 @Getter
 @Setter

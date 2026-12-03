@@ -659,7 +659,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AccessDeniedException("User not authenticated"));
 
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
             return user;
         }
 

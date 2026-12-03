@@ -12,6 +12,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.IOException;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -66,5 +67,72 @@ class RateLimitingFilterTest {
 
         assertThat(response.getStatus()).isEqualTo(429);
         assertThat(response.getHeader("Retry-After")).isEqualTo("60");
+    }
+
+    @Test
+    @DisplayName("Applies the shared auth rate limit to the API login endpoint")
+    void testApiLoginIsRateLimited() throws ServletException, IOException {
+        properties.setAuthRequestsPerMinute(15);
+        when(rateLimitService.tryConsume("auth", "192.0.2.24", 15)).thenReturn(true);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/login");
+        request.setRemoteAddr("192.0.2.24");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain filterChain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, filterChain);
+
+        verify(rateLimitService).checkLimit("auth", "192.0.2.24", 15);
+        verify(filterChain).doFilter(request, response);
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("Rejects API login requests after the auth rate limit is exhausted")
+    void testApiLoginRateLimitReturns429() throws ServletException, IOException {
+        properties.setAuthRequestsPerMinute(15);
+        when(rateLimitService.tryConsume("auth", "192.0.2.25", 15)).thenReturn(false);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/login");
+        request.setRemoteAddr("192.0.2.25");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain filterChain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, filterChain);
+
+        verify(rateLimitService).checkLimit("auth", "192.0.2.25", 15);
+        verify(filterChain, never()).doFilter(any(), any());
+        assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(response.getHeader("Retry-After")).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("Uses the first untrusted proxy hop instead of a client-supplied leftmost forwarded address")
+    void testForwardedAddressChainCannotSpoofTheRateLimitIdentity() throws ServletException, IOException {
+        properties.setTrustedProxies(List.of("10.0.0.10"));
+        properties.setTrustForwardedHeaders(true);
+        when(rateLimitService.tryConsume(anyString(), anyString(), anyInt())).thenReturn(true);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/applications");
+        request.setRemoteAddr("10.0.0.10");
+        request.addHeader("X-Forwarded-For", "198.51.100.99, 203.0.113.7");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, mock(FilterChain.class));
+
+        verify(rateLimitService).checkLimit("api", "203.0.113.7", properties.getRequestsPerMinute());
+    }
+
+    @Test
+    @DisplayName("Ignores malformed forwarded addresses and rate limits the trusted proxy address")
+    void testMalformedForwardedAddressFallsBackToTrustedPeer() throws ServletException, IOException {
+        properties.setTrustedProxies(List.of("10.0.0.10"));
+        properties.setTrustForwardedHeaders(true);
+        when(rateLimitService.tryConsume(anyString(), anyString(), anyInt())).thenReturn(true);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/applications");
+        request.setRemoteAddr("10.0.0.10");
+        request.addHeader("X-Forwarded-For", "spoofed-value");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, mock(FilterChain.class));
+
+        verify(rateLimitService).checkLimit("api", "10.0.0.10", properties.getRequestsPerMinute());
     }
 }

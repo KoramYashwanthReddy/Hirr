@@ -77,7 +77,10 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
             }
         }
 
-        if (!activeMemberships.isEmpty()) {
+        if (activeMemberships.size() > 1) {
+            throw new BadRequestException("Explicit tenant selection is required for multiple active memberships");
+        }
+        if (activeMemberships.size() == 1) {
             CompanyMember primary = activeMemberships.get(0);
             return validateAndBuildDescriptor(principal, primary.getCompany().getId(), false, request);
         }
@@ -120,9 +123,6 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
     @Transactional(readOnly = true)
     public void requireTenantRole(Long tenantId, UserPrincipal principal, CompanyRole... allowedRoles) {
         TenantContextDescriptor descriptor = resolveAndValidateTenant(principal, tenantId);
-        if (descriptor.isGlobalAdmin()) {
-            return;
-        }
         if (descriptor.getTenantRole() == null || allowedRoles == null || allowedRoles.length == 0) {
             throw new AccessDeniedException("Insufficient tenant permissions in company ID " + tenantId);
         }
@@ -139,9 +139,9 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
         if (userId == null || tenantId == null) return false;
         User user = userRepository.findById(userId).orElse(null);
         if (user == null || !user.isEnabled()) return false;
-        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
-            return true;
-        }
+        Company company = companyRepository.findById(tenantId).orElse(null);
+        if (company == null || Boolean.TRUE.equals(company.getDeleted())
+                || !isEligibleCompanyStatus(company.getStatus())) return false;
         return companyMemberRepository.findByCompanyIdAndUserId(tenantId, userId)
                 .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .isPresent();
@@ -152,6 +152,12 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
             Long tenantId,
             boolean isExplicit,
             HttpServletRequest request) {
+
+        if (tenantId == null || tenantId <= 0) throw new BadRequestException("A positive tenant identifier is required");
+        if (principal.getId() == null || !principal.isEnabled() || !principal.isAccountNonLocked()
+                || !principal.isAccountNonExpired() || !principal.isCredentialsNonExpired()) {
+            throw new UnauthorizedException("Eligible authentication is required for tenant access");
+        }
 
         Company company = companyRepository.findById(tenantId)
                 .orElseThrow(() -> {
@@ -166,8 +172,7 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
                     return new UnauthorizedException("Access denied: Tenant company ID " + tenantId + " does not exist");
                 });
 
-        if (Boolean.TRUE.equals(company.getDeleted()) || "DELETED".equalsIgnoreCase(company.getStatus())
-                || "SUSPENDED".equalsIgnoreCase(company.getStatus())) {
+        if (Boolean.TRUE.equals(company.getDeleted()) || !isEligibleCompanyStatus(company.getStatus())) {
             auditLogger.logTenantEvent(
                     TenantSecurityAuditLogger.EventType.TENANT_ACCESS_DENIED,
                     tenantId,
@@ -177,28 +182,6 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
                     request
             );
             throw new UnauthorizedException("Access denied: Company " + company.getName() + " is currently inactive or suspended");
-        }
-
-        // Global Platform Administrator bypass with explicit audit telemetry
-        if (isGlobalAdmin(principal)) {
-            auditLogger.logTenantEvent(
-                    TenantSecurityAuditLogger.EventType.CROSS_TENANT_ADMIN_ACCESS,
-                    tenantId,
-                    principal.getUsername(),
-                    TenantSecurityAuditLogger.Outcome.SUCCESS,
-                    "Global administrator authorized cross-tenant access to " + company.getName(),
-                    request
-            );
-
-            return TenantContextDescriptor.builder()
-                    .tenantId(tenantId)
-                    .tenantName(company.getName())
-                    .userId(principal.getId())
-                    .userEmail(principal.getUsername())
-                    .tenantRole(CompanyRole.COMPANY_ADMIN)
-                    .globalAdmin(true)
-                    .explicitTenantRequest(isExplicit)
-                    .build();
         }
 
         // Authoritative membership and active status check
@@ -239,39 +222,51 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
     private Long extractExplicitTenantId(HttpServletRequest request) {
         if (request == null) return null;
 
-        // 1. Header X-Company-ID or X-Tenant-ID
-        String header = request.getHeader("X-Company-ID");
-        if (!StringUtils.hasText(header)) {
-            header = request.getHeader("X-Tenant-ID");
+        // Every client-supplied tenant selector must agree. Silently choosing one
+        // selector when another disagrees creates an authorization ambiguity.
+        Long companyHeader = parseOptionalTenant(request.getHeader("X-Company-ID"));
+        Long tenantHeader = parseOptionalTenant(request.getHeader("X-Tenant-ID"));
+        Long companyParameter = parseOptionalTenant(request.getParameter("companyId"));
+        Long tenantParameter = parseOptionalTenant(request.getParameter("tenantId"));
+        Long explicit = null;
+        for (Long candidate : Arrays.asList(companyHeader, tenantHeader, companyParameter, tenantParameter)) {
+            if (candidate == null) continue;
+            if (explicit != null && !explicit.equals(candidate)) {
+                throw new BadRequestException("Conflicting tenant identifiers were supplied");
+            }
+            explicit = candidate;
         }
-        if (StringUtils.hasText(header)) {
-            return parseTenantId(header.trim());
-        }
-
-        // 2. Query or Form Parameter companyId / tenantId
-        String param = request.getParameter("companyId");
-        if (!StringUtils.hasText(param)) {
-            param = request.getParameter("tenantId");
-        }
-        if (StringUtils.hasText(param)) {
-            return parseTenantId(param.trim());
-        }
-
-        // 3. URI Path Matching
+        // URI path is another authoritative selector and must agree with headers
+        // and parameters when a route contains a company identifier.
         String uri = request.getRequestURI();
         if (StringUtils.hasText(uri)) {
             Matcher matcher = COMPANY_PATH_PATTERN.matcher(uri);
             if (matcher.find()) {
-                return parseTenantId(matcher.group(1));
+                Long pathTenant = parseTenantId(matcher.group(1));
+                if (explicit != null && !explicit.equals(pathTenant)) {
+                    throw new BadRequestException("Conflicting tenant identifiers were supplied");
+                }
+                return pathTenant;
             }
         }
 
-        return null;
+        return explicit;
+    }
+
+    private Long parseOptionalTenant(String raw) {
+        if (!StringUtils.hasText(raw)) return null;
+        return parseTenantId(raw.trim());
+    }
+
+    private boolean isEligibleCompanyStatus(String status) {
+        return "ACTIVE".equalsIgnoreCase(status) || "APPROVED".equalsIgnoreCase(status);
     }
 
     private Long parseTenantId(String raw) {
         try {
-            return Long.parseLong(raw);
+            long tenantId = Long.parseLong(raw);
+            if (tenantId <= 0) throw new BadRequestException("A positive tenant identifier is required");
+            return tenantId;
         } catch (NumberFormatException ex) {
             throw new BadRequestException("Invalid tenant identifier format: " + raw);
         }
@@ -279,10 +274,10 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
 
     private boolean isGlobalAdmin(UserPrincipal principal) {
         if (principal == null) return false;
-        if (principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN) {
+        if (principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN) {
             return true;
         }
         return principal.getAuthorities() != null && principal.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_SUPER_ADMIN".equals(a.getAuthority()) || "ROLE_SYSTEM_ADMIN".equals(a.getAuthority()));
     }
 }

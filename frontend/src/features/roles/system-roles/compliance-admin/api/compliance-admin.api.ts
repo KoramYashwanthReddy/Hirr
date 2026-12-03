@@ -1,8 +1,9 @@
 import { ComplianceOverviewData, StageAdjudicationResult } from '../types/compliance-admin.types';
 import { DEFAULT_COMPLIANCE_DATA } from '../data/compliance-admin.data';
+import { authFetch, getBrowserAccessToken } from '../../../../../core/auth/session';
 
 const getHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -13,7 +14,7 @@ const getHeaders = (): Record<string, string> => {
 export const complianceAdminApi = {
   async getComplianceData(): Promise<ComplianceOverviewData> {
     try {
-      const res = await fetch('/api/v1/support/compliance/overview', { headers: getHeaders() });
+      const res = await authFetch('/api/v1/support/compliance/overview', { headers: getHeaders() });
       if (res.ok) {
         const body = await res.json();
         if (body.data) return body.data;
@@ -28,7 +29,7 @@ export const complianceAdminApi = {
   ): Promise<StageAdjudicationResult> {
     const timestamp = new Date().toLocaleTimeString();
     try {
-      const res = await fetch(`/api/v1/support/compliance/stages/${stageId}/adjudicate`, {
+      const res = await authFetch(`/api/v1/support/compliance/stages/${stageId}/adjudicate`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({ decision }),

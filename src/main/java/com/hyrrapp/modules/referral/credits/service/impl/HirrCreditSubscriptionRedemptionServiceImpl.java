@@ -1162,7 +1162,7 @@ public class HirrCreditSubscriptionRedemptionServiceImpl implements HirrCreditSu
     }
 
     private boolean isPlatformAdmin(UserPrincipal principal) {
-        return principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN;
+        return principal.getRole() == Role.ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.SUPER_ADMIN;
     }
 
     private void verifyAccountAuthorizationForRedemption(

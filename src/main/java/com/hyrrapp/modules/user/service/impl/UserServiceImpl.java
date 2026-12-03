@@ -7,12 +7,14 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger;
+import com.hyrrapp.modules.auth.service.DeviceTrustService;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
 import com.hyrrapp.modules.user.dto.ChangePasswordRequest;
 import com.hyrrapp.modules.user.dto.UpdateUserRequest;
 import com.hyrrapp.modules.user.dto.UpdateUserStatusRequest;
 import com.hyrrapp.modules.user.service.UserService;
 import com.hyrrapp.modules.auth.entity.Role;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,12 +31,34 @@ import java.util.Set;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final jakarta.persistence.EntityManager entityManager;
+    private final RefreshTokenService refreshTokenService;
+    private final DeviceTrustService deviceTrustService;
+    private final AuthSecurityAuditLogger authSecurityAuditLogger;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                           jakarta.persistence.EntityManager entityManager,
+                           RefreshTokenService refreshTokenService,
+                           DeviceTrustService deviceTrustService,
+                           AuthSecurityAuditLogger authSecurityAuditLogger) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.entityManager = entityManager;
+        this.refreshTokenService = refreshTokenService;
+        this.deviceTrustService = deviceTrustService;
+        this.authSecurityAuditLogger = authSecurityAuditLogger;
+    }
+
+    /** Compatibility constructor for existing isolated service fixtures. */
+    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                           jakarta.persistence.EntityManager entityManager) {
+        this(userRepository, passwordEncoder, entityManager, null, null, null);
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
@@ -120,6 +144,9 @@ public class UserServiceImpl implements UserService {
     public void changePassword(String email, ChangePasswordRequest request) {
         String normalizedEmail = normalizeEmail(email);
         User user = findUserByNormalizedEmail(normalizedEmail);
+        user = userRepository.findByIdForUpdate(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+        entityManager.refresh(user, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new BadRequestException("Invalid current password");
@@ -130,7 +157,23 @@ public class UserServiceImpl implements UserService {
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
         userRepository.save(user);
+        if (refreshTokenService != null) {
+            refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_CHANGED");
+        }
+        if (deviceTrustService != null) {
+            deviceTrustService.revokeAllForUser(user.getId());
+        }
+        if (authSecurityAuditLogger != null) {
+            authSecurityAuditLogger.logSecurityEvent(
+                    AuthSecurityAuditLogger.EventType.PASSWORD_CHANGED,
+                    user.getEmail(),
+                    AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "User changed account password; existing sessions and trusted devices revoked",
+                    null
+            );
+        }
         log.info("Password changed successfully for user ID: {}", user.getId());
 
         if (auditLogService != null) {

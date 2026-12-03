@@ -404,6 +404,38 @@ class CompanyActiveContextManagementTest {
     }
 
     @Test
+    @DisplayName("PUT /api/company/active-context - Rejects company not yet eligible for tenant access")
+    void testSwitchActiveContext_PendingCompany_ThrowsBadRequest() throws Exception {
+        Company pendingCompany = Company.builder()
+                .id(400L).name("Pending Corp").domain("pending.example")
+                .status("PENDING").deleted(false).build();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(companyRepository.findById(400L)).thenReturn(Optional.of(pendingCompany));
+
+        mockMvc.perform(put("/api/company/active-context")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyId\":400}"))
+                .andExpect(status().isBadRequest());
+
+        verify(companyMemberRepository, never()).findByCompanyIdAndUserId(any(), any());
+        verify(userPreferenceRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("PUT /api/company/active-context - Rejects disabled account before tenant resolution")
+    void testSwitchActiveContext_DisabledAccount_ThrowsUnauthorized() throws Exception {
+        user.setEnabled(false);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        mockMvc.perform(put("/api/company/active-context")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyId\":200}"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(companyRepository, companyMemberRepository, userPreferenceRepository, cacheInvalidationService);
+    }
+
+    @Test
     @DisplayName("PUT /api/company/active-context - Rejects non-existent company")
     void testSwitchActiveContext_NonExistentCompany_ThrowsNotFound() throws Exception {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -471,5 +503,15 @@ class CompanyActiveContextManagementTest {
                 .andExpect(jsonPath("$.data[2].companyId").value(300))
                 .andExpect(jsonPath("$.data[2].isCurrentContext").value(false))
                 .andExpect(jsonPath("$.data[2].isEligibleForWorkspace").value(false));
+    }
+
+    @Test
+    @DisplayName("Company resource endpoints reject an explicit company ID without active membership")
+    void explicitForeignCompanyCannotBeResolvedForInterviewResources() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(companyMemberRepository.findByUserId(1L)).thenReturn(List.of(memberAlpha));
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> controller.getCompanyInterviewStats("200", null, userPrincipal));
     }
 }

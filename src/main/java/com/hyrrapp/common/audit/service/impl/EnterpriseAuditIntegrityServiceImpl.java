@@ -184,9 +184,12 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
     @Transactional(readOnly = true)
     public AuditEventPageResponse searchEvents(SearchAuditEventsRequest request) {
         Pageable pageable = PageRequest.of(Math.max(0, request.getPage()), Math.min(100, Math.max(1, request.getSize())));
+        String actorEmailPattern = (request.getActorEmail() != null && !request.getActorEmail().isBlank())
+                ? "%" + request.getActorEmail().trim().toLowerCase() + "%"
+                : null;
         Page<AuditPlatformEventEntity> page = eventRepository.searchEvents(
                 request.getCategory(),
-                request.getActorEmail(),
+                actorEmailPattern,
                 request.getCompanyScope(),
                 request.getOutcome(),
                 request.getStartTime(),

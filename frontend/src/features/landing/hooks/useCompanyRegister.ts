@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { companyRegisterApi } from '../api/company-register.api';
+import { refreshBrowserSession } from '../../../core/auth/session';
 import type {
   CompanyRegistrationPayload,
   CompanyRegistrationResult,
@@ -143,10 +144,8 @@ export const useCompanyRegister = () => {
         teamInvites,
       };
       const result = await companyRegisterApi.registerCompany(payload);
-      if (result.token) {
-        localStorage.setItem('hyrr_access_token', result.token);
-        localStorage.setItem('token', result.token);
-      }
+      const restoredToken = await refreshBrowserSession();
+      if (!restoredToken) throw new Error('Registration completed, but your session could not be started. Please sign in.');
       const rawStatus = (result.verificationStatus || result.status || 'SUBMITTED').toUpperCase();
       localStorage.setItem('hyrr_company_status', rawStatus);
       localStorage.setItem('hyrr_company_name', result.companyName || legalName.trim());

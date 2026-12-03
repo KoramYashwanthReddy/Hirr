@@ -334,6 +334,12 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto) {
+        return updateJob(companyId, jobId, dto, "USER");
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto, String currentUsername) {
         if (jobManagementService != null) {
             com.hyrrapp.modules.jobs.dto.JobUpdateRequest req = com.hyrrapp.modules.jobs.dto.JobUpdateRequest.builder()
                     .title(dto.getTitle())
@@ -356,7 +362,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
                     .formVersion(dto.getFormVersion())
                     .version(dto.getVersion())
                     .build();
-            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJob(jobId, req, "USER", null);
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJob(jobId, req, currentUsername, null);
             return getJobDetails(companyId, resp.getId());
         }
 
@@ -390,8 +396,14 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status) {
+        return updateJobStatus(companyId, jobId, status, "USER");
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status, String currentUsername) {
         if (jobManagementService != null) {
-            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJobStatus(jobId, status, "USER", null);
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJobStatus(jobId, status, currentUsername, null);
             return getJobDetails(companyId, resp.getId());
         }
 
@@ -572,8 +584,14 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public void deleteJob(Long companyId, Long jobId) {
+        deleteJob(companyId, jobId, "USER");
+    }
+
+    @Override
+    @Transactional
+    public void deleteJob(Long companyId, Long jobId, String currentUsername) {
         if (jobManagementService != null) {
-            jobManagementService.deleteJob(jobId, "USER", null, companyId);
+            jobManagementService.deleteJob(jobId, currentUsername, null, companyId);
             return;
         }
 

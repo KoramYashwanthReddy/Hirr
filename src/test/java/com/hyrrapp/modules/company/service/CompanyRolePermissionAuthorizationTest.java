@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -51,5 +52,29 @@ class CompanyRolePermissionAuthorizationTest {
         assertThrows(AccessDeniedException.class,
                 () -> service.getRoleConfig(20L, CompanyRole.RECRUITER, actor));
         verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    void platformRoleWithoutCompanyMembershipCannotConfigureAnotherCompany() {
+        actor.setRole(Role.SUPER_ADMIN);
+        when(memberRepository.findByUserIdAndCompanyId(10L, 20L)).thenReturn(Optional.empty());
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.updateRoleConfig(20L, CompanyRole.RECRUITER,
+                        com.hyrrapp.modules.company.dto.UpdateRolePermissionsRequest.builder()
+                                .role(CompanyRole.RECRUITER).permissions(List.of("CANDIDATE_PIPELINE")).build(), actor));
+    }
+
+    @Test
+    void companyAdminCannotExpandRecruiterPermissionBoundary() {
+        actor.setRole(Role.COMPANY_ADMIN);
+        CompanyMember adminMembership = CompanyMember.builder()
+                .user(actor).role(CompanyRole.COMPANY_ADMIN).status(CompanyMemberStatus.ACTIVE).build();
+        when(memberRepository.findByUserIdAndCompanyId(10L, 20L)).thenReturn(Optional.of(adminMembership));
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.updateRoleConfig(20L, CompanyRole.RECRUITER,
+                        com.hyrrapp.modules.company.dto.UpdateRolePermissionsRequest.builder()
+                                .role(CompanyRole.RECRUITER).permissions(List.of("BILLING_CONTROL")).build(), actor));
     }
 }

@@ -4,6 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -16,12 +19,15 @@ public class CompanyJobDto {
 
     private Long id;
     private String reqCode;
+    @NotBlank(message = "Job title is required")
+    @Size(max = 160, message = "Job title must be 160 characters or fewer")
     private String title;
     private String department;
     private String location;
     private String workMode;
     private String employmentType;
     private String experienceLevel;
+    @Min(value = 1, message = "Openings count must be at least 1")
     private Integer openingsCount;
     private Integer applicationsCount;
     private String status;

@@ -33,6 +33,12 @@ public class IdentityJwtTokenProvider {
     @Value("${hyrrapp.jwt.expiration-ms:86400000}")
     private long expirationMs;
 
+    @Value("${hyrrapp.jwt.issuer:hyrrapp-identity}")
+    private String issuer;
+
+    @Value("${hyrrapp.jwt.audience:hyrrapp-api}")
+    private String audience;
+
     private SecretKey signingKey;
 
     @PostConstruct
@@ -51,23 +57,33 @@ public class IdentityJwtTokenProvider {
 
     public String generateToken(Authentication authentication) {
         IdentityUserPrincipal userPrincipal = (IdentityUserPrincipal) authentication.getPrincipal();
-        return generateTokenFromUserDetails(userPrincipal);
+        return generateTokenFromUserDetails(userPrincipal, null);
     }
 
     public String generateTokenFromUserDetails(IdentityUserPrincipal userPrincipal) {
+        return generateTokenFromUserDetails(userPrincipal, null);
+    }
+
+    public String generateTokenFromUserDetails(IdentityUserPrincipal userPrincipal, Long sessionId) {
+        if (userPrincipal == null || sessionId == null || sessionId <= 0) {
+            throw new IllegalArgumentException("A persisted authentication session is required to issue an access token");
+        }
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(userPrincipal.getUsername())
+                .issuer(issuer)
+                .audience().add(audience).and()
                 .claim("userId", userPrincipal.getId())
                 .claim("role", userPrincipal.getRole() != null ? userPrincipal.getRole().name() : null)
+                .claim("credentialVersion", userPrincipal.getCredentialVersion())
                 .claim("firstName", userPrincipal.getFirstName())
                 .claim("lastName", userPrincipal.getLastName())
                 .issuedAt(now)
-                .expiration(expiryDate)
-                .signWith(signingKey)
-                .compact();
+                .expiration(expiryDate);
+        builder.claim("sid", sessionId);
+        return builder.signWith(signingKey).compact();
     }
 
     public String getUsernameFromToken(String token) {
@@ -114,6 +130,20 @@ public class IdentityJwtTokenProvider {
             // Enforce subject presence
             if (jws.getPayload().getSubject() == null || jws.getPayload().getSubject().isBlank()) {
                 log.warn("JWT rejected: missing subject claim");
+                return false;
+            }
+
+            if (!(jws.getPayload().get("sid") instanceof Number)
+                    || !(jws.getPayload().get("userId") instanceof Number)) {
+                log.warn("JWT rejected: missing server-side session claims");
+                return false;
+            }
+
+            Claims claims = jws.getPayload();
+            if (issuer == null || issuer.isBlank() || !issuer.equals(claims.getIssuer())
+                    || audience == null || audience.isBlank()
+                    || claims.getAudience() == null || !claims.getAudience().contains(audience)) {
+                log.warn("JWT rejected: issuer or audience mismatch");
                 return false;
             }
 

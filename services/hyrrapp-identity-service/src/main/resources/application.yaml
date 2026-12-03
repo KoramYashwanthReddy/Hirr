@@ -18,9 +18,25 @@ spring:
       idle-timeout: ${HIRR_IDENTITY_HIKARI_IDLE_TIMEOUT_MS:${HIKARI_IDLE_TIMEOUT_MS:300000}}
       connection-timeout: ${HIRR_IDENTITY_HIKARI_CONN_TIMEOUT_MS:${HIKARI_CONN_TIMEOUT_MS:30000}}
       max-lifetime: ${HIRR_IDENTITY_HIKARI_MAX_LIFETIME_MS:${HIKARI_MAX_LIFETIME_MS:1800000}}
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:25}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:true}
+            required: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED:true}
+          connectiontimeout: ${SPRING_MAIL_TIMEOUT:10000}
+          timeout: ${SPRING_MAIL_TIMEOUT:10000}
+          writetimeout: ${SPRING_MAIL_TIMEOUT:10000}
   jpa:
     hibernate:
-      ddl-auto: ${HIRR_IDENTITY_JPA_DDL_AUTO:${SPRING_JPA_HIBERNATE_DDL_AUTO:update}}
+      # Identity data is migration-owned. Startup must fail on schema drift.
+      ddl-auto: ${HIRR_IDENTITY_JPA_DDL_AUTO:${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}}
     show-sql: false
     open-in-view: false
   sql:
@@ -45,10 +61,16 @@ management:
           include: readinessState,db
 
 hyrrapp:
+  auth:
+    password-reset-url: ${HYRRAPP_AUTH_PASSWORD_RESET_URL:http://localhost:8080/auth/reset-password/}
+    mail-from: ${HYRRAPP_AUTH_MAIL_FROM:${SPRING_MAIL_USERNAME:noreply@hyrrapp.com}}
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+    issuer: ${JWT_ISSUER:hyrrapp-identity}
+    audience: ${JWT_AUDIENCE:hyrrapp-api}
   services:
     local-service-name: hirrapp-identity-service
     internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}

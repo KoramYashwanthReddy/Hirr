@@ -1,0 +1,17 @@
+import React from 'react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { AdminConsoleLayout } from '../../../system-admin/../components/AdminConsoleLayout';
+import { SystemAdminFooterSection } from '../../../system-admin/sections';
+import { systemAdminStyles } from '../../../system-admin/styles/system-admin.styles';
+import { useIamContracts } from '../../../system-admin/hooks/useIamContracts';
+
+export const SystemAdminIamContractsPage: React.FC = () => {
+  const { catalog, vocabulary, loading, error, refresh } = useIamContracts();
+  return <AdminConsoleLayout activeRole="SYSTEM_ADMIN" pageTitle="IAM Contracts"><main className={systemAdminStyles.main}>
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-xl font-bold font-space-grotesk text-slate-900">Canonical IAM Contracts</h1><p className="mt-1 text-xs text-slate-500">Module 04 vocabulary and compatibility boundaries; contracts do not grant access.</p></div><button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button></div>
+    {error && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
+    <section aria-labelledby="contract-catalog" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-4"><div><h2 id="contract-catalog" className="font-semibold text-slate-900">Contract catalog</h2><p className="mt-1 text-sm text-slate-600">{catalog?.module ?? 'No catalog available'}</p></div><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">v{catalog?.version ?? '—'} · {catalog?.status ?? 'UNVERIFIED'}</span></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{catalog?.contracts.map((contract) => <div key={contract} className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700"><ShieldCheck size={14} className="mr-2 inline text-slate-500" />{contract}</div>)}</div></section>
+    <section aria-labelledby="contract-vocabulary" className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 id="contract-vocabulary" className="font-semibold text-slate-900">Vocabulary</h2><div className="mt-3 grid gap-4 text-sm sm:grid-cols-2"><div><h3 className="font-medium">Identity types</h3><p className="mt-1 text-slate-600">{vocabulary?.identityTypes.join(', ') ?? '—'}</p></div><div><h3 className="font-medium">Trust levels</h3><p className="mt-1 text-slate-600">{vocabulary?.trustLevels.join(', ') ?? '—'}</p></div><div><h3 className="font-medium">Contexts</h3><p className="mt-1 text-slate-600">{vocabulary?.contextTypes.join(', ') ?? '—'}</p></div><div><h3 className="font-medium">Decision outcomes</h3><p className="mt-1 text-slate-600">{vocabulary?.decisionOutcomes.join(', ') ?? '—'}</p></div></div></section>
+    <section aria-labelledby="contract-invariants" className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 id="contract-invariants" className="font-semibold text-slate-900">Non-negotiable invariants</h2><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">{vocabulary?.invariants.map((invariant) => <li key={invariant}>{invariant}</li>)}</ul></section>
+    <SystemAdminFooterSection /></main></AdminConsoleLayout>;
+};

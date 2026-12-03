@@ -21,7 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/billing/admin/usage", "/api/super-admin/billing/usage"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminUsageController {
 
     private final UsageMeteringService usageMeteringService;

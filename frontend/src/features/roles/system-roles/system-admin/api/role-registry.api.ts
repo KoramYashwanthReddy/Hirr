@@ -1,0 +1,4 @@
+import { adminFetch, ensureAdminAuthHeaders } from './system-admin.api';
+import { RoleDefinition, RoleRegistryPolicy, RoleRegistryReadiness } from '../types/role-registry.types';
+const unwrap = async <T>(response: Response | null): Promise<T> => { if (!response) throw new Error('Role registry request failed'); const body = await response.json(); if (!response.ok || body?.success === false) throw new Error(body?.message || 'Role registry request failed'); return body.data as T; };
+export const roleRegistryApi = { policy: async (): Promise<RoleRegistryPolicy> => unwrap(await adminFetch('/api/v1/support/role-registry/policy', await ensureAdminAuthHeaders())), definitions: async (): Promise<RoleDefinition[]> => unwrap(await adminFetch('/api/v1/support/role-registry/definitions', await ensureAdminAuthHeaders())), readiness: async (): Promise<RoleRegistryReadiness> => unwrap(await adminFetch('/api/v1/support/role-registry/readiness', await ensureAdminAuthHeaders())) };

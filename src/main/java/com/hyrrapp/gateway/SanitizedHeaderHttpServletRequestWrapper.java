@@ -7,7 +7,7 @@ import java.util.*;
 
 /**
  * HttpServletRequestWrapper that strips untrusted external headers
- * (internal service credentials, forged caller service identity, unverified tenant IDs)
+ * (internal service credentials and forged caller identity/role assertions)
  * and sanitizes header values against control character injection.
  */
 public class SanitizedHeaderHttpServletRequestWrapper extends HttpServletRequestWrapper {
@@ -17,7 +17,6 @@ public class SanitizedHeaderHttpServletRequestWrapper extends HttpServletRequest
             "x-internal-key",
             "x-caller-service",
             "x-tenant-id",
-            "x-company-id",
             "x-company-roles",
             "x-company-role",
             "x-tenant-roles",

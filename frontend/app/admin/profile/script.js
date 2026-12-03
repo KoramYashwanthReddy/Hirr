@@ -317,11 +317,14 @@ window.handleApPasswordChange = async function(e) {
     }
 
     try {
-        if (typeof authApi !== 'undefined' && typeof authApi.changePassword === 'function') {
-            await authApi.changePassword(pCurrent, p1);
-        }
+        await adminProfileApi.changePassword(pCurrent, p1);
     } catch (err) {
-        console.warn('Password change backend call:', err);
+        if (typeof window.aeShowToast === 'function') {
+            window.aeShowToast(err.message || 'Password could not be changed. Verify your current password and try again.', 'error');
+        } else {
+            alert(err.message || 'Password could not be changed. Verify your current password and try again.');
+        }
+        return;
     }
 
     if (typeof window.closeUmModal === 'function') {
@@ -329,10 +332,11 @@ window.handleApPasswordChange = async function(e) {
     }
 
     if (typeof window.aeShowToast === 'function') {
-        window.aeShowToast('Password updated successfully in database!', 'success');
+        window.aeShowToast('Password updated. Sign in again with your new password.', 'success');
     } else {
-        alert('Password updated successfully!');
+        alert('Password updated. Sign in again with your new password.');
     }
+    window.setTimeout(() => authApi.logout(), 1200);
 };
 
 window.handleApAvatarUpload = function(e) {

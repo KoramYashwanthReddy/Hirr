@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/v1/superadmin/governance/dual-control")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_SYSTEM_ADMIN') or hasAuthority('PRIVILEGED_GOVERNANCE_READ')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_SYSTEM_ADMIN') or hasAuthority('PRIVILEGED_GOVERNANCE_READ')")
 public class SuperAdminDualControlApprovalController {
 
     private final PrivilegedActionApprovalService approvalService;

@@ -6,7 +6,7 @@ export const systemAdminSubscriptionsApi = {
   async getLifecycleMetrics(): Promise<SubscriptionLifecycleMetrics> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/lifecycle/metrics', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/lifecycle/metrics', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -40,7 +40,7 @@ export const systemAdminSubscriptionsApi = {
     if (search?.trim()) params.append('search', search.trim());
 
     try {
-      const res = await adminFetch(`/api/super-admin/billing/operations/subscriptions?${params.toString()}`, headers);
+      const res = await adminFetch(`/api/v1/system-roles/billing/operations/subscriptions?${params.toString()}`, headers);
       if (res?.ok) {
         const body = await res.json();
         const data = body.data || body;
@@ -83,7 +83,7 @@ export const systemAdminSubscriptionsApi = {
 
   async cancelSubscription(subId: number, immediate = false, reason = 'Administrative cancellation'): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/subscriptions/${subId}/cancel`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/subscriptions/${subId}/cancel`, headers, {
       method: 'POST',
       body: JSON.stringify({ immediate, reason }),
     });
@@ -92,7 +92,7 @@ export const systemAdminSubscriptionsApi = {
 
   async pauseSubscription(subId: number, reason = 'Administrative hold'): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/subscriptions/${subId}/suspend`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/subscriptions/${subId}/suspend`, headers, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
@@ -101,7 +101,7 @@ export const systemAdminSubscriptionsApi = {
 
   async resumeSubscription(subId: number): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/subscriptions/${subId}/unsuspend`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/subscriptions/${subId}/unsuspend`, headers, {
       method: 'POST',
     });
     return res?.json();
@@ -109,7 +109,7 @@ export const systemAdminSubscriptionsApi = {
 
   async extendGracePeriod(subId: number, additionalDays = 7, reason = 'Administrative extension'): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/lifecycle/subscriptions/${subId}/extend-grace-period`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/lifecycle/subscriptions/${subId}/extend-grace-period`, headers, {
       method: 'POST',
       body: JSON.stringify({ additionalDays, reason }),
     });
@@ -118,7 +118,7 @@ export const systemAdminSubscriptionsApi = {
 
   async extendTrial(subId: number, additionalDays = 7): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/subscriptions/${subId}/extend-trial`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/subscriptions/${subId}/extend-trial`, headers, {
       method: 'POST',
       body: JSON.stringify({ days: additionalDays }),
     });
@@ -127,7 +127,7 @@ export const systemAdminSubscriptionsApi = {
 
   async changeSubscriptionPlan(subId: number, planId: number, immediate = true): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/subscriptions/${subId}/plan-change/execute`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/subscriptions/${subId}/plan-change/execute`, headers, {
       method: 'POST',
       body: JSON.stringify({ planId, immediate }),
     });

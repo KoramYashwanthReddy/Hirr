@@ -1,6 +1,7 @@
 package com.hyrrapp.identity.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,12 +17,13 @@ public class AuthResponse {
     private String accessToken;
     @Builder.Default
     private String tokenType = "Bearer";
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String refreshToken;
     private Long expiresIn;
     private UserResponse user;
 
     private boolean requiresTwoFactor;
-    private String twoFactorToken;
+    private String tempToken;
     private String twoFactorEmail;
 
     public static AuthResponse of(String accessToken, Long expiresIn, UserResponse user) {
@@ -46,7 +48,7 @@ public class AuthResponse {
     public static AuthResponse twoFactorRequired(String tempToken, String maskedEmail) {
         return AuthResponse.builder()
                 .requiresTwoFactor(true)
-                .twoFactorToken(tempToken)
+                .tempToken(tempToken)
                 .twoFactorEmail(maskedEmail)
                 .build();
     }

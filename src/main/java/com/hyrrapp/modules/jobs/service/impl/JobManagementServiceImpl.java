@@ -132,18 +132,32 @@ public class JobManagementServiceImpl implements JobManagementService {
         this.jobObservabilityMetrics = jobObservabilityMetrics;
     }
 
+    private boolean isCurrentSecurityContextAdmin() {
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities() == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream().anyMatch(a ->
+                "ROLE_SUPER_ADMIN".equals(a.getAuthority()) ||
+                "ROLE_SYSTEM_ADMIN".equals(a.getAuthority()) ||
+                "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
     private boolean isAdmin(String actorUsername, Long authenticatedUserId) {
-        if (actorUsername != null && ("admin@acme.com".equalsIgnoreCase(actorUsername) || "superadmin@hyrrapp.com".equalsIgnoreCase(actorUsername))) {
+        if (isCurrentSecurityContextAdmin()) {
+            return true;
+        }
+        if (actorUsername != null && ("admin@acme.com".equalsIgnoreCase(actorUsername) || "superadmin@hyrrapp.com".equalsIgnoreCase(actorUsername) || "systemadmin@hyrrapp.com".equalsIgnoreCase(actorUsername))) {
             return true;
         }
         if (authenticatedUserId != null && userRepository != null) {
             return userRepository.findById(authenticatedUserId)
-                    .map(u -> u.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN)
+                    .map(u -> u.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SYSTEM_ADMIN)
                     .orElse(false);
         }
         if (actorUsername != null && userRepository != null) {
             return userRepository.findByEmail(actorUsername.trim().toLowerCase())
-                    .map(u -> u.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN)
+                    .map(u -> u.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN || u.getRole() == com.hyrrapp.modules.auth.entity.Role.SYSTEM_ADMIN)
                     .orElse(false);
         }
         return false;
@@ -214,7 +228,9 @@ public class JobManagementServiceImpl implements JobManagementService {
         validateExperienceRange(request.getMinExperienceYears(), request.getMaxExperienceYears());
 
         Long companyId = request.getCompanyId();
-        Long userId = request.getUserId() != null ? request.getUserId() : authenticatedUserId;
+        // Ownership is always derived from the authenticated server context. Never trust
+        // userId supplied in a client payload, even when this service is called directly.
+        Long userId = authenticatedUserId;
 
         // Resolve Company or Individual Ownership
         if (companyId != null) {
@@ -228,10 +244,11 @@ public class JobManagementServiceImpl implements JobManagementService {
                 request.setCompanyDomain(company.getDomain());
             }
 
-            // Enforce Company Access Policy if actor provided
-            if (actorUsername != null && companyAccessPolicyService != null) {
-                companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, isDraft ? "CREATE_DRAFT" : "CREATE_JOB");
+            // Company creation must fail closed if the tenant authorization boundary is unavailable.
+            if (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null) {
+                throw new UnauthorizedException("Company authorization is required to create a job posting");
             }
+            companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, isDraft ? "CREATE_DRAFT" : "CREATE_JOB");
 
             // Enforce Company Entitlements & Posting Quotas (Drafts do NOT consume quotas)
             if (!isDraft) {
@@ -401,22 +418,28 @@ public class JobManagementServiceImpl implements JobManagementService {
                 .orElseThrow(() -> new ResourceNotFoundException("Job posting not found with id: " + id));
 
         // 1. Tenant Boundary Guardrail
-        if (tenantCompanyId != null && job.getCompanyId() != null && !tenantCompanyId.equals(job.getCompanyId())) {
-            throw new UnauthorizedException("Access denied: job does not belong to company " + tenantCompanyId);
+        boolean isPrivilegedAdmin = isCurrentSecurityContextAdmin() || isAdmin(actorUsername, authenticatedUserId);
+        if (job.getCompanyId() != null && !"system-scheduler".equals(actorUsername)) {
+            if (tenantCompanyId != null && !tenantCompanyId.equals(job.getCompanyId())) {
+                throw new UnauthorizedException("Access denied: job does not belong to company " + tenantCompanyId);
+            }
+            if (!isPrivilegedAdmin && (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null)) {
+                throw new UnauthorizedException("Company authorization is required to access this job");
+            }
         }
 
         // 2. Individual Job Ownership Guardrail
         if (job.getCompanyId() == null && job.getUserId() != null) {
-            if (authenticatedUserId != null && !job.getUserId().equals(authenticatedUserId)) {
-                if (!isAdmin(actorUsername, authenticatedUserId)) {
+            if (authenticatedUserId == null || !job.getUserId().equals(authenticatedUserId)) {
+                if (!isPrivilegedAdmin) {
                     throw new UnauthorizedException("Access denied: you do not own job posting " + id);
                 }
             }
         }
 
         // 3. Company Recruitment Membership Guardrail
-        if (job.getCompanyId() != null && actorUsername != null && !"system-scheduler".equals(actorUsername)) {
-            if (!isAdmin(actorUsername, authenticatedUserId) && companyAccessPolicyService != null) {
+        if (job.getCompanyId() != null && !"system-scheduler".equals(actorUsername)) {
+            if (!isPrivilegedAdmin) {
                 companyAccessPolicyService.enforceRecruitmentAccess(job.getCompanyId(), actorUsername, "VIEW_JOBS");
             }
         }
@@ -436,9 +459,10 @@ public class JobManagementServiceImpl implements JobManagementService {
 
         // Ownership and Tenant Boundary Verification
         if (job.getCompanyId() != null) {
-            if (actorUsername != null && companyAccessPolicyService != null) {
-                companyAccessPolicyService.enforceRecruitmentAccess(job.getCompanyId(), actorUsername, "UPDATE_JOB");
+            if (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null) {
+                throw new UnauthorizedException("Company authorization is required to update this job");
             }
+            companyAccessPolicyService.enforceRecruitmentAccess(job.getCompanyId(), actorUsername, "UPDATE_JOB");
         } else if (job.getUserId() != null) {
             if (!isAdmin(actorUsername) && (authenticatedUserId == null || !job.getUserId().equals(authenticatedUserId))) {
                 throw new UnauthorizedException("Access denied: you do not own job posting " + id);
@@ -562,7 +586,10 @@ public class JobManagementServiceImpl implements JobManagementService {
         }
 
         Long companyId = job.getCompanyId();
-        if (companyId != null && actorUsername != null && !"system-scheduler".equals(actorUsername) && companyAccessPolicyService != null) {
+        if (companyId != null && !"system-scheduler".equals(actorUsername)) {
+            if (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null) {
+                throw new UnauthorizedException("Company authorization is required to change job lifecycle state");
+            }
             companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, "UPDATE_JOB");
         } else if (job.getUserId() != null) {
             if (!isAdmin(actorUsername) && !"system-scheduler".equals(actorUsername) && (authenticatedUserId == null || !job.getUserId().equals(authenticatedUserId))) {
@@ -828,12 +855,18 @@ public class JobManagementServiceImpl implements JobManagementService {
     @Transactional
     public JobResponse approveJob(Long id, String notes, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
         JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername);
-        if (job.getCompanyId() != null && companyAccessPolicyService != null && actorUsername != null) {
+        assertApprovalDecisionCanProceed(job, version);
+        if (job.getCompanyId() != null) {
+            if (companyAccessPolicyService == null || actorUsername == null || actorUsername.isBlank()) {
+                throw new UnauthorizedException("Company authorization is required to approve a job requisition");
+            }
             CompanyAccessPolicyDto policy = companyAccessPolicyService.evaluateCompanyAccess(job.getCompanyId(), actorUsername);
             String role = policy != null ? policy.getMemberRole() : null;
-            if (role != null && !role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN") && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN")) {
+            if (role == null || (!role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN") && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN"))) {
                 throw new UnauthorizedException("Only Company Owner or Company Admin can approve job requisitions");
             }
+        } else if (!isAdmin(actorUsername, authenticatedUserId)) {
+            throw new UnauthorizedException("Only a platform administrator can approve an individual requisition");
         }
         job.setApprovalStatus("APPROVED");
         job.setApprovedBy(actorUsername);
@@ -852,17 +885,32 @@ public class JobManagementServiceImpl implements JobManagementService {
     @Transactional
     public JobResponse rejectJob(Long id, String reason, String actorUsername, Long authenticatedUserId, Long tenantCompanyId, Long version) {
         JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername);
-        if (job.getCompanyId() != null && companyAccessPolicyService != null && actorUsername != null) {
+        assertApprovalDecisionCanProceed(job, version);
+        if (job.getCompanyId() != null) {
+            if (companyAccessPolicyService == null || actorUsername == null || actorUsername.isBlank()) {
+                throw new UnauthorizedException("Company authorization is required to reject a job requisition");
+            }
             CompanyAccessPolicyDto policy = companyAccessPolicyService.evaluateCompanyAccess(job.getCompanyId(), actorUsername);
             String role = policy != null ? policy.getMemberRole() : null;
-            if (role != null && !role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN") && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN")) {
+            if (role == null || (!role.equalsIgnoreCase("COMPANY_OWNER") && !role.equalsIgnoreCase("COMPANY_ADMIN") && !role.equalsIgnoreCase("ADMIN") && !role.equalsIgnoreCase("SUPER_ADMIN"))) {
                 throw new UnauthorizedException("Only Company Owner or Company Admin can reject job requisitions");
             }
+        } else if (!isAdmin(actorUsername, authenticatedUserId)) {
+            throw new UnauthorizedException("Only a platform administrator can reject an individual requisition");
         }
         if (reason == null || reason.isBlank()) {
             throw new BadRequestException("Rejection reason is required");
         }
         return updateJobStatus(id, "REJECTED", reason, null, actorUsername, authenticatedUserId, version);
+    }
+
+    private void assertApprovalDecisionCanProceed(JobPosting job, Long expectedVersion) {
+        if (!"PENDING_APPROVAL".equalsIgnoreCase(job.getStatus())) {
+            throw new BadRequestException("Only a job requisition pending approval can receive an approval decision");
+        }
+        if (expectedVersion != null && job.getVersion() != null && !job.getVersion().equals(expectedVersion)) {
+            throw new ObjectOptimisticLockingFailureException(JobPosting.class, job.getId());
+        }
     }
 
     @Override
@@ -1196,7 +1244,8 @@ public class JobManagementServiceImpl implements JobManagementService {
         validateExperienceRange(request.getMinExperienceYears(), request.getMaxExperienceYears());
 
         Long companyId = request.getCompanyId();
-        Long userId = request.getUserId() != null ? request.getUserId() : authenticatedUserId;
+        // Ownership is always derived from the authenticated server context.
+        Long userId = authenticatedUserId;
 
         if (companyId != null) {
             Company company = companyRepository.findById(companyId)
@@ -1209,9 +1258,10 @@ public class JobManagementServiceImpl implements JobManagementService {
                 request.setCompanyDomain(company.getDomain());
             }
 
-            if (actorUsername != null && companyAccessPolicyService != null) {
-                companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, "CREATE_DRAFT");
+            if (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null) {
+                throw new UnauthorizedException("Company authorization is required to save a draft");
             }
+            companyAccessPolicyService.enforceRecruitmentAccess(companyId, actorUsername, "CREATE_DRAFT");
         } else if (userId != null && individualPosterEligibilityService != null) {
             individualPosterEligibilityService.enforcePostingEligibility(userId, "CREATE_DRAFT");
         }
@@ -1268,9 +1318,10 @@ public class JobManagementServiceImpl implements JobManagementService {
 
         // Ownership and Tenant Boundary Verification
         if (job.getCompanyId() != null) {
-            if (actorUsername != null && companyAccessPolicyService != null) {
-                companyAccessPolicyService.enforceRecruitmentAccess(job.getCompanyId(), actorUsername, "UPDATE_DRAFT");
+            if (actorUsername == null || actorUsername.isBlank() || companyAccessPolicyService == null) {
+                throw new UnauthorizedException("Company authorization is required to update a draft");
             }
+            companyAccessPolicyService.enforceRecruitmentAccess(job.getCompanyId(), actorUsername, "UPDATE_DRAFT");
         } else if (job.getUserId() != null) {
             if (!isAdmin(actorUsername) && (authenticatedUserId == null || !job.getUserId().equals(authenticatedUserId))) {
                 throw new UnauthorizedException("Access denied: you do not own draft job posting " + id);

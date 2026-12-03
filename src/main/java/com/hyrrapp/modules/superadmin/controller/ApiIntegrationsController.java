@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/api/super-admin/integrations", "/api/admin/integrations", "/api/app/admin/integrations"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@RequestMapping({"/api/super-admin/integrations", "/api/admin/integrations", "/api/app/admin/integrations", "/api/v1/system-roles/integrations", "/api/system-admin/integrations"})
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN')")
 @RequiredArgsConstructor
 public class ApiIntegrationsController {
 

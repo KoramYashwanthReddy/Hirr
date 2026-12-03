@@ -1,12 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
-import { SystemAdminJobItem, JobApplicationItem } from '../types/system-admin.types';
+import {
+  SystemAdminJobItem,
+  JobApplicationItem,
+  JobActivityLogItem,
+  SystemAdminJobDetailData,
+} from '../types/system-admin.types';
 import { systemAdminJobsApi } from '../api/system-admin-jobs.api';
 
-export type JobDetailTab = 'overview' | 'applications' | 'team' | 'audit' | 'governance';
+export type JobDetailTab = 'overview' | 'applications' | 'activity' | 'governance';
 
 export const useJobDetail = (jobId: string | number | null | undefined) => {
   const [job, setJob] = useState<SystemAdminJobItem | null>(null);
+  const [company, setCompany] = useState<SystemAdminJobDetailData['company'] | undefined>(undefined);
   const [applications, setApplications] = useState<JobApplicationItem[]>([]);
+  const [activityLogs, setActivityLogs] = useState<JobActivityLogItem[]>([]);
   const [activeTab, setActiveTab] = useState<JobDetailTab>('overview');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
@@ -16,12 +23,28 @@ export const useJobDetail = (jobId: string | number | null | undefined) => {
     setIsLoading(true);
     setError(null);
     try {
-      const [jobData, appData] = await Promise.all([
-        systemAdminJobsApi.getJobById(id),
-        systemAdminJobsApi.getJobApplications(id),
-      ]);
-      setJob(jobData);
-      setApplications(appData);
+      const detail = await systemAdminJobsApi.getJobDetail(id);
+      if (detail?.job) {
+        setJob(detail.job);
+        setCompany(detail.company);
+        const apps = detail.applications && detail.applications.length > 0
+          ? detail.applications
+          : await systemAdminJobsApi.getJobApplications(id);
+        const logs = detail.activityLogs && detail.activityLogs.length > 0
+          ? detail.activityLogs
+          : await systemAdminJobsApi.getJobActivity(id);
+        setApplications(apps);
+        setActivityLogs(logs);
+      } else {
+        const [jobData, appData, actData] = await Promise.all([
+          systemAdminJobsApi.getJobById(id),
+          systemAdminJobsApi.getJobApplications(id),
+          systemAdminJobsApi.getJobActivity(id),
+        ]);
+        setJob(jobData);
+        setApplications(appData);
+        setActivityLogs(actData);
+      }
     } catch {
       setError('Failed to load requisition specifications.');
     } finally {
@@ -34,7 +57,9 @@ export const useJobDetail = (jobId: string | number | null | undefined) => {
       fetchJob(jobId);
     } else {
       setJob(null);
+      setCompany(undefined);
       setApplications([]);
+      setActivityLogs([]);
       setIsLoading(false);
     }
   }, [jobId, fetchJob]);
@@ -55,7 +80,9 @@ export const useJobDetail = (jobId: string | number | null | undefined) => {
 
   return {
     job,
+    company,
     applications,
+    activityLogs,
     activeTab,
     isLoading,
     isUpdating,

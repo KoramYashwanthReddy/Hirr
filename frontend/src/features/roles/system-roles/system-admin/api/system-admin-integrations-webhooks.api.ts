@@ -57,7 +57,7 @@ export const systemAdminIntegrationsWebhooksApi = {
   async getOutboundWebhooks(): Promise<WebhookConfigData[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/integrations/webhooks', headers);
+      const res = await adminFetch('/api/v1/system-roles/integrations/webhooks', headers);
       if (res?.ok) {
         const json = await res.json();
         return Array.isArray(json.data) ? json.data : [];
@@ -70,7 +70,7 @@ export const systemAdminIntegrationsWebhooksApi = {
 
   async createOutboundWebhook(payload: { name: string; url: string; events: string; secretToken?: string }): Promise<WebhookConfigData> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/integrations/webhooks', {
+    const res = await adminFetch('/api/v1/system-roles/integrations/webhooks', {
       ...headers,
       method: 'POST',
       body: JSON.stringify(payload),
@@ -84,7 +84,7 @@ export const systemAdminIntegrationsWebhooksApi = {
 
   async deleteOutboundWebhook(id: number): Promise<boolean> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/integrations/webhooks/${id}`, {
+    const res = await adminFetch(`/api/v1/system-roles/integrations/webhooks/${id}`, {
       ...headers,
       method: 'DELETE',
     });

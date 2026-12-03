@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/rollouts")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/rollouts", "/api/system-admin/rollouts", "/api/super-admin/rollouts"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminRolloutController {
 

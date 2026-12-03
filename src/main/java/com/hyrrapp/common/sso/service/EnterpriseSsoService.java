@@ -3,6 +3,7 @@ package com.hyrrapp.common.sso.service;
 import com.hyrrapp.common.sso.dto.*;
 import com.hyrrapp.common.sso.entity.SsoScimCredentialEntity;
 import com.hyrrapp.modules.auth.dto.AuthResponse;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,10 @@ public interface EnterpriseSsoService {
     SsoInitiateResponse initiateSso(String corporateDomain, Long companyId, String redirectUri);
 
     AuthResponse processCallback(SsoCallbackRequest request, String ipAddress);
+
+    default AuthResponse processCallback(SsoCallbackRequest request, String ipAddress, HttpServletRequest httpRequest) {
+        return processCallback(request, ipAddress);
+    }
 
     List<SsoFederatedIdentityDto> listFederatedIdentities(Long companyId);
 

@@ -27,3 +27,7 @@ This pass used static repository inspection. It did not start application servic
 The prior contents of `docs/` were removed after repository and application inventory. Only `.md` and `.puml` files were created in the replacement. Exact deletion and final count results are reported in the task completion summary and can be regenerated from the final tree.
 
 See [security](security.md), [data and migrations](data-and-migrations.md), and [verification record](verification.md).
+
+## Enterprise IAM audit
+
+The repository-wide identity, roles, permissions, authorization, tenant isolation, entitlement, frontend workspace, service, verification, and roadmap assessment is in [enterprise-iam/README.md](enterprise-iam/README.md). The portable single-file handoff is [enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md](enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md). It is a static discovery audit dated 2026-12-01 and must not be read as production certification or as evidence that proposed IAM components already exist.

@@ -38,7 +38,7 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public void revokeSession(String username, String sessionId) {
         if (username == null || sessionId == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
         if (!cacheService.setString(redisKey, "revoked", 86400)) {
             throw new IllegalStateException("Session revocation could not be persisted");
@@ -48,7 +48,7 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public boolean isSessionRevoked(String username, String sessionId) {
         if (username == null || sessionId == null) return false;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
         return cacheService.hasKey(redisKey);
     }
@@ -56,7 +56,7 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public void unrevokeSession(String username, String sessionId) {
         if (username == null || sessionId == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
         cacheService.delete(redisKey);
     }
@@ -64,7 +64,7 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public void clearRevocationsForUser(String username) {
         if (username == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         // Clear any specific session if present
     }
 }

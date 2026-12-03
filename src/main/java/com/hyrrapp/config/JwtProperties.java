@@ -17,10 +17,13 @@ public class JwtProperties {
      */
     private String secret;
 
+    /** Independent HMAC key used only for internal service tokens. */
+    private String serviceSecret;
+
     /**
-     * Access token validity period in milliseconds (default 24 hours).
+     * Access token validity period in milliseconds (default and maximum 15 minutes).
      */
-    private long expirationMs = 86400000L;
+    private long expirationMs = 900000L;
 
     /**
      * Authoritative token issuer claim (iss) for user tokens.
@@ -41,16 +44,6 @@ public class JwtProperties {
      * Default service audience claim for internal service calls.
      */
     private String serviceAudience = "hyrrapp-internal";
-
-    /**
-     * Whether strict issuer claim validation is enforced.
-     */
-    private boolean requireIssuerValidation = false;
-
-    /**
-     * Whether strict audience claim validation is enforced.
-     */
-    private boolean requireAudienceValidation = false;
 
     /**
      * Maximum allowed clock skew in seconds for token expiration and not-before checks.

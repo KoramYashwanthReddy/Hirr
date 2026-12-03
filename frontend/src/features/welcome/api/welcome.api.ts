@@ -1,5 +1,6 @@
 import { UserOnboardingStatus } from '../types/welcome.types';
 import { UserSession, AuthApiResponse } from '../../auth/types/auth.types';
+import { authFetch, getBrowserAccessToken } from '../../../core/auth/session';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -7,13 +8,13 @@ const JSON_HEADERS = {
 };
 
 const getAuthHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 export const welcomeApi = {
   async getStatus(): Promise<AuthApiResponse<UserOnboardingStatus>> {
-    const res = await fetch('/api/users/me/onboarding', {
+    const res = await authFetch('/api/users/me/onboarding', {
       method: 'GET',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });
@@ -21,7 +22,7 @@ export const welcomeApi = {
   },
 
   async completeOnboarding(): Promise<AuthApiResponse<UserOnboardingStatus>> {
-    const res = await fetch('/api/users/me/onboarding/complete', {
+    const res = await authFetch('/api/users/me/onboarding/complete', {
       method: 'POST',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });
@@ -29,7 +30,7 @@ export const welcomeApi = {
   },
 
   async getCurrentUser(): Promise<AuthApiResponse<UserSession>> {
-    const res = await fetch('/api/auth/me', {
+    const res = await authFetch('/api/auth/me', {
       method: 'GET',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });

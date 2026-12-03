@@ -30,22 +30,26 @@ public class EnterpriseSsoController {
     }
 
     @GetMapping({"/api/v1/support/sso/summary", "/api/v1/company/{companyId}/sso/summary"})
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR')")
     public ResponseEntity<ApiResponse<SsoSummaryDto>> getSummary(@PathVariable(value = "companyId", required = false) Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("Enterprise SSO summary metrics retrieved successfully", ssoService.getSummary(companyId)));
     }
 
     @GetMapping({"/api/v1/support/sso/audit-ledger", "/api/v1/company/{companyId}/sso/audit-ledger"})
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR', 'SUPPORT_QUALITY_AUDITOR', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN')")
     public ResponseEntity<ApiResponse<List<SsoAuditLedgerDto>>> getAuditLedger(@PathVariable(value = "companyId", required = false) Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("SSO audit ledger events retrieved successfully", ssoService.getAuditLedger(companyId)));
     }
 
     // Company Configuration Management
     @GetMapping("/api/v1/company/{companyId}/sso/config")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoConfigurationDto>> getConfig(@PathVariable("companyId") Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("SSO configuration retrieved successfully", ssoService.getConfigByCompany(companyId)));
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/config")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoConfigurationDto>> createConfig(
             @PathVariable("companyId") Long companyId,
             @Valid @RequestBody CreateSsoConfigRequest request,
@@ -58,6 +62,7 @@ public class EnterpriseSsoController {
     }
 
     @PutMapping("/api/v1/company/{companyId}/sso/config/{configId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoConfigurationDto>> updateConfig(
             @PathVariable("companyId") Long companyId,
             @PathVariable("configId") String configId,
@@ -70,6 +75,7 @@ public class EnterpriseSsoController {
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/config/{configId}/validate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoValidationResultDto>> validateConfig(
             @PathVariable("companyId") Long companyId,
             @PathVariable("configId") String configId,
@@ -81,6 +87,7 @@ public class EnterpriseSsoController {
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/config/{configId}/activate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoConfigurationDto>> activateConfig(
             @PathVariable("companyId") Long companyId,
             @PathVariable("configId") String configId,
@@ -92,6 +99,7 @@ public class EnterpriseSsoController {
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/config/{configId}/enforce")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoConfigurationDto>> updateEnforcement(
             @PathVariable("companyId") Long companyId,
             @PathVariable("configId") String configId,
@@ -118,17 +126,19 @@ public class EnterpriseSsoController {
             @Valid @RequestBody SsoCallbackRequest request,
             HttpServletRequest servletRequest) {
         String ip = servletRequest.getRemoteAddr();
-        AuthResponse response = ssoService.processCallback(request, ip);
+        AuthResponse response = ssoService.processCallback(request, ip, servletRequest);
         return ResponseEntity.ok(ApiResponse.success("Enterprise SSO authentication successful", response));
     }
 
     // Federated Identities Management
     @GetMapping("/api/v1/company/{companyId}/sso/identities")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR')")
     public ResponseEntity<ApiResponse<List<SsoFederatedIdentityDto>>> listIdentities(@PathVariable("companyId") Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("Federated identities retrieved successfully", ssoService.listFederatedIdentities(companyId)));
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/identities/{identityId}/unlink")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<String>> unlinkIdentity(
             @PathVariable("companyId") Long companyId,
             @PathVariable("identityId") String identityId,
@@ -141,11 +151,13 @@ public class EnterpriseSsoController {
 
     // Group-to-Role Mappings
     @GetMapping("/api/v1/company/{companyId}/sso/role-mappings")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR')")
     public ResponseEntity<ApiResponse<List<SsoRoleMappingDto>>> listRoleMappings(@PathVariable("companyId") Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("SSO role mappings retrieved successfully", ssoService.listRoleMappings(companyId)));
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/role-mappings")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<SsoRoleMappingDto>> createRoleMapping(
             @PathVariable("companyId") Long companyId,
             @Valid @RequestBody CreateRoleMappingRequest request,
@@ -157,6 +169,7 @@ public class EnterpriseSsoController {
     }
 
     @DeleteMapping("/api/v1/company/{companyId}/sso/role-mappings/{mappingId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<String>> deleteRoleMapping(
             @PathVariable("companyId") Long companyId,
             @PathVariable("mappingId") String mappingId,
@@ -169,11 +182,13 @@ public class EnterpriseSsoController {
 
     // SCIM 2.0 Enterprise Bearer Credentials Management
     @GetMapping("/api/v1/company/{companyId}/sso/scim-credentials")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR')")
     public ResponseEntity<ApiResponse<List<SsoScimCredentialDto>>> listScimCredentials(@PathVariable("companyId") Long companyId) {
         return ResponseEntity.ok(ApiResponse.success("SCIM credentials retrieved successfully", ssoService.listScimCredentials(companyId)));
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/scim-credentials")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<GeneratedScimCredentialResponse>> generateScimCredential(
             @PathVariable("companyId") Long companyId,
             @Valid @RequestBody GenerateScimCredentialRequest request,
@@ -185,6 +200,7 @@ public class EnterpriseSsoController {
     }
 
     @PostMapping("/api/v1/company/{companyId}/sso/scim-credentials/{credentialId}/revoke")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'SUPPORT_ADMIN')")
     public ResponseEntity<ApiResponse<String>> revokeScimCredential(
             @PathVariable("companyId") Long companyId,
             @PathVariable("credentialId") String credentialId,
@@ -198,6 +214,19 @@ public class EnterpriseSsoController {
     private String extractPrimaryRole(Authentication auth) {
         if (auth == null || auth.getAuthorities() == null || auth.getAuthorities().isEmpty()) {
             return "ROLE_SUPPORT_AGENT";
+        }
+        List<String> managementRolePriority = List.of(
+                "ROLE_SUPER_ADMIN",
+                "ROLE_SYSTEM_ADMIN",
+                "ROLE_ADMIN",
+                "ROLE_COMPANY_OWNER",
+                "ROLE_COMPANY_ADMIN",
+                "ROLE_SUPPORT_ADMIN"
+        );
+        for (String role : managementRolePriority) {
+            if (auth.getAuthorities().stream().anyMatch(authority -> role.equals(authority.getAuthority()))) {
+                return role;
+            }
         }
         return auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

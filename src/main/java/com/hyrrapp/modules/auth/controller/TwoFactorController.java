@@ -1,12 +1,18 @@
 package com.hyrrapp.modules.auth.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.dto.*;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.TwoFactorService;
+import com.hyrrapp.modules.auth.service.DeviceTrustService;
+import com.hyrrapp.modules.auth.dto.TrustDeviceRequest;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class TwoFactorController {
 
     private final TwoFactorService twoFactorService;
+    private final DeviceTrustService deviceTrustService;
 
     /**
      * Verify the 6-digit OTP and exchange the tempToken for a real JWT.
@@ -25,8 +32,18 @@ public class TwoFactorController {
      */
     @PostMapping("/verify")
     public ResponseEntity<ApiResponse<AuthResponse>> verify(
-            @Valid @RequestBody TwoFactorVerifyRequest request) {
-        AuthResponse response = twoFactorService.verifyAndIssueToken(request.getTempToken(), request.getCode());
+            @Valid @RequestBody TwoFactorVerifyRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        AuthResponse response = twoFactorService.verifyAndIssueToken(request.getTempToken(), request.getCode(), httpRequest);
+        deviceTrustService.processDeviceTrust(
+                response.getUser().getId(),
+                TrustDeviceRequest.builder()
+                        .trustChoice(request.isRememberDevice() ? "TRUST" : "DONT_TRUST")
+                        .rememberDays(request.isRememberDevice() ? 30 : 1)
+                        .build(),
+                httpRequest,
+                httpResponse);
         return ResponseEntity.ok(ApiResponse.success("Two-factor authentication verified successfully", response));
     }
 
@@ -49,7 +66,8 @@ public class TwoFactorController {
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         String email = resolveEmail(userPrincipal);
         TwoFactorStatusResponse status = twoFactorService.getStatus(email);
-        return ResponseEntity.ok(ApiResponse.success("2FA status retrieved", status));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("2FA status retrieved", status));
     }
 
     /**
@@ -57,25 +75,49 @@ public class TwoFactorController {
      */
     @PostMapping("/enable")
     public ResponseEntity<ApiResponse<TwoFactorStatusResponse>> enable(
-            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody TwoFactorToggleRequest request) {
         String email = resolveEmail(userPrincipal);
-        TwoFactorStatusResponse status = twoFactorService.enable(email);
-        return ResponseEntity.ok(ApiResponse.success("Two-factor authentication has been enabled", status));
+        TwoFactorStatusResponse status = twoFactorService.enable(email, request.getPassword());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Verification code sent; confirm it to enable two-factor authentication", status));
     }
 
-    /**
-     * Disable 2FA. Requires current password for confirmation.
-     */
+    @PostMapping("/enable/verify")
+    public ResponseEntity<ApiResponse<TwoFactorStatusResponse>> confirmEnable(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody TwoFactorEnrollmentVerifyRequest request) {
+        String email = resolveEmail(userPrincipal);
+        TwoFactorStatusResponse status = twoFactorService.confirmEnable(email, request.getCode());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Two-factor authentication has been enabled", status));
+    }
+
+    /** Re-authenticate and send a one-time code before disabling 2FA. */
     @PostMapping("/disable")
     public ResponseEntity<ApiResponse<TwoFactorStatusResponse>> disable(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
-            @RequestBody TwoFactorToggleRequest request) {
+            @Valid @RequestBody TwoFactorToggleRequest request) {
         String email = resolveEmail(userPrincipal);
-        TwoFactorStatusResponse status = twoFactorService.disable(email, request.getPassword());
-        return ResponseEntity.ok(ApiResponse.success("Two-factor authentication has been disabled", status));
+        TwoFactorStatusResponse status = twoFactorService.beginDisable(email, request.getPassword());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Verification code sent; confirm it to disable two-factor authentication", status));
+    }
+
+    @PostMapping("/disable/verify")
+    public ResponseEntity<ApiResponse<TwoFactorStatusResponse>> confirmDisable(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody TwoFactorEnrollmentVerifyRequest request) {
+        String email = resolveEmail(userPrincipal);
+        TwoFactorStatusResponse status = twoFactorService.confirmDisable(email, request.getCode());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Two-factor authentication has been disabled", status));
     }
 
     private String resolveEmail(UserPrincipal principal) {
-        return (principal != null) ? principal.getUsername() : "admin@hyrr.io";
+        if (principal == null || principal.getUsername() == null || principal.getUsername().isBlank()) {
+            throw new UnauthorizedException("Authentication is required to manage two-factor settings.");
+        }
+        return principal.getUsername();
     }
 }

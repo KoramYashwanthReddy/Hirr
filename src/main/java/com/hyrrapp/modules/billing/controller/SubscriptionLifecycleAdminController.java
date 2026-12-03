@@ -17,9 +17,9 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/billing/lifecycle")
+@RequestMapping({"/api/super-admin/billing/lifecycle", "/api/v1/system-roles/billing/lifecycle", "/api/system-admin/billing/lifecycle"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'FINANCE_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
 public class SubscriptionLifecycleAdminController {
 
     private final SubscriptionLifecycleManager lifecycleManager;

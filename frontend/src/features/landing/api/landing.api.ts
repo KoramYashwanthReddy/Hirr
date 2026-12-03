@@ -1,3 +1,5 @@
+import { authFetch } from '../../../core/auth/session';
+
 export interface ApiErrorResponse {
   message: string;
   status?: number;
@@ -49,18 +51,7 @@ export class LandingApiClient {
       headers['Content-Type'] = 'application/json';
     }
 
-    if (typeof window !== 'undefined') {
-      try {
-        const token =
-          localStorage.getItem('hyrr_access_token') ||
-          localStorage.getItem('token');
-        if (token && !headers['Authorization']) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-      } catch {}
-    }
-
-    const response = await fetch(url, {
+    const response = await authFetch(url, {
       ...options,
       headers,
     });

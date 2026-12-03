@@ -1261,7 +1261,7 @@ public class ReferralCampaignLifecycleServiceImpl implements ReferralCampaignLif
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             return false;
         }
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return true;
         }
         if (authorizationService != null) {
@@ -1282,7 +1282,7 @@ public class ReferralCampaignLifecycleServiceImpl implements ReferralCampaignLif
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             return false;
         }
-        if (principal.getRole() == Role.SUPER_ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN) {
             return true;
         }
         if (principal.getRole() == Role.ADMIN) {

@@ -27,11 +27,11 @@ flowchart LR
 
 ## Backend boundaries
 
-`com.hyrrapp.modules` contains 43 top-level packages. The packages are documented as code boundaries in [module inventory](../modules/README.md). `common`, `config`, and `gateway` provide cross-cutting code outside those module packages. Package names are not proof of independent deployability.
+`com.hyrrapp.modules` contains 46 top-level packages, including `telemetry` and `persistence`. The packages are documented as code boundaries in [module inventory](../modules/README.md). `common`, `config`, and `gateway` provide cross-cutting code outside those module packages. Package names are not proof of independent deployability.
 
 ## Data architecture
 
-`application.yaml` configures PostgreSQL, SQL initialization from `classpath:db/schema.sql`, and Hibernate schema mode via `SPRING_JPA_HIBERNATE_DDL_AUTO` (default `update` in the checked-in config). The schema file contains 480 `CREATE TABLE` statements (468 distinct table names by simple text extraction). `src/main/resources/db/manual/` contains 367 SQL files. Their runtime execution, ordering, idempotency, and correspondence to the schema are not established by file presence. There is no Flyway or Liquibase dependency in the root POM; comments in source that say otherwise conflict with build configuration.
+`application.yaml` configures PostgreSQL, SQL initialization from `classpath:db/schema.sql`, and Hibernate schema mode via `SPRING_JPA_HIBERNATE_DDL_AUTO` (default `update` in the checked-in config). The current static inventory contains 382 files under `src/main/resources/db/manual/` and five root versioned migration files. Counts are filename/text inventories, not proof of execution, ordering, idempotency, or schema correspondence. The root `pom.xml` currently includes Flyway dependencies, but runtime migration behavior still requires execution verification.
 
 ## Security architecture
 

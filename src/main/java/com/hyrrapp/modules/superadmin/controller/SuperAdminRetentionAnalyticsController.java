@@ -24,7 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/super-admin/billing/retention")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
 public class SuperAdminRetentionAnalyticsController {
 
     private final SubscriptionRetentionAnalyticsService retentionAnalyticsService;

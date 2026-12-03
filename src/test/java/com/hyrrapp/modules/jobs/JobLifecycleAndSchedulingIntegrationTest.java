@@ -252,6 +252,25 @@ class JobLifecycleAndSchedulingIntegrationTest {
             assertThat(JobPostingStatus.REJECTED.isPubliclyDiscoverable()).isFalse();
             assertThat(JobPostingStatus.EXPIRED.isPubliclyDiscoverable()).isFalse();
         }
+
+        @Test
+        @DisplayName("Entity public visibility rejects future, unapproved, and expired listings")
+        void testEntityPublicVisibilityBoundaries() {
+            JobPosting job = createMockJob(20L, 10L, "PUBLISHED");
+            job.setApprovalStatus("APPROVED");
+            assertThat(job.isPubliclyDiscoverable()).isTrue();
+
+            job.setScheduledPublishAt(LocalDateTime.now().plusMinutes(5));
+            assertThat(job.isPubliclyDiscoverable()).isFalse();
+
+            job.setScheduledPublishAt(null);
+            job.setApprovalStatus("PENDING");
+            assertThat(job.isPubliclyDiscoverable()).isFalse();
+
+            job.setApprovalStatus("APPROVED");
+            job.setExpiresAt(LocalDateTime.now());
+            assertThat(job.isPubliclyDiscoverable()).isFalse();
+        }
     }
 
     @Nested
@@ -378,6 +397,8 @@ class JobLifecycleAndSchedulingIntegrationTest {
             pendingJob.setApprovalStatus("PENDING");
             when(jobPostingRepository.findById(2L)).thenReturn(Optional.of(pendingJob));
             when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(companyAccessPolicyService.evaluateCompanyAccess(eq(10L), eq("admin@acme.com")))
+                    .thenReturn(CompanyAccessPolicyDto.builder().memberRole("COMPANY_ADMIN").build());
 
             JobApprovalRequest req = JobApprovalRequest.builder()
                     .notes("Approved budget and head count allocation")
@@ -402,6 +423,8 @@ class JobLifecycleAndSchedulingIntegrationTest {
             pendingJob.setApprovalStatus("PENDING");
             when(jobPostingRepository.findById(2L)).thenReturn(Optional.of(pendingJob));
             when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(companyAccessPolicyService.evaluateCompanyAccess(eq(10L), eq("admin@acme.com")))
+                    .thenReturn(CompanyAccessPolicyDto.builder().memberRole("COMPANY_ADMIN").build());
 
             JobApprovalRequest req = JobApprovalRequest.builder()
                     .reason("Hiring freeze in Engineering until next fiscal quarter")
@@ -430,6 +453,30 @@ class JobLifecycleAndSchedulingIntegrationTest {
             assertThatThrownBy(() -> jobManagementController.approveJob(2L, null, req, interviewerPrincipal))
                     .isInstanceOf(UnauthorizedException.class)
                     .hasMessageContaining("Only Company Owner or Company Admin can approve");
+        }
+
+        @Test
+        @DisplayName("Approval decisions reject non-pending and stale requisitions before mutation")
+        void testApprovalDecisionRequiresPendingAndCurrentVersion() {
+            JobPosting activeJob = createMockJob(30L, 10L, "ACTIVE");
+            activeJob.setApprovalStatus("APPROVED");
+            activeJob.setVersion(4L);
+            when(jobPostingRepository.findById(30L)).thenReturn(Optional.of(activeJob));
+
+            assertThatThrownBy(() -> jobManagementController.approveJob(
+                    30L, null, JobApprovalRequest.builder().notes("late").build(), companyAdminPrincipal))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("pending approval");
+
+            JobPosting pendingJob = createMockJob(31L, 10L, "PENDING_APPROVAL");
+            pendingJob.setApprovalStatus("PENDING");
+            pendingJob.setVersion(4L);
+            when(jobPostingRepository.findById(31L)).thenReturn(Optional.of(pendingJob));
+
+            assertThatThrownBy(() -> jobManagementController.approveJob(
+                    31L, "\"3\"", JobApprovalRequest.builder().notes("stale").build(), companyAdminPrincipal))
+                    .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+            assertThat(pendingJob.getApprovalStatus()).isEqualTo("PENDING");
         }
     }
 

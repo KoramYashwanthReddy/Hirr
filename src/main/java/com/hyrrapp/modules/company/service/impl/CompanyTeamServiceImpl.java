@@ -312,6 +312,12 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             if (!manager.getCompany().getId().equals(companyId)) {
                 throw new BadRequestException("Reporting manager must belong to the same company");
             }
+            if (manager.getStatus() != CompanyMemberStatus.ACTIVE) {
+                throw new BadRequestException("Reporting manager must hold an active company membership");
+            }
+            if (wouldCreateReportingCycle(targetMember, manager, companyId)) {
+                throw new BadRequestException("Circular reporting relationship detected");
+            }
             targetMember.setReportsTo(manager);
         }
         if (request.getPhone() != null) {
@@ -329,8 +335,11 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         if (request.getAccessType() != null) {
             targetMember.setAccessType(request.getAccessType());
         }
-        if (request.getPermissions() != null) {
-            targetMember.setPermissions(String.join(",", request.getPermissions()));
+        if (request.getPermissions() != null && !request.getPermissions().isEmpty()) {
+            // A request body is not an authority source. CompanyMember.permissions
+            // is legacy display metadata and must not become an ad-hoc grant path;
+            // use the canonical assignment boundary once its authority is available.
+            throw new AccessDeniedException("Direct membership permission changes are not supported; use the canonical permission assignment workflow");
         }
 
         CompanyMember updated = companyMemberRepository.save(targetMember);
@@ -339,6 +348,24 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         activityLogService.logActivity(companyId, currentUser, "ROLE_CHANGED", "Role updated to " + updated.getRole() + " for " + memberName, "Department: " + updated.getDepartment(), updated.getUser() != null ? updated.getUser().getEmail() : null, updated.getRole().name());
 
         return mapToResponse(updated);
+    }
+
+    private boolean wouldCreateReportingCycle(CompanyMember target, CompanyMember manager, Long companyId) {
+        CompanyMember cursor = manager;
+        Set<Long> visited = new HashSet<>();
+        for (int depth = 0; cursor != null && depth < 64; depth++) {
+            if (cursor.getId() == null || !visited.add(cursor.getId())) {
+                return true;
+            }
+            if (Objects.equals(cursor.getId(), target.getId())) {
+                return true;
+            }
+            if (cursor.getCompany() == null || !Objects.equals(cursor.getCompany().getId(), companyId)) {
+                return true;
+            }
+            cursor = cursor.getReportsTo();
+        }
+        return cursor != null;
     }
 
     @Override
@@ -561,9 +588,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
                 .count();
 
-        long realJobCount = jobPostingRepository.countByCompanyId(companyId);
         long activeJobsVal = jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE");
-        if (activeJobsVal == 0) activeJobsVal = realJobCount;
 
         long realAppsCount = jobApplicationRepository.countRecruiterVisibleApplicationsForCompany(companyId);
         long totalAppsVal = realAppsCount;
@@ -571,8 +596,11 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         long realInterviewsCount = interviewRepository.countByCompanyId(companyId);
         long scheduledInterviewsVal = realInterviewsCount;
 
-        long candidatesVal = totalAppsVal > 0 ? Math.round(totalAppsVal * 0.39) : 0L;
-        long offersVal = totalAppsVal > 0 ? Math.round(totalAppsVal * 0.023) : 0L;
+        long candidatesVal = jobApplicationRepository.countDistinctCandidatesForCompany(companyId);
+        long offersVal = jobApplicationRepository.countByCompanyIdAndStatusIn(
+                companyId,
+                List.of(com.hyrrapp.modules.application.entity.ApplicationStatus.OFFER,
+                        com.hyrrapp.modules.application.entity.ApplicationStatus.HIRED));
 
         Map<String, Object> stats = new HashMap<>();
         String resolvedOwnerName = "Company Owner";
@@ -625,13 +653,15 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         // 2. Needs Your Attention (Action Items - strictly real)
         List<Map<String, Object>> actionItems = new ArrayList<>();
-        if (totalAppsVal > 0) {
+        long pendingReviewCount = jobApplicationRepository.countByCompanyIdAndStatus(
+                companyId, com.hyrrapp.modules.application.entity.ApplicationStatus.APPLIED);
+        if (pendingReviewCount > 0) {
             actionItems.add(Map.of(
                 "id", 1,
                 "type", "APPLICATIONS",
                 "badgeClass", "blue",
                 "tagMeta", "New",
-                "title", totalAppsVal + " applications waiting for review",
+                "title", pendingReviewCount + " applications waiting for review",
                 "description", "Candidate requisitions pending initial recruiter screening",
                 "link", "/app/company-owner/recruitment/applications/",
                 "linkText", "Review Applications"

@@ -74,7 +74,7 @@ export const SystemAdminJobCard: React.FC<SystemAdminJobCardProps> = ({ job, onS
                   : 'bg-slate-100 text-slate-600 border border-slate-200'
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : isPaused ? 'bg-amber-500' : 'bg-slate-400'}`} />
               <span>{job.status}</span>
             </span>
           </div>

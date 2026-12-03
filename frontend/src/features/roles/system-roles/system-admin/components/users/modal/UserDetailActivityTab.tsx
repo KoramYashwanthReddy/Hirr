@@ -60,8 +60,8 @@ export const UserDetailActivityTab: React.FC<UserDetailActivityTabProps> = ({ ac
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[10px] font-mono text-slate-400">
               <span className="text-blue-600 font-bold">{entry.eventRef || `AUD-${entry.id}`}</span>
-              <span className="truncate max-w-[180px]">By: {entry.actorEmail || 'System'}</span>
-              <span>IP: {entry.ipAddress || '127.0.0.1'}</span>
+              <span className="truncate max-w-[180px]">By: {entry.actorEmail || 'System Service'}</span>
+              <span>{entry.ipAddress ? `IP: ${entry.ipAddress}` : 'Internal'}</span>
               <span>{entry.timestamp}</span>
             </div>
           </div>

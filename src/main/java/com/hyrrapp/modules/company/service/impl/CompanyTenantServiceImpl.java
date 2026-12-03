@@ -3,9 +3,9 @@ package com.hyrrapp.modules.company.service.impl;
 import com.hyrrapp.common.event.EventEnvelope;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.common.tenant.TenantSecurityAuditLogger;
 import com.hyrrapp.config.redis.CacheInvalidationService;
-import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.automation.service.TransactionalOutboxService;
@@ -270,85 +270,19 @@ public class CompanyTenantServiceImpl implements CompanyTenantService {
     @Override
     @Transactional
     public OwnershipTransferResponse directOwnershipTransfer(Long companyId, Long proposedOwnerUserId, String actorEmail) {
-        Company company = findCompanyOrThrow(companyId);
-
-        if (Boolean.TRUE.equals(company.getDeleted()) || "DELETED".equalsIgnoreCase(company.getStatus())
-                || "SUSPENDED".equalsIgnoreCase(company.getStatus())) {
-            throw new BadRequestException("Ownership cannot be transferred for an inactive or suspended company");
+        if (actorEmail == null || actorEmail.isBlank()) {
+            throw new UnauthorizedException("An authenticated current owner is required to initiate ownership transfer");
+        }
+        User actor = userRepository.findByEmail(actorEmail.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new UnauthorizedException("Authenticated ownership-transfer actor no longer exists"));
+        if (!actor.isEnabled()) {
+            throw new UnauthorizedException("An active account is required to initiate ownership transfer");
         }
 
-        User proposedUser = userRepository.findById(proposedOwnerUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Proposed owner user not found: " + proposedOwnerUserId));
-
-        if (!proposedUser.isEnabled()) {
-            throw new BadRequestException("Proposed owner account is disabled");
-        }
-
-        // Verify proposed owner is an active member
-        CompanyMember proposedMember = companyMemberRepository.findByCompanyIdAndUserId(companyId, proposedOwnerUserId)
-                .orElseThrow(() -> new BadRequestException("Proposed owner must be an active member of the company"));
-
-        if (proposedMember.getStatus() != CompanyMemberStatus.ACTIVE) {
-            throw new BadRequestException("Proposed owner membership is currently inactive");
-        }
-
-        if (proposedMember.getRole() == CompanyRole.COMPANY_OWNER) {
-            throw new BadRequestException("Designated member is already a Company Owner");
-        }
-
-        // Find current owners
-        List<CompanyMember> currentOwners = companyMemberRepository.findByCompanyIdAndRoleAndStatus(
-                companyId, CompanyRole.COMPANY_OWNER, CompanyMemberStatus.ACTIVE);
-
-        // Promote new owner
-        proposedMember.setRole(CompanyRole.COMPANY_OWNER);
-        companyMemberRepository.save(proposedMember);
-
-        // Demote existing owners to COMPANY_ADMIN (ensuring atomic transition)
-        for (CompanyMember oldOwner : currentOwners) {
-            if (!oldOwner.getUser().getId().equals(proposedOwnerUserId)) {
-                oldOwner.setRole(CompanyRole.COMPANY_ADMIN);
-                companyMemberRepository.save(oldOwner);
-            }
-        }
-
-        // Update company primary contact
-        company.setContactPersonName(proposedUser.getName());
-        company.setContactEmail(proposedUser.getEmail());
-        companyRepository.save(company);
-
-        // Update user global role if applicable
-        if (proposedUser.getRole() == Role.USER) {
-            proposedUser.setRole(Role.COMPANY_OWNER);
-            userRepository.save(proposedUser);
-        }
-
-        // Cache eviction
-        CacheInvalidationService cacheService = cacheInvalidationServiceProvider.getIfAvailable();
-        if (cacheService != null) {
-            cacheService.invalidateCompanyDashboard(companyId);
-        }
-
-        // Outbox event publication
-        publishCompanyOutboxEvent("company.owner.transferred", company,
-                "Ownership transferred to " + proposedUser.getEmail(), actorEmail);
-
-        logAuditAction(actorEmail, company.getId(), company.getEmail(), "DIRECT_OWNERSHIP_TRANSFER",
-                "Transferred company ownership to " + proposedUser.getName() + " (" + proposedUser.getEmail() + ")");
-
-        log.info("Direct ownership transfer completed for company {} (id={}) to user {}",
-                company.getName(), companyId, proposedUser.getEmail());
-
-        return OwnershipTransferResponse.builder()
-                .id(0L)
-                .companyId(companyId)
-                .companyName(company.getName())
-                .proposedOwnerEmail(proposedUser.getEmail())
-                .proposedOwnerName(proposedUser.getName())
-                .status(com.hyrrapp.modules.company.entity.OwnershipTransferStatus.ACCEPTED)
-                .expiresAt(LocalDateTime.now())
-                .createdAt(LocalDateTime.now())
-                .build();
+        // This legacy endpoint remains as a compatibility adapter only. It must
+        // never perform the ownership mutation itself: recipient acceptance and
+        // the locked transition are enforced by the canonical transfer workflow.
+        return ownershipTransferService.initiateTransfer(companyId, proposedOwnerUserId, actor);
     }
 
     // ==========================================

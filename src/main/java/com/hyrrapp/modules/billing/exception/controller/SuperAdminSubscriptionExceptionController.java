@@ -22,7 +22,7 @@ import java.util.List;
 @RequestMapping("/api/v1/admin/subscription-exceptions")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminSubscriptionExceptionController {
 
     private final SubscriptionExceptionLifecycleService lifecycleService;

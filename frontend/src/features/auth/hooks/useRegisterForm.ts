@@ -3,10 +3,9 @@ import { registerApi } from '../api/register.api';
 import { authApi } from '../api/auth.api';
 import { evaluatePasswordStrength } from '../data/auth.data';
 import { RegisterStep, SsoProviderId } from '../types/auth.types';
-
 export const useRegisterForm = () => {
   const [step, setStep] = useState<RegisterStep>('details');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get('email') ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -17,20 +16,16 @@ export const useRegisterForm = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [resendCountdown, setResendCountdown] = useState(0);
-
   const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
-
   useEffect(() => {
     if (resendCountdown <= 0) return;
     const timer = setInterval(() => setResendCountdown((c) => c - 1), 1000);
     return () => clearInterval(timer);
   }, [resendCountdown]);
-
   const handleOtpChange = (val: string) => {
     setOtp(val);
     setErrorMessage(null);
   };
-
   const handleDetailsSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -39,8 +34,9 @@ export const useRegisterForm = () => {
       setErrorMessage('Please enter a valid work email address.');
       return;
     }
-    if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
+    const passwordLength = Array.from(password).length;
+    if (passwordLength < 15 || passwordLength > 128) {
+      setErrorMessage('Password must be between 15 and 128 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -51,7 +47,6 @@ export const useRegisterForm = () => {
       setErrorMessage('Please accept the Terms of Service and Privacy Policy.');
       return;
     }
-
     setIsLoading(true);
     try {
       const res = await registerApi.sendOtp(cleanEmail);
@@ -69,7 +64,6 @@ export const useRegisterForm = () => {
       setIsLoading(false);
     }
   };
-
   const handleVerifyOtp = async (e?: FormEvent, codeOverride?: string) => {
     if (e) e.preventDefault();
     setErrorMessage(null);
@@ -78,7 +72,6 @@ export const useRegisterForm = () => {
       setErrorMessage('Please enter the complete 6-digit code.');
       return;
     }
-
     setIsLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
@@ -87,7 +80,12 @@ export const useRegisterForm = () => {
         setErrorMessage(verifyRes.message || 'Invalid or expired code.');
         return;
       }
-      const regRes = await registerApi.register({ email: cleanEmail, password });
+      const proof = verifyRes.data?.verificationToken;
+      if (!proof) {
+        setErrorMessage('Email verification could not be confirmed. Please request a new code.');
+        return;
+      }
+      const regRes = await registerApi.register({ email: cleanEmail, password, emailVerificationToken: proof });
       if (!regRes.success) {
         setErrorMessage(regRes.message || 'Registration failed.');
         return;

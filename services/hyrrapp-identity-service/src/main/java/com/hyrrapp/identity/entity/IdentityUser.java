@@ -47,6 +47,10 @@ public class IdentityUser {
     @Column(name = "password", nullable = false)
     private String password;
 
+    @Column(name = "credential_version", nullable = false)
+    @Builder.Default
+    private long credentialVersion = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
     @Builder.Default
@@ -97,7 +101,7 @@ public class IdentityUser {
             this.twoFactorEnabled = Boolean.FALSE;
         }
         if (this.email != null) {
-            this.email = this.email.trim().toLowerCase();
+            this.email = this.email.trim().toLowerCase(java.util.Locale.ROOT);
         }
         if (this.role == null) {
             this.role = Role.USER;

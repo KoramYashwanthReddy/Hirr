@@ -31,6 +31,7 @@ import { WelcomePage } from '../features/welcome';
 import { RoleActivationPage, CompanyVerificationPage } from '../features/onboarding';
 import {
   SystemAdminDashboardPage,
+  SystemAdminProfilePage,
   SystemAdminUsersPage,
   SystemAdminUserDetailsPage,
   SystemAdminCompaniesPage,
@@ -60,6 +61,69 @@ import {
   SystemAdminDiagnosticsPage,
   SystemAdminMessagingPage,
   SystemAdminFeaturesPage,
+  SystemAdminFeaturesRegistryPage,
+  SystemAdminFeatureRolloutsPage,
+  SystemAdminFeatureTargetingPage,
+  SystemAdminFeatureOverridesPage,
+  SystemAdminFeatureEnvironmentsPage,
+  SystemAdminFeatureSchedulesPage,
+  SystemAdminFeatureDependenciesPage,
+  SystemAdminFeatureEvaluatorPage,
+  SystemAdminFeatureAuditPage,
+  SystemAdminFeatureAnalyticsPage,
+  SystemAdminAutomationsDirectoryPage,
+  SystemAdminAutomationBuilderPage,
+  SystemAdminAutomationExecutionsPage,
+  SystemAdminAutomationSandboxPage,
+  SystemAdminAutomationEmergencyPage,
+  SystemAdminAutomationCatalogPage,
+  SystemAdminAutomationInvestigationsPage,
+  SystemAdminAutomationAuditPage,
+  SystemAdminSecurityPosturePage,
+  SystemAdminSecurityIamPage,
+  SystemAdminIamFoundationPage,
+  SystemAdminIamInventoryPage,
+  SystemAdminVerificationFoundationPage,
+  SystemAdminIamContractsPage,
+  SystemAdminSecurityReadinessPage,
+  SystemAdminCanonicalIdentityPage,
+  SystemAdminJwtGovernancePage,
+  SystemAdminSessionGovernancePage,
+  SystemAdminMachineIdentityGovernancePage,
+  SystemAdminIdentityLifecycleGovernancePage,
+  SystemAdminRoleRegistryPage,
+  SystemAdminAdministrativeRolesPage,
+  SystemAdminTenantRolesPage,
+  SystemAdminDomainRolesPage,
+  SystemAdminCustomRolesPage,
+  SystemAdminDistributedEnforcementPage,
+  SystemAdminPermissionsRegistryPage,
+  SystemAdminRolePermissionsPage,
+  SystemAdminAccessAssignmentsPage,
+  SystemAdminTemporalAccessPage,
+  SystemAdminPrivilegedAccessPage,
+  SystemAdminSodGovernancePage,
+  SystemAdminJmlLifecyclePage,
+  SystemAdminCertificationPage,
+  SystemAdminAccessRiskPage,
+  SystemAdminCompliancePage,
+  SystemAdminRemediationPage,
+  SystemAdminIamCommandCenterPage,
+  SystemAdminRoleManagementPage,
+  SystemAdminPermissionCatalogPage,
+  SystemAdminRoleHierarchyPage,
+  SystemAdminRolePermissionMatrixPage,
+  SystemAdminIdentityExplorerPage,
+  SystemAdminEffectivePermissionsPage,
+  SystemAdminAccessAssignmentsM53Page,
+  SystemAdminPolicyGovernancePage,
+  SystemAdminApprovalInboxPage,
+  SystemAdminSecurityIncidentsPage,
+  SystemAdminSecurityProtectionPage,
+  SystemAdminSecurityTenantPage,
+  SystemAdminSecuritySupplyChainPage,
+  SystemAdminSecurityAuditPage,
+  SystemAdminSecurityPrivacyPage,
   SystemAdminReferralCommandCenterPage,
   SystemAdminReferralAnalyticsPage,
   SystemAdminReferralPoliciesPage,
@@ -82,6 +146,23 @@ import {
   SystemAdminIntegrationAnalyticsPage,
   SystemAdminIntegrationReadinessPage,
   SystemAdminIntegrationDocsPage,
+  SystemAdminNotificationsPage,
+  SystemAdminAlertsPage,
+  SystemAdminDeliveriesPage,
+  SystemAdminBroadcastPage,
+  SystemAdminTemplatesPage,
+  SystemAdminChannelsPage,
+  SystemAdminNotificationAnalyticsPage,
+  SystemAdminSupportPage,
+  SystemAdminSupportCommandCenterPage,
+  SystemAdminSupportTicketsPage,
+  SystemAdminSupportTriagePage,
+  SystemAdminSupportEscalationsPage,
+  SystemAdminSupportSlaPage,
+  SystemAdminSupportTeamsPage,
+  SystemAdminSupportKnowledgePage,
+  SystemAdminSupportCopilotPage,
+  SystemAdminSupportAuditPage,
   ClusterMetricsPage,
   JobQueuesPage,
   RunbooksPage,
@@ -95,6 +176,9 @@ import {
   RevenueTaxDashboardPage,
   CreditsEntitlementDashboardPage,
 } from '../features/roles';
+import { CompanyAccessGovernancePage } from '../features/roles/company-roles/common/pages/CompanyAccessGovernancePage';
+import { CompanyCustomRolesPage } from '../features/roles/company-roles/common/pages/CompanyCustomRolesPage';
+import { CompanyOrgGovernancePage } from '../features/roles/company-roles/common/pages/CompanyOrgGovernancePage';
 import {
   BadRequestPage,
   UnauthorizedPage,
@@ -292,6 +376,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       {/* Specialized System & Administrative Roles Consoles */}
       <Route path="/system-admin" element={<SystemAdminDashboardPage />} />
       <Route path="/system-admin/" element={<SystemAdminDashboardPage />} />
+      <Route path="/system-admin/profile" element={<SystemAdminProfilePage />} />
+      <Route path="/system-admin/profile/" element={<SystemAdminProfilePage />} />
       <Route path="/system-admin/users" element={<SystemAdminUsersPage />} />
       <Route path="/system-admin/users/" element={<SystemAdminUsersPage />} />
       <Route path="/system-admin/users/:id" element={<SystemAdminUserDetailsPage />} />
@@ -391,16 +477,246 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/integrations/readiness/" element={<SystemAdminIntegrationReadinessPage />} />
       <Route path="/system-admin/integrations/docs" element={<SystemAdminIntegrationDocsPage />} />
       <Route path="/system-admin/integrations/docs/" element={<SystemAdminIntegrationDocsPage />} />
-      <Route path="/system-admin/security" element={<SystemAdminDashboardPage />} />
-      <Route path="/system-admin/security/" element={<SystemAdminDashboardPage />} />
+      <Route path="/system-admin/security" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/system-admin/security/" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/system-admin/security/posture" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/system-admin/security/posture/" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/system-admin/security/iam" element={<SystemAdminSecurityIamPage />} />
+      <Route path="/system-admin/security/iam/" element={<SystemAdminSecurityIamPage />} />
+      <Route path="/system-admin/security/iam-foundation" element={<SystemAdminIamFoundationPage />} />
+      <Route path="/system-admin/security/iam-foundation/" element={<SystemAdminIamFoundationPage />} />
+      <Route path="/system-admin/security/iam-inventory" element={<SystemAdminIamInventoryPage />} />
+      <Route path="/system-admin/security/iam-inventory/" element={<SystemAdminIamInventoryPage />} />
+      <Route path="/system-admin/security/verification-foundation" element={<SystemAdminVerificationFoundationPage />} />
+      <Route path="/system-admin/security/verification-foundation/" element={<SystemAdminVerificationFoundationPage />} />
+      <Route path="/system-admin/security/iam-contracts" element={<SystemAdminIamContractsPage />} />
+      <Route path="/system-admin/security/iam-contracts/" element={<SystemAdminIamContractsPage />} />
+      <Route path="/system-admin/security/readiness" element={<SystemAdminSecurityReadinessPage />} />
+      <Route path="/system-admin/security/readiness/" element={<SystemAdminSecurityReadinessPage />} />
+      <Route path="/system-admin/security/canonical-identity" element={<SystemAdminCanonicalIdentityPage />} />
+      <Route path="/system-admin/security/canonical-identity/" element={<SystemAdminCanonicalIdentityPage />} />
+      <Route path="/system-admin/security/jwt-governance" element={<SystemAdminJwtGovernancePage />} />
+      <Route path="/system-admin/security/jwt-governance/" element={<SystemAdminJwtGovernancePage />} />
+      <Route path="/system-admin/security/session-governance" element={<SystemAdminSessionGovernancePage />} />
+      <Route path="/system-admin/security/session-governance/" element={<SystemAdminSessionGovernancePage />} />
+      <Route path="/system-admin/security/machine-identity-governance" element={<SystemAdminMachineIdentityGovernancePage />} />
+      <Route path="/system-admin/security/machine-identity-governance/" element={<SystemAdminMachineIdentityGovernancePage />} />
+      <Route path="/system-admin/security/identity-lifecycle-governance" element={<SystemAdminIdentityLifecycleGovernancePage />} />
+      <Route path="/system-admin/security/identity-lifecycle-governance/" element={<SystemAdminIdentityLifecycleGovernancePage />} />
+      <Route path="/system-admin/security/role-registry" element={<SystemAdminRoleRegistryPage />} />
+      <Route path="/system-admin/security/role-registry/" element={<SystemAdminRoleRegistryPage />} />
+      <Route path="/system-admin/security/administrative-roles" element={<SystemAdminAdministrativeRolesPage />} />
+      <Route path="/system-admin/security/administrative-roles/" element={<SystemAdminAdministrativeRolesPage />} />
+      <Route path="/system-admin/security/tenant-roles" element={<SystemAdminTenantRolesPage />} />
+      <Route path="/system-admin/security/tenant-roles/" element={<SystemAdminTenantRolesPage />} />
+      <Route path="/system-admin/security/domain-roles" element={<SystemAdminDomainRolesPage />} />
+      <Route path="/system-admin/security/domain-roles/" element={<SystemAdminDomainRolesPage />} />
+      <Route path="/system-admin/security/custom-roles" element={<SystemAdminCustomRolesPage />} />
+      <Route path="/system-admin/security/custom-roles/" element={<SystemAdminCustomRolesPage />} />
+      <Route path="/system-admin/security/permissions" element={<SystemAdminPermissionsRegistryPage />} />
+      <Route path="/system-admin/security/permissions/" element={<SystemAdminPermissionsRegistryPage />} />
+      <Route path="/system-admin/security/role-permissions" element={<SystemAdminRolePermissionsPage />} />
+      <Route path="/system-admin/security/role-permissions/" element={<SystemAdminRolePermissionsPage />} />
+      <Route path="/system-admin/security/access-assignments" element={<SystemAdminAccessAssignmentsPage />} />
+      <Route path="/system-admin/security/access-assignments/" element={<SystemAdminAccessAssignmentsPage />} />
+      <Route path="/system-admin/security/temporal-access" element={<SystemAdminTemporalAccessPage />} />
+      <Route path="/system-admin/security/temporal-access/" element={<SystemAdminTemporalAccessPage />} />
+      <Route path="/security-admin/temporal-access" element={<SystemAdminTemporalAccessPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/temporal-access" element={<SystemAdminTemporalAccessPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/temporal-access" element={<SystemAdminTemporalAccessPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/privileged-access" element={<SystemAdminPrivilegedAccessPage />} />
+      <Route path="/system-admin/security/privileged-access/" element={<SystemAdminPrivilegedAccessPage />} />
+      <Route path="/security-admin/privileged-access" element={<SystemAdminPrivilegedAccessPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/privileged-access" element={<SystemAdminPrivilegedAccessPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/privileged-access" element={<SystemAdminPrivilegedAccessPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/sod-governance" element={<SystemAdminSodGovernancePage />} />
+      <Route path="/system-admin/security/sod-governance/" element={<SystemAdminSodGovernancePage />} />
+      <Route path="/security-admin/sod-governance" element={<SystemAdminSodGovernancePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/sod-governance" element={<SystemAdminSodGovernancePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/sod-governance" element={<SystemAdminSodGovernancePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/jml-lifecycle" element={<SystemAdminJmlLifecyclePage />} />
+      <Route path="/system-admin/security/jml-lifecycle/" element={<SystemAdminJmlLifecyclePage />} />
+      <Route path="/security-admin/jml-lifecycle" element={<SystemAdminJmlLifecyclePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/jml-lifecycle" element={<SystemAdminJmlLifecyclePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/jml-lifecycle" element={<SystemAdminJmlLifecyclePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/access-certification" element={<SystemAdminCertificationPage />} />
+      <Route path="/system-admin/security/access-certification/" element={<SystemAdminCertificationPage />} />
+      <Route path="/security-admin/access-certification" element={<SystemAdminCertificationPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/access-certification" element={<SystemAdminCertificationPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/access-certification" element={<SystemAdminCertificationPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/access-risk" element={<SystemAdminAccessRiskPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/security-admin/access-risk" element={<SystemAdminAccessRiskPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/access-risk" element={<SystemAdminAccessRiskPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/access-risk" element={<SystemAdminAccessRiskPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/compliance-governance" element={<SystemAdminCompliancePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/security-admin/compliance-governance" element={<SystemAdminCompliancePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/compliance-governance" element={<SystemAdminCompliancePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/compliance-governance" element={<SystemAdminCompliancePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/remediation-governance" element={<SystemAdminRemediationPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/security-admin/remediation-governance" element={<SystemAdminRemediationPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/remediation-governance" element={<SystemAdminRemediationPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/remediation-governance" element={<SystemAdminRemediationPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/role-management" element={<SystemAdminRoleManagementPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/role-management" element={<SystemAdminRoleManagementPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/role-management" element={<SystemAdminRoleManagementPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/role-management" element={<SystemAdminRoleManagementPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/role-management" element={<SystemAdminRoleManagementPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/permission-catalog" element={<SystemAdminPermissionCatalogPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/permission-catalog" element={<SystemAdminPermissionCatalogPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/permission-catalog" element={<SystemAdminPermissionCatalogPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/permission-catalog" element={<SystemAdminPermissionCatalogPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/permission-catalog" element={<SystemAdminPermissionCatalogPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/role-hierarchy" element={<SystemAdminRoleHierarchyPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/role-hierarchy" element={<SystemAdminRoleHierarchyPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/role-hierarchy" element={<SystemAdminRoleHierarchyPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/role-hierarchy" element={<SystemAdminRoleHierarchyPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/role-hierarchy" element={<SystemAdminRoleHierarchyPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/identity-explorer" element={<SystemAdminIdentityExplorerPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/identity-explorer" element={<SystemAdminIdentityExplorerPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/identity-explorer" element={<SystemAdminIdentityExplorerPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/identity-explorer" element={<SystemAdminIdentityExplorerPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/identity-explorer" element={<SystemAdminIdentityExplorerPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/effective-permissions" element={<SystemAdminEffectivePermissionsPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/effective-permissions" element={<SystemAdminEffectivePermissionsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/effective-permissions" element={<SystemAdminEffectivePermissionsPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/effective-permissions" element={<SystemAdminEffectivePermissionsPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/effective-permissions" element={<SystemAdminEffectivePermissionsPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/access-governance" element={<SystemAdminAccessAssignmentsM53Page activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/access-governance" element={<SystemAdminAccessAssignmentsM53Page activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/access-governance" element={<SystemAdminAccessAssignmentsM53Page activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/access-governance" element={<SystemAdminAccessAssignmentsM53Page activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/access-governance" element={<SystemAdminAccessAssignmentsM53Page activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/company-owner/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_OWNER" />} />
+      <Route path="/company-owner/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_OWNER" />} />
+      <Route path="/company-owner/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_OWNER" />} />
+      <Route path="/company-admin/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/company-admin/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/company-admin/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/system-admin/security/company-governance" element={<CompanyAccessGovernancePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/policy-governance" element={<SystemAdminPolicyGovernancePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/policy-governance" element={<SystemAdminPolicyGovernancePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/policy-governance" element={<SystemAdminPolicyGovernancePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/policy-governance" element={<SystemAdminPolicyGovernancePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/policy-governance" element={<SystemAdminPolicyGovernancePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/approval-inbox" element={<SystemAdminApprovalInboxPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/approval-inbox" element={<SystemAdminApprovalInboxPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/security-admin/approval-inbox" element={<SystemAdminApprovalInboxPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/approval-inbox" element={<SystemAdminApprovalInboxPage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/compliance-admin/approval-inbox" element={<SystemAdminApprovalInboxPage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/system-admin/security/distributed-enforcement" element={<SystemAdminDistributedEnforcementPage />} />
+      <Route path="/system-admin/security/distributed-enforcement/" element={<SystemAdminDistributedEnforcementPage />} />
+      <Route path="/system-admin/security/domain-adapters" element={<SystemAdminDistributedEnforcementPage initialTab="adapters" />} />
+      <Route path="/system-admin/security/policy-distribution" element={<SystemAdminDistributedEnforcementPage initialTab="distribution" />} />
+      <Route path="/system-admin/security/decision-parity" element={<SystemAdminDistributedEnforcementPage initialTab="parity" />} />
+      <Route path="/system-admin/security/discrepancies" element={<SystemAdminDistributedEnforcementPage initialTab="discrepancies" />} />
+      <Route path="/system-admin/security/phase-08-readiness" element={<SystemAdminDistributedEnforcementPage initialTab="readiness" />} />
+      <Route path="/security-admin/enforcement" element={<SystemAdminDistributedEnforcementPage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/audit-admin/enforcement" element={<SystemAdminDistributedEnforcementPage activeRole="AUDIT_ADMIN" initialTab="parity" />} />
+      <Route path="/compliance-admin/enforcement" element={<SystemAdminDistributedEnforcementPage activeRole="COMPLIANCE_ADMIN" initialTab="readiness" />} />
+      <Route path="/system-admin/security/incidents" element={<SystemAdminSecurityIncidentsPage />} />
+      <Route path="/system-admin/security/incidents/" element={<SystemAdminSecurityIncidentsPage />} />
+      <Route path="/system-admin/security/encryption" element={<SystemAdminSecurityProtectionPage />} />
+      <Route path="/system-admin/security/encryption/" element={<SystemAdminSecurityProtectionPage />} />
+      <Route path="/system-admin/security/tenant-isolation" element={<SystemAdminSecurityTenantPage />} />
+      <Route path="/system-admin/security/tenant-isolation/" element={<SystemAdminSecurityTenantPage />} />
+      <Route path="/system-admin/security/supply-chain" element={<SystemAdminSecuritySupplyChainPage />} />
+      <Route path="/system-admin/security/supply-chain/" element={<SystemAdminSecuritySupplyChainPage />} />
+      <Route path="/system-admin/security/audit" element={<SystemAdminSecurityAuditPage />} />
+      <Route path="/system-admin/security/audit/" element={<SystemAdminSecurityAuditPage />} />
+      <Route path="/system-admin/security/privacy" element={<SystemAdminSecurityPrivacyPage />} />
+      <Route path="/system-admin/security/privacy/" element={<SystemAdminSecurityPrivacyPage />} />
       <Route path="/system-admin/compliance" element={<SystemAdminDashboardPage />} />
       <Route path="/system-admin/compliance/" element={<SystemAdminDashboardPage />} />
       <Route path="/system-admin/audit-logs" element={<SystemAdminAuditLogsPage />} />
       <Route path="/system-admin/audit-logs/" element={<SystemAdminAuditLogsPage />} />
       <Route path="/system-admin/audit-logs/:id" element={<SystemAdminAuditLogDetailsPage />} />
       <Route path="/system-admin/audit-logs/:id/" element={<SystemAdminAuditLogDetailsPage />} />
-      <Route path="/system-admin/features" element={<SystemAdminFeaturesPage />} />
-      <Route path="/system-admin/features/" element={<SystemAdminFeaturesPage />} />
+      {/* System Admin Notifications Suite */}
+      <Route path="/system-admin/notifications" element={<SystemAdminNotificationsPage />} />
+      <Route path="/system-admin/notifications/" element={<SystemAdminNotificationsPage />} />
+      <Route path="/system-admin/notifications/alerts" element={<SystemAdminAlertsPage />} />
+      <Route path="/system-admin/notifications/alerts/" element={<SystemAdminAlertsPage />} />
+      <Route path="/system-admin/notifications/deliveries" element={<SystemAdminDeliveriesPage />} />
+      <Route path="/system-admin/notifications/deliveries/" element={<SystemAdminDeliveriesPage />} />
+      <Route path="/system-admin/notifications/broadcast" element={<SystemAdminBroadcastPage />} />
+      <Route path="/system-admin/notifications/broadcast/" element={<SystemAdminBroadcastPage />} />
+      <Route path="/system-admin/notifications/templates" element={<SystemAdminTemplatesPage />} />
+      <Route path="/system-admin/notifications/templates/" element={<SystemAdminTemplatesPage />} />
+      <Route path="/system-admin/notifications/channels" element={<SystemAdminChannelsPage />} />
+      <Route path="/system-admin/notifications/channels/" element={<SystemAdminChannelsPage />} />
+      <Route path="/system-admin/notifications/analytics" element={<SystemAdminNotificationAnalyticsPage />} />
+      <Route path="/system-admin/notifications/analytics/" element={<SystemAdminNotificationAnalyticsPage />} />
+      {/* Enterprise System Admin Support Suite (MNC Grade) */}
+      <Route path="/system-admin/support" element={<SystemAdminSupportPage />} />
+      <Route path="/system-admin/support/" element={<SystemAdminSupportPage />} />
+      <Route path="/system-admin/support/command-center" element={<SystemAdminSupportCommandCenterPage />} />
+      <Route path="/system-admin/support/command-center/" element={<SystemAdminSupportCommandCenterPage />} />
+      <Route path="/system-admin/support/tickets" element={<SystemAdminSupportTicketsPage />} />
+      <Route path="/system-admin/support/tickets/" element={<SystemAdminSupportTicketsPage />} />
+      <Route path="/system-admin/support/triage" element={<SystemAdminSupportTriagePage />} />
+      <Route path="/system-admin/support/triage/" element={<SystemAdminSupportTriagePage />} />
+      <Route path="/system-admin/support/escalations" element={<SystemAdminSupportEscalationsPage />} />
+      <Route path="/system-admin/support/escalations/" element={<SystemAdminSupportEscalationsPage />} />
+      <Route path="/system-admin/support/sla" element={<SystemAdminSupportSlaPage />} />
+      <Route path="/system-admin/support/sla/" element={<SystemAdminSupportSlaPage />} />
+      <Route path="/system-admin/support/teams" element={<SystemAdminSupportTeamsPage />} />
+      <Route path="/system-admin/support/teams/" element={<SystemAdminSupportTeamsPage />} />
+      <Route path="/system-admin/support/knowledge" element={<SystemAdminSupportKnowledgePage />} />
+      <Route path="/system-admin/support/knowledge/" element={<SystemAdminSupportKnowledgePage />} />
+      <Route path="/system-admin/support/copilot" element={<SystemAdminSupportCopilotPage />} />
+      <Route path="/system-admin/support/copilot/" element={<SystemAdminSupportCopilotPage />} />
+      <Route path="/system-admin/support/audit" element={<SystemAdminSupportAuditPage />} />
+      <Route path="/system-admin/support/audit/" element={<SystemAdminSupportAuditPage />} />
+      <Route path="/system-admin/features" element={<SystemAdminFeaturesRegistryPage />} />
+      <Route path="/system-admin/features/" element={<SystemAdminFeaturesRegistryPage />} />
+      <Route path="/system-admin/features/rollouts" element={<SystemAdminFeatureRolloutsPage />} />
+      <Route path="/system-admin/features/rollouts/" element={<SystemAdminFeatureRolloutsPage />} />
+      <Route path="/system-admin/features/targeting" element={<SystemAdminFeatureTargetingPage />} />
+      <Route path="/system-admin/features/targeting/" element={<SystemAdminFeatureTargetingPage />} />
+      <Route path="/system-admin/features/overrides" element={<SystemAdminFeatureOverridesPage />} />
+      <Route path="/system-admin/features/overrides/" element={<SystemAdminFeatureOverridesPage />} />
+      <Route path="/system-admin/features/environments" element={<SystemAdminFeatureEnvironmentsPage />} />
+      <Route path="/system-admin/features/environments/" element={<SystemAdminFeatureEnvironmentsPage />} />
+      <Route path="/system-admin/features/schedules" element={<SystemAdminFeatureSchedulesPage />} />
+      <Route path="/system-admin/features/schedules/" element={<SystemAdminFeatureSchedulesPage />} />
+      <Route path="/system-admin/features/dependencies" element={<SystemAdminFeatureDependenciesPage />} />
+      <Route path="/system-admin/features/dependencies/" element={<SystemAdminFeatureDependenciesPage />} />
+      <Route path="/system-admin/features/evaluator" element={<SystemAdminFeatureEvaluatorPage />} />
+      <Route path="/system-admin/features/evaluator/" element={<SystemAdminFeatureEvaluatorPage />} />
+      <Route path="/system-admin/features/audit" element={<SystemAdminFeatureAuditPage />} />
+      <Route path="/system-admin/features/audit/" element={<SystemAdminFeatureAuditPage />} />
+      <Route path="/system-admin/features/analytics" element={<SystemAdminFeatureAnalyticsPage />} />
+      <Route path="/system-admin/features/analytics/" element={<SystemAdminFeatureAnalyticsPage />} />
+      <Route path="/system-admin/automations" element={<SystemAdminAutomationsDirectoryPage />} />
+      <Route path="/system-admin/automations/" element={<SystemAdminAutomationsDirectoryPage />} />
+      <Route path="/system-admin/automations/builder" element={<SystemAdminAutomationBuilderPage />} />
+      <Route path="/system-admin/automations/builder/" element={<SystemAdminAutomationBuilderPage />} />
+      <Route path="/system-admin/automations/executions" element={<SystemAdminAutomationExecutionsPage />} />
+      <Route path="/system-admin/automations/executions/" element={<SystemAdminAutomationExecutionsPage />} />
+      <Route path="/system-admin/automations/sandbox" element={<SystemAdminAutomationSandboxPage />} />
+      <Route path="/system-admin/automations/sandbox/" element={<SystemAdminAutomationSandboxPage />} />
+      <Route path="/system-admin/automations/emergency" element={<SystemAdminAutomationEmergencyPage />} />
+      <Route path="/system-admin/automations/emergency/" element={<SystemAdminAutomationEmergencyPage />} />
+      <Route path="/system-admin/automations/catalog" element={<SystemAdminAutomationCatalogPage />} />
+      <Route path="/system-admin/automations/catalog/" element={<SystemAdminAutomationCatalogPage />} />
+      <Route path="/system-admin/automations/investigations" element={<SystemAdminAutomationInvestigationsPage />} />
+      <Route path="/system-admin/automations/investigations/" element={<SystemAdminAutomationInvestigationsPage />} />
+      <Route path="/system-admin/automations/audit" element={<SystemAdminAutomationAuditPage />} />
+      <Route path="/system-admin/automations/audit/" element={<SystemAdminAutomationAuditPage />} />
       <Route path="/system-admin/diagnostics" element={<SystemAdminDiagnosticsPage />} />
       <Route path="/system-admin/diagnostics/" element={<SystemAdminDiagnosticsPage />} />
       <Route path="/system-admin/cache" element={<SystemAdminCachePage />} />
@@ -415,6 +731,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/runbooks/" element={<RunbooksPage />} />
       <Route path="/app/system-admin" element={<SystemAdminDashboardPage />} />
       <Route path="/app/system-admin/" element={<SystemAdminDashboardPage />} />
+      <Route path="/app/system-admin/profile" element={<SystemAdminProfilePage />} />
+      <Route path="/app/system-admin/profile/" element={<SystemAdminProfilePage />} />
       <Route path="/app/system-admin/users" element={<SystemAdminUsersPage />} />
       <Route path="/app/system-admin/users/" element={<SystemAdminUsersPage />} />
       <Route path="/app/system-admin/users/:id" element={<SystemAdminUserDetailsPage />} />
@@ -514,12 +832,92 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/system-admin/integrations/readiness/" element={<SystemAdminIntegrationReadinessPage />} />
       <Route path="/app/system-admin/integrations/docs" element={<SystemAdminIntegrationDocsPage />} />
       <Route path="/app/system-admin/integrations/docs/" element={<SystemAdminIntegrationDocsPage />} />
+      <Route path="/app/system-admin/security" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/app/system-admin/security/" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/app/system-admin/security/posture" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/app/system-admin/security/posture/" element={<SystemAdminSecurityPosturePage />} />
+      <Route path="/app/system-admin/security/iam" element={<SystemAdminSecurityIamPage />} />
+      <Route path="/app/system-admin/security/iam/" element={<SystemAdminSecurityIamPage />} />
+      <Route path="/app/system-admin/security/permissions" element={<SystemAdminPermissionsRegistryPage />} />
+      <Route path="/app/system-admin/security/role-permissions" element={<SystemAdminRolePermissionsPage />} />
+      <Route path="/app/system-admin/security/access-assignments" element={<SystemAdminAccessAssignmentsPage />} />
+      <Route path="/app/system-admin/security/temporal-access" element={<SystemAdminTemporalAccessPage />} />
+      <Route path="/app/system-admin/security/privileged-access" element={<SystemAdminPrivilegedAccessPage />} />
+      <Route path="/app/system-admin/security/sod-governance" element={<SystemAdminSodGovernancePage />} />
+      <Route path="/app/system-admin/security/jml-lifecycle" element={<SystemAdminJmlLifecyclePage />} />
+      <Route path="/app/system-admin/security/access-certification" element={<SystemAdminCertificationPage />} />
+      <Route path="/app/system-admin/security/access-risk" element={<SystemAdminAccessRiskPage />} />
+      <Route path="/app/system-admin/security/compliance-governance" element={<SystemAdminCompliancePage />} />
+      <Route path="/app/system-admin/security/remediation-governance" element={<SystemAdminRemediationPage />} />
+      <Route path="/app/system-admin/security/iam-command-center" element={<SystemAdminIamCommandCenterPage />} />
+      <Route path="/app/system-admin/security/role-management" element={<SystemAdminRoleManagementPage />} />
+      <Route path="/app/system-admin/security/permission-catalog" element={<SystemAdminPermissionCatalogPage />} />
+      <Route path="/app/system-admin/security/role-hierarchy" element={<SystemAdminRoleHierarchyPage />} />
+      <Route path="/app/system-admin/security/role-permission-matrix" element={<SystemAdminRolePermissionMatrixPage />} />
+      <Route path="/app/system-admin/security/identity-explorer" element={<SystemAdminIdentityExplorerPage />} />
+      <Route path="/app/system-admin/security/effective-permissions" element={<SystemAdminEffectivePermissionsPage />} />
+      <Route path="/app/system-admin/security/access-governance" element={<SystemAdminAccessAssignmentsM53Page />} />
+      <Route path="/app/system-admin/security/company-governance" element={<CompanyAccessGovernancePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/app/system-admin/security/policy-governance" element={<SystemAdminPolicyGovernancePage />} />
+      <Route path="/app/system-admin/security/approval-inbox" element={<SystemAdminApprovalInboxPage />} />
+      <Route path="/app/system-admin/security/role-registry" element={<SystemAdminRoleRegistryPage />} />
+      <Route path="/app/system-admin/security/administrative-roles" element={<SystemAdminAdministrativeRolesPage />} />
+      <Route path="/app/system-admin/security/tenant-roles" element={<SystemAdminTenantRolesPage />} />
+      <Route path="/app/system-admin/security/domain-roles" element={<SystemAdminDomainRolesPage />} />
+      <Route path="/app/system-admin/security/custom-roles" element={<SystemAdminCustomRolesPage />} />
+      <Route path="/app/system-admin/security/distributed-enforcement" element={<SystemAdminDistributedEnforcementPage />} />
+      <Route path="/app/system-admin/security/incidents" element={<SystemAdminSecurityIncidentsPage />} />
+      <Route path="/app/system-admin/security/incidents/" element={<SystemAdminSecurityIncidentsPage />} />
+      <Route path="/app/system-admin/security/encryption" element={<SystemAdminSecurityProtectionPage />} />
+      <Route path="/app/system-admin/security/encryption/" element={<SystemAdminSecurityProtectionPage />} />
+      <Route path="/app/system-admin/security/tenant-isolation" element={<SystemAdminSecurityTenantPage />} />
+      <Route path="/app/system-admin/security/tenant-isolation/" element={<SystemAdminSecurityTenantPage />} />
+      <Route path="/app/system-admin/security/supply-chain" element={<SystemAdminSecuritySupplyChainPage />} />
+      <Route path="/app/system-admin/security/supply-chain/" element={<SystemAdminSecuritySupplyChainPage />} />
+      <Route path="/app/system-admin/security/audit" element={<SystemAdminSecurityAuditPage />} />
+      <Route path="/app/system-admin/security/audit/" element={<SystemAdminSecurityAuditPage />} />
+      <Route path="/app/system-admin/security/privacy" element={<SystemAdminSecurityPrivacyPage />} />
+      <Route path="/app/system-admin/security/privacy/" element={<SystemAdminSecurityPrivacyPage />} />
       <Route path="/app/system-admin/audit-logs" element={<SystemAdminAuditLogsPage />} />
       <Route path="/app/system-admin/audit-logs/" element={<SystemAdminAuditLogsPage />} />
       <Route path="/app/system-admin/audit-logs/:id" element={<SystemAdminAuditLogDetailsPage />} />
       <Route path="/app/system-admin/audit-logs/:id/" element={<SystemAdminAuditLogDetailsPage />} />
-      <Route path="/app/system-admin/features" element={<SystemAdminFeaturesPage />} />
-      <Route path="/app/system-admin/features/" element={<SystemAdminFeaturesPage />} />
+      <Route path="/app/system-admin/features" element={<SystemAdminFeaturesRegistryPage />} />
+      <Route path="/app/system-admin/features/" element={<SystemAdminFeaturesRegistryPage />} />
+      <Route path="/app/system-admin/features/rollouts" element={<SystemAdminFeatureRolloutsPage />} />
+      <Route path="/app/system-admin/features/rollouts/" element={<SystemAdminFeatureRolloutsPage />} />
+      <Route path="/app/system-admin/features/targeting" element={<SystemAdminFeatureTargetingPage />} />
+      <Route path="/app/system-admin/features/targeting/" element={<SystemAdminFeatureTargetingPage />} />
+      <Route path="/app/system-admin/features/overrides" element={<SystemAdminFeatureOverridesPage />} />
+      <Route path="/app/system-admin/features/overrides/" element={<SystemAdminFeatureOverridesPage />} />
+      <Route path="/app/system-admin/features/environments" element={<SystemAdminFeatureEnvironmentsPage />} />
+      <Route path="/app/system-admin/features/environments/" element={<SystemAdminFeatureEnvironmentsPage />} />
+      <Route path="/app/system-admin/features/schedules" element={<SystemAdminFeatureSchedulesPage />} />
+      <Route path="/app/system-admin/features/schedules/" element={<SystemAdminFeatureSchedulesPage />} />
+      <Route path="/app/system-admin/features/dependencies" element={<SystemAdminFeatureDependenciesPage />} />
+      <Route path="/app/system-admin/features/dependencies/" element={<SystemAdminFeatureDependenciesPage />} />
+      <Route path="/app/system-admin/features/evaluator" element={<SystemAdminFeatureEvaluatorPage />} />
+      <Route path="/app/system-admin/features/evaluator/" element={<SystemAdminFeatureEvaluatorPage />} />
+      <Route path="/app/system-admin/features/audit" element={<SystemAdminFeatureAuditPage />} />
+      <Route path="/app/system-admin/features/audit/" element={<SystemAdminFeatureAuditPage />} />
+      <Route path="/app/system-admin/features/analytics" element={<SystemAdminFeatureAnalyticsPage />} />
+      <Route path="/app/system-admin/features/analytics/" element={<SystemAdminFeatureAnalyticsPage />} />
+      <Route path="/app/system-admin/automations" element={<SystemAdminAutomationsDirectoryPage />} />
+      <Route path="/app/system-admin/automations/" element={<SystemAdminAutomationsDirectoryPage />} />
+      <Route path="/app/system-admin/automations/builder" element={<SystemAdminAutomationBuilderPage />} />
+      <Route path="/app/system-admin/automations/builder/" element={<SystemAdminAutomationBuilderPage />} />
+      <Route path="/app/system-admin/automations/executions" element={<SystemAdminAutomationExecutionsPage />} />
+      <Route path="/app/system-admin/automations/executions/" element={<SystemAdminAutomationExecutionsPage />} />
+      <Route path="/app/system-admin/automations/sandbox" element={<SystemAdminAutomationSandboxPage />} />
+      <Route path="/app/system-admin/automations/sandbox/" element={<SystemAdminAutomationSandboxPage />} />
+      <Route path="/app/system-admin/automations/emergency" element={<SystemAdminAutomationEmergencyPage />} />
+      <Route path="/app/system-admin/automations/emergency/" element={<SystemAdminAutomationEmergencyPage />} />
+      <Route path="/app/system-admin/automations/catalog" element={<SystemAdminAutomationCatalogPage />} />
+      <Route path="/app/system-admin/automations/catalog/" element={<SystemAdminAutomationCatalogPage />} />
+      <Route path="/app/system-admin/automations/investigations" element={<SystemAdminAutomationInvestigationsPage />} />
+      <Route path="/app/system-admin/automations/investigations/" element={<SystemAdminAutomationInvestigationsPage />} />
+      <Route path="/app/system-admin/automations/audit" element={<SystemAdminAutomationAuditPage />} />
+      <Route path="/app/system-admin/automations/audit/" element={<SystemAdminAutomationAuditPage />} />
       <Route path="/app/system-admin/diagnostics" element={<SystemAdminDiagnosticsPage />} />
       <Route path="/app/system-admin/diagnostics/" element={<SystemAdminDiagnosticsPage />} />
       <Route path="/app/system-admin/cache" element={<SystemAdminCachePage />} />
@@ -532,6 +930,42 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/system-admin/queues/" element={<JobQueuesPage />} />
       <Route path="/app/system-admin/runbooks" element={<RunbooksPage />} />
       <Route path="/app/system-admin/runbooks/" element={<RunbooksPage />} />
+      {/* App Aliases for System Admin Notifications Suite */}
+      <Route path="/app/system-admin/notifications" element={<SystemAdminNotificationsPage />} />
+      <Route path="/app/system-admin/notifications/" element={<SystemAdminNotificationsPage />} />
+      <Route path="/app/system-admin/notifications/alerts" element={<SystemAdminAlertsPage />} />
+      <Route path="/app/system-admin/notifications/alerts/" element={<SystemAdminAlertsPage />} />
+      <Route path="/app/system-admin/notifications/deliveries" element={<SystemAdminDeliveriesPage />} />
+      <Route path="/app/system-admin/notifications/deliveries/" element={<SystemAdminDeliveriesPage />} />
+      <Route path="/app/system-admin/notifications/broadcast" element={<SystemAdminBroadcastPage />} />
+      <Route path="/app/system-admin/notifications/broadcast/" element={<SystemAdminBroadcastPage />} />
+      <Route path="/app/system-admin/notifications/templates" element={<SystemAdminTemplatesPage />} />
+      <Route path="/app/system-admin/notifications/templates/" element={<SystemAdminTemplatesPage />} />
+      <Route path="/app/system-admin/notifications/channels" element={<SystemAdminChannelsPage />} />
+      <Route path="/app/system-admin/notifications/channels/" element={<SystemAdminChannelsPage />} />
+      <Route path="/app/system-admin/notifications/analytics" element={<SystemAdminNotificationAnalyticsPage />} />
+      <Route path="/app/system-admin/notifications/analytics/" element={<SystemAdminNotificationAnalyticsPage />} />
+      {/* App Aliases for Enterprise System Admin Support Suite */}
+      <Route path="/app/system-admin/support" element={<SystemAdminSupportPage />} />
+      <Route path="/app/system-admin/support/" element={<SystemAdminSupportPage />} />
+      <Route path="/app/system-admin/support/command-center" element={<SystemAdminSupportCommandCenterPage />} />
+      <Route path="/app/system-admin/support/command-center/" element={<SystemAdminSupportCommandCenterPage />} />
+      <Route path="/app/system-admin/support/tickets" element={<SystemAdminSupportTicketsPage />} />
+      <Route path="/app/system-admin/support/tickets/" element={<SystemAdminSupportTicketsPage />} />
+      <Route path="/app/system-admin/support/triage" element={<SystemAdminSupportTriagePage />} />
+      <Route path="/app/system-admin/support/triage/" element={<SystemAdminSupportTriagePage />} />
+      <Route path="/app/system-admin/support/escalations" element={<SystemAdminSupportEscalationsPage />} />
+      <Route path="/app/system-admin/support/escalations/" element={<SystemAdminSupportEscalationsPage />} />
+      <Route path="/app/system-admin/support/sla" element={<SystemAdminSupportSlaPage />} />
+      <Route path="/app/system-admin/support/sla/" element={<SystemAdminSupportSlaPage />} />
+      <Route path="/app/system-admin/support/teams" element={<SystemAdminSupportTeamsPage />} />
+      <Route path="/app/system-admin/support/teams/" element={<SystemAdminSupportTeamsPage />} />
+      <Route path="/app/system-admin/support/knowledge" element={<SystemAdminSupportKnowledgePage />} />
+      <Route path="/app/system-admin/support/knowledge/" element={<SystemAdminSupportKnowledgePage />} />
+      <Route path="/app/system-admin/support/copilot" element={<SystemAdminSupportCopilotPage />} />
+      <Route path="/app/system-admin/support/copilot/" element={<SystemAdminSupportCopilotPage />} />
+      <Route path="/app/system-admin/support/audit" element={<SystemAdminSupportAuditPage />} />
+      <Route path="/app/system-admin/support/audit/" element={<SystemAdminSupportAuditPage />} />
 
       <Route path="/security-admin" element={<SecurityAdminDashboardPage />} />
       <Route path="/security-admin/" element={<SecurityAdminDashboardPage />} />

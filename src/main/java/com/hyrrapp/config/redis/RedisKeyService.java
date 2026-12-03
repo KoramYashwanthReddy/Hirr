@@ -1,20 +1,33 @@
 package com.hyrrapp.config.redis;
 
 import org.springframework.stereotype.Service;
+import com.hyrrapp.modules.auth.service.OtpPurpose;
 
 @Service
 public class RedisKeyService {
 
     public String getOtpKey(String email) {
-        return "hirr:otp:email:" + sanitize(email);
+        return getOtpKey(OtpPurpose.EMAIL_VERIFICATION, email);
+    }
+
+    public String getOtpKey(OtpPurpose purpose, String email) {
+        return "hirr:otp:" + purpose.name().toLowerCase(java.util.Locale.ROOT) + ":email:" + emailHash(email);
     }
 
     public String getOtpAttemptsKey(String email) {
-        return "hirr:otp:attempts:" + sanitize(email);
+        return getOtpAttemptsKey(OtpPurpose.EMAIL_VERIFICATION, email);
+    }
+
+    public String getOtpAttemptsKey(OtpPurpose purpose, String email) {
+        return "hirr:otp:" + purpose.name().toLowerCase(java.util.Locale.ROOT) + ":attempts:" + emailHash(email);
     }
 
     public String getOtpCooldownKey(String email) {
-        return "hirr:otp:cooldown:" + sanitize(email);
+        return getOtpCooldownKey(OtpPurpose.EMAIL_VERIFICATION, email);
+    }
+
+    public String getOtpCooldownKey(OtpPurpose purpose, String email) {
+        return "hirr:otp:" + purpose.name().toLowerCase(java.util.Locale.ROOT) + ":cooldown:" + emailHash(email);
     }
 
     public String getPasswordResetTokenKey(String token) {
@@ -35,6 +48,10 @@ public class RedisKeyService {
 
     public String getUserSessionRevokedKey(String userId) {
         return "hirr:session:revoked:" + userId;
+    }
+
+    public String getTwoFactorChallengeKey(String tempToken) {
+        return "hirr:auth:2fa:challenge:" + sha256(tempToken);
     }
 
     public String getUserDashboardKey(Long userId) {
@@ -356,5 +373,9 @@ public class RedisKeyService {
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    private String emailHash(String email) {
+        return sha256(email != null ? email.trim().toLowerCase(java.util.Locale.ROOT) : null);
     }
 }

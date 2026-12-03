@@ -29,7 +29,7 @@ import java.util.Map;
 @RequestMapping("/api/super-admin/billing/webhooks")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class PaymentWebhookAdminController {
 
     private final BillingWebhookEventRepository webhookEventRepository;

@@ -23,7 +23,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/admin/sagas", "/api/super-admin/sagas"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminSagaController {
 
     private final SagaInstanceRepository sagaInstanceRepository;

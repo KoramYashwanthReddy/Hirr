@@ -6,6 +6,8 @@ import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.dto.ForgotPasswordRequest;
+import com.hyrrapp.modules.auth.service.AuthService;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.superadmin.dto.CreateAdminRequest;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminDashboardResponse;
@@ -21,6 +23,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.hyrrapp.modules.superadmin.dto.AuditLogResponse;
 import com.hyrrapp.modules.superadmin.dto.UserGrowthTrendDto;
@@ -57,6 +61,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     private final com.hyrrapp.modules.user.repository.UserDeletionRequestRepository deletionRequestRepository;
     private final com.hyrrapp.modules.user.repository.UserCorrectionRequestRepository correctionRequestRepository;
     private final com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
+    private final AuthService authService;
 
     @Override
     @Transactional(readOnly = true)
@@ -297,11 +302,12 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             final Role finalAssignedRole = assignedRole;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
-                    sendAdminCreationEmails(savedUser, request.getPassword(), finalAssignedRole);
+                    sendAdminCreationEmails(savedUser, finalAssignedRole);
                 } catch (Exception ex) {
                     log.warn("Async admin creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
                 }
             });
+            requestPasswordSetupAfterCommit(savedUser.getEmail());
         }
 
         return SuperAdminUserResponse.fromEntity(savedUser);
@@ -458,9 +464,13 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.hyrrapp.modules.application.entity.JobApplication> getUserApplications(Long userId) {
+    public List<com.hyrrapp.modules.application.dto.JobApplicationResponse> getUserApplications(Long userId) {
         if (jobApplicationRepository == null) return java.util.Collections.emptyList();
-        return jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        List<com.hyrrapp.modules.application.entity.JobApplication> apps =
+                jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return apps.stream()
+                .map(com.hyrrapp.modules.application.dto.JobApplicationResponse::fromEntity)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @Override
@@ -632,6 +642,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         Role userRole = request.getRole() != null ? request.getRole() : Role.USER;
 
+        if (Boolean.TRUE.equals(request.getTwoFactorEnabled())) {
+            throw new BadRequestException("Users must complete two-factor enrollment from their own authenticated account.");
+        }
+
         // Privilege Escalation Protection: Only SUPER_ADMIN can create a SUPER_ADMIN account
         if (userRole == Role.SUPER_ADMIN && (actor == null || actor.getRole() != Role.SUPER_ADMIN)) {
             throw new org.springframework.security.access.AccessDeniedException("Only Super Administrators can create Super Administrator accounts");
@@ -657,7 +671,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 .companyName(request.getCompany())
                 .department(request.getDepartment())
                 .assignedManager(request.getManager())
-                .twoFactorEnabled(request.getTwoFactorEnabled() != null ? request.getTwoFactorEnabled() : false)
+                .twoFactorEnabled(false)
                 .accountExpiryDate(request.getAccountExpiryDate())
                 .notes(request.getNotes())
                 .build();
@@ -676,21 +690,49 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         // Send Email Notifications (Async to avoid blocking HTTP response)
         if (savedUser.isActive()) {
-            final String finalPassword = rawPassword;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
                     if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR || isSupportRole(savedUser.getRole()) || isSystemAdminRole(savedUser.getRole())) {
-                        sendAdminCreationEmails(savedUser, finalPassword, savedUser.getRole());
+                        sendAdminCreationEmails(savedUser, savedUser.getRole());
                     } else {
-                        sendUserCreationEmails(savedUser, finalPassword);
+                        sendUserCreationEmails(savedUser);
                     }
                 } catch (Exception ex) {
                     log.warn("Async user creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
                 }
             });
+            requestPasswordSetupAfterCommit(savedUser.getEmail());
         }
 
         return SuperAdminUserResponse.fromEntity(savedUser);
+    }
+
+    private void requestPasswordSetupAfterCommit(String email) {
+        if (authService == null) {
+            log.error("Password setup notification could not be scheduled for account id lookup by email");
+            return;
+        }
+
+        Runnable requestSetup = () -> {
+            try {
+                authService.forgotPassword(new ForgotPasswordRequest(email));
+            } catch (Exception ex) {
+                log.warn("Password setup notification failed for a newly provisioned account ({})",
+                        ex.getClass().getSimpleName());
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    java.util.concurrent.CompletableFuture.runAsync(requestSetup);
+                }
+            });
+        } else {
+            java.util.concurrent.CompletableFuture.runAsync(requestSetup);
+        }
     }
 
     public static boolean isSystemAdminRole(Role role) {
@@ -719,7 +761,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         };
     }
 
-    private void sendAdminCreationEmails(User savedUser, String rawPassword, Role assignedRole) {
+    private void sendAdminCreationEmails(User savedUser, Role assignedRole) {
         String roleDisplay = switch (assignedRole) {
             case SUPER_ADMIN -> "Super Administrator";
             case SYSTEM_ADMIN -> "Platform System Administrator";
@@ -773,16 +815,15 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             java.util.Map<String, Object> credVars = new java.util.HashMap<>();
             credVars.put("name", savedUser.getName());
             credVars.put("email", savedUser.getEmail());
-            credVars.put("password", rawPassword != null ? rawPassword : "********");
             credVars.put("role", assignedRole.name());
             credVars.put("roleDisplay", roleDisplay);
             credVars.put("loginUrl", "http://localhost:8080/login");
 
             String emailSubject = isSupportRole(assignedRole)
-                    ? "Welcome to Hyrr - " + roleDisplay + " Account & Credentials"
+                    ? "Welcome to Hyrr - " + roleDisplay + " Account Provisioned"
                     : isSystemAdminRole(assignedRole)
-                    ? "Welcome to Hyrr - " + roleDisplay + " Provisioning & Credentials"
-                    : "Welcome to Hyrr - Administrator Account & Credentials";
+                    ? "Welcome to Hyrr - " + roleDisplay + " Account Provisioned"
+                    : "Welcome to Hyrr - Administrator Account Provisioned";
 
             com.hyrrapp.modules.email.dto.SendEmailRequest credReq = com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
                     .recipientEmail(savedUser.getEmail())
@@ -793,7 +834,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                     .build();
 
             emailCommunicationService.sendEmail(credReq);
-            log.info("Sent administrator credentials email to {}", savedUser.getEmail());
+            log.info("Sent administrator account notification to {}", savedUser.getEmail());
         } catch (Exception ex) {
             log.warn("Failed to send administrator credentials email to {}: {}", savedUser.getEmail(), ex.getMessage());
         }
@@ -820,7 +861,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         }
     }
 
-    private void sendUserCreationEmails(User savedUser, String rawPassword) {
+    private void sendUserCreationEmails(User savedUser) {
         // 1. Welcome Email
         try {
             java.util.Map<String, Object> welcomeVars = new java.util.HashMap<>();

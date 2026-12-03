@@ -21,8 +21,8 @@ import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
-@RequestMapping({"/api/super-admin/billing", "/api/admin/billing", "/api/app/admin/billing"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@RequestMapping({"/api/super-admin/billing", "/api/admin/billing", "/api/app/admin/billing", "/api/v1/system-roles/billing", "/api/system-admin/billing"})
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminBillingController {
 

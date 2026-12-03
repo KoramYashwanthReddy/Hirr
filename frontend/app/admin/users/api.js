@@ -36,10 +36,9 @@ export const adminUsersApi = {
     async impersonateUser(id) {
         return await apiClient.request(`/api/app/admin/users/${id}/impersonate`, { method: 'POST' });
     },
-    async resetPassword(id, password) {
+    async resetPassword(id) {
         return await apiClient.request(`/api/app/admin/users/${id}/reset-password`, {
-            method: 'POST',
-            body: password ? { password } : {}
+            method: 'POST'
         });
     },
     async updateStatus(id, active, reason = '') {

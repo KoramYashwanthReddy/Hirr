@@ -324,7 +324,7 @@ ALTER TABLE IF EXISTS automation_rules
     ADD COLUMN IF NOT EXISTS workflow_version INT NOT NULL DEFAULT 1^^^
 
 CREATE INDEX IF NOT EXISTS idx_auto_rules_event_enabled ON automation_rules (event_type, enabled)^^^
-CREATE INDEX IF NOT EXISTS idx_auto_rules_owner ON automation_rules (owner_user_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_auto_rules_owner ON automation_rules (owner_user_id, enabled)^^^
 
 -- 14. AUTOMATION EXECUTIONS TABLE
 CREATE TABLE IF NOT EXISTS automation_executions (
@@ -8100,6 +8100,7 @@ ALTER TABLE billing_subscriptions ADD CONSTRAINT billing_subscriptions_status_ch
 CREATE TABLE IF NOT EXISTS auth_refresh_tokens (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,
+    session_id VARCHAR(36) NOT NULL,
     token_hash VARCHAR(64) NOT NULL,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
@@ -8114,6 +8115,7 @@ CREATE TABLE IF NOT EXISTS auth_refresh_tokens (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_refresh_token_hash ON auth_refresh_tokens (token_hash)^^^
 CREATE INDEX IF NOT EXISTS idx_refresh_token_user_id ON auth_refresh_tokens (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_auth_refresh_tokens_user_session ON auth_refresh_tokens (user_id, session_id)^^^
 
 -- ============================================================
 -- MODULE 17: DISTRIBUTED TRANSACTIONS & SAGA ORCHESTRATION
@@ -16379,6 +16381,8 @@ CREATE INDEX IF NOT EXISTS idx_st_company_status_created ON support_tickets(comp
 CREATE INDEX IF NOT EXISTS idx_st_requester_created_id ON support_tickets(requester_user_id, created_at DESC, id DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_st_company_status_created_id ON support_tickets(company_id, status, created_at DESC, id DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_st_created_id ON support_tickets(created_at DESC, id DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_st_status_updated ON support_tickets(status, updated_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_st_company_status ON support_tickets(company_id, status)^^^
 
 CREATE TABLE IF NOT EXISTS customer_support_preferences (
     user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -16752,6 +16756,200 @@ CREATE INDEX IF NOT EXISTS idx_sla_brch_ticket ON support_sla_breach_records(tic
 CREATE INDEX IF NOT EXISTS idx_sla_brch_status ON support_sla_breach_records(status)^^^
 CREATE INDEX IF NOT EXISTS idx_sla_brch_time ON support_sla_breach_records(breach_confirmed_at)^^^
 CREATE INDEX IF NOT EXISTS idx_sla_dl_hist_dl ON support_sla_deadline_history(deadline_id)^^^
+ALTER TABLE users ADD COLUMN IF NOT EXISTS credential_version BIGINT NOT NULL DEFAULT 0^^^
+CREATE TABLE IF NOT EXISTS auth_password_reset_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    consumed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE INDEX IF NOT EXISTS idx_password_reset_token_user ON auth_password_reset_tokens(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_password_reset_token_expiry ON auth_password_reset_tokens(expires_at)^^^
+CREATE TABLE IF NOT EXISTS auth_trusted_devices (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    device_name VARCHAR(120) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_used_at TIMESTAMP WITH TIME ZONE,
+    revoked_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT fk_auth_trusted_devices_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_auth_trusted_devices_token_hash UNIQUE (token_hash)
+)^^^
+CREATE INDEX IF NOT EXISTS idx_auth_trusted_devices_user_expiry ON auth_trusted_devices(user_id, expires_at)^^^
+CREATE INDEX IF NOT EXISTS idx_auth_trusted_devices_expiry ON auth_trusted_devices(expires_at)^^^
 INSERT INTO support_business_schedules (id, name, timezone, status, scope, is_default)
 VALUES ('SCHED-GLOBAL-STANDARD', 'Global Standard Business Hours (Mon-Fri 09:00-18:00 IST)', 'Asia/Kolkata', 'ACTIVE', 'GLOBAL', TRUE)
 ON CONFLICT (id) DO NOTHING^^^
+CREATE TABLE IF NOT EXISTS app_audit_chain_partitions (
+    id BIGSERIAL PRIMARY KEY,
+    partition_key VARCHAR(64) NOT NULL UNIQUE,
+    company_id BIGINT,
+    current_sequence BIGINT NOT NULL DEFAULT 0,
+    latest_hash VARCHAR(64) NOT NULL DEFAULT '0000000000000000000000000000000000000000000000000000000000000000',
+    last_event_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_audit_part_company ON app_audit_chain_partitions(company_id)^^^
+
+CREATE TABLE IF NOT EXISTS app_audit_platform_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_id VARCHAR(64) NOT NULL UNIQUE,
+    event_type VARCHAR(64) NOT NULL,
+    event_category VARCHAR(64) NOT NULL,
+    schema_version VARCHAR(20) NOT NULL DEFAULT '1.0.0',
+    actor_type VARCHAR(32) NOT NULL DEFAULT 'USER',
+    actor_id VARCHAR(64),
+    actor_email VARCHAR(255) NOT NULL,
+    actor_role VARCHAR(64),
+    company_id BIGINT,
+    company_scope VARCHAR(128) NOT NULL DEFAULT 'GLOBAL',
+    target_resource_type VARCHAR(64) NOT NULL,
+    target_resource_id VARCHAR(255) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    outcome VARCHAR(32) NOT NULL DEFAULT 'SUCCESS',
+    reason TEXT,
+    correlation_id VARCHAR(128),
+    source_component VARCHAR(100) NOT NULL DEFAULT 'HIRRAPP_CORE',
+    metadata_json TEXT,
+    retention_category VARCHAR(64) NOT NULL DEFAULT 'GENERAL_AUDIT',
+    chain_partition_key VARCHAR(64) NOT NULL DEFAULT 'GLOBAL',
+    chain_sequence BIGINT NOT NULL DEFAULT 1,
+    previous_record_hash VARCHAR(64) NOT NULL,
+    integrity_hash VARCHAR(64) NOT NULL,
+    event_timestamp TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    recorded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_audit_partition_sequence UNIQUE (chain_partition_key, chain_sequence)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_audit_evt_category ON app_audit_platform_events(event_category, recorded_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_evt_actor ON app_audit_platform_events(actor_email, recorded_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_evt_correlation ON app_audit_platform_events(correlation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_evt_chain ON app_audit_platform_events(chain_partition_key, chain_sequence)^^^
+
+CREATE TABLE IF NOT EXISTS iam_role_assignments (
+    id BIGSERIAL NOT NULL,
+    principal_id BIGINT NOT NULL,
+    canonical_role VARCHAR(120) NOT NULL,
+    scope_type VARCHAR(20) NOT NULL,
+    tenant_id BIGINT,
+    scope_id VARCHAR(120),
+    source VARCHAR(32) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    assigned_by VARCHAR(160) NOT NULL,
+    justification VARCHAR(500) NOT NULL,
+    effective_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ,
+    activated_at TIMESTAMPTZ,
+    suspended_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
+    expired_at TIMESTAMPTZ,
+    security_revision BIGINT NOT NULL DEFAULT 0,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT pk_iam_role_assignments PRIMARY KEY (id),
+    CONSTRAINT chk_iam_role_assignment_scope CHECK ((scope_type = 'PLATFORM' AND tenant_id IS NULL) OR (scope_type = 'COMPANY' AND tenant_id IS NOT NULL)),
+    CONSTRAINT chk_iam_role_assignment_status CHECK (status IN ('PENDING', 'ACTIVE', 'SUSPENDED', 'REVOKED', 'EXPIRED', 'INVALID', 'ARCHIVED')),
+    CONSTRAINT chk_iam_role_assignment_scope_id CHECK (scope_id IS NULL),
+    CONSTRAINT chk_iam_role_assignment_validity CHECK (expires_at IS NULL OR expires_at > effective_at),
+    CONSTRAINT uk_iam_role_assignment_scope UNIQUE (principal_id, canonical_role, scope_type, tenant_id, scope_id, source)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_iam_role_assignments_principal_status
+    ON iam_role_assignments (principal_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_iam_role_assignments_tenant_status
+    ON iam_role_assignments (tenant_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_iam_role_assignments_lifecycle
+    ON iam_role_assignments (status, effective_at, expires_at)^^^
+
+CREATE TABLE IF NOT EXISTS iam_direct_permission_grants (
+    id BIGSERIAL NOT NULL,
+    principal_id BIGINT NOT NULL,
+    canonical_permission VARCHAR(180) NOT NULL,
+    scope_type VARCHAR(20) NOT NULL,
+    tenant_id BIGINT,
+    scope_id VARCHAR(120),
+    source VARCHAR(32) NOT NULL,
+    effect VARCHAR(10) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    granted_by VARCHAR(160) NOT NULL,
+    justification VARCHAR(500) NOT NULL,
+    effective_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ,
+    activated_at TIMESTAMPTZ,
+    suspended_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
+    expired_at TIMESTAMPTZ,
+    security_revision BIGINT NOT NULL DEFAULT 0,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT pk_iam_direct_permission_grants PRIMARY KEY (id),
+    CONSTRAINT chk_iam_permission_grant_scope CHECK ((scope_type = 'PLATFORM' AND tenant_id IS NULL) OR (scope_type = 'COMPANY' AND tenant_id IS NOT NULL)),
+    CONSTRAINT chk_iam_permission_grant_status CHECK (status IN ('PENDING', 'ACTIVE', 'SUSPENDED', 'REVOKED', 'EXPIRED', 'INVALID', 'ARCHIVED')),
+    CONSTRAINT chk_iam_permission_grant_scope_id CHECK (scope_id IS NULL),
+    CONSTRAINT chk_iam_permission_grant_effect CHECK (effect IN ('ALLOW', 'DENY')),
+    CONSTRAINT chk_iam_permission_grant_validity CHECK (expires_at IS NULL OR expires_at > effective_at),
+    CONSTRAINT uk_iam_permission_grant_scope UNIQUE (principal_id, canonical_permission, effect, scope_type, tenant_id, scope_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_iam_permission_grants_principal_status
+    ON iam_direct_permission_grants (principal_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_iam_permission_grants_lifecycle
+    ON iam_direct_permission_grants (status, effective_at, expires_at)^^^
+
+CREATE TABLE IF NOT EXISTS iam_access_assignment_audit (
+    id BIGSERIAL NOT NULL,
+    target_type VARCHAR(30) NOT NULL,
+    target_id BIGINT NOT NULL,
+    principal_id BIGINT NOT NULL,
+    tenant_id BIGINT,
+    action VARCHAR(40) NOT NULL,
+    actor VARCHAR(160) NOT NULL,
+    details VARCHAR(500) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_iam_access_assignment_audit PRIMARY KEY (id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_iam_access_assignment_audit_target_created
+    ON iam_access_assignment_audit (target_type, target_id, created_at)^^^
+
+
+-- Forward-only integrity remediation. Existing duplicates/orphans deliberately
+-- fail migration; investigate them before deployment rather than deleting history.
+CREATE UNIQUE INDEX uk_iam_role_assignment_live_scope
+    ON iam_role_assignments (principal_id, canonical_role, scope_type, tenant_id, scope_id, source)
+    NULLS NOT DISTINCT WHERE status IN ('PENDING', 'ACTIVE', 'SUSPENDED')^^^
+
+CREATE UNIQUE INDEX uk_iam_permission_grant_live_scope
+    ON iam_direct_permission_grants (principal_id, canonical_permission, effect, scope_type, tenant_id, scope_id)
+    NULLS NOT DISTINCT WHERE status IN ('PENDING', 'ACTIVE', 'SUSPENDED')^^^
+
+ALTER TABLE iam_role_assignments
+    ADD CONSTRAINT fk_iam_role_assignments_principal FOREIGN KEY (principal_id) REFERENCES users(id),
+    ADD CONSTRAINT fk_iam_role_assignments_tenant FOREIGN KEY (tenant_id) REFERENCES companies(id),
+    ADD CONSTRAINT chk_iam_role_assignments_version CHECK (version >= 0),
+    ADD CONSTRAINT chk_iam_role_assignments_source CHECK (source IN
+        ('SYSTEM_MANAGED', 'ADMINISTRATIVE', 'MEMBERSHIP', 'INVITATION', 'APPROVED_PROVISIONING', 'LEGACY_COMPATIBILITY', 'MACHINE_CONFIGURATION'))^^^
+
+ALTER TABLE iam_direct_permission_grants
+    ADD CONSTRAINT fk_iam_permission_grants_principal FOREIGN KEY (principal_id) REFERENCES users(id),
+    ADD CONSTRAINT fk_iam_permission_grants_tenant FOREIGN KEY (tenant_id) REFERENCES companies(id),
+    ADD CONSTRAINT chk_iam_permission_grants_version CHECK (version >= 0),
+    ADD CONSTRAINT chk_iam_permission_grants_source CHECK (source IN
+        ('SYSTEM_MANAGED', 'ADMINISTRATIVE', 'MEMBERSHIP', 'INVITATION', 'APPROVED_PROVISIONING', 'LEGACY_COMPATIBILITY', 'MACHINE_CONFIGURATION'))^^^
+
+CREATE INDEX idx_iam_permission_grants_tenant_status ON iam_direct_permission_grants (tenant_id, status)^^^
+
+CREATE FUNCTION reject_iam_assignment_audit_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'IAM assignment audit is append-only' USING ERRCODE = '42501';
+END;
+$$^^^
+
+CREATE TRIGGER trg_iam_assignment_audit_append_only
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON iam_access_assignment_audit
+    FOR EACH STATEMENT EXECUTE FUNCTION reject_iam_assignment_audit_mutation()^^^

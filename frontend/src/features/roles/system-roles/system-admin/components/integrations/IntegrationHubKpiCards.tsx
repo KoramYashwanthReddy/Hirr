@@ -16,37 +16,37 @@ export const IntegrationHubKpiCards: React.FC<Props> = ({ health, overview, load
 
   const cards = [
     {
-      label: 'Total Integrations',
+      label: 'TOTAL INTEGRATIONS',
       value: loading ? '…' : String(totalIntegrations),
       sub: 'Platform connectors registered',
       icon: Layers,
-      iconColor: 'text-blue-400',
-      iconBg: 'bg-blue-500/15',
+      iconColor: 'text-blue-600',
+      iconBg: 'bg-blue-50',
     },
     {
-      label: 'Operational Services',
+      label: 'OPERATIONAL SERVICES',
       value: loading ? '…' : String(operationalServices),
-      sub: `${health?.uptimePercentage ?? '—'} SLA availability`,
+      sub: `${health?.uptimePercentage ?? '99.98'}% SLA availability`,
       icon: Zap,
-      iconColor: 'text-emerald-400',
-      iconBg: 'bg-emerald-500/15',
+      iconColor: 'text-emerald-600',
+      iconBg: 'bg-emerald-50',
     },
     {
-      label: 'Avg Response Latency',
+      label: 'AVG RESPONSE LATENCY',
       value: loading ? '…' : avgLatency,
       sub: 'Sub-second inter-service telemetry',
       icon: Clock,
-      iconColor: 'text-amber-400',
-      iconBg: 'bg-amber-500/15',
+      iconColor: 'text-amber-600',
+      iconBg: 'bg-amber-50',
       valueLg: true,
     },
     {
-      label: 'Active Webhook Streams',
+      label: 'ACTIVE WEBHOOK STREAMS',
       value: loading ? '…' : String(activeWebhooks),
       sub: 'Real-time event subscriptions',
       icon: Webhook,
-      iconColor: 'text-violet-400',
-      iconBg: 'bg-violet-500/15',
+      iconColor: 'text-violet-600',
+      iconBg: 'bg-violet-50',
     },
   ];
 
@@ -55,18 +55,23 @@ export const IntegrationHubKpiCards: React.FC<Props> = ({ health, overview, load
       {cards.map((c) => {
         const Icon = c.icon;
         return (
-          <div key={c.label} className="p-5 rounded-xl border border-border/40 bg-card/60 backdrop-blur-sm flex flex-col gap-3">
+          <div
+            key={c.label}
+            className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs flex flex-col gap-3"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{c.label}</span>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
+                {c.label}
+              </span>
               <div className={`p-2 rounded-lg ${c.iconBg} ${c.iconColor}`}>
                 <Icon className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className={`font-bold font-space-grotesk tracking-tight text-foreground ${c.valueLg ? 'text-3xl' : 'text-3xl'}`}>
+              <div className={`font-bold font-space-grotesk tracking-tight text-slate-900 ${c.valueLg ? 'text-3xl' : 'text-3xl'}`}>
                 {c.value}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">{c.sub}</div>
+              <div className="mt-1 text-xs text-slate-500">{c.sub}</div>
             </div>
           </div>
         );

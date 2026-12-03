@@ -5,6 +5,7 @@
 
 import { topbarApi } from './topbar.api.js';
 import { initCompanySwitcher } from '/js/components/company-switcher/company-switcher.js';
+import { authManager } from '/js/api/auth-manager.js';
 
 // ==================================================
 // INITIALIZATION
@@ -19,24 +20,26 @@ export function initTopbar() {
 
 async function checkCompanyApprovalGuard() {
     try {
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+        const token = await authManager.ensureSession();
         if (!token) {
             window.location.replace('/auth/login/');
             return;
         }
 
-        const storedStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
-        if (!storedStatus || (storedStatus !== 'APPROVED' && storedStatus !== 'VERIFIED')) {
-            window.location.replace('/onboarding/verification');
+        const headers = {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+        };
+        const companyId = authManager.getTenantContext();
+        if (companyId) headers['X-Company-ID'] = String(companyId);
+        const res = await fetch('/api/company-verification/status', {
+            headers,
+            credentials: 'same-origin'
+        });
+        if (res.status === 401 || res.status === 403) {
+            window.location.replace('/auth/login/');
             return;
         }
-
-        const res = await fetch('/api/company-verification/status', {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json'
-            }
-        });
         if (res.ok) {
             const body = await res.json();
             const data = body.data || body;

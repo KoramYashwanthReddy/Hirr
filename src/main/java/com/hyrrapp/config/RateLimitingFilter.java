@@ -79,7 +79,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                 || path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".svg")
                 || path.endsWith(".ico") || path.endsWith(".woff") || path.endsWith(".woff2")
                 || path.startsWith("/assets/") || path.startsWith("/css/") || path.startsWith("/js/")
-                || path.equals("/") || path.contains("dashboard") || path.contains("login");
+                || path.equals("/") || path.contains("dashboard")
+                || (path.contains("login") && !path.startsWith("/api/"));
     }
 
     @Override
@@ -134,9 +135,26 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register")) {
+        if ("POST".equalsIgnoreCase(method) && (path.equals("/api/auth/login") || path.equals("/api/auth/register"))) {
             rateType = "auth";
             maxAllowed = properties.getAuthRequestsPerMinute();
+        } else if ("PUT".equalsIgnoreCase(method) && path.equals("/api/users/me/password")) {
+            rateType = "auth_password_change";
+            maxAllowed = properties.getPasswordChangeRequestsPerMinute();
+        } else if ("POST".equalsIgnoreCase(method) && (path.equals("/api/auth/send-otp")
+                || path.equals("/api/auth/verify-otp"))) {
+            rateType = "auth_otp";
+            maxAllowed = properties.getAuthOtpRequestsPerMinute();
+        } else if ("POST".equalsIgnoreCase(method) && (path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/reset-password"))) {
+            rateType = "auth_recovery";
+            maxAllowed = properties.getAuthRecoveryRequestsPerMinute();
+        } else if ("POST".equalsIgnoreCase(method) && (path.equals("/api/auth/2fa/verify")
+                || path.equals("/api/auth/2fa/resend") || path.equals("/api/auth/2fa/enable")
+                || path.equals("/api/auth/2fa/enable/verify") || path.equals("/api/auth/2fa/disable")
+                || path.equals("/api/auth/2fa/disable/verify"))) {
+            rateType = "auth_two_factor";
+            maxAllowed = properties.getAuthTwoFactorRequestsPerMinute();
         } else if (path.equals("/api/v1/customer/checkout/order") || path.startsWith("/api/v1/customer/checkout/order")
                 || path.startsWith("/api/v1/billing/checkout")) {
             rateType = "billing_checkout_order";
@@ -361,29 +379,43 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     );
 
     private String getClientIp(HttpServletRequest request) {
-        String remoteAddr = request.getRemoteAddr() != null ? request.getRemoteAddr() : "127.0.0.1";
-        if (isProxyTrusted(remoteAddr)) {
-            String xForwardedFor = request.getHeader("X-Forwarded-For");
-            if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-                String candidate = xForwardedFor.split(",")[0].trim();
-                // Reject any candidate containing control characters or whitespace
-                if (!candidate.contains(" ") && !candidate.contains("\r") && !candidate.contains("\n")) {
-                    if (IP_V4_PATTERN.matcher(candidate).matches() || candidate.contains(":")) {
-                        return candidate;
-                    }
-                }
-            }
+        String remoteAddr = normalizeIpLiteral(request.getRemoteAddr());
+        if (remoteAddr == null) return "UNKNOWN";
+        if (!properties.isTrustForwardedHeaders() || !isProxyTrusted(remoteAddr)) return remoteAddr;
+
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor == null || forwardedFor.isBlank()) return remoteAddr;
+
+        String[] forwardedHops = forwardedFor.split(",");
+        String currentHop = remoteAddr;
+        for (int index = forwardedHops.length - 1; index >= 0; index--) {
+            if (!isProxyTrusted(currentHop)) return currentHop;
+            String nextHop = normalizeIpLiteral(forwardedHops[index]);
+            if (nextHop == null) return remoteAddr;
+            currentHop = nextHop;
         }
-        return remoteAddr;
+        return currentHop;
     }
 
     private boolean isProxyTrusted(String remoteAddr) {
-        if (properties.isTrustForwardedHeaders()) {
-            return true;
-        }
-        if (properties.getTrustedProxies() != null && properties.getTrustedProxies().contains(remoteAddr)) {
-            return true;
+        if (properties.getTrustedProxies() != null) {
+            for (String trustedProxy : properties.getTrustedProxies()) {
+                if (remoteAddr.equals(normalizeIpLiteral(trustedProxy))) return true;
+            }
         }
         return "127.0.0.1".equals(remoteAddr) || "0:0:0:0:0:0:0:1".equals(remoteAddr) || "::1".equals(remoteAddr);
+    }
+
+    private String normalizeIpLiteral(String value) {
+        if (value == null || value.isBlank()) return null;
+        String candidate = value.trim();
+        if (IP_V4_PATTERN.matcher(candidate).matches()) return candidate;
+        if (!candidate.contains(":") || !candidate.matches("[0-9a-fA-F:.]+")) return null;
+        try {
+            java.net.InetAddress address = java.net.InetAddress.getByName(candidate);
+            return address instanceof java.net.Inet6Address ? address.getHostAddress() : null;
+        } catch (java.net.UnknownHostException invalidAddress) {
+            return null;
+        }
     }
 }

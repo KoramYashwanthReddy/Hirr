@@ -27,7 +27,7 @@ export const systemAdminPlanBuilderApi = {
       }
     } catch {
       // Fallback to billing plans
-      const fallbackRes = await adminFetch('/api/super-admin/billing/plans', headers);
+      const fallbackRes = await adminFetch('/api/v1/system-roles/billing/plans', headers);
       if (fallbackRes?.ok) {
         const body = await fallbackRes.json();
         const list = body.data || body;
@@ -49,7 +49,7 @@ export const systemAdminPlanBuilderApi = {
         return { success: true, data: body.data || body };
       }
       // If 404 or method issue, fallback to billing/plans
-      const fb = await adminFetch('/api/super-admin/billing/plans', headers, {
+      const fb = await adminFetch('/api/v1/system-roles/billing/plans', headers, {
         method: 'POST',
         body: JSON.stringify(payload),
       });

@@ -578,15 +578,11 @@
     <div class="um-modal-overlay" id="um-modal-confirm-reset" style="display:none;">
         <div class="um-modal-card" style="max-width: 440px; width: 95vw; text-align: center;">
             <div class="um-modal-icon-box blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-1.5 1.5l-3 3m-2 2l-3 3m-2 2l-3 3M3 21l4-4 2 2 2-2-2-2 4-4"/></svg></div>
-            <h3 class="um-modal-title">Reset User Password</h3>
-            <p class="um-modal-subtitle">Reset password for <strong id="um-confirm-reset-name">User</strong>.</p>
-            <div class="um-form-group" style="text-align:left; margin-top:14px;">
-                <label class="um-form-label">New Password (Optional write-in)</label>
-                <input type="text" id="um-reset-custom-pass" class="um-form-control" placeholder="Leave empty for auto-generated password">
-            </div>
+            <h3 class="um-modal-title">Send Password Reset Link</h3>
+            <p class="um-modal-subtitle">Send a single-use, time-limited password reset link to <strong id="um-confirm-reset-name">User</strong>.</p>
             <div class="um-modal-footer" style="justify-content: center; margin-top: 20px;">
                 <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-confirm-reset')">Cancel</button>
-                <button type="button" class="um-btn-primary" id="btn-um-execute-reset">Reset Password</button>
+                <button type="button" class="um-btn-primary" id="btn-um-execute-reset">Send Reset Link</button>
             </div>
         </div>
     </div>

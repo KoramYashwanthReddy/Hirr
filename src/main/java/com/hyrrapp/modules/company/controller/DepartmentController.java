@@ -2,11 +2,14 @@ package com.hyrrapp.modules.company.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.entity.DepartmentStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.DepartmentService;
@@ -18,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -46,6 +50,7 @@ public class DepartmentController {
             @Valid @RequestBody CreateDepartmentRequest request) {
 
         Long companyId = resolveCompanyId(currentUser);
+        requireDepartmentAdministration(currentUser, companyId);
         DepartmentResponse response = departmentService.createDepartment(companyId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Department created successfully", response));
@@ -91,6 +96,7 @@ public class DepartmentController {
             @Valid @RequestBody UpdateDepartmentRequest request) {
 
         Long companyId = resolveCompanyId(currentUser);
+        requireDepartmentAdministration(currentUser, companyId);
         DepartmentResponse updated = departmentService.updateDepartment(companyId, id, request);
         return ResponseEntity.ok(ApiResponse.success("Department updated successfully", updated));
     }
@@ -102,6 +108,7 @@ public class DepartmentController {
             @PathVariable Long id) {
 
         Long companyId = resolveCompanyId(currentUser);
+        requireDepartmentAdministration(currentUser, companyId);
         departmentService.deleteDepartment(companyId, id);
         return ResponseEntity.ok(ApiResponse.success("Department deleted successfully", null));
     }
@@ -134,29 +141,49 @@ public class DepartmentController {
     private Long resolveCompanyId(UserPrincipal userPrincipal) {
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
-
-        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
-        if (!memberships.isEmpty()) {
-            if (userPreferenceRepository != null) {
-                Long activeCompanyId = userPreferenceRepository.findByUserId(user.getId())
-                        .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
-                        .orElse(null);
-                if (activeCompanyId != null) {
-                    boolean belongs = memberships.stream()
-                            .anyMatch(m -> m.getCompany() != null && m.getCompany().getId().equals(activeCompanyId));
-                    if (belongs) {
-                        return activeCompanyId;
-                    }
-                }
-            }
-            return memberships.get(0).getCompany().getId();
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("Authenticated user is not eligible for company access");
         }
 
-        // Fallback to first active company if present
-        return companyRepository.findAll().stream()
-                .filter(c -> c.getDeleted() == null || !c.getDeleted())
-                .findFirst()
-                .map(Company::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("No active company organization associated with current account"));
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId()).stream()
+                .filter(this::isEligibleMembership)
+                .toList();
+        if (userPreferenceRepository != null) {
+            Long activeCompanyId = userPreferenceRepository.findByUserId(user.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+            if (activeCompanyId != null) {
+                return memberships.stream()
+                        .filter(member -> activeCompanyId.equals(member.getCompany().getId()))
+                        .findFirst()
+                        .map(member -> member.getCompany().getId())
+                        .orElseThrow(() -> new UnauthorizedException("Active company context is no longer eligible"));
+            }
+        }
+        if (memberships.size() == 1) {
+            return memberships.get(0).getCompany().getId();
+        }
+        if (memberships.isEmpty()) {
+            throw new UnauthorizedException("No eligible company membership is available");
+        }
+        throw new UnauthorizedException("An active company context is required for multiple memberships");
+    }
+
+    private void requireDepartmentAdministration(UserPrincipal principal, Long companyId) {
+        CompanyMember membership = companyMemberRepository.findByCompanyIdAndUserId(companyId, principal.getId())
+                .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Active company membership is required for department administration"));
+        if (membership.getRole() != CompanyRole.COMPANY_OWNER && membership.getRole() != CompanyRole.COMPANY_ADMIN) {
+            throw new AccessDeniedException("Department administration requires a company owner or administrator role");
+        }
+    }
+
+    private boolean isEligibleMembership(CompanyMember membership) {
+        Company company = membership.getCompany();
+        return membership.getStatus() == CompanyMemberStatus.ACTIVE
+                && company != null
+                && !Boolean.TRUE.equals(company.getDeleted())
+                && ("ACTIVE".equalsIgnoreCase(company.getStatus())
+                || "APPROVED".equalsIgnoreCase(company.getStatus()));
     }
 }

@@ -6,7 +6,7 @@ export const systemAdminCouponsApi = {
   async getCouponStats(): Promise<CouponMetrics> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/coupons/stats', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/coupons/stats', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -30,7 +30,7 @@ export const systemAdminCouponsApi = {
     if (search?.trim()) params.append('search', search.trim());
 
     try {
-      const res = await adminFetch(`/api/super-admin/billing/coupons?${params.toString()}`, headers);
+      const res = await adminFetch(`/api/v1/system-roles/billing/coupons?${params.toString()}`, headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -59,7 +59,7 @@ export const systemAdminCouponsApi = {
 
   async createCoupon(payload: Partial<CouponItem>): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/coupons', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/coupons', headers, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -69,7 +69,7 @@ export const systemAdminCouponsApi = {
   async toggleCouponStatus(id: number, newStatus: 'ACTIVE' | 'DISABLED'): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
     const endpoint = newStatus === 'ACTIVE' ? 'publish' : 'disable';
-    const res = await adminFetch(`/api/super-admin/billing/coupons/${id}/${endpoint}`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/coupons/${id}/${endpoint}`, headers, {
       method: 'POST',
     });
     return res?.json();
@@ -77,7 +77,7 @@ export const systemAdminCouponsApi = {
 
   async deleteCoupon(id: number): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/coupons/${id}`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/coupons/${id}`, headers, {
       method: 'DELETE',
     });
     return res?.json();

@@ -1,4 +1,5 @@
 import { RoleActivationSession, RoleActivationPayload, CompanyVerificationStatus } from '../types/onboarding.types';
+import { authFetch, getBrowserAccessToken } from '../../../core/auth/session';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -6,13 +7,13 @@ const JSON_HEADERS = {
 };
 
 const getAuthHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 export const onboardingApi = {
   async initRoleActivation(token: string): Promise<{ success: boolean; data?: RoleActivationSession; message?: string }> {
-    const res = await fetch('/api/role-activation', {
+    const res = await authFetch('/api/role-activation', {
       method: 'POST',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
       body: JSON.stringify({ token }),
@@ -24,7 +25,7 @@ export const onboardingApi = {
     activationId: string,
     payload: RoleActivationPayload
   ): Promise<{ success: boolean; data?: RoleActivationSession; message?: string }> {
-    const res = await fetch(`/api/role-activation/${activationId}`, {
+    const res = await authFetch(`/api/role-activation/${activationId}`, {
       method: 'PATCH',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
       body: JSON.stringify(payload),
@@ -33,7 +34,7 @@ export const onboardingApi = {
   },
 
   async confirmRoleActivation(activationId: string): Promise<{ success: boolean; message?: string; targetUrl?: string }> {
-    const res = await fetch(`/api/role-activation/${activationId}/confirm`, {
+    const res = await authFetch(`/api/role-activation/${activationId}/confirm`, {
       method: 'POST',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });
@@ -41,7 +42,7 @@ export const onboardingApi = {
   },
 
   async getCompanyVerificationStatus(): Promise<{ success: boolean; data?: CompanyVerificationStatus; message?: string }> {
-    const res = await fetch('/api/company-verification/status', {
+    const res = await authFetch('/api/company-verification/status', {
       method: 'GET',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });
@@ -54,10 +55,10 @@ export const onboardingApi = {
     formData.append('documentType', documentType);
     formData.append('file', file);
 
-    const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+    const token = getBrowserAccessToken();
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
-    const res = await fetch('/api/company-verification/documents', {
+    const res = await authFetch('/api/company-verification/documents', {
       method: 'POST',
       headers,
       body: formData,

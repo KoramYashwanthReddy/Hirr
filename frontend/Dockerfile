@@ -41,7 +41,6 @@ COPY assets /usr/share/nginx/html/assets
 COPY auth /usr/share/nginx/html/auth
 COPY css /usr/share/nginx/html/css
 COPY js /usr/share/nginx/html/js
-COPY oauth-callback.html /usr/share/nginx/html/
 
 # Create non-root permissions and required cache directories
 RUN touch /var/run/nginx.pid && \

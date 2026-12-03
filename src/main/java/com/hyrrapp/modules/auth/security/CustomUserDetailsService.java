@@ -6,6 +6,8 @@ import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.support.identity.entity.SupportRoleAssignmentEntity;
 import com.hyrrapp.modules.support.identity.repository.SupportRoleAssignmentRepository;
+import com.hyrrapp.common.iam.entity.UserSecurityProfileEntity;
+import com.hyrrapp.common.iam.repository.UserSecurityProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,6 +25,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
+    private final UserSecurityProfileRepository userSecurityProfileRepository;
 
     @Autowired(required = false)
     private SupportRoleAssignmentRepository supportRoleAssignmentRepository;
@@ -34,8 +37,8 @@ public class CustomUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("Identifier cannot be empty");
         }
         String trimmed = identifier.trim();
-        User user = userRepository.findByEmail(trimmed.toLowerCase())
-                .or(() -> resolveRoleOrAlias(trimmed))
+        User user = userRepository.findByEmail(trimmed.toLowerCase(java.util.Locale.ROOT))
+                .or(() -> userRepository.findByNameIgnoreCase(trimmed))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email or identifier: " + trimmed));
 
         List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
@@ -43,32 +46,10 @@ public class CustomUserDetailsService implements UserDetailsService {
                 ? supportRoleAssignmentRepository.findActiveAssignmentsForUser(user.getId())
                 : Collections.emptyList();
 
-        return UserPrincipal.create(user, memberships, supportRoles);
+        boolean securityProfileNonLocked = userSecurityProfileRepository.findByUserId(user.getId())
+                .map(profile -> !profile.isLocked())
+                .orElse(true);
+        return UserPrincipal.create(user, memberships, supportRoles, securityProfileNonLocked);
     }
 
-    private java.util.Optional<User> resolveRoleOrAlias(String input) {
-        String normalized = input.toLowerCase().replaceAll("[\\s_-]+", "");
-        if (normalized.equals("companyowner") || normalized.equals("owner")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER);
-        }
-        if (normalized.equals("companyadmin")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN);
-        }
-        if (normalized.equals("superadmin") || normalized.equals("systemadmin")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN);
-        }
-        if (normalized.equals("admin")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.ADMIN);
-        }
-        if (normalized.equals("recruiter")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.RECRUITER);
-        }
-        if (normalized.equals("hiringmanager")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.HIRING_MANAGER);
-        }
-        if (normalized.equals("interviewer")) {
-            return userRepository.findFirstByRole(com.hyrrapp.modules.auth.entity.Role.INTERVIEWER);
-        }
-        return userRepository.findByNameIgnoreCase(input);
-    }
 }

@@ -94,7 +94,7 @@ public class GatewayJwtValidator {
 
             // 1. Enforce strict HMAC signing algorithm (reject 'none' or asymmetric algorithm confusion)
             String alg = jws.getHeader().getAlgorithm();
-            if (alg == null || !alg.toUpperCase(Locale.ROOT).startsWith("HS")) {
+            if (alg == null || !java.util.Set.of("HS256", "HS384", "HS512").contains(alg.toUpperCase(Locale.ROOT))) {
                 log.warn("Gateway rejected JWT with unauthorized algorithm: [{}]", alg);
                 return GatewayJwtValidationResult.invalid("UNAUTHORIZED_ALGORITHM", "JWT signing algorithm is not permitted: " + alg);
             }

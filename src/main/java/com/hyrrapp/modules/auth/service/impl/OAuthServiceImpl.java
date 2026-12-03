@@ -1,9 +1,11 @@
 package com.hyrrapp.modules.auth.service.impl;
 
 import com.hyrrapp.common.exception.BusinessException;
+import com.hyrrapp.common.sso.service.EnterpriseSsoService;
 import com.hyrrapp.modules.auth.dto.AuthResponse;
 import com.hyrrapp.modules.auth.dto.OAuthInitResponse;
 import com.hyrrapp.modules.auth.dto.OAuthUserInfo;
+import com.hyrrapp.modules.auth.dto.RefreshTokenResult;
 import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.ExternalIdentity;
 import com.hyrrapp.modules.auth.entity.OAuthProvider;
@@ -16,9 +18,15 @@ import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.OAuthProviderClient;
 import com.hyrrapp.modules.auth.service.OAuthService;
 import com.hyrrapp.modules.auth.service.OAuthStateService;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
+import com.hyrrapp.modules.auth.service.TwoFactorService;
+import com.hyrrapp.modules.auth.service.DeviceTrustService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +46,36 @@ public class OAuthServiceImpl implements OAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final Map<OAuthProvider, OAuthProviderClient> providerClients;
+    private final TwoFactorService twoFactorService;
+    private final RefreshTokenService refreshTokenService;
 
+    @Autowired(required = false)
+    private DeviceTrustService deviceTrustService;
+
+    @Autowired(required = false)
+    private EnterpriseSsoService enterpriseSsoService;
+
+    @Autowired
+    public OAuthServiceImpl(
+            OAuthStateService oAuthStateService,
+            UserRepository userRepository,
+            ExternalIdentityRepository externalIdentityRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            List<OAuthProviderClient> clientList,
+            TwoFactorService twoFactorService,
+            RefreshTokenService refreshTokenService) {
+        this.oAuthStateService = oAuthStateService;
+        this.userRepository = userRepository;
+        this.externalIdentityRepository = externalIdentityRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+        this.providerClients = clientList.stream().collect(Collectors.toMap(OAuthProviderClient::getProvider, Function.identity()));
+        this.twoFactorService = twoFactorService;
+        this.refreshTokenService = refreshTokenService;
+    }
+
+    /** Compatibility constructor for callers that do not use the Spring container. */
     public OAuthServiceImpl(
             OAuthStateService oAuthStateService,
             UserRepository userRepository,
@@ -46,24 +83,42 @@ public class OAuthServiceImpl implements OAuthService {
             PasswordEncoder passwordEncoder,
             JwtTokenProvider tokenProvider,
             List<OAuthProviderClient> clientList) {
-        this.oAuthStateService = oAuthStateService;
-        this.userRepository = userRepository;
-        this.externalIdentityRepository = externalIdentityRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.tokenProvider = tokenProvider;
-        this.providerClients = clientList.stream().collect(Collectors.toMap(OAuthProviderClient::getProvider, Function.identity()));
+        this(oAuthStateService, userRepository, externalIdentityRepository, passwordEncoder,
+                tokenProvider, clientList, null, null);
+    }
+
+    public OAuthServiceImpl(
+            OAuthStateService oAuthStateService,
+            UserRepository userRepository,
+            ExternalIdentityRepository externalIdentityRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            List<OAuthProviderClient> clientList,
+            TwoFactorService twoFactorService) {
+        this(oAuthStateService, userRepository, externalIdentityRepository, passwordEncoder,
+                tokenProvider, clientList, twoFactorService, null);
     }
 
     @Override
     public OAuthInitResponse getAuthUrl(OAuthProvider provider) {
+        throw new BusinessException("OAuth browser binding is required");
+    }
+
+    @Override
+    public OAuthInitResponse getAuthUrl(OAuthProvider provider, String browserBinding) {
         OAuthProviderClient client = providerClients.get(provider);
         if (client == null) {
             throw new BusinessException("OAuth provider '" + provider + "' is not supported");
         }
+        if (!client.isEnabled()) {
+            throw new BusinessException("OAuth provider '" + provider + "' is not enabled");
+        }
 
         String verifier = oAuthStateService.generateCodeVerifier();
         String challenge = oAuthStateService.generateCodeChallenge(verifier);
-        String state = oAuthStateService.generateState(provider, verifier);
+        String state = browserBinding == null
+                ? oAuthStateService.generateState(provider, verifier)
+                : oAuthStateService.generateState(provider, verifier, browserBinding);
 
         String authUrl = client.buildAuthorizationUrl(state, challenge);
 
@@ -77,32 +132,86 @@ public class OAuthServiceImpl implements OAuthService {
     @Override
     @Transactional
     public AuthResponse processCallback(OAuthProvider provider, String code, String state) {
+        throw new BusinessException("OAuth browser binding is required");
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse processCallback(OAuthProvider provider, String code, String state, HttpServletRequest request) {
+        throw new BusinessException("OAuth browser binding is required");
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse processCallback(OAuthProvider provider, String code, String state,
+                                       HttpServletRequest request, String browserBinding) {
         OAuthProviderClient client = providerClients.get(provider);
         if (client == null) {
             throw new BusinessException("OAuth provider '" + provider + "' is not supported");
         }
+        if (!client.isEnabled()) {
+            throw new BusinessException("OAuth provider '" + provider + "' is not enabled");
+        }
 
-        String codeVerifier = oAuthStateService.validateAndConsumeState(state, provider);
+        String codeVerifier = browserBinding == null
+                ? oAuthStateService.validateAndConsumeState(state, provider)
+                : oAuthStateService.validateAndConsumeState(state, provider, browserBinding);
         OAuthUserInfo userInfo = client.fetchUserInfo(code, codeVerifier);
 
-        if (userInfo.getSubject() == null || userInfo.getSubject().isBlank()) {
+        if (userInfo == null || userInfo.getProvider() != provider) {
+            throw new BusinessException("OAuth provider identity could not be validated");
+        }
+        if (userInfo.getSubject() == null || userInfo.getSubject().isBlank()
+                || userInfo.getSubject().length() > 150) {
             throw new BusinessException("Failed to retrieve valid subject identifier from " + provider);
         }
 
         User user = findOrCreateUser(userInfo);
+        if (enterpriseSsoService != null && enterpriseSsoService.isSsoRequiredForEmail(user.getEmail())) {
+            log.warn("OAuth sign-in blocked by required enterprise SSO policy for user id={} provider={}",
+                    user.getId(), provider);
+            throw new BusinessException("SSO_REQUIRED: Enterprise Single Sign-On is required for this account. "
+                    + "Please authenticate via your company identity provider.");
+        }
+        if (!user.isActive() || user.isDeleted()) {
+            throw new DisabledException("User account is inactive or disabled.");
+        }
+
+        boolean trustedDevice = user.isTwoFactorEnabled()
+                && deviceTrustService != null
+                && deviceTrustService.isTrustedDevice(user.getId(), request);
+        if (user.isTwoFactorEnabled() && !trustedDevice) {
+            if (twoFactorService == null) {
+                throw new IllegalStateException("Two-factor authentication is not configured.");
+            }
+            String tempToken = twoFactorService.initiate(user.getEmail(), user.getCredentialVersion());
+            return AuthResponse.twoFactorRequired(tempToken, maskEmail(user.getEmail()));
+        }
 
         UserPrincipal userPrincipal = UserPrincipal.create(user);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 userPrincipal, null, userPrincipal.getAuthorities());
 
-        String jwt = tokenProvider.generateToken(authentication);
-        log.info("Successfully authenticated user [{}] via {} OAuth", user.getEmail(), provider);
+        String refreshToken = null;
+        String sessionId = null;
+        if (refreshTokenService != null) {
+            RefreshTokenResult refreshResult = refreshTokenService.createRefreshToken(user, request);
+            refreshToken = refreshResult.getRawToken();
+            sessionId = refreshResult.getSessionId();
+        }
+        String jwt = sessionId != null
+                ? tokenProvider.generateTokenFromUserDetails(userPrincipal, sessionId)
+                : tokenProvider.generateToken(authentication);
+        log.info("Successfully authenticated user id={} via {} OAuth", user.getId(), provider);
 
-        return AuthResponse.builder()
-                .accessToken(jwt)
-                .tokenType("Bearer")
-                .user(UserResponse.fromEntity(user))
-                .build();
+        return AuthResponse.of(jwt, refreshToken, tokenProvider.getExpirationMs(), UserResponse.fromEntity(user));
+    }
+
+    private String maskEmail(String email) {
+        if (email == null || email.isBlank() || !email.contains("@")) return "your registered email";
+        int at = email.indexOf('@');
+        String local = email.substring(0, at);
+        return (local.length() <= 1 ? local : local.substring(0, 1) + "***") + email.substring(at);
     }
 
     private User findOrCreateUser(OAuthUserInfo userInfo) {
@@ -112,19 +221,18 @@ public class OAuthServiceImpl implements OAuthService {
             return existingIdentity.get().getUser();
         }
 
-        // 2. Never use an email match as proof of account ownership. Existing accounts
-        // must explicitly link the provider while authenticated; JIT creation is the
-        // only automatic path for this legacy fixed-provider flow.
-        String email = userInfo.getEmail() != null ? userInfo.getEmail().trim().toLowerCase() : "";
+        // 2. A matching email address is not proof that this provider subject belongs
+        // to the existing HirrApp account. Only a provider subject already linked to
+        // that account may authenticate it; email-based linking must never happen here.
+        String email = userInfo.getEmail() != null ? userInfo.getEmail().trim().toLowerCase(java.util.Locale.ROOT) : "";
+        if (!userInfo.isEmailVerified() || email.isBlank() || email.length() > 100
+                || !email.contains("@") || email.chars().anyMatch(Character::isWhitespace)) {
+            throw new BusinessException("This provider has not supplied a verified email address. Verify your email before creating an account.");
+        }
         User user;
 
-        if (!email.isBlank() && userRepository.existsByEmail(email)) {
-            if (userInfo.isEmailVerified()) {
-                user = userRepository.findByEmail(email).orElseThrow();
-                log.info("Linking verified {} identity to existing user [{}]", userInfo.getProvider(), user.getEmail());
-            } else {
-                throw new BusinessException("This provider identity is not linked. Sign in with your HirrApp account and link it from Identity Settings.");
-            }
+        if (userRepository.existsByEmail(email)) {
+            throw new BusinessException("This provider identity is not linked to a HirrApp account. Sign in using an existing linked method or contact support.");
         } else {
             String fName = userInfo.getFirstName() != null && !userInfo.getFirstName().isBlank()
                     ? userInfo.getFirstName()
@@ -136,14 +244,14 @@ public class OAuthServiceImpl implements OAuthService {
                     .name((fName + " " + lName).trim())
                     .firstName(fName)
                     .lastName(lName)
-                    .email(email.isBlank() ? "user-" + UUID.randomUUID() + "@hyrr.app" : email)
+                    .email(email)
                     .password(passwordEncoder.encode(UUID.randomUUID().toString())) // Secure random unguessable password
                     .role(Role.USER)
                     .active(true)
                     .build();
 
             user = userRepository.save(user);
-            log.info("Created new HyrrApp user [{}] via {} registration", user.getEmail(), userInfo.getProvider());
+            log.info("Created new HyrrApp user id={} via {} registration", user.getId(), userInfo.getProvider());
         }
 
         // 3. Link new ExternalIdentity to user

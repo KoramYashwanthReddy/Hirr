@@ -2,8 +2,11 @@
 
 ## Core application
 
-- `schema.sql` is the core PostgreSQL baseline. Spring SQL initialization loads it through `classpath:db/schema.sql` and uses `^^^` as the statement separator.
-- `manual/` contains versioned, manually applied SQL changes. Name these files `V<major>_<minor>__<lower_snake_case_description>.sql`. Do not rename an applied migration or imply that Spring applies this folder automatically.
+- Flyway is the authoritative runtime migration mechanism for the core application.
+- `db/migration/` contains forward Flyway SQL migrations. New core migrations must use `V<major>_<minor>__<lower_snake_case_description>.sql`.
+- `db/migration/V1__core_schema_baseline.sql` is the clean-install PostgreSQL baseline.
+- Existing databases are baselined at version 1 before new Flyway migrations run. `db/manual/` remains historical migration documentation and is not scanned by Flyway.
+- `schema.sql` remains the clean-install compatibility baseline and uses `^^^` as the statement separator in legacy Spring initialization paths.
 
 ## Service applications
 

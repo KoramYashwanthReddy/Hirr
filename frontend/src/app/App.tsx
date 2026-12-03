@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import { Navbar, Footer, AuthModal } from '../features/landing';
 import { ErrorBoundary } from '../features/errors';
 import { AppRoutes } from './routes';
+import { getBrowserAccessToken, hasRememberedBrowserSession, refreshBrowserSession } from '../core/auth/session';
 
 const ScrollToTopOnRouteChange: React.FC = () => {
   const { pathname, hash } = useLocation();
@@ -49,6 +50,10 @@ export const AppContent: React.FC = () => {
       pathname.startsWith('/terms') ||
       pathname.startsWith('/data-policy'));
 
+  if (pathname.startsWith('/system-admin') && !getBrowserAccessToken()) {
+    return <Navigate to="/login" replace />;
+  }
+
   const openLogin = () => {
     setAuthModalMode('login');
     setAuthModalOpen(true);
@@ -85,6 +90,19 @@ export const AppContent: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  const [sessionRestored, setSessionRestored] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const restoration = hasRememberedBrowserSession() ? refreshBrowserSession() : Promise.resolve(null);
+    restoration.finally(() => {
+      if (active) setSessionRestored(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (!sessionRestored) return <div className="min-h-screen" aria-busy="true" />;
+
   return (
     <BrowserRouter>
       <ErrorBoundary>

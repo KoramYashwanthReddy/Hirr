@@ -12,6 +12,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
 import com.hyrrapp.modules.auth.service.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecurityService {
 
+    private static final int MAX_JIT_DURATION_HOURS = 4;
+
     private final PrivilegedOperationPolicyRepository policyRepository;
     private final StepUpAuthorizationRepository stepUpAuthorizationRepository;
     private final PrivilegedAccessRequestRepository privilegedAccessRequestRepository;
@@ -42,6 +45,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenBlacklistService tokenBlacklistService;
+    private final RefreshTokenService refreshTokenService;
     private final ObjectMapper objectMapper;
 
     private static final String CATALOG_RESOURCE = "architecture/advanced-identity-security-privileged-access-catalog.json";
@@ -171,9 +175,11 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", principal.getId()));
 
-        boolean verified = passwordEncoder.matches(request.getCredential(), user.getPassword())
-                || "000000".equals(request.getCredential()) // dev/test bypass token
-                || request.getCredential().length() == 6;
+        // A step-up success must be backed by an approved verifier.  Do not
+        // treat a syntactically plausible OTP (or a test value) as evidence.
+        // OTP/TOTP/WebAuthn support must be wired to its own verifier before
+        // it can be offered for this flow.
+        boolean verified = passwordEncoder.matches(request.getCredential(), user.getPassword());
 
         if (!verified) {
             recordSecurityAudit("STEP_UP_REAUTH_FAILED", principal.getId(), principal.getUsername(),
@@ -225,8 +231,15 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new BadRequestException("Request cannot be null");
         }
 
+        requireTrustedPrincipal(requester);
+        if (requester.getId().equals(request.getTargetUserId())) {
+            throw new AccessDeniedException("Self-service privileged elevation is not permitted");
+        }
+        String requestedRole = request.getRequestedRole().trim().toUpperCase(Locale.ROOT);
+        if (!isPrivilegedRole(requestedRole)) throw new BadRequestException("Requested role is not eligible for JIT privileged access");
         String requestId = "REQ-PAM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        int hours = request.getDurationHours() != null && request.getDurationHours() > 0 ? request.getDurationHours() : 24;
+        int hours = request.getDurationHours() != null && request.getDurationHours() > 0 ? request.getDurationHours() : 1;
+        if (hours > MAX_JIT_DURATION_HOURS) throw new BadRequestException("JIT privileged access cannot exceed " + MAX_JIT_DURATION_HOURS + " hours");
         Instant expiresAt = Instant.now().plus(hours, ChronoUnit.HOURS);
 
         PrivilegedAccessRequestEntity entity = PrivilegedAccessRequestEntity.builder()
@@ -235,7 +248,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 .requesterEmail(requester.getUsername())
                 .targetUserId(request.getTargetUserId())
                 .targetUserEmail(request.getTargetUserEmail())
-                .requestedRole(request.getRequestedRole())
+                .requestedRole(requestedRole)
                 .status("PENDING")
                 .purpose(request.getPurpose())
                 .createdAt(Instant.now())
@@ -260,6 +273,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new UnauthorizedException("Authentication is required");
         }
 
+        requireTrustedPrincipal(approver);
         PrivilegedAccessRequestEntity request = privilegedAccessRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("PrivilegedAccessRequest", "id", requestId));
 
@@ -280,6 +294,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                     "Dual-control violation: Approver " + approver.getUsername() + " attempted self-approval of request " + requestId);
             throw new AccessDeniedException("Dual-control violation: Approver cannot be the same as requester");
         }
+        if (!isPrivilegedApprover(approver)) throw new AccessDeniedException("Independent privileged approval authority is required");
 
         request.setStatus("APPROVED");
         request.setApproverId(approver.getId());
@@ -293,6 +308,23 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 "Privileged access request " + requestId + " approved by " + approver.getUsername());
 
         return mapRequestDto(updated);
+    }
+
+    private void requireTrustedPrincipal(UserPrincipal principal) {
+        if (principal == null || principal.getId() == null || !principal.isEnabled() || !principal.isAccountNonLocked()
+                || !principal.isAccountNonExpired() || !principal.isCredentialsNonExpired()) {
+            throw new AccessDeniedException("An active, trusted identity is required");
+        }
+    }
+
+    private boolean isPrivilegedApprover(UserPrincipal principal) {
+        if (principal.getRole() != null && Set.of(Role.SUPER_ADMIN, Role.SYSTEM_ADMIN, Role.SECURITY_ADMIN).contains(principal.getRole())) return true;
+        return principal.getAuthorities().stream().map(authority -> authority.getAuthority())
+                .anyMatch(authority -> Set.of("ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_SECURITY_ADMIN").contains(authority));
+    }
+
+    private boolean isPrivilegedRole(String role) {
+        return Set.of(Role.ADMIN.name(), Role.SUPER_ADMIN.name(), Role.SYSTEM_ADMIN.name(), Role.SECURITY_ADMIN.name()).contains(role);
     }
 
     @Override
@@ -427,6 +459,13 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 throw new AccessDeniedException("Step-up authorization token does not belong to authenticated actor");
             }
 
+            if (!Objects.equals(operationCode, token.getOperationScope())) {
+                recordSecurityAudit("STEP_UP_SCOPE_MISMATCH", actor.getId(), actor.getUsername(),
+                        targetUserId, null, operationCode, "DENIED",
+                        "Step-up authorization token is bound to a different operation scope");
+                throw new AccessDeniedException("Step-up authorization token is not valid for this operation");
+            }
+
             // Consume single-use token
             token.setConsumed(true);
             token.setConsumedAt(Instant.now());
@@ -470,6 +509,11 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
         profile.setSessionsRevokedBefore(Instant.now());
         profile.setSecurityFlags("SESSIONS_REVOKED:" + (reason != null ? reason : "CREDENTIAL_UPDATE"));
         userSecurityProfileRepository.save(profile);
+
+        // Invalidate both access-token credential versions and all refresh-token families.
+        // The profile timestamp is audit/state metadata; it is not consulted by JWT validation.
+        userRepository.incrementCredentialVersion(userId);
+        refreshTokenService.revokeAllUserTokens(userId, reason != null ? reason : "CREDENTIAL_UPDATE");
 
         // Blacklist tokens via TokenBlacklistService
         try {

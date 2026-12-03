@@ -117,6 +117,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     long countByCompanyId(Long companyId);
 
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(DISTINCT a.user.id) FROM JobApplication a WHERE " +
+            "((a.jobId IS NULL AND a.companyId = :companyId) OR " +
+            "(a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId = :companyId) " +
+            "AND (a.companyId IS NULL OR a.companyId = :companyId)))")
+    long countDistinctCandidatesForCompany(@org.springframework.data.repository.query.Param("companyId") Long companyId);
+
     java.util.List<JobApplication> findByUserIdAndCompanyIdOrderByCreatedAtDesc(Long userId, Long companyId);
 
     boolean existsByUserIdAndCompanyId(Long userId, Long companyId);

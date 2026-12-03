@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping({"/api/admin/companies", "/api/app/admin/companies"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'COMPLIANCE_ADMIN')")
 @RequiredArgsConstructor
 public class AdminCompanyController {
 

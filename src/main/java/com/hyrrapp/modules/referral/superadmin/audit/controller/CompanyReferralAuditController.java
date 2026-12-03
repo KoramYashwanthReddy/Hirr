@@ -36,7 +36,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping({"/api/v1/company/{companyId}/referrals/audit", "/api/company/{companyId}/referrals/audit"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
 public class CompanyReferralAuditController {
 
     private final ReferralAuditExplorerService auditExplorerService;

@@ -17,6 +17,8 @@ import com.hyrrapp.modules.email.provider.EmailProvider;
 import com.hyrrapp.modules.email.repository.EmailMessageRepository;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.email.template.EmailTemplateService;
+import com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload;
+import com.hyrrapp.modules.integration.vault.crypto.VaultEncryptionService;
 import com.hyrrapp.modules.notification.entity.NotificationPreference;
 import com.hyrrapp.modules.notification.repository.NotificationPreferenceRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -45,6 +49,10 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     private final EmailProperties emailProperties;
     private final PlatformTransactionManager transactionManager;
     private final PostgresIdempotentInsert idempotentInsert;
+    private final VaultEncryptionService vaultEncryptionService;
+
+    private static final String PASSWORD_RESET_BODY_AAD_PREFIX = "email:password-reset:rendered-body:v1:";
+    private static final String ENCRYPTED_BODY_PREFIX = "vault:v1:";
 
     private User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
@@ -89,6 +97,9 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
         }
 
         String renderedBody = emailTemplateService.render(request.getEmailType(), request.getTemplateVariables());
+        if (request.getEmailType() == EmailType.PASSWORD_RESET) {
+            renderedBody = encryptPasswordResetBody(renderedBody, request.getRecipientEmail());
+        }
 
         EmailMessage emailMessage = EmailMessage.builder()
                 .user(user)
@@ -139,6 +150,12 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
                     List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED), maxAttempts,
                     claimedAt, claimedAt.minusMinutes(10), Pageable.ofSize(batchSize));
             for (EmailMessage message : ready) {
+                if (message.getEmailType() == EmailType.PASSWORD_RESET
+                        && !isEncryptedBody(message.getRenderedBody())) {
+                    // Protect reset messages already queued before this safeguard was deployed.
+                    message.setRenderedBody(encryptPasswordResetBody(
+                            message.getRenderedBody(), message.getRecipientEmail()));
+                }
                 message.setStatus(EmailStatus.SENDING);
                 message.setAttemptCount(message.getAttemptCount() + 1);
                 message.setLastAttemptAt(claimedAt);
@@ -160,7 +177,11 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
 
     private void deliverClaimed(EmailMessage message, int maxAttempts, LocalDateTime attemptedAt,
                                 TransactionTemplate transactions) {
+        String originalStoredBody = message.getRenderedBody();
         try {
+            if (message.getEmailType() == EmailType.PASSWORD_RESET && isEncryptedBody(originalStoredBody)) {
+                message.setRenderedBody(decryptPasswordResetBody(originalStoredBody, message.getRecipientEmail()));
+            }
             EmailProviderResult result = emailProvider.send(message);
             if (result != null && result.isSuccess()) {
                 transactions.executeWithoutResult(status -> emailMessageRepository.findById(message.getId())
@@ -184,7 +205,47 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
             transactions.executeWithoutResult(status -> emailMessageRepository.findById(message.getId())
                     .filter(current -> current.getStatus() == EmailStatus.SENDING)
                     .ifPresent(current -> scheduleFailure(current, maxAttempts, attemptedAt)));
+        } finally {
+            message.setRenderedBody(originalStoredBody);
         }
+    }
+
+    private String encryptPasswordResetBody(String body, String recipientEmail) {
+        EncryptedPayload payload = vaultEncryptionService.encrypt(body, passwordResetBodyAad(recipientEmail));
+        return ENCRYPTED_BODY_PREFIX
+                + encode(payload.cipherText()) + ":"
+                + encode(payload.nonce()) + ":"
+                + encode(payload.keyVersion()) + ":"
+                + encode(payload.algorithm());
+    }
+
+    private String decryptPasswordResetBody(String body, String recipientEmail) {
+        String[] parts = body.split(":", -1);
+        if (parts.length != 6 || !"vault".equals(parts[0]) || !"v1".equals(parts[1])) {
+            throw new IllegalStateException("Encrypted password reset email body has an invalid format");
+        }
+        EncryptedPayload payload = new EncryptedPayload(
+                decode(parts[2]), decode(parts[3]), decode(parts[4]), decode(parts[5]));
+        return vaultEncryptionService.decrypt(payload, passwordResetBodyAad(recipientEmail));
+    }
+
+    private String passwordResetBodyAad(String recipientEmail) {
+        if (recipientEmail == null || recipientEmail.isBlank()) {
+            throw new IllegalStateException("Password reset email recipient is required for decryption");
+        }
+        return PASSWORD_RESET_BODY_AAD_PREFIX + recipientEmail.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean isEncryptedBody(String body) {
+        return body != null && body.startsWith(ENCRYPTED_BODY_PREFIX);
+    }
+
+    private String encode(String value) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String decode(String value) {
+        return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
     }
 
     private void scheduleFailure(EmailMessage message, int maxAttempts, LocalDateTime attemptedAt) {

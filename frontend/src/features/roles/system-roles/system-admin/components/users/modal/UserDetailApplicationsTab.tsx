@@ -74,7 +74,7 @@ export const UserDetailApplicationsTab: React.FC<UserDetailApplicationsTabProps>
               </div>
               <div className="flex items-center gap-1 text-slate-400 font-mono text-[10px] justify-end">
                 <Calendar className="w-3 h-3" />
-                <span>Applied {app.appliedDate || '2026-11-18'}</span>
+                <span>Applied: {app.appliedDate || 'Recorded'}</span>
               </div>
             </div>
 

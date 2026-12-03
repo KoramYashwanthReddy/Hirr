@@ -21,7 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/admin/cache/distributed", "/api/super-admin/cache/distributed"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminDistributedCacheController {
 
     private final DistributedCacheManagerService cacheManagerService;

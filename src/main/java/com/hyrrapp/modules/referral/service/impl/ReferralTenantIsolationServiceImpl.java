@@ -286,7 +286,7 @@ public class ReferralTenantIsolationServiceImpl implements ReferralTenantIsolati
         }
 
         // Platform Administrator explicit oversight with audit telemetry
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             logSecurityEvent(TenantSecurityAuditLogger.EventType.CROSS_TENANT_ADMIN_ACCESS, requestedCompanyId,
                     principal.getEmail(), TenantSecurityAuditLogger.Outcome.SUCCESS,
                     "Platform administrator " + principal.getRole() + " resolved tenant context for company " + requestedCompanyId);
@@ -707,7 +707,7 @@ public class ReferralTenantIsolationServiceImpl implements ReferralTenantIsolati
 
         User actor = userRepository != null ? userRepository.findById(actorUserId).orElse(null) : null;
         boolean isGlobalAdmin = actor != null && actor.isEnabled()
-                && (actor.getRole() == Role.SUPER_ADMIN || actor.getRole() == Role.ADMIN);
+                && (actor.getRole() == Role.SUPER_ADMIN || actor.getRole() == Role.SYSTEM_ADMIN || actor.getRole() == Role.ADMIN);
 
         CompanyRole resolvedRole = CompanyRole.COMPANY_ADMIN;
         if (!isGlobalAdmin) {

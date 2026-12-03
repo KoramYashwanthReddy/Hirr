@@ -26,14 +26,14 @@ public class SuperAdminBillingPermissionController {
     private final BillingPermissionService billingPermissionService;
 
     @GetMapping("/catalog")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<BillingPermissionCatalogItemDto>>> getPlatformCatalog() {
         List<BillingPermissionCatalogItemDto> catalog = billingPermissionService.getPermissionCatalog();
         return ResponseEntity.ok(ApiResponse.success("Platform billing permission catalog retrieved", catalog));
     }
 
     @GetMapping("/delegates")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Page<SuperAdminBillingDelegateDto>>> getDelegatesDirectory(
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "hasHighRisk", required = false) Boolean hasHighRisk,
@@ -44,7 +44,7 @@ public class SuperAdminBillingPermissionController {
     }
 
     @GetMapping("/company/{companyId}/effective/{userId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<EffectiveBillingPermissionsDto>> inspectUserPermissions(
             @PathVariable("companyId") Long companyId,
             @PathVariable("userId") Long userId,

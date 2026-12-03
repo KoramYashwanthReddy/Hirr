@@ -16,7 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/superadmin/subscription/catalog", "/api/super-admin/subscription/catalog"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SubscriptionFeatureCatalogController {
 
     private final SubscriptionFeatureCatalogService catalogService;

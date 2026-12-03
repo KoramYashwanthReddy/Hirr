@@ -27,8 +27,10 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import jakarta.annotation.PostConstruct;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -45,11 +47,39 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Value("${hyrrapp.jwt.refresh-token-expiration-ms:604800000}")
     private long refreshTokenExpirationMs; // Default: 7 days
 
+    @PostConstruct
+    void validateRefreshTokenConfiguration() {
+        if (refreshTokenExpirationMs <= 0) {
+            throw new IllegalStateException("Refresh token expiration must be greater than zero");
+        }
+    }
+
     @Override
     @Transactional
     public RefreshTokenResult createRefreshToken(User user, HttpServletRequest request) {
+        return createRefreshToken(user, request, UUID.randomUUID().toString());
+    }
+
+    @Override
+    @Transactional
+    public RefreshTokenResult createRefreshToken(User user, HttpServletRequest request, String sessionId) {
+        return createRefreshToken(user, request, sessionId, null);
+    }
+
+    /**
+     * Creates a refresh credential whose lifetime cannot exceed the session's
+     * original absolute expiry. Rotating a token must not extend that boundary.
+     */
+    private RefreshTokenResult createRefreshToken(
+            User user,
+            HttpServletRequest request,
+            String sessionId,
+            Instant absoluteSessionExpiry) {
         if (user == null) {
             throw new IllegalArgumentException("User cannot be null when creating refresh token");
+        }
+        if (sessionId == null || sessionId.isBlank()) {
+            throw new IllegalArgumentException("Session ID is required when creating a refresh token");
         }
 
         // Generate 64 cryptographically secure random bytes (>512 bits of entropy)
@@ -60,12 +90,19 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         String tokenHash = hashToken(rawToken);
         Instant now = Instant.now();
         Instant expiresAt = now.plusMillis(refreshTokenExpirationMs);
+        if (absoluteSessionExpiry != null && absoluteSessionExpiry.isBefore(expiresAt)) {
+            expiresAt = absoluteSessionExpiry;
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw new IllegalStateException("Cannot issue a refresh token for an expired session");
+        }
 
         String ip = extractClientIp(request);
         String userAgent = extractUserAgent(request);
 
         RefreshToken entity = RefreshToken.builder()
                 .user(user)
+                .sessionId(sessionId)
                 .tokenHash(tokenHash)
                 .expiresAt(expiresAt)
                 .revoked(false)
@@ -87,6 +124,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return RefreshTokenResult.builder()
                 .rawToken(rawToken)
                 .tokenHash(tokenHash)
+                .sessionId(sessionId)
                 .expiresAt(expiresAt)
                 .entity(saved)
                 .build();
@@ -107,7 +145,9 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         String presentedHash = hashToken(rawRefreshToken.trim());
-        RefreshToken tokenRecord = refreshTokenRepository.findByTokenHash(presentedHash)
+        // Serialize rotations of the same credential. Without a row lock, two
+        // concurrent requests can both observe an active token and mint siblings.
+        RefreshToken tokenRecord = refreshTokenRepository.findByTokenHashForUpdate(presentedHash)
                 .orElse(null);
 
         // Case 1: Refresh token does not exist in the database
@@ -126,19 +166,23 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         // Case 2: Refresh token is already revoked or previously rotated (REPLAY ATTACK)
         if (tokenRecord.isRevoked()) {
+            if (!"ROTATED".equals(tokenRecord.getRevokedReason())) {
+                throw new UnauthorizedException("Invalid or revoked refresh token. Please sign in again.");
+            }
             auditLogger.logSecurityEvent(
                     AuthSecurityAuditLogger.EventType.TOKEN_REPLAY_ATTACK_DETECTED,
                     user.getEmail(),
                     AuthSecurityAuditLogger.Outcome.SECURITY_ALERT,
-                    "Replay attack detected! Reused token hash=" + presentedHash + " replacedBy=" + tokenRecord.getReplacedByHash(),
+                    "A previously rotated refresh credential was presented; all active sessions were revoked.",
                     request
             );
 
             // Breach containment: Invalidate ALL active refresh tokens for this compromised identity
             int revokedCount = refreshTokenRepository.revokeAllForUser(user, Instant.now(), "SUSPECTED_TOKEN_REPLAY_ATTACK");
+            userRepository.incrementCredentialVersion(user.getId());
             log.error("Breach containment executed: Revoked {} tokens for user ID {}", revokedCount, user.getId());
 
-            throw new UnauthorizedException("Invalid or revoked refresh token. All active sessions have been invalidated for security.");
+            throw new UnauthorizedException("Invalid or revoked refresh token. Please sign in again.");
         }
 
         // Case 3: Token is expired
@@ -176,7 +220,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         // Single-use token rotation: Create successor refresh token
-        RefreshTokenResult newResult = createRefreshToken(user, request);
+        RefreshTokenResult newResult = createRefreshToken(
+                user, request, tokenRecord.getSessionId(), tokenRecord.getExpiresAt());
 
         // Mark current token rotated and link to successor hash
         tokenRecord.setRevoked(true);
@@ -187,7 +232,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         // Issue new JWT access token
         UserPrincipal principal = UserPrincipal.create(user);
-        String newAccessToken = tokenProvider.generateTokenFromUserDetails(principal);
+        String newAccessToken = tokenProvider.generateTokenFromUserDetails(principal, tokenRecord.getSessionId());
 
         auditLogger.logSecurityEvent(
                 AuthSecurityAuditLogger.EventType.TOKEN_REFRESHED,
@@ -211,7 +256,23 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) return;
 
         String presentedHash = hashToken(rawRefreshToken.trim());
-        refreshTokenRepository.findByTokenHash(presentedHash).ifPresent(record -> {
+        refreshTokenRepository.findByTokenHashForUpdate(presentedHash).ifPresent(record -> {
+            if (record.getSessionId() != null && !record.getSessionId().isBlank()) {
+                String email = record.getUser().getEmail();
+                String sessionId = record.getSessionId();
+                String revocationReason = reason != null ? reason : "MANUAL_REVOCATION";
+                int revoked = revokeSessionFamilyUntilStable(email, sessionId, revocationReason);
+                if (revoked > 0) {
+                    auditLogger.logSecurityEvent(
+                            AuthSecurityAuditLogger.EventType.TOKEN_REVOKED,
+                            email,
+                            AuthSecurityAuditLogger.Outcome.SUCCESS,
+                            "Refresh session family revoked: " + revocationReason,
+                            null
+                    );
+                }
+                return;
+            }
             if (!record.isRevoked()) {
                 record.setRevoked(true);
                 record.setRevokedAt(Instant.now());
@@ -245,6 +306,17 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         });
     }
 
+    private int revokeSessionFamilyUntilStable(String email, String sessionId, String reason) {
+        int totalRevoked = 0;
+        int consecutiveEmptyPasses = 0;
+        for (int pass = 0; pass < 10 && consecutiveEmptyPasses < 2; pass++) {
+            int revoked = refreshTokenRepository.revokeSession(email, sessionId, Instant.now(), reason);
+            totalRevoked += revoked;
+            consecutiveEmptyPasses = revoked == 0 ? consecutiveEmptyPasses + 1 : 0;
+        }
+        return totalRevoked;
+    }
+
     @Override
     public String hashToken(String rawToken) {
         try {
@@ -269,20 +341,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private String extractClientIp(HttpServletRequest request) {
         if (request == null) return "127.0.0.1";
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        if ("0:0:0:0:0:0:0:1".equals(ip) || ip == null) {
+        String ip = request.getRemoteAddr();
+        if (ip == null || ip.isBlank()) return "127.0.0.1";
+        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
             return "127.0.0.1";
         }
-        if (ip.contains(",")) {
-            ip = ip.split(",")[0].trim();
-        }
-        return ip;
+        return ip.length() > 45 ? ip.substring(0, 45) : ip;
     }
 
     private String extractUserAgent(HttpServletRequest request) {

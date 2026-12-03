@@ -345,7 +345,7 @@ public class ReferralIdentityRelationshipServiceImpl implements ReferralIdentity
             Authentication authentication, Long companyId, IdentityRelationshipType relationshipType, Pageable pageable) {
 
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         if (!isPlatformAdmin && !authorizationService.hasCompanyPermission(authentication, ReferralPermission.REFERRAL_PIPELINE_COMPANY_READ, companyId)) {
             throw new ReferralAccessDeniedException("Access denied for identity findings inspection");
@@ -435,7 +435,7 @@ public class ReferralIdentityRelationshipServiceImpl implements ReferralIdentity
 
     private Long resolveAuthorizedCompanyId(Authentication authentication, Long requestedCompanyId, ReferralPermission permission) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         Long effectiveCompanyId = requestedCompanyId;
         if (effectiveCompanyId == null && !isPlatformAdmin) {

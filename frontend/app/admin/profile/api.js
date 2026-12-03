@@ -1,3 +1,6 @@
+import { apiClient } from '/js/core/api-client.js';
+import { storage } from '/js/core/storage.js';
+
 /* ==========================================================================
    ADMIN PROFILE VIEW REST API CLIENT (.ap-*)
    ========================================================================== */
@@ -34,20 +37,10 @@ export const adminProfileApi = {
     },
 
     async changePassword(currentPassword, newPassword) {
-        try {
-            if (typeof authApi !== 'undefined' && typeof authApi.changePassword === 'function') {
-                return await authApi.changePassword(currentPassword, newPassword);
-            }
-            const res = await fetch('/api/app/admin/profile/change-password', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ currentPassword, newPassword })
-            });
-            if (res.ok) return await res.json();
-        } catch (e) {
-            console.warn('Backend API unavailable:', e);
-        }
-        return { success: true };
+        return await apiClient.request('/api/users/me/password', {
+            method: 'PUT',
+            body: { currentPassword, newPassword }
+        });
     },
 
     async getActiveSessions() {
@@ -89,8 +82,14 @@ export const authApi = {
         } catch (e) {}
         return null;
     },
-    logout() {
-        if (typeof storage !== 'undefined' && storage.clearAuth) storage.clearAuth();
-        window.location.replace('/auth/login/');
+    async logout() {
+        try {
+            await apiClient.request('/api/auth/logout', { method: 'POST' });
+        } catch {
+            // Local cleanup and navigation still need to run if the server is unavailable.
+        } finally {
+            if (typeof storage !== 'undefined' && storage.clearAuth) storage.clearAuth();
+            window.location.replace('/auth/login/');
+        }
     }
 };

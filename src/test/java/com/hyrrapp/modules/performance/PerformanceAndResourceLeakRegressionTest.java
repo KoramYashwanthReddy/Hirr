@@ -113,7 +113,7 @@ public class PerformanceAndResourceLeakRegressionTest {
         OAuthStateServiceImpl oauthService = new OAuthStateServiceImpl();
 
         for (int i = 0; i < 50; i++) {
-            oauthService.generateState(OAuthProvider.GOOGLE, "verifier_" + i);
+            oauthService.generateState(OAuthProvider.GOOGLE, "verifier_" + i, "browser-binding_" + i);
         }
 
         assertThat(oauthService.getActiveStateCount()).isEqualTo(50);

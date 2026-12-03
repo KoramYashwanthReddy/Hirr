@@ -5,7 +5,7 @@ export const systemAdminDiagnosticsApi = {
   async getDiagnostics(): Promise<SystemDiagnosticsReport> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/subscription/diagnostics', headers);
+      const res = await adminFetch('/api/v1/system-roles/subscription/diagnostics', headers);
       if (res?.ok) {
         const body = await res.json();
         return body.data || body;

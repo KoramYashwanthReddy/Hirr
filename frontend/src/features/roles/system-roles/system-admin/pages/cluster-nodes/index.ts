@@ -1,1 +1,1 @@
-export * from './metrics/ClusterMetricsPage';
+export * from '../../../common/pages/cluster-nodes';

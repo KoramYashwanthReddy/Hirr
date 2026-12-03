@@ -20,7 +20,7 @@ import java.util.List;
 @RequestMapping({"/api/v1/billing/admin/usage", "/api/super-admin/billing/usage"})
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminUsagePeriodController {
 
     private final UsagePeriodSummaryService periodSummaryService;

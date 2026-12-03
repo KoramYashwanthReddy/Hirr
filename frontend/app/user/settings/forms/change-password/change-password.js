@@ -1,3 +1,6 @@
+import { settingsApi } from '../../settings.api.js';
+import { authManager } from '/js/api/auth-manager.js';
+
 export function initChangePasswordForm(onBackCallback) {
     const backBtn = document.getElementById('btn-back-change-pwd');
     const form = document.getElementById('form-change-pwd-body');
@@ -5,55 +8,74 @@ export function initChangePasswordForm(onBackCallback) {
     const newInput = document.getElementById('pwd-input-new');
     const retypeInput = document.getElementById('pwd-input-retype');
     const submitBtn = document.getElementById('btn-submit-save-pwd');
-
+    const status = document.getElementById('change-password-status');
     const showCurrBtn = document.getElementById('btn-show-current-pwd');
     const showRetypeBtn = document.getElementById('btn-show-retype-pwd');
 
-    if (backBtn) {
-        backBtn.addEventListener('click', () => {
-            if (onBackCallback) onBackCallback();
+    if (!form || !currInput || !newInput || !retypeInput || !submitBtn || !status) return;
+
+    backBtn?.addEventListener('click', () => onBackCallback?.());
+
+    [[showCurrBtn, currInput], [showRetypeBtn, retypeInput]].forEach(([button, input]) => {
+        button?.addEventListener('click', () => {
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            button.textContent = reveal ? 'Hide' : 'Show';
+            button.setAttribute('aria-pressed', String(reveal));
         });
-    }
-
-    if (showCurrBtn && currInput) {
-        showCurrBtn.addEventListener('click', () => {
-            const isPwd = currInput.type === 'password';
-            currInput.type = isPwd ? 'text' : 'password';
-            showCurrBtn.textContent = isPwd ? 'Hide' : 'Show';
-        });
-    }
-
-    if (showRetypeBtn && retypeInput) {
-        showRetypeBtn.addEventListener('click', () => {
-            const isPwd = retypeInput.type === 'password';
-            retypeInput.type = isPwd ? 'text' : 'password';
-            showRetypeBtn.textContent = isPwd ? 'Hide' : 'Show';
-        });
-    }
-
-    function updateFormState() {
-        if (currInput.value && newInput.value && retypeInput.value && newInput.value.length >= 8) {
-            submitBtn.classList.add('active');
-        } else {
-            submitBtn.classList.remove('active');
-        }
-    }
-
-    [currInput, newInput, retypeInput].forEach(inp => {
-        if (inp) inp.addEventListener('input', updateFormState);
     });
 
-    if (form) {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (newInput.value !== retypeInput.value) {
-                alert('⚠️ New passwords do not match. Please retype correctly.');
-                return;
-            }
-            alert('🎉 Password updated successfully!');
-            form.reset();
-            submitBtn.classList.remove('active');
-            if (onBackCallback) onBackCallback();
-        });
+    function updateFormState() {
+        const length = Array.from(newInput.value).length;
+        const ready = Boolean(currInput.value && retypeInput.value && length >= 15 && length <= 128);
+        submitBtn.classList.toggle('active', ready);
+        submitBtn.disabled = !ready;
     }
+
+    [currInput, newInput, retypeInput].forEach(input => input.addEventListener('input', () => {
+        status.textContent = '';
+        delete status.dataset.state;
+        updateFormState();
+    }));
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        updateFormState();
+        if (submitBtn.disabled) return;
+
+        if (newInput.value !== retypeInput.value) {
+            status.textContent = 'The new passwords do not match.';
+            status.dataset.state = 'error';
+            retypeInput.focus();
+            return;
+        }
+        if (newInput.value === currInput.value) {
+            status.textContent = 'Choose a new password that differs from your current password.';
+            status.dataset.state = 'error';
+            newInput.focus();
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Updating…';
+        status.textContent = '';
+        try {
+            await settingsApi.changePassword({
+                currentPassword: currInput.value,
+                newPassword: newInput.value
+            });
+            status.textContent = 'Password changed. All sessions and remembered devices were revoked. Redirecting to sign in…';
+            status.dataset.state = 'success';
+            form.reset();
+            authManager.handleSessionExpired('Password changed; sign in again with your new password.');
+            window.location.replace('/auth/login/');
+        } catch (error) {
+            status.textContent = error?.message || 'Unable to change your password. Please try again.';
+            status.dataset.state = 'error';
+            submitBtn.textContent = 'Save password';
+            updateFormState();
+        }
+    });
+
+    updateFormState();
 }

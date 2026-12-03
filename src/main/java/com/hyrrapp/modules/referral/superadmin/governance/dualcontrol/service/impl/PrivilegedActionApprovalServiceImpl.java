@@ -298,7 +298,7 @@ public class PrivilegedActionApprovalServiceImpl implements PrivilegedActionAppr
 
         // Only original requester or Super Admin can cancel
         boolean isRequester = principal.getId() != null && principal.getId().equals(req.getRequesterUserId());
-        boolean isSuperAdmin = principal.getRole() == Role.SUPER_ADMIN;
+        boolean isSuperAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         if (!isRequester && !isSuperAdmin) {
             throw new AccessDeniedException("Only the original requester or a Super Administrator can cancel this request");
         }
@@ -519,7 +519,7 @@ public class PrivilegedActionApprovalServiceImpl implements PrivilegedActionAppr
             }
 
             // Tenant isolation for non-global admins
-            boolean isGlobalAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+            boolean isGlobalAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
             if (!isGlobalAdmin) {
                 Long userCompanyId = filter != null ? filter.getCompanyId() : null;
                 if (userCompanyId != null) {
@@ -642,14 +642,17 @@ public class PrivilegedActionApprovalServiceImpl implements PrivilegedActionAppr
     }
 
     private void verifyGlobalAdmin(UserPrincipal principal, String message) {
-        if (principal == null || (principal.getRole() != Role.SUPER_ADMIN && !hasSuperAdminAuthority(principal))) {
+        if (principal == null || (principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.SYSTEM_ADMIN && principal.getRole() != Role.ADMIN && !hasSuperAdminAuthority(principal))) {
             throw new AccessDeniedException(message);
         }
     }
 
     private boolean hasSuperAdminAuthority(UserPrincipal principal) {
         return principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("REFERRAL_SYSTEM_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") ||
+                        a.getAuthority().equals("ROLE_SYSTEM_ADMIN") ||
+                        a.getAuthority().equals("ROLE_ADMIN") ||
+                        a.getAuthority().equals("REFERRAL_SYSTEM_ADMIN"));
     }
 
     private void recordHistory(Long reqId, String ref, ApprovalRequestStatus from, ApprovalRequestStatus to,

@@ -5,6 +5,7 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload;
 import com.hyrrapp.modules.integration.vault.crypto.VaultEncryptionService;
+import com.hyrrapp.modules.integration.resilience.OutboundNetworkSecurityService;
 import com.hyrrapp.modules.superadmin.entity.WebhookConfig;
 import com.hyrrapp.modules.superadmin.repository.WebhookConfigRepository;
 import com.hyrrapp.modules.webhook.security.WebhookDestinationValidator;
@@ -43,6 +44,7 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
     private final WebhookDeadLetterRepository deadLetterRepository;
     private final WebhookRecoveryAuditRepository recoveryAuditRepository;
     private final PlatformTransactionManager transactionManager;
+    private final OutboundNetworkSecurityService outboundNetworkSecurityService;
     private final HttpClient httpClient;
 
     @Value("${hyrrapp.webhooks.delivery.max-attempts:5}") private int configuredMaxAttempts;
@@ -59,7 +61,25 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
             PlatformTransactionManager transactionManager
     ) {
         this(deliveryRepository, endpointRepository, vaultEncryptionService, destinationValidator,
-                deadLetterRepository, recoveryAuditRepository, transactionManager, null);
+                deadLetterRepository, recoveryAuditRepository, transactionManager, null, null);
+    }
+
+    /**
+     * Compatibility constructor for callers that provide the shared HTTP client
+     * but predate the outbound network security service dependency.
+     */
+    public WebhookDeliveryServiceImpl(
+            WebhookDeliveryRepository deliveryRepository,
+            WebhookConfigRepository endpointRepository,
+            VaultEncryptionService vaultEncryptionService,
+            WebhookDestinationValidator destinationValidator,
+            WebhookDeadLetterRepository deadLetterRepository,
+            WebhookRecoveryAuditRepository recoveryAuditRepository,
+            PlatformTransactionManager transactionManager,
+            HttpClient httpClient
+    ) {
+        this(deliveryRepository, endpointRepository, vaultEncryptionService, destinationValidator,
+                deadLetterRepository, recoveryAuditRepository, transactionManager, httpClient, null);
     }
 
     @Autowired
@@ -71,7 +91,8 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
             WebhookDeadLetterRepository deadLetterRepository,
             WebhookRecoveryAuditRepository recoveryAuditRepository,
             PlatformTransactionManager transactionManager,
-            @Autowired(required = false) HttpClient httpClient
+            @Autowired(required = false) HttpClient httpClient,
+            @Autowired(required = false) OutboundNetworkSecurityService outboundNetworkSecurityService
     ) {
         this.deliveryRepository = deliveryRepository;
         this.endpointRepository = endpointRepository;
@@ -80,10 +101,13 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
         this.deadLetterRepository = deadLetterRepository;
         this.recoveryAuditRepository = recoveryAuditRepository;
         this.transactionManager = transactionManager;
-        this.httpClient = httpClient != null ? httpClient : HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .build();
+        this.outboundNetworkSecurityService = outboundNetworkSecurityService != null
+                ? outboundNetworkSecurityService
+                : new OutboundNetworkSecurityService(false);
+        HttpClient.Builder builder = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5));
+        this.outboundNetworkSecurityService.configureHttpClientBuilder(builder);
+        this.httpClient = httpClient != null ? httpClient : builder.build();
     }
 
     @Override @Transactional(readOnly = true)
@@ -119,7 +143,7 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
         if (optional.isEmpty()) return null;
         WebhookDelivery d = optional.get();
         String token = UUID.randomUUID().toString();
-        d.setStatus(WebhookDeliveryStatus.DELIVERING); d.setClaimToken(token); d.setClaimedAt(now); d.setClaimUntil(now.plusMinutes(2)); d.setAttemptCount((d.getAttemptCount() == null ? 0 : d.getAttemptCount()) + 1); d.setMaxAttempts(configuredMaxAttempts); deliveryRepository.save(d);
+        d.setStatus(WebhookDeliveryStatus.DELIVERING); d.setClaimToken(token); d.setClaimedAt(now); d.setClaimUntil(now.plusMinutes(2)); d.setAttemptCount((d.getAttemptCount() == null ? 0 : d.getAttemptCount()) + 1); d.setMaxAttempts(Math.max(1, configuredMaxAttempts)); deliveryRepository.save(d);
         return new Claim(d.getDeliveryId(), token, d.getEndpointId(), d.getPayload(), d.getEventId(), d.getEventType());
     }
 
@@ -131,7 +155,7 @@ public class WebhookDeliveryServiceImpl implements WebhookDeliveryService {
             destinationValidator.validate(endpoint.getUrl());
             String secret = decrypt(endpoint);
             String signature = WebhookSignature.headerValue(secret, claim.payload().getBytes(StandardCharsets.UTF_8));
-            HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.getUrl())).timeout(Duration.ofSeconds(requestTimeoutSeconds)).header("Content-Type", "application/json").header("User-Agent", "HirrApp-Webhook/1").header("X-Hyrr-Event-Id", claim.eventId()).header("X-Hyrr-Delivery-Id", claim.deliveryId()).header("X-Hyrr-Event-Type", claim.eventType()).header("X-Hyrr-Signature", "v1=" + signature).POST(HttpRequest.BodyPublishers.ofString(claim.payload(), StandardCharsets.UTF_8)).build();
+            HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.getUrl())).timeout(Duration.ofSeconds(Math.max(1, requestTimeoutSeconds))).header("Content-Type", "application/json").header("User-Agent", "HirrApp-Webhook/1").header("X-Hyrr-Event-Id", claim.eventId()).header("X-Hyrr-Delivery-Id", claim.deliveryId()).header("X-Hyrr-Event-Type", claim.eventType()).header("X-Hyrr-Signature", "v1=" + signature).POST(HttpRequest.BodyPublishers.ofString(claim.payload(), StandardCharsets.UTF_8)).build();
             HttpResponse<InputStream> response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream body = response.body()) { readBounded(body); }
             int code = response.statusCode();

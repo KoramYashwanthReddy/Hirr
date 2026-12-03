@@ -152,6 +152,7 @@ class RedisCacheArchitectureAndConsistencyTest {
                 observabilityMetrics,
                 tenantGuard
         );
+        AtomicBoolean loaderCalled = new AtomicBoolean(false);
 
         // Attempt by Tenant A to access Tenant B's cached resource must be rejected with ResourceNotFoundException
         assertThatThrownBy(() -> cacheAsideWithGuard.getOrLoadWithTenantGuard(
@@ -162,8 +163,12 @@ class RedisCacheArchitectureAndConsistencyTest {
                 202L, // Resource owned by Tenant B
                 "Candidate",
                 999L,
-                () -> Optional.of("Should Not Leak")
+                () -> {
+                    loaderCalled.set(true);
+                    return Optional.of("Should Not Leak");
+                }
         )).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(loaderCalled).isFalse();
     }
 
     @Test

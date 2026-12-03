@@ -12,7 +12,7 @@
             </h1>
             <p>Phase 5 • Support Operations — Unified Inbox, Queue Routing, Ticket Assignment & Agent Workload</p>
         </div>
-        <div class="ticket-agent-status-panel" style="display: flex; align-items: center; gap: 12px;">
+        <div class="ticket-agent-status-panel" id="agent-workload-widget" style="display: flex; align-items: center; gap: 12px;">
             <div style="display: flex; align-items: center; gap: 8px; background: #1e293b; padding: 6px 12px; border-radius: 6px; border: 1px solid #334155;">
                 <span id="agent-status-indicator" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10b981;"></span>
                 <label for="agent-status-select" style="font-size: 13px; color: #94a3b8; margin: 0;">Status:</label>
@@ -167,7 +167,7 @@
     <div class="ticket-tab-content" id="tab-agent-console">
         <!-- Agent Workspace Operational Metric Cards -->
         <div class="ticket-kpi-grid" style="margin-bottom: 20px;">
-            <div class="ticket-kpi-card">
+            <div class="ticket-kpi-card" id="kpi-team-capacity">
                 <div class="ticket-kpi-label">Inbox Total
                 <div class="ticket-kpi-value" id="kpi-agent-total" style="color: #38bdf8;">-
                 <div class="ticket-kpi-subtitle">All active in queue

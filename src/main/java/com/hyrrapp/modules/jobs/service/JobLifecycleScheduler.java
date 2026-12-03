@@ -1,5 +1,8 @@
 package com.hyrrapp.modules.jobs.service;
 
+import com.hyrrapp.config.redis.LockService;
+import com.hyrrapp.config.redis.NoOpLockService;
+import com.hyrrapp.config.redis.RedisLockService;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.Getter;
@@ -42,6 +45,7 @@ public class JobLifecycleScheduler {
     private final JobManagementService jobManagementService;
     private final NotificationService notificationService;
     private final com.hyrrapp.modules.notification.repository.NotificationRepository notificationRepository;
+    private final LockService lockService;
 
     @Getter
     @Setter
@@ -63,18 +67,27 @@ public class JobLifecycleScheduler {
 
     public JobLifecycleScheduler(JobPostingRepository jobPostingRepository,
                                  JobManagementService jobManagementService) {
-        this(jobPostingRepository, jobManagementService, null, null);
+        this(jobPostingRepository, jobManagementService, null, null, new NoOpLockService());
+    }
+
+    public JobLifecycleScheduler(JobPostingRepository jobPostingRepository,
+                                 JobManagementService jobManagementService,
+                                 @Lazy NotificationService notificationService,
+                                 @Lazy com.hyrrapp.modules.notification.repository.NotificationRepository notificationRepository) {
+        this(jobPostingRepository, jobManagementService, notificationService, notificationRepository, new NoOpLockService());
     }
 
     @Autowired
     public JobLifecycleScheduler(JobPostingRepository jobPostingRepository,
                                  JobManagementService jobManagementService,
                                  @Lazy NotificationService notificationService,
-                                 @Lazy com.hyrrapp.modules.notification.repository.NotificationRepository notificationRepository) {
+                                 @Lazy com.hyrrapp.modules.notification.repository.NotificationRepository notificationRepository,
+                                 LockService lockService) {
         this.jobPostingRepository = jobPostingRepository;
         this.jobManagementService = jobManagementService;
         this.notificationService = notificationService;
         this.notificationRepository = notificationRepository;
+        this.lockService = lockService != null ? lockService : new NoOpLockService();
     }
 
     /**
@@ -85,6 +98,11 @@ public class JobLifecycleScheduler {
         long startTime = System.currentTimeMillis();
         boolean success = true;
         try {
+            try (RedisLockService.LockHandle ignored = lockService.acquireLock("job-lifecycle", "publish-scheduled", 45)) {
+                if (ignored == null) {
+                    log.debug("Skipping scheduled publication poll because another instance owns the distributed lock");
+                    return 0;
+                }
             LocalDateTime now = LocalDateTime.now(clock);
             List<JobPosting> dueJobs = jobPostingRepository.findDueScheduledJobs(now);
             if (dueJobs.isEmpty()) {
@@ -104,6 +122,7 @@ public class JobLifecycleScheduler {
                 }
             }
             return publishedCount;
+            }
         } catch (Exception e) {
             success = false;
             throw e;
@@ -130,6 +149,11 @@ public class JobLifecycleScheduler {
         long startTime = System.currentTimeMillis();
         boolean success = true;
         try {
+            try (RedisLockService.LockHandle ignored = lockService.acquireLock("job-lifecycle", "expire-jobs", 60)) {
+                if (ignored == null) {
+                    log.debug("Skipping expiration sweep because another instance owns the distributed lock");
+                    return 0;
+                }
             LocalDateTime now = LocalDateTime.now(clock);
             List<JobPosting> expiredJobs = jobPostingRepository.findExpiredJobs(now);
             if (expiredJobs.isEmpty()) {
@@ -149,6 +173,7 @@ public class JobLifecycleScheduler {
                 }
             }
             return expiredCount;
+            }
         } catch (Exception e) {
             success = false;
             throw e;
@@ -173,6 +198,11 @@ public class JobLifecycleScheduler {
      */
     @Scheduled(fixedDelayString = "${hyrrapp.jobs.lifecycle.reminder-interval-ms:60000}")
     public int pollAndSendClosingReminders() {
+        try (RedisLockService.LockHandle ignored = lockService.acquireLock("job-lifecycle", "closing-reminders", 90)) {
+            if (ignored == null) {
+                log.debug("Skipping closing reminder poll because another instance owns the distributed lock");
+                return 0;
+            }
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime threshold = now.plusDays(3);
         List<JobPosting> closingSoonJobs = jobPostingRepository.findJobsExpiringSoon(now, threshold);
@@ -212,6 +242,7 @@ public class JobLifecycleScheduler {
             }
         }
         return reminderCount;
+        }
     }
 
     /**

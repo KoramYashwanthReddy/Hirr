@@ -28,7 +28,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/workers", "/api/superadmin/referrals/workers"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_SYSTEM_MANAGE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_SYSTEM_MANAGE')")
 public class SuperAdminWorkerCoordinationController {
 
     private final WorkerLeaseCoordinator leaseCoordinator;

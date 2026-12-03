@@ -53,6 +53,7 @@ public class Module15SecretsAndDeploymentSafetyTest {
             MockEnvironment env = new MockEnvironment();
             env.setActiveProfiles("prod");
             env.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
+            env.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
             env.setProperty("spring.datasource.url", "jdbc:postgresql://db.prod.internal:5432/hyrrapp_prod");
             env.setProperty("spring.datasource.password", "vault_db_pass_9281!xK#");
             env.setProperty("app.redis.enabled", "true");

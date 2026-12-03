@@ -17,17 +17,22 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import javax.sql.DataSource;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.mockito.ArgumentCaptor;
 import java.sql.Connection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(classes = IdentityServiceApplication.class)
 @ActiveProfiles("test")
@@ -55,6 +60,9 @@ public class Module27IdentityServiceExtractionTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @MockitoBean
+    private JavaMailSender mailSender;
 
     @BeforeEach
     void setUp() {
@@ -237,6 +245,35 @@ public class Module27IdentityServiceExtractionTest {
     }
 
     @Test
+    @DisplayName("AC-11: Access token carries and enforces issuer and audience")
+    void testAccessTokenIssuerAndAudienceContract() throws Exception {
+        IdentityUser user = userRepository.save(IdentityUser.builder()
+                .email("claims.user@example.com")
+                .password(passwordEncoder.encode("Password123!"))
+                .firstName("Claims")
+                .lastName("User")
+                .role(Role.USER)
+                .active(true)
+                .build());
+
+        String refreshToken = refreshTokenRepository.save(com.hyrrapp.identity.entity.IdentityRefreshToken.builder()
+                .user(user)
+                .tokenHash("unused-" + user.getId())
+                .expiresAt(java.time.Instant.now().plusSeconds(300))
+                .revoked(false)
+                .createdAt(java.time.Instant.now())
+                .build()).getId().toString();
+
+        String accessToken = tokenProvider.generateTokenFromUserDetails(
+                com.hyrrapp.identity.security.IdentityUserPrincipal.create(user),
+                Long.valueOf(refreshToken));
+
+        assertThat(tokenProvider.validateToken(accessToken)).isTrue();
+        assertThat(tokenProvider.getClaimsFromToken(accessToken).getIssuer()).isEqualTo("hyrrapp-identity");
+        assertThat(tokenProvider.getClaimsFromToken(accessToken).getAudience()).contains("hyrrapp-api");
+    }
+
+    @Test
     @DisplayName("AC-12: Password Reset Lifecycle - Forgot password and reset")
     void testPasswordResetLifecycle() throws Exception {
         userRepository.save(IdentityUser.builder()
@@ -257,10 +294,22 @@ public class Module27IdentityServiceExtractionTest {
                         .content(objectMapper.writeValueAsString(forgotReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.resetToken").isNotEmpty())
+                .andExpect(jsonPath("$.data.resetToken").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
 
-        String resetToken = objectMapper.readTree(forgotContent).get("data").get("resetToken").asText();
+        assertThat(objectMapper.readTree(forgotContent).path("data").path("message").asText())
+                .contains("If an account exists");
+        ArgumentCaptor<SimpleMailMessage> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        String body = messageCaptor.getValue().getText();
+        int tokenMarker = body.indexOf("#token=");
+        int markerLength = 7;
+        if (tokenMarker < 0) {
+            tokenMarker = body.indexOf("?token=");
+            markerLength = 7;
+        }
+        assertThat(tokenMarker).isGreaterThanOrEqualTo(0);
+        String resetToken = body.substring(tokenMarker + markerLength).split("\\s", 2)[0];
 
         ResetPasswordRequest resetReq = ResetPasswordRequest.builder()
                 .email("reset.user@example.com")

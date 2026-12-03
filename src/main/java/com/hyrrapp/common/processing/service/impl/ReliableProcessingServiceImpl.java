@@ -74,6 +74,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
 
     @Override
     public ProcessingSummaryDto getSummary(UserPrincipal principal) {
+        requireGlobalProcessingRead(principal, "view processing summary");
         List<ProcessingBackgroundJobEntity> allJobs = backgroundJobRepository.findAllByOrderByCreatedAtDesc();
         if (isCompanyScoped(principal)) {
             Long tid = getPrincipalCompanyId(principal);
@@ -139,7 +140,11 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
             list = list.stream().filter(j -> status.equalsIgnoreCase(j.getStatus())).collect(Collectors.toList());
         }
 
-        return list.stream().map(this::mapToJobDto).collect(Collectors.toList());
+        // Claim tokens are never exposed in ordinary list responses. They are
+        // returned only by the explicit claim workflow after authorization.
+        return list.stream()
+                .map(job -> mapToJobDto(job, false))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -148,7 +153,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 .orElseThrow(() -> new NoSuchElementException("Background job not found: " + jobId));
 
         validateTenantAccess(entity.getTenantId(), principal);
-        return mapToJobDto(entity);
+        return mapToJobDto(entity, false);
     }
 
     @Override
@@ -162,7 +167,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
             if (existing.isPresent()) {
                 log.info("Idempotent background job hit for key [{}], returning existing job [{}]",
                         request.getIdempotencyKey(), existing.get().getJobId());
-                return mapToJobDto(existing.get());
+                return mapToJobDto(existing.get(), false);
             }
         }
 
@@ -198,7 +203,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 getActorUsername(principal), getActorRole(principal),
                 Map.of("jobType", saved.getJobType(), "priority", saved.getPriority()));
 
-        return mapToJobDto(saved);
+        return mapToJobDto(saved, false);
     }
 
     @Override
@@ -260,7 +265,9 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 getActorUsername(principal), getActorRole(principal),
                 Map.of("workerId", request.getWorkerId(), "claimToken", claimToken, "attemptNumber", claimed.getAttemptCount()));
 
-        return mapToJobDto(claimed);
+        // The fencing token is returned only to the worker that just claimed
+        // the job. Normal read endpoints must never expose it.
+        return mapToJobDto(claimed, true);
     }
 
     @Override
@@ -301,7 +308,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 getActorUsername(principal), getActorRole(principal),
                 request.getResultSummary() != null ? request.getResultSummary() : Map.of());
 
-        return mapToJobDto(saved);
+        return mapToJobDto(saved, false);
     }
 
     @Override
@@ -368,7 +375,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 getActorUsername(principal), getActorRole(principal),
                 Map.of("errorCategory", errorCat, "attempts", job.getAttemptCount(), "targetState", targetState));
 
-        return mapToJobDto(saved);
+        return mapToJobDto(saved, false);
     }
 
     @Override
@@ -395,7 +402,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
         recordAuditEntry(jobId, "JOB_CANCELLED", prevState, "CANCELLED",
                 getActorUsername(principal), getActorRole(principal), Map.of("reason", reason != null ? reason : ""));
 
-        return mapToJobDto(saved);
+        return mapToJobDto(saved, false);
     }
 
     @Override
@@ -427,6 +434,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 .status("PENDING")
                 .attemptCount(0)
                 .maxAttempts(5)
+                .nextAttemptAt(Instant.now())
                 .createdAt(Instant.now())
                 .build();
 
@@ -441,6 +449,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
 
     @Override
     public List<ProcessingOutboxEventDto> listOutboxEvents(String status, UserPrincipal principal) {
+        requireGlobalProcessingRead(principal, "view outbox events");
         List<ProcessingOutboxEventEntity> list = outboxEventRepository.findAllByOrderByCreatedAtDesc();
         if (status != null && !status.isBlank()) {
             list = list.stream().filter(e -> status.equalsIgnoreCase(e.getStatus())).collect(Collectors.toList());
@@ -548,12 +557,14 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
 
     @Override
     public List<ProcessingScheduledLockDto> listScheduledLocks(UserPrincipal principal) {
+        requireGlobalProcessingRead(principal, "view scheduled locks");
         return scheduledLockRepository.findAllByOrderByTaskNameAsc()
                 .stream().map(this::mapToLockDto).collect(Collectors.toList());
     }
 
     @Override
     public List<ProcessingDeadLetterDto> listDeadLetters(String replayStatus, UserPrincipal principal) {
+        requireGlobalProcessingRead(principal, "view dead-letter records");
         List<ProcessingDeadLetterEntity> list = deadLetterRepository.findAllByOrderByCreatedAtDesc();
         if (replayStatus != null && !replayStatus.isBlank()) {
             list = list.stream().filter(d -> replayStatus.equalsIgnoreCase(d.getReplayStatus())).collect(Collectors.toList());
@@ -599,6 +610,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
 
     @Override
     public List<ProcessingAuditLedgerDto> getAuditLedger(String entityId, UserPrincipal principal) {
+        requireGlobalProcessingRead(principal, "view processing audit ledger");
         return auditLedgerRepository.findByEntityIdOrderByCreatedAtDesc(entityId)
                 .stream().map(this::mapToAuditDto).collect(Collectors.toList());
     }
@@ -690,9 +702,15 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
     }
 
     private Long getPrincipalCompanyId(UserPrincipal principal) {
-        Long tenantId = TenantContextHolder.getTenantId();
-        if (tenantId != null) return tenantId;
-        return 1L;
+        return TenantContextHolder.getRequiredTenantId();
+    }
+
+    private void requireGlobalProcessingRead(UserPrincipal principal, String operation) {
+        if (principal == null || principal.getAuthorities() == null || principal.getAuthorities().stream()
+                .noneMatch(a -> Set.of("ROLE_ADMIN", "ROLE_SUPER_ADMIN", "ROLE_SUPPORT_ADMIN", "ROLE_SUPPORT_AUDITOR")
+                        .contains(a.getAuthority()))) {
+            throw new AccessDeniedException("Global processing permission is required to " + operation);
+        }
     }
 
     private void validateTenantAccess(Long tenantId, UserPrincipal principal) {
@@ -739,7 +757,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
         }
     }
 
-    private ProcessingBackgroundJobDto mapToJobDto(ProcessingBackgroundJobEntity e) {
+    private ProcessingBackgroundJobDto mapToJobDto(ProcessingBackgroundJobEntity e, boolean includeClaimToken) {
         return ProcessingBackgroundJobDto.builder()
                 .id(e.getId())
                 .jobId(e.getJobId())
@@ -752,7 +770,7 @@ public class ReliableProcessingServiceImpl implements ReliableProcessingService 
                 .maxAttempts(e.getMaxAttempts())
                 .nextAttemptAt(e.getNextAttemptAt())
                 .claimedBy(e.getClaimedBy())
-                .claimToken(e.getClaimToken())
+                .claimToken(includeClaimToken ? e.getClaimToken() : null)
                 .leaseExpiresAt(e.getLeaseExpiresAt())
                 .payloadJson(e.getPayloadJson())
                 .payloadChecksum(e.getPayloadChecksum())

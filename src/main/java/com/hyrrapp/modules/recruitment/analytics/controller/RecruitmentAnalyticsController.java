@@ -2,11 +2,11 @@ package com.hyrrapp.modules.recruitment.analytics.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.tenant.TenantContextHolder;
-import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.recruitment.analytics.dto.*;
@@ -219,11 +219,6 @@ public class RecruitmentAnalyticsController {
     }
 
     private Long resolveAuthorizedCompanyId(Long requestedCompanyId, Object principal) {
-        if (TenantContextHolder.isGlobalAdmin() || isPlatformAdmin(principal)) {
-            if (requestedCompanyId != null) return requestedCompanyId;
-            return TenantContextHolder.getTenantId();
-        }
-
         Long tenantId = TenantContextHolder.getTenantId();
         if (tenantId != null) {
             if (requestedCompanyId != null && !requestedCompanyId.equals(tenantId)) {
@@ -234,13 +229,23 @@ public class RecruitmentAnalyticsController {
 
         Long userId = resolveUserId(principal);
         if (userId != null) {
-            List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId);
-            if (!memberships.isEmpty()) {
-                Long userCompanyId = memberships.get(0).getCompany().getId();
-                if (requestedCompanyId != null && !requestedCompanyId.equals(userCompanyId)) {
-                    throw new AccessDeniedException("Cross-tenant access forbidden: Cannot access another company's analytics");
+            List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId).stream()
+                    .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE)
+                    .filter(member -> member.getCompany() != null && member.getCompany().getId() != null)
+                    .toList();
+            if (requestedCompanyId != null) {
+                boolean hasRequestedMembership = memberships.stream()
+                        .anyMatch(member -> requestedCompanyId.equals(member.getCompany().getId()));
+                if (hasRequestedMembership) {
+                    return requestedCompanyId;
                 }
-                return userCompanyId;
+                throw new AccessDeniedException("Cross-tenant access forbidden: Cannot access another company's analytics");
+            }
+            if (memberships.size() == 1) {
+                return memberships.get(0).getCompany().getId();
+            }
+            if (memberships.size() > 1) {
+                throw new AccessDeniedException("Company context is required to access recruitment analytics");
             }
         }
 
@@ -251,13 +256,11 @@ public class RecruitmentAnalyticsController {
     }
 
     private boolean canViewCompensation(Long companyId, Object principal) {
-        if (TenantContextHolder.isGlobalAdmin() || isPlatformAdmin(principal)) {
-            return true;
-        }
         Long userId = resolveUserId(principal);
         if (userId == null) return false;
 
         return companyMemberRepository.findByCompanyIdAndUserId(companyId, userId)
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .map(m -> m.getRole() == CompanyRole.COMPANY_OWNER || m.getRole() == CompanyRole.COMPANY_ADMIN)
                 .orElse(Boolean.FALSE);
     }
@@ -280,17 +283,6 @@ public class RecruitmentAnalyticsController {
             return ud.getUsername();
         }
         return "recruiter@hyrrapp.com";
-    }
-
-    private boolean isPlatformAdmin(Object principal) {
-        if (principal instanceof UserPrincipal up) {
-            return up.getRole() == Role.ADMIN || up.getRole() == Role.SUPER_ADMIN;
-        } else if (principal instanceof UserDetails ud) {
-            return userRepository.findByEmail(ud.getUsername())
-                    .map(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN)
-                    .orElse(false);
-        }
-        return false;
     }
 
     private void enforceFeatureAccess(Long companyId, String featureCode, String featureName) {

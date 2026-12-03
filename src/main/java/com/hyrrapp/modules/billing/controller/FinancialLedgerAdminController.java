@@ -29,7 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/billing/admin/ledger", "/api/super-admin/billing/ledger"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN')")
 public class FinancialLedgerAdminController {
 
     private final FinancialLedgerPostingService postingService;

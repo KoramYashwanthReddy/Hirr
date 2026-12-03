@@ -36,7 +36,7 @@ public class VerificationSecurityController {
     }
 
     @PutMapping("/retention/policy")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<DataRetentionPolicyDto>> updateRetentionPolicy(
             @RequestBody DataRetentionPolicyDto updateDto) {
         User caller = verificationSecurity.resolveCurrentUser();

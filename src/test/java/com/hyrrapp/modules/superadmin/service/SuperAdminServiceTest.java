@@ -4,7 +4,10 @@ import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.service.AuthService;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.superadmin.dto.CreateAdminRequest;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminDashboardResponse;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse;
@@ -37,6 +40,12 @@ class SuperAdminServiceTest {
 
     @Mock
     private SuperAdminAuditLogService auditLogService;
+
+    @Mock
+    private EmailCommunicationService emailCommunicationService;
+
+    @Mock
+    private AuthService authService;
 
     @InjectMocks
     private SuperAdminServiceImpl superAdminService;
@@ -130,6 +139,15 @@ class SuperAdminServiceTest {
         verify(userRepository).save(userCaptor.capture());
         assertEquals(Role.ADMIN, userCaptor.getValue().getRole());
         verify(auditLogService).logAction(eq(1L), eq("superadmin@hyrrapp.com"), eq(4L), eq("newadmin@hyrrapp.com"), eq("ADMIN_CREATED"), anyString());
+
+        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(emailCommunicationService, timeout(2000).times(3)).sendEmail(emailCaptor.capture());
+        assertTrue(emailCaptor.getAllValues().stream().noneMatch(email ->
+                email.getTemplateVariables() != null
+                        && (email.getTemplateVariables().containsKey("password")
+                        || email.getTemplateVariables().containsValue("Password123!"))));
+        verify(authService, timeout(2000)).forgotPassword(argThat(req ->
+                "newadmin@hyrrapp.com".equals(req.getEmail())));
     }
 
     @Test

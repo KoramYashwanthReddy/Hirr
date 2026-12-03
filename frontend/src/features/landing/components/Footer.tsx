@@ -6,7 +6,7 @@ import { landingStyles } from '../styles/landing.styles';
 export const Footer: React.FC = () => {
   return (
     <footer
-      className="border-t border-[#27272A] bg-[#09090B] pt-16 pb-9 text-[#FAFAFA]"
+      className="border-t border-[#27272A] bg-[#09090B] pt-16 pb-8 text-[#FAFAFA]"
       role="contentinfo"
     >
       <div className={landingStyles.container}>
@@ -45,13 +45,33 @@ export const Footer: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-7 text-xs text-[#71717A]">
           <div>&copy; 2026 Hirr Technologies Inc. All rights reserved.</div>
 
-          <div className="inline-flex items-center gap-2 font-mono text-[0.6875rem] font-bold tracking-[0.05em] text-[#34D399]">
-            <span
-              aria-hidden="true"
-              className="inline-block h-1.75 w-1.75 animate-pulse rounded-full bg-[#34D399]"
-            />
-            <span>CANDIDATE WORKSPACE: 100% ONLINE</span>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy" className="text-[0.8125rem] text-[#A1A1AA] no-underline transition-colors hover:text-[#FAFAFA]">
+              Privacy
+            </Link>
+            <Link to="/terms" className="text-[0.8125rem] text-[#A1A1AA] no-underline transition-colors hover:text-[#FAFAFA]">
+              Terms
+            </Link>
+            <Link to="/system-status" className="text-[0.8125rem] text-[#A1A1AA] no-underline transition-colors hover:text-[#FAFAFA]">
+              System Status
+            </Link>
           </div>
+        </div>
+
+        {/* Monolithic Brand Wordmark (Google Antigravity Style) */}
+        <div className="mt-14 w-full select-none overflow-hidden pt-8 text-center sm:mt-20">
+          <Link
+            to="/"
+            className="group inline-block font-display font-black tracking-tighter leading-none select-none no-underline transition-all duration-300"
+            aria-label="Hirr home"
+          >
+            <span className="bg-gradient-to-b from-[#2E2E33] via-[#1E1E22] to-[#121214] bg-clip-text text-transparent text-[clamp(4.5rem,20vw,16rem)] transition-all duration-300 group-hover:from-[#3F3F46] group-hover:via-[#27272A]">
+              Hirr
+            </span>
+            <span className="text-[#2563EB]/60 text-[clamp(4.5rem,20vw,16rem)] transition-colors duration-300 group-hover:text-[#3B82F6]">
+              .
+            </span>
+          </Link>
         </div>
       </div>
     </footer>

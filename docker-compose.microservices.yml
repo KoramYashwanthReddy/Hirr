@@ -1,5 +1,3 @@
-version: '3.8'
-
 networks:
   hyrrapp-ms-net:
     driver: bridge
@@ -166,6 +164,7 @@ services:
       SPRING_DATA_REDIS_PORT: 6379
       REDIS_ENABLED: "true"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_SERVICE_SECRET: ${JWT_SERVICE_SECRET:?JWT_SERVICE_SECRET must be set and distinct from JWT_SECRET}
       HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
     depends_on:
       postgres-services:

@@ -3,6 +3,7 @@ import {
   ForgotPasswordResponseData,
   ResetPasswordPayload,
 } from '../types/auth.types';
+import { authFetch } from '../../../core/auth/session';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -11,7 +12,7 @@ const JSON_HEADERS = {
 
 export const passwordResetApi = {
   async forgotPassword(email: string): Promise<AuthApiResponse<ForgotPasswordResponseData>> {
-    const res = await fetch('/api/auth/forgot-password', {
+    const res = await authFetch('/api/auth/forgot-password', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ email }),
@@ -30,7 +31,7 @@ export const passwordResetApi = {
   },
 
   async resetPassword(payload: ResetPasswordPayload): Promise<AuthApiResponse<void>> {
-    const res = await fetch('/api/auth/reset-password', {
+    const res = await authFetch('/api/auth/reset-password', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify(payload),

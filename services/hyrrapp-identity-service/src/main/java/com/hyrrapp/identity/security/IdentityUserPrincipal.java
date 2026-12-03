@@ -24,6 +24,8 @@ public class IdentityUserPrincipal implements UserDetails {
     private final String firstName;
     private final String lastName;
     private final Role role;
+    @Builder.Default
+    private final long credentialVersion = 0;
     private final boolean active;
     private final Collection<? extends GrantedAuthority> authorities;
 
@@ -39,6 +41,7 @@ public class IdentityUserPrincipal implements UserDetails {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .role(user.getRole())
+                .credentialVersion(user.getCredentialVersion())
                 .active(user.isEnabled())
                 .authorities(authorities)
                 .build();

@@ -102,7 +102,7 @@ public class VerificationSecurityService {
         if (!user.isEnabled()) return false;
 
         // Platform administrators have global company access if they hold the permission
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN || user.getRole() == Role.MODERATOR) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN || user.getRole() == Role.MODERATOR) {
             Set<String> platformPerms = permissionRegistry.getDefaultPermissionsForPlatformRole(user.getRole());
             return platformPerms.contains(permission.trim());
         }
@@ -146,7 +146,7 @@ public class VerificationSecurityService {
         if (vCase == null) return false;
 
         // Platform administrators
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
             return permissionRegistry.getDefaultPermissionsForPlatformRole(user.getRole()).contains(permission.trim());
         }
 
@@ -211,7 +211,7 @@ public class VerificationSecurityService {
         }
 
         // Platform admin can review any case
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
             return true;
         }
 
@@ -319,7 +319,7 @@ public class VerificationSecurityService {
         if (vCase == null || vCase.getCompany() == null) return false;
 
         // Platform administrators and reviewers
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
             return true;
         }
         if (user.getRole() == Role.MODERATOR) {
@@ -364,7 +364,7 @@ public class VerificationSecurityService {
         if (conv == null) return false;
 
         // Platform staff can access conversations
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN || user.getRole() == Role.MODERATOR) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN || user.getRole() == Role.MODERATOR) {
             return true;
         }
 
@@ -385,8 +385,8 @@ public class VerificationSecurityService {
     public Long resolveAuthorizedCompanyId(Long requestedCompanyId) {
         User user = resolveCurrentUser();
 
-        // 1. Platform staff (ADMIN, SUPER_ADMIN)
-        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
+        // 1. Platform staff (ADMIN, SUPER_ADMIN, SYSTEM_ADMIN)
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN) {
             if (requestedCompanyId != null) {
                 Company company = companyRepository.findById(requestedCompanyId)
                         .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + requestedCompanyId));
@@ -464,7 +464,7 @@ public class VerificationSecurityService {
         }
 
         // If user is superadmin or admin, return full platform permissions
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
             return effective;
         }
 
@@ -537,7 +537,7 @@ public class VerificationSecurityService {
 
         Set<String> perms = getEffectivePermissionsForUser(user, effectiveCompanyId);
 
-        boolean isPlatformAdmin = user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN;
         boolean isComplianceReviewer = user.getRole() == Role.MODERATOR;
         boolean isCompanyApplicant = !isPlatformAdmin && !isComplianceReviewer && effectiveCompanyId != null;
 

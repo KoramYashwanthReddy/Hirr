@@ -2,8 +2,11 @@ package com.hyrrapp.modules.auth.audit;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -18,7 +21,10 @@ import java.util.Objects;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AuthSecurityAuditLogger {
+
+    private final AuthenticationAuditPersistenceService persistenceService;
 
     public enum EventType {
         AUTHENTICATION_SUCCESS,
@@ -30,7 +36,14 @@ public class AuthSecurityAuditLogger {
         USER_LOGOUT,
         PASSWORD_RESET_REQUESTED,
         PASSWORD_RESET_COMPLETED,
-        ACCOUNT_LOCKED_OR_DISABLED
+        PASSWORD_CHANGED,
+        ADMIN_PASSWORD_RESET_REQUESTED,
+        ACCOUNT_LOCKED_OR_DISABLED,
+        TWO_FACTOR_VERIFICATION_FAILED,
+        TWO_FACTOR_VERIFICATION_SUCCESS,
+        TWO_FACTOR_ENABLED,
+        TWO_FACTOR_DISABLED,
+        TRUSTED_DEVICE_REVOKED
     }
 
     public enum Outcome {
@@ -51,22 +64,38 @@ public class AuthSecurityAuditLogger {
             correlationId = request.getHeader("X-Correlation-Id");
         }
         if (correlationId == null) {
-            correlationId = "none";
+            correlationId = java.util.UUID.randomUUID().toString();
         }
 
         String clientIp = extractClientIp(request);
         String userAgent = extractUserAgent(request);
-        String maskedPrincipal = maskPrincipal(principalIdentifier);
+        String maskedPrincipal = sanitize(maskPrincipal(principalIdentifier), 255);
+        String safeDetails = sanitize(details, 500);
+        String safeCorrelationId = sanitize(correlationId, 128);
+
+        Runnable persistEvent = () -> persistSafely(eventType, maskedPrincipal, outcome,
+                safeCorrelationId, clientIp, userAgent, safeDetails);
+        if (outcome == Outcome.SUCCESS && TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    persistEvent.run();
+                }
+            });
+        } else {
+            persistEvent.run();
+        }
 
         if (outcome == Outcome.SECURITY_ALERT) {
             log.error("[IAM-SECURITY-ALERT] timestamp={} event={} principal={} outcome={} correlationId={} ip={} ua={} details={}",
-                    Instant.now(), eventType, maskedPrincipal, outcome, correlationId, clientIp, userAgent, details);
+                    Instant.now(), eventType, maskedPrincipal, outcome, safeCorrelationId, clientIp, userAgent, safeDetails);
         } else if (outcome == Outcome.FAILURE) {
             log.warn("[IAM-SECURITY-EVENT] timestamp={} event={} principal={} outcome={} correlationId={} ip={} ua={} details={}",
-                    Instant.now(), eventType, maskedPrincipal, outcome, correlationId, clientIp, userAgent, details);
+                    Instant.now(), eventType, maskedPrincipal, outcome, safeCorrelationId, clientIp, userAgent, safeDetails);
         } else {
             log.info("[IAM-SECURITY-EVENT] timestamp={} event={} principal={} outcome={} correlationId={} ip={} ua={} details={}",
-                    Instant.now(), eventType, maskedPrincipal, outcome, correlationId, clientIp, userAgent, details);
+                    Instant.now(), eventType, maskedPrincipal, outcome, safeCorrelationId, clientIp, userAgent, safeDetails);
         }
     }
 
@@ -86,26 +115,34 @@ public class AuthSecurityAuditLogger {
 
     private String extractClientIp(HttpServletRequest request) {
         if (request == null) return "unknown";
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
+        String ip = request.getRemoteAddr();
         if ("0:0:0:0:0:0:0:1".equals(ip) || ip == null) {
             return "127.0.0.1";
         }
         if (ip.contains(",")) {
             ip = ip.split(",")[0].trim();
         }
-        return ip;
+        return sanitize(ip, 64);
     }
 
     private String extractUserAgent(HttpServletRequest request) {
         if (request == null) return "unknown";
-        String ua = request.getHeader("User-Agent");
-        if (ua == null || ua.isBlank()) return "unknown";
-        return ua.length() > 100 ? ua.substring(0, 100) + "..." : ua;
+        return sanitize(request.getHeader("User-Agent"), 128);
+    }
+
+    private String sanitize(String value, int maxLength) {
+        if (value == null || value.isBlank()) return "unknown";
+        String safe = value.replaceAll("[\\p{Cntrl}]", " ").trim();
+        return safe.length() > maxLength ? safe.substring(0, maxLength) : safe;
+    }
+
+    private void persistSafely(EventType eventType, String principal, Outcome outcome, String correlationId,
+                               String clientIp, String userAgent, String details) {
+        try {
+            persistenceService.record(eventType.name(), principal, outcome.name(), correlationId,
+                    clientIp, userAgent, details);
+        } catch (RuntimeException persistenceFailure) {
+            log.error("Could not persist IAM audit event [{}]; application-log fallback remains active.", eventType);
+        }
     }
 }

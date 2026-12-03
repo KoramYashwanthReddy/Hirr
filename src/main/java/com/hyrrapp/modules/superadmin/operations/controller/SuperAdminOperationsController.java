@@ -40,21 +40,21 @@ public class SuperAdminOperationsController {
     // =========================================================================
 
     @GetMapping("/summary")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<OperationsSummaryDto>> getOperationsSummary() {
         OperationsSummaryDto summary = operationsService.getOperationsSummary();
         return ResponseEntity.ok(ApiResponse.success("Operations summary retrieved successfully", summary));
     }
 
     @GetMapping("/privileged-access/roles")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<PrivilegedAccessSummaryDto>>> getPrivilegedAccessRoles() {
         List<PrivilegedAccessSummaryDto> roles = operationsService.getPrivilegedAccessOverview();
         return ResponseEntity.ok(ApiResponse.success("Privileged access overview retrieved successfully", roles));
     }
 
     @PostMapping("/emergency-controls/toggle")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<Boolean>> toggleEmergencyControl(
             @Valid @RequestBody EmergencyControlToggleRequest request,
             @AuthenticationPrincipal UserPrincipal principal,
@@ -71,7 +71,7 @@ public class SuperAdminOperationsController {
     // =========================================================================
 
     @GetMapping("/incidents")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<AdminIncidentDto>>> listIncidents(
             @RequestParam(required = false) IncidentLifecycleStatus status,
             @RequestParam(required = false) IncidentSeverity severity,
@@ -85,14 +85,14 @@ public class SuperAdminOperationsController {
     }
 
     @GetMapping("/incidents/{incidentId}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AdminIncidentDto>> getIncidentDetails(@PathVariable String incidentId) {
         AdminIncidentDto incident = incidentService.getIncidentById(incidentId);
         return ResponseEntity.ok(ApiResponse.success("Incident retrieved successfully", incident));
     }
 
     @PostMapping("/incidents")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AdminIncidentDto>> createIncident(
             @Valid @RequestBody CreateIncidentRequest request,
             @AuthenticationPrincipal UserPrincipal principal,
@@ -105,7 +105,7 @@ public class SuperAdminOperationsController {
     }
 
     @PutMapping("/incidents/{incidentId}/status")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AdminIncidentDto>> updateIncidentStatus(
             @PathVariable String incidentId,
             @Valid @RequestBody UpdateIncidentStatusRequest request,
@@ -117,7 +117,7 @@ public class SuperAdminOperationsController {
     }
 
     @PutMapping("/incidents/{incidentId}/assign")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AdminIncidentDto>> assignIncident(
             @PathVariable String incidentId,
             @RequestParam String assignedTo,
@@ -129,7 +129,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/incidents/{incidentId}/timeline")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<AdminIncidentTimelineDto>> addTimelineNote(
             @PathVariable String incidentId,
             @Valid @RequestBody AddIncidentTimelineRequest request,
@@ -145,7 +145,7 @@ public class SuperAdminOperationsController {
     // =========================================================================
 
     @GetMapping("/configurations")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<PlatformConfigurationChangeDto>>> listConfigurations(
             @RequestParam(required = false) ConfigurationChangeStatus status,
             @RequestParam(required = false) ConfigurationCategory category,
@@ -158,14 +158,14 @@ public class SuperAdminOperationsController {
     }
 
     @GetMapping("/configurations/{changeRef}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> getConfiguration(@PathVariable String changeRef) {
         PlatformConfigurationChangeDto change = configService.getConfigurationByRef(changeRef);
         return ResponseEntity.ok(ApiResponse.success("Configuration retrieved successfully", change));
     }
 
     @PostMapping("/configurations")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> proposeConfiguration(
             @Valid @RequestBody ProposeConfigurationRequest request,
             @AuthenticationPrincipal UserPrincipal principal,
@@ -177,7 +177,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/configurations/{changeRef}/submit")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> submitForApproval(
             @PathVariable String changeRef,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -188,7 +188,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/configurations/{changeRef}/approve")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> approveConfiguration(
             @PathVariable String changeRef,
             @RequestBody(required = false) ApproveConfigurationRequest request,
@@ -201,7 +201,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/configurations/{changeRef}/reject")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> rejectConfiguration(
             @PathVariable String changeRef,
             @Valid @RequestBody RejectConfigurationRequest request,
@@ -213,7 +213,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/configurations/{changeRef}/publish")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> publishConfiguration(
             @PathVariable String changeRef,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -224,7 +224,7 @@ public class SuperAdminOperationsController {
     }
 
     @PostMapping("/configurations/{changeRef}/rollback")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<PlatformConfigurationChangeDto>> rollbackConfiguration(
             @PathVariable String changeRef,
             @Valid @RequestBody RollbackConfigurationRequest request,

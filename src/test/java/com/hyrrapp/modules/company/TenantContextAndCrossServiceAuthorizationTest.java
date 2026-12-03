@@ -207,15 +207,12 @@ public class TenantContextAndCrossServiceAuthorizationTest {
     }
 
     @Test
-    @DisplayName("Module 11.7: Platform Super Admin cross-tenant access is permitted and audited")
-    void testPlatformSuperAdminCrossTenantAccessPermittedAndAudited() {
+    @DisplayName("Module 11.7: Platform role cannot substitute for tenant membership")
+    void testPlatformSuperAdminRequiresTenantMembership() {
         UserPrincipal adminPrincipal = UserPrincipal.create(adminUser);
 
-        TenantContextDescriptor descriptor = tenantAuthorizationService.resolveAndValidateTenant(adminPrincipal, companyA.getId());
-
-        assertThat(descriptor).isNotNull();
-        assertThat(descriptor.getTenantId()).isEqualTo(companyA.getId());
-        assertThat(descriptor.isGlobalAdmin()).isTrue();
+        assertThatThrownBy(() -> tenantAuthorizationService.resolveAndValidateTenant(adminPrincipal, companyA.getId()))
+                .isInstanceOf(UnauthorizedException.class);
     }
 
     @Test
@@ -337,6 +334,19 @@ public class TenantContextAndCrossServiceAuthorizationTest {
 
         // Verify context is clean after filter completion
         assertThat(TenantContextHolder.getTenantId()).isNull();
+    }
+
+    @Test
+    @DisplayName("Tenant selectors must agree across headers, parameters, and path")
+    void testConflictingTenantSelectorsAreRejected() {
+        UserPrincipal principal = UserPrincipal.create(recruiterUser);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/company/" + companyA.getId() + "/profile");
+        request.addHeader("X-Company-ID", String.valueOf(companyA.getId()));
+        request.addParameter("tenantId", String.valueOf(companyB.getId()));
+
+        assertThatThrownBy(() -> tenantAuthorizationService.resolveAndValidateTenant(principal, request))
+                .isInstanceOf(com.hyrrapp.common.exception.BadRequestException.class)
+                .hasMessageContaining("Conflicting tenant identifiers");
     }
 
 }

@@ -14,7 +14,7 @@ export const systemAdminCompaniesApi = {
     const page = params.page ?? 0;
     const size = params.size ?? 12;
     const q = params.query ? encodeURIComponent(params.query) : '';
-    const url = `/api/super-admin/companies?page=${page}&size=${size}${q ? `&search=${q}` : ''}`;
+    const url = `/api/v1/system-roles/companies?page=${page}&size=${size}${q ? `&search=${q}` : ''}`;
     try {
       const headers = await ensureAdminAuthHeaders();
       const res = await adminFetch(url, headers);
@@ -51,7 +51,7 @@ export const systemAdminCompaniesApi = {
   async getCompanyDetail(id: number | string): Promise<CompanyDetailData | null> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}`, h);
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}`, h);
       if (res?.ok) {
         const json = await res.json();
         return json.data || null;
@@ -63,7 +63,7 @@ export const systemAdminCompaniesApi = {
   async getCompanyTeam(id: number | string): Promise<CompanyTeamMemberItem[]> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/team`, h);
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/team`, h);
       if (res?.ok) {
         const json = await res.json();
         return json.data?.members?.content || [];
@@ -75,7 +75,7 @@ export const systemAdminCompaniesApi = {
   async getCompanyJobs(id: number | string): Promise<CompanyJobItem[]> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/jobs`, h);
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/jobs`, h);
       if (res?.ok) {
         const json = await res.json();
         return json.data?.jobs?.content || [];
@@ -87,7 +87,7 @@ export const systemAdminCompaniesApi = {
   async getCompanyApplications(id: number | string): Promise<CompanyApplicationItem[]> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/applications`, h);
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/applications`, h);
       if (res?.ok) {
         const json = await res.json();
         return json.data?.applications?.content || [];
@@ -99,7 +99,7 @@ export const systemAdminCompaniesApi = {
   async getCompanyActivity(id: number | string): Promise<CompanyActivityItem[]> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/activity`, h);
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/activity`, h);
       if (res?.ok) {
         const json = await res.json();
         return Array.isArray(json.data) ? json.data : [];
@@ -111,7 +111,7 @@ export const systemAdminCompaniesApi = {
   async updateCompanyStatus(id: number | string, status: string): Promise<boolean> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/status`, {
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/status`, {
         ...h,
         'Content-Type': 'application/json',
       }, { method: 'PATCH', body: JSON.stringify({ status }) });
@@ -124,7 +124,7 @@ export const systemAdminCompaniesApi = {
   async toggleCompanyVerification(id: number | string): Promise<boolean> {
     try {
       const h = await ensureAdminAuthHeaders();
-      const res = await adminFetch(`/api/super-admin/companies/${id}/verification`, h, { method: 'PATCH' });
+      const res = await adminFetch(`/api/v1/system-roles/companies/${id}/verification`, h, { method: 'PATCH' });
       return !!res?.ok;
     } catch {
       return false;

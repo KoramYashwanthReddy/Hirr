@@ -73,6 +73,8 @@ public class BillingOwnershipGuard {
                 String authName = authority.getAuthority();
                 if (authName.contains("SUPER_ADMIN")) {
                     role = Role.SUPER_ADMIN;
+                } else if (authName.contains("SYSTEM_ADMIN")) {
+                    role = Role.SYSTEM_ADMIN;
                 } else if (authName.contains("ADMIN")) {
                     role = Role.ADMIN;
                 }
@@ -86,13 +88,14 @@ public class BillingOwnershipGuard {
     }
 
     public boolean isPlatformAdmin(User user) {
-        return user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN;
+        return user.getRole() == Role.ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.SUPER_ADMIN
+                || user.getRole() == Role.FINANCE_ADMIN || user.getRole() == Role.BILLING_ADMIN;
     }
 
     public void assertSuperAdmin(Authentication auth) {
         User actor = resolvePrincipal(auth);
-        if (actor.getRole() != Role.SUPER_ADMIN) {
-            throw new TenantAccessViolationException("Access denied: SUPER_ADMIN role required");
+        if (actor.getRole() != Role.SUPER_ADMIN && actor.getRole() != Role.SYSTEM_ADMIN && actor.getRole() != Role.FINANCE_ADMIN && actor.getRole() != Role.BILLING_ADMIN) {
+            throw new TenantAccessViolationException("Access denied: elevated system role required");
         }
     }
 

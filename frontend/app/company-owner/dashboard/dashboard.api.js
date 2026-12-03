@@ -7,27 +7,25 @@ import { apiClient } from '/js/core/api-client.js';
 import { storage } from '/js/core/storage.js';
 
 export const dashboardApi = {
+    async getActiveContext() {
+        return await apiClient.request('/api/company/active-context', { method: 'GET' });
+    },
+
     /**
      * Get user memberships to determine company context
      */
     async getMyMemberships() {
-        try {
-            return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
-        } catch (error) {
-            return null;
-        }
+        return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
     },
 
     /**
      * Get dashboard metrics and recent summaries for the company
      */
     async getDashboardMetrics(companyId) {
-        try {
-            if (!companyId) return null;
-            return await apiClient.request(`/api/company/${companyId}/dashboard`, { method: 'GET' });
-        } catch (error) {
-            return null;
+        if (!Number.isSafeInteger(Number(companyId)) || Number(companyId) <= 0) {
+            throw new Error('A valid active company context is required.');
         }
+        return await apiClient.request(`/api/company/${Number(companyId)}/dashboard`, { method: 'GET' });
     },
 
     /**

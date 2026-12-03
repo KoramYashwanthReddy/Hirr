@@ -6,7 +6,20 @@ let healthGaugeChartInstance = null;
 let userGrowthChartInstance = null;
 let rawGrowthTrendData = null;
 
+// Access tokens are intentionally memory-only. Restore the session from the
+// HttpOnly refresh cookie before loading dashboard APIs; synchronous
+// localStorage guards cause a redirect loop after every full-page navigation.
+const superAdminSessionReady = import('/js/api/auth-manager.js')
+    .then(({ authManager }) => authManager.ensureSession())
+    .catch(() => null);
+
 document.addEventListener('DOMContentLoaded', async () => {
+    const token = await superAdminSessionReady;
+    if (!token) {
+        window.location.replace('/auth/login/');
+        return;
+    }
+
     initLiveClock();
     loadUserProfile();
 

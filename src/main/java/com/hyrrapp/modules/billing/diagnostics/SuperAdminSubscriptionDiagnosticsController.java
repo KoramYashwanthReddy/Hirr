@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/superadmin/subscription/diagnostics", "/api/super-admin/subscription/diagnostics"})
+@RequestMapping({"/api/v1/system-roles/subscription/diagnostics", "/api/system-admin/subscription/diagnostics", "/api/v1/superadmin/subscription/diagnostics", "/api/super-admin/subscription/diagnostics"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminSubscriptionDiagnosticsController {
 
     private final SubscriptionDiagnosticsService diagnosticsService;

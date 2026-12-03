@@ -16,11 +16,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -56,7 +59,7 @@ class OAuthControllerTest {
                 .provider(OAuthProvider.GOOGLE)
                 .build();
 
-        when(oAuthService.getAuthUrl(OAuthProvider.GOOGLE)).thenReturn(initResponse);
+        when(oAuthService.getAuthUrl(eq(OAuthProvider.GOOGLE), anyString())).thenReturn(initResponse);
 
         mockMvc.perform(get("/api/auth/oauth/google/url"))
                 .andExpect(status().isOk())
@@ -75,7 +78,7 @@ class OAuthControllerTest {
                 .provider(OAuthProvider.GOOGLE)
                 .build();
 
-        when(oAuthService.getAuthUrl(OAuthProvider.GOOGLE)).thenReturn(initResponse);
+        when(oAuthService.getAuthUrl(eq(OAuthProvider.GOOGLE), anyString())).thenReturn(initResponse);
 
         mockMvc.perform(get("/api/auth/oauth/google")
                         .header("Accept", "text/html,application/xhtml+xml"))
@@ -92,7 +95,7 @@ class OAuthControllerTest {
                 .provider(OAuthProvider.GOOGLE)
                 .build();
 
-        when(oAuthService.getAuthUrl(OAuthProvider.GOOGLE)).thenReturn(initResponse);
+        when(oAuthService.getAuthUrl(eq(OAuthProvider.GOOGLE), anyString())).thenReturn(initResponse);
 
         mockMvc.perform(get("/api/auth/oauth/google")
                         .header("Accept", "application/json"))
@@ -116,7 +119,8 @@ class OAuthControllerTest {
                 .user(user)
                 .build();
 
-        when(oAuthService.processCallback(OAuthProvider.GOOGLE, "test-code", "test-state"))
+        when(oAuthService.processCallback(eq(OAuthProvider.GOOGLE), eq("test-code"), eq("test-state"),
+                any(HttpServletRequest.class), nullable(String.class)))
                 .thenReturn(authResponse);
 
         mockMvc.perform(get("/api/auth/oauth/google/callback")
@@ -143,7 +147,8 @@ class OAuthControllerTest {
                 .user(user)
                 .build();
 
-        when(oAuthService.processCallback(OAuthProvider.GOOGLE, "post-auth-code", "post-state-val"))
+        when(oAuthService.processCallback(eq(OAuthProvider.GOOGLE), eq("post-auth-code"), eq("post-state-val"),
+                any(HttpServletRequest.class), nullable(String.class)))
                 .thenReturn(authResponse);
 
         // Frontend sends: POST /api/auth/oauth/google/callback?code=post-auth-code&state=post-state-val
@@ -178,7 +183,8 @@ class OAuthControllerTest {
                 .user(user)
                 .build();
 
-        when(oAuthService.processCallback(OAuthProvider.GOOGLE, "json-auth-code", "json-state-val"))
+        when(oAuthService.processCallback(eq(OAuthProvider.GOOGLE), eq("json-auth-code"), eq("json-state-val"),
+                any(HttpServletRequest.class), nullable(String.class)))
                 .thenReturn(authResponse);
 
         mockMvc.perform(post("/api/auth/oauth/google/callback")
@@ -226,7 +232,8 @@ class OAuthControllerTest {
                 .user(user)
                 .build();
 
-        when(oAuthService.processCallback(OAuthProvider.GOOGLE, "legacy-code", "legacy-state"))
+        when(oAuthService.processCallback(eq(OAuthProvider.GOOGLE), eq("legacy-code"), eq("legacy-state"),
+                any(HttpServletRequest.class), nullable(String.class)))
                 .thenReturn(authResponse);
 
         mockMvc.perform(post("/api/auth/oauth/callback")

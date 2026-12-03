@@ -14,7 +14,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1/admin/cache")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminCacheController {
 
     private final SubscriptionCacheService subscriptionCacheService;

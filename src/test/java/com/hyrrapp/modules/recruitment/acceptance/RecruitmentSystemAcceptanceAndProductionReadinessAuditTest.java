@@ -151,6 +151,9 @@ public class RecruitmentSystemAcceptanceAndProductionReadinessAuditTest {
         String secContent = Files.readString(secConfigPath);
         assertThat(secContent).contains("/api/applications/**");
         assertThat(secContent).contains("authenticated()");
+        assertThat(secContent).doesNotContain("'unsafe-eval'");
+        assertThat(secContent).doesNotContain("script-src 'self' 'unsafe-inline' https:");
+        assertThat(secContent).doesNotContain("connect-src 'self' https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https:");
     }
 
     // =========================================================================

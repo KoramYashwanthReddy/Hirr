@@ -3654,7 +3654,8 @@ window.handleAddUserSubmit = async function(e) {
     const company = document.getElementById('add-user-company')?.value || 'Hyrr Platform Controls';
     const dept = document.getElementById('add-user-department')?.value || 'Engineering & IT';
     const manager = document.getElementById('add-user-manager')?.value || 'System Super Admin';
-    const twoFactorEnabled = document.getElementById('add-user-2fa')?.checked ?? true;
+    // 2FA cannot be provisioned by an administrator; the user must verify their own mailbox.
+    const twoFactorEnabled = false;
     const accountExpiryDate = document.getElementById('add-user-expiry')?.value || null;
     const notes = document.getElementById('add-user-notes')?.value.trim() || '';
 

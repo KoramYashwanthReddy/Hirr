@@ -38,6 +38,7 @@ export const VerificationCaseHeaderSection: React.FC<VerificationCaseHeaderSecti
   const isMediumRisk = verification?.riskLevel === 'MEDIUM';
 
   const tabItems: Array<{ id: VerificationDetailTab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }> = [
+    { id: 'stages', label: 'Approval Stages', icon: ShieldCheck, count: 6 },
     { id: 'signals', label: 'Automated Signals', icon: Activity },
     { id: 'profile', label: 'Corporate Profile', icon: Building2 },
     { id: 'history', label: 'Audit Events', icon: History, count: eventsCount },

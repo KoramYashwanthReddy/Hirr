@@ -1,32 +1,18 @@
-import { ensureAdminAuthHeaders, adminFetch } from './system-admin.api';
-import { FeatureFlagDefinition } from '../types/system-admin-billing.types';
+import { featureRegistryApi } from './features-registry.api';
+import { featureRolloutsApi } from './features-rollouts.api';
+import { featureRulesApi } from './features-rules.api';
+import { featureDiagnosticsApi } from './features-diagnostics.api';
 
 export const systemAdminFeaturesApi = {
-  async getFeatures(): Promise<FeatureFlagDefinition[]> {
-    const headers = await ensureAdminAuthHeaders();
-    try {
-      const res = await adminFetch('/api/super-admin/features', headers);
-      if (res?.ok) {
-        const body = await res.json();
-        const list = body.data || body;
-        if (Array.isArray(list)) return list;
-      }
-    } catch {
-      // empty
-    }
-    return [];
-  },
+  ...featureRegistryApi,
+  ...featureRolloutsApi,
+  ...featureRulesApi,
+  ...featureDiagnosticsApi,
+};
 
-  async toggleFeature(id: number, enabled: boolean): Promise<boolean> {
-    const headers = await ensureAdminAuthHeaders();
-    try {
-      const res = await adminFetch(`/api/super-admin/features/${id}/toggle`, headers, {
-        method: 'PATCH',
-        body: JSON.stringify({ enabled }),
-      });
-      return res?.ok || false;
-    } catch {
-      return false;
-    }
-  },
+export {
+  featureRegistryApi,
+  featureRolloutsApi,
+  featureRulesApi,
+  featureDiagnosticsApi,
 };

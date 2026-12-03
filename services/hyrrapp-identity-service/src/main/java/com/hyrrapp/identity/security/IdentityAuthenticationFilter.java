@@ -1,5 +1,6 @@
 package com.hyrrapp.identity.security;
 
+import com.hyrrapp.identity.service.IdentityRefreshTokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,7 @@ public class IdentityAuthenticationFilter extends OncePerRequestFilter {
 
     private final IdentityJwtTokenProvider tokenProvider;
     private final IdentityUserDetailsService userDetailsService;
+    private final IdentityRefreshTokenService refreshTokenService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -33,16 +35,28 @@ public class IdentityAuthenticationFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 String username = tokenProvider.getUsernameFromToken(jwt);
+                Object rawVersion = tokenProvider.getClaimsFromToken(jwt).get("credentialVersion");
+                long tokenCredentialVersion = rawVersion instanceof Number number ? number.longValue() : 0L;
 
+                var claims = tokenProvider.getClaimsFromToken(jwt);
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                if (!(userDetails instanceof IdentityUserPrincipal principal)
+                        || principal.getCredentialVersion() != tokenCredentialVersion
+                        || !principal.getId().equals(((Number) claims.get("userId")).longValue())
+                        || !refreshTokenService.isAccessTokenSessionActive(claims)) {
+                    SecurityContextHolder.clearContext();
+                } else {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
         } catch (Exception ex) {
-            log.error("Could not set user authentication in security context: {}", ex.getMessage());
+            SecurityContextHolder.clearContext();
+            log.error("Could not establish authentication; request will continue unauthenticated ({})",
+                    ex.getClass().getSimpleName());
         }
 
         filterChain.doFilter(request, response);

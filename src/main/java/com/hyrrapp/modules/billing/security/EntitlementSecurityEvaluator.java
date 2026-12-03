@@ -470,7 +470,8 @@ public class EntitlementSecurityEvaluator {
     }
 
     public boolean isPlatformAdmin(User user) {
-        return user != null && (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN);
+        return user != null && (user.getRole() == Role.ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.SUPER_ADMIN
+                || user.getRole() == Role.FINANCE_ADMIN || user.getRole() == Role.BILLING_ADMIN);
     }
 
     public boolean isCandidateFeature(String featureCode) {

@@ -6,13 +6,15 @@ import com.hyrrapp.modules.superadmin.service.SystemHealthAdminService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping({"/api/admin/system-health", "/api/app/admin/system-health", "/api/super-admin/system-health"})
+@RequestMapping({"/api/admin/system-health", "/api/app/admin/system-health", "/api/super-admin/system-health", "/api/v1/system-roles/system-health", "/api/system-admin/system-health"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN')")
 @RequiredArgsConstructor
 public class SystemHealthAdminController {
 

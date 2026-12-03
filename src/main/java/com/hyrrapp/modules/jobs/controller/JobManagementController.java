@@ -2,6 +2,7 @@ package com.hyrrapp.modules.jobs.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.jobs.dto.*;
 import com.hyrrapp.modules.jobs.service.JobManagementService;
@@ -246,7 +247,10 @@ public class JobManagementController {
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
-        if (companyId != null && jobAuthorizationService != null) {
+        if (companyId != null) {
+            if (jobAuthorizationService == null) {
+                throw new UnauthorizedException("Company authorization is unavailable");
+            }
             jobAuthorizationService.enforceCompanyAccess(companyId, userPrincipal, "VIEW_DRAFTS");
         }
         int clampedPage = Math.max(0, page);

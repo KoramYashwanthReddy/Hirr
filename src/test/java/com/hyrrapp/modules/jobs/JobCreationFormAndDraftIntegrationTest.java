@@ -149,6 +149,28 @@ class JobCreationFormAndDraftIntegrationTest {
         }
 
         @Test
+        @DisplayName("WS5.01a: Ignores client-supplied owner and binds draft to authenticated user")
+        void testDraftOwnerIsServerDerived() {
+            authenticateUser("poster@test.com", 601L, Role.USER);
+
+            JobDraftRequest draftReq = JobDraftRequest.builder()
+                    .title("Server-bound Draft")
+                    .userId(99999L)
+                    .build();
+
+            when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> {
+                JobPosting jp = inv.getArgument(0);
+                jp.setId(902L);
+                return jp;
+            });
+
+            JobResponse response = jobManagementService.saveDraft(draftReq, "poster@test.com", 601L);
+
+            assertThat(response.getUserId()).isEqualTo(601L);
+            verify(jobPostingRepository).save(argThat(job -> job.getUserId().equals(601L)));
+        }
+
+        @Test
         @DisplayName("WS5.02: Saves draft with blank title defaulting to 'Untitled Draft'")
         void testSaveDraftDefaultsBlankTitle() {
             authenticateUser("recruiter@acme.com", 602L, Role.COMPANY_ADMIN);

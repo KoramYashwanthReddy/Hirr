@@ -63,8 +63,15 @@ public class JobPublicViewController {
         if (!isDiscoverable) {
             // Check why: expired, closed, or draft
             String status = job.getStatus() != null ? job.getStatus().toUpperCase() : "UNKNOWN";
-            boolean isExpired = job.getExpiresAt() != null && job.getExpiresAt().isBefore(java.time.LocalDateTime.now());
-            if ("CLOSED".equals(status) || isExpired) {
+            boolean isApproved = job.getApprovalStatus() == null
+                    || "APPROVED".equalsIgnoreCase(job.getApprovalStatus());
+            boolean isExpired = job.getExpiresAt() != null
+                    && !job.getExpiresAt().isAfter(java.time.LocalDateTime.now());
+            boolean isPublishedHistory = job.getPublishedAt() != null;
+            boolean isNotScheduledForFuture = job.getScheduledPublishAt() == null
+                    || !job.getScheduledPublishAt().isAfter(java.time.LocalDateTime.now());
+            if (isApproved && isPublishedHistory && isNotScheduledForFuture
+                    && ("CLOSED".equals(status) || "EXPIRED".equals(status) || isExpired)) {
                 // Return 200 with clear closed status for candidate transparency & search engines
                 JobSeoMetadataDto seo = jobSeoService.generateJobSeoMetadata(job);
                 return ResponseEntity.ok(renderPublicJobHtml(job, seo, false));

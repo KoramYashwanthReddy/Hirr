@@ -22,6 +22,27 @@ class SupportWebhookConfigurationSafetyTest {
     }
 
     @Test
+    void productionRejectsMissingServiceJwtSecret() {
+        MockEnvironment environment = productionEnvironment();
+        environment.setProperty("hyrrapp.support.omnichannel.webhook-signing-key", WEBHOOK_SECRET);
+        environment.setProperty("hyrrapp.jwt.service-secret", "");
+
+        assertThatThrownBy(() -> new ConfigurationSafetyValidator(environment).validateConfigurationSafety())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Missing mandatory service JWT signing key");
+    }
+
+    @Test
+    void productionRejectsSharedUserAndServiceJwtKeys() {
+        MockEnvironment environment = productionEnvironment();
+        environment.setProperty("hyrrapp.jwt.service-secret", JWT_SECRET);
+
+        assertThatThrownBy(() -> new ConfigurationSafetyValidator(environment).validateConfigurationSafety())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("User and service JWT signing keys must be distinct");
+    }
+
+    @Test
     void productionRejectsWeakSupportWebhookSecret() {
         MockEnvironment environment = productionEnvironment();
         environment.setProperty("hyrrapp.support.omnichannel.webhook-signing-key", "short-key");
@@ -46,6 +67,8 @@ class SupportWebhookConfigurationSafetyTest {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("prod");
         environment.setProperty("hyrrapp.jwt.secret", JWT_SECRET);
+        environment.setProperty("hyrrapp.jwt.service-secret",
+                "production-service-jwt-signing-material-minimum-32-bytes");
         environment.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
         environment.setProperty("spring.datasource.password", "strong_production_pass_98765");
         environment.setProperty("app.redis.enabled", "false");

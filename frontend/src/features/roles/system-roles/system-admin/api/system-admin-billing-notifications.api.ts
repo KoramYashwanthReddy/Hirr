@@ -5,7 +5,7 @@ export const systemAdminBillingNotificationsApi = {
   async getNotificationStats(): Promise<{ totalSent: number; delivered: number; failed: number }> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/notifications/stats', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/notifications/stats', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -29,7 +29,7 @@ export const systemAdminBillingNotificationsApi = {
     if (search?.trim()) params.append('search', search.trim());
 
     try {
-      const res = await adminFetch(`/api/super-admin/billing/notifications?${params.toString()}`, headers);
+      const res = await adminFetch(`/api/v1/system-roles/billing/notifications?${params.toString()}`, headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data?.content || body.data || body;
@@ -55,7 +55,7 @@ export const systemAdminBillingNotificationsApi = {
 
   async retryNotification(id: number): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/notifications/${id}/retry`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/notifications/${id}/retry`, headers, {
       method: 'POST',
     });
     return res?.json();
@@ -63,7 +63,7 @@ export const systemAdminBillingNotificationsApi = {
 
   async processAllRetries(): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/notifications/process-retries', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/notifications/process-retries', headers, {
       method: 'POST',
     });
     return res?.json();

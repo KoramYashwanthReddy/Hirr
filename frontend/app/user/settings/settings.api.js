@@ -24,6 +24,38 @@ export const settingsApi = {
         });
     },
 
+    async getTwoFactorStatus() {
+        return await apiClient.request('/api/auth/2fa/status', { method: 'GET' });
+    },
+
+    async beginTwoFactorEnrollment(password) {
+        return await apiClient.request('/api/auth/2fa/enable', {
+            method: 'POST',
+            body: { password }
+        });
+    },
+
+    async confirmTwoFactorEnrollment(code) {
+        return await apiClient.request('/api/auth/2fa/enable/verify', {
+            method: 'POST',
+            body: { code }
+        });
+    },
+
+    async beginTwoFactorDisable(password) {
+        return await apiClient.request('/api/auth/2fa/disable', {
+            method: 'POST',
+            body: { password }
+        });
+    },
+
+    async confirmTwoFactorDisable(code) {
+        return await apiClient.request('/api/auth/2fa/disable/verify', {
+            method: 'POST',
+            body: { code }
+        });
+    },
+
     async hibernateAccount(hibernateData) {
         return await apiClient.request('/api/preferences', {
             method: 'PATCH',

@@ -21,7 +21,6 @@ export interface LoginCredentials {
 
 export interface LoginResponseData {
   accessToken?: string;
-  refreshToken?: string;
   tokenType?: string;
   expiresIn?: number;
   requiresTwoFactor?: boolean;
@@ -76,6 +75,7 @@ export interface RegisterPayload {
   lastName?: string;
   email: string;
   password: string;
+  emailVerificationToken: string;
   referralToken?: string;
 }
 
@@ -86,6 +86,11 @@ export interface SendOtpPayload {
 export interface VerifyOtpPayload {
   email: string;
   otpCode: string;
+}
+
+export interface EmailVerificationResponse {
+  verified?: boolean;
+  verificationToken?: string;
 }
 
 export type RegisterStep = 'details' | 'otp' | 'profile' | 'complete';
@@ -122,14 +127,11 @@ export interface ForgotPasswordPayload {
 }
 
 export interface ForgotPasswordResponseData {
-  email: string;
   message: string;
-  resetToken?: string;
-  resetLink?: string;
 }
 
 export interface ResetPasswordPayload {
-  email: string;
+  email?: string;
   token: string;
   newPassword: string;
 }

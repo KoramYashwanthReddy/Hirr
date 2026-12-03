@@ -13,18 +13,21 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.TwoFactorService;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -37,10 +40,11 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
 
     private final SsoConfigurationRepository configRepository;
@@ -55,9 +59,81 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final ObjectMapper objectMapper;
+    private final TwoFactorService twoFactorService;
+    private final RefreshTokenService refreshTokenService;
 
     private static final String CATALOG_RESOURCE = "architecture/sso-identity-federation-user-provisioning-catalog.json";
     private final SecureRandom secureRandom = new SecureRandom();
+
+    @Autowired
+    public EnterpriseSsoServiceImpl(
+            SsoConfigurationRepository configRepository,
+            SsoAuthTransactionRepository transactionRepository,
+            SsoFederatedIdentityRepository identityRepository,
+            SsoRoleMappingRepository roleMappingRepository,
+            SsoScimCredentialRepository scimCredentialRepository,
+            SsoAuditLedgerRepository ledgerRepository,
+            UserRepository userRepository,
+            CompanyRepository companyRepository,
+            CompanyMemberRepository companyMemberRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            ObjectMapper objectMapper,
+            TwoFactorService twoFactorService,
+            RefreshTokenService refreshTokenService) {
+        this.configRepository = configRepository;
+        this.transactionRepository = transactionRepository;
+        this.identityRepository = identityRepository;
+        this.roleMappingRepository = roleMappingRepository;
+        this.scimCredentialRepository = scimCredentialRepository;
+        this.ledgerRepository = ledgerRepository;
+        this.userRepository = userRepository;
+        this.companyRepository = companyRepository;
+        this.companyMemberRepository = companyMemberRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+        this.objectMapper = objectMapper;
+        this.twoFactorService = twoFactorService;
+        this.refreshTokenService = refreshTokenService;
+    }
+
+    /** Compatibility constructor for non-container callers used by existing tests/tools. */
+    public EnterpriseSsoServiceImpl(
+            SsoConfigurationRepository configRepository,
+            SsoAuthTransactionRepository transactionRepository,
+            SsoFederatedIdentityRepository identityRepository,
+            SsoRoleMappingRepository roleMappingRepository,
+            SsoScimCredentialRepository scimCredentialRepository,
+            SsoAuditLedgerRepository ledgerRepository,
+            UserRepository userRepository,
+            CompanyRepository companyRepository,
+            CompanyMemberRepository companyMemberRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            ObjectMapper objectMapper) {
+        this(configRepository, transactionRepository, identityRepository, roleMappingRepository,
+                scimCredentialRepository, ledgerRepository, userRepository, companyRepository,
+                companyMemberRepository, passwordEncoder, tokenProvider, objectMapper, null, null);
+    }
+
+    public EnterpriseSsoServiceImpl(
+            SsoConfigurationRepository configRepository,
+            SsoAuthTransactionRepository transactionRepository,
+            SsoFederatedIdentityRepository identityRepository,
+            SsoRoleMappingRepository roleMappingRepository,
+            SsoScimCredentialRepository scimCredentialRepository,
+            SsoAuditLedgerRepository ledgerRepository,
+            UserRepository userRepository,
+            CompanyRepository companyRepository,
+            CompanyMemberRepository companyMemberRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            ObjectMapper objectMapper,
+            TwoFactorService twoFactorService) {
+        this(configRepository, transactionRepository, identityRepository, roleMappingRepository,
+                scimCredentialRepository, ledgerRepository, userRepository, companyRepository,
+                companyMemberRepository, passwordEncoder, tokenProvider, objectMapper, twoFactorService, null);
+    }
 
     @Override
     public SsoCatalogDto getCatalog() {
@@ -451,6 +527,12 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
     @Override
     @Transactional
     public AuthResponse processCallback(SsoCallbackRequest request, String ipAddress) {
+        return processCallback(request, ipAddress, null);
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse processCallback(SsoCallbackRequest request, String ipAddress, HttpServletRequest httpRequest) {
         if (request.getState() == null || request.getState().isBlank()) {
             throw new SecurityException("Missing state parameter in SSO callback (INV-SSO-02)");
         }
@@ -562,16 +644,40 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
         config.setLastAuthAt(Instant.now());
         configRepository.save(config);
 
+        String auditContext = String.format("{\"ip\":\"%s\",\"idpType\":\"%s\"}",
+                ipAddress != null ? ipAddress : "unknown", config.getIdpType());
+
+        if (user.isTwoFactorEnabled()) {
+            if (twoFactorService == null) {
+                throw new IllegalStateException("Two-factor authentication is not configured.");
+            }
+            String tempToken = twoFactorService.initiate(user.getEmail(), user.getCredentialVersion());
+            recordLedger(config.getCompanyId(), "FEDERATED_IDENTITY", fedIdentity.getFederatedIdentityId(),
+                    "SSO_TWO_FACTOR_REQUIRED", null, "PENDING", user.getEmail(), "ROLE_USER", auditContext);
+            String maskedEmail = maskEmail(user.getEmail());
+            return AuthResponse.twoFactorRequired(tempToken, maskedEmail);
+        }
+
         recordLedger(config.getCompanyId(), "FEDERATED_IDENTITY", fedIdentity.getFederatedIdentityId(),
-                "SSO_AUTHENTICATION_SUCCESS", null, "ACTIVE", user.getEmail(), "ROLE_USER",
-                String.format("{\"ip\":\"%s\",\"idpType\":\"%s\"}", ipAddress != null ? ipAddress : "unknown", config.getIdpType()));
+                "SSO_AUTHENTICATION_SUCCESS", null, "ACTIVE", user.getEmail(), "ROLE_USER", auditContext);
 
         // Establish HirrApp authenticated session and mint JWT
         UserPrincipal userPrincipal = UserPrincipal.create(user);
-        String jwt = tokenProvider.generateTokenFromUserDetails(userPrincipal);
         long expiresIn = tokenProvider.getExpirationMs();
+        com.hyrrapp.modules.auth.dto.RefreshTokenResult refreshResult = refreshTokenService == null
+                ? null : refreshTokenService.createRefreshToken(user, httpRequest);
+        String jwt = tokenProvider.generateTokenFromUserDetails(userPrincipal,
+                refreshResult == null ? null : refreshResult.getSessionId());
+        String refreshToken = refreshResult == null ? null : refreshResult.getRawToken();
 
-        return AuthResponse.of(jwt, expiresIn, UserResponse.fromEntity(user));
+        return AuthResponse.of(jwt, refreshToken, expiresIn, UserResponse.fromEntity(user));
+    }
+
+    private String maskEmail(String email) {
+        if (email == null || email.isBlank() || !email.contains("@")) return "your registered email";
+        int at = email.indexOf('@');
+        String local = email.substring(0, at);
+        return (local.length() <= 1 ? local : local.substring(0, 1) + "***") + email.substring(at);
     }
 
     private CompanyRole resolveCompanyRole(SsoConfigurationEntity config, List<String> groups) {
@@ -767,7 +873,7 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
     @Transactional(readOnly = true)
     public boolean isSsoRequiredForEmail(String email) {
         if (email == null || !email.contains("@")) return false;
-        String domain = email.substring(email.indexOf("@") + 1).trim().toLowerCase();
+        String domain = email.substring(email.indexOf("@") + 1).trim().toLowerCase(java.util.Locale.ROOT);
         return configRepository.findByCorporateDomain(domain)
                 .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus()))
                 .filter(c -> "REQUIRED_FOR_MEMBERS".equalsIgnoreCase(c.getEnforcementMode()))
@@ -815,32 +921,52 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
     @Override
     @Transactional(readOnly = true)
     public ScimListResponse<ScimUserDto> scimGetUsers(String filter, Integer startIndex, Integer count, Long companyId) {
-        List<User> users = userRepository.findAll();
+        List<CompanyMember> members = companyMemberRepository.findByCompanyId(companyId).stream()
+                .filter(member -> member.getUser() != null)
+                .filter(member -> member.getStatus() != CompanyMemberStatus.REMOVED
+                        && member.getStatus() != CompanyMemberStatus.DELETED)
+                .sorted(Comparator.comparing(member -> member.getUser().getId(),
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
 
-        if (filter != null && filter.toLowerCase().contains("username eq")) {
-            String target = filter.substring(filter.indexOf("\"") + 1, filter.lastIndexOf("\""));
-            users = users.stream().filter(u -> u.getEmail().equalsIgnoreCase(target)).collect(Collectors.toList());
+        String target = extractScimUsernameFilter(filter);
+        if (target != null) {
+            members = members.stream()
+                    .filter(member -> member.getUser().getEmail().equalsIgnoreCase(target))
+                    .collect(Collectors.toList());
         }
 
-        List<ScimUserDto> resources = users.stream()
-                .map(this::mapUserToScimDto)
+        int totalResults = members.size();
+        int safeStartIndex = startIndex == null ? 1 : Math.max(1, startIndex);
+        int safeCount = count == null ? 100 : Math.min(100, Math.max(1, count));
+        int fromIndex = Math.min(safeStartIndex - 1, totalResults);
+        int toIndex = Math.min(fromIndex + safeCount, totalResults);
+
+        List<ScimUserDto> resources = members.subList(fromIndex, toIndex).stream()
+                .map(this::mapMemberToScimDto)
                 .collect(Collectors.toList());
 
         return ScimListResponse.<ScimUserDto>builder()
-                .totalResults(resources.size())
-                .startIndex(startIndex != null ? startIndex : 1)
-                .itemsPerPage(count != null ? count : resources.size())
+                .totalResults(totalResults)
+                .startIndex(safeStartIndex)
+                .itemsPerPage(resources.size())
                 .Resources(resources)
                 .build();
+    }
+
+    private String extractScimUsernameFilter(String filter) {
+        if (filter == null || filter.isBlank()) {
+            return null;
+        }
+        Matcher matcher = Pattern.compile("(?i)userName\\s+eq\\s+\"([^\"]*)\"").matcher(filter);
+        return matcher.find() ? matcher.group(1).trim() : null;
     }
 
     @Override
     @Transactional(readOnly = true)
     public ScimUserDto scimGetUser(String scimUserId, Long companyId) {
         Long id = Long.parseLong(scimUserId);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("SCIM User not found: " + scimUserId));
-        return mapUserToScimDto(user);
+        return mapMemberToScimDto(requireScimCompanyMember(id, companyId));
     }
 
     @Override
@@ -861,13 +987,6 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
 
         if (existing.isPresent()) {
             user = existing.get();
-            // Idempotent update
-            user.setActive(userDto.getActive() != null ? userDto.getActive() : true);
-            if (userDto.getName() != null) {
-                if (userDto.getName().getGivenName() != null) user.setFirstName(userDto.getName().getGivenName());
-                if (userDto.getName().getFamilyName() != null) user.setLastName(userDto.getName().getFamilyName());
-            }
-            user = userRepository.save(user);
         } else {
             String given = userDto.getName() != null && userDto.getName().getGivenName() != null ? userDto.getName().getGivenName() : "SCIM";
             String family = userDto.getName() != null && userDto.getName().getFamilyName() != null ? userDto.getName().getFamilyName() : "User";
@@ -885,7 +1004,21 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
             user = userRepository.save(user);
         }
 
-        // Provision Company Member
+        // A SCIM sync for one tenant must only mutate that tenant's membership.
+        // The User record is global and may be shared by other company memberships.
+        Optional<CompanyMember> existingMember = companyMemberRepository.findByCompanyIdAndUserId(companyId, user.getId());
+        if (existingMember.isPresent()) {
+            CompanyMember member = existingMember.get();
+            member.setStatus(Boolean.FALSE.equals(userDto.getActive())
+                    ? CompanyMemberStatus.SUSPENDED
+                    : CompanyMemberStatus.ACTIVE);
+            companyMemberRepository.save(member);
+            recordLedger(companyId, "SCIM_USER", String.valueOf(user.getId()), "SCIM_USER_PROVISIONED",
+                    null, member.getStatus().name(), "scim-sync-agent", "ROLE_SCIM",
+                    String.format("{\"email\":\"%s\",\"idempotent\":true}", finalEmail));
+            return mapMemberToScimDto(member);
+        }
+
         if (!companyMemberRepository.existsByCompanyIdAndUserId(companyId, user.getId())) {
             Company company = companyRepository.findById(companyId).orElse(null);
             CompanyMember member = CompanyMember.builder()
@@ -894,6 +1027,9 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
                     .role(CompanyRole.INTERVIEWER)
                     .status(CompanyMemberStatus.ACTIVE)
                     .build();
+            if (Boolean.FALSE.equals(userDto.getActive())) {
+                member.setStatus(CompanyMemberStatus.SUSPENDED);
+            }
             companyMemberRepository.save(member);
         }
 
@@ -908,8 +1044,9 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
     @Transactional
     public ScimUserDto scimPatchUser(String scimUserId, Map<String, Object> patchRequest, Long companyId) {
         Long id = Long.parseLong(scimUserId);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("SCIM User not found: " + scimUserId));
+        CompanyMember member = requireScimCompanyMember(id, companyId);
+        User user = member.getUser();
+        Boolean requestedActive = null;
 
         // Check if operations contains active: false
         if (patchRequest.containsKey("Operations")) {
@@ -919,38 +1056,69 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
                 if (val instanceof Map) {
                     Map<String, Object> valMap = (Map<String, Object>) val;
                     if (valMap.containsKey("active")) {
-                        boolean active = Boolean.parseBoolean(String.valueOf(valMap.get("active")));
-                        user.setActive(active);
+                        requestedActive = Boolean.parseBoolean(String.valueOf(valMap.get("active")));
                     }
                 } else if (Boolean.FALSE.equals(val) || "false".equalsIgnoreCase(String.valueOf(val))) {
-                    user.setActive(false);
+                    requestedActive = false;
                 }
             }
         }
 
-        user = userRepository.save(user);
+        if (requestedActive != null) {
+            member.setStatus(requestedActive ? CompanyMemberStatus.ACTIVE : CompanyMemberStatus.SUSPENDED);
+            companyMemberRepository.save(member);
 
-        // Deactivate company member status if deactivated
-        if (!user.isActive()) {
-            companyMemberRepository.findByCompanyIdAndUserId(companyId, user.getId())
-                    .ifPresent(m -> {
-                        m.setStatus(CompanyMemberStatus.SUSPENDED);
-                        companyMemberRepository.save(m);
-                    });
+            boolean otherActiveMembershipExists = companyMemberRepository.findByUserId(user.getId()).stream()
+                    .anyMatch(other -> !companyId.equals(other.getCompanyId())
+                            && other.getStatus() == CompanyMemberStatus.ACTIVE);
+            if (requestedActive || !otherActiveMembershipExists) {
+                user.setActive(requestedActive);
+                user = userRepository.save(user);
+            }
         }
 
         recordLedger(companyId, "SCIM_USER", String.valueOf(user.getId()), "SCIM_USER_PATCHED",
-                null, user.isActive() ? "ACTIVE" : "SUSPENDED", "scim-sync-agent", "ROLE_SCIM",
-                String.format("{\"active\":%b}", user.isActive()));
+                null, member.getStatus() == CompanyMemberStatus.ACTIVE ? "ACTIVE" : "SUSPENDED",
+                "scim-sync-agent", "ROLE_SCIM",
+                String.format("{\"active\":%b}", member.getStatus() == CompanyMemberStatus.ACTIVE));
 
-        return mapUserToScimDto(user);
+        return mapMemberToScimDto(member);
+    }
+
+    private ScimUserDto mapMemberToScimDto(CompanyMember member) {
+        ScimUserDto dto = mapUserToScimDto(member.getUser());
+        dto.setActive(member.getStatus() == CompanyMemberStatus.ACTIVE && member.getUser().isActive());
+        return dto;
+    }
+
+    private CompanyMember requireScimCompanyMember(Long userId, Long companyId) {
+        if (companyId == null) {
+            throw new SecurityException("SCIM credential is not bound to a company");
+        }
+        return companyMemberRepository.findByCompanyIdAndUserId(companyId, userId)
+                .filter(member -> member.getStatus() != CompanyMemberStatus.REMOVED
+                        && member.getStatus() != CompanyMemberStatus.DELETED)
+                .orElseThrow(() -> new SecurityException("SCIM user is not a member of the credential company"));
     }
 
     // Helper: Enforce Auditor Zero-Mutation Guard (INV-SSO-08)
     private void assertNonAuditorRole(String actorRole) {
-        if (actorRole != null && (actorRole.contains("ROLE_SUPPORT_AUDITOR") || actorRole.contains("ROLE_SUPPORT_QUALITY_AUDITOR"))) {
+        if (actorRole != null && (actorRole.contains("ROLE_SUPPORT_AUDITOR")
+                || actorRole.contains("ROLE_SUPPORT_QUALITY_AUDITOR"))) {
             log.warn("Auditor Zero-Mutation Guard: Mutation rejected for audit role [{}]", actorRole);
             throw new SecurityException("Auditor Zero-Mutation Guard: Mutation operations prohibited for audit roles");
+        }
+        Set<String> allowedMutationRoles = Set.of(
+                "ROLE_ADMIN",
+                "ROLE_SUPER_ADMIN",
+                "ROLE_SYSTEM_ADMIN",
+                "ROLE_COMPANY_OWNER",
+                "ROLE_COMPANY_ADMIN",
+                "ROLE_SUPPORT_ADMIN"
+        );
+        if (actorRole == null || !allowedMutationRoles.contains(actorRole)) {
+            log.warn("SSO management authorization rejected for role [{}]", actorRole);
+            throw new SecurityException("SSO management requires an authorized administrator role");
         }
     }
 

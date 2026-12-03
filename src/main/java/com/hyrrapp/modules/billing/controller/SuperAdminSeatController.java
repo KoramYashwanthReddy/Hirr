@@ -26,7 +26,7 @@ public class SuperAdminSeatController {
     private final CompanySeatService companySeatService;
 
     @GetMapping("/directory")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Page<SuperAdminSeatDirectoryItemDto>>> getSeatDirectory(
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "overAllocated", required = false) Boolean overAllocated,
@@ -37,7 +37,7 @@ public class SuperAdminSeatController {
     }
 
     @GetMapping("/company/{companyId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminSeatDetailsDto>> getSeatDetails(
             @PathVariable("companyId") Long companyId
     ) {
@@ -46,7 +46,7 @@ public class SuperAdminSeatController {
     }
 
     @PostMapping("/company/{companyId}/adjust-limit")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<CompanySeatInventoryDto>> adjustSeatLimit(
             @PathVariable("companyId") Long companyId,
             @Valid @RequestBody AdjustSeatLimitRequest request,

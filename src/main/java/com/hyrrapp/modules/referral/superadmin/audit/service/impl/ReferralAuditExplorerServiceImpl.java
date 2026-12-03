@@ -779,7 +779,7 @@ public class ReferralAuditExplorerServiceImpl implements ReferralAuditExplorerSe
     }
 
     private boolean isPlatformAdmin(UserPrincipal principal) {
-        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
     }
 
     private Long resolveEffectiveCompanyId(UserPrincipal principal, Long requestedCompanyId) {

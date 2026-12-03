@@ -164,6 +164,26 @@ class Module133SsoIdentityFederationTest {
     }
 
     @Test
+    @DisplayName("SSO management rejects authenticated non-administrator roles")
+    void ssoManagement_rejectsNonAdministratorRole() {
+        CreateSsoConfigRequest request = CreateSsoConfigRequest.builder()
+                .companyId(1L)
+                .corporateDomain("acme.example")
+                .idpType("OIDC_GENERIC")
+                .displayName("Acme SSO")
+                .issuerUrl("https://idp.example/issuer")
+                .clientId("client")
+                .authorizationEndpoint("https://idp.example/authorize")
+                .tokenEndpoint("https://idp.example/token")
+                .jwksUri("https://idp.example/jwks")
+                .build();
+
+        assertThrows(SecurityException.class,
+                () -> ssoService.createConfig(request, "member", "ROLE_USER"));
+        verify(configRepository, never()).save(any(SsoConfigurationEntity.class));
+    }
+
+    @Test
     @DisplayName("Scenario 04: createConfig validates corporate domain format and cross-tenant collision (INV-SSO-01)")
     void test04_createConfig_validatesDomainFormat() {
         CreateSsoConfigRequest invalidReq = CreateSsoConfigRequest.builder()
@@ -361,7 +381,7 @@ class Module133SsoIdentityFederationTest {
             return u;
         });
         when(tokenProvider.generateTokenFromUserDetails(any(UserPrincipal.class))).thenReturn("jwt.token.val");
-        when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
+        when(tokenProvider.getExpirationMs()).thenReturn(900000L);
 
         SsoCallbackRequest req = SsoCallbackRequest.builder()
                 .code("authz-code-123")
@@ -462,7 +482,13 @@ class Module133SsoIdentityFederationTest {
 
         // Deactivation via patch
         User existingUser = User.builder().id(77L).email("scim.user@techcorp.com").active(true).build();
-        when(userRepository.findById(77L)).thenReturn(Optional.of(existingUser));
+        CompanyMember existingMember = CompanyMember.builder()
+                .companyId(1L)
+                .userId(77L)
+                .user(existingUser)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build();
+        when(companyMemberRepository.findByCompanyIdAndUserId(1L, 77L)).thenReturn(Optional.of(existingMember));
 
         Map<String, Object> patchOps = Map.of(
                 "Operations", List.of(Map.of("op", "replace", "value", Map.of("active", false)))
@@ -474,6 +500,32 @@ class Module133SsoIdentityFederationTest {
         assertFalse(existingUser.isActive()); // Safely deactivated, never deleted from repository!
 
         verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("SCIM tenant isolation: list, get, and patch are restricted to the credential company")
+    void scimOperations_areCompanyScoped() {
+        User companyUser = User.builder().id(77L).email("member@acme.com").active(true).build();
+        CompanyMember member = CompanyMember.builder()
+                .companyId(1L)
+                .userId(77L)
+                .user(companyUser)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build();
+        when(companyMemberRepository.findByCompanyId(1L)).thenReturn(List.of(member));
+        when(companyMemberRepository.findByCompanyIdAndUserId(1L, 77L)).thenReturn(Optional.of(member));
+
+        ScimListResponse<ScimUserDto> users = ssoService.scimGetUsers(null, 1, 100, 1L);
+        assertEquals(1, users.getTotalResults());
+        assertEquals("member@acme.com", users.getResources().get(0).getUserName());
+        assertEquals(1, users.getItemsPerPage());
+        assertEquals(1, users.getStartIndex());
+        assertEquals("member@acme.com", ssoService.scimGetUser("77", 1L).getUserName());
+
+        assertThrows(SecurityException.class, () -> ssoService.scimGetUser("77", 2L));
+        assertThrows(SecurityException.class, () -> ssoService.scimPatchUser("77", Map.of(), 2L));
+        verify(userRepository, never()).findAll();
+        verify(userRepository, never()).findById(77L);
     }
 
     @Test

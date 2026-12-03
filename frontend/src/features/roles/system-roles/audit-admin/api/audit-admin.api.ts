@@ -1,8 +1,9 @@
 import { AuditLogEntry, TamperProofChainState, ChainVerificationResult } from '../types/audit-admin.types';
 import { DEFAULT_CHAIN_STATE, DEFAULT_AUDIT_LOGS } from '../data/audit-admin.data';
+import { authFetch, getBrowserAccessToken } from '../../../../../core/auth/session';
 
 const getHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -13,7 +14,7 @@ const getHeaders = (): Record<string, string> => {
 export const auditAdminApi = {
   async getAuditLogs(): Promise<AuditLogEntry[]> {
     try {
-      const res = await fetch('/api/admin/audit-logs?page=0&size=10', { headers: getHeaders() });
+      const res = await authFetch('/api/admin/audit-logs?page=0&size=10', { headers: getHeaders() });
       if (res.ok) {
         const body = await res.json();
         if (body.data?.content) return body.data.content;
@@ -24,7 +25,7 @@ export const auditAdminApi = {
 
   async getChainState(): Promise<TamperProofChainState> {
     try {
-      const res = await fetch('/api/v1/audit/attestation/state', { headers: getHeaders() });
+      const res = await authFetch('/api/v1/audit/attestation/state', { headers: getHeaders() });
       if (res.ok) {
         const body = await res.json();
         if (body.data) return body.data;
@@ -36,7 +37,7 @@ export const auditAdminApi = {
   async verifyChainIntegrity(): Promise<ChainVerificationResult> {
     const verifiedAt = new Date().toLocaleTimeString();
     try {
-      const res = await fetch('/api/v1/audit/attestation/verify', {
+      const res = await authFetch('/api/v1/audit/attestation/verify', {
         method: 'POST',
         headers: getHeaders(),
       });

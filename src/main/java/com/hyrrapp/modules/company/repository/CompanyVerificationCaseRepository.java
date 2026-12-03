@@ -20,6 +20,9 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
 
     Optional<CompanyVerificationCase> findByCaseNumber(String caseNumber);
 
+    @Query("SELECT c FROM CompanyVerificationCase c LEFT JOIN FETCH c.company LEFT JOIN FETCH c.ownerUser WHERE c.caseNumber = :caseNumber")
+    Optional<CompanyVerificationCase> findByCaseNumberWithCompany(@Param("caseNumber") String caseNumber);
+
     Optional<CompanyVerificationCase> findByCompanyId(Long companyId);
 
     Optional<CompanyVerificationCase> findByIdAndCompanyId(Long id, Long companyId);
@@ -31,6 +34,15 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
     Optional<CompanyVerificationCase> findByCaseNumberAndCompanyId(String caseNumber, Long companyId);
 
     Optional<CompanyVerificationCase> findByOwnerUserId(Long ownerUserId);
+
+    @Query("SELECT c FROM CompanyVerificationCase c LEFT JOIN FETCH c.company LEFT JOIN FETCH c.ownerUser WHERE c.ownerUser.id = :ownerUserId")
+    Optional<CompanyVerificationCase> findByOwnerUserIdWithCompany(@Param("ownerUserId") Long ownerUserId);
+
+    @Query("SELECT c FROM CompanyVerificationCase c LEFT JOIN FETCH c.company LEFT JOIN FETCH c.ownerUser WHERE c.company.id = :companyId")
+    Optional<CompanyVerificationCase> findByCompanyIdWithCompany(@Param("companyId") Long companyId);
+
+    @Query("SELECT c FROM CompanyVerificationCase c LEFT JOIN FETCH c.company LEFT JOIN FETCH c.ownerUser WHERE c.id = :id")
+    Optional<CompanyVerificationCase> findByIdWithCompany(@Param("id") Long id);
 
     boolean existsByCompanyId(Long companyId);
 

@@ -13,8 +13,5 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ForgotPasswordResponse {
 
-    private String email;
     private String message;
-    private String resetToken;
-    private String resetLink;
 }

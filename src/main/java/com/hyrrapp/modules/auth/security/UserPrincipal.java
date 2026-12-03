@@ -34,6 +34,8 @@ public class UserPrincipal implements UserDetails {
     private final String password;
 
     private final Role role;
+    @Builder.Default
+    private final long credentialVersion = 0;
     private final boolean enabled;
     @Builder.Default
     private final boolean accountNonExpired = true;
@@ -44,10 +46,21 @@ public class UserPrincipal implements UserDetails {
     private final Set<String> supportRoles = new HashSet<>();
 
     public UserPrincipal(Long id, String firstName, String lastName, String email, String password, Role role, boolean enabled, Collection<? extends GrantedAuthority> authorities) {
-        this(id, firstName, lastName, email, password, role, enabled, true, true, authorities, Collections.emptySet());
+        this(id, firstName, lastName, email, password, role, 0, enabled, true, true, authorities, Collections.emptySet());
     }
 
     public static UserPrincipal create(User user, List<CompanyMember> memberships, List<SupportRoleAssignmentEntity> supportRoleAssignments) {
+        return create(user, memberships, supportRoleAssignments, true);
+    }
+
+    /**
+     * Builds the principal while incorporating the durable IAM lock state.
+     * The existing overload remains the compatibility path for callers that
+     * only have the User aggregate available.
+     */
+    public static UserPrincipal create(User user, List<CompanyMember> memberships,
+                                       List<SupportRoleAssignmentEntity> supportRoleAssignments,
+                                       boolean securityProfileNonLocked) {
         Set<GrantedAuthority> authorities = new HashSet<>();
         Set<String> activeSupportRoles = new HashSet<>();
 
@@ -91,7 +104,8 @@ public class UserPrincipal implements UserDetails {
         boolean accountNonLocked = user.isActive()
                 && !user.isDeleted()
                 && !"LOCKED".equalsIgnoreCase(user.getStatus())
-                && !"SUSPENDED".equalsIgnoreCase(user.getStatus());
+                && !"SUSPENDED".equalsIgnoreCase(user.getStatus())
+                && securityProfileNonLocked;
 
         return UserPrincipal.builder()
                 .id(user.getId())
@@ -100,6 +114,7 @@ public class UserPrincipal implements UserDetails {
                 .email(user.getEmail())
                 .password(user.getPassword())
                 .role(user.getRole())
+                .credentialVersion(user.getCredentialVersion())
                 .enabled(user.isEnabled())
                 .accountNonExpired(accountNonExpired)
                 .accountNonLocked(accountNonLocked)

@@ -26,7 +26,7 @@ public interface AuditPlatformEventRepository extends JpaRepository<AuditPlatfor
 
     @Query("SELECT e FROM AuditPlatformEventEntity e WHERE " +
             "(:category IS NULL OR e.eventCategory = :category) AND " +
-            "(:actorEmail IS NULL OR LOWER(e.actorEmail) LIKE LOWER(CONCAT('%', :actorEmail, '%'))) AND " +
+            "(:actorEmailPattern IS NULL OR LOWER(e.actorEmail) LIKE :actorEmailPattern) AND " +
             "(:companyScope IS NULL OR e.companyScope = :companyScope) AND " +
             "(:outcome IS NULL OR e.outcome = :outcome) AND " +
             "(:startTime IS NULL OR e.recordedAt >= :startTime) AND " +
@@ -34,7 +34,7 @@ public interface AuditPlatformEventRepository extends JpaRepository<AuditPlatfor
             "ORDER BY e.recordedAt DESC")
     Page<AuditPlatformEventEntity> searchEvents(
             @Param("category") String category,
-            @Param("actorEmail") String actorEmail,
+            @Param("actorEmailPattern") String actorEmailPattern,
             @Param("companyScope") String companyScope,
             @Param("outcome") String outcome,
             @Param("startTime") Instant startTime,

@@ -45,7 +45,15 @@ export const adminNavigationApi = {
             if (typeof authApi !== 'undefined' && typeof authApi.logout === 'function') {
                 await authApi.logout();
             }
-            const res = await fetch('/api/auth/logout', { method: 'POST' });
+            const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
+            const csrfBody = await csrfResponse.json();
+            const csrfToken = csrfBody && csrfBody.data && csrfBody.data.token;
+            if (!csrfResponse.ok || typeof csrfToken !== 'string') throw new Error('Secure logout could not be initialized.');
+            const res = await fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: { 'X-XSRF-TOKEN': csrfToken },
+                credentials: 'same-origin'
+            });
             if (res.ok) return await res.json();
         } catch (e) {
             console.warn('Backend logout API call error:', e);

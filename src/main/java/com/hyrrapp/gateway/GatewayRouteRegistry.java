@@ -87,8 +87,11 @@ public class GatewayRouteRegistry {
         addDefault("billing-webhooks-legacy", "/api/webhooks/payments/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("billing-webhooks-canonical", "/api/v1/billing/webhooks/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("billing-webhooks-canonical-singular", "/api/v1/billing/webhook/**", "local", false, List.of(), "webhook_ingress", 5000);
-        addDefault("billing-admin-v1", "/api/v1/billing/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
-        addDefault("billing-superadmin", "/api/super-admin/billing/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api", 10000);
+        addDefault("billing-admin-v1", "/api/v1/billing/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api", 10000);
+        addDefault("billing-superadmin", "/api/super-admin/billing/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api", 10000);
+        addDefault("system-roles-v1", "/api/v1/system-roles/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
+        addDefault("system-admin", "/api/system-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
+        addDefault("system-admin-v1", "/api/v1/system-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
         addDefault("billing-v1-subscriptions", "/api/v1/subscriptions/**", "local", true, List.of(), "subscription_lifecycle", 5000);
         addDefault("billing-v1-payments", "/api/v1/payments/**", "local", true, List.of(), "payment_checkout", 10000);
         addDefault("billing-v1-invoices", "/api/v1/invoices/**", "local", true, List.of(), "api", 5000);
@@ -96,10 +99,10 @@ public class GatewayRouteRegistry {
         addDefault("billing-v1-entitlements", "/api/v1/entitlements/**", "local", true, List.of(), "api", 3000);
         addDefault("billing-v1", "/api/v1/billing/**", "local", true, List.of(), "api", 5000);
         addDefault("billing-v1-plans", "/api/v1/billing/plans/**", "local", false, List.of(), "api", 3000);
-        addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
-        addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
-        addDefault("resume-intelligence-admin-v1", "/api/v1/admin/resume-intelligence/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
-        addDefault("resume-monitoring-admin-v1", "/api/v1/admin/resume-monitoring/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
+        addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
+        addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
+        addDefault("resume-intelligence-admin-v1", "/api/v1/admin/resume-intelligence/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"), "api");
+        addDefault("resume-monitoring-admin-v1", "/api/v1/admin/resume-monitoring/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"), "api");
         addDefault("integrations-v1", "/api/v1/integrations/**", "local", true, List.of(), "api");
         addDefault("search-v1", "/api/v1/search/**", "local", false, List.of(), "api");
         addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api");

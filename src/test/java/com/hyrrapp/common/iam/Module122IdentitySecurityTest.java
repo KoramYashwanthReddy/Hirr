@@ -11,6 +11,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
 import com.hyrrapp.modules.auth.service.TokenBlacklistService;
 import com.hyrrapp.modules.support.authorization.security.SupportSecurityEvaluator;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +63,9 @@ class Module122IdentitySecurityTest {
     @Mock
     private TokenBlacklistService tokenBlacklistService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     private AdvancedIdentitySecurityServiceImpl iamSecurityService;
     private SupportSecurityEvaluator securityEvaluator;
 
@@ -85,6 +89,7 @@ class Module122IdentitySecurityTest {
                 userRepository,
                 passwordEncoder,
                 tokenBlacklistService,
+                refreshTokenService,
                 objectMapper
         );
         securityEvaluator = new SupportSecurityEvaluator(null);
@@ -92,18 +97,21 @@ class Module122IdentitySecurityTest {
         superAdmin = UserPrincipal.builder()
                 .id(1L)
                 .email("superadmin@hyrrapp.com")
+                .enabled(true)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"), new SimpleGrantedAuthority("ROLE_ADMIN")))
                 .build();
 
         platformAdmin = UserPrincipal.builder()
                 .id(2L)
                 .email("admin@hyrrapp.com")
+                .enabled(true)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_ADMIN")))
                 .build();
 
         regularUser = UserPrincipal.builder()
                 .id(100L)
                 .email("user100@example.com")
+                .enabled(true)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_USER")))
                 .build();
 
@@ -374,6 +382,8 @@ class Module122IdentitySecurityTest {
         iamSecurityService.revokeAllUserSessionsOnCredentialChange(100L, "PASSWORD_RESET");
 
         verify(tokenBlacklistService).revokeAllOtherSessions(eq("user100@example.com"), any());
+        verify(userRepository).incrementCredentialVersion(100L);
+        verify(refreshTokenService).revokeAllUserTokens(100L, "PASSWORD_RESET");
         verify(userSecurityProfileRepository).save(any(UserSecurityProfileEntity.class));
         verify(auditLedgerRepository, atLeastOnce()).save(any(IamSecurityAuditLedgerEntity.class));
     }
@@ -393,6 +403,38 @@ class Module122IdentitySecurityTest {
         assertTrue(token.getAuthToken().startsWith("STEPUP-VERIFIED-"));
         assertEquals("OP_MODIFY_SECURITY_CONFIG", token.getOperationScope());
         assertEquals(900, token.getValiditySeconds());
+    }
+
+    @Test
+    @DisplayName("Step-up verification rejects a six-digit value without verifier evidence")
+    void stepUpRejectsFormerDevelopmentBypass() {
+        when(passwordEncoder.matches("000000", superAdminEntity.getPassword())).thenReturn(false);
+        StepUpReauthVerifyRequest request = StepUpReauthVerifyRequest.builder()
+                .operationScope("OP_MODIFY_SECURITY_CONFIG")
+                .credential("000000")
+                .build();
+
+        assertThrows(AccessDeniedException.class,
+                () -> iamSecurityService.verifyStepUpReauth(request, superAdmin, "127.0.0.1"));
+        verify(stepUpAuthorizationRepository, never()).save(any(StepUpAuthorizationEntity.class));
+    }
+
+    @Test
+    @DisplayName("Step-up authorization cannot be replayed for a different protected operation")
+    void stepUpTokenIsBoundToItsOperationScope() {
+        StepUpAuthorizationEntity token = StepUpAuthorizationEntity.builder()
+                .authToken("STEPUP-BOUND-001")
+                .userId(1L)
+                .userEmail("superadmin@hyrrapp.com")
+                .operationScope("OP_ASSIGN_ADMIN_ROLE")
+                .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                .consumed(false)
+                .build();
+        when(stepUpAuthorizationRepository.findByAuthToken("STEPUP-BOUND-001")).thenReturn(Optional.of(token));
+
+        assertThrows(AccessDeniedException.class,
+                () -> iamSecurityService.assertPrivilegedOperation("OP_MODIFY_SECURITY_CONFIG", superAdmin, 100L, "STEPUP-BOUND-001"));
+        assertFalse(token.getConsumed());
     }
 
     @Test

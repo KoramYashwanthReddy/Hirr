@@ -63,21 +63,19 @@ public class CacheAsideService {
 
         // 1. Check Redis Cache
         if (cacheService != null && cacheService.isAvailable()) {
+            Optional<T> cached = Optional.empty();
             try {
-                Optional<T> cached = cacheService.get(cacheKey, type);
-                if (cached.isPresent()) {
-                    // Critical Tenant Authorization Barrier: verify tenant ownership BEFORE returning cached item
-                    if (tenantGuard != null && resourceCompanyId != null) {
-                        tenantGuard.assertBelongsToTenant(resourceCompanyId, resourceType, resourceId);
-                    }
-
-                    recordMetrics(cacheName, "hit", Duration.between(start, Instant.now()));
-                    return cached;
-                }
+                cached = cacheService.get(cacheKey, type);
             } catch (Exception ex) {
-                log.warn("Redis GET error for key [{}] in cache [{}]: {}. Falling back to PostgreSQL.",
-                        cacheKey, cacheName, ex.getMessage());
+                log.warn("Redis GET failed for cache [{}]; consulting the authoritative source.", cacheName);
                 recordMetrics(cacheName, "fallback", Duration.between(start, Instant.now()));
+            }
+            if (cached.isPresent()) {
+                if (tenantGuard != null && resourceCompanyId != null) {
+                    tenantGuard.assertBelongsToTenant(resourceCompanyId, resourceType, resourceId);
+                }
+                recordMetrics(cacheName, "hit", Duration.between(start, Instant.now()));
+                return cached;
             }
         }
 
@@ -100,7 +98,7 @@ public class CacheAsideService {
                     long finalTtlSeconds = calculateJitteredTtl(ttl != null ? ttl.getSeconds() : 120);
                     cacheService.set(cacheKey, value, finalTtlSeconds);
                 } catch (Exception ex) {
-                    log.warn("Failed to populate Redis cache for key [{}]: {}", cacheKey, ex.getMessage());
+                    log.warn("Failed to populate Redis cache [{}].", cacheName);
                 }
             }
         }

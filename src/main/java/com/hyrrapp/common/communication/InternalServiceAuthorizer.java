@@ -43,6 +43,13 @@ public class InternalServiceAuthorizer {
         // 3. Billing Service permissions: permitted to dispatch billing-related notifications & webhooks
         allow("hyrrapp-billing-service", "POST", "/internal/notifications/dispatch", "Dispatch invoice & payment receipts");
         allow("hyrrapp-billing-service", "POST", "/internal/notifications/webhook", "Dispatch payment lifecycle webhooks");
+        allow("hyrrapp-billing-service", "POST", "/internal/v1/iam/enforcement/evaluate", "Remote canonical authorization evaluation");
+        allow("hyrrapp-billing-service", "GET", "/internal/v1/iam/enforcement/snapshots/active", "Retrieve verified policy snapshot");
+        allow("hyrrapp-billing-service", "POST", "/internal/v1/iam/enforcement/consumers/acknowledge", "Acknowledge policy release");
+        allow("hyrrapp-notification-service", "GET", "/internal/v1/iam/enforcement/snapshots/active", "Retrieve verified policy snapshot");
+        allow("hyrrapp-notification-service", "POST", "/internal/v1/iam/enforcement/consumers/acknowledge", "Acknowledge policy release");
+        allow("hirrapp-monolith", "POST", "/internal/v1/iam/enforcement/**", "Monolith internal enforcement coordination");
+        allow("hyrrapp-core", "POST", "/internal/v1/iam/enforcement/**", "Core internal enforcement coordination");
         allow("hirrapp-billing", "POST", "/internal/notifications/dispatch", "Dispatch invoice & payment receipts");
 
         // 4. Background Workers & Jobs: permitted to trigger batch jobs and status evaluations

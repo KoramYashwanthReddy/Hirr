@@ -80,7 +80,7 @@ public class CompanyTenantController {
     }
 
     /**
-     * Direct atomic ownership transfer from current owner to another active team member.
+     * Compatibility endpoint that initiates the canonical, recipient-accepted ownership transfer workflow.
      */
     @PostMapping("/company/{companyId}/ownership-transfer/direct")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER')")
@@ -94,7 +94,7 @@ public class CompanyTenantController {
         String actorEmail = principal != null ? principal.getUsername() : "owner@company.com";
         OwnershipTransferResponse response = companyTenantService.directOwnershipTransfer(
                 companyId, request.getNewOwnerUserId(), actorEmail);
-        return ResponseEntity.ok(ApiResponse.success("Ownership transferred successfully", response));
+        return ResponseEntity.ok(ApiResponse.success("Ownership transfer initiated; recipient acceptance is required", response));
     }
 
     /**

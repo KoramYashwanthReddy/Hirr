@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -28,6 +29,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import org.mockito.ArgumentCaptor;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -58,6 +62,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    private com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
 
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
@@ -271,11 +278,16 @@ class AuthControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(forgotReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.resetToken").isString())
+                .andExpect(jsonPath("$.data.resetToken").doesNotExist())
                 .andReturn();
 
-        JsonNode forgotNode = objectMapper.readTree(forgotResult.getResponse().getContentAsString());
-        String token = forgotNode.path("data").path("resetToken").asText();
+        assertThat(objectMapper.readTree(forgotResult.getResponse().getContentAsString())
+                .path("data").path("message").asText()).contains("If an account exists");
+        ArgumentCaptor<com.hyrrapp.modules.email.dto.SendEmailRequest> emailCaptor =
+                ArgumentCaptor.forClass(com.hyrrapp.modules.email.dto.SendEmailRequest.class);
+        verify(emailCommunicationService).sendEmail(emailCaptor.capture());
+        String resetLink = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("resetLink"));
+        String token = resetLink.substring(resetLink.indexOf("token=") + 6);
 
         com.hyrrapp.modules.auth.dto.ResetPasswordRequest resetReq = new com.hyrrapp.modules.auth.dto.ResetPasswordRequest(
                 "reset.user@example.com",

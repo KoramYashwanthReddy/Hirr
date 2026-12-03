@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'MODERATOR')")
 @RequiredArgsConstructor
 public class AdminVerificationCenterController {
 
@@ -58,6 +58,17 @@ public class AdminVerificationCenterController {
             Authentication authentication) {
         VerificationCaseResponse response = adminVerificationService.approveStage(caseId, stageType, authentication.getName(), request);
         return ResponseEntity.ok(ApiResponse.success("Verification stage " + stageType + " approved", response));
+    }
+
+    @PostMapping("/{caseId}/approve")
+    @PreAuthorize("@verificationSecurity.canApproveCase(#caseId)")
+    public ResponseEntity<ApiResponse<VerificationCaseResponse>> approveCase(
+            @PathVariable Long caseId,
+            @RequestBody(required = false) StageReviewRequest request,
+            Authentication authentication) {
+        VerificationCaseResponse response = adminVerificationService.approveFullCase(
+                caseId, authentication.getName(), request != null ? request.getNotes() : "Full verification approved by administrator");
+        return ResponseEntity.ok(ApiResponse.success("Verification case approved and organization workspace activated", response));
     }
 
     @PostMapping("/{caseId}/request-changes")

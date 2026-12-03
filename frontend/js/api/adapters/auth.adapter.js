@@ -15,10 +15,10 @@ export const authAdapter = {
         });
 
         if (response && response.success && response.data) {
-            const { accessToken, refreshToken, user, requiresTwoFactor } = response.data;
+            const { accessToken, user, requiresTwoFactor } = response.data;
             if (!requiresTwoFactor) {
                 if (accessToken) storage.setToken(accessToken);
-                if (refreshToken) storage.setRefreshToken(refreshToken);
+                storage.setRefreshToken(null);
                 if (user) storage.setUser(user);
                 authManager.notify('logged-in', { user });
             }
@@ -31,9 +31,9 @@ export const authAdapter = {
             skipAuthRefresh: true
         });
         if (response && response.success && response.data) {
-            const { accessToken, refreshToken, user } = response.data;
+            const { accessToken, user } = response.data;
             if (accessToken) storage.setToken(accessToken);
-            if (refreshToken) storage.setRefreshToken(refreshToken);
+            storage.setRefreshToken(null);
             if (user) storage.setUser(user);
         }
         return response;
@@ -69,5 +69,17 @@ export const authAdapter = {
 
     async revokeAllOtherSessions() {
         return await httpClient.delete('/api/auth/sessions');
+    },
+
+    async getTrustedDevices() {
+        return await httpClient.get('/api/auth/trusted-devices');
+    },
+
+    async revokeTrustedDevice(deviceId) {
+        return await httpClient.delete(`/api/auth/trusted-devices/${encodeURIComponent(deviceId)}`);
+    },
+
+    async revokeAllTrustedDevices() {
+        return await httpClient.delete('/api/auth/trusted-devices');
     }
 };

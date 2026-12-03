@@ -90,7 +90,7 @@ export const systemAdminIntegrationsInsightsApi = {
   async getApiDocs(topicKey: string = 'overview'): Promise<ApiDocumentation | null> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const path = topicKey === 'overview' ? '/api/super-admin/integrations/docs' : `/api/super-admin/integrations/docs/${topicKey}`;
+      const path = topicKey === 'overview' ? '/api/v1/system-roles/integrations/docs' : `/api/v1/system-roles/integrations/docs/${topicKey}`;
       const res = await adminFetch(path, headers);
       if (res?.ok) {
         const json = await res.json();

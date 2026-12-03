@@ -1,1 +1,1 @@
-export * from './table/JobQueuesPage';
+export * from '../../../common/pages/job-queues';

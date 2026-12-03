@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/features/evaluation")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/features/evaluation", "/api/system-admin/features/evaluation", "/api/super-admin/features/evaluation"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminFeatureEvaluationController {
 

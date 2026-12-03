@@ -34,6 +34,15 @@ public class ProductionHealthIndicator implements HealthIndicator {
             } else {
                 boolean isUp = cacheService.isAvailable();
                 redisHealth = Map.of("enabled", true, "status", isUp ? "UP" : "DOWN");
+                if (!isUp) {
+                    return Health.down()
+                            .withDetail("database", "UP")
+                            .withDetail("redis", redisHealth)
+                            .withDetail("system", "HYRRAPP Redis dependency unavailable")
+                            .withDetail("freeMemoryMB", freeMemory)
+                            .withDetail("totalMemoryMB", totalMemory)
+                            .build();
+                }
             }
 
             return Health.up()

@@ -6,7 +6,7 @@ export const systemAdminGatewaysApi = {
   async getPaymentProviders(): Promise<PaymentProviderConfig[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/payment-providers', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/payment-providers', headers);
       if (res?.ok) {
         const body = await res.json();
         const data = body.data || body;
@@ -22,7 +22,7 @@ export const systemAdminGatewaysApi = {
 
   async setDefaultProvider(provider: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/payment-providers', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/payment-providers', headers, {
       method: 'PUT',
       body: JSON.stringify({ defaultProvider: provider }),
     });
@@ -31,7 +31,7 @@ export const systemAdminGatewaysApi = {
 
   async testPaymentConnection(provider: string, keyId?: string, keySecret?: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/payment-providers/razorpay/test', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/payment-providers/razorpay/test', headers, {
       method: 'POST',
       body: JSON.stringify({ keyId, keySecret }),
     });
@@ -41,7 +41,7 @@ export const systemAdminGatewaysApi = {
   async getPaymentModes(): Promise<PaymentModesConfig> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/payment-modes', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/payment-modes', headers);
       if (res?.ok) {
         const body = await res.json();
         return body.data || body;
@@ -54,7 +54,7 @@ export const systemAdminGatewaysApi = {
 
   async updatePaymentModes(modes: PaymentModesConfig): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/payment-modes', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/payment-modes', headers, {
       method: 'PUT',
       body: JSON.stringify(modes),
     });
@@ -64,7 +64,7 @@ export const systemAdminGatewaysApi = {
   async getWebhookStats(): Promise<WebhookStats> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/monitoring/metrics', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/monitoring/metrics', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;

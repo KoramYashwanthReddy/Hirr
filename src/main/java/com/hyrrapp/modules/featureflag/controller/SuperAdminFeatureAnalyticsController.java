@@ -15,8 +15,8 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/feature-analytics")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/feature-analytics", "/api/system-admin/feature-analytics", "/api/super-admin/feature-analytics"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminFeatureAnalyticsController {
 

@@ -25,8 +25,8 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles", "/api/system-admin", "/api/super-admin"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminTargetingRuleController {
 

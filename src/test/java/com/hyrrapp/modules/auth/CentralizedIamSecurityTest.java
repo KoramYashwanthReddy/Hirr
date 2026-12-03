@@ -32,6 +32,9 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -174,6 +177,47 @@ public class CentralizedIamSecurityTest {
         assertThat(recordA.isRevoked()).isTrue();
         assertThat(recordB.isRevoked()).isTrue();
         assertThat(recordB.getRevokedReason()).isEqualTo("SUSPECTED_TOKEN_REPLAY_ATTACK");
+    }
+
+    @Test
+    @DisplayName("Module 10.4: Concurrent refresh of one credential is serialized and detected as replay")
+    void testConcurrentRefreshReplayIsSerialized() throws Exception {
+        long initialCredentialVersion = testUser.getCredentialVersion();
+        var issued = refreshTokenService.createRefreshToken(testUser, new MockHttpServletRequest());
+        CountDownLatch start = new CountDownLatch(1);
+
+        CompletableFuture<Boolean> first = CompletableFuture.supplyAsync(() -> rotateAfter(start, issued.getRawToken()));
+        CompletableFuture<Boolean> second = CompletableFuture.supplyAsync(() -> rotateAfter(start, issued.getRawToken()));
+        start.countDown();
+
+        boolean firstSucceeded = first.get(10, TimeUnit.SECONDS);
+        boolean secondSucceeded = second.get(10, TimeUnit.SECONDS);
+
+        assertThat(List.of(firstSucceeded, secondSucceeded)).containsExactlyInAnyOrder(true, false);
+        assertThat(refreshTokenRepository.findAllByUserAndRevokedFalse(testUser)).isEmpty();
+        assertThat(userRepository.findById(testUser.getId()).orElseThrow().getCredentialVersion())
+                .isEqualTo(initialCredentialVersion + 1);
+    }
+
+    private boolean rotateSuccessfully(String rawToken) {
+        try {
+            refreshTokenService.rotateRefreshToken(rawToken, new MockHttpServletRequest());
+            return true;
+        } catch (UnauthorizedException expectedReplay) {
+            return false;
+        }
+    }
+
+    private boolean rotateAfter(CountDownLatch start, String rawToken) {
+        try {
+            if (!start.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Concurrent refresh test did not start in time");
+            }
+            return rotateSuccessfully(rawToken);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Concurrent refresh test was interrupted", interrupted);
+        }
     }
 
     @Test

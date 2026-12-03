@@ -70,6 +70,11 @@ spec:
                 secretKeyRef:
                   name: hirrapp-backend-secrets
                   key: JWT_SECRET
+            - name: JWT_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hirrapp-backend-secrets
+                  key: JWT_SERVICE_SECRET
           resources:
             requests:
               cpu: 500m

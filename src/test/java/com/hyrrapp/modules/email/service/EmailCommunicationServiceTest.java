@@ -17,6 +17,8 @@ import com.hyrrapp.modules.email.provider.EmailProvider;
 import com.hyrrapp.modules.email.repository.EmailMessageRepository;
 import com.hyrrapp.modules.email.service.impl.EmailCommunicationServiceImpl;
 import com.hyrrapp.modules.email.template.EmailTemplateService;
+import com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload;
+import com.hyrrapp.modules.integration.vault.crypto.VaultEncryptionService;
 import com.hyrrapp.modules.notification.entity.NotificationPreference;
 import com.hyrrapp.modules.notification.repository.NotificationPreferenceRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,6 +77,9 @@ class EmailCommunicationServiceTest {
     @Mock
     private PostgresIdempotentInsert idempotentInsert;
 
+    @Mock
+    private VaultEncryptionService vaultEncryptionService;
+
     @InjectMocks
     private EmailCommunicationServiceImpl emailCommunicationService;
 
@@ -130,6 +135,53 @@ class EmailCommunicationServiceTest {
         assertThat(response.getSentAt()).isNull();
         assertThat(response.getFailureReason()).isNull();
         verify(emailProvider, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("password reset email is encrypted in the outbox and decrypted only for delivery")
+    void passwordResetEmailProtectsRecoveryTokenAtRest() {
+        String rawBody = "<a href='https://app.example/reset#token=one-time-secret'>Reset password</a>";
+        EncryptedPayload encrypted = new EncryptedPayload("ciphertext", "nonce", "key-v1", "AES/GCM/NoPadding");
+        when(emailTemplateService.render(eq(EmailType.PASSWORD_RESET), any())).thenReturn(rawBody);
+        String aad = "email:password-reset:rendered-body:v1:alice@example.com";
+        when(vaultEncryptionService.encrypt(eq(rawBody), eq(aad)))
+                .thenReturn(encrypted);
+        when(emailMessageRepository.saveAndFlush(any(EmailMessage.class))).thenAnswer(invocation -> {
+            EmailMessage message = invocation.getArgument(0);
+            message.setId(42L);
+            message.setCreatedAt(LocalDateTime.now());
+            return message;
+        });
+
+        emailCommunicationService.sendEmail(SendEmailRequest.builder()
+                .recipientEmail("alice@example.com")
+                .emailType(EmailType.PASSWORD_RESET)
+                .subject("Reset password")
+                .build());
+
+        // Inspect the entity passed to persistence, which is the same object returned by saveAndFlush.
+        org.mockito.ArgumentCaptor<EmailMessage> storedCaptor = org.mockito.ArgumentCaptor.forClass(EmailMessage.class);
+        verify(emailMessageRepository).saveAndFlush(storedCaptor.capture());
+        EmailMessage persisted = storedCaptor.getValue();
+        assertThat(persisted.getRenderedBody()).startsWith("vault:v1:");
+        assertThat(persisted.getRenderedBody()).doesNotContain("one-time-secret");
+
+        when(emailProperties.isEnabled()).thenReturn(true);
+        when(emailMessageRepository.findReadyForDelivery(eq(List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED)), eq(5), any(), any(), any()))
+                .thenReturn(List.of(persisted));
+        when(emailMessageRepository.saveAllAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(emailMessageRepository.findById(42L)).thenReturn(Optional.of(persisted));
+        when(vaultEncryptionService.decrypt(encrypted, aad)).thenReturn(rawBody);
+        when(emailProvider.send(any(EmailMessage.class))).thenAnswer(invocation -> {
+            EmailMessage delivered = invocation.getArgument(0);
+            assertThat(delivered.getRenderedBody()).isEqualTo(rawBody);
+            return EmailProviderResult.success("smtp-reset-42");
+        });
+        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(emailCommunicationService.processQueuedEmails()).isEqualTo(1);
+        assertThat(persisted.getRenderedBody()).startsWith("vault:v1:");
+        verify(vaultEncryptionService).decrypt(encrypted, aad);
     }
 
     @Test

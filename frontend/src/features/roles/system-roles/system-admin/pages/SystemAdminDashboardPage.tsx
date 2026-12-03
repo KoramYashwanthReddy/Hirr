@@ -1,1 +1,1 @@
-export { SystemAdminDashboardPage } from './dashboard/overview/SystemAdminDashboardPage';
+export * from '../../common/pages/SystemAdminDashboardPage';

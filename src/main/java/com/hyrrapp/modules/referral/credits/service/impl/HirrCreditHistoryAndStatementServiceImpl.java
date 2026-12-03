@@ -582,7 +582,7 @@ public class HirrCreditHistoryAndStatementServiceImpl implements HirrCreditHisto
     }
 
     private boolean isPlatformAdmin(UserPrincipal principal) {
-        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
     }
 
     private boolean hasCompanyAccess(Long userId, Long companyId) {

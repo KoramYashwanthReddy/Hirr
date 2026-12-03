@@ -64,7 +64,7 @@ public class SupportAuthorizationController {
     }
 
     @PostMapping("/cache/evict")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<Map<String, Object>> evictCache(@RequestParam(required = false) Long userId) {
         authorizationService.invalidateUserCache(userId);
         return ResponseEntity.ok(Map.of(

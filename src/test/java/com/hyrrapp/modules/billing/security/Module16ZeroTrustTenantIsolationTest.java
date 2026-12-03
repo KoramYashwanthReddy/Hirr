@@ -68,7 +68,7 @@ import static org.mockito.Mockito.*;
  * 1. Zero-trust identity and fail-closed authentication.
  * 2. Fail-closed tenant context resolution in TenantAuthorizationService & TenantContextFilter.
  * 3. Prevention of ThreadLocal context leakage across threads and filter invocations.
- * 4. API Gateway external header stripping (X-Company-ID, X-Tenant-ID, X-User-ID, etc.).
+ * 4. API Gateway identity/header stripping while treating X-Company-ID only as an untrusted tenant selector.
  * 5. Strict resource ownership and anti-IDOR checks (invoices, subscriptions, transactions, billing accounts).
  * 6. Administrative privilege separation (Company Owner vs Admin vs Recruiter / Interviewer vs Platform Super Admin).
  * 7. Redis cache tenant isolation barrier.
@@ -420,7 +420,7 @@ public class Module16ZeroTrustTenantIsolationTest {
 
             // Untrusted external headers must be stripped
             assertThat(wrapper.getHeader("X-Tenant-ID")).isNull();
-            assertThat(wrapper.getHeader("X-Company-ID")).isNull();
+            assertThat(wrapper.getHeader("X-Company-ID")).isEqualTo("999");
             assertThat(wrapper.getHeader("X-User-ID")).isNull();
             assertThat(wrapper.getHeader("X-User-Roles")).isNull();
             assertThat(wrapper.getHeader("X-Company-Roles")).isNull();

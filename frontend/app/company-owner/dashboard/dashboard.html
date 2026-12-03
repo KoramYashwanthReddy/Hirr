@@ -6,23 +6,8 @@
     <title>Dashboard — HirrApp Company Owner</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <!-- Immediate Synchronous Auth & Verification Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || 
-                        localStorage.getItem('auth_token') || 
-                        localStorage.getItem('token');
-            if (!token) {
-                window.location.replace('/auth/login/');
-                return;
-            }
-
-            var coStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
-            if (!coStatus || (coStatus !== 'APPROVED' && coStatus !== 'VERIFIED')) {
-                window.location.replace('/onboarding/verification');
-            }
-        })();
-    </script>
+    <!-- Authentication is restored from the HttpOnly refresh cookie by the
+         shared module guard. Bearer access tokens are never read from storage. -->
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +24,7 @@
     <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
     <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
-    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="/app/company-owner/dashboard/dashboard.css">
 </head>
 <body class="co-body">
 
@@ -54,6 +39,10 @@
 
             <!-- Dashboard Page Content Body -->
             <main class="co-content-body">
+                <div id="co-dashboard-status" class="co-dashboard-status" role="status" aria-live="polite" aria-busy="true">
+                    <span data-dashboard-status-message>Loading workspace metrics…</span>
+                    <button id="co-dashboard-retry" type="button" hidden>Retry</button>
+                </div>
                 
                 <!-- ========================================================
                      SECTION 1: PAGE HEADER
@@ -154,8 +143,6 @@
                             <span class="co-kpi-value counter-num" id="stat-offers" data-target="0">0</span>
                         </div>
                         <div class="co-kpi-footer-text">0 hired this period</div>
-                    </div>
-                        <div class="co-kpi-footer-text">6 hired this month</div>
                     </div>
                 </div>
 
@@ -501,6 +488,6 @@
     <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
     <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
     <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
-    <script type="module" src="dashboard.js"></script>
+    <script type="module" src="/app/company-owner/dashboard/dashboard.js"></script>
 </body>
 </html>

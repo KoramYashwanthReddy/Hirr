@@ -17,7 +17,15 @@ public interface CompanyJobService {
 
     CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto);
 
+    default CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto, String currentUsername) {
+        return updateJob(companyId, jobId, dto);
+    }
+
     CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status);
+
+    default CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status, String currentUsername) {
+        return updateJobStatus(companyId, jobId, status);
+    }
 
     CompanyJobDto publishJob(Long companyId, Long jobId, String username);
 
@@ -28,6 +36,10 @@ public interface CompanyJobService {
     CompanyJobDto archiveJob(Long companyId, Long jobId, String username);
 
     void deleteJob(Long companyId, Long jobId);
+
+    default void deleteJob(Long companyId, Long jobId, String currentUsername) {
+        deleteJob(companyId, jobId);
+    }
 
     java.util.Map<String, Object> generateJobShareLink(Long companyId, Long jobId, String channel);
 

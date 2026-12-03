@@ -5,7 +5,7 @@ export const systemAdminPlansApi = {
   async getPlans(): Promise<PlanDefinition[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/plans', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/plans', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -34,7 +34,7 @@ export const systemAdminPlansApi = {
 
   async createPlan(planData: Partial<PlanDefinition>): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/plans', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/plans', headers, {
       method: 'POST',
       body: JSON.stringify(planData),
     });
@@ -43,7 +43,7 @@ export const systemAdminPlansApi = {
 
   async updatePlanStatus(planId: number, status: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/plans/${planId}/status`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/plans/${planId}/status`, headers, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     });
@@ -52,7 +52,7 @@ export const systemAdminPlansApi = {
 
   async deletePlan(planId: number | string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/plans/${planId}`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/plans/${planId}`, headers, {
       method: 'DELETE',
     });
     return res?.json();

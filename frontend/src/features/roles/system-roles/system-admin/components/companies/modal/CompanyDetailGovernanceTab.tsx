@@ -42,7 +42,7 @@ export const CompanyDetailGovernanceTab: React.FC<CompanyDetailGovernanceTabProp
           </span>
         </div>
 
-        <div className="pt-2 flex items-center gap-3">
+        <div className="pt-2 flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={isUpdating}
@@ -65,6 +65,14 @@ export const CompanyDetailGovernanceTab: React.FC<CompanyDetailGovernanceTabProp
               </>
             )}
           </button>
+
+          <a
+            href={`/system-admin/verification/${company.id}`}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs shadow-blue-600/20"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Open Multi-Stage Verification Pipeline</span>
+          </a>
         </div>
       </div>
 

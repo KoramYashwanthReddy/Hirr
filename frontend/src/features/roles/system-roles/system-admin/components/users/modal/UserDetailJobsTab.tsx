@@ -42,10 +42,14 @@ export const UserDetailJobsTab: React.FC<UserDetailJobsTabProps> = ({ jobs, user
                 <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
                   <span className="flex items-center gap-1 font-medium text-slate-700">
                     <Building className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{j.company || 'Enterprise Tenant'}</span>
+                    <span>{j.company || 'Independent'}</span>
                   </span>
-                  <span>•</span>
-                  <span>{j.department || 'Engineering'}</span>
+                  {j.department && (
+                    <>
+                      <span>•</span>
+                      <span>{j.department}</span>
+                    </>
+                  )}
                 </div>
               </div>
               <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
@@ -68,11 +72,11 @@ export const UserDetailJobsTab: React.FC<UserDetailJobsTabProps> = ({ jobs, user
               </div>
               <div className="flex items-center gap-1 truncate">
                 <DollarSign className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="truncate">{j.salaryRange || 'Competitive'}</span>
+                <span className="truncate">{j.salaryRange || 'Undisclosed'}</span>
               </div>
               <div className="flex items-center gap-1 text-slate-400 font-mono text-[10px] justify-end">
                 <Calendar className="w-3 h-3" />
-                <span>{j.createdAt || '2026-11-18'}</span>
+                <span>{j.createdAt || 'N/A'}</span>
               </div>
             </div>
           </div>

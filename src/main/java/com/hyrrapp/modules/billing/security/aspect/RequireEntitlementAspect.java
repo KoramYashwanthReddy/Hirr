@@ -91,7 +91,7 @@ public class RequireEntitlementAspect {
             // Additional explicit role check if specified on the annotation
             if (requiredRoles.length > 0) {
                 boolean hasRequiredRole = Arrays.asList(requiredRoles).contains(caller.getRole());
-                if (!hasRequiredRole && caller.getRole() != Role.ADMIN && caller.getRole() != Role.SUPER_ADMIN) {
+                if (!hasRequiredRole && caller.getRole() != Role.ADMIN && caller.getRole() != Role.SYSTEM_ADMIN && caller.getRole() != Role.SUPER_ADMIN) {
                     log.warn("RBAC check failed on annotation: User {} has role {}, required one of {}",
                             caller.getId(), caller.getRole(), Arrays.toString(requiredRoles));
                     throw new AccessDeniedException("Access denied: You do not have the required role to perform this action");

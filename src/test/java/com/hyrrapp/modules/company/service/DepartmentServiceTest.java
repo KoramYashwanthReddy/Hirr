@@ -8,6 +8,9 @@ import com.hyrrapp.modules.company.dto.CreateDepartmentRequest;
 import com.hyrrapp.modules.company.dto.DepartmentResponse;
 import com.hyrrapp.modules.company.entity.Department;
 import com.hyrrapp.modules.company.entity.DepartmentStatus;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.entity.WorkMode;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.repository.DepartmentRepository;
@@ -112,6 +115,8 @@ class DepartmentServiceTest {
         when(departmentRepository.existsByCompanyIdAndCodeIgnoreCase(10L, "ENG")).thenReturn(false);
         when(departmentRepository.existsByCompanyIdAndNameIgnoreCase(10L, "Engineering & Technology")).thenReturn(false);
         when(userRepository.findById(100L)).thenReturn(Optional.of(testHead));
+        when(companyMemberRepository.findByCompanyIdAndUserId(10L, 100L)).thenReturn(Optional.of(CompanyMember.builder()
+                .company(testCompany).user(testHead).role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build()));
         when(departmentRepository.save(any(Department.class))).thenReturn(testDept);
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(List.of());
         when(companyMemberRepository.findByCompanyId(10L)).thenReturn(List.of());
@@ -125,6 +130,21 @@ class DepartmentServiceTest {
         assertEquals("Koram Bhupal Reddy", resp.getDepartmentHeadName());
         assertEquals(20, resp.getHiringQuota());
         verify(departmentRepository, times(1)).save(any(Department.class));
+    }
+
+    @Test
+    @DisplayName("createDepartment - Rejects a department head without active company membership")
+    void testCreateDepartmentRejectsCrossCompanyDepartmentHead() {
+        CreateDepartmentRequest request = CreateDepartmentRequest.builder()
+                .name("Engineering").code("ENG").departmentHeadId(100L).build();
+        when(companyRepository.findById(10L)).thenReturn(Optional.of(testCompany));
+        when(departmentRepository.existsByCompanyIdAndCodeIgnoreCase(10L, "ENG")).thenReturn(false);
+        when(departmentRepository.existsByCompanyIdAndNameIgnoreCase(10L, "Engineering")).thenReturn(false);
+        when(userRepository.findById(100L)).thenReturn(Optional.of(testHead));
+        when(companyMemberRepository.findByCompanyIdAndUserId(10L, 100L)).thenReturn(Optional.empty());
+
+        assertThrows(BadRequestException.class, () -> departmentService.createDepartment(10L, request));
+        verify(departmentRepository, never()).save(any(Department.class));
     }
 
     @Test

@@ -43,26 +43,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateUserToken(jwt)) {
                 String email = tokenProvider.getUsernameFromToken(jwt);
+                Object rawCredentialVersion = tokenProvider.getClaimsFromToken(jwt).get("credentialVersion");
+                long tokenCredentialVersion = rawCredentialVersion instanceof Number number ? number.longValue() : 0L;
 
                 if (!userSessionService.isSessionValid(email, jwt, request)) {
-                    log.warn("Rejected request for user '{}': token blacklisted or session revoked", email);
-                    filterChain.doFilter(request, response);
-                    return;
-                }
-
-                UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-                if (userDetails.isEnabled() && userDetails.isAccountNonLocked() && userDetails.isAccountNonExpired()) {
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                    org.slf4j.MDC.put("userEmail", email);
-
-                    // Register/update active session
-                    userSessionService.registerSession(email, request);
+                    log.warn("Rejected request with a revoked or inactive authentication session");
                 } else {
-                    log.warn("User account '{}' is disabled, expired, or locked. Rejecting authentication.", email);
+                    UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+                    boolean credentialVersionMatches = !(userDetails instanceof UserPrincipal principal)
+                            || principal.getCredentialVersion() == tokenCredentialVersion;
+                    if (credentialVersionMatches && userDetails.isEnabled()
+                            && userDetails.isAccountNonLocked() && userDetails.isAccountNonExpired()) {
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                        org.slf4j.MDC.put("userEmail", email);
+                        userSessionService.registerSession(email, request);
+                    }
                 }
             }
         } catch (Exception ex) {

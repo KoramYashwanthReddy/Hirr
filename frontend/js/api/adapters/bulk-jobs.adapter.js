@@ -10,13 +10,16 @@
  * - Secure, formula-injection-safe CSV job export
  */
 
+import { storage } from '../../core/storage.js';
+import { authManager } from '../auth-manager.js';
+
 export const bulkJobsAdapter = {
     /**
      * Download the standard CSV import template.
      */
     async downloadTemplate() {
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch('/api/v1/jobs/bulk/template', {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch('/api/v1/jobs/bulk/template', {
             method: 'GET',
             headers: {
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -38,8 +41,8 @@ export const bulkJobsAdapter = {
      * Retrieve field specifications and format documentation for the template.
      */
     async getTemplateFields() {
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch('/api/v1/jobs/bulk/template/fields', {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch('/api/v1/jobs/bulk/template/fields', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -58,8 +61,8 @@ export const bulkJobsAdapter = {
         formData.append('file', file);
         if (companyId) formData.append('companyId', companyId);
 
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch('/api/v1/jobs/bulk/validate', {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch('/api/v1/jobs/bulk/validate', {
             method: 'POST',
             headers: {
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -85,8 +88,8 @@ export const bulkJobsAdapter = {
         if (options.clientBatchId) formData.append('clientBatchId', options.clientBatchId);
         if (options.skipDuplicates !== undefined) formData.append('skipDuplicates', options.skipDuplicates);
 
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch('/api/v1/jobs/bulk/import', {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch('/api/v1/jobs/bulk/import', {
             method: 'POST',
             headers: {
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -106,8 +109,8 @@ export const bulkJobsAdapter = {
      */
     async getBatchStatus(batchReference, companyId = null) {
         const query = companyId ? `?companyId=${companyId}` : '';
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch(`/api/v1/jobs/bulk/batches/${batchReference}${query}`, {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch(`/api/v1/jobs/bulk/batches/${batchReference}${query}`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -124,8 +127,8 @@ export const bulkJobsAdapter = {
      */
     async downloadRowErrors(batchReference, companyId = null) {
         const query = companyId ? `?companyId=${companyId}` : '';
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch(`/api/v1/jobs/bulk/batches/${batchReference}/errors-csv${query}`, {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch(`/api/v1/jobs/bulk/batches/${batchReference}/errors-csv${query}`, {
             method: 'GET',
             headers: {
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -157,8 +160,8 @@ export const bulkJobsAdapter = {
         if (params.from) queryParams.append('from', params.from);
         if (params.to) queryParams.append('to', params.to);
 
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const res = await fetch(`/api/v1/jobs/bulk/export?${queryParams.toString()}`, {
+        const token = storage.getToken();
+        const res = await authManager.authenticatedFetch(`/api/v1/jobs/bulk/export?${queryParams.toString()}`, {
             method: 'GET',
             headers: {
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {})

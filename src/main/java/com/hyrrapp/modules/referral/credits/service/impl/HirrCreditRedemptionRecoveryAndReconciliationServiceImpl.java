@@ -2405,6 +2405,7 @@ public class HirrCreditRedemptionRecoveryAndReconciliationServiceImpl
             return false;
         }
         return principal.getRole() == Role.SUPER_ADMIN
+                || principal.getRole() == Role.SYSTEM_ADMIN
                 || principal.getRole() == Role.ADMIN;
     }
 

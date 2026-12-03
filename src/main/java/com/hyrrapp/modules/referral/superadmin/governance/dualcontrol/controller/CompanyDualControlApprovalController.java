@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping({"/api/v1/company/{companyId}/governance/dual-control", "/api/v1/companies/{companyId}/governance/dual-control", "/api/company/{companyId}/governance/dual-control"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
 public class CompanyDualControlApprovalController {
 
     private final PrivilegedActionApprovalService approvalService;

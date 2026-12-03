@@ -1,1 +1,1 @@
-export { RunbooksPage } from './recovery-runbooks/cards/RunbooksPage';
+export * from '../../common/pages/RunbooksPage';

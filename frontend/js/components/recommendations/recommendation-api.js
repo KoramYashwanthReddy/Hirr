@@ -4,6 +4,9 @@
  * Provides unified feed aggregation, role-based overviews, and authoritative API catalog inspection.
  */
 
+import { storage } from '../../core/storage.js';
+import { authManager } from '../../api/auth-manager.js';
+
 const BASE_URL = '/api/v1/recommendations/unified';
 
 export class RecommendationApiClient {
@@ -105,13 +108,13 @@ export class RecommendationApiClient {
 
         // Attach Authorization token if available in localStorage
         if (typeof window !== 'undefined' && window.localStorage) {
-            const token = window.localStorage.getItem('token') || window.localStorage.getItem('jwt');
+            const token = storage.getToken();
             if (token) {
                 headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
             }
         }
 
-        const response = await fetch(url, {
+        const response = await authManager.authenticatedFetch(url, {
             ...options,
             headers
         });
@@ -133,3 +136,4 @@ export class RecommendationApiClient {
         return data.data !== undefined ? data.data : data;
     }
 }
+import { storage } from '../../core/storage.js';

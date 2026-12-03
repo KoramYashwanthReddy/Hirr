@@ -52,11 +52,21 @@ public class TenantContextFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
+        // Defensive reset before reading request state. The finally block below
+        // handles normal lifecycle cleanup; this protects the boundary even if a
+        // previous filter or an async hand-off left stale MDC/ThreadLocal state.
+        TenantContextHolder.clear();
+        MDC.remove("tenantId");
+
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal) {
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal
+                && isStrictTenantScopedRequest(request)) {
             try {
                 TenantContextDescriptor descriptor = tenantAuthorizationService.resolveAndValidateTenant(principal, request);
+                if (descriptor == null || descriptor.getTenantId() == null) {
+                    throw new org.springframework.security.access.AccessDeniedException("Verified tenant context is required");
+                }
                 if (descriptor != null && descriptor.getTenantId() != null) {
                     TenantContextHolder.setContext(descriptor);
                     MDC.put("tenantId", String.valueOf(descriptor.getTenantId()));
@@ -65,14 +75,23 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 // If the request was explicitly targeted at a tenant-scoped endpoint or explicitly supplied a tenant and failed authorization,
                 // reject immediately to prevent cross-tenant data leakage or spoofing.
                 if (isStrictTenantScopedRequest(request)) {
-                    log.warn("Blocked unauthorized tenant request for URI: {} by user: {} - {}",
-                            request.getRequestURI(), principal.getUsername(), ex.getMessage());
+                    TenantContextHolder.clear();
+                    MDC.remove("tenantId");
+                    log.warn("Blocked tenant request for principal ID {} ({})", principal.getId(), ex.getClass().getSimpleName());
                     int status = (ex instanceof BadRequestException)
                             ? HttpStatus.BAD_REQUEST.value()
                             : HttpStatus.FORBIDDEN.value();
                     response.setStatus(status);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"success\":false,\"message\":\"" + ex.getMessage().replace("\"", "\\\"") + "\"}");
+                    response.setCharacterEncoding("UTF-8");
+                    // Never reflect exception text. It may contain tenant names,
+                    // internal identifiers, or control characters and is not a
+                    // stable public API contract.
+                    String safeMessage = (ex instanceof BadRequestException)
+                            ? "Invalid tenant selection"
+                            : "Access denied: Unauthorized tenant access";
+                    response.setHeader("Cache-Control", "no-store");
+                    response.getWriter().write("{\"success\":false,\"message\":\"" + safeMessage + "\"}");
                     return;
                 }
             }
@@ -100,10 +119,13 @@ public class TenantContextFilter extends OncePerRequestFilter {
     private boolean isStrictTenantScopedPath(String uri) {
         if (uri == null) return false;
         if (uri.startsWith("/api/company/public/") || uri.startsWith("/api/companies/public/")
-                || uri.startsWith("/api/company/register") || uri.startsWith("/api/company/invitations/")) {
+                || uri.startsWith("/api/company/register") || uri.startsWith("/api/company/invitations/")
+                || uri.equals("/api/company/my-memberships") || uri.equals("/api/company/active-context")
+                || uri.equals("/api/company-verification/status") || uri.equals("/api/v1/company-verification/status")) {
             return false;
         }
         return uri.startsWith("/api/recruiter/") ||
+               uri.matches("/api/(?:v1/)?companies/[0-9]+(?:/.*)?") ||
                uri.startsWith("/api/recruitment/") ||
                uri.startsWith("/api/v1/recruitment/") ||
                uri.startsWith("/api/hiring-manager/") ||

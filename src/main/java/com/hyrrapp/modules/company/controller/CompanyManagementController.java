@@ -2,11 +2,13 @@ package com.hyrrapp.modules.company.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyOnboarding;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
@@ -20,6 +22,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -699,33 +702,58 @@ public class CompanyManagementController {
     }
 
     private Long resolveCompanyId(UserPrincipal userPrincipal, String explicitCompanyId) {
+        if (userPrincipal == null || userPrincipal.getId() == null) {
+            throw new UnauthorizedException("Authentication is required to resolve company resources");
+        }
+        User user = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("Authenticated user is not eligible for company resources");
+        }
+
+        List<CompanyMember> eligibleMemberships = companyMemberRepository.findByUserId(user.getId()).stream()
+                .filter(this::isEligibleCompanyMembership)
+                .toList();
+
         if (explicitCompanyId != null && !explicitCompanyId.isBlank()
                 && !"null".equalsIgnoreCase(explicitCompanyId)
                 && !"undefined".equalsIgnoreCase(explicitCompanyId)) {
+            final long requestedCompanyId;
             try {
-                return Long.parseLong(explicitCompanyId.trim());
-            } catch (NumberFormatException ignored) {
+                requestedCompanyId = Long.parseLong(explicitCompanyId.trim());
+            } catch (NumberFormatException ex) {
+                throw new UnauthorizedException("Invalid company resource context");
             }
+            if (requestedCompanyId <= 0 || eligibleMemberships.stream()
+                    .noneMatch(member -> requestedCompanyId == member.getCompany().getId())) {
+                throw new AccessDeniedException("Access denied: no eligible membership for the requested company resource");
+            }
+            return requestedCompanyId;
         }
-        if (userPrincipal != null) {
-            User user = userRepository.findById(userPrincipal.getId()).orElse(null);
-            if (user != null) {
-                try {
-                    CompanyActiveContextResponse context = companyContextService.getActiveCompanyContext(user);
-                    if (context != null && context.getCompanyId() != null) {
-                        return context.getCompanyId();
-                    }
-                } catch (Exception ignored) {
-                }
+
+        CompanyActiveContextResponse context = companyContextService.getActiveCompanyContext(user);
+        if (context != null && context.getCompanyId() != null) {
+            Long contextCompanyId = context.getCompanyId();
+            if (eligibleMemberships.stream().anyMatch(member -> contextCompanyId.equals(member.getCompany().getId()))) {
+                return contextCompanyId;
             }
-            List<CompanyMember> memberships = companyMemberRepository.findByUserId(userPrincipal.getId());
-            Optional<CompanyMember> active = memberships.stream()
-                    .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                    .findFirst();
-            if (active.isPresent() && active.get().getCompany() != null) {
-                return active.get().getCompany().getId();
-            }
+            throw new UnauthorizedException("Active company context is no longer eligible");
         }
-        return companyRepository.findAll().stream().map(Company::getId).findFirst().orElse(1L);
+        if (eligibleMemberships.size() == 1) {
+            return eligibleMemberships.get(0).getCompany().getId();
+        }
+        if (eligibleMemberships.isEmpty()) {
+            throw new UnauthorizedException("No eligible company membership is available");
+        }
+        throw new UnauthorizedException("An active company context is required for multiple memberships");
+    }
+
+    private boolean isEligibleCompanyMembership(CompanyMember membership) {
+        Company company = membership.getCompany();
+        return membership.getStatus() == CompanyMemberStatus.ACTIVE
+                && company != null
+                && !Boolean.TRUE.equals(company.getDeleted())
+                && ("ACTIVE".equalsIgnoreCase(company.getStatus())
+                || "APPROVED".equalsIgnoreCase(company.getStatus()));
     }
 }

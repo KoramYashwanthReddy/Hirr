@@ -19,5 +19,6 @@ export * from './subscriptions';
 export * from './infrastructure';
 export * from './features';
 export * from './referrals';
+export * from './support';
 
 

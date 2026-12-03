@@ -3,6 +3,7 @@ package com.hyrrapp.modules.superadmin.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.hyrrapp.common.validation.StrongPassword;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,7 +25,7 @@ public class CreateAdminRequest {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+    @StrongPassword
     private String password;
 
     /** Optional phone number — not persisted to user entity, used for welcome email context. */

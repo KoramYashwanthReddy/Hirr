@@ -9,17 +9,18 @@ import {
   VerificationAnalyticsData,
   VerificationDocument,
 } from '../types/onboarding.types';
+import { authFetch, getBrowserAccessToken } from '../../../core/auth/session';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
 
 const getAuthHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<{ success: boolean; data?: T; message?: string }> {
   try {
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       ...options,
       headers: { ...JSON_HEADERS, ...getAuthHeaders(), ...(options.headers || {}) },
     });
@@ -80,9 +81,9 @@ export const verificationWorkspaceApi = {
     formData.append('documentType', resolvedType);
     formData.append('file', file);
     if (stageKey) formData.append('stageKey', stageKey);
-    const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+    const token = getBrowserAccessToken();
     try {
-      const res = await fetch('/api/company-verification/documents', {
+      const res = await authFetch('/api/company-verification/documents', {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,

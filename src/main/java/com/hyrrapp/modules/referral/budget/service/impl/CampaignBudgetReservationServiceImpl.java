@@ -520,7 +520,7 @@ public class CampaignBudgetReservationServiceImpl implements CampaignBudgetReser
         User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
                 .orElseThrow(() -> new UnauthorizedException("User not found for active credentials: " + userEmail));
 
-        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.SUPER_ADMIN) {
             return;
         }
 

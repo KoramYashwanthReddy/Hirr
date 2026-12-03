@@ -65,7 +65,7 @@ public class InMemoryTokenBlacklistStore implements TokenBlacklistStore {
             if (it.hasNext()) revokedUserSessionsFallback.remove(it.next());
         }
 
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         long expiry = System.currentTimeMillis() + DEFAULT_SESSION_REVOCATION_TTL_MS;
         revokedUserSessionsFallback.computeIfAbsent(userKey, k -> new ConcurrentHashMap<>()).put(sessionId, expiry);
     }
@@ -73,7 +73,7 @@ public class InMemoryTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public boolean isSessionRevoked(String username, String sessionId) {
         if (username == null || sessionId == null) return false;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         Map<String, Long> sessions = revokedUserSessionsFallback.get(userKey);
         if (sessions == null) return false;
         Long expiry = sessions.get(sessionId);
@@ -91,7 +91,7 @@ public class InMemoryTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public void unrevokeSession(String username, String sessionId) {
         if (username == null || sessionId == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         Map<String, Long> sessions = revokedUserSessionsFallback.get(userKey);
         if (sessions != null) {
             sessions.remove(sessionId);
@@ -104,7 +104,7 @@ public class InMemoryTokenBlacklistStore implements TokenBlacklistStore {
     @Override
     public void clearRevocationsForUser(String username) {
         if (username == null) return;
-        String userKey = username.trim().toLowerCase();
+        String userKey = username.trim().toLowerCase(java.util.Locale.ROOT);
         revokedUserSessionsFallback.remove(userKey);
     }
 

@@ -64,7 +64,7 @@ class WebSocketAuthInterceptorTest {
                 .authorities(Collections.emptyList())
                 .build();
 
-        when(jwtTokenProvider.validateToken("valid-token")).thenReturn(true);
+        when(jwtTokenProvider.validateUserToken("valid-token")).thenReturn(true);
         when(jwtTokenProvider.getUsernameFromToken("valid-token")).thenReturn("user@example.com");
         when(userDetailsService.loadUserByUsername("user@example.com")).thenReturn(userDetails);
 
@@ -72,7 +72,7 @@ class WebSocketAuthInterceptorTest {
         Message<?> result = interceptor.preSend(message, channel);
 
         assertThat(result).isNotNull();
-        verify(jwtTokenProvider).validateToken("valid-token");
+        verify(jwtTokenProvider).validateUserToken("valid-token");
     }
 
     @Test
@@ -87,7 +87,7 @@ class WebSocketAuthInterceptorTest {
     @Test
     @DisplayName("Should reject CONNECT with invalid token")
     void testInvalidTokenRejected() {
-        when(jwtTokenProvider.validateToken("bad-token")).thenReturn(false);
+        when(jwtTokenProvider.validateUserToken("bad-token")).thenReturn(false);
 
         Message<?> message = buildConnectMessage("Bearer bad-token");
 

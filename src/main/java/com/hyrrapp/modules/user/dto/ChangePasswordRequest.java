@@ -2,6 +2,7 @@ package com.hyrrapp.modules.user.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.hyrrapp.common.validation.StrongPassword;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,6 +18,6 @@ public class ChangePasswordRequest {
     private String currentPassword;
 
     @NotBlank(message = "New password is required")
-    @Size(min = 8, max = 100, message = "New password must be between 8 and 100 characters")
+    @StrongPassword(message = "New password must be 15 to 128 characters and must not be a commonly used password")
     private String newPassword;
 }

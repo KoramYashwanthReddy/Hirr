@@ -35,7 +35,7 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/audit/canonical-events", "/api/super-admin/audit-events"})
+@RequestMapping({"/api/v1/audit/canonical-events", "/api/super-admin/audit-events", "/api/v1/system-roles/audit-events", "/api/system-admin/audit-events"})
 @RequiredArgsConstructor
 public class CanonicalAuditController {
 
@@ -44,7 +44,7 @@ public class CanonicalAuditController {
     private final AuditIntegrityAndComplianceService integrityService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<AuditLogResponse>>> getEvents(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -68,7 +68,7 @@ public class CanonicalAuditController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<AuditLogResponse>> getEventById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -82,7 +82,7 @@ public class CanonicalAuditController {
     }
 
     @GetMapping("/ref/{eventRef}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<AuditLogResponse>> getEventByRef(
             @PathVariable String eventRef,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -96,14 +96,14 @@ public class CanonicalAuditController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN')")
     public ResponseEntity<ApiResponse<AuditLogStatsResponse>> getStats() {
         AuditLogStatsResponse stats = auditLogService.getAuditLogStats();
         return ResponseEntity.ok(ApiResponse.success("Audit log statistics retrieved successfully", stats));
     }
 
     @GetMapping("/integrity/verify")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN')")
     public ResponseEntity<ApiResponse<AuditIntegrityVerificationResultDto>> verifyIntegrity(
             @RequestParam(defaultValue = "200") int limit) {
 
@@ -117,7 +117,7 @@ public class CanonicalAuditController {
     }
 
     @PostMapping("/export")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<byte[]> exportAuditEvents(
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String action,
@@ -144,7 +144,7 @@ public class CanonicalAuditController {
     }
 
     @GetMapping("/correlations/{correlationId}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'AUDIT_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN')")
     public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getCorrelatedEvents(
             @PathVariable String correlationId) {
 
@@ -158,7 +158,7 @@ public class CanonicalAuditController {
             return requestedTenantId;
         }
         boolean isPlatformAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_SYSTEM_ADMIN") || a.getAuthority().equals("ROLE_ADMIN"));
 
         if (!isPlatformAdmin) {
             Long activeTenantId = TenantContextHolder.getTenantId();
@@ -172,7 +172,7 @@ public class CanonicalAuditController {
     private void validateEventAccess(SuperAdminAuditLog logEntity, UserPrincipal principal) {
         if (principal == null) return;
         boolean isPlatformAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_SYSTEM_ADMIN") || a.getAuthority().equals("ROLE_ADMIN"));
 
         if (!isPlatformAdmin) {
             Long activeTenantId = TenantContextHolder.getTenantId();

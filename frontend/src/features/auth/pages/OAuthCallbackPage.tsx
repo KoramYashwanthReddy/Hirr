@@ -16,6 +16,9 @@ export const OAuthCallbackPage: React.FC = () => {
       const code = params.get('code');
       const state = params.get('state');
       const provider = (params.get('provider') || 'google').toLowerCase();
+      // OAuth codes are short-lived credentials. Remove them from the address
+      // bar before making requests or rendering UI so they are not retained in history.
+      window.history.replaceState({}, document.title, window.location.pathname);
 
       const names: Record<string, string> = {
         google: 'Google',

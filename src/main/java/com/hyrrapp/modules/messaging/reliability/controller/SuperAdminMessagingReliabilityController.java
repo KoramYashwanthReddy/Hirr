@@ -31,7 +31,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/v1/admin/messaging", "/api/super-admin/messaging"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminMessagingReliabilityController {
 
     private final MessagingReliabilityService reliabilityService;

@@ -32,7 +32,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/disputes", "/api/superadmin/referrals/disputes"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_DISPUTE_INVESTIGATE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_DISPUTE_INVESTIGATE')")
 public class SuperAdminReferralDisputeController {
 
     private final ReferralDisputeService disputeService;
@@ -211,7 +211,7 @@ public class SuperAdminReferralDisputeController {
     }
 
     @PostMapping("/adjustments/{adjustmentReference}/execute")
-    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_CREDIT_ADJUST')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_CREDIT_ADJUST')")
     public ResponseEntity<ApiResponse<CreditAdjustmentDto>> executeAdjustment(
             @PathVariable String adjustmentReference,
             @Valid @RequestBody(required = false) ExecuteAdjustmentRequest request,

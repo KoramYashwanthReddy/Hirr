@@ -1340,7 +1340,7 @@ public class HirrCreditReservationServiceImpl implements HirrCreditReservationSe
             return; // Internal system worker execution
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
             if (wallet.getOwnerUserId() != null && principal.getId().equals(wallet.getOwnerUserId())) {
@@ -1368,7 +1368,7 @@ public class HirrCreditReservationServiceImpl implements HirrCreditReservationSe
             return;
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
             if (!compensatingType.isRequiresAdminAuthorization() && origTx.getCompanyId() != null) {
@@ -1389,7 +1389,7 @@ public class HirrCreditReservationServiceImpl implements HirrCreditReservationSe
             return;
         }
         if (authentication.getPrincipal() instanceof UserPrincipal principal) {
-            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+            if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
                 return;
             }
             if (ownerUserId != null && principal.getId().equals(ownerUserId)) {

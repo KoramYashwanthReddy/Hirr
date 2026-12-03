@@ -51,7 +51,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
             <X className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           )}
           <span className={checks.length ? 'text-slate-800 font-medium' : 'text-slate-500'}>
-            12+ characters
+            15+ characters
           </span>
         </div>
 

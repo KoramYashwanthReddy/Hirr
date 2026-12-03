@@ -29,7 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/policies", "/api/superadmin/referrals/policies"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_POLICY_MANAGE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_POLICY_MANAGE')")
 public class SuperAdminReferralPolicyController {
 
     private final GlobalReferralPolicyService policyService;

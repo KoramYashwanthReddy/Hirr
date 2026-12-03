@@ -1,25 +1,43 @@
 import { useState, useEffect, useCallback } from 'react';
 import { CompanyVerificationItem, VerificationEventItem } from '../types/system-admin.types';
+import {
+  VerificationWorkflowCaseItem,
+  VerificationWorkflowStageItem,
+} from '../types/verification-stages.types';
 import { systemAdminVerificationsApi } from '../api/system-admin-verifications.api';
+import { buildDefaultStages } from '../utils/verification-stages.utils';
 
-export type VerificationDetailTab = 'signals' | 'profile' | 'history' | 'decision';
+export type VerificationDetailTab = 'stages' | 'signals' | 'profile' | 'history' | 'decision';
 
 export const useVerificationDetail = (companyId: number | string | null) => {
   const [verification, setVerification] = useState<CompanyVerificationItem | null>(null);
   const [events, setEvents] = useState<VerificationEventItem[]>([]);
-  const [activeTab, setActiveTab] = useState<VerificationDetailTab>('signals');
+  const [workflowCase, setWorkflowCase] = useState<VerificationWorkflowCaseItem | null>(null);
+  const [stages, setStages] = useState<VerificationWorkflowStageItem[]>([]);
+  const [selectedStageKey, setSelectedStageKey] = useState<string>('REGISTRATION');
+  const [activeTab, setActiveTab] = useState<VerificationDetailTab>('stages');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const fetchDetail = useCallback(async (id: number | string) => {
     setIsLoading(true);
     try {
-      const [v, ev] = await Promise.all([
+      const [v, ev, wf] = await Promise.all([
         systemAdminVerificationsApi.getVerificationDetails(id),
         systemAdminVerificationsApi.getVerificationEvents(id),
+        systemAdminVerificationsApi.getVerificationWorkflow(id),
       ]);
       setVerification(v);
       setEvents(ev);
+      setWorkflowCase(wf);
+      if (wf?.stages && wf.stages.length > 0) {
+        setStages(wf.stages);
+        setSelectedStageKey(wf.currentStageKey || wf.stages[0].stageKey);
+      } else {
+        const defaults = buildDefaultStages(v);
+        setStages(defaults);
+        setSelectedStageKey('REGISTRATION');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -27,11 +45,13 @@ export const useVerificationDetail = (companyId: number | string | null) => {
 
   useEffect(() => {
     if (companyId) {
-      setActiveTab('signals');
+      setActiveTab('stages');
       fetchDetail(companyId);
     } else {
       setVerification(null);
       setEvents([]);
+      setWorkflowCase(null);
+      setStages([]);
     }
   }, [companyId, fetchDetail]);
 
@@ -39,7 +59,7 @@ export const useVerificationDetail = (companyId: number | string | null) => {
     action: string,
     reason?: string,
     internalNotes?: string,
-    requestedInformationItems?: string[]
+    requestedItems?: string[]
   ): Promise<boolean> => {
     if (!companyId) return false;
     setIsSubmitting(true);
@@ -48,13 +68,17 @@ export const useVerificationDetail = (companyId: number | string | null) => {
         action,
         reason,
         internalNotes,
-        requestedInformationItems,
+        requestedInformationItems: requestedItems,
       });
       if (updated) {
         setVerification(updated);
-        // Refresh events to show new event
-        const ev = await systemAdminVerificationsApi.getVerificationEvents(companyId);
+        const [ev, wf] = await Promise.all([
+          systemAdminVerificationsApi.getVerificationEvents(companyId),
+          systemAdminVerificationsApi.getVerificationWorkflow(companyId),
+        ]);
         setEvents(ev);
+        if (wf?.stages?.length) setStages(wf.stages);
+        else setStages(buildDefaultStages(updated));
         return true;
       }
       return false;
@@ -63,14 +87,51 @@ export const useVerificationDetail = (companyId: number | string | null) => {
     }
   };
 
+  const reviewStage = async (
+    stageKey: string,
+    decision: string,
+    notes?: string,
+    reason?: string,
+    requestedFields?: string[]
+  ): Promise<boolean> => {
+    if (!companyId) return false;
+    setIsSubmitting(true);
+    try {
+      const updatedStage = await systemAdminVerificationsApi.reviewWorkflowStage(stageKey, companyId, {
+        decision,
+        notes,
+        reason,
+        requestedFields,
+      });
+      if (updatedStage) {
+        setStages((prev) =>
+          prev.map((s) => (s.stageKey === stageKey ? { ...s, ...updatedStage } : s))
+        );
+      } else {
+        const nextStatus = decision === 'APPROVE' ? 'COMPLETED' : decision === 'REJECT' ? 'REJECTED' : 'ACTION_REQUIRED';
+        setStages((prev) =>
+          prev.map((s) => (s.stageKey === stageKey ? { ...s, status: nextStatus, reviewNotes: notes } : s))
+        );
+      }
+      return true;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return {
     verification,
     events,
+    workflowCase,
+    stages,
+    selectedStageKey,
     activeTab,
     isLoading,
     isSubmitting,
+    setSelectedStageKey,
     setActiveTab,
     submitDecision,
+    reviewStage,
     refresh: () => companyId && fetchDetail(companyId),
   };
 };

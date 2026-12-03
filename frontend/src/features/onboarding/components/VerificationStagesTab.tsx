@@ -34,6 +34,7 @@ interface StagesTabProps {
   isExternalModalOpen?: boolean;
   onCloseExternalModal?: () => void;
   externalModalStageKey?: string | null;
+  onActivateWorkspace?: () => void;
 }
 
 const STAGE_KEYS = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6'] as const;
@@ -56,6 +57,7 @@ export const VerificationStagesTab: React.FC<StagesTabProps> = ({
   isExternalModalOpen = false,
   onCloseExternalModal,
   externalModalStageKey = null,
+  onActivateWorkspace,
 }) => {
   const [internalModalOpen, setInternalModalOpen] = useState(false);
   const [internalModalStageKey, setInternalModalStageKey] = useState<string | null>(null);
@@ -153,6 +155,7 @@ export const VerificationStagesTab: React.FC<StagesTabProps> = ({
           onSelectStage={handleStageSelect}
           onOpenGuideModal={onOpenGuideModal}
           onNavigateTimeline={() => handleStageSelect('timeline')}
+          onActivateWorkspace={onActivateWorkspace}
         />
       ) : activeStageKey === 'timeline' ? (
         <VerificationTimelineView

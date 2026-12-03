@@ -312,8 +312,9 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
             target.setAccessType(request.getAccessType().trim());
         }
 
-        if (request.getPermissions() != null) {
-            target.setPermissions(String.join(",", request.getPermissions()));
+        if (request.getPermissions() != null && !request.getPermissions().isEmpty()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Direct membership permission changes are not supported; use the canonical permission assignment workflow");
         }
 
         if (request.getLinkedinUrl() != null) {

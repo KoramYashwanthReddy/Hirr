@@ -28,7 +28,7 @@ public class SuperAdminAuthorizationAuditController {
     private final BillingSecurityAuthorizationAuditRepository auditRepository;
 
     @GetMapping("/audits")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Page<BillingSecurityAuthorizationAuditEntity>>> getAudits(
             @RequestParam(required = false) String outcome,
             @RequestParam(required = false) String resourceType,
@@ -48,14 +48,14 @@ public class SuperAdminAuthorizationAuditController {
     }
 
     @GetMapping("/recent")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<BillingSecurityAuthorizationAuditEntity>>> getRecentAudits() {
         List<BillingSecurityAuthorizationAuditEntity> recent = auditRepository.findTop50ByOrderByCreatedAtDesc();
         return ResponseEntity.ok(ApiResponse.success("Recent security authorization audits retrieved", recent));
     }
 
     @GetMapping("/metrics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BillingSecurityAuditMetricsDto>> getMetrics() {
         long totalEvents = auditRepository.count();
         long deniedIdor = auditRepository.countByOutcome("DENIED_IDOR_ATTEMPT");

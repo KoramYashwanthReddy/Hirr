@@ -32,6 +32,11 @@ secrets.properties
 # Build outputs & targets
 HELP.md
 target/
+# Local Maven dependency caches and temporary Maven home directories
+/.m2/
+/.m2-audit/
+/.m2-local/
+/.maven-home/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

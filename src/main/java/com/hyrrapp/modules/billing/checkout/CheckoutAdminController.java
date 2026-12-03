@@ -16,7 +16,7 @@ import java.util.Map;
 @RequestMapping({"/api/v1/admin/billing/checkouts", "/api/super-admin/billing/checkouts"})
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class CheckoutAdminController {
 
     private final CheckoutOrchestrationService checkoutService;

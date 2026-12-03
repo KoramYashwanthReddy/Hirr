@@ -6,7 +6,7 @@ export const systemAdminTransactionsApi = {
   async getTransactionStats(): Promise<TransactionMetrics> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/transactions/stats', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/transactions/stats', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -40,7 +40,7 @@ export const systemAdminTransactionsApi = {
     if (search?.trim()) params.append('search', search.trim());
 
     try {
-      const res = await adminFetch(`/api/super-admin/billing/transactions?${params.toString()}`, headers);
+      const res = await adminFetch(`/api/v1/system-roles/billing/transactions?${params.toString()}`, headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -74,7 +74,7 @@ export const systemAdminTransactionsApi = {
     adminNotes?: string
   ): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/billing/transactions/${transactionId}/refund`, headers, {
+    const res = await adminFetch(`/api/v1/system-roles/billing/transactions/${transactionId}/refund`, headers, {
       method: 'POST',
       body: JSON.stringify({ amount, reason, adminNotes }),
     });

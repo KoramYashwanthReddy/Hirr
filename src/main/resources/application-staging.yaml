@@ -27,16 +27,11 @@ app:
     environment: staging
   redis:
     enabled: ${REDIS_ENABLED:true}
-    host: ${REDIS_HOST:localhost}
-    port: ${REDIS_PORT:6379}
-    password: ${REDIS_PASSWORD:}
-    database: ${REDIS_DATABASE:0}
 
 hyrrapp:
-  redis:
-    enabled: true
   jwt:
     secret: ${JWT_SECRET}
+    service-secret: ${JWT_SERVICE_SECRET}
 
 logging:
   level:

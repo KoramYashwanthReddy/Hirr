@@ -38,7 +38,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
     @Query("SELECT j FROM JobPosting j WHERE j.id = :jobId")
     java.util.Optional<JobPosting> findByIdForUpdate(@Param("jobId") Long jobId);
 
-    @Query("SELECT j FROM JobPosting j WHERE j.id = :id AND (UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP)")
+    @Query("SELECT j FROM JobPosting j WHERE j.id = :id AND (UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP)")
     java.util.Optional<JobPosting> findPublicJobById(@Param("id") Long id);
 
     java.util.Optional<JobPosting> findByIdAndCompanyId(Long id, Long companyId);
@@ -95,7 +95,10 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
 
     @Query("SELECT j FROM JobPosting j WHERE " +
            "j.companyId = :companyId AND " +
-           "(j.status IS NULL OR UPPER(j.status) = 'ACTIVE') AND " +
+           "(UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND " +
+           "(j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND " +
+           "(j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND " +
+           "(j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP) AND " +
            "(:query IS NULL OR :query = '' OR " +
            " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            " LOWER(COALESCE(j.department, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
@@ -153,13 +156,13 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
 
     long countByCompanyIgnoreCase(String company);
 
-    @Query("SELECT j FROM JobPosting j WHERE j.companyId IN :companyIds AND (j.status IS NULL OR UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP)")
+    @Query("SELECT j FROM JobPosting j WHERE j.companyId IN :companyIds AND (UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP)")
     java.util.List<JobPosting> findActiveJobsByCompanyIds(@Param("companyIds") java.util.Collection<Long> companyIds);
 
-    @Query("SELECT j FROM JobPosting j WHERE (j.status IS NULL OR UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP) AND ((j.skills IS NOT NULL AND TRIM(j.skills) != '') OR (j.requiredSkills IS NOT NULL AND TRIM(j.requiredSkills) != ''))")
+    @Query("SELECT j FROM JobPosting j WHERE (UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP) AND ((j.skills IS NOT NULL AND TRIM(j.skills) != '') OR (j.requiredSkills IS NOT NULL AND TRIM(j.requiredSkills) != ''))")
     java.util.List<JobPosting> findActiveJobsWithSkills();
 
-    @Query("SELECT j FROM JobPosting j WHERE (j.status IS NULL OR UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP)")
+    @Query("SELECT j FROM JobPosting j WHERE (UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND (j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND (j.expiresAt IS NULL OR j.expiresAt > CURRENT_TIMESTAMP) AND (j.scheduledPublishAt IS NULL OR j.scheduledPublishAt <= CURRENT_TIMESTAMP)")
     java.util.List<JobPosting> findActiveJobs();
 
     // ─── MODULE 33 JOB ANALYTICS QUERIES ───

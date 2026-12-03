@@ -1,0 +1,2 @@
+export interface CanonicalPrincipal { principal: { identity: { namespace: string; value: string; type: string; status: string }; authenticationMethod: string; contextVersion: string }; existingRole: string; category: string; existingSupportRoles: string[]; }
+export interface IdentityAuthorityStatus { authorityId: string; namespace: string; mode: string; productionActivationEnabled: boolean; activationDecision: string; }

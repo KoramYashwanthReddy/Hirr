@@ -27,7 +27,7 @@ import java.util.Map;
 @RestController
 @RequestMapping({"/api/admin/notification-deliveries", "/api/v1/admin/notification-deliveries"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
 public class AdminNotificationDeliveryController {
 
     private final EmailMessageRepository emailMessageRepository;

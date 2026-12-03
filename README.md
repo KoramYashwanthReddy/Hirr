@@ -11,7 +11,7 @@ HirrApp is a recruitment platform for candidate discovery, employer job manageme
 - Platform operations including administration, moderation, analytics, and fraud-related workflows.
 - Configurable billing, notifications, integrations, and realtime capabilities where the relevant provider and runtime are configured.
 
-See the [feature documentation catalog](docs/README.md#feature-documentation) for feature-level behavior and limitations.
+See the [feature documentation catalog](docs/features/README.md) for feature-level behavior and limitations.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ flowchart LR
     Core --> Providers[Configured external providers]
 ```
 
-For component ownership, data relationships, and workflow diagrams, see the [architecture documentation](docs/architecture/backend/README.md) and [UML reference](docs/architecture/uml.md).
+For component ownership, data relationships, and workflow diagrams, see the [architecture documentation](docs/architecture/README.md), [API inventory](docs/architecture/api-inventory.md), and [component UML](docs/architecture/component-overview.puml).
 
 ## Technology
 
@@ -76,7 +76,7 @@ Maven is available through the repository wrapper (`mvnw` / `mvnw.cmd`). Databas
 4. For backend development outside Compose, start PostgreSQL and any required dependencies, configure the environment, then run `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
 5. For frontend development, install dependencies from `frontend/` with `npm ci`, then run `npm run dev` from that directory.
 
-The compose file requires `DB_PASSWORD`, `JWT_SECRET`, and `HYRRAPP_INTERNAL_SERVICE_KEY`. Keep real values in the ignored `.env` or a secret manager; never commit production credentials or copy secrets into issues, logs, or documentation. Follow [local development](docs/operations/local-development.md) for configuration details.
+The compose file requires `DB_PASSWORD`, `JWT_SECRET`, `JWT_SERVICE_SECRET`, and `HYRRAPP_INTERNAL_SERVICE_KEY`. `JWT_SERVICE_SECRET` must be independently generated and differ from `JWT_SECRET`. Keep real values in the ignored `.env` or a secret manager; never commit production credentials or copy secrets into issues, logs, or documentation. Follow the [operations index](docs/operations/README.md) for configuration details.
 
 To start the service reactor profile, configure its required environment and use `docker compose -f docker-compose.microservices.yml up --build`. Check the compose file and gateway configuration for the exact services and routes enabled by that profile.
 
@@ -102,14 +102,14 @@ npm --prefix frontend run build
 docker compose up --build
 ```
 
-Some commands require configured services, environment variables, or network access to resolve dependencies. These are available workflows, not a claim that checks have passed for the current checkout. CI workflows in `.github/workflows/` define automated checks; consult [quality practices](docs/quality/quality-gates.md) before relying on a particular result.
+Some commands require configured services, environment variables, or network access to resolve dependencies. These are available workflows, not a claim that checks have passed for the current checkout. CI workflows in `.github/workflows/` define automated checks; consult the [quality index](docs/quality/README.md) before relying on a particular result.
 
 ## Security and operational guidance
 
 - Authentication, authorization, and tenant scope are enforced by backend policies; browser state is not an authority for access decisions.
 - Keep secrets server-side and configure them through local environment or deployment secret mechanisms.
 - Use the provided health and deployment configuration as a starting point, then validate it against the target environment and operational requirements.
-- Review [API and security standards](docs/standards/api-and-security.md), [deployment and operations](docs/operations/deployment.md), and the [quality gates](docs/quality/quality-gates.md) before preparing a release.
+- Review the [standards index](docs/standards/README.md), [operations index](docs/operations/README.md), and [quality index](docs/quality/README.md) before preparing a release.
 
 These statements describe repository guidance and configuration. They are not a claim of production readiness, a service-level objective, a disaster recovery guarantee, or regulatory compliance.
 
@@ -117,15 +117,14 @@ These statements describe repository guidance and configuration. They are not a 
 
 Start at the [engineering documentation index](docs/README.md). Key references:
 
-- [Backend architecture](docs/architecture/backend/README.md)
-- [UI architecture](docs/architecture/ui/README.md)
-- [System context](docs/architecture/system-context.md)
-- [Application UML](docs/architecture/uml.md)
-- [End-to-end workflows](docs/architecture/application-flow.md)
-- [Integration flows](docs/architecture/integration-flows.md)
-- [Local development](docs/operations/local-development.md)
-- [Deployment and operations](docs/operations/deployment.md)
-- [Feature catalog](docs/README.md#feature-documentation)
+- [Backend architecture](docs/architecture/README.md)
+- [Frontend architecture](docs/architecture/frontend.md)
+- [API inventory](docs/architecture/api-inventory.md)
+- [Component UML](docs/architecture/component-overview.puml)
+- [Operations index](docs/operations/README.md)
+- [Quality index](docs/quality/README.md)
+- [Standards index](docs/standards/README.md)
+- [Feature catalog](docs/features/README.md)
 
 ## Contributing
 

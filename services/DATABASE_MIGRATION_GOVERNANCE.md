@@ -32,6 +32,13 @@ Each extracted microservice defines its own DDL schema under `src/main/resources
 
 The core application baseline is `src/main/resources/db/schema.sql`. Its manually applied, versioned SQL files live in `src/main/resources/db/manual/` and use `V<major>_<minor>__<lower_snake_case_description>.sql`. The notification service's separately versioned scripts live under `src/main/resources/db/migration/` and use `V<version>__<lower_snake_case_description>.sql`. Keep schema baselines separate from versioned scripts; a file's directory alone does not mean Spring applies it automatically.
 
+The core application now uses Flyway as its authoritative runtime migration mechanism:
+- Runtime migration location: `src/main/resources/db/migration/`
+- Clean-install baseline: `V1__core_schema_baseline.sql`
+- Existing non-empty schemas are baselined at version 1 by `baseline-on-migrate`
+- New core migrations must be added only under `db/migration/`
+- `db/manual/` scripts remain historical/operational references and are not automatically executed by Spring or Flyway
+
 ### 3.2 Backward and Forward Compatibility
 - **Expand-Contract Pattern**: When adding fields, column additions must default to nullable or have safe defaults before application code references them.
 - **Idempotent Webhooks**: All payment and webhook records enforce unique constraints on `idempotency_key` preventing double-charging or duplicate message dispatch.

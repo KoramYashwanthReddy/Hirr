@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/v1/superadmin/referrals/analytics")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_ANALYTICS_READ') or hasAuthority('REFERRAL_SYSTEM_READ')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_ANALYTICS_READ') or hasAuthority('REFERRAL_SYSTEM_READ')")
 public class SuperAdminReferralAnalyticsController {
 
     private final ReferralPerformanceAnalyticsService analyticsService;

@@ -4,6 +4,7 @@
 // ==================================================
 
 import { dashboardApi } from './dashboard.api.js';
+import { storage } from '/js/core/storage.js';
 
 window._coDashboardTrends = null;
 
@@ -11,6 +12,7 @@ window._coDashboardTrends = null;
 // INITIALIZATION
 // ==================================================
 export async function initDashboard() {
+    setupDashboardStatus();
     populateGreeting();
     setupDateRangeFilters();
     setupActionInteractions();
@@ -18,6 +20,13 @@ export async function initDashboard() {
     animateNumberCounters();
     initOverviewChart();
     await loadDashboardData();
+}
+
+function setupDashboardStatus() {
+    const retryButton = document.getElementById('co-dashboard-retry');
+    retryButton?.addEventListener('click', () => {
+        void loadDashboardData();
+    });
 }
 
 if (document.readyState === 'loading') {
@@ -356,22 +365,43 @@ function setupActionInteractions() {
 // BACKEND DATA SYNC
 // ==================================================
 async function loadDashboardData() {
+    setDashboardStatus('loading', 'Loading workspace metrics…');
     try {
-        const user = dashboardApi.getCurrentUser();
-        let companyId = user ? (user.companyId || user.company_id || 1) : 1;
-
-        const memberships = await dashboardApi.getMyMemberships();
-        if (memberships && memberships.data && memberships.data.length > 0) {
-            companyId = memberships.data[0].companyId || memberships.data[0].id || companyId;
+        const contextResponse = await dashboardApi.getActiveContext();
+        const context = contextResponse?.data || contextResponse;
+        const companyId = Number(context?.companyId);
+        if (!context?.hasEligibleMemberships || !Number.isSafeInteger(companyId) || companyId <= 0) {
+            throw new Error('No eligible company workspace is available for this account.');
         }
+        storage.setActiveCompanyId(companyId);
 
         const res = await dashboardApi.getDashboardMetrics(companyId);
-        if (res && res.data) {
-            bindMetrics(res.data);
-        }
+        if (!res?.data) throw new Error('Workspace metrics were not returned by the server.');
+        bindMetrics(res.data);
+        setDashboardStatus('success', 'Workspace metrics loaded.');
     } catch (err) {
-        console.warn('Dashboard loaded with enterprise defaults:', err);
+        const status = Number(err?.status || 0);
+        if (status === 401) {
+            window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
+            return;
+        }
+        const message = status === 403
+            ? 'You do not have permission to view this company workspace.'
+            : (err instanceof Error ? err.message : 'The dashboard could not be loaded. Please try again.');
+        setDashboardStatus('error', message);
+        console.warn('[CompanyDashboard] Load failed', { status, message });
     }
+}
+
+function setDashboardStatus(state, message) {
+    const statusEl = document.getElementById('co-dashboard-status');
+    if (!statusEl) return;
+    statusEl.dataset.state = state;
+    statusEl.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+    const messageEl = statusEl.querySelector('[data-dashboard-status-message]');
+    if (messageEl) messageEl.textContent = message;
+    const retryButton = document.getElementById('co-dashboard-retry');
+    if (retryButton) retryButton.hidden = state !== 'error';
 }
 
 function bindMetrics(data) {
@@ -417,14 +447,14 @@ function bindMetrics(data) {
         const grid = document.querySelector('.co-attention-grid');
         if (grid) {
             grid.innerHTML = data.actionItems.map(item => `
-                <div class="co-attention-card border-${item.badgeClass || 'amber'}" onclick="window.location.href='${item.link || '#'}'">
+                <div class="co-attention-card border-${item.badgeClass || 'amber'}">
                     <div class="co-attention-card-top">
                         <span class="co-tag ${item.badgeClass || 'amber'}">${item.type}</span>
                         <span class="co-tag-meta">${item.tagMeta}</span>
                     </div>
                     <h3 class="co-attention-card-title">${escapeHtml(item.title)}</h3>
                     <p class="co-attention-card-desc">${escapeHtml(item.description)}</p>
-                    <a href="${item.link || '#'}" class="co-attention-link" onclick="event.stopPropagation();">
+                    <a href="${escapeInternalPath(item.link)}" class="co-attention-link">
                         <span>${escapeHtml(item.linkText || 'View')}</span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
                     </a>
@@ -627,10 +657,12 @@ function bindMetrics(data) {
     animateProgressBars();
 }
 
-    animateProgressBars();
-}
-
 function escapeHtml(text) {
     if (!text) return '';
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function escapeInternalPath(path) {
+    const value = typeof path === 'string' ? path.trim() : '';
+    return escapeHtml(value.startsWith('/') && !value.startsWith('//') ? value : '#');
 }

@@ -73,30 +73,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, password }),
-      });
-      const data = await res.json().catch(() => ({ success: false }));
-
-      if (!res.ok || !data.success) {
-        setErrorMessage(data.message || 'Failed to create account. Please check your information.');
-        return;
-      }
-
-      setMode('login');
-      setSuccessMessage('Account created successfully! Please sign in with your credentials.');
-    } catch {
-      setErrorMessage('Network error creating account. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    window.location.assign(`/auth/register/?email=${encodeURIComponent(email.trim().toLowerCase())}`);
   };
 
   return (

@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api/company/register")
@@ -28,6 +29,9 @@ public class CompanyRegistrationController {
     private final com.hyrrapp.modules.company.service.CompanyRegistrationOtpService registrationOtpService;
     private final com.hyrrapp.modules.company.service.IdempotencyService idempotencyService;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+    private final com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
+    private final com.hyrrapp.modules.auth.security.JwtTokenProvider tokenProvider;
 
     @PostMapping({"/send-otp", "/email/send-otp"})
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse>> sendOtp(
@@ -53,7 +57,8 @@ public class CompanyRegistrationController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompany(
             @Valid @RequestBody CompanyRegistrationRequest request,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            HttpServletRequest servletRequest) {
 
         String actorEmail = request.getWorkEmail();
         String opType = "COMPANY_REGISTRATION";
@@ -65,6 +70,7 @@ public class CompanyRegistrationController {
                 try {
                     CompanyRegistrationResponse cachedRes = objectMapper.readValue(
                             cached.get().getResponsePayload(), CompanyRegistrationResponse.class);
+                    issueRefreshCredential(cachedRes, servletRequest);
                     return ResponseEntity.status(HttpStatus.CREATED)
                             .body(ApiResponse.success("Company registration retrieved (idempotent replay)", cachedRes));
                 } catch (Exception ignored) {}
@@ -73,6 +79,7 @@ public class CompanyRegistrationController {
 
         try {
             CompanyRegistrationResponse response = registrationService.registerCompany(request);
+            issueRefreshCredential(response, servletRequest);
 
             if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                 idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, response, 201,
@@ -98,7 +105,8 @@ public class CompanyRegistrationController {
             @RequestParam(value = "incorporationDoc", required = false) MultipartFile incorporationDoc,
             @RequestParam(value = "taxDoc", required = false) MultipartFile taxDoc,
             @RequestParam(value = "addressDoc", required = false) MultipartFile addressDoc,
-            @RequestParam(value = "logoDoc", required = false) MultipartFile logoDoc) {
+            @RequestParam(value = "logoDoc", required = false) MultipartFile logoDoc,
+            HttpServletRequest servletRequest) {
 
         String actorEmail = request.getWorkEmail();
         String opType = "COMPANY_REGISTRATION";
@@ -110,6 +118,7 @@ public class CompanyRegistrationController {
                 try {
                     CompanyRegistrationResponse cachedRes = objectMapper.readValue(
                             cached.get().getResponsePayload(), CompanyRegistrationResponse.class);
+                    issueRefreshCredential(cachedRes, servletRequest);
                     return ResponseEntity.status(HttpStatus.CREATED)
                             .body(ApiResponse.success("Company registration retrieved (idempotent replay)", cachedRes));
                 } catch (Exception ignored) {}
@@ -152,6 +161,7 @@ public class CompanyRegistrationController {
                     fileList.toArray(new MultipartFile[0]),
                     docTypeList.toArray(new String[0])
             );
+            issueRefreshCredential(response, servletRequest);
 
             if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                 idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, response, 201,
@@ -166,6 +176,15 @@ public class CompanyRegistrationController {
             }
             throw ex;
         }
+    }
+
+    private void issueRefreshCredential(CompanyRegistrationResponse response, HttpServletRequest request) {
+        var owner = userRepository.findByEmail(response.getOwnerEmail())
+                .orElseThrow(() -> new IllegalStateException("Company registration owner was not persisted"));
+        var refreshCredential = refreshTokenService.createRefreshToken(owner, request);
+        var principal = com.hyrrapp.modules.auth.security.UserPrincipal.create(owner);
+        response.setToken(tokenProvider.generateTokenFromUserDetails(principal, refreshCredential.getSessionId()));
+        response.setRefreshToken(refreshCredential.getRawToken());
     }
 
     @PostMapping("/verify-email")

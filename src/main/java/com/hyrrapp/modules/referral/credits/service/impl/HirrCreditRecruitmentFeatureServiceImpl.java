@@ -1459,7 +1459,7 @@ public class HirrCreditRecruitmentFeatureServiceImpl implements HirrCreditRecrui
     }
 
     private boolean isPlatformAdmin(UserPrincipal principal) {
-        return principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN;
+        return principal.getRole() == Role.ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.SUPER_ADMIN;
     }
 
     private void verifyCompanyMemberAccess(UserPrincipal principal, Long companyId, boolean requireSpendPermission) {

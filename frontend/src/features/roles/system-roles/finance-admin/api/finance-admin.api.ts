@@ -1,8 +1,9 @@
 import { FinanceMetricsData, FinanceOperationResult } from '../types/finance-admin.types';
 import { DEFAULT_FINANCE_DATA } from '../data/finance-admin.data';
+import { authFetch, getBrowserAccessToken } from '../../../../../core/auth/session';
 
 const getHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+  const token = getBrowserAccessToken();
   return {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -13,7 +14,7 @@ const getHeaders = (): Record<string, string> => {
 export const financeAdminApi = {
   async getFinanceData(): Promise<FinanceMetricsData> {
     try {
-      const res = await fetch('/api/v1/billing/admin/overview', { headers: getHeaders() });
+      const res = await authFetch('/api/v1/billing/admin/overview', { headers: getHeaders() });
       if (res.ok) {
         const body = await res.json();
         if (body.data) return body.data;
@@ -28,7 +29,7 @@ export const financeAdminApi = {
   ): Promise<FinanceOperationResult> {
     const timestamp = new Date().toLocaleTimeString();
     try {
-      const res = await fetch(`/api/v1/support/billing/refund-approvals/${refundId}`, {
+      const res = await authFetch(`/api/v1/support/billing/refund-approvals/${refundId}`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({ decision }),
@@ -54,7 +55,7 @@ export const financeAdminApi = {
   async reconcileSubscriptions(): Promise<FinanceOperationResult> {
     const timestamp = new Date().toLocaleTimeString();
     try {
-      const res = await fetch('/api/v1/support/billing/reconciliations/run', {
+      const res = await authFetch('/api/v1/support/billing/reconciliations/run', {
         method: 'POST',
         headers: getHeaders(),
       });

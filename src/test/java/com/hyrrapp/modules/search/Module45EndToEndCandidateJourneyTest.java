@@ -505,17 +505,18 @@ public class Module45EndToEndCandidateJourneyTest {
     // =========================================================================
 
     @Test
-    @DisplayName("Health: Database mandatory readiness and Redis optional degradation")
-    void healthAndReadiness_databaseMandatoryRedisOptionalDegradation() {
+    @DisplayName("Health: database and Redis mandatory readiness")
+    void healthAndReadiness_databaseAndRedisMandatory() {
         ProductionHealthIndicator indicator = new ProductionHealthIndicator(jdbcTemplate, cacheService);
 
-        // 1. Healthy database, Redis offline -> Overall Health is UP with Redis marked DOWN
+        // 1. Healthy database, Redis offline -> readiness is DOWN because production
+        // coordination, token revocation and rate limiting rely on Redis.
         ReflectionTestUtils.setField(indicator, "redisEnabled", true);
         when(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).thenReturn(1);
         when(cacheService.isAvailable()).thenReturn(false);
 
         Health healthRedisDown = indicator.health();
-        assertEquals(Status.UP, healthRedisDown.getStatus(), "Application must remain UP even if optional cache is DOWN");
+        assertEquals(Status.DOWN, healthRedisDown.getStatus(), "Application must be unavailable when required Redis is down");
         assertEquals("UP", healthRedisDown.getDetails().get("database"));
 
         Map<String, Object> redisDetails = (Map<String, Object>) healthRedisDown.getDetails().get("redis");

@@ -426,8 +426,8 @@ class Module37DistributedResilienceTest {
         }
 
         @Test
-        @DisplayName("Application health is UP even when Redis is DOWN because cache-aside fallback is active")
-        void shouldStayUpWhenRedisFailsIfDatabaseIsUp() {
+        @DisplayName("Application health is DOWN when required Redis is unavailable")
+        void shouldBeDownWhenRedisFailsIfDatabaseIsUp() {
             ProductionHealthIndicator indicator = new ProductionHealthIndicator(jdbcTemplate, cacheService);
             ReflectionTestUtils.setField(indicator, "redisEnabled", true);
 
@@ -436,7 +436,7 @@ class Module37DistributedResilienceTest {
 
             Health health = indicator.health();
 
-            assertThat(health.getStatus().getCode()).isEqualTo("UP");
+            assertThat(health.getStatus().getCode()).isEqualTo("DOWN");
             assertThat(health.getDetails()).containsEntry("database", "UP");
             @SuppressWarnings("unchecked")
             Map<String, Object> redisDetails = (Map<String, Object>) health.getDetails().get("redis");

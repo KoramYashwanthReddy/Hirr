@@ -83,7 +83,7 @@ public class RequireRecruitmentEntitlementAspect {
             throw new AccessDeniedException("Access denied: Target company could not be resolved from request");
         }
 
-        boolean isPlatformAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SUPER_ADMIN;
+        boolean isPlatformAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SYSTEM_ADMIN || caller.getRole() == Role.SUPER_ADMIN;
 
         // Tier 2 & 3: Role Permissions & Tenant Isolation
         if (!isPlatformAdmin) {

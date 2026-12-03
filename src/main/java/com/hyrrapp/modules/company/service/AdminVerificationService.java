@@ -32,6 +32,7 @@ public class AdminVerificationService {
     private final CompanyWorkflowEngineService workflowEngine;
     private final VerificationDocumentService documentService;
     private final VerificationAuditService auditService;
+    private final CompanyMemberRepository companyMemberRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<VerificationCaseResponse> searchVerificationCases(
@@ -48,11 +49,38 @@ public class AdminVerificationService {
 
     @Transactional(readOnly = true)
     public VerificationCaseResponse getVerificationCaseDetails(Long caseId) {
-        CompanyVerificationCase vCase = caseRepository.findById(caseId)
-                .or(() -> caseRepository.findByCompanyId(caseId))
-                .or(() -> caseRepository.findByCaseNumber("HIRR-VER-" + caseId))
-                .or(() -> caseRepository.findByCaseNumber(String.valueOf(caseId)))
+        CompanyVerificationCase vCase = caseRepository.findByIdWithCompany(caseId)
+                .or(() -> caseRepository.findByCompanyIdWithCompany(caseId))
+                .or(() -> caseRepository.findByCaseNumberWithCompany("HIRR-VER-" + caseId))
+                .or(() -> caseRepository.findByCaseNumberWithCompany(String.valueOf(caseId)))
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found with ID: " + caseId));
+
+        return mapToFullResponse(vCase);
+    }
+
+    @Transactional
+    public VerificationCaseResponse getVerificationStatusForUser(String userEmail) {
+        User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
+
+        CompanyVerificationCase vCase = caseRepository.findByOwnerUserIdWithCompany(user.getId())
+                .or(() -> companyMemberRepository.findByUserId(user.getId()).stream().findFirst()
+                        .map(CompanyMember::getCompanyId)
+                        .flatMap(caseRepository::findByCompanyIdWithCompany))
+                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found for user: " + userEmail));
+
+        // Self-heal status sync if company is already verified or active
+        if (vCase.getCompany() != null) {
+            String cVerif = vCase.getCompany().getVerification();
+            String cStatus = vCase.getCompany().getStatus();
+            if ("VERIFIED".equalsIgnoreCase(cVerif) || "ACTIVE".equalsIgnoreCase(cStatus)) {
+                if (vCase.getStatus() != VerificationCaseStatus.APPROVED) {
+                    vCase.setStatus(VerificationCaseStatus.APPROVED);
+                    vCase.setCompletedAt(java.time.LocalDateTime.now());
+                    vCase = caseRepository.save(vCase);
+                }
+            }
+        }
 
         return mapToFullResponse(vCase);
     }
@@ -71,6 +99,39 @@ public class AdminVerificationService {
                 request != null ? request.getNotes() : null
         );
         return mapToFullResponse(vCase);
+    }
+
+    @Transactional
+    public VerificationCaseResponse approveFullCase(Long caseId, String adminEmail, String notes) {
+        User admin = getAdminOrThrow(adminEmail);
+        CompanyVerificationCase vCase = caseRepository.findByIdWithCompany(caseId)
+                .or(() -> caseRepository.findByCompanyIdWithCompany(caseId))
+                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found: " + caseId));
+
+        List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
+        for (VerificationStage stage : stages) {
+            if (stage.isApplicable() && stage.getStatus() != VerificationStageStatus.APPROVED && stage.getStatus() != VerificationStageStatus.NOT_REQUIRED) {
+                stage.setStatus(VerificationStageStatus.APPROVED);
+                stage.setReviewedAt(java.time.LocalDateTime.now());
+                stage.setReviewedBy(admin);
+                stage.setReviewNotes(notes != null ? notes : "Approved by platform administrator");
+                stageRepository.save(stage);
+            }
+        }
+
+        workflowEngine.activateCompany(vCase, admin);
+
+        auditService.recordDecisionWithSnapshot(
+                vCase,
+                "CASE_APPROVED",
+                "FULL_APPROVAL",
+                notes != null ? notes : "Verification case fully approved and enterprise license granted.",
+                admin,
+                "SUCCESS",
+                notes
+        );
+
+        return mapToFullResponse(caseRepository.findByIdWithCompany(vCase.getId()).orElse(vCase));
     }
 
     @Transactional
@@ -166,7 +227,7 @@ public class AdminVerificationService {
     @Transactional
     public VerificationCaseResponse addInternalNote(Long caseId, String note, String adminEmail) {
         User admin = getAdminOrThrow(adminEmail);
-        CompanyVerificationCase vCase = caseRepository.findById(caseId)
+        CompanyVerificationCase vCase = caseRepository.findByIdWithCompany(caseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found with ID: " + caseId));
 
         vCase.setNotes((vCase.getNotes() != null ? vCase.getNotes() + "\n" : "") + "[" + admin.getEmail() + "]: " + note);

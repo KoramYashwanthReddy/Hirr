@@ -19,13 +19,32 @@ class RedisKeyServiceTest {
     @DisplayName("Should generate proper OTP keys with lowercase email normalization")
     void testOtpKeys() {
         String key = keyService.getOtpKey("Test.User@Example.COM");
-        assertEquals("hirr:otp:email:test.user@example.com", key);
+        assertTrue(key.startsWith("hirr:otp:email:"));
+        assertFalse(key.contains("test.user@example.com"));
+        assertEquals(64, key.substring(key.lastIndexOf(':') + 1).length());
+        assertEquals(keyService.getOtpKey("test.user@example.com"), key);
 
         String attemptsKey = keyService.getOtpAttemptsKey("Test.User@Example.COM");
-        assertEquals("hirr:otp:attempts:test.user@example.com", attemptsKey);
+        assertTrue(attemptsKey.startsWith("hirr:otp:attempts:"));
+        assertFalse(attemptsKey.contains("test.user@example.com"));
+        assertEquals(keyService.getOtpAttemptsKey("test.user@example.com"), attemptsKey);
 
         String cooldownKey = keyService.getOtpCooldownKey("Test.User@Example.COM");
-        assertEquals("hirr:otp:cooldown:test.user@example.com", cooldownKey);
+        assertTrue(cooldownKey.startsWith("hirr:otp:cooldown:"));
+        assertFalse(cooldownKey.contains("test.user@example.com"));
+        assertEquals(keyService.getOtpCooldownKey("test.user@example.com"), cooldownKey);
+    }
+
+    @Test
+    @DisplayName("Should hash two-factor challenge tokens before using them in cache keys")
+    void testTwoFactorChallengeKeyDoesNotContainSecret() {
+        String rawToken = "high-entropy-two-factor-token";
+
+        String key = keyService.getTwoFactorChallengeKey(rawToken);
+
+        assertTrue(key.startsWith("hirr:auth:2fa:challenge:"));
+        assertFalse(key.contains(rawToken));
+        assertEquals(64, key.substring(key.lastIndexOf(':') + 1).length());
     }
 
     @Test

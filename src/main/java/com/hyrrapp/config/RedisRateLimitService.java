@@ -96,16 +96,16 @@ public class RedisRateLimitService implements RateLimitService {
             // Redis error handled below
         }
 
-        // Redis is unavailable or failed -> Fallback to bounded local in-memory rate limiting
+        // A process-local counter cannot enforce a cluster-wide security limit.
         lastRedisFailureEpochMs = System.currentTimeMillis();
         long nowMs = System.currentTimeMillis();
         if (nowMs - lastThrottledWarnEpochMs.get() > 30_000) {
             if (lastThrottledWarnEpochMs.compareAndSet(lastThrottledWarnEpochMs.get(), nowMs)) {
-                log.warn("Redis unavailable for rate limiting key [{}:{}]. Activated local bounded fallback limiter.", rateType, clientIp);
+                log.warn("Redis unavailable for rate limiting; rejecting requests until distributed state recovers.");
             }
         }
 
-        return checkFallbackLimit(redisRateKey, maxAllowedPerMinute);
+        return new RateLimitResult(false, maxAllowedPerMinute, 0, 60);
     }
 
     private RateLimitResult checkFallbackLimit(String key, int maxPerMinute) {

@@ -25,7 +25,7 @@ import java.util.*;
 @RestController
 @RequestMapping({"/api/v1/admin/observability", "/api/super-admin/observability"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 public class SuperAdminObservabilityAndResilienceController {
 
     private final ResilientInternalExecutor resilientInternalExecutor;

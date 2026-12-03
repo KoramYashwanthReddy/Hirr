@@ -1,6 +1,8 @@
 package com.hyrrapp.modules.auth.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +17,7 @@ public class AuthResponse {
 
     private String accessToken;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String refreshToken;
 
     @Builder.Default
@@ -33,6 +36,10 @@ public class AuthResponse {
 
     /** Short-lived token that links the pending 2FA session. Consumed on verify. */
     private String tempToken;
+
+    /** Server-side snapshot used to reject a 2FA challenge if credentials change during sign-in. */
+    @JsonIgnore
+    private Long twoFactorCredentialVersion;
 
     public static AuthResponse of(String accessToken, long expiresIn, UserResponse user) {
         return AuthResponse.builder()

@@ -14,6 +14,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 @EnableWebSecurity
@@ -39,20 +43,28 @@ public class IdentitySecurityConfiguration {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   CookieCsrfTokenRepository csrfTokenRepository) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .requireCsrfProtectionMatcher(IdentitySecurityConfiguration::requiresCookieCsrfProtection))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/csrf",
                                 "/api/auth/refresh",
+                                "/api/auth/logout",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
+                                "/api/auth/2fa/verify",
+                                "/api/auth/2fa/resend",
                                 "/api/v1/identity/register",
                                 "/api/v1/identity/login",
                                 "/api/v1/identity/refresh",
@@ -69,5 +81,31 @@ public class IdentitySecurityConfiguration {
                 .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${hyrrapp.auth.refresh-cookie-secure:true}") boolean secureCookie) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieName(secureCookie ? "__Host-XSRF-TOKEN" : "XSRF-TOKEN");
+        repository.setHeaderName("X-XSRF-TOKEN");
+        repository.setCookieCustomizer(cookie -> cookie
+                .path(secureCookie ? "/" : "/api")
+                .secure(secureCookie)
+                .sameSite("Strict"));
+        return repository;
+    }
+
+    private static boolean requiresCookieCsrfProtection(HttpServletRequest request) {
+        if (!"POST".equalsIgnoreCase(request.getMethod())) return false;
+        String path = request.getServletPath();
+        boolean cookieBackedAuthRoute = "/api/auth/refresh".equals(path)
+                || "/api/v1/identity/refresh".equals(path)
+                || "/api/auth/logout".equals(path);
+        if (!cookieBackedAuthRoute || request.getCookies() == null) return false;
+        for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+            if ("HYRR_REFRESH_TOKEN".equals(cookie.getName()) && !cookie.getValue().isBlank()) return true;
+        }
+        return false;
     }
 }

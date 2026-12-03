@@ -21,7 +21,7 @@ public class IdentityUserDetailsService implements UserDetailsService {
         if (email == null || email.isBlank()) {
             throw new UsernameNotFoundException("Email cannot be empty");
         }
-        IdentityUser user = userRepository.findByEmail(email.trim().toLowerCase())
+        IdentityUser user = userRepository.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
 
         return IdentityUserPrincipal.create(user);

@@ -1,41 +1,23 @@
 import { CONFIG } from '../config.js';
 
+let accessToken = null;
+const ACCESS_TOKEN_KEYS = [CONFIG.TOKEN_KEY, 'auth_token', 'token', 'hyrr_access_token', 'hyrr_auth_token', 'hyrr_token', 'careertrack_token', 'jwt'];
+
+function purgePersistedAccessTokens() {
+    try { ACCESS_TOKEN_KEYS.forEach((key) => localStorage.removeItem(key)); } catch {}
+    try { sessionStorage.removeItem('token'); } catch {}
+}
+
+purgePersistedAccessTokens();
+
 export const storage = {
     getToken() {
-        try {
-            return localStorage.getItem(CONFIG.TOKEN_KEY) || 
-                   localStorage.getItem('auth_token') || 
-                   localStorage.getItem('token') || 
-                   localStorage.getItem('hyrr_auth_token') || 
-                   localStorage.getItem('hyrr_token') || 
-                   localStorage.getItem('careertrack_token') || 
-                   localStorage.getItem('jwt') || 
-                   sessionStorage.getItem('token') || null;
-        } catch {
-            return null;
-        }
+        return accessToken;
     },
 
     setToken(token) {
-        try {
-            if (token) {
-                localStorage.setItem(CONFIG.TOKEN_KEY, token);
-                localStorage.setItem('auth_token', token);
-                localStorage.setItem('token', token);
-                localStorage.setItem('hyrr_access_token', token);
-                localStorage.setItem('hyrr_token', token);
-            } else {
-                localStorage.removeItem(CONFIG.TOKEN_KEY);
-                localStorage.removeItem('auth_token');
-                localStorage.removeItem('token');
-                localStorage.removeItem('hyrr_access_token');
-                localStorage.removeItem('hyrr_token');
-                localStorage.removeItem('hyrr_auth_token');
-                localStorage.removeItem('careertrack_token');
-                localStorage.removeItem('jwt');
-                sessionStorage.removeItem('token');
-            }
-        } catch {}
+        accessToken = token || null;
+        purgePersistedAccessTokens();
     },
 
     getUser() {
@@ -71,8 +53,9 @@ export const storage = {
 
     getRefreshToken() {
         try {
-            return localStorage.getItem('hyrr_refresh_token') ||
-                   localStorage.getItem('refresh_token') || null;
+            localStorage.removeItem('hyrr_refresh_token');
+            localStorage.removeItem('refresh_token');
+            return null;
         } catch {
             return null;
         }
@@ -80,13 +63,9 @@ export const storage = {
 
     setRefreshToken(token) {
         try {
-            if (token) {
-                localStorage.setItem('hyrr_refresh_token', token);
-                localStorage.setItem('refresh_token', token);
-            } else {
-                localStorage.removeItem('hyrr_refresh_token');
-                localStorage.removeItem('refresh_token');
-            }
+            // Refresh secrets are stored only in the server's HttpOnly cookie.
+            localStorage.removeItem('hyrr_refresh_token');
+            localStorage.removeItem('refresh_token');
         } catch {}
     },
 

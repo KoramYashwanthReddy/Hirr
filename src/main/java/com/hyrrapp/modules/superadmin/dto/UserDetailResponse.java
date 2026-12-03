@@ -40,6 +40,19 @@ public class UserDetailResponse {
     private Boolean twoFactorEnabled;
     private Integer profileCompletionPercentage;
 
+    // ── Extended Profile, Location & Administrative fields ───────────────────
+    private String bio;
+    private String headline;
+    private String city;
+    private String state;
+    private String country;
+    private String address;
+    private String assignedManager;
+    private java.time.LocalDate accountExpiryDate;
+    private String notes;
+    private String status;
+    private String profilePhotoUrl;
+
     // ── Timestamps ─────────────────────────────────────────────────────────────
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -103,6 +116,27 @@ public class UserDetailResponse {
             compName = user.getCompanyMembers().get(0).getCompany() != null ? user.getCompanyMembers().get(0).getCompany().getName() : null;
         }
 
+        String bio = user.getBio();
+        String headline = null;
+        String city = null;
+        String state = null;
+        String country = null;
+        String address = null;
+        String profilePhotoUrl = null;
+
+        if (user.getUserProfile() != null) {
+            com.hyrrapp.modules.user.entity.UserProfile prof = user.getUserProfile();
+            if (bio == null || bio.isBlank()) {
+                bio = prof.getAboutSummary();
+            }
+            headline = prof.getHeadline();
+            city = prof.getCity();
+            state = prof.getState();
+            country = prof.getCountry();
+            address = prof.getAddress();
+            profilePhotoUrl = prof.getProfilePhotoUrl();
+        }
+
         long ageDays = 0;
         LocalDateTime lastLogin = null;
         if (user.getCreatedAt() != null) {
@@ -133,6 +167,17 @@ public class UserDetailResponse {
                 .timezone(user.getTimezone())
                 .employeeId(user.getEmployeeId())
                 .twoFactorEnabled(user.getTwoFactorEnabled())
+                .bio(bio)
+                .headline(headline)
+                .city(city)
+                .state(state)
+                .country(country)
+                .address(address)
+                .assignedManager(user.getAssignedManager())
+                .accountExpiryDate(user.getAccountExpiryDate())
+                .notes(user.getNotes())
+                .status(user.getStatus() != null ? user.getStatus() : (user.isActive() ? "ACTIVE" : "SUSPENDED"))
+                .profilePhotoUrl(profilePhotoUrl)
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .accountType(accountType)

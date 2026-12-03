@@ -36,7 +36,7 @@ public interface SuperAdminService {
     /** Rich user detail — includes audit activity, computed stats. */
     UserDetailResponse getUserDetail(Long id);
 
-    java.util.List<com.hyrrapp.modules.application.entity.JobApplication> getUserApplications(Long userId);
+    java.util.List<com.hyrrapp.modules.application.dto.JobApplicationResponse> getUserApplications(Long userId);
 
     java.util.List<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse> getUserJobs(Long userId);
 

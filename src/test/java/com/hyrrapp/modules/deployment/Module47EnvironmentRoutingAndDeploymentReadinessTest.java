@@ -308,6 +308,7 @@ public class Module47EnvironmentRoutingAndDeploymentReadinessTest {
         assertThat(allowedHeaders).contains(
                 "Authorization",
                 "Content-Type",
+                "X-Company-ID",
                 "Idempotency-Key",
                 "X-Idempotency-Key",
                 "X-Correlation-ID",

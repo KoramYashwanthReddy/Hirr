@@ -187,7 +187,7 @@ class VerificationSecurityAndRetentionTest {
         }
 
         @Test
-        @DisplayName("Should activate bounded in-memory fallback when Redis is unavailable, maintaining rate limiting")
+        @DisplayName("Should deny verification requests when Redis is unavailable")
         void testRedisUnavailable_FallsBackToBoundedInMemoryLimiter() {
             // Simulate Redis network timeout or outage returning null
             when(cacheService.increment(anyString(), anyLong(), anyLong())).thenReturn(null);
@@ -198,9 +198,9 @@ class VerificationSecurityAndRetentionTest {
             boolean req3 = redisRateLimitService.tryConsume("verif_upload", "user:tester@comp.com", 3);
             boolean req4 = redisRateLimitService.tryConsume("verif_upload", "user:tester@comp.com", 3);
 
-            assertThat(req1).isTrue();
-            assertThat(req2).isTrue();
-            assertThat(req3).isTrue();
+            assertThat(req1).isFalse();
+            assertThat(req2).isFalse();
+            assertThat(req3).isFalse();
             assertThat(req4).isFalse(); // 4th request must be blocked even when Redis is down!
 
             assertThat(redisRateLimitService.isDegraded()).isTrue();

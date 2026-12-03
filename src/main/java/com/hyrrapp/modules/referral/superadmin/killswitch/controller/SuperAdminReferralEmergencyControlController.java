@@ -26,7 +26,7 @@ import java.util.List;
 @RestController
 @RequestMapping({"/api/v1/superadmin/referrals/kill-switch", "/api/superadmin/referrals/kill-switch"})
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('REFERRAL_KILLSWITCH_MANAGE') or hasAuthority('REFERRAL_EMERGENCY_MANAGE')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('SYSTEM_ADMIN') or hasRole('ADMIN') or hasAuthority('REFERRAL_KILLSWITCH_MANAGE') or hasAuthority('REFERRAL_EMERGENCY_MANAGE')")
 public class SuperAdminReferralEmergencyControlController {
 
     private final ReferralEmergencyControlService emergencyControlService;

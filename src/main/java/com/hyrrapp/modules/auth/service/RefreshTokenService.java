@@ -9,6 +9,8 @@ public interface RefreshTokenService {
 
     RefreshTokenResult createRefreshToken(User user, HttpServletRequest request);
 
+    RefreshTokenResult createRefreshToken(User user, HttpServletRequest request, String sessionId);
+
     AuthResponse rotateRefreshToken(String rawRefreshToken, HttpServletRequest request);
 
     void revokeToken(String rawRefreshToken, String reason);

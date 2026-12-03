@@ -42,7 +42,7 @@ public class SuperAdminBillingSecurityIncidentController {
     private CircuitBreakerRegistry circuitBreakerRegistry;
 
     @GetMapping("/incidents")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Page<BillingSecurityIncidentDto>>> searchIncidents(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String severity,
@@ -64,7 +64,7 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @GetMapping("/incidents/{incidentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BillingSecurityIncidentDto>> getIncident(
             @PathVariable("incidentId") String incidentId
     ) {
@@ -76,7 +76,7 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @PatchMapping("/incidents/{incidentId}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BillingSecurityIncidentDto>> updateIncidentStatus(
             @PathVariable("incidentId") String incidentId,
             @RequestBody UpdateIncidentStatusRequest request,
@@ -88,14 +88,14 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @GetMapping("/restrictions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<BillingRestrictionDto>>> getActiveRestrictions() {
         List<BillingRestrictionDto> list = restrictionService.getActiveRestrictions();
         return ResponseEntity.ok(ApiResponse.success("Active billing restrictions retrieved", list));
     }
 
     @PostMapping("/restrictions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BillingRestrictionDto>> createRestriction(
             @RequestBody CreateRestrictionRequest request,
             Authentication auth
@@ -106,7 +106,7 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @DeleteMapping("/restrictions/{restrictionId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Boolean>> releaseRestriction(
             @PathVariable("restrictionId") String restrictionId,
             @RequestBody(required = false) ReleaseRestrictionRequest request,
@@ -122,14 +122,14 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @GetMapping("/metrics")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BillingSecurityMetricsDto>> getMetrics() {
         BillingSecurityMetricsDto metrics = incidentService.getMetrics();
         return ResponseEntity.ok(ApiResponse.success("Billing security metrics retrieved", metrics));
     }
 
     @GetMapping("/circuit-breaker")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<CircuitBreakerStatusDto>> getCircuitBreakerStatus() {
         String state = "CLOSED";
         int threshold = 5;
@@ -148,7 +148,7 @@ public class SuperAdminBillingSecurityIncidentController {
     }
 
     @PostMapping("/circuit-breaker/reset")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN') or hasAuthority('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<String>> resetCircuitBreaker() {
         if (razorpayCircuitBreakerService != null) {
             razorpayCircuitBreakerService.reset();

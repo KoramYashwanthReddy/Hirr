@@ -15,7 +15,8 @@ import java.time.Instant;
         name = "auth_refresh_tokens",
         indexes = {
                 @Index(name = "idx_refresh_token_hash", columnList = "token_hash", unique = true),
-                @Index(name = "idx_refresh_token_user_id", columnList = "user_id")
+                @Index(name = "idx_refresh_token_user_id", columnList = "user_id"),
+                @Index(name = "idx_auth_refresh_tokens_user_session", columnList = "user_id, session_id")
         }
 )
 @Getter
@@ -32,6 +33,9 @@ public class RefreshToken {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @Column(name = "session_id", nullable = false, length = 36)
+    private String sessionId;
 
     /**
      * SHA-256 hexadecimal hash (64 hex characters) of the raw refresh token.

@@ -69,6 +69,7 @@ public class ReferralSharingServiceImpl implements ReferralSharingService {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
 
         boolean isElevated = principal.getRole() == Role.SUPER_ADMIN
+                || principal.getRole() == Role.SYSTEM_ADMIN
                 || principal.getRole() == Role.ADMIN
                 || principal.getRole() == Role.COMPANY_OWNER
                 || principal.getRole() == Role.COMPANY_ADMIN
@@ -399,6 +400,7 @@ public class ReferralSharingServiceImpl implements ReferralSharingService {
 
     private void assertCallerAuthorizedForToken(ReferralTokenEntity token, UserPrincipal principal) {
         boolean isElevated = principal.getRole() == Role.SUPER_ADMIN
+                || principal.getRole() == Role.SYSTEM_ADMIN
                 || principal.getRole() == Role.ADMIN
                 || principal.getRole() == Role.COMPANY_OWNER
                 || principal.getRole() == Role.COMPANY_ADMIN
@@ -423,7 +425,7 @@ public class ReferralSharingServiceImpl implements ReferralSharingService {
 
     private Long resolveAuthorizedCompanyId(Authentication authentication, Long requestedCompanyId, ReferralPermission permission) {
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
-        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+        boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
         Long effectiveCompanyId = requestedCompanyId;
         if (effectiveCompanyId == null) {

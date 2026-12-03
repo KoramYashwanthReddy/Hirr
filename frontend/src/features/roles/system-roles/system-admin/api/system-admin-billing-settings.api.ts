@@ -6,7 +6,7 @@ export const systemAdminBillingSettingsApi = {
   async getSettings(): Promise<BillingSettingsConfig> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/settings', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/settings', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -37,7 +37,7 @@ export const systemAdminBillingSettingsApi = {
 
   async saveSettings(settings: Partial<BillingSettingsConfig>): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/settings', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/settings', headers, {
       method: 'PUT',
       body: JSON.stringify(settings),
     });

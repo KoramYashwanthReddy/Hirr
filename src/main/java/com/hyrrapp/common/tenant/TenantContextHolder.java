@@ -54,7 +54,6 @@ public final class TenantContextHolder {
     public static boolean hasTenantRole(com.hyrrapp.modules.company.entity.CompanyRole... allowedRoles) {
         TenantContextDescriptor descriptor = CURRENT_DESCRIPTOR.get();
         if (descriptor == null) return false;
-        if (descriptor.isGlobalAdmin()) return true;
         if (descriptor.getTenantRole() == null || allowedRoles == null || allowedRoles.length == 0) return false;
         for (com.hyrrapp.modules.company.entity.CompanyRole role : allowedRoles) {
             if (descriptor.getTenantRole() == role) return true;

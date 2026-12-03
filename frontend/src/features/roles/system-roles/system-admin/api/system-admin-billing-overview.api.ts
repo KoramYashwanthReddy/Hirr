@@ -6,7 +6,7 @@ export const systemAdminBillingOverviewApi = {
   async getBillingOverview(): Promise<BillingOverviewData> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/billing/overview', headers);
+      const res = await adminFetch('/api/v1/system-roles/billing/overview', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -36,7 +36,7 @@ export const systemAdminBillingOverviewApi = {
 
   async triggerLifecycleSweep(): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/billing/lifecycle/trigger-sweep', headers, {
+    const res = await adminFetch('/api/v1/system-roles/billing/lifecycle/trigger-sweep', headers, {
       method: 'POST',
     });
     return res?.json();

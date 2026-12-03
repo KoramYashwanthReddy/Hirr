@@ -13,6 +13,7 @@ export interface UserDetailsHeaderSectionProps {
   applicationsCount: number;
   activityCount: number;
   isLoading: boolean;
+  basePath?: string;
   onTabChange: (tab: 'profile' | 'jobs' | 'applications' | 'activity' | 'admin') => void;
   onRefresh: () => void;
 }
@@ -25,6 +26,7 @@ export const UserDetailsHeaderSection: React.FC<UserDetailsHeaderSectionProps> =
   applicationsCount,
   activityCount,
   isLoading,
+  basePath = '/system-admin/users',
   onTabChange,
   onRefresh,
 }) => {
@@ -42,7 +44,7 @@ export const UserDetailsHeaderSection: React.FC<UserDetailsHeaderSectionProps> =
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => navigate('/system-admin/users')}
+          onClick={() => navigate(basePath)}
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-600 transition-colors cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-2xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" />

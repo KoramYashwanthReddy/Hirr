@@ -2193,6 +2193,19 @@ async function submitApproveVerification() {
     localStorage.setItem('hyrr_company_status', 'APPROVED');
     localStorage.setItem('hyrr_company_verified', 'true');
 
+    // Authoritative backend synchronization
+    const targetCaseId = item?.id || activeDetailCaseId;
+    if (targetCaseId) {
+        fetch(`/api/admin/verifications/${targetCaseId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('hyrr_access_token') || localStorage.getItem('token') || ''}`
+            },
+            body: JSON.stringify({ notes: `Official Commercial License [${licenseNumber}] issued to ${companyName}. Full recruitment workspace unlocked.` })
+        }).catch(err => console.warn('Backend verification sync notice:', err));
+    }
+
     if (item) {
         item.status = 'APPROVED';
         if (Array.isArray(item.stages)) {

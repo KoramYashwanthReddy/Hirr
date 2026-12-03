@@ -374,52 +374,20 @@ function updateFooterPagination(totalRecords, computedTotalPages, startIndex, en
 // BACKEND DATA SYNC & RENDERING
 // ==================================================
 async function getActiveCompanyId() {
-    let companyId = null;
-    try {
-        const ctx = await jobsApi.getActiveCompanyContext();
-        if (ctx && ctx.companyId) {
-            companyId = ctx.companyId;
-            if (ctx.companyName) {
-                const headerCo = document.getElementById('co-header-company-name');
-                if (headerCo) headerCo.textContent = ctx.companyName;
-                const sideCo = document.getElementById('co-sidebar-company-name');
-                if (sideCo) sideCo.textContent = ctx.companyName;
-            }
-            return companyId;
-        }
-    } catch (e) {}
-
-    try {
-        const user = jobsApi.getCurrentUser();
-        if (user && (user.companyId || user.company_id)) {
-            companyId = user.companyId || user.company_id;
-        }
-    } catch (e) {}
-
-    if (!companyId) {
-        try {
-            const stored = localStorage.getItem('current_company_id');
-            if (stored) companyId = parseInt(stored, 10);
-        } catch (e) {}
+    const response = await jobsApi.getActiveCompanyContext();
+    const context = response?.data || response;
+    const companyId = Number(context?.companyId);
+    if (!context?.hasEligibleMemberships || !Number.isSafeInteger(companyId) || companyId <= 0) {
+        throw new Error('No eligible company workspace is available for this account.');
     }
-
-    try {
-        const memberships = await jobsApi.getMyMemberships();
-        if (memberships && memberships.data && memberships.data.length > 0) {
-            const member = memberships.data[0];
-            if (!companyId) {
-                companyId = member.companyId || member.id;
-            }
-            if (member.companyName) {
-                const headerCo = document.getElementById('co-header-company-name');
-                if (headerCo) headerCo.textContent = member.companyName;
-                const sideCo = document.getElementById('co-sidebar-company-name');
-                if (sideCo) sideCo.textContent = member.companyName;
-            }
-        }
-    } catch (err) {}
-
-    return companyId || 1;
+    const companyName = context.companyName;
+    if (companyName) {
+        const headerCo = document.getElementById('co-header-company-name');
+        if (headerCo) headerCo.textContent = companyName;
+        const sideCo = document.getElementById('co-sidebar-company-name');
+        if (sideCo) sideCo.textContent = companyName;
+    }
+    return companyId;
 }
 
 async function loadJobsData() {
@@ -442,9 +410,9 @@ async function loadJobsData() {
         const companyId = await getActiveCompanyId();
 
         const [summaryRes, statsRes, jobsRes] = await Promise.all([
-            jobsApi.getDashboardSummary(companyId).catch(() => null),
-            jobsApi.getJobStats(companyId).catch(() => null),
-            jobsApi.getJobs(companyId, { size: 100 }).catch(() => null)
+            jobsApi.getDashboardSummary(companyId),
+            jobsApi.getJobStats(companyId),
+            jobsApi.getJobs(companyId, { size: 100 })
         ]);
 
         if (jobsRes && jobsRes.data) {
@@ -505,8 +473,11 @@ async function loadJobsData() {
             };
         }
     } catch (e) {
-        console.warn('Backend job API call failed:', e);
-        showToast('Unable to load company jobs from server', 'error');
+        console.warn('[CompanyJobs] Backend request failed:', e);
+        showToast(e?.status === 403
+            ? 'You do not have permission to view this company workspace.'
+            : 'Unable to load company jobs from the server. Please retry.', 'error');
+        return;
     }
 
     bindStats(statsData);

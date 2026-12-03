@@ -12,86 +12,169 @@ import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.OtpService;
 import com.hyrrapp.modules.auth.service.TwoFactorService;
-import lombok.RequiredArgsConstructor;
+import com.hyrrapp.modules.auth.service.TwoFactorChallengeStore;
+import com.hyrrapp.modules.auth.service.RefreshTokenService;
+import com.hyrrapp.modules.auth.service.DeviceTrustService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.security.SecureRandom;
+import java.util.Base64;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class TwoFactorServiceImpl implements TwoFactorService {
+
+    @Autowired(required = false)
+    private DeviceTrustService deviceTrustService;
 
     private final OtpService otpService;
     private final UserRepository userRepository;
     private final JwtTokenProvider tokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final TwoFactorChallengeStore challengeStore;
+    private final RefreshTokenService refreshTokenService;
+    private final com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
 
     /** Holds pending 2FA sessions: tempToken → { email, expiresAt } */
-    private final Map<String, PendingSession> pendingSessions = new ConcurrentHashMap<>();
+    private final SecureRandom secureRandom = new SecureRandom();
+    private static final long CHALLENGE_TTL_SECONDS = 600;
 
-    private static class PendingSession {
-        final String email;
-        final Instant expiresAt;
+    @Autowired
+    public TwoFactorServiceImpl(OtpService otpService, UserRepository userRepository,
+                                JwtTokenProvider tokenProvider, PasswordEncoder passwordEncoder,
+                                TwoFactorChallengeStore challengeStore, RefreshTokenService refreshTokenService,
+                                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger) {
+        this.otpService = otpService;
+        this.userRepository = userRepository;
+        this.tokenProvider = tokenProvider;
+        this.passwordEncoder = passwordEncoder;
+        this.challengeStore = challengeStore;
+        this.refreshTokenService = refreshTokenService;
+        this.auditLogger = auditLogger;
+    }
 
-        PendingSession(String email) {
-            this.email = email;
-            this.expiresAt = Instant.now().plusSeconds(600); // 10 minutes
-        }
+    public TwoFactorServiceImpl(OtpService otpService, UserRepository userRepository,
+                                JwtTokenProvider tokenProvider, PasswordEncoder passwordEncoder,
+                                TwoFactorChallengeStore challengeStore, RefreshTokenService refreshTokenService) {
+        this(otpService, userRepository, tokenProvider, passwordEncoder, challengeStore,
+                refreshTokenService, null);
     }
 
     // ── Initiate ──────────────────────────────────────────────────────────────
 
     @Override
-    public String initiate(String email) {
-        evictExpired();
-        String tempToken = UUID.randomUUID().toString();
-        pendingSessions.put(tempToken, new PendingSession(email));
-        otpService.sendOtp(email);
-        log.info("[2FA] Initiated 2FA session for {}, tempToken={}", email, tempToken);
+    public String initiate(String email, long expectedCredentialVersion) {
+        User user = requireUser(email);
+        if (user.getCredentialVersion() != expectedCredentialVersion) {
+            throw new org.springframework.security.authentication.CredentialsExpiredException(
+                    "Credentials changed during sign-in. Please authenticate again.");
+        }
+        byte[] tokenBytes = new byte[32];
+        secureRandom.nextBytes(tokenBytes);
+        String tempToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+        if (!challengeStore.store(tempToken, user.getId(), expectedCredentialVersion, CHALLENGE_TTL_SECONDS)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Unable to start two-factor verification right now.");
+        }
+        com.hyrrapp.modules.auth.dto.OtpResponse delivery;
+        try {
+            delivery = otpService.sendOtp(email, com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
+        } catch (RuntimeException failure) {
+            challengeStore.remove(tempToken);
+            throw failure;
+        }
+        if (!delivery.isSent()) {
+            challengeStore.remove(tempToken);
+            org.springframework.http.HttpStatus status = delivery.getMessage() != null
+                    && delivery.getMessage().startsWith("Please wait")
+                    ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+                    : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
+            throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+        }
+        log.info("[2FA] Verification challenge initiated.");
         return tempToken;
     }
 
     // ── Verify & Issue JWT ─────────────────────────────────────────────────────
 
     @Override
-    @Transactional(readOnly = true)
-    public AuthResponse verifyAndIssueToken(String tempToken, String code) {
-        PendingSession session = resolveSession(tempToken);
+    @Transactional
+    public AuthResponse verifyAndIssueToken(String tempToken, String code, HttpServletRequest request) {
+        TwoFactorChallengeStore.Challenge challenge = resolveSession(tempToken);
+        Long userId = challenge.userId();
+        // Serialize final MFA verification with credential changes and MFA disablement.
+        // confirmDisable() takes the same row lock before changing MFA state and revoking sessions.
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+                || user.getCredentialVersion() != challenge.credentialVersion()) {
+            challengeStore.remove(tempToken);
+            throw new org.springframework.security.authentication.DisabledException(
+                    "Two-factor challenge is no longer valid.");
+        }
 
-        OtpResponse result = otpService.verifyOtp(session.email, code);
+        OtpResponse result = otpService.verifyOtp(user.getEmail(), code,
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
         if (!result.isVerified()) {
+            logSecurityEvent(
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_VERIFICATION_FAILED,
+                    user.getEmail(),
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.FAILURE,
+                    "Two-factor verification failed",
+                    request
+            );
             throw new BadRequestException(result.getMessage());
         }
 
-        pendingSessions.remove(tempToken);
-
-        User user = userRepository.findByEmail(session.email)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", session.email));
+        challengeStore.remove(tempToken);
 
         UserPrincipal principal = UserPrincipal.create(user);
-        String jwt = tokenProvider.generateTokenFromUserDetails(principal);
+        com.hyrrapp.modules.auth.dto.RefreshTokenResult refreshToken =
+                refreshTokenService.createRefreshToken(user, request);
+        String jwt = tokenProvider.generateTokenFromUserDetails(principal, refreshToken.getSessionId());
 
         UserResponse userResponse = UserResponse.fromEntity(user);
-        log.info("[2FA] Verification successful for {}, JWT issued.", session.email);
+        log.info("[2FA] Verification challenge completed; access token issued.");
+        logSecurityEvent(
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_VERIFICATION_SUCCESS,
+                user.getEmail(),
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                "Two-factor challenge completed",
+                request
+        );
 
-        return AuthResponse.of(jwt, tokenProvider.getExpirationMs(), userResponse);
+        return AuthResponse.of(jwt, refreshToken.getRawToken(), tokenProvider.getExpirationMs(), userResponse);
     }
 
     // ── Resend ─────────────────────────────────────────────────────────────────
 
     @Override
     public void resend(String tempToken) {
-        PendingSession session = resolveSession(tempToken);
-        otpService.sendOtp(session.email);
-        log.info("[2FA] OTP resent for {}", session.email);
+        TwoFactorChallengeStore.Challenge challenge = resolveSession(tempToken);
+        Long userId = challenge.userId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+                || user.getCredentialVersion() != challenge.credentialVersion()) {
+            challengeStore.remove(tempToken);
+            throw new BadRequestException("Two-factor challenge is no longer valid. Please sign in again.");
+        }
+        com.hyrrapp.modules.auth.dto.OtpResponse delivery = otpService.sendOtp(user.getEmail(),
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
+        if (!delivery.isSent()) {
+            org.springframework.http.HttpStatus status = delivery.getMessage() != null
+                    && delivery.getMessage().startsWith("Please wait")
+                    ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+                    : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
+            throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+        }
+        log.info("[2FA] Verification code resend requested.");
     }
 
     // ── Status / Enable / Disable ──────────────────────────────────────────────
@@ -100,61 +183,157 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional(readOnly = true)
     public TwoFactorStatusResponse getStatus(String email) {
         User user = requireUser(email);
+        requireManageableAccount(user);
+        return buildStatus(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TwoFactorStatusResponse enable(String email, String currentPassword) {
+        User user = requireUser(email);
+        requireManageableAccount(user);
+        verifyCurrentPassword(user, currentPassword);
+        if (user.isTwoFactorEnabled()) {
+            throw new BadRequestException("Two-factor authentication is already enabled.");
+        }
+        OtpResponse delivery = otpService.sendOtp(user.getEmail(),
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_ENROLLMENT);
+        if (!delivery.isSent()) {
+            org.springframework.http.HttpStatus status = delivery.getMessage() != null
+                    && delivery.getMessage().startsWith("Please wait")
+                    ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+                    : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
+            throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+        }
+        log.info("[2FA] Enrollment verification code sent.");
         return buildStatus(user);
     }
 
     @Override
     @Transactional
-    public TwoFactorStatusResponse enable(String email) {
+    public TwoFactorStatusResponse confirmEnable(String email, String code) {
         User user = requireUser(email);
+        requireManageableAccount(user);
+        if (user.isTwoFactorEnabled()) {
+            throw new BadRequestException("Two-factor authentication is already enabled.");
+        }
+        OtpResponse verification = otpService.verifyOtp(user.getEmail(), code,
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_ENROLLMENT);
+        if (!verification.isVerified()) {
+            throw new BadRequestException(verification.getMessage());
+        }
         user.setTwoFactorEnabled(true);
         userRepository.save(user);
-        log.info("[2FA] Enabled for {}", email);
+        invalidateExistingSessions(user, "TWO_FACTOR_ENABLED");
+        logSecurityEvent(
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_ENABLED,
+                user.getEmail(),
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                "Two-factor authentication enabled",
+                null
+        );
+        log.info("[2FA] Enrollment confirmed.");
         return buildStatus(user);
     }
 
     @Override
     @Transactional
-    public TwoFactorStatusResponse disable(String email, String password) {
-        User user = requireUser(email);
-        if (password == null || password.isBlank()) {
-            throw new BadRequestException("Password is required to disable two-factor authentication.");
+    public TwoFactorStatusResponse beginDisable(String email, String password) {
+        User user = requireUserForUpdate(email);
+        requireManageableAccount(user);
+        if (!user.isTwoFactorEnabled()) {
+            throw new BadRequestException("Two-factor authentication is already disabled.");
         }
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new BadRequestException("Incorrect password. Cannot disable two-factor authentication.");
+        verifyCurrentPassword(user, password);
+        OtpResponse delivery = otpService.sendOtp(user.getEmail(),
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
+        if (!delivery.isSent()) {
+            org.springframework.http.HttpStatus status = delivery.getMessage() != null
+                    && delivery.getMessage().startsWith("Please wait")
+                    ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+                    : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
+            throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+        }
+        return buildStatus(user);
+    }
+
+    @Override
+    @Transactional
+    public TwoFactorStatusResponse confirmDisable(String email, String code) {
+        User user = requireUserForUpdate(email);
+        requireManageableAccount(user);
+        if (!user.isTwoFactorEnabled()) {
+            throw new BadRequestException("Two-factor authentication is already disabled.");
+        }
+        OtpResponse verification = otpService.verifyOtp(user.getEmail(), code,
+                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
+        if (!verification.isVerified()) {
+            throw new BadRequestException(verification.getMessage());
         }
         user.setTwoFactorEnabled(false);
         userRepository.save(user);
+        invalidateExistingSessions(user, "TWO_FACTOR_DISABLED");
+        logSecurityEvent(
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_DISABLED,
+                user.getEmail(),
+                com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                "Two-factor authentication disabled",
+                null
+        );
         log.info("[2FA] Disabled for {}", email);
         return buildStatus(user);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private PendingSession resolveSession(String tempToken) {
-        evictExpired();
-        PendingSession session = pendingSessions.get(tempToken);
-        if (session == null) {
+    private TwoFactorChallengeStore.Challenge resolveSession(String tempToken) {
+        if (tempToken == null || tempToken.isBlank() || tempToken.length() > 128
+                || !tempToken.matches("^[A-Za-z0-9_-]+$")) {
             throw new BadRequestException("Session expired or invalid. Please sign in again.");
         }
-        if (Instant.now().isAfter(session.expiresAt)) {
-            pendingSessions.remove(tempToken);
-            throw new BadRequestException("Verification session expired. Please sign in again.");
-        }
-        return session;
-    }
-
-    private void evictExpired() {
-        Instant now = Instant.now();
-        Iterator<Map.Entry<String, PendingSession>> it = pendingSessions.entrySet().iterator();
-        while (it.hasNext()) {
-            if (now.isAfter(it.next().getValue().expiresAt)) it.remove();
-        }
+        return challengeStore.find(tempToken)
+                .orElseThrow(() -> new BadRequestException("Session expired or invalid. Please sign in again."));
     }
 
     private User requireUser(String email) {
-        return userRepository.findByEmail(email.trim().toLowerCase())
+        return userRepository.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+    }
+
+    private User requireUserForUpdate(String email) {
+        User user = requireUser(email);
+        return userRepository.findByIdForUpdate(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+    }
+
+    private void verifyCurrentPassword(User user, String currentPassword) {
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new BadRequestException("Current password is required to change two-factor authentication.");
+        }
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+    }
+
+    private void requireManageableAccount(User user) {
+        if (!user.isActive() || user.isDeleted()) {
+            throw new org.springframework.security.authentication.DisabledException(
+                    "Two-factor settings are unavailable for an inactive account.");
+        }
+    }
+
+    private void invalidateExistingSessions(User user, String reason) {
+        refreshTokenService.revokeAllUserTokens(user.getId(), reason);
+        userRepository.incrementCredentialVersion(user.getId());
+        if (deviceTrustService != null) deviceTrustService.revokeAllForUser(user.getId());
+    }
+
+    private void logSecurityEvent(com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType eventType,
+                                  String email,
+                                  com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome outcome,
+                                  String details,
+                                  HttpServletRequest request) {
+        if (auditLogger != null) auditLogger.logSecurityEvent(eventType, email, outcome, details, request);
     }
 
     private TwoFactorStatusResponse buildStatus(User user) {

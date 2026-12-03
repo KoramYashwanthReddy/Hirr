@@ -28,8 +28,8 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("/api/super-admin")
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
+@RequestMapping({"/api/v1/system-roles", "/api/system-admin", "/api/v1/system-admin", "/api/super-admin"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminController {
 
@@ -46,7 +46,7 @@ public class SuperAdminController {
     private final com.hyrrapp.modules.application.service.JobApplicationService jobApplicationService;
 
     @GetMapping("/verifications")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPLIANCE_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<PageResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>>> getVerifications(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -60,14 +60,14 @@ public class SuperAdminController {
     }
 
     @GetMapping("/verifications/{companyId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPLIANCE_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>> getVerificationDetails(@PathVariable Long companyId) {
         com.hyrrapp.modules.company.dto.CompanyVerificationResponse response = companyRegistrationService.getVerificationStatus(companyId);
         return ResponseEntity.ok(ApiResponse.success("Company verification details retrieved successfully", response));
     }
 
     @PostMapping("/verifications/{companyId}/action")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPLIANCE_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>> handleReviewAction(
             @PathVariable Long companyId,
             @RequestBody com.hyrrapp.modules.company.dto.SuperAdminReviewActionRequest request,
@@ -78,7 +78,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/verifications/{companyId}/events")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'COMPLIANCE_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.company.dto.VerificationEventResponse>>> getVerificationEvents(@PathVariable Long companyId) {
         java.util.List<com.hyrrapp.modules.company.dto.VerificationEventResponse> response = companyApprovalService.getVerificationEvents(companyId);
         return ResponseEntity.ok(ApiResponse.success("Verification history events retrieved successfully", response));
@@ -553,7 +553,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminDashboardResponse>> getDashboardMetrics() {
         SuperAdminDashboardResponse response = superAdminService.getDashboardMetrics();
         return ResponseEntity.ok(ApiResponse.success("Dashboard metrics retrieved successfully", response));
@@ -659,8 +659,8 @@ public class SuperAdminController {
     }
 
     @GetMapping("/users/{id}/applications")
-    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.application.entity.JobApplication>>> getUserApplications(@PathVariable Long id) {
-        java.util.List<com.hyrrapp.modules.application.entity.JobApplication> list = superAdminService.getUserApplications(id);
+    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.application.dto.JobApplicationResponse>>> getUserApplications(@PathVariable Long id) {
+        java.util.List<com.hyrrapp.modules.application.dto.JobApplicationResponse> list = superAdminService.getUserApplications(id);
         return ResponseEntity.ok(ApiResponse.success("User applications retrieved successfully", list));
     }
 

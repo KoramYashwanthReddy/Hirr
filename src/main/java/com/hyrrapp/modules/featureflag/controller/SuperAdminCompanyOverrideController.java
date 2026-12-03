@@ -23,8 +23,8 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/company-overrides")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@RequestMapping({"/api/v1/system-roles/company-overrides", "/api/system-admin/company-overrides", "/api/super-admin/company-overrides"})
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminCompanyOverrideController {
 

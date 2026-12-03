@@ -15,9 +15,12 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -28,6 +31,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
 
 @Configuration
@@ -54,10 +59,14 @@ public class SecurityConfig {
     private String allowedOriginsConfig;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   CookieCsrfTokenRepository csrfTokenRepository) throws Exception {
         http
                 .cors(Customizer.withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .requireCsrfProtectionMatcher(SecurityConfig::requiresCookieCsrfProtection))
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
                         .frameOptions(frame -> frame.sameOrigin())
@@ -66,13 +75,13 @@ public class SecurityConfig {
                         .cacheControl(Customizer.withDefaults())
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; " +
-                                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://*.razorpay.com https:; " +
-                                "style-src 'self' 'unsafe-inline' https:; " +
+                                "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com; " +
+                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                                 "img-src 'self' data: https: blob:; " +
-                                "font-src 'self' https: data:; " +
+                                "font-src 'self' https://fonts.gstatic.com data:; " +
                                 "frame-src 'self' https://api.razorpay.com https://*.razorpay.com https://checkout.razorpay.com; " +
                                 "frame-ancestors 'self'; " +
-                                "connect-src 'self' https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https:;"))
+                                "connect-src 'self' https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com;"))
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -188,7 +197,9 @@ public class SecurityConfig {
                                 "/organization/**",
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/csrf",
                                 "/api/auth/refresh",
+                                "/api/auth/logout",
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/forgot-password",
@@ -326,17 +337,17 @@ public class SecurityConfig {
                                 "/robots.txt"
                         ).permitAll()
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
-                        .requestMatchers("/api/v1/billing/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/super-admin/billing/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/gateway/routes").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
-                        .requestMatchers("/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
-                        .requestMatchers("/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/api/v1/iam/enforcement/**", "/api/v1/iam/domain-adapters/**", "/api/v1/iam/policy-consumers/**", "/api/v1/iam/decision-parity/**", "/api/v1/iam/enforcement-discrepancies/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN")
+                        .requestMatchers("/api/v1/system-roles/billing/**", "/api/system-admin/billing/**", "/api/super-admin/billing/**", "/api/v1/billing/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
+                        .requestMatchers("/api/v1/gateway/routes").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/api/v1/system-roles/verifications/**", "/api/system-admin/verifications/**", "/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "COMPLIANCE_ADMIN", "MODERATOR")
+                        .requestMatchers("/api/v1/system-roles/security/**", "/api/system-admin/security/**", "/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
+                        .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/api/v1/system-roles/operations/**", "/api/system-admin/operations/**", "/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
+                        .requestMatchers("/api/v1/system-roles/observability/**", "/api/system-admin/observability/**", "/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
-                        .requestMatchers("/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasAnyRole("SUPER_ADMIN", "SYSTEM_ADMIN", "ADMIN")
-                        .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN", "AUDIT_ADMIN", "FINANCE_ADMIN")
+                        .requestMatchers("/api/v1/system-roles/**", "/api/system-admin/**", "/api/v1/system-admin/**", "/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasAnyRole("SUPER_ADMIN", "SYSTEM_ADMIN", "ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
+                        .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN", "AUDIT_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
                         .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/api/v1/support/security/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_QUALITY_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/api/v1/support/privacy/**").authenticated()
@@ -481,7 +492,41 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return createPasswordEncoder();
+    }
+
+    static PasswordEncoder createPasswordEncoder() {
+        DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder("argon2", Map.of(
+                "argon2", new Argon2PasswordEncoder(16, 32, 1, 19_456, 2),
+                "bcrypt", new BCryptPasswordEncoder(10)
+        ));
+        // Keep compatibility with historical BCrypt hashes; successful logins are re-encoded as Argon2id.
+        encoder.setDefaultPasswordEncoderForMatches(new BCryptPasswordEncoder(10));
+        return encoder;
+    }
+
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${hyrrapp.auth.refresh-cookie-secure:true}") boolean secureCookie) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieName(secureCookie ? "__Host-XSRF-TOKEN" : "XSRF-TOKEN");
+        repository.setHeaderName("X-XSRF-TOKEN");
+        repository.setCookieCustomizer(cookie -> cookie
+                .path(secureCookie ? "/" : "/api")
+                .secure(secureCookie)
+                .sameSite("Strict"));
+        return repository;
+    }
+
+    private static boolean requiresCookieCsrfProtection(HttpServletRequest request) {
+        if (!"POST".equalsIgnoreCase(request.getMethod())) return false;
+        String path = request.getServletPath();
+        boolean cookieBackedAuthRoute = "/api/auth/refresh".equals(path) || "/api/auth/logout".equals(path);
+        if (!cookieBackedAuthRoute || request.getCookies() == null) return false;
+        for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+            if ("HYRR_REFRESH_TOKEN".equals(cookie.getName()) && !cookie.getValue().isBlank()) return true;
+        }
+        return false;
     }
 
     @Bean
@@ -506,6 +551,8 @@ public class SecurityConfig {
                 "Origin",
                 "X-Request-ID",
                 "X-Correlation-ID",
+                "X-Company-ID",
+                "X-XSRF-TOKEN",
                 "Idempotency-Key",
                 "X-Idempotency-Key",
                 "traceparent"

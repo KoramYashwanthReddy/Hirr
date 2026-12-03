@@ -11,6 +11,11 @@ public class RateLimiterProperties {
     private boolean enabled = true;
     private int requestsPerMinute = 1000;
     private int authRequestsPerMinute = 60;
+    private int loginAttemptsPerAccountPerMinute = 10;
+    private int authOtpRequestsPerMinute = 10;
+    private int authRecoveryRequestsPerMinute = 10;
+    private int authTwoFactorRequestsPerMinute = 10;
+    private int passwordChangeRequestsPerMinute = 5;
 
     // Module 28: Company Verification tiered rate limiting
     private int verificationSubmitRequestsPerMinute = 20;

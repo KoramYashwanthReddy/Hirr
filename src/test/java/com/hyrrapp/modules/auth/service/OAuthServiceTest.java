@@ -54,6 +54,7 @@ class OAuthServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(googleClient.getProvider()).thenReturn(OAuthProvider.GOOGLE);
+        lenient().when(googleClient.isEnabled()).thenReturn(true);
         oAuthService = new OAuthServiceImpl(
                 oAuthStateService,
                 userRepository,
@@ -69,10 +70,10 @@ class OAuthServiceTest {
     void testGetAuthUrlSuccess() {
         when(oAuthStateService.generateCodeVerifier()).thenReturn("verifier-123");
         when(oAuthStateService.generateCodeChallenge("verifier-123")).thenReturn("challenge-123");
-        when(oAuthStateService.generateState(OAuthProvider.GOOGLE, "verifier-123")).thenReturn("state-123");
+        when(oAuthStateService.generateState(OAuthProvider.GOOGLE, "verifier-123", "browser-binding")).thenReturn("state-123");
         when(googleClient.buildAuthorizationUrl("state-123", "challenge-123")).thenReturn("https://accounts.google.com/o/oauth2/v2/auth?state=state-123");
 
-        OAuthInitResponse response = oAuthService.getAuthUrl(OAuthProvider.GOOGLE);
+        OAuthInitResponse response = oAuthService.getAuthUrl(OAuthProvider.GOOGLE, "browser-binding");
 
         assertThat(response).isNotNull();
         assertThat(response.getProvider()).isEqualTo(OAuthProvider.GOOGLE);
@@ -106,7 +107,7 @@ class OAuthServiceTest {
                 .active(true)
                 .build();
 
-        when(oAuthStateService.validateAndConsumeState(state, OAuthProvider.GOOGLE)).thenReturn("verifier-123");
+        when(oAuthStateService.validateAndConsumeState(state, OAuthProvider.GOOGLE, "browser-binding")).thenReturn("verifier-123");
         when(googleClient.fetchUserInfo(code, "verifier-123")).thenReturn(userInfo);
         when(externalIdentityRepository.findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-999"))
                 .thenReturn(Optional.empty());
@@ -115,7 +116,7 @@ class OAuthServiceTest {
         when(userRepository.save(any(User.class))).thenReturn(newUser);
         when(tokenProvider.generateToken(any())).thenReturn("mocked-jwt-token");
 
-        AuthResponse authResponse = oAuthService.processCallback(OAuthProvider.GOOGLE, code, state);
+        AuthResponse authResponse = oAuthService.processCallback(OAuthProvider.GOOGLE, code, state, null, "browser-binding");
 
         assertThat(authResponse).isNotNull();
         assertThat(authResponse.getAccessToken()).isEqualTo("mocked-jwt-token");
@@ -127,10 +128,10 @@ class OAuthServiceTest {
     @Test
     @DisplayName("OAuthService: Should throw exception if invalid state is provided")
     void testProcessCallbackInvalidState() {
-        when(oAuthStateService.validateAndConsumeState("bad-state", OAuthProvider.GOOGLE))
+        when(oAuthStateService.validateAndConsumeState("bad-state", OAuthProvider.GOOGLE, "browser-binding"))
                 .thenThrow(new BusinessException("Invalid or already consumed OAuth state parameter"));
 
-        assertThatThrownBy(() -> oAuthService.processCallback(OAuthProvider.GOOGLE, "code", "bad-state"))
+        assertThatThrownBy(() -> oAuthService.processCallback(OAuthProvider.GOOGLE, "code", "bad-state", null, "browser-binding"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Invalid or already consumed OAuth state parameter");
     }

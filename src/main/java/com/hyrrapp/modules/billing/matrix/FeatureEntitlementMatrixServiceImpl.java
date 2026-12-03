@@ -940,7 +940,7 @@ public class FeatureEntitlementMatrixServiceImpl implements FeatureEntitlementMa
         }
 
         // Platform administrators have independent global oversight
-        boolean isPlatformAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SUPER_ADMIN;
+        boolean isPlatformAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SYSTEM_ADMIN || caller.getRole() == Role.SUPER_ADMIN;
         if (isPlatformAdmin) {
             return builder
                     .rolePermissionGranted(true)

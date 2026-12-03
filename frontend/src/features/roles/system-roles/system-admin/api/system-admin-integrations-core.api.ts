@@ -10,7 +10,7 @@ export const systemAdminIntegrationsCoreApi = {
   async getOverview(): Promise<ApiIntegrationsOverviewData> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/integrations', headers);
+      const res = await adminFetch('/api/v1/system-roles/integrations', headers);
       if (res?.ok) {
         const json = await res.json();
         return json.data || {};
@@ -24,7 +24,7 @@ export const systemAdminIntegrationsCoreApi = {
   async getSystemHealth(): Promise<SystemHealthData> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/integrations/system-health', headers);
+      const res = await adminFetch('/api/v1/system-roles/integrations/system-health', headers);
       if (res?.ok) {
         const json = await res.json();
         return json.data || { overallStatus: 'OPERATIONAL', activeWebhooksCount: 0, totalIntegrationsCount: 0, operationalIntegrationsCount: 0 };
@@ -38,7 +38,7 @@ export const systemAdminIntegrationsCoreApi = {
   async testAll(): Promise<IntegrationTestResult[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/super-admin/integrations/test-all', {
+      const res = await adminFetch('/api/v1/system-roles/integrations/test-all', {
         ...headers,
         method: 'POST',
       });
@@ -54,7 +54,7 @@ export const systemAdminIntegrationsCoreApi = {
 
   async testDatabase(): Promise<IntegrationTestResult> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/integrations/database/test', {
+    const res = await adminFetch('/api/v1/system-roles/integrations/database/test', {
       ...headers,
       method: 'POST',
     });
@@ -67,7 +67,7 @@ export const systemAdminIntegrationsCoreApi = {
 
   async sendTestEmail(recipientEmail: string): Promise<IntegrationTestResult> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/integrations/smtp/test', {
+    const res = await adminFetch('/api/v1/system-roles/integrations/smtp/test', {
       ...headers,
       method: 'POST',
       body: JSON.stringify({ recipientEmail }),
@@ -81,7 +81,7 @@ export const systemAdminIntegrationsCoreApi = {
 
   async toggleGoogleOAuth(disconnect: boolean): Promise<IntegrationCardData> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/integrations/google-oauth/toggle?disconnect=${disconnect}`, {
+    const res = await adminFetch(`/api/v1/system-roles/integrations/google-oauth/toggle?disconnect=${disconnect}`, {
       ...headers,
       method: 'POST',
     });
@@ -94,7 +94,7 @@ export const systemAdminIntegrationsCoreApi = {
 
   async regenerateApiKey(): Promise<IntegrationCardData> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/super-admin/integrations/rest-api/regenerate-key', {
+    const res = await adminFetch('/api/v1/system-roles/integrations/rest-api/regenerate-key', {
       ...headers,
       method: 'POST',
     });
@@ -107,7 +107,7 @@ export const systemAdminIntegrationsCoreApi = {
 
   async updateIntegration(endpoint: string, payload: Record<string, unknown>): Promise<IntegrationCardData> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/super-admin/integrations/${endpoint}`, {
+    const res = await adminFetch(`/api/v1/system-roles/integrations/${endpoint}`, {
       ...headers,
       method: 'PUT',
       body: JSON.stringify(payload),

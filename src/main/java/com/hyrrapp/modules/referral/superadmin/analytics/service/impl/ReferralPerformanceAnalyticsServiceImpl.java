@@ -720,11 +720,15 @@ public class ReferralPerformanceAnalyticsServiceImpl implements ReferralPerforma
         }
 
         UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
-        boolean isGlobalAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") ||
-                        a.getAuthority().equals("ROLE_ADMIN") ||
-                        a.getAuthority().equals("REFERRAL_ANALYTICS_READ") ||
-                        a.getAuthority().equals("REFERRAL_SYSTEM_READ"));
+        boolean isGlobalAdmin = principal.getRole() == Role.SUPER_ADMIN ||
+                principal.getRole() == Role.SYSTEM_ADMIN ||
+                principal.getRole() == Role.ADMIN ||
+                principal.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") ||
+                                a.getAuthority().equals("ROLE_SYSTEM_ADMIN") ||
+                                a.getAuthority().equals("ROLE_ADMIN") ||
+                                a.getAuthority().equals("REFERRAL_ANALYTICS_READ") ||
+                                a.getAuthority().equals("REFERRAL_SYSTEM_READ"));
 
         Long requestedCompanyId = filter != null ? filter.getCompanyId() : null;
 

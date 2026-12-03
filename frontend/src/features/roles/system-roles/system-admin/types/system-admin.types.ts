@@ -180,6 +180,17 @@ export interface UserDetailData {
   employeeId?: string;
   twoFactorEnabled?: boolean;
   profileCompletionPercentage?: number;
+  bio?: string;
+  headline?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  address?: string;
+  assignedManager?: string;
+  accountExpiryDate?: string;
+  notes?: string;
+  status?: string;
+  profilePhotoUrl?: string;
   createdAt: string;
   updatedAt?: string;
   accountType?: string;
@@ -404,15 +415,65 @@ export interface SystemAdminJobItem {
   status: 'ACTIVE' | 'DRAFT' | 'PAUSED' | 'CLOSED' | 'EXPIRED' | string;
   approvalStatus?: string;
   approvalNotes?: string;
+  approvedBy?: string;
+  approvedAt?: string;
   postedBy?: string;
   contactEmail?: string;
   notificationEmail?: string;
+  applicationDeadline?: string;
+  requireResume?: boolean;
+  autoReply?: boolean;
+  publiclyDiscoverable?: boolean;
+  flagsCount?: number;
+  assignedRecruiterId?: number;
+  assignedRecruiterName?: string;
+  assignedHiringManagerId?: number;
+  assignedHiringManagerName?: string;
   publishedAt?: string;
   expiresAt?: string;
+  pausedAt?: string;
   closedAt?: string;
   closeReason?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface JobActivityLogItem {
+  id: number | string;
+  action: string;
+  actorEmail?: string;
+  actor?: string;
+  details?: string;
+  ipAddress?: string;
+  timestamp?: string;
+  createdAt?: string;
+  severity?: 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL' | string;
+}
+
+export interface SystemAdminJobDetailData {
+  job: SystemAdminJobItem;
+  company?: {
+    id?: number;
+    name?: string;
+    domain?: string;
+    email?: string;
+    website?: string;
+    phone?: string;
+    verificationStatus?: string;
+    industry?: string;
+    size?: string;
+    description?: string;
+  };
+  applicationsCount?: number;
+  applications?: JobApplicationItem[];
+  activityLogs?: JobActivityLogItem[];
+  moderation?: {
+    riskScore?: number;
+    flagged?: boolean;
+    flagsCount?: number;
+    moderationNotes?: string;
+    moderatedBy?: string;
+  };
 }
 
 export interface SystemAdminJobStats {

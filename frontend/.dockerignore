@@ -2,7 +2,6 @@ tests
 node_modules
 .git
 .gitignore
-package-lock.json
 README.md
 Dockerfile
 .dockerignore

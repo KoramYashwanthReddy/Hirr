@@ -4428,7 +4428,7 @@ public class SupportSecurityEvaluator {
     public boolean canManageNotificationTemplates(UserPrincipal principal) {
         if (principal == null) return false;
         if (isAuditorPrincipal(principal)) return false; // Auditor Zero-Mutation Guard
-        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
+        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
                 "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_TEAM_LEAD");
     }
 
@@ -4439,7 +4439,7 @@ public class SupportSecurityEvaluator {
     public boolean canPublishNotificationTemplate(UserPrincipal principal) {
         if (principal == null) return false;
         if (isAuditorPrincipal(principal)) return false; // Auditor Zero-Mutation Guard
-        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
+        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
                 "ROLE_SUPPORT_MANAGER");
     }
 
@@ -4450,7 +4450,7 @@ public class SupportSecurityEvaluator {
     public boolean canManageNotificationPolicies(UserPrincipal principal) {
         if (principal == null) return false;
         if (isAuditorPrincipal(principal)) return false; // Auditor Zero-Mutation Guard
-        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
+        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
                 "ROLE_SUPPORT_MANAGER");
     }
 
@@ -4461,7 +4461,7 @@ public class SupportSecurityEvaluator {
     public boolean canDispatchNotifications(UserPrincipal principal) {
         if (principal == null) return false;
         if (isAuditorPrincipal(principal)) return false; // Auditor Zero-Mutation Guard
-        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
+        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
                 "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_AGENT", "ROLE_AGENT");
     }
 
@@ -4471,7 +4471,7 @@ public class SupportSecurityEvaluator {
 
     public boolean canViewDeliveryGovernance(UserPrincipal principal) {
         if (principal == null) return false;
-        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
+        return hasGlobalRole(principal, "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN", "ROLE_SUPPORT_ADMIN",
                 "ROLE_SUPPORT_MANAGER", "ROLE_SUPPORT_TEAM_LEAD", "ROLE_SUPPORT_AUDITOR",
                 "ROLE_SUPPORT_QUALITY_AUDITOR");
     }
@@ -6907,7 +6907,7 @@ public class SupportSecurityEvaluator {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_SUPPORT_AUDITOR") || a.getAuthority().equals("ROLE_SUPPORT_QUALITY_AUDITOR"));
         if (!hasAuditor) return false;
         boolean hasAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SYSTEM_ADMIN"));
         return !hasAdmin;
     }
 
@@ -6920,6 +6920,16 @@ public class SupportSecurityEvaluator {
                     .anyMatch(a -> a.getAuthority().equals(role));
             if (matched) {
                 return true;
+            }
+        }
+        boolean isSystemAdmin = principal.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SYSTEM_ADMIN"));
+        if (isSystemAdmin) {
+            for (String role : roles) {
+                if ("ROLE_SUPER_ADMIN".equals(role) || "ROLE_ADMIN".equals(role) || "ROLE_SYSTEM_ADMIN".equals(role)
+                        || "ROLE_SUPPORT_ADMIN".equals(role) || "ROLE_SUPPORT_MANAGER".equals(role)) {
+                    return true;
+                }
             }
         }
         return false;

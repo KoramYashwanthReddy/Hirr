@@ -24,9 +24,10 @@ public class VerificationPermissionRegistry {
     }
 
     private void initPlatformRoles() {
-        // SUPER_ADMIN: Universal access across all domains + critical security overrides
+        // SUPER_ADMIN & SYSTEM_ADMIN: Universal access across all domains + critical security overrides
         Set<String> superAdminPerms = new LinkedHashSet<>(VerificationPermission.getAllPermissions());
         platformRoleDefaults.put(Role.SUPER_ADMIN, Collections.unmodifiableSet(superAdminPerms));
+        platformRoleDefaults.put(Role.SYSTEM_ADMIN, Collections.unmodifiableSet(superAdminPerms));
 
         // ADMIN: Full administrative, compliance management, queue review, and standard decisions
         Set<String> adminPerms = new LinkedHashSet<>();

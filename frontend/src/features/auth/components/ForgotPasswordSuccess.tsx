@@ -23,7 +23,7 @@ export const ForgotPasswordSuccess: React.FC<ForgotPasswordSuccessProps> = ({
           Check your inbox
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-          We sent a secure password reset link to
+          If an account exists for
           <strong className="block mt-1 font-semibold text-slate-900 break-all">{email}</strong>
         </p>
       </div>

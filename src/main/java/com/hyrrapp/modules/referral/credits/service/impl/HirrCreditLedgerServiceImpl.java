@@ -547,7 +547,7 @@ public class HirrCreditLedgerServiceImpl implements HirrCreditLedgerService {
             return;
         }
 
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return; // Platform admin can operate
         }
 
@@ -595,7 +595,7 @@ public class HirrCreditLedgerServiceImpl implements HirrCreditLedgerService {
         if (!(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             throw new UnauthorizedException("Authenticated UserPrincipal is required to access wallet transactions");
         }
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN) {
             return;
         }
         if (wallet.getAccountType() == HirrCreditAccountType.INDIVIDUAL_CREDIT_ACCOUNT) {
@@ -617,14 +617,14 @@ public class HirrCreditLedgerServiceImpl implements HirrCreditLedgerService {
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             throw new UnauthorizedException("Authenticated UserPrincipal is required");
         }
-        if (principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.ADMIN) {
+        if (principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.SYSTEM_ADMIN && principal.getRole() != Role.ADMIN) {
             throw new ReferralAccessDeniedException(message);
         }
     }
 
     private boolean isPlatformAdmin(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN;
+            return principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
         }
         return false;
     }

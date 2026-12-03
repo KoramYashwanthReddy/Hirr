@@ -1,1 +1,1 @@
-export * from './FeatureFlagsTable';
+export * from './registry/FeatureFlagsTable';

@@ -246,7 +246,7 @@ public class WorkspaceUsageServiceImpl implements WorkspaceUsageService {
     // =========================================================================
 
     private WorkspaceUsageSummaryDto getCompanyWorkspaceUsage(Long companyId, User caller) {
-        boolean isGlobalAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SUPER_ADMIN;
+        boolean isGlobalAdmin = caller.getRole() == Role.ADMIN || caller.getRole() == Role.SYSTEM_ADMIN || caller.getRole() == Role.SUPER_ADMIN;
 
         // Tenant Isolation Check
         if (!isGlobalAdmin) {

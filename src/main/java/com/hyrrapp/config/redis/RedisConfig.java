@@ -1,9 +1,6 @@
 package com.hyrrapp.config.redis;
 
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CachingConfigurer;
@@ -42,20 +39,32 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 @RequiredArgsConstructor
 public class RedisConfig implements CachingConfigurer {
 
+    /**
+     * A serializer contract change must never deserialize an entry written by a
+     * previous cache contract. Cache data is derived and TTL-bound, so a v2
+     * namespace safely produces cache misses without touching security keys or
+     * flushing a Redis database.
+     */
+    private static final String CACHE_NAMESPACE_PREFIX = "hirr:cache:v2:";
+
     private final RedisProperties redisProperties;
 
     @Bean
     @ConditionalOnMissingBean(RedisConnectionFactory.class)
     public LettuceConnectionFactory redisConnectionFactory(
-            @Value("${spring.data.redis.host:${app.redis.host:localhost}}") String host,
-            @Value("${spring.data.redis.port:${app.redis.port:6379}}") int port,
-            @Value("${spring.data.redis.password:${app.redis.password:}}") String password,
-            @Value("${spring.data.redis.database:${app.redis.database:0}}") int database,
+            @Value("${spring.data.redis.host:localhost}") String host,
+            @Value("${spring.data.redis.port:6379}") int port,
+            @Value("${spring.data.redis.username:}") String username,
+            @Value("${spring.data.redis.password:}") String password,
+            @Value("${spring.data.redis.database:0}") int database,
             @Value("${spring.data.redis.timeout:2000ms}") Duration timeout,
-            @Value("${spring.data.redis.ssl.enabled:${app.redis.ssl:false}}") boolean sslEnabled) {
+            @Value("${spring.data.redis.ssl.enabled:false}") boolean sslEnabled) {
 
         RedisStandaloneConfiguration serverConfig = new RedisStandaloneConfiguration(host, port);
         serverConfig.setDatabase(database);
+        if (username != null && !username.isBlank()) {
+            serverConfig.setUsername(username);
+        }
         if (password != null && !password.isBlank()) {
             serverConfig.setPassword(RedisPassword.of(password));
         }
@@ -95,13 +104,7 @@ public class RedisConfig implements CachingConfigurer {
         RedisTemplate<String, Object> template = new RedisTemplate<>();
         template.setConnectionFactory(connectionFactory);
 
-        ObjectMapper redisObjectMapper = objectMapper.copy();
-        redisObjectMapper.registerModule(new JavaTimeModule());
-        redisObjectMapper.activateDefaultTyping(
-                LaissezFaireSubTypeValidator.instance,
-                ObjectMapper.DefaultTyping.NON_FINAL,
-                JsonTypeInfo.As.PROPERTY
-        );
+        ObjectMapper redisObjectMapper = RedisObjectMapperFactory.create(objectMapper);
 
         GenericJackson2JsonRedisSerializer jsonSerializer = new GenericJackson2JsonRedisSerializer(redisObjectMapper);
         StringRedisSerializer stringSerializer = new StringRedisSerializer();
@@ -123,20 +126,14 @@ public class RedisConfig implements CachingConfigurer {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
-        ObjectMapper redisObjectMapper = objectMapper.copy();
-        redisObjectMapper.registerModule(new JavaTimeModule());
-        redisObjectMapper.activateDefaultTyping(
-                LaissezFaireSubTypeValidator.instance,
-                ObjectMapper.DefaultTyping.NON_FINAL,
-                JsonTypeInfo.As.PROPERTY
-        );
+        ObjectMapper redisObjectMapper = RedisObjectMapperFactory.create(objectMapper);
 
         GenericJackson2JsonRedisSerializer jsonSerializer = new GenericJackson2JsonRedisSerializer(redisObjectMapper);
 
         RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofSeconds(redisProperties.getTtl().getDashboardSeconds()))
                 .disableCachingNullValues()
-                .prefixCacheNameWith("hirr:cache:")
+                .prefixCacheNameWith(CACHE_NAMESPACE_PREFIX)
                 .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(jsonSerializer));
 

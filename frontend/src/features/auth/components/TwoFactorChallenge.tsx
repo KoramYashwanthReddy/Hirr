@@ -25,8 +25,13 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [resendCountdown, setResendCountdown] = useState(60);
 
-  const tempToken = challenge?.tempToken || (typeof window !== 'undefined' ? (sessionStorage.getItem('hyrr_2fa_temp_token') || new URLSearchParams(window.location.search).get('token') || '') : '');
-  const displayEmail = challenge?.twoFactorEmail || (typeof window !== 'undefined' ? (sessionStorage.getItem('hyrr_2fa_email') || new URLSearchParams(window.location.search).get('email') || 'your email') : 'your email');
+  const tempToken = challenge?.tempToken || (typeof window !== 'undefined' ? sessionStorage.getItem('hyrr_2fa_temp_token') || '' : '');
+  const displayEmail = challenge?.twoFactorEmail || (typeof window !== 'undefined' ? sessionStorage.getItem('hyrr_2fa_email') || 'your email' : 'your email');
+
+  const clearPendingChallenge = () => {
+    sessionStorage.removeItem('hyrr_2fa_temp_token');
+    sessionStorage.removeItem('hyrr_2fa_email');
+  };
 
   useEffect(() => {
     if (resendCountdown <= 0) return;
@@ -36,8 +41,8 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
 
   const handlePostVerification = (user?: UserSession) => {
     if (rememberDevice) localStorage.setItem('hyrr_trusted_device_choice', 'TRUST');
-    sessionStorage.removeItem('hyrr_2fa_temp_token');
-    sessionStorage.removeItem('hyrr_2fa_email');
+    else localStorage.removeItem('hyrr_trusted_device_choice');
+    clearPendingChallenge();
     if (onSuccess) return onSuccess(user);
 
     const params = new URLSearchParams(window.location.search);
@@ -193,7 +198,11 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
         <div className="pt-2 border-t border-slate-100">
           <button
             type="button"
-            onClick={onCancel || (() => { window.location.href = '/login'; })}
+            onClick={() => {
+              clearPendingChallenge();
+              if (onCancel) onCancel();
+              else window.location.href = '/login';
+            }}
             disabled={isVerifying}
             className="w-full py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
           >
