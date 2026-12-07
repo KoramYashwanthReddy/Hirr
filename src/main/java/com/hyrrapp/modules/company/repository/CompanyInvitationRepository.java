@@ -3,7 +3,11 @@ package com.hyrrapp.modules.company.repository;
 import com.hyrrapp.modules.company.entity.CompanyInvitation;
 import com.hyrrapp.modules.company.entity.InvitationStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +16,10 @@ import java.util.Optional;
 public interface CompanyInvitationRepository extends JpaRepository<CompanyInvitation, Long> {
 
     Optional<CompanyInvitation> findByToken(String token);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select invitation from CompanyInvitation invitation where invitation.token = :token")
+    Optional<CompanyInvitation> findByTokenForUpdate(@Param("token") String token);
 
     List<CompanyInvitation> findByCompanyId(Long companyId);
 

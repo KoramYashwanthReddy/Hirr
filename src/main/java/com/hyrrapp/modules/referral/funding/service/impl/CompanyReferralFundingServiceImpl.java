@@ -27,8 +27,10 @@ import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -294,7 +296,24 @@ public class CompanyReferralFundingServiceImpl implements CompanyReferralFunding
             Authentication authentication) {
 
         validateCompanyAccess(companyId, authentication, false);
-        return transactionRepository.searchTransactions(companyId, status, currency, startDate, endDate, pageable)
+        Specification<CompanyReferralFundingTransactionEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("companyId"), companyId));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (currency != null && !currency.isBlank()) {
+                predicates.add(cb.equal(root.get("currency"), currency.trim()));
+            }
+            if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endDate));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return transactionRepository.findAll(spec, pageable)
                 .map(this::toTransactionDto);
     }
 

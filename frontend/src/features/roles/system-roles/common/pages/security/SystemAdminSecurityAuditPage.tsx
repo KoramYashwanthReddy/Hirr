@@ -13,7 +13,7 @@ export interface SystemAdminSecurityAuditPageProps {
 export const SystemAdminSecurityAuditPage: React.FC<SystemAdminSecurityAuditPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { summary, events, verifying, verifyResult, loading, refresh, verifyIntegrity } = useSecurityAudit();
+  const { summary, events, verifying, verifyResult, loading, error, refresh, verifyIntegrity } = useSecurityAudit();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Audit & Integrity">
@@ -37,6 +37,7 @@ export const SystemAdminSecurityAuditPage: React.FC<SystemAdminSecurityAuditPage
           </button>
         </div>
 
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         <SecurityAuditChainPanel
           summary={summary}
           events={events}

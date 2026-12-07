@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.billing.cache;
 
+import com.hyrrapp.common.api.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.lang.management.ManagementFactory;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -23,6 +25,57 @@ public class SuperAdminCacheController {
     @GetMapping("/metrics")
     public ResponseEntity<CacheMetricsDto> getMetrics() {
         return ResponseEntity.ok(subscriptionCacheService.getMetrics());
+    }
+
+    @GetMapping("/stats")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCacheStats() {
+        CacheMetricsDto metrics = subscriptionCacheService.getMetrics();
+        boolean redisAvailable = subscriptionCacheService.isRedisAvailable();
+        List<Map<String, Object>> keyPrefixes = new ArrayList<>();
+        if (metrics.getCurrentGenerations() != null) {
+            for (Map.Entry<String, Long> entry : metrics.getCurrentGenerations().entrySet()) {
+                Map<String, Object> prefixEntry = new LinkedHashMap<>();
+                prefixEntry.put("prefix", entry.getKey());
+                prefixEntry.put("count", entry.getValue());
+                keyPrefixes.add(prefixEntry);
+            }
+        }
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("status", redisAvailable ? "CONNECTED" : "FALLBACK_LOCAL");
+        stats.put("usedMemoryBytes", 0L);
+        stats.put("totalKeys", (long) keyPrefixes.size());
+        stats.put("hitRatio", metrics.getHitRatio());
+        stats.put("connectedClients", redisAvailable ? 1 : 0);
+        stats.put("uptimeSeconds", ManagementFactory.getRuntimeMXBean().getUptime() / 1000L);
+        stats.put("keyPrefixes", keyPrefixes);
+        return ResponseEntity.ok(ApiResponse.success("Cache cluster statistics retrieved", stats));
+    }
+
+    @PostMapping("/clear")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> clearPrefix(
+            @RequestBody(required = false) Map<String, String> request,
+            Authentication authentication
+    ) {
+        String actor = (authentication != null) ? authentication.getName() : "admin";
+        String prefix = request != null ? request.get("prefix") : null;
+        if (prefix != null && !prefix.isBlank()) {
+            try {
+                CacheCategory category = CacheCategory.valueOf(prefix.trim().toUpperCase(Locale.ROOT));
+                subscriptionCacheService.invalidateCategory(category, "Manual cache clear by administrator", actor);
+            } catch (IllegalArgumentException ex) {
+                subscriptionCacheService.invalidateCatalog("Manual cache clear by administrator (" + prefix + ")", actor);
+            }
+        } else {
+            for (CacheCategory category : CacheCategory.values()) {
+                subscriptionCacheService.invalidateCategory(category, "Manual full cache clear by administrator", actor);
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("cleared", true);
+        result.put("prefix", prefix);
+        result.put("timestamp", LocalDateTime.now());
+        return ResponseEntity.ok(ApiResponse.success("Cache cleared successfully", result));
     }
 
     @GetMapping("/policies")

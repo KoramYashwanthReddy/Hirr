@@ -8,6 +8,7 @@ import com.hyrrapp.config.redis.CacheService;
 import com.hyrrapp.modules.billing.entity.BillingSettingEntity;
 import com.hyrrapp.modules.billing.observability.health.BillingSubsystemHealthIndicator;
 import com.hyrrapp.modules.billing.payment.RazorpayPaymentProviderAdapter;
+import com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionServiceImpl;
 import com.hyrrapp.modules.billing.repository.BillingSettingRepository;
 import com.hyrrapp.modules.billing.service.RazorpayHelperService;
 import org.junit.jupiter.api.DisplayName;
@@ -54,16 +55,20 @@ public class Module15SecretsAndDeploymentSafetyTest {
             env.setActiveProfiles("prod");
             env.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             env.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
+            env.setProperty("hyrrapp.security.encryption.master-key", "dedicated-vault-billing-encryption-key-minimum-32-bytes");
             env.setProperty("spring.datasource.url", "jdbc:postgresql://db.prod.internal:5432/hyrrapp_prod");
             env.setProperty("spring.datasource.password", "vault_db_pass_9281!xK#");
             env.setProperty("app.redis.enabled", "true");
             env.setProperty("app.redis.host", "redis.prod.internal");
+            env.setProperty("spring.data.redis.password", "vault_managed_redis_password_9281!xK#");
             env.setProperty("hyrrapp.services.internal-service-key", "a_very_secure_internal_service_key_min_32_bytes_long!");
             env.setProperty("hyrrapp.payment.razorpay.key-id", "rzp_live_1234567890ABCDEF");
             env.setProperty("hyrrapp.payment.razorpay.key-secret", "real_razorpay_secret_key_8923hjkds");
             env.setProperty("hyrrapp.payment.razorpay.webhook-secret", "webhook_signing_secret_981273918273");
             env.setProperty("hyrrapp.security.cors.allowed-origins", "https://hyrrapp.com,https://app.hyrrapp.com");
             env.setProperty("management.endpoints.web.exposure.include", "health,info,metrics");
+            env.setProperty("hyrrapp.support.omnichannel.webhook-signing-key", "production-support-webhook-signing-material-minimum-32-bytes");
+            env.setProperty("hyrrapp.auth.password-reset-url", "https://app.hyrrapp.com/auth/reset-password");
             return env;
         }
 
@@ -133,6 +138,39 @@ public class Module15SecretsAndDeploymentSafetyTest {
             assertThatThrownBy(validator::validateConfigurationSafety)
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Production database password cannot use placeholder credentials");
+        }
+
+        @Test
+        @DisplayName("Production rejects a missing dedicated billing encryption key")
+        void testProductionRejectsMissingDedicatedBillingEncryptionKey() {
+            MockEnvironment env = createValidProdEnv();
+            env.setProperty("hyrrapp.security.encryption.master-key", "");
+
+            assertThatThrownBy(() -> new ConfigurationSafetyValidator(env).validateConfigurationSafety())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Missing dedicated KMS/Vault-managed billing encryption key");
+        }
+
+        @Test
+        @DisplayName("Production rejects reuse of the JWT key as the billing encryption key")
+        void testProductionRejectsJwtKeyReuseForBillingEncryption() {
+            MockEnvironment env = createValidProdEnv();
+            env.setProperty("hyrrapp.security.encryption.master-key", env.getProperty("hyrrapp.jwt.secret"));
+
+            assertThatThrownBy(() -> new ConfigurationSafetyValidator(env).validateConfigurationSafety())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Billing encryption and JWT signing keys must be distinct");
+        }
+
+        @Test
+        @DisplayName("Production rejects missing Razorpay credentials without an opt-in required flag")
+        void testProductionRejectsMissingRazorpayCredentialsByDefault() {
+            MockEnvironment env = createValidProdEnv();
+            env.setProperty("hyrrapp.payment.razorpay.key-id", "");
+
+            assertThatThrownBy(() -> new ConfigurationSafetyValidator(env).validateConfigurationSafety())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Missing mandatory Razorpay Key ID");
         }
 
         @Test
@@ -208,6 +246,27 @@ public class Module15SecretsAndDeploymentSafetyTest {
             ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(env);
             assertThat(validator.isProductionEnvironment()).isFalse();
             assertThatCode(validator::validateConfigurationSafety).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("1A. Billing encryption bootstrap safety")
+    class BillingEncryptionBootstrapSafetyTests {
+
+        @Test
+        @DisplayName("Encryption service fails closed when no dedicated key is supplied")
+        void testEncryptionServiceRejectsBlankMasterKey() {
+            assertThatThrownBy(() -> new DataProtectionEncryptionServiceImpl(""))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("dedicated KMS/Vault-managed billing encryption key is required");
+        }
+
+        @Test
+        @DisplayName("Encryption service rejects undersized dedicated key material")
+        void testEncryptionServiceRejectsShortMasterKey() {
+            assertThatThrownBy(() -> new DataProtectionEncryptionServiceImpl("too-short"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("at least 256 bits");
         }
     }
 

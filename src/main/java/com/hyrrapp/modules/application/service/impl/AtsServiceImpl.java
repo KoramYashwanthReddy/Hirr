@@ -85,7 +85,8 @@ public class AtsServiceImpl implements AtsService {
         applicationRecruiterAuthorization.authorizeCompany(targetCompanyId, userEmail, "VIEW_APPLICATIONS");
 
         Pageable pageable = buildPageable(criteria);
-        Specification<JobApplication> spec = AtsApplicationSpecification.build(targetCompanyId, criteria);
+        Long recruiterScope = applicationRecruiterAuthorization.assignedRecruiterScope(targetCompanyId, userEmail);
+        Specification<JobApplication> spec = AtsApplicationSpecification.build(targetCompanyId, criteria, recruiterScope);
 
         Page<JobApplication> page = jobApplicationRepository.findAll(spec, pageable);
         log.debug("ATS retrieved {} applications for company ID {} on page {}",
@@ -118,6 +119,9 @@ public class AtsServiceImpl implements AtsService {
                 : resolveAuthoritativeCompanyId(companyId, recruiter);
 
         applicationRecruiterAuthorization.authorizeCompany(targetCompanyId, userEmail, "VIEW_APPLICATIONS");
+        if (applicationRecruiterAuthorization.assignedRecruiterScope(targetCompanyId, userEmail) != null) {
+            throw new AccessDeniedException("Company-wide application metrics require broader recruitment authority");
+        }
 
         long total;
         Map<String, Long> statusDist = new LinkedHashMap<>();

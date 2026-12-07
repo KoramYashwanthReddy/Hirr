@@ -46,9 +46,11 @@ if (existsSync(targetStatic)) {
     }
   }
 
-  const targetOnboarding = join(targetStatic, 'app', 'onboarding');
-  if (existsSync(targetOnboarding)) {
-    rmSync(targetOnboarding, { recursive: true, force: true });
+  for (const appDir of ['onboarding', 'company-admin', 'hiring-manager', 'interviewer', 'recruiter']) {
+    const targetAppDir = join(targetStatic, 'app', appDir);
+    if (existsSync(targetAppDir)) {
+      rmSync(targetAppDir, { recursive: true, force: true });
+    }
   }
 
   for (const f of ['401.html', '404.html', '500.html', 'oauth-callback.html']) {

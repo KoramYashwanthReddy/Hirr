@@ -18,10 +18,17 @@ spring:
       mode: always
       schema-locations: classpath:db/schema.sql
 
+management:
+  health:
+    mail:
+      enabled: false
+
 hyrrapp:
   jwt:
     secret: c3VwZXItc2VjdXJlLWVudGVycHJpc2Utand0LXNpZ25pbmcta2V5LWZvci1oaXJyYXBwLTIwMjY=
-    expiration-ms: 3600000
+    issuer: hyrrapp
+    audience: hyrrapp-api
+    expiration-ms: 900000
     refresh-expiration-ms: 7200000
   services:
     local-service-name: hirrapp-identity-service-test

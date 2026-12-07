@@ -561,17 +561,9 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
             snapshot = snapshotService.deserializeSnapshot(inv.getSnapshotJson());
         }
 
-        return InvoiceResponseDto.builder()
+        InvoiceResponseDto.InvoiceResponseDtoBuilder response = InvoiceResponseDto.builder()
                 .id(inv.getId())
                 .invoiceNumber(inv.getInvoiceNumber())
-                .billingAccountId(inv.getBillingAccountId())
-                .companyId(inv.getCompanyId())
-                .userId(inv.getUserId())
-                .transactionId(inv.getTransactionId())
-                .subscriptionId(inv.getSubscriptionId())
-                .billingEventType(inv.getBillingEventType())
-                .businessEventId(inv.getBusinessEventId())
-                .idempotencyKey(inv.getIdempotencyKey())
                 .status(inv.getStatus())
                 .paymentStatus(inv.getPaymentStatus())
                 .invoiceDate(inv.getInvoiceDate())
@@ -596,6 +588,25 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
                 .formattedPaid(formatCurrency(curr, inv.getAmountPaid()))
                 .formattedDue(formatCurrency(curr, inv.getAmountDue()))
                 .formattedRefunded(formatCurrency(curr, inv.getAmountRefunded()))
+                .documentStatus(inv.getDocumentStatus())
+                .documentHash(inv.getDocumentHash())
+                .documentGeneratedAt(inv.getDocumentGeneratedAt())
+                .lines(lines)
+                .createdAt(inv.getCreatedAt())
+                .updatedAt(inv.getUpdatedAt());
+
+        if (!includeLines) {
+            return response.build();
+        }
+
+        return response
+                .billingAccountId(inv.getBillingAccountId())
+                .companyId(inv.getCompanyId())
+                .userId(inv.getUserId())
+                .transactionId(inv.getTransactionId())
+                .subscriptionId(inv.getSubscriptionId())
+                .billingEventType(inv.getBillingEventType())
+                .businessEventId(inv.getBusinessEventId())
                 .customerName(inv.getCustomerName())
                 .customerEmail(inv.getCustomerEmail())
                 .billingAddress(inv.getBillingAddress())
@@ -604,20 +615,12 @@ public class InvoiceOrchestrationServiceImpl implements InvoiceOrchestrationServ
                 .sellerLegalName(inv.getSellerLegalName())
                 .sellerTaxId(inv.getSellerTaxId())
                 .sellerAddress(inv.getSellerAddress())
-                .documentStatus(inv.getDocumentStatus())
-                .documentHash(inv.getDocumentHash())
-                .documentGeneratedAt(inv.getDocumentGeneratedAt())
-                .documentGenerationError(inv.getDocumentGenerationError())
                 .pdfUrl("/api/v1/billing/customer/invoices/" + inv.getId() + "/download")
                 .voidReason(inv.getVoidReason())
                 .voidedAt(inv.getVoidedAt())
-                .voidedBy(inv.getVoidedBy())
                 .correctionType(inv.getCorrectionType())
                 .correctedInvoiceId(inv.getCorrectedInvoiceId())
-                .lines(lines)
                 .snapshot(snapshot)
-                .createdAt(inv.getCreatedAt())
-                .updatedAt(inv.getUpdatedAt())
                 .build();
     }
 

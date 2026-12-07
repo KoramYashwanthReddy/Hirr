@@ -42,7 +42,7 @@ public class InterviewJwtAuthenticationFilter extends OncePerRequestFilter {
                 InterviewPrincipal principal = InterviewPrincipal.builder()
                         .userId(userId)
                         .email(email)
-                        .role(role != null ? role : "CANDIDATE")
+                        .role(role)
                         .companyId(companyId)
                         .workspaceId(workspaceId)
                         .build();
@@ -57,7 +57,8 @@ public class InterviewJwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception ex) {
-            log.error("Could not set user authentication in Interview Service context", ex);
+            SecurityContextHolder.clearContext();
+            log.debug("Could not establish Interview Service authentication ({})", ex.getClass().getSimpleName());
         }
 
         filterChain.doFilter(request, response);

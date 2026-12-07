@@ -16,6 +16,12 @@ import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +37,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,9 +48,24 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
+@SpringBootTest(classes = TenantContextAndCrossServiceAuthorizationTest.TenantTestApplication.class)
 @ActiveProfiles("test")
 public class TenantContextAndCrossServiceAuthorizationTest {
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @EntityScan(basePackages = "com.hyrrapp")
+    @EnableJpaRepositories(basePackageClasses = {
+            UserRepository.class, CompanyRepository.class, CompanyMemberRepository.class
+    })
+    @Import({TenantAuthorizationServiceImpl.class, TenantContextFilter.class,
+            TenantDataIsolationGuard.class, TenantSecurityAuditLogger.class, RedisKeyService.class})
+    static class TenantTestApplication {
+        @Bean
+        PasswordEncoder passwordEncoder() {
+            return new BCryptPasswordEncoder();
+        }
+    }
 
     @Autowired
     private TenantAuthorizationService tenantAuthorizationService;

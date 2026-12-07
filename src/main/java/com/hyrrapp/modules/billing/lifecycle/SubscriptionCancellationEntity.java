@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
         @Index(name = "idx_cancellation_sub_status", columnList = "subscription_id, status"),
         @Index(name = "idx_cancellation_due", columnList = "status, scheduled_effective_date"),
         @Index(name = "idx_cancellation_account", columnList = "billing_account_id"),
-        @Index(name = "idx_cancellation_created_at", columnList = "created_at DESC")
+        @Index(name = "idx_cancellation_created_at", columnList = "created_at DESC"),
+        @Index(name = "uk_cancellation_subscription_idempotency", columnList = "subscription_id, idempotency_key", unique = true)
 })
 @Getter
 @Setter
@@ -68,6 +69,9 @@ public class SubscriptionCancellationEntity {
 
     @Column(name = "revoked_by", length = 128)
     private String revokedBy;
+
+    @Column(name = "idempotency_key", length = 128, unique = true)
+    private String idempotencyKey;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

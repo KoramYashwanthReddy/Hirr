@@ -46,4 +46,5 @@
 - [MOD-0044 webhook](webhook/README.md)
 - [MOD-0045 websocket](websocket/README.md)
 - [MOD-0046 distributed-policy-enforcement (Module 40)](module-40-distributed-policy-enforcement/README.md)
+- [HIAM Module 68 role verification status](module-68-role-verification/README.md)
 

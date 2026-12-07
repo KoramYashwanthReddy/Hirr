@@ -44,6 +44,10 @@ management:
           include: readinessState,db
 
 hyrrapp:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:hyrrapp}
+    audience: ${JWT_AUDIENCE:hyrrapp-api}
   services:
     local-service-name: hirrapp-applications-service
     internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}

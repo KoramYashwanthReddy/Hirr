@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_refund_status", columnList = "status"),
         @Index(name = "idx_refund_customer", columnList = "customer_id, customer_type"),
         @Index(name = "idx_refund_account", columnList = "billing_account_id"),
-        @Index(name = "idx_refund_idempotency", columnList = "idempotency_key"),
+        @Index(name = "uk_refund_transaction_idempotency", columnList = "transaction_id, idempotency_key", unique = true),
         @Index(name = "idx_refund_provider_id", columnList = "provider_refund_id"),
         @Index(name = "idx_refund_sub_id", columnList = "subscription_id"),
         @Index(name = "idx_refund_approval", columnList = "approval_status, status")

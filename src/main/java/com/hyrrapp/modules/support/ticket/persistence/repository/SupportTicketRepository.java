@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +16,7 @@ import java.util.Optional;
 import java.time.Instant;
 import java.util.Collection;
 
-public interface SupportTicketRepository extends JpaRepository<SupportTicketEntity, Long> {
+public interface SupportTicketRepository extends JpaRepository<SupportTicketEntity, Long>, JpaSpecificationExecutor<SupportTicketEntity> {
     @Query("select count(t) from SupportTicketEntity t where t.assignedAgentId = :agentId and upper(t.status) in :statuses")
     long countActiveByAssignedAgentId(@Param("agentId") Long agentId, @Param("statuses") Collection<String> statuses);
     long countByStatusIgnoreCase(String status);
@@ -42,21 +43,21 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicketEnti
             "coalesce(sum(case when upper(t.status) = 'RESOLVED' then 1 else 0 end), 0), " +
             "coalesce(sum(case when upper(t.status) = 'CLOSED' then 1 else 0 end), 0)) " +
             "from SupportTicketEntity t where t.requesterUserId = :requesterUserId " +
-            "and (:companyId is null or lower(t.companyId) = lower(:companyId))")
+            "and (cast(:companyId as string) is null or lower(t.companyId) = lower(cast(:companyId as string)))")
     RequesterTicketMetrics aggregateRequesterTickets(@Param("requesterUserId") Long requesterUserId,
                                                        @Param("companyId") String companyId);
 
     @Query("select t from SupportTicketEntity t where t.requesterUserId = :requesterUserId " +
-            "and (:companyId is null or lower(t.companyId) = lower(:companyId)) " +
-            "and (:status is null or upper(t.status) = upper(:status)) " +
-            "and (:category is null or lower(coalesce(t.categoryName, '')) like lower(concat('%', :category, '%'))) " +
-            "and (:priority is null or upper(t.priority) = upper(:priority)) " +
+            "and (cast(:companyId as string) is null or lower(t.companyId) = lower(cast(:companyId as string))) " +
+            "and (cast(:status as string) is null or upper(t.status) = upper(cast(:status as string))) " +
+            "and (cast(:category as string) is null or lower(coalesce(t.categoryName, '')) like lower(concat('%', cast(:category as string), '%'))) " +
+            "and (cast(:priority as string) is null or upper(t.priority) = upper(cast(:priority as string))) " +
             "and (:dateFrom is null or t.createdAt >= :dateFrom) " +
             "and (:dateTo is null or t.createdAt <= :dateTo) " +
-            "and (:query is null or lower(t.publicReference) like lower(concat('%', :query, '%')) " +
-            "or lower(t.subject) like lower(concat('%', :query, '%')) " +
-            "or lower(t.description) like lower(concat('%', :query, '%')) " +
-            "or lower(coalesce(t.categoryName, '')) like lower(concat('%', :query, '%'))) ")
+            "and (cast(:query as string) is null or lower(t.publicReference) like lower(concat('%', cast(:query as string), '%')) " +
+            "or lower(t.subject) like lower(concat('%', cast(:query as string), '%')) " +
+            "or lower(t.description) like lower(concat('%', cast(:query as string), '%')) " +
+            "or lower(coalesce(t.categoryName, '')) like lower(concat('%', cast(:query as string), '%'))) ")
     Page<SupportTicketEntity> searchRequesterTickets(@Param("requesterUserId") Long requesterUserId,
                                                      @Param("companyId") String companyId,
                                                      @Param("status") String status,
@@ -69,7 +70,7 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicketEnti
     Page<SupportTicketEntity> findByCompanyIdIgnoreCaseOrderByCreatedAtDescIdDesc(String companyId, Pageable pageable);
     Page<SupportTicketEntity> findByCompanyIdIgnoreCaseAndStatusIgnoreCaseOrderByCreatedAtDescIdDesc(String companyId, String status, Pageable pageable);
 
-    @Query("select t from SupportTicketEntity t where (:companyId is null or lower(t.companyId) = lower(:companyId)) and (:status is null or lower(t.status) = lower(:status)) order by t.createdAt desc, t.id desc")
+    @Query("select t from SupportTicketEntity t where (cast(:companyId as string) is null or lower(t.companyId) = lower(cast(:companyId as string))) and (cast(:status as string) is null or lower(t.status) = lower(cast(:status as string))) order by t.createdAt desc, t.id desc")
     Page<SupportTicketEntity> findVisibleTickets(@Param("companyId") String companyId,
                                                  @Param("status") String status,
                                                  Pageable pageable);

@@ -8,6 +8,7 @@ import com.hyrrapp.common.audit.repository.*;
 import com.hyrrapp.common.audit.service.EnterpriseAuditIntegrityService;
 import com.hyrrapp.common.exception.BusinessException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.config.CorrelationContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -96,7 +97,7 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
                 .totalReports(totalReports)
                 .globalLatestHash(latestHash)
                 .globalCurrentSequence(currentSeq)
-                .globalChainStatus("VERIFIED")
+                .globalChainStatus("UNVERIFIED")
                 .eventsByCategory(byCategory)
                 .generatedAt(Instant.now())
                 .build();
@@ -134,8 +135,14 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
         if (request.getMetadata() != null) {
             try {
                 metadataJson = objectMapper.writeValueAsString(request.getMetadata());
-            } catch (Exception ignored) {}
+            } catch (Exception ex) {
+                throw new BusinessException("Audit metadata cannot be serialized");
+            }
         }
+
+        String suppliedCorrelationId = request.getCorrelationId();
+        String correlationId = CorrelationContext.sanitizeOrGenerate(
+                suppliedCorrelationId != null ? suppliedCorrelationId : CorrelationContext.getCorrelationId());
 
         AuditPlatformEventEntity entity = AuditPlatformEventEntity.builder()
                 .eventId(eventId)
@@ -153,7 +160,7 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
                 .action(request.getAction() != null ? request.getAction() : "PERFORM")
                 .outcome(request.getOutcome() != null ? request.getOutcome() : "SUCCESS")
                 .reason(request.getReason())
-                .correlationId(request.getCorrelationId() != null ? request.getCorrelationId() : UUID.randomUUID().toString())
+                .correlationId(correlationId)
                 .sourceComponent(request.getSourceComponent() != null ? request.getSourceComponent() : "HIRRAPP_CORE")
                 .metadataJson(metadataJson)
                 .retentionCategory(request.getRetentionCategory() != null ? request.getRetentionCategory() : "GENERAL_AUDIT")
@@ -221,6 +228,9 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
     public IntegrityVerificationResultDto verifyIntegrity(IntegrityVerificationRequest request, String actorEmail) {
         long startTime = System.currentTimeMillis();
         String partitionKey = request.getPartitionKey() != null ? request.getPartitionKey().trim().toUpperCase() : "GLOBAL";
+        boolean fullRange = request.getStartSequence() == null && request.getEndSequence() == null;
+        AuditChainPartitionEntity partition = fullRange
+                ? partitionRepository.findByPartitionKey(partitionKey).orElse(null) : null;
 
         List<AuditPlatformEventEntity> events;
         if (request.getStartSequence() != null && request.getEndSequence() != null) {
@@ -231,6 +241,10 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
         }
 
         if (events.isEmpty()) {
+            if (partition != null && partition.getCurrentSequence() != null && partition.getCurrentSequence() > 0) {
+                return integrityFailure(partitionKey, null, partition.getCurrentSequence(), 0,
+                        "Audit events missing for non-empty chain partition", startTime, actorEmail);
+            }
             return IntegrityVerificationResultDto.builder()
                     .partitionKey(partitionKey)
                     .recordsChecked(0)
@@ -246,6 +260,11 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
 
         long expectedSequence = events.getFirst().getChainSequence();
         String expectedPreviousHash = events.getFirst().getPreviousRecordHash();
+
+        if (fullRange && (expectedSequence != 1L || !GENESIS_PREVIOUS_HASH.equals(expectedPreviousHash))) {
+            return integrityFailure(partitionKey, events.getFirst().getEventId(), expectedSequence, 0,
+                    "Chain does not begin at genesis sequence and hash", startTime, actorEmail);
+        }
 
         for (AuditPlatformEventEntity event : events) {
             // Check Sequence Continuity (INV-AUD-03)
@@ -313,6 +332,13 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
             expectedSequence++;
         }
 
+        if (fullRange && (partition == null
+                || !Objects.equals(partition.getCurrentSequence(), events.getLast().getChainSequence())
+                || !Objects.equals(partition.getLatestHash(), expectedPreviousHash))) {
+            return integrityFailure(partitionKey, events.getLast().getEventId(), events.getLast().getChainSequence(),
+                    events.size(), "Chain tail does not match partition checkpoint", startTime, actorEmail);
+        }
+
         return IntegrityVerificationResultDto.builder()
                 .partitionKey(partitionKey)
                 .startSequence(events.getFirst().getChainSequence())
@@ -325,6 +351,22 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
                 .verifiedAt(Instant.now())
                 .verifiedBy(actorEmail)
                 .warnings(Collections.emptyList())
+                .build();
+    }
+
+    private IntegrityVerificationResultDto integrityFailure(String partitionKey, String eventId, Long sequence,
+                                                            long checked, String details, long startTime, String actorEmail) {
+        return IntegrityVerificationResultDto.builder()
+                .partitionKey(partitionKey)
+                .recordsChecked(checked)
+                .status("TAMPER_DETECTED")
+                .algorithm("SHA-256")
+                .mismatchedEventId(eventId)
+                .mismatchedSequence(sequence)
+                .mismatchDetails(details)
+                .durationMs(System.currentTimeMillis() - startTime)
+                .verifiedAt(Instant.now())
+                .verifiedBy(actorEmail)
                 .build();
     }
 

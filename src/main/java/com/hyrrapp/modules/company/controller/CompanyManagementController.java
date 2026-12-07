@@ -347,12 +347,13 @@ public class CompanyManagementController {
     @PostMapping("/invitations/accept")
     public ResponseEntity<ApiResponse<Map<String, Object>>> acceptInvitation(
             @RequestParam String token,
-            @RequestBody(required = false) Map<String, String> body) {
+            @RequestBody(required = false) Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         String password = body != null ? body.get("password") : null;
         String firstName = body != null ? body.get("firstName") : null;
         String lastName = body != null ? body.get("lastName") : null;
 
-        Map<String, Object> response = invitationService.acceptInvitation(token, password, firstName, lastName);
+        Map<String, Object> response = invitationService.acceptInvitation(token, password, firstName, lastName, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Invitation accepted successfully", response));
     }
 

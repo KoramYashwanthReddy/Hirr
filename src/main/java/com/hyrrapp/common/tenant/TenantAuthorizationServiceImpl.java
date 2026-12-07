@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,7 +42,8 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
     @Autowired(required = false)
     private UserPreferenceRepository userPreferenceRepository;
 
-    private static final Pattern COMPANY_PATH_PATTERN = Pattern.compile("/api/(?:v1/)?(?:company|companies|recruiter/company|hiring-manager/company|referrals/(?:company|companies|tenant|tenants))/([0-9]+)");
+    private static final Pattern COMPANY_PATH_PATTERN = Pattern.compile(
+            "^/api/(?:v1/)?(?:company|companies|recruiter/company|hiring-manager/company|billing/company|referrals/(?:company|companies|tenant|tenants)|admin/referral/tenant)/([0-9]+)(?:/|$)");
 
     @Override
     @Transactional(readOnly = true)
@@ -224,10 +226,10 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
 
         // Every client-supplied tenant selector must agree. Silently choosing one
         // selector when another disagrees creates an authorization ambiguity.
-        Long companyHeader = parseOptionalTenant(request.getHeader("X-Company-ID"));
-        Long tenantHeader = parseOptionalTenant(request.getHeader("X-Tenant-ID"));
-        Long companyParameter = parseOptionalTenant(request.getParameter("companyId"));
-        Long tenantParameter = parseOptionalTenant(request.getParameter("tenantId"));
+        Long companyHeader = parseHeaderTenant(request, "X-Company-ID");
+        Long tenantHeader = parseHeaderTenant(request, "X-Tenant-ID");
+        Long companyParameter = parseParameterTenant(request, "companyId");
+        Long tenantParameter = parseParameterTenant(request, "tenantId");
         Long explicit = null;
         for (Long candidate : Arrays.asList(companyHeader, tenantHeader, companyParameter, tenantParameter)) {
             if (candidate == null) continue;
@@ -254,8 +256,23 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
     }
 
     private Long parseOptionalTenant(String raw) {
-        if (!StringUtils.hasText(raw)) return null;
+        if (!StringUtils.hasText(raw)) throw new BadRequestException("Tenant identifier is required");
         return parseTenantId(raw.trim());
+    }
+
+    private Long parseHeaderTenant(HttpServletRequest request, String name) {
+        Enumeration<String> values = request.getHeaders(name);
+        if (values == null || !values.hasMoreElements()) return null;
+        String value = values.nextElement();
+        if (values.hasMoreElements()) throw new BadRequestException("Repeated tenant selector is not allowed");
+        return parseOptionalTenant(value);
+    }
+
+    private Long parseParameterTenant(HttpServletRequest request, String name) {
+        String[] values = request.getParameterValues(name);
+        if (values == null) return null;
+        if (values.length != 1) throw new BadRequestException("Repeated tenant selector is not allowed");
+        return parseOptionalTenant(values[0]);
     }
 
     private boolean isEligibleCompanyStatus(String status) {
@@ -268,7 +285,7 @@ public class TenantAuthorizationServiceImpl implements TenantAuthorizationServic
             if (tenantId <= 0) throw new BadRequestException("A positive tenant identifier is required");
             return tenantId;
         } catch (NumberFormatException ex) {
-            throw new BadRequestException("Invalid tenant identifier format: " + raw);
+            throw new BadRequestException("Invalid tenant identifier format");
         }
     }
 

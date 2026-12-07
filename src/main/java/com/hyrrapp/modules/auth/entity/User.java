@@ -47,7 +47,7 @@ public class User {
     private long credentialVersion = 0;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, length = 20)
+    @Column(name = "role", nullable = false, length = 50)
     @Builder.Default
     private Role role = Role.USER;
 

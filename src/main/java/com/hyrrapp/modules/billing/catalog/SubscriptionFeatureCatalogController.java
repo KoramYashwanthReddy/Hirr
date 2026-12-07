@@ -21,7 +21,7 @@ public class SubscriptionFeatureCatalogController {
 
     private final SubscriptionFeatureCatalogService catalogService;
 
-    @GetMapping("/features")
+    @GetMapping({"", "/features"})
     public ResponseEntity<ApiResponse<List<FeatureCatalogDto>>> listFeatures(
             @RequestParam(required = false) FeatureCategory category,
             @RequestParam(required = false) FeatureAudience audience,

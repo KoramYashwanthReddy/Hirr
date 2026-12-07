@@ -301,7 +301,7 @@ public class IamCompanyAccessService {
         return toResponse(saved);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = AccessDeniedException.class)
     public CompanyGovernanceRequestItem executeGovernanceRequest(
             Long tenantId,
             long requestId,

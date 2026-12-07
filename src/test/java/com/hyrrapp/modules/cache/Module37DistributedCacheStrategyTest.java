@@ -103,6 +103,7 @@ public class Module37DistributedCacheStrategyTest {
         );
 
         when(authentication.getName()).thenReturn("superadmin@hyrrapp.internal");
+        when(cacheService.isAvailable()).thenReturn(true);
     }
 
     @Test
@@ -668,5 +669,56 @@ public class Module37DistributedCacheStrategyTest {
         ResponseEntity<Map<String, String>> outageResp = controller.getOutagePolicies();
         assertEquals(200, outageResp.getStatusCode().value());
         assertEquals(5, outageResp.getBody().size());
+    }
+    @Test
+    void tenantIsolatedPolicyDoesNotReadSharedKeyWithoutTenant() {
+        when(policyRepository.findById("hirr:recruitment:v1")).thenReturn(Optional.of(
+                DistributedCachePolicyEntity.builder().namespace("hirr:recruitment:v1")
+                        .status("ACTIVE").tenantIsolated(true).build()));
+        CacheReadResult<String> result = cacheManagerService.getOrLoad(
+                "hirr:recruitment:v1", "job-55", null, String.class,
+                () -> Optional.of("authoritative"));
+        assertEquals("authoritative", result.getValue());
+        assertFalse(result.isHit());
+        verify(cacheService, never()).get(anyString(), any());
+    }
+
+    @Test
+    void versionedReadRejectsUnversionedCachedValue() {
+        when(policyRepository.findById("hirr:recruitment:v1")).thenReturn(Optional.of(
+                DistributedCachePolicyEntity.builder().namespace("hirr:recruitment:v1")
+                        .status("ACTIVE").tenantIsolated(true).build()));
+        when(cacheService.get("hirr:recruitment:v1:tenant:t1:job-55", Object.class))
+                .thenReturn(Optional.of("unversioned-stale"));
+        CacheReadResult<String> result = cacheManagerService.getOrLoadWithVersion(
+                "hirr:recruitment:v1", "job-55", "t1", 3L, String.class,
+                () -> Optional.of("authoritative-v3"));
+        assertTrue(result.isMiss());
+        assertEquals("authoritative-v3", result.getValue());
+        assertEquals(1, cacheManagerService.getDistributedCacheMetrics().getStaleWritesSuppressed());
+    }
+
+    @Test
+    void disabledRedisIsReportedUnavailableAndEvictionDoesNotClaimSuccess() {
+        when(cacheService.isAvailable()).thenReturn(false);
+        when(policyRepository.findById("hirr:recruitment:v1")).thenReturn(Optional.of(
+                DistributedCachePolicyEntity.builder().namespace("hirr:recruitment:v1")
+                        .status("ACTIVE").evictionEligible(true).build()));
+        assertFalse(cacheManagerService.isRedisAvailable());
+        assertFalse(cacheManagerService.evictTargeted(TargetedEvictionRequest.builder()
+                .namespace("hirr:recruitment:v1").tenantId("t1")
+                .reason("Operator requested eviction").build()));
+        verify(cacheService, never()).deletePattern(anyString());
+    }
+
+    @Test
+    void tenantIdentifierCannotInjectWildcardIntoTargetedEviction() {
+        when(policyRepository.findById("hirr:recruitment:v1")).thenReturn(Optional.of(
+                DistributedCachePolicyEntity.builder().namespace("hirr:recruitment:v1")
+                        .status("ACTIVE").evictionEligible(true).build()));
+        assertThrows(IllegalArgumentException.class, () -> cacheManagerService.evictTargeted(
+                TargetedEvictionRequest.builder().namespace("hirr:recruitment:v1")
+                        .tenantId("t1:*").reason("Operator requested eviction").build()));
+        verify(cacheService, never()).deletePattern(anyString());
     }
 }

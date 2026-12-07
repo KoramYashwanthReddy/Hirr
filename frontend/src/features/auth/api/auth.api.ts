@@ -41,12 +41,34 @@ export const authApi = {
     return { authUrl: data.authUrl || data.data?.authUrl };
   },
 
+  async startOAuthLink(provider: SsoProviderId): Promise<{ authUrl?: string }> {
+    sessionStorage.setItem('hyrr_oauth_link_mode', 'true');
+    return authApi.startOAuth(provider);
+  },
+
   async handleOAuthCallback(provider: string, code: string, state?: string | null): Promise<AuthApiResponse<LoginResponseData>> {
     const q = `?code=${encodeURIComponent(code)}${state ? `&state=${encodeURIComponent(state)}` : ''}`;
     const res = await fetch(`/api/auth/oauth/${encodeURIComponent(provider)}/callback${q}`, { method: 'POST', headers: JSON_HEADERS, credentials: 'same-origin' });
     const data: AuthApiResponse<LoginResponseData> = await res.json().catch(() => ({ success: false, message: 'OAuth failed.' }));
     if (data.success && data.data && !data.data.requiresTwoFactor) authApi.saveSession(data.data);
     return data;
+  },
+
+  async linkOAuthProvider(provider: string, code: string, state?: string | null): Promise<AuthApiResponse<void>> {
+    let token = authApi.getStoredToken();
+    if (!token) {
+      token = await refreshBrowserSession();
+    }
+    if (!token) {
+      return { success: false, message: 'Please sign in with your existing method first to link this provider.' };
+    }
+    const q = `?code=${encodeURIComponent(code)}${state ? `&state=${encodeURIComponent(state)}` : ''}`;
+    const res = await authFetch(`/api/auth/oauth/${encodeURIComponent(provider)}/link${q}`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+    });
+    return res.json().catch(() => ({ success: res.ok, message: res.ok ? 'Linked successfully.' : 'Failed to link OAuth provider.' }));
   },
 
   async getDeviceInfo(): Promise<AuthApiResponse<{ deviceId?: string; userAgent?: string; ipAddress?: string; location?: string; isCurrentlyTrusted?: boolean }>> {

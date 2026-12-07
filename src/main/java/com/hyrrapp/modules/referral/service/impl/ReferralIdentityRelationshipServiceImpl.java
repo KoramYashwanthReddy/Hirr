@@ -347,17 +347,23 @@ public class ReferralIdentityRelationshipServiceImpl implements ReferralIdentity
         UserPrincipal principal = extractPrincipalOrThrow(authentication);
         boolean isPlatformAdmin = principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.SYSTEM_ADMIN || principal.getRole() == Role.ADMIN;
 
+        if (!isPlatformAdmin && companyId == null) {
+            throw new ReferralAccessDeniedException("Company context is required for identity findings inspection");
+        }
         if (!isPlatformAdmin && !authorizationService.hasCompanyPermission(authentication, ReferralPermission.REFERRAL_PIPELINE_COMPANY_READ, companyId)) {
             throw new ReferralAccessDeniedException("Access denied for identity findings inspection");
         }
 
         if (companyId != null) {
+            resolveAuthorizedCompanyId(authentication, companyId, ReferralPermission.REFERRAL_PIPELINE_COMPANY_READ);
             if (relationshipType != null) {
                 return identityFindingRepository.findByCompanyIdAndRelationshipTypeOrderByDetectedAtDesc(
                         companyId, relationshipType, pageable).map(this::toFindingDto);
             }
             return identityFindingRepository.findByCompanyIdOrderByDetectedAtDesc(companyId, pageable).map(this::toFindingDto);
         }
+
+        tenantIsolationService.resolveTrustedPlatformContext(authentication);
 
         if (relationshipType != null) {
             return identityFindingRepository.findByRelationshipTypeOrderByDetectedAtDesc(relationshipType, pageable).map(this::toFindingDto);
@@ -445,6 +451,9 @@ public class ReferralIdentityRelationshipServiceImpl implements ReferralIdentity
         if (effectiveCompanyId == null) {
             throw new BadRequestException("Company context is required for identity relationship operation.");
         }
+
+        // Establish the verified PostgreSQL transaction context before any identity-table access.
+        tenantIsolationService.resolveTrustedTenantContext(authentication, effectiveCompanyId);
 
         if (!isPlatformAdmin && !authorizationService.hasCompanyPermission(authentication, permission, effectiveCompanyId)) {
             throw new ReferralAccessDeniedException(

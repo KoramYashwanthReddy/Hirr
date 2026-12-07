@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
         @Index(name = "idx_invoice_no", columnList = "invoice_number", unique = true),
         @Index(name = "idx_invoice_status", columnList = "status"),
         @Index(name = "idx_invoice_billing_account", columnList = "billing_account_id"),
-        @Index(name = "idx_invoice_event", columnList = "billing_event_type, business_event_id"),
-        @Index(name = "idx_invoice_idempotency", columnList = "idempotency_key")
+        @Index(name = "uk_invoice_event", columnList = "billing_event_type, business_event_id", unique = true),
+        @Index(name = "uk_invoice_idempotency", columnList = "idempotency_key", unique = true)
 })
 @Getter
 @Setter

@@ -910,7 +910,8 @@ public class GlobalExceptionHandler {
         }
         ErrorCode errorCode = status == HttpStatus.FORBIDDEN
                 ? ErrorCode.ACCESS_DENIED
-                : (status == HttpStatus.UNAUTHORIZED ? ErrorCode.UNAUTHORIZED : ErrorCode.BAD_REQUEST);
+                : (status == HttpStatus.UNAUTHORIZED ? ErrorCode.UNAUTHORIZED
+                : status == HttpStatus.SERVICE_UNAVAILABLE ? ErrorCode.SERVICE_UNAVAILABLE : ErrorCode.BAD_REQUEST);
 
         ErrorResponse response = ErrorResponse.of(
                 status.value(),

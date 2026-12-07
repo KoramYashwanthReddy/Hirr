@@ -108,7 +108,7 @@ public class InterviewServiceImpl implements InterviewService {
             throw new BadRequestException("Application ID is required to schedule an interview");
         }
 
-        JobApplication application = findApplicationByIdAndUser(appId, user.getId());
+        JobApplication application = findApplicationForManagement(appId, user);
 
         if (application.getStatus() != ApplicationStatus.INTERVIEW) {
             throw new ApplicationNotInInterviewStageException(
@@ -217,7 +217,7 @@ public class InterviewServiceImpl implements InterviewService {
     public InterviewResponse getInterviewById(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
         Interview interview = findInterviewByIdAndUser(id, user.getId());
-        InterviewResponse response = InterviewResponse.fromEntity(interview);
+        InterviewResponse response = responseForActor(interview, user);
         if (calendarEventRepository != null) {
             calendarEventRepository.findByInterviewId(interview.getId())
                     .ifPresent(e -> response.setCalendarEventId(e.getId()));
@@ -234,7 +234,7 @@ public class InterviewServiceImpl implements InterviewService {
         List<Interview> interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId);
         return interviews.stream()
                 .map(i -> {
-                    InterviewResponse resp = InterviewResponse.fromEntity(i);
+                    InterviewResponse resp = responseForActor(i, user);
                     if (calendarEventRepository != null) {
                         calendarEventRepository.findByInterviewId(i.getId())
                                 .ifPresent(e -> resp.setCalendarEventId(e.getId()));
@@ -248,7 +248,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewResponse updateInterview(Long id, InterviewUpdateRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForManagement(id, user);
 
         if (request.getInterviewType() != null) {
             interview.setInterviewType(request.getInterviewType());
@@ -320,7 +320,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewResponse rescheduleInterview(Long id, InterviewRescheduleRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForManagement(id, user);
 
         InterviewStatus currentStatus = interview.getStatus();
         if (!ACTIVE_STATUSES.contains(currentStatus)) {
@@ -361,7 +361,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewResponse cancelInterview(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForManagement(id, user);
 
         InterviewStatus currentStatus = interview.getStatus();
         if (!ACTIVE_STATUSES.contains(currentStatus)) {
@@ -395,7 +395,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewResponse completeInterview(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForManagement(id, user);
 
         InterviewStatus currentStatus = interview.getStatus();
         if (!ACTIVE_STATUSES.contains(currentStatus)) {
@@ -422,7 +422,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewResponse markNoShow(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForManagement(id, user);
 
         InterviewStatus currentStatus = interview.getStatus();
         if (!ACTIVE_STATUSES.contains(currentStatus)) {
@@ -616,7 +616,7 @@ public class InterviewServiceImpl implements InterviewService {
 
         Page<Interview> page = interviewRepository.findAll(spec, pageable);
         List<InterviewResponse> responses = page.getContent().stream()
-                .map(InterviewResponse::fromEntity)
+                .map(interview -> responseForActor(interview, user))
                 .toList();
 
         return PageResponse.<InterviewResponse>builder()
@@ -696,17 +696,19 @@ public class InterviewServiceImpl implements InterviewService {
                         .map(m -> m.getCompany().getId())
                         .collect(Collectors.toSet());
                 if (!companyIds.isEmpty()) {
-                    apps.addAll(jobApplicationRepository.findRecruiterVisibleApplicationsForCompanies(companyIds));
-                    for (JobApplication app : apps) {
-                        applicationRecruiterAuthorization.authorizeApplication(app, user.getEmail(), "VIEW_SCHEDULABLE_APPLICATIONS");
+                    for (JobApplication app : jobApplicationRepository.findRecruiterVisibleApplicationsForCompanies(companyIds)) {
+                        try {
+                            applicationRecruiterAuthorization.authorizeApplication(
+                                    app, user.getEmail(), "VIEW_SCHEDULABLE_APPLICATIONS");
+                            apps.add(app);
+                        } catch (org.springframework.security.access.AccessDeniedException
+                                 | com.hyrrapp.common.exception.UnauthorizedException denied) {
+                            // Other recruiters' assignments are absent from this list.
+                        }
                     }
                 }
             }
         }
-        if (apps.isEmpty()) {
-            apps = jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
-        }
-
         List<SchedulableApplicationResponse> list = new ArrayList<>();
         for (JobApplication app : apps) {
             String candName = app.getUser() != null ? app.getUser().getName() : "Candidate";
@@ -752,7 +754,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional
     public InterviewEvaluationResponse submitEvaluation(Long id, InterviewEvaluationRequest request, String userEmail) {
         User user = findUserByEmail(userEmail);
-        Interview interview = findInterviewByIdAndUser(id, user.getId());
+        Interview interview = findInterviewForEvaluation(id, user);
 
         if (evaluationRepository.existsByInterviewIdAndInterviewerId(id, user.getId())) {
             throw new DuplicateResourceException("You have already submitted an evaluation for this interview");
@@ -936,6 +938,59 @@ public class InterviewServiceImpl implements InterviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
     }
 
+    private InterviewResponse responseForActor(Interview interview, User actor) {
+        InterviewResponse response = InterviewResponse.fromEntity(interview);
+        if (interview.getApplication() != null && interview.getApplication().getUser() != null
+                && actor.getId().equals(interview.getApplication().getUser().getId())) {
+            response.setNotes(null);
+            response.setProviderError(null);
+            response.setKeyFocusAreas(null);
+            response.setAiMatchScore(null);
+            if (response.getCandidate() != null) {
+                response.getCandidate().setAiMatchScore(null);
+            }
+        }
+        return response;
+    }
+
+    private JobApplication findApplicationForManagement(Long applicationId, User actor) {
+        JobApplication application = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
+        try {
+            applicationRecruiterAuthorization.authorizeApplication(application, actor.getEmail(), "MANAGE_INTERVIEWS");
+        } catch (org.springframework.security.access.AccessDeniedException
+                 | com.hyrrapp.common.exception.UnauthorizedException denied) {
+            throw new ResourceNotFoundException("JobApplication", "id", applicationId);
+        }
+        return application;
+    }
+
+    private Interview findInterviewForManagement(Long interviewId, User actor) {
+        Interview interview = interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
+        try {
+            applicationRecruiterAuthorization.authorizeApplication(
+                    interview.getApplication(), actor.getEmail(), "MANAGE_INTERVIEWS");
+        } catch (org.springframework.security.access.AccessDeniedException
+                 | com.hyrrapp.common.exception.UnauthorizedException denied) {
+            throw new ResourceNotFoundException("Interview", "id", interviewId);
+        }
+        return interview;
+    }
+
+    private Interview findInterviewForEvaluation(Long interviewId, User actor) {
+        Interview interview = interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
+        if (interview.getInterviewer() == null || !actor.getId().equals(interview.getInterviewer().getId())) {
+            throw new ResourceNotFoundException("Interview", "id", interviewId);
+        }
+        Long companyId = applicationRecruiterAuthorization.resolveCompanyId(interview.getApplication());
+        companyMemberRepository.findByCompanyIdAndUserId(companyId, actor.getId())
+                .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
+        return interview;
+    }
+
     private JobApplication findApplicationByIdAndUser(Long applicationId, Long userId) {
         if (userRepository != null) {
             User user = userRepository.findById(userId).orElse(null);
@@ -984,7 +1039,16 @@ public class InterviewServiceImpl implements InterviewService {
                 if (interviewOpt.isPresent()) {
                     Interview iv = interviewOpt.get();
                     if (iv.getInterviewer() != null && iv.getInterviewer().getId().equals(userId)) {
-                        return iv;
+                        try {
+                            Long companyId = applicationRecruiterAuthorization.resolveCompanyId(iv.getApplication());
+                            if (companyMemberRepository.findByCompanyIdAndUserId(companyId, userId)
+                                    .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE).isPresent()) {
+                                return iv;
+                            }
+                        } catch (org.springframework.security.access.AccessDeniedException denied) {
+                            throw new ResourceNotFoundException("Interview", "id", interviewId);
+                        }
+                        throw new ResourceNotFoundException("Interview", "id", interviewId);
                     }
                     if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
                         return iv;

@@ -6,6 +6,7 @@ import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.customersuccess.dto.*;
 import com.hyrrapp.modules.customersuccess.entity.*;
 import com.hyrrapp.modules.customersuccess.repository.*;
+import com.hyrrapp.modules.customersuccess.service.CustomerSuccessOwnerResolver;
 import com.hyrrapp.modules.customersuccess.service.CustomerFollowUpService;
 import com.hyrrapp.modules.customersuccess.service.impl.*;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -19,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -40,6 +42,8 @@ public class CustomerSuccessRelationshipServiceTest {
     private CompanyRepository companyRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private CustomerSuccessOwnerResolver ownerResolver;
     @Mock
     private CustomerObjectiveRepository objectiveRepository;
     @Mock
@@ -106,6 +110,26 @@ public class CustomerSuccessRelationshipServiceTest {
         assertEquals("ENTERPRISE", created.getSegment());
         assertEquals("HIGH", created.getPriority());
         assertTrue(created.getRelationshipId().startsWith("CSR-"));
+    }
+
+    @Test
+    void createRelationshipUsesCanonicalOwnerAndRejectsUnassignedOwner() {
+        Company company = Company.builder().id(100L).name("Acme").build();
+        when(companyRepository.findById(100L)).thenReturn(Optional.of(company));
+        when(ownerResolver.resolve(20L, 100L)).thenReturn(
+                new CustomerSuccessOwnerResolver.Owner(20L, "Real Manager", "real@example.test"));
+        when(relationshipRepository.save(any(CompanyRelationshipEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+        var request = CreateCompanyRelationshipRequest.builder().companyId(100L)
+                .assignedOwnerId(20L).assignedOwnerName("Spoofed")
+                .assignedOwnerEmail("spoofed@example.test").build();
+        var result = relationshipService.createRelationship(request, adminPrincipal);
+        assertEquals("Real Manager", result.getAssignedOwnerName());
+        assertEquals("real@example.test", result.getAssignedOwnerEmail());
+
+        when(ownerResolver.resolve(20L, 100L)).thenThrow(new AccessDeniedException("No active assignment"));
+        assertThrows(AccessDeniedException.class, () -> relationshipService.createRelationship(request, adminPrincipal));
+        verify(relationshipRepository, times(1)).save(any(CompanyRelationshipEntity.class));
     }
 
     @Test
@@ -176,6 +200,7 @@ public class CustomerSuccessRelationshipServiceTest {
 
         when(relationshipRepository.findByRelationshipId("CSR-1001")).thenReturn(Optional.of(entity));
         when(relationshipRepository.save(any(CompanyRelationshipEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(ownerResolver.resolve(20L, 100L)).thenReturn(new CustomerSuccessOwnerResolver.Owner(20L, "New CSM Lead", "csm@example.test"));
 
         AssignRelationshipOwnerRequest request = AssignRelationshipOwnerRequest.builder()
                 .newOwnerId(20L)
@@ -187,7 +212,22 @@ public class CustomerSuccessRelationshipServiceTest {
 
         assertEquals(20L, updated.getAssignedOwnerId());
         assertEquals("New CSM Lead", updated.getAssignedOwnerName());
+        assertEquals("csm@example.test", updated.getAssignedOwnerEmail());
         verify(ownershipHistoryRepository, times(1)).save(any(RelationshipOwnershipHistoryEntity.class));
+    }
+
+    @Test
+    void repeatedOwnerAssignmentDoesNotCreateAnotherHistoryRecord() {
+        var entity = CompanyRelationshipEntity.builder().relationshipId("CSR-1001")
+                .companyId(100L).assignedOwnerId(20L).assignedOwnerName("Real Manager").build();
+        when(relationshipRepository.findByRelationshipId("CSR-1001")).thenReturn(Optional.of(entity));
+        when(ownerResolver.resolve(20L, 100L)).thenReturn(
+                new CustomerSuccessOwnerResolver.Owner(20L, "Real Manager", "real@example.test"));
+
+        var request = AssignRelationshipOwnerRequest.builder().newOwnerId(20L).build();
+        assertEquals(20L, relationshipService.assignOwner("CSR-1001", request, adminPrincipal).getAssignedOwnerId());
+        verify(relationshipRepository, never()).save(any());
+        verifyNoInteractions(ownershipHistoryRepository);
     }
 
     @Test

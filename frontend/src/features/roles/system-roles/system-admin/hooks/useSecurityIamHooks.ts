@@ -26,12 +26,26 @@ export function useSecurityIam() {
   }, [loadData]);
 
   const requestElevation = async (payload: {
+    targetUserId: number;
     targetUserEmail: string;
     requestedRole: string;
-    justification: string;
+    purpose: string;
     durationHours?: number;
-  }): Promise<void> => {
-    await securityIamApi.requestPrivilegedAccess(payload);
+  }): Promise<PrivilegedAccessRequest> => {
+    const request = await securityIamApi.requestPrivilegedAccess(payload);
+    await loadData();
+    return request;
+  };
+
+  const assignApprovedRole = async (payload: {
+    approvedRequestId: string;
+    targetUserId: number;
+    targetUserEmail: string;
+    newRole: string;
+    credential: string;
+    reason: string;
+  }) => {
+    await securityIamApi.assignApprovedRole(payload);
     await loadData();
   };
 
@@ -47,5 +61,6 @@ export function useSecurityIam() {
     refresh: loadData,
     requestElevation,
     approveElevation,
+    assignApprovedRole,
   };
 }

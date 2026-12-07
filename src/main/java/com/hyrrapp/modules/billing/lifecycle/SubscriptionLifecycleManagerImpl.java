@@ -74,11 +74,10 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
         if (sub == null) {
             return CustomerLifecycleSummaryDto.builder()
                     .status("NONE")
-                    .planName("Free Member")
                     .canCancel(false)
                     .canReverseCancellation(false)
                     .hasActiveRecoveryCase(false)
-                    .features(List.of("Basic Job Applications", "Public Profile", "Community Support"))
+                    .features(List.of())
                     .build();
         }
 
@@ -98,9 +97,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
                 features.add(json);
             }
         }
-        if (features.isEmpty()) {
-            features = List.of("Direct Recruiter Messaging", "AI Skill Matching", "Application Insights", "Premium Profile Badge");
-        }
+        // Keep features strictly aligned with persisted plan metadata in DB.
 
         String pendingPlanName = null;
         if (sub.getPendingPlanId() != null) {
@@ -145,7 +142,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
                 .planName(planName)
                 .billingInterval(intervalStr)
                 .currentPrice(sub.getCurrentPrice() != null ? sub.getCurrentPrice() : planOpt.map(SubscriptionPlanEntity::getPrice).orElse(BigDecimal.ZERO))
-                .currency(sub.getCurrency() != null ? sub.getCurrency() : "INR")
+                .currency(sub.getCurrency() != null ? sub.getCurrency() : planOpt.map(SubscriptionPlanEntity::getCurrency).orElse(null))
                 .startDate(sub.getStartDate())
                 .currentPeriodStart(sub.getEffectiveCurrentPeriodStart())
                 .currentPeriodEnd(sub.getEffectiveCurrentPeriodEnd())
@@ -229,7 +226,24 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
             throw new ResourceNotFoundException("No active subscription found to cancel for customer: " + customerId);
         }
 
-        return executeCancellation(sub, request.isImmediate(), request.getReason(), request.getFeedback(), actor);
+        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
+            Optional<SubscriptionCancellationEntity> existing = cancellationRepository
+                    .findBySubscriptionIdAndIdempotencyKey(sub.getId(), request.getIdempotencyKey().trim());
+            if (existing.isPresent()) {
+                SubscriptionCancellationEntity cancellation = existing.get();
+                return CancellationResponseDto.builder()
+                        .cancellationRef(cancellation.getCancellationRef())
+                        .subscriptionId(sub.getId())
+                        .status(sub.getStatus())
+                        .cancellationType(cancellation.getCancellationType())
+                        .scheduledEffectiveDate(cancellation.getScheduledEffectiveDate())
+                        .immediate(cancellation.getCancellationType() == CancellationType.IMMEDIATE)
+                        .accessEntitled(transitionPolicy.isEntitled(sub.getStatus()))
+                        .message("Cancellation request already recorded.")
+                        .build();
+            }
+        }
+        return executeCancellation(sub, request.isImmediate(), request.getReason(), request.getFeedback(), actor, request.getIdempotencyKey());
     }
 
     @Override
@@ -327,7 +341,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
         SubscriptionEntity sub = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found: " + subscriptionId));
 
-        return executeCancellation(sub, request.isImmediate(), request.getReason(), request.getFeedback(), actor);
+        return executeCancellation(sub, request.isImmediate(), request.getReason(), request.getFeedback(), actor, null);
     }
 
     @Override
@@ -595,7 +609,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
     // =========================================================================
 
     private CancellationResponseDto executeCancellation(
-            SubscriptionEntity sub, boolean immediate, String reason, String feedback, String actor) {
+            SubscriptionEntity sub, boolean immediate, String reason, String feedback, String actor, String idempotencyKey) {
 
         SubscriptionStatus previousStatus = sub.getStatus();
         SubscriptionStatus targetStatus = immediate ? SubscriptionStatus.CANCELED : SubscriptionStatus.CANCEL_SCHEDULED;
@@ -631,6 +645,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
                     .reason(safeReason)
                     .feedback(safeFeedback)
                     .requestedBy(actor)
+                    .idempotencyKey(idempotencyKey)
                     .build();
             cancellationRepository.save(cancellationRecord);
 
@@ -688,6 +703,7 @@ public class SubscriptionLifecycleManagerImpl implements SubscriptionLifecycleMa
                     .reason(safeReason)
                     .feedback(safeFeedback)
                     .requestedBy(actor)
+                    .idempotencyKey(idempotencyKey)
                     .build();
             cancellationRepository.save(cancellationRecord);
 

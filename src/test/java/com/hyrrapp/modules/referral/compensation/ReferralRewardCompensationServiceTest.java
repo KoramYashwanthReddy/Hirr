@@ -5,6 +5,7 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.referral.budget.concurrency.ReferralConcurrencyConflictRegistry;
 import com.hyrrapp.modules.referral.budget.entity.CampaignBountyReservationEntity;
@@ -237,6 +238,7 @@ class ReferralRewardCompensationServiceTest {
         when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
         CompanyMember member = CompanyMember.builder()
                 .id(1L)
+                .role(CompanyRole.COMPANY_ADMIN)
                 .status(CompanyMemberStatus.ACTIVE)
                 .build();
         when(companyMemberRepository.findByCompanyIdAndUserId(eq(companyId), eq(testUser.getId())))
@@ -504,6 +506,8 @@ class ReferralRewardCompensationServiceTest {
     @Test
     @DisplayName("17.12: Batch processing evaluates and compensates all verified pending terminations")
     void test17_12_BatchProcessing() {
+        testUser.setRole(Role.SYSTEM_ADMIN);
+        when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
         when(earlyTerminationRepository.findByVerificationStatus(eq(OutcomeVerificationStatus.VERIFIED), any()))
                 .thenReturn(new PageImpl<>(List.of(earlyTermination), PageRequest.of(0, 50), 1));
 
@@ -527,11 +531,77 @@ class ReferralRewardCompensationServiceTest {
         when(compensationRecordRepository.save(any(ReferralRewardCompensationRecordEntity.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        BatchCompensationExecutionSummaryDto summary = compensationService.processBatchVerifiedEarlyTerminations(50);
+        BatchCompensationExecutionSummaryDto summary = compensationService.processBatchVerifiedEarlyTerminations(50, authentication);
 
         assertEquals(1, summary.getTotalDiscovered());
         assertEquals(1, summary.getTotalEvaluated());
         assertEquals(1, summary.getTotalCompensated());
         assertEquals(0, summary.getTotalFailed());
+    }
+
+    @Test
+    void compensationRejectsMissingAuthenticationBeforeReadingFinancialData() {
+        assertThrows(AccessDeniedException.class, () -> compensationService.searchCompensationRecords(
+                companyId, null, PageRequest.of(0, 20), null));
+        verifyNoInteractions(compensationRecordRepository);
+    }
+
+    @Test
+    void compensationRejectsRecruiterMutationEvenWithActiveMembership() {
+        when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
+        when(companyMemberRepository.findByCompanyIdAndUserId(companyId, testUser.getId()))
+                .thenReturn(Optional.of(CompanyMember.builder()
+                        .role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build()));
+
+        assertThrows(AccessDeniedException.class, () -> compensationService.processEarlyTerminationCompensation(
+                companyId, ProcessEarlyTerminationCompensationRequest.builder().earlyTerminationId(terminationId).build(), authentication));
+        verifyNoInteractions(compensationRecordRepository);
+    }
+
+    @Test
+    void compensationRejectsInactiveCompanyAdmin() {
+        when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
+        when(companyMemberRepository.findByCompanyIdAndUserId(companyId, testUser.getId()))
+                .thenReturn(Optional.of(CompanyMember.builder()
+                        .role(CompanyRole.COMPANY_ADMIN).status(CompanyMemberStatus.SUSPENDED).build()));
+
+        assertThrows(AccessDeniedException.class, () -> compensationService.searchCompensationRecords(
+                companyId, null, PageRequest.of(0, 20), authentication));
+        verifyNoInteractions(compensationRecordRepository);
+    }
+
+    @Test
+    void compensationRejectsCrossCompanyIdempotencyReplay() {
+        mockAuthSuccess();
+        when(compensationRecordRepository.findByIdempotencyKey("replay"))
+                .thenReturn(Optional.of(ReferralRewardCompensationRecordEntity.builder()
+                        .companyId(200L).earlyTerminationId(terminationId).build()));
+
+        assertThrows(AccessDeniedException.class, () -> compensationService.processEarlyTerminationCompensation(
+                companyId, ProcessEarlyTerminationCompensationRequest.builder()
+                        .earlyTerminationId(terminationId).idempotencyKey("replay").build(), authentication));
+        verify(ledgerService, never()).compensateJournal(any(), any(), any(), any());
+    }
+
+    @Test
+    void compensationRejectsSameCompanyKeyReusedForAnotherTermination() {
+        mockAuthSuccess();
+        when(compensationRecordRepository.findByIdempotencyKey("replay"))
+                .thenReturn(Optional.of(ReferralRewardCompensationRecordEntity.builder()
+                        .companyId(companyId).earlyTerminationId(terminationId + 1).build()));
+
+        assertThrows(com.hyrrapp.common.exception.BadRequestException.class,
+                () -> compensationService.processEarlyTerminationCompensation(
+                        companyId, ProcessEarlyTerminationCompensationRequest.builder()
+                                .earlyTerminationId(terminationId).idempotencyKey("replay").build(), authentication));
+        verify(ledgerService, never()).compensateJournal(any(), any(), any(), any());
+    }
+
+    @Test
+    void compensationBatchRejectsCompanyAdminBeforeListingWork() {
+        when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
+        assertThrows(AccessDeniedException.class,
+                () -> compensationService.processBatchVerifiedEarlyTerminations(50, authentication));
+        verifyNoInteractions(earlyTerminationRepository);
     }
 }

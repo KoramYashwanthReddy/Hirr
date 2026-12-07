@@ -3467,7 +3467,7 @@ function openCreateCouponModal() {
     }
 
     updateLiveDiscountPreview();
-    modal?.classList.add('active');
+    modal?.classList.add('open');
 }
 
 async function editCouponAction(id) {
@@ -3558,7 +3558,7 @@ async function editCouponAction(id) {
     }
 
     updateLiveDiscountPreview();
-    modal?.classList.add('active');
+    modal?.classList.add('open');
 }
 
 function updateLiveDiscountPreview() {
@@ -3723,7 +3723,7 @@ async function viewCouponRedemptions(id) {
     const tbody = document.getElementById('coupon-redemptions-tbody');
     if (!modal || !tbody) return;
 
-    modal.classList.add('active');
+    modal.classList.add('open');
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px; color: #64748B;">Loading redemptions...</td></tr>`;
 
     try {
@@ -3824,7 +3824,7 @@ async function submitCouponForm(shouldPublish) {
             }
         }
 
-        document.getElementById('modal-create-coupon')?.classList.remove('active');
+        document.getElementById('modal-create-coupon')?.classList.remove('open');
         form.reset();
         loadCouponsManagement();
     } catch (err) {
@@ -3878,19 +3878,19 @@ function initCouponListeners() {
 
     if (closeCreateBtn) {
         closeCreateBtn.addEventListener('click', () => {
-            document.getElementById('modal-create-coupon')?.classList.remove('active');
+            document.getElementById('modal-create-coupon')?.classList.remove('open');
         });
     }
 
     if (cancelCreateBtn) {
         cancelCreateBtn.addEventListener('click', () => {
-            document.getElementById('modal-create-coupon')?.classList.remove('active');
+            document.getElementById('modal-create-coupon')?.classList.remove('open');
         });
     }
 
     if (closeRedemptionsBtn) {
         closeRedemptionsBtn.addEventListener('click', () => {
-            document.getElementById('modal-coupon-redemptions')?.classList.remove('active');
+            document.getElementById('modal-coupon-redemptions')?.classList.remove('open');
         });
     }
 

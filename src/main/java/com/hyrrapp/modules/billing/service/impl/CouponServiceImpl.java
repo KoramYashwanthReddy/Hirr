@@ -44,6 +44,43 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<AvailableCouponDto> getAvailableCoupons(
+            Long planId,
+            BigDecimal purchaseAmount,
+            BillingInterval billingInterval,
+            String currency,
+            Authentication auth) {
+        List<CouponEntity> published = couponRepository.findByStatus(CouponStatus.PUBLISHED);
+        return published.stream().map(c -> {
+            CouponValidationResponse val = validateCoupon(
+                    CouponValidationRequest.builder()
+                            .code(c.getCode())
+                            .planId(planId)
+                            .purchaseAmount(purchaseAmount)
+                            .billingInterval(billingInterval)
+                            .currency(currency)
+                            .build(),
+                    auth
+            );
+            return AvailableCouponDto.builder()
+                    .code(c.getCode())
+                    .name(c.getName())
+                    .description(c.getDescription())
+                    .discountType(c.getDiscountType())
+                    .discountValue(c.getDiscountValue())
+                    .currency(c.getCurrency())
+                    .minPurchaseAmount(c.getMinPurchaseAmount())
+                    .validUntil(c.getValidUntil())
+                    .eligible(val.isEligible())
+                    .discountAmount(val.getDiscountAmount())
+                    .finalAmount(val.getFinalAmount())
+                    .rejectionReason(val.getRejectionReason())
+                    .build();
+        }).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public CouponValidationResponse validateCoupon(CouponValidationRequest request, Authentication auth) {
         if (request.getCode() == null || request.getCode().isBlank()) {
             return buildInvalidResponse("", "Coupon code cannot be blank");

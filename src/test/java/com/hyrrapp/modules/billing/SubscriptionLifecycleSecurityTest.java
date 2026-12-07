@@ -147,6 +147,35 @@ public class SubscriptionLifecycleSecurityTest {
     class EndOfPeriodCancellationTests {
 
         @Test
+        @DisplayName("Should return the original result when an idempotency key is replayed for the same subscription")
+        void shouldReturnExistingCancellationForIdempotentReplay() {
+            SubscriptionCancellationEntity recordedCancellation = SubscriptionCancellationEntity.builder()
+                    .cancellationRef("CAN-501-replay")
+                    .subscriptionId(501L)
+                    .billingAccountId(901L)
+                    .customerId(10L)
+                    .cancellationType(CancellationType.END_OF_PERIOD)
+                    .status(CancellationStatus.SCHEDULED)
+                    .scheduledEffectiveDate(activeSub.getCurrentPeriodEnd())
+                    .requestedBy("company-admin-10")
+                    .idempotencyKey("cancel-replay-501")
+                    .build();
+            when(cancellationRepository.findBySubscriptionIdAndIdempotencyKey(501L, "cancel-replay-501"))
+                    .thenReturn(Optional.of(recordedCancellation));
+
+            CancellationResponseDto response = lifecycleManager.requestCustomerCancellation(
+                    10L,
+                    true,
+                    CancellationRequestDto.builder().idempotencyKey("cancel-replay-501").build(),
+                    "company-admin-10");
+
+            assertEquals("CAN-501-replay", response.getCancellationRef());
+            assertEquals("Cancellation request already recorded.", response.getMessage());
+            verify(cancellationRepository, never()).save(any(SubscriptionCancellationEntity.class));
+            verify(subscriptionRepository, never()).save(any(SubscriptionEntity.class));
+        }
+
+        @Test
         @DisplayName("Should schedule cancellation at end of billing period and preserve access")
         void shouldScheduleCancellationAtEndOfPeriod() {
             CancellationRequestDto request = CancellationRequestDto.builder()

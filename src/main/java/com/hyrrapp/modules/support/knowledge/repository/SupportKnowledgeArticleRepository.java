@@ -30,10 +30,10 @@ public interface SupportKnowledgeArticleRepository extends JpaRepository<Support
     long countByLifecycleState(String lifecycleState);
 
     @Query("SELECT a FROM SupportKnowledgeArticleEntity a WHERE " +
-           "(:lifecycleState IS NULL OR a.lifecycleState = :lifecycleState) AND " +
-           "(:visibilityScope IS NULL OR a.visibilityScope = :visibilityScope) AND " +
-           "(:articleType IS NULL OR a.articleType = :articleType) AND " +
-           "(:query IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :query, '%')))")
+           "(cast(:lifecycleState as string) IS NULL OR a.lifecycleState = cast(:lifecycleState as string)) AND " +
+           "(cast(:visibilityScope as string) IS NULL OR a.visibilityScope = cast(:visibilityScope as string)) AND " +
+           "(cast(:articleType as string) IS NULL OR a.articleType = cast(:articleType as string)) AND " +
+           "(cast(:query as string) IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', cast(:query as string), '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', cast(:query as string), '%')))")
     Page<SupportKnowledgeArticleEntity> searchArticles(
             @Param("query") String query,
             @Param("lifecycleState") String lifecycleState,
@@ -44,7 +44,7 @@ public interface SupportKnowledgeArticleRepository extends JpaRepository<Support
     @Query("SELECT a FROM SupportKnowledgeArticleEntity a WHERE " +
            "a.lifecycleState = 'PUBLISHED' AND " +
            "a.visibilityScope IN :allowedVisibilities AND " +
-           "(:query IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :query, '%')))")
+           "(cast(:query as string) IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', cast(:query as string), '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', cast(:query as string), '%')))")
     Page<SupportKnowledgeArticleEntity> searchPublishedForReader(
             @Param("query") String query,
             @Param("allowedVisibilities") Collection<String> allowedVisibilities,
@@ -53,8 +53,8 @@ public interface SupportKnowledgeArticleRepository extends JpaRepository<Support
     @Query("SELECT a FROM SupportKnowledgeArticleEntity a WHERE " +
            "a.lifecycleState = 'PUBLISHED' AND " +
            "a.visibilityScope IN :allowedVisibilities AND " +
-           "(:categoryId IS NULL OR a.primaryCategory = :categoryId) AND " +
-           "(:query IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :query, '%')))")
+           "(cast(:categoryId as string) IS NULL OR a.primaryCategory = cast(:categoryId as string)) AND " +
+           "(cast(:query as string) IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', cast(:query as string), '%')) OR LOWER(a.summary) LIKE LOWER(CONCAT('%', cast(:query as string), '%')))")
     Page<SupportKnowledgeArticleEntity> searchPublishedForReaderWithCategory(
             @Param("query") String query,
             @Param("categoryId") String categoryId,

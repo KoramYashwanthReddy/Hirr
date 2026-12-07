@@ -207,6 +207,76 @@ class IamMatrixModule52ServiceTest {
     }
 
     @Test
+    void inheritedDenyOverridesDirectAllowInDisplayedMatrix() {
+        when(permissionRegistryService.definitions()).thenReturn(List.of(new PermissionRegistryModels.PermissionDefinition(
+                "permission:support.ticket.read", "support.ticket.read", "support", "ticket", "read",
+                "SUPPORT", "SUPPORT", PermissionRegistryModels.SourceType.VERIFIED_PERMISSION,
+                List.of(PermissionRegistryModels.ScopeType.PLATFORM), List.of(PermissionRegistryModels.PrincipalType.HUMAN),
+                PermissionRegistryModels.Sensitivity.STANDARD, true, true,
+                PermissionRegistryModels.Status.REGISTERED, "src")));
+        when(jdbcTemplate.queryForList(contains("FROM role_hierarchy_relationships"))).thenReturn(List.of(
+                Map.of("inheriting_role", "CORE_SYSTEM:SUPPORT_LEAD", "inherited_role", "CORE_SYSTEM:SUPPORT_AGENT",
+                        "relationship_type", "PERMISSION_INHERITANCE", "scope", "GLOBAL")));
+        when(mappingRepository.findByTenantIdIsNull()).thenReturn(List.of(
+                IamM52RolePermissionMappingEntity.builder().canonicalRoleId("CORE_SYSTEM:SUPPORT_LEAD")
+                        .permissionKey("support.ticket.read").mappingEffect("ALLOW").build(),
+                IamM52RolePermissionMappingEntity.builder().canonicalRoleId("CORE_SYSTEM:SUPPORT_AGENT")
+                        .permissionKey("support.ticket.read").mappingEffect("EXPLICIT_DENY").build()));
+
+        var matrix = matrixService.getMatrix(null, null, null, List.of("CORE_SYSTEM:SUPPORT_LEAD"), 0, 20, auditAdmin);
+        assertEquals(MatrixCellState.EXPLICIT_DENY,
+                matrix.rows().getFirst().cellsByRole().get("CORE_SYSTEM:SUPPORT_LEAD").state());
+    }
+
+    @Test
+    void unknownRoleAndPermissionCannotBeSubmittedAsGovernanceProposal() {
+        User u = new User(); u.setId(10L); u.setRole(Role.SYSTEM_ADMIN); u.setActive(true);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(u));
+        assertThrows(BadRequestException.class, () -> matrixService.submitBulkMappingRequest(
+                new BulkMappingChangeRequest(null, List.of(
+                        new MappingProposalItem("CORE_SYSTEM:NONEXISTENT", "unknown.permission", "ALLOW", null)),
+                        "invalid proposal", "corr-invalid"), sysAdmin));
+    }
+
+    @Test
+    void csvExportIncludesPermissionsBeyondFirstPage() {
+        when(permissionRegistryService.definitions()).thenReturn(java.util.stream.IntStream.range(0, 51)
+                .mapToObj(i -> new PermissionRegistryModels.PermissionDefinition(
+                        "permission:support.ticket.action" + i, "support.ticket.action" + i,
+                        "support", "ticket", "action" + i, "SUPPORT", "SUPPORT",
+                        PermissionRegistryModels.SourceType.VERIFIED_PERMISSION,
+                        List.of(PermissionRegistryModels.ScopeType.PLATFORM),
+                        List.of(PermissionRegistryModels.PrincipalType.HUMAN),
+                        PermissionRegistryModels.Sensitivity.STANDARD, true, true,
+                        PermissionRegistryModels.Status.REGISTERED, "src"))
+                .toList());
+
+        String csv = matrixService.exportMatrixCsv(null, null, List.of("CORE_SYSTEM:SUPPORT_AGENT"), auditAdmin);
+        assertEquals(52, csv.lines().count());
+        assertTrue(csv.contains("support.ticket.action50"));
+    }
+
+    @Test
+    void tenantMappingCannotOverridePlatformDeny() {
+        when(permissionRegistryService.definitions()).thenReturn(List.of(new PermissionRegistryModels.PermissionDefinition(
+                "permission:support.ticket.read", "support.ticket.read", "support", "ticket", "read",
+                "SUPPORT", "SUPPORT", PermissionRegistryModels.SourceType.VERIFIED_PERMISSION,
+                List.of(PermissionRegistryModels.ScopeType.PLATFORM), List.of(PermissionRegistryModels.PrincipalType.HUMAN),
+                PermissionRegistryModels.Sensitivity.STANDARD, true, true,
+                PermissionRegistryModels.Status.REGISTERED, "src")));
+        when(mappingRepository.findByTenantIdIsNull()).thenReturn(List.of(
+                IamM52RolePermissionMappingEntity.builder().canonicalRoleId("CORE_SYSTEM:SUPPORT_AGENT")
+                        .permissionKey("support.ticket.read").mappingEffect("EXPLICIT_DENY").build()));
+        when(mappingRepository.findByTenantId(42L)).thenReturn(List.of(
+                IamM52RolePermissionMappingEntity.builder().canonicalRoleId("CORE_SYSTEM:SUPPORT_AGENT")
+                        .permissionKey("support.ticket.read").mappingEffect("ALLOW").build()));
+
+        var matrix = matrixService.getMatrix(42L, null, null, List.of("CORE_SYSTEM:SUPPORT_AGENT"), 0, 20, auditAdmin);
+        assertEquals(MatrixCellState.EXPLICIT_DENY,
+                matrix.rows().getFirst().cellsByRole().get("CORE_SYSTEM:SUPPORT_AGENT").state());
+    }
+
+    @Test
     void enforcesApprovalSeparationStaleLockingAndFailClosedPublish() {
         User u10 = new User(); u10.setId(10L); u10.setRole(Role.SYSTEM_ADMIN); u10.setActive(true);
         User u20 = new User(); u20.setId(20L); u20.setRole(Role.SECURITY_ADMIN); u20.setActive(true);

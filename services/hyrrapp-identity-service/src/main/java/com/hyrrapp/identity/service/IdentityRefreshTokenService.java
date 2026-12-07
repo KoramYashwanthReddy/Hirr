@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -36,6 +37,7 @@ public class IdentityRefreshTokenService {
     private final IdentityRefreshTokenRepository refreshTokenRepository;
     private final IdentityJwtTokenProvider tokenProvider;
     private final IdentityUserRepository userRepository;
+    private final IdentityAuditRecorder auditRecorder;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${hyrrapp.jwt.refresh-expiration-ms:604800000}")
@@ -103,6 +105,8 @@ public class IdentityRefreshTokenService {
             log.warn("Refresh token replay detected for user ID {}; revoking active sessions", token.getUser().getId());
             refreshTokenRepository.revokeAllByUserId(token.getUser().getId(), Instant.now(), "REPLAY_ATTACK_DETECTED");
             userRepository.incrementCredentialVersion(token.getUser().getId());
+            auditRecorder.record("REFRESH_TOKEN_REPLAY", token.getUser().getEmail(), "FAILURE",
+                    "Refresh-token replay detected; all sessions revoked", getClientIp(request));
             throw new UnauthorizedException("Invalid or revoked refresh token. Please sign in again.");
         }
 
@@ -111,6 +115,8 @@ public class IdentityRefreshTokenService {
             token.setRevokedAt(Instant.now());
             token.setRevokedReason("TOKEN_EXPIRED");
             refreshTokenRepository.save(token);
+            auditRecorder.record("REFRESH_TOKEN_EXPIRED", token.getUser().getEmail(), "FAILURE",
+                    "Expired refresh token presented", getClientIp(request));
             throw new UnauthorizedException("Refresh token has expired");
         }
 
@@ -147,6 +153,8 @@ public class IdentityRefreshTokenService {
         // Generate new JWT
         IdentityUserPrincipal principal = IdentityUserPrincipal.create(user);
         String newAccessToken = tokenProvider.generateTokenFromUserDetails(principal, successorToken.getId());
+        auditRecorder.record("REFRESH_TOKEN_ROTATED", user.getEmail(), "SUCCESS",
+                "Refresh token rotated", getClientIp(request));
 
         return AuthResponse.of(
                 newAccessToken,
@@ -189,6 +197,15 @@ public class IdentityRefreshTokenService {
         if (userId != null) {
             refreshTokenRepository.revokeAllByUserId(userId, Instant.now(), reason != null ? reason : "USER_REVOKED");
             log.info("Revoked all refresh tokens for user ID {}", userId);
+        }
+    }
+
+    @Scheduled(cron = "${hyrrapp.auth.refresh-token-cleanup-cron:0 25 3 * * ?}")
+    @Transactional
+    public void purgeExpiredTokens() {
+        int deleted = refreshTokenRepository.deleteExpiredTokens(Instant.now());
+        if (deleted > 0) {
+            log.info("Purged {} expired identity refresh token records", deleted);
         }
     }
 

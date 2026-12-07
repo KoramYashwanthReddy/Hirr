@@ -39,15 +39,25 @@ export const useFeatureRollouts = () => {
   useEffect(() => { load(); }, [load]);
 
   const updateStatus = async (id: number, action: 'activate' | 'pause' | 'resume' | 'stop') => {
-    const ok = await systemAdminFeaturesApi.updateRolloutStatus(id, action);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.updateRolloutStatus(id, action);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Rollout update failed.');
+      return false;
+    }
   };
 
   const create = async (payload: CreateRolloutPayload) => {
-    const res = await systemAdminFeaturesApi.createRollout(payload);
-    if (res) await load();
-    return res;
+    try {
+      const res = await systemAdminFeaturesApi.createRollout(payload);
+      if (res) await load();
+      return res;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Rollout creation failed.');
+      return null;
+    }
   };
 
   return { rollouts, stats, loading, error, search, setSearch, status, setStatus, refresh: load, updateStatus, create };
@@ -81,15 +91,25 @@ export const useCompanyOverrides = () => {
   useEffect(() => { load(); }, [load]);
 
   const create = async (payload: CreateCompanyOverridePayload) => {
-    const res = await systemAdminFeaturesApi.createCompanyOverride(payload);
-    if (res) await load();
-    return res;
+    try {
+      const res = await systemAdminFeaturesApi.createCompanyOverride(payload);
+      if (res) await load();
+      return res;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Company override creation failed.');
+      return null;
+    }
   };
 
   const revoke = async (overrideId: number, reason?: string) => {
-    const ok = await systemAdminFeaturesApi.revokeCompanyOverride(overrideId, reason);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.revokeCompanyOverride(overrideId, reason);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Company override revocation failed.');
+      return false;
+    }
   };
 
   return { overrides, stats, loading, error, search, setSearch, status, setStatus, refresh: load, create, revoke };

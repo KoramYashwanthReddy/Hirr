@@ -10,7 +10,9 @@ import java.time.LocalDateTime;
  * Audit and execution record of an individual payment recovery attempt.
  */
 @Entity
-@Table(name = "billing_payment_recovery_attempts", indexes = {
+@Table(name = "billing_payment_recovery_attempts", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_recovery_attempt_case_number", columnNames = {"recovery_case_id", "attempt_number"})
+}, indexes = {
         @Index(name = "idx_recovery_att_case_id", columnList = "recovery_case_id"),
         @Index(name = "idx_recovery_att_status", columnList = "status")
 })

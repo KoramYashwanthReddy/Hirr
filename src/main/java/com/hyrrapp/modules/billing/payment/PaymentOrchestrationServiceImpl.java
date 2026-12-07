@@ -126,7 +126,7 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
 
         // 1. Resolve or create multi-tenant BillingAccountEntity
-        BillingAccountEntity account = resolveBillingAccountForActor(actor, request.getBillingAccountId(), auth);
+        BillingAccountEntity account = resolveBillingAccountForActor(actor, request.getBillingAccountId(), request.getCompanyId(), auth);
 
         // 2. Resolve Plan and Authoritative Pricing
         SubscriptionPlanEntity plan = planRepository.findById(request.getPlanId())
@@ -253,11 +253,13 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
             tx.setVerificationMethod("ZERO_COST_COUPON");
             tx.setVerifiedAt(LocalDateTime.now());
             tx.setVerifiedBy(actor.getEmail());
-            paymentTransactionRepository.save(tx);
+            tx = paymentTransactionRepository.save(tx);
             logAudit(actor.getEmail(), "ZERO_COST_CHECKOUT", "PaymentTransaction", tx.getId().toString(),
                     "100% discount applied. Bypassed provider gateway.", null);
             return buildCheckoutResponse(tx, plan, interval, discountAmount, baseAmount, couponCode);
         }
+
+        tx = paymentTransactionRepository.save(tx);
 
         // 6.5 Fraud Signals & Risk Evaluation Engine (Module 42)
         if (riskEvaluationService != null) {
@@ -307,7 +309,7 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
         PaymentOrderResult orderResult = adapter.createPaymentOrder(orderReq);
         tx.setProviderOrderId(orderResult.getProviderOrderId());
         tx.setRawResponseJson(orderResult.getRawResponse());
-        paymentTransactionRepository.save(tx);
+        tx = paymentTransactionRepository.save(tx);
 
         logAudit(actor.getEmail(), "CREATE_CHECKOUT_ORDER", "PaymentTransaction", tx.getId().toString(),
                 "Created payment order: " + orderResult.getProviderOrderId() + " with provider " + providerType, null);
@@ -558,9 +560,24 @@ public class PaymentOrchestrationServiceImpl implements PaymentOrchestrationServ
         return statusResult;
     }
 
-    private BillingAccountEntity resolveBillingAccountForActor(User actor, Long requestedAccountId, Authentication auth) {
+    private BillingAccountEntity resolveBillingAccountForActor(User actor, Long requestedAccountId, Long companyId, Authentication auth) {
         if (requestedAccountId != null) {
             return billingOwnershipGuard.assertCanManageBillingAccount(auth, requestedAccountId);
+        }
+
+        if (companyId != null) {
+            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            return billingAccountRepository.findByCompanyIdAndAccountType(companyId, BillingAccountType.COMPANY)
+                    .orElseGet(() -> billingAccountRepository.save(BillingAccountEntity.builder()
+                            .accountNumber("BA-COMP-" + companyId + "-" + System.currentTimeMillis())
+                            .accountType(BillingAccountType.COMPANY)
+                            .companyId(companyId)
+                            .userId(actor.getId())
+                            .billingEmail(actor.getEmail())
+                            .billingName(actor.getName())
+                            .status(BillingAccountStatus.ACTIVE)
+                            .version(0L)
+                            .build()));
         }
 
         // Find existing individual or company billing account

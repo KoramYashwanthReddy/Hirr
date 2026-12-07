@@ -2,6 +2,7 @@ package com.hyrrapp.common.policy.enforcement.pdp;
 
 import com.hyrrapp.common.audit.dto.RecordAuditEventRequest;
 import com.hyrrapp.common.audit.service.EnterpriseAuditIntegrityService;
+import com.hyrrapp.common.iam.performance.AuthorizationPerformanceMetrics;
 import com.hyrrapp.common.policy.PolicyEvaluationEngine;
 import com.hyrrapp.common.policy.PolicyEvaluationEngine.AuthoritativeEvaluation;
 import com.hyrrapp.common.policy.PolicyEvaluationEngine.Completeness;
@@ -61,9 +62,34 @@ public class CanonicalPolicyDecisionPoint {
     @Autowired(required = false)
     private MeterRegistry meterRegistry;
 
+    @Autowired(required = false)
+    private AuthorizationPerformanceMetrics performanceMetrics;
+
     private final PolicyEvaluationEngine evaluator = new PolicyEvaluationEngine();
 
     public EnforcementDecision evaluate(EnforcementRequest request, EnforcementMode activeMode) {
+        long startedNanos = System.nanoTime();
+        if (performanceMetrics != null) performanceMetrics.begin();
+        EnforcementDecision result = null;
+        boolean failed = false;
+        try {
+            result = evaluateInternal(request, activeMode);
+            return result;
+        } catch (RuntimeException | Error ex) {
+            failed = true;
+            throw ex;
+        } finally {
+            if (performanceMetrics != null) {
+                try {
+                    performanceMetrics.finish(startedNanos, result, failed);
+                } catch (RuntimeException ignored) {
+                    // Telemetry must not change an authorization result.
+                }
+            }
+        }
+    }
+
+    private EnforcementDecision evaluateInternal(EnforcementRequest request, EnforcementMode activeMode) {
         Timer.Sample sample = meterRegistry != null ? Timer.start(meterRegistry) : null;
         Instant now = Instant.now();
         String decisionId = UUID.randomUUID().toString();

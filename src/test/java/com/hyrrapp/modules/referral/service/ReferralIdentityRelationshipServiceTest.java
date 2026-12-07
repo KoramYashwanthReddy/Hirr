@@ -20,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 
 import java.time.LocalDateTime;
@@ -324,6 +326,44 @@ class ReferralIdentityRelationshipServiceTest {
         assertThatThrownBy(() -> identityService.evaluateIdentityRelationship(authentication, 10L, 999L, null))
                 .isInstanceOf(ReferralNotFoundException.class)
                 .hasMessageContaining("not found for company #10");
+    }
+
+    @Test
+    void platformAdminBindsVerifiedTenantBeforeIdentityLookup() {
+        UserPrincipal admin = UserPrincipal.builder()
+                .id(999L).email("admin@hyrrapp.test").role(Role.SUPER_ADMIN).enabled(true).build();
+        when(authentication.getPrincipal()).thenReturn(admin);
+        when(referralSubmissionRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> identityService.evaluateIdentityRelationship(authentication, 10L, 999L, null))
+                .isInstanceOf(ReferralNotFoundException.class);
+        var order = inOrder(tenantIsolationService, referralSubmissionRepository);
+        order.verify(tenantIsolationService).resolveTrustedTenantContext(authentication, 10L);
+        order.verify(referralSubmissionRepository).findById(999L);
+    }
+
+    @Test
+    void crossTenantAdminFindingsRequireVerifiedPlatformContext() {
+        UserPrincipal admin = UserPrincipal.builder()
+                .id(999L).email("admin@hyrrapp.test").role(Role.SUPER_ADMIN).enabled(true).build();
+        when(authentication.getPrincipal()).thenReturn(admin);
+        var pageable = PageRequest.of(0, 20);
+        when(identityFindingRepository.findAll(pageable)).thenReturn(Page.empty(pageable));
+
+        identityService.getAdminIdentityFindings(authentication, null, null, pageable);
+
+        var order = inOrder(tenantIsolationService, identityFindingRepository);
+        order.verify(tenantIsolationService).resolveTrustedPlatformContext(authentication);
+        order.verify(identityFindingRepository).findAll(pageable);
+    }
+
+    @Test
+    void companyUserCannotUseCrossTenantAdminFindings() {
+        when(authentication.getPrincipal()).thenReturn(recruiterPrincipal);
+        assertThatThrownBy(() -> identityService.getAdminIdentityFindings(
+                authentication, null, null, PageRequest.of(0, 20)))
+                .isInstanceOf(com.hyrrapp.modules.referral.exception.ReferralAccessDeniedException.class);
+        verify(identityFindingRepository, never()).findAll(any(org.springframework.data.domain.Pageable.class));
     }
 
     @Test

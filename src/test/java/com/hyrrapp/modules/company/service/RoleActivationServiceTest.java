@@ -22,11 +22,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -154,6 +157,9 @@ class RoleActivationServiceTest {
             m.setId(300L);
             return m;
         });
+        when(memberRepository.findByUserId(100L)).thenReturn(List.of(CompanyMember.builder()
+                .company(testCompany).user(testUser).role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE).build()));
 
         when(tokenProvider.generateToken(any())).thenReturn("MOCK_JWT_TOKEN");
 
@@ -169,6 +175,12 @@ class RoleActivationServiceTest {
         assertEquals(InvitationStatus.ACCEPTED, testInvitation.getStatus());
         assertEquals(ActivationStatus.COMPLETED, profile.getStatus());
         assertTrue(profile.getVerified());
+        assertEquals(Role.USER, testUser.getRole());
+        verify(userRepository, never()).save(testUser);
+        ArgumentCaptor<Authentication> authentication = ArgumentCaptor.forClass(Authentication.class);
+        verify(tokenProvider).generateToken(authentication.capture());
+        assertTrue(authentication.getValue().getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_RECRUITER".equals(authority.getAuthority())));
 
         verify(memberRepository).save(any(CompanyMember.class));
         verify(invitationRepository).save(testInvitation);

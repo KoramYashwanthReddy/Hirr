@@ -71,8 +71,6 @@ public class NotificationSecurityConfiguration {
                                 .hasAnyRole("COMPANY_ADMIN", "RECRUITER", "ADMIN", "SUPERADMIN", "SUPER_ADMIN", "INTERNAL_SERVICE")
                         .requestMatchers("/api/tenant/portability/**", "/api/v1/tenant/portability/**")
                                 .hasAnyRole("COMPANY_ADMIN", "RECRUITER", "ADMIN", "SUPERADMIN", "SUPER_ADMIN", "INTERNAL_SERVICE")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/notifications").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/notifications/*/read").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/notifications/stream", "/api/v1/notifications/stream").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/notifications/push/vapid-public-key", "/api/v1/notifications/push/vapid-public-key").permitAll()
                         .requestMatchers("/api/notifications/**", "/api/v1/notifications/**").authenticated()

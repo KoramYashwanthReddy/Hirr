@@ -7,6 +7,7 @@ import com.hyrrapp.common.audit.repository.*;
 import com.hyrrapp.common.audit.service.impl.EnterpriseAuditIntegrityServiceImpl;
 import com.hyrrapp.common.exception.BusinessException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.config.CorrelationContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -123,6 +124,31 @@ class Module134AuditIntegrityComplianceReportingTest {
     }
 
     @Test
+    void recordEventUsesRequestCorrelationAndRejectsUnserializableMetadata() {
+        AuditChainPartitionEntity partition = AuditChainPartitionEntity.builder()
+                .partitionKey("GLOBAL").currentSequence(0L)
+                .latestHash("0000000000000000000000000000000000000000000000000000000000000000").build();
+        when(partitionRepository.findByPartitionKeyWithLock("GLOBAL")).thenReturn(Optional.of(partition));
+        when(eventRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        try {
+            CorrelationContext.setCorrelationId("audit-correlation");
+            AuditEventDto event = auditService.recordEvent(
+                    RecordAuditEventRequest.builder().eventType("IAM_ROLE_ASSIGNED").build(),
+                    "admin@example.test", "ROLE_ADMIN");
+            assertEquals("audit-correlation", event.getCorrelationId());
+        } finally {
+            CorrelationContext.clear();
+        }
+
+        assertThrows(BusinessException.class, () -> auditService.recordEvent(
+                RecordAuditEventRequest.builder().eventType("IAM_ROLE_ASSIGNED")
+                        .metadata(Map.of("invalid", new Object())).build(),
+                "admin@example.test", "ROLE_ADMIN"));
+        verify(eventRepository, times(1)).save(any());
+    }
+
+    @Test
     @DisplayName("Scenario 03: getSummary aggregates platform-wide and category metrics")
     void testScenario03_GetSummary() {
         when(eventRepository.count()).thenReturn(1500L);
@@ -147,7 +173,7 @@ class Module134AuditIntegrityComplianceReportingTest {
         assertEquals(230L, summary.getEventsLast24h());
         assertEquals(1L, summary.getActiveLegalHolds());
         assertEquals("latest-hash-abc", summary.getGlobalLatestHash());
-        assertEquals("VERIFIED", summary.getGlobalChainStatus());
+        assertEquals("UNVERIFIED", summary.getGlobalChainStatus());
     }
 
     @Test
@@ -208,6 +234,7 @@ class Module134AuditIntegrityComplianceReportingTest {
                 .build();
 
         when(eventRepository.findByChainPartitionKeyOrderByChainSequenceAsc("GLOBAL")).thenReturn(List.of(evt1));
+        when(partitionRepository.findByPartitionKey("GLOBAL")).thenReturn(Optional.of(part));
 
         IntegrityVerificationResultDto result = auditService.verifyIntegrity(
                 IntegrityVerificationRequest.builder().partitionKey("GLOBAL").build(), "admin@corp");
@@ -215,6 +242,39 @@ class Module134AuditIntegrityComplianceReportingTest {
         assertNotNull(result);
         assertEquals("VERIFIED", result.getStatus());
         assertEquals(1, result.getRecordsChecked());
+
+        part.setCurrentSequence(2L);
+        assertEquals("TAMPER_DETECTED", auditService.verifyIntegrity(
+                IntegrityVerificationRequest.builder().partitionKey("GLOBAL").build(), "admin@corp").getStatus());
+    }
+
+    @Test
+    void nonEmptyPartitionWithMissingEventsFailsIntegrityVerification() {
+        AuditChainPartitionEntity partition = AuditChainPartitionEntity.builder()
+                .partitionKey("GLOBAL").currentSequence(1L).latestHash("stored-hash").build();
+        when(partitionRepository.findByPartitionKey("GLOBAL")).thenReturn(Optional.of(partition));
+        when(eventRepository.findByChainPartitionKeyOrderByChainSequenceAsc("GLOBAL")).thenReturn(List.of());
+
+        IntegrityVerificationResultDto result = auditService.verifyIntegrity(
+                IntegrityVerificationRequest.builder().partitionKey("GLOBAL").build(), "auditor@corp");
+
+        assertEquals("TAMPER_DETECTED", result.getStatus());
+        assertTrue(result.getMismatchDetails().contains("missing"));
+    }
+
+    @Test
+    void fullChainMissingGenesisFailsIntegrityVerification() {
+        AuditPlatformEventEntity event = AuditPlatformEventEntity.builder()
+                .eventId("EVT-2").chainPartitionKey("GLOBAL").chainSequence(2L)
+                .previousRecordHash("previous-hash").build();
+        when(eventRepository.findByChainPartitionKeyOrderByChainSequenceAsc("GLOBAL"))
+                .thenReturn(List.of(event));
+
+        IntegrityVerificationResultDto result = auditService.verifyIntegrity(
+                IntegrityVerificationRequest.builder().partitionKey("GLOBAL").build(), "auditor@corp");
+
+        assertEquals("TAMPER_DETECTED", result.getStatus());
+        assertTrue(result.getMismatchDetails().contains("genesis"));
     }
 
     @Test

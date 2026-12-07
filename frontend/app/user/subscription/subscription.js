@@ -23,6 +23,7 @@ let selectedCreditRedeemAddon = null;
 let currentAddonCreditPreview = null;
 let addonCreditRedeemStage = 'select'; // 'select' | 'preview'
 let addonCreditRedeemInFlight = false;
+let cancellationIdempotencyKey = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -678,6 +679,9 @@ async function openCancellationModal() {
     if (!modal) return;
 
     modal.style.display = 'flex';
+    cancellationIdempotencyKey = window.crypto?.randomUUID
+        ? `subscription-cancel-${window.crypto.randomUUID()}`
+        : `subscription-cancel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const policySummaryEl = document.getElementById('cancel-policy-summary');
     if (policySummaryEl) policySummaryEl.textContent = 'Loading authoritative cancellation policy...';
 
@@ -697,6 +701,7 @@ async function openCancellationModal() {
 function closeCancellationModal() {
     const modal = document.getElementById('modal-cancellation');
     if (modal) modal.style.display = 'none';
+    cancellationIdempotencyKey = null;
 }
 
 async function executeCancellation() {
@@ -711,9 +716,13 @@ async function executeCancellation() {
 
     const reason = reasonSelect ? reasonSelect.value : 'Customer cancellation';
     const feedback = feedbackText ? feedbackText.value : '';
+    const idempotencyKey = cancellationIdempotencyKey || (window.crypto?.randomUUID
+        ? `subscription-cancel-${window.crypto.randomUUID()}`
+        : `subscription-cancel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+    cancellationIdempotencyKey = idempotencyKey;
 
     try {
-        await subscriptionApi.cancelSubscription(currentCompanyId, reason, feedback, false);
+        await subscriptionApi.cancelSubscription(currentCompanyId, reason, feedback, false, idempotencyKey);
         closeCancellationModal();
         alert('Your subscription cancellation has been scheduled. You will retain full access until the end of your billing cycle.');
         await loadSubscriptionOverview();

@@ -33,7 +33,7 @@ public interface RefundRepository extends JpaRepository<RefundEntity, Long> {
     List<RefundEntity> findByTransactionId(Long transactionId);
     List<RefundEntity> findTop20ByOrderByCreatedAtDesc();
 
-    Optional<RefundEntity> findByIdempotencyKey(String idempotencyKey);
+    Optional<RefundEntity> findByTransactionIdAndIdempotencyKey(Long transactionId, String idempotencyKey);
     List<RefundEntity> findByBillingAccountIdOrderByCreatedAtDesc(Long billingAccountId);
     List<RefundEntity> findBySubscriptionId(Long subscriptionId);
     List<RefundEntity> findByStatus(RefundStatus status);

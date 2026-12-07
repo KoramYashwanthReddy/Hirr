@@ -59,4 +59,6 @@ hyrrapp:
 
   jwt:
     secret: ${JWT_SECRET}
-    issuer: ${JWT_ISSUER:hyrrapp-identity-service}
+    issuer: ${JWT_ISSUER:hyrrapp}
+    audience: ${JWT_AUDIENCE:hyrrapp-api}
+    clock-skew-seconds: ${JWT_CLOCK_SKEW_SECONDS:30}

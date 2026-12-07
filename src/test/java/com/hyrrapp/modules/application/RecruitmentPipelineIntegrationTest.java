@@ -125,7 +125,7 @@ public class RecruitmentPipelineIntegrationTest {
                 jobPostingRepository,
                 companyMemberRepository,
                 companyAccessPolicyService,
-                new ApplicationRecruiterAuthorization(jobPostingRepository, companyAccessPolicyService),
+                new ApplicationRecruiterAuthorization(jobPostingRepository, companyAccessPolicyService, userRepository, companyMemberRepository),
                 interviewRepository,
                 outboxProvider,
                 cacheManagerProvider,
@@ -184,6 +184,7 @@ public class RecruitmentPipelineIntegrationTest {
                 .jobTitle("Senior Cloud Architect")
                 .user(candidateUser)
                 .status(ApplicationStatus.APPLIED)
+                .assignedRecruiterId(201L)
                 .version(1L)
                 .createdAt(LocalDateTime.now().minusDays(2))
                 .updatedAt(LocalDateTime.now().minusDays(2))
@@ -219,6 +220,7 @@ public class RecruitmentPipelineIntegrationTest {
         when(jobPostingRepository.findById(501L)).thenReturn(Optional.of(testJob));
         when(companyRepository.findAllByNameIgnoreCase("Acme Corporation")).thenReturn(List.of(testCompany));
         when(companyMemberRepository.findByUserId(201L)).thenReturn(List.of(recruiterMember));
+        when(companyMemberRepository.findByCompanyIdAndUserId(1001L, 201L)).thenReturn(Optional.of(recruiterMember));
         when(companyMemberRepository.findByUserId(202L)).thenReturn(List.of(secondMember));
         when(companyMemberRepository.findByUserId(999L)).thenReturn(Collections.emptyList());
 
@@ -242,8 +244,9 @@ public class RecruitmentPipelineIntegrationTest {
         @Test
         @DisplayName("Should retrieve full pipeline board grouped by stage with candidate cards")
         void shouldRetrievePipelineBoardGroupedByStages() {
-            when(jobApplicationRepository.findByCompanyId(eq(1001L), any(Pageable.class)))
+            when(jobApplicationRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(testApp)));
+            when(jobApplicationRepository.count(any(org.springframework.data.jpa.domain.Specification.class))).thenReturn(1L);
 
             PipelineBoardResponse board = pipelineService.getPipelineBoard(1001L, null, null, null, "recruiter@acme.com");
 
@@ -308,8 +311,8 @@ public class RecruitmentPipelineIntegrationTest {
                     .status(ApplicationStatus.APPLIED)
                     .build();
 
-            when(jobApplicationRepository.findByCompanyId(eq(1001L), any(Pageable.class)))
-                    .thenReturn(new PageImpl<>(List.of(testApp, app2)));
+            when(jobApplicationRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(testApp)));
 
             PipelineBoardResponse board = pipelineService.getPipelineBoard(1001L, null, null, "Charlie", "recruiter@acme.com");
 

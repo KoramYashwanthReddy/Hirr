@@ -36,7 +36,7 @@ public class CandidateApplicationController {
 
         Long candidateUserId = resolveUserId(headerUserId, authentication);
         String candidateEmail = resolveUserEmail(headerUserEmail, authentication);
-        String candidateName = headerUserName != null ? headerUserName : "Candidate";
+        String candidateName = candidateEmail;
 
         JobApplicationResponse response = applicationService.submitApplication(
                 jobId, request, candidateUserId, candidateEmail, candidateName, idempotencyKey);
@@ -90,19 +90,18 @@ public class CandidateApplicationController {
     }
 
     private Long resolveUserId(Long headerUserId, Authentication authentication) {
-        if (headerUserId != null) return headerUserId;
         if (authentication != null && authentication.getPrincipal() instanceof Number n) {
             return n.longValue();
         }
-        return 1L; // Safe fallback for unauthenticated test calls
+        throw new org.springframework.security.access.AccessDeniedException("Authenticated user identity is required");
     }
 
     private String resolveUserEmail(String headerUserEmail, Authentication authentication) {
-        if (headerUserEmail != null) return headerUserEmail;
-        if (authentication != null && authentication.getName() != null) {
-            return authentication.getName();
+        if (authentication != null && authentication.getDetails() instanceof io.jsonwebtoken.Claims claims
+                && claims.getSubject() != null && !claims.getSubject().isBlank()) {
+            return claims.getSubject();
         }
-        return "candidate@example.com";
+        throw new org.springframework.security.access.AccessDeniedException("Authenticated user email is required");
     }
 
     private Pageable parsePageable(int page, int size, String sort) {

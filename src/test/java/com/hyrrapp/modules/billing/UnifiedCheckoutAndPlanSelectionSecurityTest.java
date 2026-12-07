@@ -90,6 +90,9 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
     @Mock private PaymentVerificationService paymentVerificationService;
     @Mock private SubscriptionActivationGuard subscriptionActivationGuard;
     @Mock private com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
+    @Mock private com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
+    @Mock private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
+    @Mock private com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService;
 
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -127,10 +130,13 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
                 auditLogRepository,
                 objectMapper,
                 paymentVerificationService,
-                subscriptionActivationGuard
+                subscriptionActivationGuard,
+                idempotencyService,
+                entitlementProvisioningService,
+                taxCalculationService,
+                riskEvaluationService,
+                invoiceRepository
         );
-        checkoutService.setInvoiceRepository(invoiceRepository);
-        checkoutService.setTaxCalculationService(taxCalculationService);
         lenient().when(taxCalculationService.previewTax(any()))
                 .thenAnswer(inv -> {
                     var request = (com.hyrrapp.modules.billing.dto.tax.TaxCalculationRequestDto) inv.getArgument(0);
@@ -146,6 +152,12 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
                 });
         lenient().when(checkoutSessionRepository.findByCheckoutReferenceForUpdate(anyString()))
                 .thenAnswer(inv -> checkoutSessionRepository.findByCheckoutReference(inv.getArgument(0)));
+        lenient().when(idempotencyService.execute(anyString(), anyString(), anyLong(), any(), any(), any(), any()))
+                .thenAnswer(inv -> ((java.util.function.Supplier<?>) inv.getArgument(6)).get());
+        lenient().when(riskEvaluationService.evaluateRisk(any()))
+                .thenReturn(com.hyrrapp.modules.billing.risk.dto.RiskAssessmentResultDto.builder()
+                        .appliedDecision(com.hyrrapp.modules.billing.risk.RiskDecision.ALLOW)
+                        .build());
 
         checkoutCustomerController = new CheckoutCustomerController(checkoutService);
         billingAccountController = new BillingAccountController(

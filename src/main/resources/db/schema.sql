@@ -1615,7 +1615,9 @@ CREATE INDEX IF NOT EXISTS idx_chk_user_id ON billing_checkout_sessions (user_id
 CREATE INDEX IF NOT EXISTS idx_chk_company_id ON billing_checkout_sessions (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_chk_status ON billing_checkout_sessions (status)^^^
 CREATE INDEX IF NOT EXISTS idx_chk_provider_order ON billing_checkout_sessions (provider_order_id)^^^
-CREATE INDEX IF NOT EXISTS idx_chk_idempotency ON billing_checkout_sessions (billing_account_id, idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_chk_account_idempotency
+    ON billing_checkout_sessions (billing_account_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL^^^
 CREATE INDEX IF NOT EXISTS idx_chk_expires ON billing_checkout_sessions (status, expires_at)^^^
 
 -- ============================================================
@@ -1830,8 +1832,8 @@ ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_no ON billing_invoices (invoice_number)^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_status ON billing_invoices (status)^^^
-CREATE INDEX IF NOT EXISTS idx_invoice_event ON billing_invoices (billing_event_type, business_event_id)^^^
-CREATE INDEX IF NOT EXISTS idx_invoice_idempotency ON billing_invoices (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_invoice_event ON billing_invoices (billing_event_type, business_event_id) WHERE billing_event_type IS NOT NULL AND business_event_id IS NOT NULL^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_invoice_idempotency ON billing_invoices (idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_billing_acc ON billing_invoices (billing_account_id)^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_created_at ON billing_invoices (created_at DESC)^^^
 
@@ -1901,7 +1903,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_refund_no ON billing_refunds (refund_no)^^
 CREATE INDEX IF NOT EXISTS idx_refund_tx_id ON billing_refunds (transaction_id)^^^
 CREATE INDEX IF NOT EXISTS idx_refund_status ON billing_refunds (status)^^^
 CREATE INDEX IF NOT EXISTS idx_refund_account ON billing_refunds (billing_account_id, created_at DESC)^^^
-CREATE INDEX IF NOT EXISTS idx_refund_idempotency ON billing_refunds (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_refund_transaction_idempotency ON billing_refunds (transaction_id, idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 CREATE INDEX IF NOT EXISTS idx_refund_sub_id ON billing_refunds (subscription_id)^^^
 CREATE INDEX IF NOT EXISTS idx_refund_approval ON billing_refunds (approval_status, status)^^^
 
@@ -2219,6 +2221,7 @@ CREATE TABLE IF NOT EXISTS billing_payment_recovery_attempts (
 
 CREATE INDEX IF NOT EXISTS idx_recovery_att_case_id ON billing_payment_recovery_attempts (recovery_case_id)^^^
 CREATE INDEX IF NOT EXISTS idx_recovery_att_status ON billing_payment_recovery_attempts (status)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_recovery_attempt_case_number ON billing_payment_recovery_attempts (recovery_case_id, attempt_number)^^^
 
 -- ============================================================
 -- 59. CANCELLATION, EXPIRY & GRACE-PERIOD ENGINE (MODULE 19)
@@ -2243,6 +2246,7 @@ CREATE TABLE IF NOT EXISTS billing_subscription_cancellations (
     feedback VARCHAR(1000),
     requested_by VARCHAR(128) NOT NULL,
     revoked_by VARCHAR(128),
+    idempotency_key VARCHAR(128),
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version BIGINT NOT NULL DEFAULT 0,
@@ -2254,6 +2258,7 @@ CREATE INDEX IF NOT EXISTS idx_cancellation_sub_status ON billing_subscription_c
 CREATE INDEX IF NOT EXISTS idx_cancellation_due ON billing_subscription_cancellations (status, scheduled_effective_date)^^^
 CREATE INDEX IF NOT EXISTS idx_cancellation_account ON billing_subscription_cancellations (billing_account_id)^^^
 CREATE INDEX IF NOT EXISTS idx_cancellation_created_at ON billing_subscription_cancellations (created_at DESC)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cancellation_subscription_idempotency ON billing_subscription_cancellations (subscription_id, idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 
 CREATE TABLE IF NOT EXISTS billing_subscription_lifecycle_events (
     id BIGSERIAL PRIMARY KEY,
@@ -2389,7 +2394,7 @@ ALTER TABLE billing_refunds ADD COLUMN IF NOT EXISTS reconciliation_notes TEXT^^
 ALTER TABLE billing_refunds ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
 
 CREATE INDEX IF NOT EXISTS idx_refund_account ON billing_refunds (billing_account_id, created_at DESC)^^^
-CREATE INDEX IF NOT EXISTS idx_refund_idempotency ON billing_refunds (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_refund_transaction_idempotency ON billing_refunds (transaction_id, idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 CREATE INDEX IF NOT EXISTS idx_refund_sub_id ON billing_refunds (subscription_id)^^^
 CREATE INDEX IF NOT EXISTS idx_refund_approval ON billing_refunds (approval_status, status)^^^
 
@@ -2474,8 +2479,8 @@ CREATE TABLE IF NOT EXISTS billing_invoice_sequences (
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 )^^^
 
-CREATE INDEX IF NOT EXISTS idx_invoice_event ON billing_invoices (billing_event_type, business_event_id)^^^
-CREATE INDEX IF NOT EXISTS idx_invoice_idempotency ON billing_invoices (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_invoice_event ON billing_invoices (billing_event_type, business_event_id) WHERE billing_event_type IS NOT NULL AND business_event_id IS NOT NULL^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_invoice_idempotency ON billing_invoices (idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_billing_acc ON billing_invoices (billing_account_id)^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_created_at ON billing_invoices (created_at DESC)^^^
 
@@ -5720,6 +5725,7 @@ CREATE TABLE IF NOT EXISTS billing_invoice_documents (
     template_version VARCHAR(50) DEFAULT 'v1.4',
     error_message VARCHAR(1000),
     error_category VARCHAR(100),
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_inv_doc_version UNIQUE (invoice_id, document_version)
@@ -16831,6 +16837,21 @@ CREATE INDEX IF NOT EXISTS idx_audit_evt_category ON app_audit_platform_events(e
 CREATE INDEX IF NOT EXISTS idx_audit_evt_actor ON app_audit_platform_events(actor_email, recorded_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_audit_evt_correlation ON app_audit_platform_events(correlation_id)^^^
 CREATE INDEX IF NOT EXISTS idx_audit_evt_chain ON app_audit_platform_events(chain_partition_key, chain_sequence)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_evt_auth_company_time
+    ON app_audit_platform_events(company_id, recorded_at DESC)
+    WHERE event_category = 'AUTHORIZATION'^^^
+
+CREATE OR REPLACE FUNCTION reject_audit_platform_event_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'Audit platform events are append-only';
+END;
+$$^^^
+
+DROP TRIGGER IF EXISTS trg_audit_platform_events_append_only ON app_audit_platform_events^^^
+CREATE TRIGGER trg_audit_platform_events_append_only
+BEFORE UPDATE OR DELETE ON app_audit_platform_events
+FOR EACH ROW EXECUTE FUNCTION reject_audit_platform_event_mutation()^^^
 
 CREATE TABLE IF NOT EXISTS iam_role_assignments (
     id BIGSERIAL NOT NULL,

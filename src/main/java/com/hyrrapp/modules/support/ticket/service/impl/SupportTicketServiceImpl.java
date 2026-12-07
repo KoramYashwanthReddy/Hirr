@@ -667,9 +667,39 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         if (ticketRepository != null) {
             Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
             Sort sort = Sort.by(direction, safeSort).and(Sort.by(Sort.Direction.DESC, "id"));
-            Page<SupportTicketEntity> result = ticketRepository.searchRequesterTickets(requesterUserId,
-                    effectiveCompany, effectiveStatus, effectiveCategory, effectivePriority, dateFrom, dateTo,
-                    effectiveQuery, PageRequest.of(safePage, safeSize, sort));
+            org.springframework.data.jpa.domain.Specification<SupportTicketEntity> spec = (root, criteriaQuery, cb) -> {
+                List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+                predicates.add(cb.equal(root.get("requesterUserId"), requesterUserId));
+                if (effectiveCompany != null) {
+                    predicates.add(cb.equal(cb.lower(root.get("companyId")), effectiveCompany.toLowerCase(Locale.ROOT)));
+                }
+                if (effectiveStatus != null) {
+                    predicates.add(cb.equal(cb.upper(root.get("status")), effectiveStatus.toUpperCase(Locale.ROOT)));
+                }
+                if (effectiveCategory != null) {
+                    predicates.add(cb.like(cb.lower(cb.coalesce(root.get("categoryName"), "")), "%" + effectiveCategory.toLowerCase(Locale.ROOT) + "%"));
+                }
+                if (effectivePriority != null) {
+                    predicates.add(cb.equal(cb.upper(root.get("priority")), effectivePriority.toUpperCase(Locale.ROOT)));
+                }
+                if (dateFrom != null) {
+                    predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), dateFrom));
+                }
+                if (dateTo != null) {
+                    predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), dateTo));
+                }
+                if (effectiveQuery != null) {
+                    String pattern = "%" + effectiveQuery.toLowerCase(Locale.ROOT) + "%";
+                    predicates.add(cb.or(
+                            cb.like(cb.lower(cb.coalesce(root.get("publicReference"), "")), pattern),
+                            cb.like(cb.lower(cb.coalesce(root.get("subject"), "")), pattern),
+                            cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern),
+                            cb.like(cb.lower(cb.coalesce(root.get("categoryName"), "")), pattern)
+                    ));
+                }
+                return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+            };
+            Page<SupportTicketEntity> result = ticketRepository.findAll(spec, PageRequest.of(safePage, safeSize, sort));
             return pageResponse(result.map(this::toDto));
         }
 

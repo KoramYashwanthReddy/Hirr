@@ -122,6 +122,17 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/2fa/", "/dist/index.html");
         addRoute(registry, "/2fa.html", "/dist/index.html");
 
+        // ── Invitation Pages Mappings (React SPA) ──
+        addRoute(registry, "/auth/invitation", "/dist/index.html");
+        addRoute(registry, "/auth/invitation/", "/dist/index.html");
+        addRoute(registry, "/auth/invitation.html", "/dist/index.html");
+        addRoute(registry, "/auth/invitation/index.html", "/dist/index.html");
+        addRoute(registry, "/invitation", "/dist/index.html");
+        addRoute(registry, "/invitation/", "/dist/index.html");
+        addRoute(registry, "/invitation.html", "/dist/index.html");
+        addRoute(registry, "/auth/invitation-expired", "/dist/index.html");
+        addRoute(registry, "/auth/invitation-expired/", "/dist/index.html");
+
         // ── Landing Pages Mappings ──
         addRoute(registry, "/", "/dist/index.html");
         addRoute(registry, "/index.html", "/dist/index.html");
@@ -151,6 +162,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/onboarding/", "/dist/index.html");
         addRoute(registry, "/onboarding/role-activation", "/dist/index.html");
         addRoute(registry, "/onboarding/role-activation/", "/dist/index.html");
+        addRoute(registry, "/app/onboarding/role-activation", "/dist/index.html");
+        addRoute(registry, "/app/onboarding/role-activation.html", "/dist/index.html");
         addRoute(registry, "/onboarding/verification", "/dist/index.html");
         addRoute(registry, "/onboarding/verification/", "/dist/index.html");
 
@@ -181,70 +194,49 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/dashboard/", "/app/dashboard/index.html");
         addRoute(registry, "/app/dashboard.html", "/app/dashboard/index.html");
 
-        // ── Legacy Company / Company Owner Forwarding ──
-        addRoute(registry, "/company", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/company/", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/company.html", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company/", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company.html", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company/index.html", "/app/company-owner/dashboard/dashboard.html");
+        // ── Company / Company Owner React SPA Forwarding ──
+        addRoute(registry, "/company", "/dist/index.html");
+        addRoute(registry, "/company/", "/dist/index.html");
+        addRoute(registry, "/company.html", "/dist/index.html");
+        addRoute(registry, "/app/company", "/dist/index.html");
+        addRoute(registry, "/app/company/", "/dist/index.html");
+        addRoute(registry, "/app/company.html", "/dist/index.html");
+        addRoute(registry, "/app/company/index.html", "/dist/index.html");
 
-        // ── Company Owner Mappings ──
-        addRoute(registry, "/company-owner", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/company-owner/", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/company-owner.html", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company-owner", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company-owner/", "/app/company-owner/dashboard/dashboard.html");
-        addRoute(registry, "/app/company-owner.html", "/app/company-owner/dashboard/dashboard.html");
+        addRoute(registry, "/company-owner", "/dist/index.html");
+        addRoute(registry, "/company-owner/", "/dist/index.html");
+        addRoute(registry, "/company-owner.html", "/dist/index.html");
+        addRoute(registry, "/app/company-owner", "/dist/index.html");
+        addRoute(registry, "/app/company-owner/", "/dist/index.html");
+        addRoute(registry, "/app/company-owner.html", "/dist/index.html");
 
-        String[][] companyOwnerPages = {
-            {"dashboard", "dashboard/dashboard.html"},
-            {"intelligence", "intelligence/intelligence.html"},
-            {"verification-onboarding", "verification-onboarding/verification-onboarding.html"},
-            {"recruitment/jobs", "recruitment/jobs/jobs.html"},
-            {"recruitment/applications", "recruitment/applications/applications.html"},
-            {"recruitment/candidates", "recruitment/candidates/candidates.html"},
-            {"recruitment/interviews", "recruitment/interviews/interviews.html"},
-            {"recruitment/talent-pool", "recruitment/talent-pool/talent-pool.html"},
-            {"analytics", "analytics/analytics.html"},
-            {"organization/team-invitations", "organization/team-invitations/team-invitations.html"},
-            {"organization/departments", "organization/departments/departments.html"},
-            {"organization/roles-permissions", "organization/roles-permissions/roles-permissions.html"},
-            {"organization/company-profile", "organization/company-profile/company-profile.html"},
-            {"business/subscription-billing", "business/subscription-billing/subscription-billing.html"},
-            {"business/usage-limits", "business/usage-limits/usage-limits.html"},
-            {"business/invoices", "business/invoices/invoices.html"},
-            {"business/tax-compliance", "business/tax-compliance/tax-compliance.html"},
-            {"business/ledger", "business/ledger/ledger.html"},
-            {"security", "security/security.html"},
-            {"audit-logs", "audit-logs/audit-logs.html"},
-            {"settings", "settings/settings.html"},
-            {"tickets", "tickets/tickets.html"},
-            {"profile", "profile/profile.html"}
+        String[] companyOwnerSlugs = {
+            "dashboard", "intelligence", "analytics", "calendar", "integrations",
+            "security", "audit-logs", "settings", "tickets", "profile", "notifications",
+            "recruitment/jobs", "recruitment/applications", "recruitment/candidates",
+            "recruitment/interviews", "recruitment/talent-pool",
+            "organization/team-invitations", "organization/departments",
+            "organization/roles-permissions", "organization/company-profile",
+            "business/subscription-billing", "business/usage-limits", "business/invoices",
+            "business/tax-compliance", "business/ledger", "business/bounty-policies",
+            "business/campaign-budget", "business/budget-reconciliation", "business/campaign-recovery",
+            "business/contracts", "business/exceptions", "business/referral-funding",
+            "business/reward-distribution",
+            "jobs", "applications", "candidates", "interviews", "talent-pool",
+            "team-invitations", "departments", "roles-permissions", "company-profile",
+            "subscription-billing", "usage-limits", "invoices", "tax-compliance", "ledger",
+            "bounty-policies", "campaign-budget", "budget-reconciliation", "campaign-recovery",
+            "contracts", "exceptions", "referral-funding", "reward-distribution"
         };
 
-        for (String[] page : companyOwnerPages) {
-            String modPath = page[0];
-            String targetView = "/app/company-owner/" + page[1];
-
-            addRoute(registry, "/app/company-owner/" + modPath, targetView);
-            addRoute(registry, "/app/company-owner/" + modPath + "/", targetView);
-            addRoute(registry, "/app/company-owner/" + modPath + ".html", targetView);
-            addRoute(registry, "/company-owner/" + modPath, targetView);
-            addRoute(registry, "/company-owner/" + modPath + "/", targetView);
-            addRoute(registry, "/company-owner/" + modPath + ".html", targetView);
-
-            if (modPath.contains("/")) {
-                String shortName = modPath.substring(modPath.lastIndexOf('/') + 1);
-                addRoute(registry, "/app/company-owner/" + shortName, targetView);
-                addRoute(registry, "/app/company-owner/" + shortName + "/", targetView);
-                addRoute(registry, "/app/company-owner/" + shortName + ".html", targetView);
-                addRoute(registry, "/company-owner/" + shortName, targetView);
-                addRoute(registry, "/company-owner/" + shortName + "/", targetView);
-                addRoute(registry, "/company-owner/" + shortName + ".html", targetView);
-            }
+        for (String slug : companyOwnerSlugs) {
+            addRoute(registry, "/app/company-owner/" + slug, "/dist/index.html");
+            addRoute(registry, "/app/company-owner/" + slug + "/", "/dist/index.html");
+            addRoute(registry, "/company-owner/" + slug, "/dist/index.html");
+            addRoute(registry, "/company-owner/" + slug + "/", "/dist/index.html");
         }
+        addRoute(registry, "/app/company-owner/dashboard/dashboard.html", "/dist/index.html");
+        addRoute(registry, "/app/company-owner/organization/team-invitations/team-invitations.html", "/dist/index.html");
 
         addRoute(registry, "/company-admin", "/app/company-admin/index.html");
         addRoute(registry, "/company-admin/", "/app/company-admin/index.html");

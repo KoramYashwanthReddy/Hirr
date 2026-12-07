@@ -30,7 +30,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -57,33 +56,15 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
     @Autowired(required = false)
     private MeterRegistry meterRegistry;
 
-    // Fast in-memory cache to bound latency on high-frequency search/matching requests
-    private static final long CACHE_TTL_MS = 30_000L;
-    private final Map<String, CachedDecision> evaluationCache = new ConcurrentHashMap<>();
-
-    private static class CachedDecision {
-        final FeatureEvaluationResult result;
-        final long timestamp;
-
-        CachedDecision(FeatureEvaluationResult result) {
-            this.result = result;
-            this.timestamp = System.currentTimeMillis();
-        }
-
-        boolean isExpired(long ttlMs) {
-            return (System.currentTimeMillis() - timestamp) > ttlMs;
-        }
-    }
-
     @Override
     public void clearCache() {
-        evaluationCache.clear();
-        log.info("FeatureEvaluationEngine evaluation cache cleared.");
+        // Kept for callers that invalidate after writes. Decisions are read from the
+        // authoritative store until a cross-instance revision protocol is available.
     }
 
     @Override
     public int getCacheSize() {
-        return evaluationCache.size();
+        return 0;
     }
 
     @Override
@@ -111,30 +92,15 @@ public class FeatureEvaluationEngineImpl implements FeatureEvaluationEngine {
             );
         }
 
-        String normalizedKey = featureKey.trim().toUpperCase();
-        String envKey = (context != null && context.getEnvironmentKey() != null && !context.getEnvironmentKey().isBlank())
-                ? context.getEnvironmentKey().trim().toLowerCase()
-                : runtimeEnvironmentResolver.getRuntimeEnvironmentKey();
-
-        String cacheKey = normalizedKey + ":" + envKey + ":" + (context != null ? (context.getUserId() + ":" + context.getCompanyId() + ":" + context.getRole()) : "ANON");
-
-        CachedDecision cached = evaluationCache.get(cacheKey);
-        if (cached != null && !cached.isExpired(CACHE_TTL_MS)) {
-            return cached.result;
-        }
-
         long startTime = System.currentTimeMillis();
         FeatureEvaluationResult result = evaluateInternal(featureKey, context, new java.util.HashSet<>(), 0);
         long latencyMs = System.currentTimeMillis() - startTime;
-
-        // Populate in-memory decision cache
-        evaluationCache.put(cacheKey, new CachedDecision(result));
 
         // Operational metrics tracking with strictly bounded label cardinality
         if (meterRegistry != null) {
             try {
                 meterRegistry.counter("feature.evaluation.count",
-                        "feature_key", normalizedKey,
+                        "feature_key", featureKey.trim().toUpperCase(),
                         "result", result.isEnabled() ? "ENABLED" : "DISABLED",
                         "strategy", result.getReasonCode() != null ? result.getReasonCode().name() : "UNKNOWN"
                 ).increment();

@@ -67,9 +67,9 @@ hyrrapp:
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
   jwt:
     secret: ${JWT_SECRET}
-    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
-    issuer: ${JWT_ISSUER:hyrrapp-identity}
+    issuer: ${JWT_ISSUER:hyrrapp}
     audience: ${JWT_AUDIENCE:hyrrapp-api}
   services:
     local-service-name: hirrapp-identity-service

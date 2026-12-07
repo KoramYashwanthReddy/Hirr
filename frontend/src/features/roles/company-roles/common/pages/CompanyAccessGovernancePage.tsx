@@ -1,7 +1,5 @@
 import React from 'react';
-import { AdminConsoleLayout } from '../../../system-roles/components/AdminConsoleLayout';
-import { SystemAdminFooterSection } from '../../../system-roles/system-admin/sections';
-import { systemAdminStyles } from '../../../system-roles/system-admin/styles/system-admin.styles';
+import { CompanyRoleLayout } from '../components/layout/CompanyRoleLayout';
 import { CompanyAccessGovernanceSection } from '../sections/CompanyAccessGovernanceSection';
 
 export interface CompanyAccessGovernancePageProps {
@@ -11,10 +9,7 @@ export interface CompanyAccessGovernancePageProps {
 export const CompanyAccessGovernancePage: React.FC<CompanyAccessGovernancePageProps> = ({
   activeRole = 'COMPANY_OWNER',
 }) => (
-  <AdminConsoleLayout activeRole={activeRole} pageTitle="Company Access Governance">
-    <main className={systemAdminStyles.main}>
-      <CompanyAccessGovernanceSection activeRole={activeRole} />
-      <SystemAdminFooterSection />
-    </main>
-  </AdminConsoleLayout>
+  <CompanyRoleLayout pageTitle="Access Governance">
+    <CompanyAccessGovernanceSection activeRole={activeRole} />
+  </CompanyRoleLayout>
 );

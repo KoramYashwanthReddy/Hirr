@@ -3,6 +3,7 @@ import { AccessRiskDashboardCards } from '../../components/security/iam/AccessRi
 import { AccessRiskFindingsTable } from '../../components/security/iam/AccessRiskFindingsTable';
 import { AccessRiskHistoryDrawer } from '../../components/security/iam/AccessRiskHistoryDrawer';
 import { AccessRiskPolicyAndScanPanel } from '../../components/security/iam/AccessRiskPolicyAndScanPanel';
+import { AuthorizationActivityPanel } from '../../components/security/iam/AuthorizationActivityPanel';
 import { useAccessRisk } from '../../hooks/useAccessRisk';
 import type { FindingStatus, RiskCategory } from '../../types/access-risk.types';
 
@@ -101,6 +102,8 @@ export const AccessRiskSection: React.FC<Props> = ({ readOnly = false }) => {
           Read-Only Audit/Compliance View: policy creation, scans, and remediation mutations are disabled.
         </div>
       )}
+
+      <AuthorizationActivityPanel companyId={tenantId} />
 
       {error && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">

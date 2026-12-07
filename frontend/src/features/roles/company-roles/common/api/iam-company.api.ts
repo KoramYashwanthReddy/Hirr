@@ -86,6 +86,18 @@ export const iamCompanyApi = {
       body: JSON.stringify(payload),
     });
   },
+  reparentOrgUnit(
+    tenantId: number,
+    unitId: number,
+    parentUnitId: number | null,
+    correlationId: string,
+  ): Promise<OrgUnitItem> {
+    const q = new URLSearchParams({ correlationId });
+    if (parentUnitId !== null) q.set('parentUnitId', String(parentUnitId));
+    return fetchIamJson<OrgUnitItem>(`${BASE}/${tenantId}/org-units/${unitId}/reparent?${q.toString()}`, {
+      method: 'POST',
+    });
+  },
   listOrgUnitMembers(tenantId: number, unitId: number): Promise<OrgUnitMemberItem[]> {
     return fetchIamJson<OrgUnitMemberItem[]>(`${BASE}/${tenantId}/org-units/${unitId}/members`);
   },
@@ -99,10 +111,17 @@ export const iamCompanyApi = {
       body: JSON.stringify(payload),
     });
   },
+  transferOrgMember(
+    tenantId: number,
+    payload: { sourceUnitId: number; targetUnitId: number; principalId: number; orgRole: string; correlationId: string },
+  ): Promise<OrgUnitMemberItem> {
+    return fetchIamJson<OrgUnitMemberItem>(`${BASE}/${tenantId}/org-units/transfer`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
   compareOrgUnits(tenantId: number, leftUnitId: number, rightUnitId: number): Promise<OrgComparison> {
-    return fetchIamJson<OrgComparison>(
-      `${BASE}/${tenantId}/org-units/compare?leftUnitId=${leftUnitId}&rightUnitId=${rightUnitId}`,
-    );
+    return fetchIamJson<OrgComparison>(`${BASE}/${tenantId}/org-units/compare?leftUnitId=${leftUnitId}&rightUnitId=${rightUnitId}`);
   },
   listRequests(tenantId: number): Promise<PagedResult<CompanyGovernanceRequestItem>> {
     return fetchIamJson<PagedResult<CompanyGovernanceRequestItem>>(`${BASE}/${tenantId}/requests?page=0&size=20`);

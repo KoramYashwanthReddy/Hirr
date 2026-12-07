@@ -6,35 +6,7 @@
     <title>Hyrr — Enterprise Admin Console</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
     
-    <!-- Immediate Synchronous Auth Guard & BFCache Defense -->
-    <script>
-        (function() {
-            function checkAuth() {
-                try {
-                    var token = localStorage.getItem('hyrr_access_token') || 
-                                localStorage.getItem('auth_token') || 
-                                localStorage.getItem('token') || 
-                                localStorage.getItem('hyrr_auth_token') || 
-                                localStorage.getItem('hyrr_token') || 
-                                localStorage.getItem('careertrack_token') || 
-                                localStorage.getItem('jwt') || 
-                                sessionStorage.getItem('token');
-                    if (!token) {
-                        window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
-                        return false;
-                    }
-                } catch(e) {
-                    window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
-                    return false;
-                }
-                return true;
-            }
-            if (!checkAuth()) return;
-            window.addEventListener('pageshow', function(event) {
-                checkAuth();
-            });
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
     
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">

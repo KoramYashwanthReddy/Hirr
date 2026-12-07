@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_chk_company_id", columnList = "company_id"),
         @Index(name = "idx_chk_status", columnList = "status"),
         @Index(name = "idx_chk_provider_order", columnList = "provider_order_id"),
-        @Index(name = "idx_chk_idempotency", columnList = "billing_account_id, idempotency_key"),
+        @Index(name = "uk_chk_account_idempotency", columnList = "billing_account_id, idempotency_key", unique = true),
         @Index(name = "idx_chk_expires", columnList = "status, expires_at")
 })
 @Getter

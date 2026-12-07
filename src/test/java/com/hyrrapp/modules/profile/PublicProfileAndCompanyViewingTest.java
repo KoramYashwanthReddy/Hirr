@@ -18,6 +18,7 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.controller.ProfileController;
 import com.hyrrapp.modules.user.dto.profile.FullProfileResponse;
 import com.hyrrapp.modules.user.entity.ProfileVisibilityMode;
+import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserProfilePrivacy;
 import com.hyrrapp.modules.user.repository.*;
@@ -285,6 +286,36 @@ public class PublicProfileAndCompanyViewingTest {
     // =========================================================================
     // SECTION 1: PUBLIC PERSONAL PROFILE TESTS
     // =========================================================================
+
+    @Test
+    @DisplayName("Profile document listing uses application authorization for each visible resume")
+    void profileDocumentListingRequiresApplicationAccess() {
+        publicPrivacy.setShowResumes(true);
+        User viewer = User.builder().id(201L).email("recruiter@example.com")
+                .role(Role.RECRUITER).active(true).build();
+        UserPrincipal viewerPrincipal = UserPrincipal.create(viewer);
+        UserDocument resume = UserDocument.builder().id(301L).user(candidateUser)
+                .category("RESUME").active(true).originalFilename("resume.pdf").build();
+        UserDocument certificate = UserDocument.builder().id(302L).user(candidateUser)
+                .category("CERTIFICATE").active(true).originalFilename("certificate.pdf").build();
+        var applications = mock(com.hyrrapp.modules.application.repository.JobApplicationRepository.class);
+        var recruitment = mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(profileService, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(applications, recruitment, profilePrivacyService));
+        when(userRepository.findById(100L)).thenReturn(Optional.of(candidateUser));
+        when(userRepository.findById(201L)).thenReturn(Optional.of(viewer));
+        when(userProfileRepository.findByUserId(100L)).thenReturn(Optional.of(candidateProfile));
+        when(privacyRepository.findByUserId(100L)).thenReturn(Optional.of(publicPrivacy));
+        when(userDocumentRepository.findByUserIdOrderByCreatedAtDesc(100L)).thenReturn(List.of(resume, certificate));
+
+        assertThat(profileService.getFullProfileByUserId(100L, viewerPrincipal).getDocuments()).isEmpty();
+
+        var application = com.hyrrapp.modules.application.entity.JobApplication.builder()
+                .id(401L).user(candidateUser).companyId(501L).resumeDocumentId(301L).build();
+        when(applications.findByUserIdAndResumeDocumentId(100L, 301L)).thenReturn(List.of(application));
+        assertThat(profileService.getFullProfileByUserId(100L, viewerPrincipal).getDocuments())
+                .extracting(FullProfileResponse.DocumentDTO::getId).containsExactly(301L);
+    }
 
     @Test
     @DisplayName("Public Profile: Anonymous visitor viewing public profile gets public sections and PII redacted")

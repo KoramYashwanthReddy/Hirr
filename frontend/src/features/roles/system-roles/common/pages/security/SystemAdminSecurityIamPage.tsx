@@ -13,7 +13,7 @@ export interface SystemAdminSecurityIamPageProps {
 export const SystemAdminSecurityIamPage: React.FC<SystemAdminSecurityIamPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { summary, policies, loading, refresh, requestElevation, approveElevation } = useSecurityIam();
+  const { summary, policies, loading, refresh, requestElevation, approveElevation, assignApprovedRole } = useSecurityIam();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Identity & IAM">
@@ -43,6 +43,7 @@ export const SystemAdminSecurityIamPage: React.FC<SystemAdminSecurityIamPageProp
           loading={loading}
           onRequestElevation={requestElevation}
           onApproveElevation={approveElevation}
+          onAssignApprovedRole={assignApprovedRole}
         />
 
         <SystemAdminFooterSection />

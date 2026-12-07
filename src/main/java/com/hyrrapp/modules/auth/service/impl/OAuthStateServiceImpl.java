@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.service.OAuthStateService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -42,6 +43,7 @@ public class OAuthStateServiceImpl implements OAuthStateService {
     private final SecureRandom secureRandom = new SecureRandom();
     private final StringRedisTemplate redisTemplate;
     private final RedisProperties redisProperties;
+    private final boolean appRedisEnabled;
 
     private static class StateEntry {
         final OAuthProvider provider;
@@ -67,9 +69,11 @@ public class OAuthStateServiceImpl implements OAuthStateService {
 
     @Autowired
     public OAuthStateServiceImpl(ObjectProvider<StringRedisTemplate> redisTemplateProvider,
-                                 RedisProperties redisProperties) {
+                                 RedisProperties redisProperties,
+                                 @Value("${app.redis.enabled:true}") boolean appRedisEnabled) {
         this.redisTemplate = redisTemplateProvider.getIfAvailable();
         this.redisProperties = redisProperties;
+        this.appRedisEnabled = appRedisEnabled;
     }
 
     /** Local-only constructor retained for isolated unit/performance harnesses. */
@@ -77,6 +81,11 @@ public class OAuthStateServiceImpl implements OAuthStateService {
         this.redisTemplate = null;
         this.redisProperties = new RedisProperties();
         this.redisProperties.setEnabled(false);
+        this.appRedisEnabled = false;
+    }
+
+    private boolean shouldUseRedis() {
+        return appRedisEnabled && redisProperties.isEnabled();
     }
 
     @Scheduled(fixedDelay = 60000)
@@ -123,22 +132,35 @@ public class OAuthStateServiceImpl implements OAuthStateService {
 
         Instant expiresAt = Instant.now().plus(STATE_TTL);
         String bindingHash = browserBinding == null || browserBinding.isBlank() ? null : sha256(browserBinding);
-        if (redisProperties.isEnabled()) {
+        if (shouldUseRedis()) {
+            boolean storedInRedis = false;
             if (redisTemplate == null) {
-                throw new BusinessException("OAuth transaction storage is unavailable");
-            }
-            try {
-                String key = redisKey(state);
-                Boolean stored = redisTemplate.opsForValue().setIfAbsent(
-                        key, encode(provider, codeVerifier, bindingHash, expiresAt), STATE_TTL);
-                if (!Boolean.TRUE.equals(stored)) {
-                    throw new BusinessException("OAuth transaction could not be initialized");
+                if (!redisProperties.isFallbackToMemory()) {
+                    throw new BusinessException("OAuth transaction storage is unavailable");
                 }
-            } catch (BusinessException ex) {
-                throw ex;
-            } catch (Exception ex) {
-                log.warn("OAuth transaction storage is unavailable; failureType={}", ex.getClass().getSimpleName());
-                throw new BusinessException("OAuth transaction storage is unavailable");
+                log.warn("OAuth transaction storage Redis template unavailable; falling back to in-memory store");
+            } else {
+                try {
+                    String key = redisKey(state);
+                    Boolean stored = redisTemplate.opsForValue().setIfAbsent(
+                            key, encode(provider, codeVerifier, bindingHash, expiresAt), STATE_TTL);
+                    if (!Boolean.TRUE.equals(stored)) {
+                        throw new BusinessException("OAuth transaction could not be initialized");
+                    }
+                    storedInRedis = true;
+                } catch (BusinessException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    if (!redisProperties.isFallbackToMemory()) {
+                        log.warn("OAuth transaction storage is unavailable; failureType={}", ex.getClass().getSimpleName());
+                        throw new BusinessException("OAuth transaction storage is unavailable");
+                    }
+                    log.warn("OAuth transaction storage unavailable, falling back to in-memory store; failureType={}",
+                            ex.getClass().getSimpleName());
+                }
+            }
+            if (!storedInRedis) {
+                stateCache.put(state, new StateEntry(provider, codeVerifier, bindingHash, expiresAt));
             }
         } else {
             stateCache.put(state, new StateEntry(provider, codeVerifier, bindingHash, expiresAt));
@@ -179,25 +201,37 @@ public class OAuthStateServiceImpl implements OAuthStateService {
             throw new BusinessException("OAuth browser binding is missing or invalid");
         }
 
-        StateEntry entry;
-        if (redisProperties.isEnabled()) {
+        StateEntry entry = null;
+        boolean consumedFromRedis = false;
+        if (shouldUseRedis()) {
             if (redisTemplate == null) {
-                throw new BusinessException("OAuth transaction storage is unavailable");
-            }
-            try {
-                String result = redisTemplate.execute(CONSUME_STATE_SCRIPT,
-                        List.of(redisKey(state.trim())), sha256(browserBinding), expectedProvider.name());
-                if ("BINDING_MISMATCH".equals(result)) {
-                    throw new BusinessException("OAuth browser binding is invalid");
+                if (!redisProperties.isFallbackToMemory()) {
+                    throw new BusinessException("OAuth transaction storage is unavailable");
                 }
-                if ("PROVIDER_MISMATCH".equals(result)) {
-                    throw new BusinessException("OAuth provider mismatch for state transaction");
+                log.warn("OAuth transaction storage Redis template unavailable; falling back to in-memory store");
+                entry = stateCache.get(state.trim());
+            } else {
+                try {
+                    String result = redisTemplate.execute(CONSUME_STATE_SCRIPT,
+                            List.of(redisKey(state.trim())), sha256(browserBinding), expectedProvider.name());
+                    if ("BINDING_MISMATCH".equals(result)) {
+                        throw new BusinessException("OAuth browser binding is invalid");
+                    }
+                    if ("PROVIDER_MISMATCH".equals(result)) {
+                        throw new BusinessException("OAuth provider mismatch for state transaction");
+                    }
+                    entry = result == null || "NOT_FOUND".equals(result) ? null : decode(result);
+                    consumedFromRedis = true;
+                } catch (Exception ex) {
+                    if (ex instanceof BusinessException businessException) throw businessException;
+                    if (!redisProperties.isFallbackToMemory()) {
+                        log.warn("OAuth transaction storage is unavailable; failureType={}", ex.getClass().getSimpleName());
+                        throw new BusinessException("OAuth transaction storage is unavailable");
+                    }
+                    log.warn("OAuth transaction storage unavailable, falling back to in-memory store; failureType={}",
+                            ex.getClass().getSimpleName());
+                    entry = stateCache.get(state.trim());
                 }
-                entry = result == null || "NOT_FOUND".equals(result) ? null : decode(result);
-            } catch (Exception ex) {
-                if (ex instanceof BusinessException businessException) throw businessException;
-                log.warn("OAuth transaction storage is unavailable; failureType={}", ex.getClass().getSimpleName());
-                throw new BusinessException("OAuth transaction storage is unavailable");
             }
         } else {
             entry = stateCache.get(state.trim());
@@ -219,7 +253,7 @@ public class OAuthStateServiceImpl implements OAuthStateService {
             throw new BusinessException("OAuth browser binding is invalid");
         }
 
-        if (!redisProperties.isEnabled() && !stateCache.remove(state.trim(), entry)) {
+        if (!consumedFromRedis && !stateCache.remove(state.trim(), entry)) {
             throw new BusinessException("Invalid or already consumed OAuth state parameter");
         }
 

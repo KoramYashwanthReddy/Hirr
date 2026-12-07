@@ -19,6 +19,7 @@ import com.hyrrapp.modules.notification.mapper.NotificationPreferenceMapper;
 import com.hyrrapp.modules.notification.repository.NotificationPreferenceRepository;
 import com.hyrrapp.modules.notification.repository.NotificationRepository;
 import com.hyrrapp.modules.notification.service.NotificationService;
+import com.hyrrapp.modules.notification.service.NotificationSsePublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
     private final PostgresIdempotentInsert idempotentInsert;
+    private final NotificationSsePublisher ssePublisher;
 
     private User getUserByEmail(String identifier) {
         if (identifier == null || identifier.isBlank()) {
@@ -218,7 +220,11 @@ public class NotificationServiceImpl implements NotificationService {
         // Dispatch Email Notification
         dispatchEmailNotification(user, saved);
 
-        return NotificationMapper.toResponse(saved);
+        NotificationResponse response = NotificationMapper.toResponse(saved);
+        if (ssePublisher != null) {
+            ssePublisher.publish(user.getEmail(), response);
+        }
+        return response;
     }
 
     private void dispatchEmailNotification(User user, Notification notification) {

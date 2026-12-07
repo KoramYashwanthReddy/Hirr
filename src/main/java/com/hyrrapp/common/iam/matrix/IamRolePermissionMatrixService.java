@@ -98,8 +98,8 @@ public class IamRolePermissionMatrixService {
         for (PermissionCatalogItem p : perms) {
             MatrixCell leftCell = resolveMatrixCell(leftRole, p, directMap, parentMap);
             MatrixCell rightCell = resolveMatrixCell(rightRole, p, directMap, parentMap);
-            boolean leftAllowed = leftCell.state() == MatrixCellState.DIRECT_ALLOW || leftCell.state() == MatrixCellState.INHERITED_ALLOW || leftCell.state() == MatrixCellState.CONDITIONAL;
-            boolean rightAllowed = rightCell.state() == MatrixCellState.DIRECT_ALLOW || rightCell.state() == MatrixCellState.INHERITED_ALLOW || rightCell.state() == MatrixCellState.CONDITIONAL;
+            boolean leftAllowed = leftCell.state() == MatrixCellState.DIRECT_ALLOW || leftCell.state() == MatrixCellState.INHERITED_ALLOW;
+            boolean rightAllowed = rightCell.state() == MatrixCellState.DIRECT_ALLOW || rightCell.state() == MatrixCellState.INHERITED_ALLOW;
 
             if (leftCell.state() == MatrixCellState.EXPLICIT_DENY || rightCell.state() == MatrixCellState.EXPLICIT_DENY) {
                 explicitDenies.add(p.permissionKey());
@@ -121,12 +121,36 @@ public class IamRolePermissionMatrixService {
             BulkMappingChangeRequest request,
             UserPrincipal actor
     ) {
+        if (request == null || request.items() == null || request.items().isEmpty()) {
+            throw new BadRequestException("Matrix proposal must contain at least one mapping");
+        }
         securityService.requireReadAccess(request.tenantId(), actor);
         int blockedProtected = 0;
         List<String> warnings = new ArrayList<>();
         List<String> blockers = new ArrayList<>();
+        Set<String> knownRoles = new HashSet<>();
+        roleRegistryService.definitions().forEach(r -> knownRoles.add(r.canonicalId().toUpperCase(Locale.ROOT)));
+        Set<String> knownPermissions = new HashSet<>();
+        catalogService.buildCatalogItems().forEach(p -> knownPermissions.add(p.permissionKey().toLowerCase(Locale.ROOT)));
+        Set<String> seen = new HashSet<>();
 
         for (MappingProposalItem item : request.items()) {
+            if (item == null || item.canonicalRoleId() == null || item.permissionKey() == null
+                    || item.mappingEffect() == null) {
+                blockers.add("Mapping item is incomplete");
+                continue;
+            }
+            String roleId = item.canonicalRoleId().trim();
+            String permissionKey = item.permissionKey().trim();
+            if (!knownRoles.contains(roleId.toUpperCase(Locale.ROOT))) blockers.add("Unknown canonical role: " + roleId);
+            if (!knownPermissions.contains(permissionKey.toLowerCase(Locale.ROOT))) blockers.add("Unknown permission: " + permissionKey);
+            if (!"ALLOW".equalsIgnoreCase(item.mappingEffect()) && !"EXPLICIT_DENY".equalsIgnoreCase(item.mappingEffect())) {
+                blockers.add("Unsupported mapping effect: " + item.mappingEffect());
+            }
+            if (item.conditionalExpression() != null && !item.conditionalExpression().isBlank()) {
+                blockers.add("Conditional expressions require a verified evaluator");
+            }
+            if (!seen.add(key(roleId, permissionKey))) blockers.add("Duplicate role-permission mapping: " + roleId + " -> " + permissionKey);
             String roleCode = item.canonicalRoleId().contains(":")
                     ? item.canonicalRoleId().substring(item.canonicalRoleId().indexOf(':') + 1)
                     : item.canonicalRoleId();
@@ -159,6 +183,9 @@ public class IamRolePermissionMatrixService {
         MappingImpactPreview impact = previewBulkMappingImpact(request, actor);
         if (impact.blockedProtectedCount() > 0) {
             throw new AccessDeniedException("Protected permission or reserved role mapping changes are prohibited");
+        }
+        if (!impact.blockers().isEmpty()) {
+            throw new BadRequestException("Invalid matrix proposal: " + String.join("; ", impact.blockers()));
         }
 
         IamM52MappingChangeRequestEntity saved = changeRequestRepository.save(
@@ -220,7 +247,7 @@ public class IamRolePermissionMatrixService {
         return catalogService.toRequestResponse(saved);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = AccessDeniedException.class)
     public MatrixChangeRequestResponse publishChangeRequest(
             long requestId,
             MatrixPublishRequest request,
@@ -282,18 +309,27 @@ public class IamRolePermissionMatrixService {
         StringBuilder sb = new StringBuilder();
         sb.append("permission_key,domain,protected");
         for (String role : matrix.roles()) {
-            sb.append(',').append(role);
+            sb.append(',').append(csv(role));
         }
         sb.append('\n');
-        for (MatrixPermissionRow row : matrix.rows()) {
-            sb.append(row.permissionKey()).append(',').append(row.domain()).append(',').append(row.protectedPermission());
-            for (String role : matrix.roles()) {
-                MatrixCell cell = row.cellsByRole().get(role);
-                sb.append(',').append(cell != null ? cell.state().name() : "UNASSIGNED");
+        for (int page = 0; page < matrix.totalPages(); page++) {
+            RolePermissionMatrixResponse current = page == 0 ? matrix : getMatrix(tenantId, domain, null, roleFilter, page, 50, actor);
+            for (MatrixPermissionRow row : current.rows()) {
+                sb.append(csv(row.permissionKey())).append(',').append(csv(row.domain())).append(',').append(row.protectedPermission());
+                for (String role : matrix.roles()) {
+                    MatrixCell cell = row.cellsByRole().get(role);
+                    sb.append(',').append(cell != null ? cell.state().name() : "UNASSIGNED");
+                }
+                sb.append('\n');
             }
-            sb.append('\n');
         }
         return sb.toString();
+    }
+
+    private String csv(String value) {
+        String safe = value == null ? "" : value;
+        if (!safe.isEmpty() && "=+-@".indexOf(safe.charAt(0)) >= 0) safe = "'" + safe;
+        return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 
     private MatrixCell resolveMatrixCell(
@@ -306,27 +342,30 @@ public class IamRolePermissionMatrixService {
             return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.PROTECTED_BLOCKED, false, false, true, false, null, null, "Protected permission restricted");
         }
 
-        // 1. Check direct mapping (EXPLICIT_DENY takes precedence)
+        // Deny anywhere in the inheritance chain takes precedence over all allows.
         IamM52RolePermissionMappingEntity direct = directMap.get(key(roleId, perm.permissionKey()));
-        if (direct != null) {
-            if ("EXPLICIT_DENY".equalsIgnoreCase(direct.getMappingEffect())) {
-                return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.EXPLICIT_DENY, true, false, false, false, null, direct.getConditionalExpression(), "Explicit deny overrides allow");
+        if (direct != null && "EXPLICIT_DENY".equalsIgnoreCase(direct.getMappingEffect())) {
+            return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.EXPLICIT_DENY, true, false, false, false, null, direct.getConditionalExpression(), "Explicit deny overrides allow");
+        }
+        Set<String> ancestors = hierarchyService.collectAncestors(roleId, parentMap);
+        for (String ancestor : ancestors) {
+            IamM52RolePermissionMappingEntity inherited = directMap.get(key(ancestor, perm.permissionKey()));
+            if (inherited != null && "EXPLICIT_DENY".equalsIgnoreCase(inherited.getMappingEffect())) {
+                return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.EXPLICIT_DENY, false, false, false, false, ancestor, inherited.getConditionalExpression(), "Inherited explicit deny from " + ancestor);
             }
+        }
+        if (direct != null) {
             if (direct.getConditionalExpression() != null && !direct.getConditionalExpression().isBlank()) {
                 return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.CONDITIONAL, true, false, false, true, null, direct.getConditionalExpression(), "Conditional configured mapping (not effective)");
             }
             return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.DIRECT_ALLOW, true, false, false, false, null, null, "Direct configured mapping (effective blocked by NO-GO)");
         }
 
-        // 2. Check inherited mappings from ancestors (EXPLICIT_DENY on any ancestor wins)
-        Set<String> ancestors = hierarchyService.collectAncestors(roleId, parentMap);
+        // Check inherited allows only after every possible deny.
         String allowParent = null;
         for (String ancestor : ancestors) {
             IamM52RolePermissionMappingEntity ancMap = directMap.get(key(ancestor, perm.permissionKey()));
             if (ancMap != null) {
-                if ("EXPLICIT_DENY".equalsIgnoreCase(ancMap.getMappingEffect())) {
-                    return new MatrixCell(roleId, perm.permissionKey(), MatrixCellState.EXPLICIT_DENY, false, false, false, false, ancestor, ancMap.getConditionalExpression(), "Inherited explicit deny from " + ancestor);
-                }
                 if (allowParent == null) {
                     allowParent = ancestor;
                 }
@@ -341,15 +380,17 @@ public class IamRolePermissionMatrixService {
 
     private Map<String, IamM52RolePermissionMappingEntity> loadMappingsIndex(Long tenantId) {
         Map<String, IamM52RolePermissionMappingEntity> index = new HashMap<>();
-        try {
-            List<IamM52RolePermissionMappingEntity> list = tenantId == null
-                    ? mappingRepository.findByTenantIdIsNull()
-                    : mappingRepository.findByTenantId(tenantId);
-            for (IamM52RolePermissionMappingEntity m : list) {
-                index.put(key(m.getCanonicalRoleId(), m.getPermissionKey()), m);
+        for (IamM52RolePermissionMappingEntity m : mappingRepository.findByTenantIdIsNull()) {
+            index.put(key(m.getCanonicalRoleId(), m.getPermissionKey()), m);
+        }
+        if (tenantId != null) {
+            for (IamM52RolePermissionMappingEntity m : mappingRepository.findByTenantId(tenantId)) {
+                String mappingKey = key(m.getCanonicalRoleId(), m.getPermissionKey());
+                IamM52RolePermissionMappingEntity platform = index.get(mappingKey);
+                if (platform == null || !"EXPLICIT_DENY".equalsIgnoreCase(platform.getMappingEffect())) {
+                    index.put(mappingKey, m);
+                }
             }
-        } catch (Exception ignored) {
-            // Empty in slice tests
         }
         return index;
     }

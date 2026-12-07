@@ -37,6 +37,8 @@ flowchart LR
 
 `config/SecurityConfig.java` enables method security, stateless sessions, JWT and API-key filters, CORS, rate limiting, tenant context, internal-service checks, header sanitation, and a terminal authenticated-request rule. CSRF is disabled. Method and route rules coexist with custom bean checks; their effective coverage has not been exhaustively tested. See [security findings](../audits/security.md).
 
+For authenticated core HTTP requests, `TenantContextFilter` removes company-role authorities inherited from other memberships. When a request selects a company, it adds only the role returned by `TenantAuthorizationService` for that active membership. Without a verified company, Spring Security receives no company-role authority for the request. This protects authority-based URL and method checks; domain code that reads persisted `User.role` or applies its own role logic still requires separate tenant-aware review. `TenantScopedAuthoritiesTest` covers the request-local authority boundary; a full application-context integration run remains blocked by duplicate support-chat repository beans in the current checkout.
+
 ## System request flow
 
 ```mermaid

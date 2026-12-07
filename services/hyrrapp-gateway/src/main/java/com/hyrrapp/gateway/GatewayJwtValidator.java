@@ -12,8 +12,10 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Production-grade JWT validation component at the API Gateway perimeter.
@@ -24,16 +26,19 @@ import java.util.Locale;
 @Component
 public class GatewayJwtValidator {
 
+    private static final String USER_TOKEN_TYPE = "USER";
+    private static final long MAX_USER_TOKEN_LIFETIME_MS = 15 * 60 * 1000L;
+
     @Value("${hyrrapp.jwt.secret:${JWT_SECRET:}}")
     private String jwtSecret;
 
-    @Value("${hyrrapp.jwt.clock-skew-seconds:60}")
+    @Value("${hyrrapp.jwt.clock-skew-seconds:30}")
     private long clockSkewSeconds;
 
-    @Value("${hyrrapp.jwt.issuer:}")
+    @Value("${hyrrapp.jwt.issuer:hyrrapp}")
     private String expectedIssuer;
 
-    @Value("${hyrrapp.jwt.audience:}")
+    @Value("${hyrrapp.jwt.audience:hyrrapp-api}")
     private String expectedAudience;
 
     private SecretKey signingKey;
@@ -41,6 +46,10 @@ public class GatewayJwtValidator {
     @PostConstruct
     public void init() {
         byte[] keyBytes;
+        if (jwtSecret == null || jwtSecret.isBlank() || expectedIssuer == null || expectedIssuer.isBlank()
+                || expectedAudience == null || expectedAudience.isBlank() || clockSkewSeconds < 0 || clockSkewSeconds > 60) {
+            throw new IllegalStateException("JWT secret, issuer, audience, and clock skew must be explicitly valid");
+        }
         try {
             keyBytes = Decoders.BASE64.decode(jwtSecret);
         } catch (RuntimeException e) {
@@ -81,12 +90,7 @@ public class GatewayJwtValidator {
                     .verifyWith(signingKey)
                     .clockSkewSeconds(clockSkewSeconds);
 
-            if (expectedIssuer != null && !expectedIssuer.isBlank()) {
-                parserBuilder.requireIssuer(expectedIssuer);
-            }
-            if (expectedAudience != null && !expectedAudience.isBlank()) {
-                parserBuilder.requireAudience(expectedAudience);
-            }
+            parserBuilder.requireIssuer(expectedIssuer).requireAudience(expectedAudience);
 
             Jws<Claims> jws = parserBuilder
                     .build()
@@ -108,7 +112,19 @@ public class GatewayJwtValidator {
                 return GatewayJwtValidationResult.invalid("MISSING_SUBJECT", "JWT subject claim is required");
             }
 
-            // 3. Extract authoritative claims
+            // 3. Enforce the same user-token contract as the identity boundary.
+            // A gateway must never accept a service token, a token intended for a
+            // different audience, or a long-lived HMAC credential as a user session.
+            if (!USER_TOKEN_TYPE.equals(claims.get("typ", String.class))
+                    || !isUuid(claims.getId())
+                    || !(claims.get("userId") instanceof Number)
+                    || !(claims.get("credentialVersion") instanceof Number)
+                    || !lifetimeWithinMaximum(claims)) {
+                log.warn("Gateway rejected JWT with an invalid user-token contract");
+                return GatewayJwtValidationResult.invalid("INVALID_TOKEN_CONTRACT", "JWT token contract is invalid");
+            }
+
+            // 4. Extract authoritative claims
             Long userId = null;
             Object userIdObj = claims.get("userId");
             if (userIdObj instanceof Number num) {
@@ -184,5 +200,24 @@ public class GatewayJwtValidator {
             log.warn("Gateway JWT validation failed: {}", e.getClass().getSimpleName());
             return GatewayJwtValidationResult.invalid("INVALID_TOKEN", "JWT validation failed: " + e.getMessage());
         }
+    }
+
+    private boolean isUuid(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException invalidUuid) {
+            return false;
+        }
+    }
+
+    private boolean lifetimeWithinMaximum(Claims claims) {
+        Date issuedAt = claims.getIssuedAt();
+        Date expiresAt = claims.getExpiration();
+        return issuedAt != null && expiresAt != null && expiresAt.after(issuedAt)
+                && expiresAt.getTime() - issuedAt.getTime() <= MAX_USER_TOKEN_LIFETIME_MS;
     }
 }

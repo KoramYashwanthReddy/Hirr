@@ -2,7 +2,7 @@ import { superAdminApi, restApi, authApi } from './api.js';
 import { storage } from '/js/core/storage.js';
 import '/js/core/logout-guard.js';
 
-function initSuperAdmin() {
+async function initSuperAdmin() {
     // Custom UI Toast Notification System
     window.showToast = function(message, type = 'success') {
         let container = document.getElementById('sa-toast-container');
@@ -69,14 +69,20 @@ function initSuperAdmin() {
     };
 
     // 1. Auth Guard Check
+    if (window.superAdminSessionReady) {
+        await window.superAdminSessionReady;
+    }
     const token = storage.getToken();
     if (!token) {
         window.location.replace('/auth/login/');
         return;
     }
 
-    window.addEventListener('pageshow', (event) => {
+    window.addEventListener('pageshow', async (event) => {
         if (event.persisted || !storage.getToken()) {
+            if (window.superAdminSessionReady) {
+                await window.superAdminSessionReady;
+            }
             if (!storage.getToken()) {
                 window.location.replace('/auth/login/');
             }

@@ -134,4 +134,53 @@ class ShadowParityAndDiscrepancyGovernanceTest {
         assertEquals("REOPENED", updated.getLifecycleState());
         assertEquals(2L, updated.getOccurrenceCount());
     }
+
+    @Test
+    void companyParityOverviewUsesOnlyCompanyEvidenceAndBlockers() {
+        DecisionComparisonEntity companyComparison = DecisionComparisonEntity.builder()
+                .companyId(10L).domainId("jobs").classification("EXACT_MATCH").build();
+        when(compRepo.findByDomainIdAndCompanyIdOrderByComparedAtDescIdDesc("jobs", 10L))
+                .thenReturn(List.of(companyComparison));
+        when(shadowRepo.countByDomainIdAndCompanyId("jobs", 10L)).thenReturn(1L);
+        when(discRepo.countByDomainIdAndCompanyIdAndSeverityAndLifecycleStateNotIn(eq("jobs"), eq(10L), anyString(), anyList()))
+                .thenReturn(0L);
+
+        var report = parityService.computeCoverage("jobs", 10L);
+
+        assertEquals(1L, report.totalComparisons());
+        assertEquals(1L, report.totalShadowEvaluations());
+        assertEquals(100.0, report.exactParityPct());
+        verify(compRepo, never()).findByDomainIdOrderByComparedAtDescIdDesc("jobs");
+        verify(shadowRepo, never()).countByDomainId("jobs");
+    }
+
+    @Test
+    void domainDiscrepancyListDoesNotIgnoreCompanyScope() {
+        discrepancyService.listDiscrepancies("jobs", 10L);
+        verify(discRepo).findByDomainIdAndCompanyIdOrderByUpdatedAtDescIdDesc("jobs", 10L);
+        verify(discRepo, never()).findByDomainIdOrderByUpdatedAtDescIdDesc("jobs");
+    }
+
+    @Test
+    void companyWideOverviewCountsOnlyCompanySecurityBlockers() {
+        when(compRepo.findByCompanyIdOrderByComparedAtDescIdDesc(10L)).thenReturn(List.of());
+        when(discRepo.countByCompanyIdAndSeverityAndLifecycleStateNotIn(eq(10L), anyString(), anyList()))
+                .thenReturn(1L);
+
+        var report = parityService.computeCoverage(null, 10L);
+
+        assertEquals(2L, report.unresolvedSecurityBlockers());
+        verify(discRepo, never()).countBySeverityAndLifecycleStateNotIn(anyString(), anyList());
+    }
+
+    @Test
+    void verificationWithoutRealEvidenceIsRejected() {
+        EnforcementDiscrepancyEntity detected = EnforcementDiscrepancyEntity.builder()
+                .id("disc-3").domainId("jobs").lifecycleState("DETECTED").build();
+        when(discRepo.findById("disc-3")).thenReturn(Optional.of(detected));
+
+        assertThrows(PolicyEnforcementException.class, () ->
+                discrepancyService.updateRemediation("disc-3", DiscrepancyLifecycleState.VERIFIED, "  ", "admin"));
+        verify(discRepo, never()).save(any());
+    }
 }

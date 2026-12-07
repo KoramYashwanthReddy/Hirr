@@ -1,12 +1,12 @@
 import React from 'react';
-import { AuditSummary, AuditEventItem } from '../../../types/system-admin-security.types';
+import { AuditSummary, AuditEventItem, AuditIntegrityResult } from '../../../types/system-admin-security.types';
 import { ShieldCheck, CheckCircle2, RefreshCw } from 'lucide-react';
 
 interface Props {
   summary: AuditSummary | null;
   events: AuditEventItem[];
   verifying: boolean;
-  verifyResult: any;
+  verifyResult: AuditIntegrityResult | null;
   loading: boolean;
   onVerifyIntegrity: () => Promise<void>;
 }
@@ -19,17 +19,17 @@ export const SecurityAuditChainPanel: React.FC<Props> = ({
   loading,
   onVerifyIntegrity,
 }) => {
-  const isVerified = (summary?.globalChainStatus || 'VERIFIED') === 'VERIFIED';
+  const status = verifyResult?.status ?? 'UNVERIFIED';
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
           <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">HASH CHAIN STATUS</span>
-          <div className="mt-2 text-2xl font-bold font-space-grotesk text-emerald-600">
-            {isVerified ? 'VERIFIED' : 'TAMPERED'}
+          <div className={`mt-2 text-2xl font-bold font-space-grotesk ${status === 'VERIFIED' ? 'text-emerald-600' : 'text-amber-700'}`}>
+            {status}
           </div>
-          <p className="text-xs text-slate-500 mt-1">SHA-256 Merkle chain intact</p>
+          <p className="text-xs text-slate-500 mt-1">{verifyResult ? `${verifyResult.recordsChecked} records checked` : 'Run verification to check the chain'}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
           <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">TOTAL AUDIT EVENTS</span>
@@ -56,7 +56,7 @@ export const SecurityAuditChainPanel: React.FC<Props> = ({
               Cryptographic Audit Chain Integrity Verifier
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 font-mono truncate max-w-xl">
-              Latest Hash: {summary?.globalLatestHash || 'genesis-sha256-verified'}
+              Latest stored hash: {summary?.globalLatestHash || 'Unavailable'}
             </p>
           </div>
           <button
@@ -69,6 +69,8 @@ export const SecurityAuditChainPanel: React.FC<Props> = ({
             {verifying ? 'Verifying Chain...' : 'Verify Cryptographic Chain'}
           </button>
         </div>
+
+        {verifyResult?.mismatchDetails && <p role="alert" className="mt-3 text-sm text-red-700">{verifyResult.mismatchDetails}</p>}
 
         <div className="mt-4 divide-y divide-slate-100 text-xs">
           {loading ? (

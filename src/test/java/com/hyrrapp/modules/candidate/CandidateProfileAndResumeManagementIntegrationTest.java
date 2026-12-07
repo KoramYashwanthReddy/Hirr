@@ -153,6 +153,12 @@ class CandidateProfileAndResumeManagementIntegrationTest {
                 outboxProvider,
                 cacheProvider
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "applicationRecruiterAuthorization",
+                mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "fairHiringService",
+                mock(com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService.class,
+                        invocation -> "isResumeDownloadAllowed".equals(invocation.getMethod().getName())
+                                ? true : org.mockito.Answers.RETURNS_DEFAULTS.answer(invocation)));
 
         // Setup candidate user 1
         candidateUser = User.builder()

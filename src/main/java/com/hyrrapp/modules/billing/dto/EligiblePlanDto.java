@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -23,10 +24,12 @@ public class EligiblePlanDto {
     private BigDecimal price;
     private String currency;
     private BillingInterval billingInterval;
+    private Integer trialPeriodDays;
     private boolean isCurrent;
     private PlanChangeType changeType;
     private BigDecimal priceDifference;
     private Integer maxSeats;
     private List<String> features;
+    private Map<String, Object> featureLimits;
     private boolean recommended;
 }

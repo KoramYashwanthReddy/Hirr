@@ -45,6 +45,31 @@ class SupportChatWebSocketAuthorizationTest {
                 .isInstanceOf(AccessDeniedException.class);
     }
 
+    @Test
+    void realtimeSubscriptionRequiresPersistedActiveIdentity() {
+        assertThatThrownBy(() -> interceptor.preSend(subscribe("/user/queue/realtime", null), null))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> interceptor.preSend(subscribe("/user/queue/realtime", user(41L, "ROLE_USER", false)), null))
+                .isInstanceOf(AccessDeniedException.class);
+        interceptor.preSend(subscribe("/user/queue/realtime", user(41L, "ROLE_USER")), null);
+    }
+
+    @Test
+    void clientCannotPublishDirectlyToBrokerTopic() {
+        assertThatThrownBy(() -> interceptor.preSend(send("/topic/support.queue.chats", user(41L, "ROLE_USER")), null))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> interceptor.preSend(send("/queue/realtime", user(41L, "ROLE_USER")), null))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    private Message<byte[]> send(String destination, UsernamePasswordAuthenticationToken authentication) {
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SEND);
+        accessor.setSessionId("test-session");
+        accessor.setDestination(destination);
+        accessor.setUser(authentication);
+        return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+    }
+
     private Message<byte[]> subscribe(String destination, UsernamePasswordAuthenticationToken authentication) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
         accessor.setSessionId("test-session");
@@ -54,7 +79,11 @@ class SupportChatWebSocketAuthorizationTest {
     }
 
     private UsernamePasswordAuthenticationToken user(Long id, String role) {
-        UserPrincipal principal = UserPrincipal.builder().id(id).email("chat@example.test").enabled(true)
+        return user(id, role, true);
+    }
+
+    private UsernamePasswordAuthenticationToken user(Long id, String role, boolean enabled) {
+        UserPrincipal principal = UserPrincipal.builder().id(id).email("chat@example.test").enabled(enabled)
                 .authorities(List.of(new SimpleGrantedAuthority(role))).build();
         return new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
     }

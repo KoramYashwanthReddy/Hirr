@@ -328,17 +328,16 @@ describe('Module 130 — Enterprise Business Continuity, Recovery Objectives & D
             assert.ok(content.includes('integrityVerified'));
         });
 
-        test('AC-29: Drill execution generates immutable SHA-256 evidence checksums', () => {
+        test('AC-29: Drill execution refuses to claim checksum verification without an executor', () => {
             const serviceContent = fs.readFileSync(servicePath, 'utf8');
-            assert.ok(serviceContent.includes('evidenceChecksumSha256'));
-            assert.ok(serviceContent.includes('calculateSha256(rawEvidence)'));
+            assert.ok(serviceContent.includes('SERVICE_UNAVAILABLE'));
+            assert.ok(!serviceContent.includes('calculateSha256(rawEvidence)'));
         });
 
-        test('AC-30: Completing a drill automatically updates scenario tested status and timestamp', () => {
+        test('AC-30: Unperformed drills do not mark a scenario as tested', () => {
             const serviceContent = fs.readFileSync(servicePath, 'utf8');
-            assert.ok(serviceContent.includes('scenarioRepository.findByScenarioCode'));
-            assert.ok(serviceContent.includes('scen.setLastDrillAt(Instant.now())'));
-            assert.ok(serviceContent.includes('scen.setTestedStatus("TESTED")'));
+            assert.ok(!serviceContent.includes('scen.setLastDrillAt(Instant.now())'));
+            assert.ok(!serviceContent.includes('scen.setTestedStatus("TESTED")'));
         });
     });
 

@@ -522,6 +522,22 @@ class RecruiterJobWorkspaceIntegrationTest {
     class SecurityAndActivityTests {
 
         @Test
+        @DisplayName("Recruiter cannot read or pause a job assigned to a teammate")
+        void testAssignedJobBoundary() {
+            JobPosting teammateJob = new JobPosting();
+            teammateJob.setId(2002L);
+            teammateJob.setCompanyId(10L);
+            teammateJob.setAssignedRecruiterId(202L);
+            when(jobPostingRepository.findById(2002L)).thenReturn(Optional.of(teammateJob));
+
+            assertThatThrownBy(() -> recruiterController.getJobById(2002L, recruiterPrincipal))
+                    .isInstanceOf(ResourceNotFoundException.class);
+            assertThatThrownBy(() -> recruiterController.pauseJob(2002L, recruiterPrincipal))
+                    .isInstanceOf(ResourceNotFoundException.class);
+            verify(jobManagementService, never()).pauseJob(eq(2002L), any(), any(), any());
+        }
+
+        @Test
         @DisplayName("Cross-tenant isolation: recruiter from Company A accessing Company B job should be blocked")
         void testCrossTenantIsolation() {
             JobPosting foreignJob = new JobPosting();

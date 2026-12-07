@@ -51,6 +51,9 @@ public class ProfileServiceImpl implements ProfileService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.service.ProfilePrivacyService profilePrivacyService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy documentAccessPolicy;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
 
@@ -164,6 +167,27 @@ public class ProfileServiceImpl implements ProfileService {
                         response.getJobPreferences().setAvailabilityNotes(null);
                     }
                 }
+            }
+        }
+
+        if (!isSelf && response.getDocuments() != null && !response.getDocuments().isEmpty()) {
+            User viewer = viewerPrincipal == null || viewerPrincipal.getId() == null ? null
+                    : userRepository.findById(viewerPrincipal.getId()).orElse(null);
+            if (viewer == null || documentAccessPolicy == null) {
+                response.setDocuments(Collections.emptyList());
+            } else {
+                var documentsById = userDocumentRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                        .collect(java.util.stream.Collectors.toMap(UserDocument::getId, d -> d, (first, duplicate) -> first));
+                response.setDocuments(response.getDocuments().stream().filter(dto -> {
+                    UserDocument document = documentsById.get(dto.getId());
+                    if (document == null) return false;
+                    try {
+                        documentAccessPolicy.enforceAccess(viewer, document);
+                        return true;
+                    } catch (AccessDeniedException denied) {
+                        return false;
+                    }
+                }).toList());
             }
         }
 
@@ -1249,30 +1273,7 @@ public class ProfileServiceImpl implements ProfileService {
         User user = findUserByEmail(email);
         UserDocument doc = userDocumentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("UserDocument", "id", id));
-        boolean isOwner = doc.getUser().getId().equals(user.getId());
-        boolean isAdmin = user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN ||
-                user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
-
-        if (!isOwner && !isAdmin) {
-            boolean isRecruiter = user.getRole() == com.hyrrapp.modules.auth.entity.Role.RECRUITER ||
-                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN ||
-                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER;
-            if (!isRecruiter && companyMemberRepository != null) {
-                isRecruiter = companyMemberRepository.findByUserId(user.getId()).stream()
-                        .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                        .anyMatch(m -> m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
-            }
-            boolean showResumes = false;
-            if (profilePrivacyService != null) {
-                showResumes = profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
-            }
-            if (!isRecruiter || !showResumes) {
-                throw new AccessDeniedException("You do not have permission to access this document");
-            }
-        }
+        enforceDocumentAccess(user, doc);
         return mapToDocumentDTO(doc);
     }
 
@@ -1419,30 +1420,9 @@ public class ProfileServiceImpl implements ProfileService {
         User user = findUserByEmail(email);
         UserDocument doc = userDocumentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("UserDocument", "id", id));
-        boolean isOwner = doc.getUser().getId().equals(user.getId());
-        boolean isAdmin = user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN ||
-                user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
+        enforceDocumentAccess(user, doc);
 
-        if (!isOwner && !isAdmin) {
-            boolean isRecruiter = user.getRole() == com.hyrrapp.modules.auth.entity.Role.RECRUITER ||
-                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN ||
-                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER;
-            if (!isRecruiter && companyMemberRepository != null) {
-                isRecruiter = companyMemberRepository.findByUserId(user.getId()).stream()
-                        .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                        .anyMatch(m -> m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER
-                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
-            }
-            boolean showResumes = false;
-            if (profilePrivacyService != null) {
-                showResumes = profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
-            }
-            if (!isRecruiter || !showResumes) {
-                throw new AccessDeniedException("You do not have permission to download this document");
-            }
-        }
+        byte[] content = documentStorageService.retrieveDocument(doc.getStorageReference());
 
         if (auditLogService != null) {
             try {
@@ -1459,7 +1439,14 @@ public class ProfileServiceImpl implements ProfileService {
             }
         }
 
-        return documentStorageService.retrieveDocument(doc.getStorageReference());
+        return content;
+    }
+
+    private void enforceDocumentAccess(User actor, UserDocument document) {
+        if (documentAccessPolicy == null) {
+            throw new AccessDeniedException("Document authorization is unavailable");
+        }
+        documentAccessPolicy.enforceAccess(actor, document);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.hyrrapp.common.contract.role;
 
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.common.exception.BadRequestException;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -21,15 +22,23 @@ public class RoleRegistryService {
     private final CanonicalRoleRepository persistedRoles;
     private final LegacyRoleMappingRepository mappings;
     private final TenantAuthorizationService tenants;
+    private final CanonicalRoleVersionRepository versions;
 
     /** Retains compatibility with existing diagnostic-only callers and tests. */
-    public RoleRegistryService() { this.persistedRoles = null; this.mappings = null; this.tenants = null; }
+    public RoleRegistryService() { this.persistedRoles = null; this.mappings = null; this.tenants = null; this.versions = null; }
+
+    /** Compatibility constructor for existing diagnostic tests. */
+    public RoleRegistryService(CanonicalRoleRepository persistedRoles, LegacyRoleMappingRepository mappings, TenantAuthorizationService tenants) {
+        this(persistedRoles, mappings, tenants, null);
+    }
 
     @Autowired
-    public RoleRegistryService(CanonicalRoleRepository persistedRoles, LegacyRoleMappingRepository mappings, TenantAuthorizationService tenants) {
+    public RoleRegistryService(CanonicalRoleRepository persistedRoles, LegacyRoleMappingRepository mappings,
+                               TenantAuthorizationService tenants, CanonicalRoleVersionRepository versions) {
         this.persistedRoles = persistedRoles;
         this.mappings = mappings;
         this.tenants = tenants;
+        this.versions = versions;
     }
 
     @Transactional(readOnly = true)
@@ -98,10 +107,19 @@ public class RoleRegistryService {
 
     @Transactional(readOnly = true)
     public Page<RoleRegistryDtos.RoleVersion> versions(long roleId, int page, int size, UserPrincipal actor) {
-        if (actor == null || actor.getId() == null || persistedRoles == null || tenants == null) throw new AccessDeniedException("Role registry access is unavailable");
-        // The repository does not expose a tenant-safe join, so callers must use the mutation/read service for writes.
-        // Version history is intentionally not exposed until it can be joined and tenant-scoped in one query.
-        throw new AccessDeniedException("Tenant-scoped version history endpoint is not yet available");
+        if (actor == null || actor.getId() == null || !actor.isEnabled() || !actor.isAccountNonLocked()
+                || !actor.isAccountNonExpired() || !actor.isCredentialsNonExpired()
+                || persistedRoles == null || versions == null) {
+            throw new AccessDeniedException("Role registry access is unavailable");
+        }
+        if (roleId <= 0) throw new BadRequestException("Invalid role identifier");
+        CanonicalRoleEntity role = persistedRoles.findById(roleId)
+                .orElseThrow(() -> new BadRequestException("Canonical role not found"));
+        authorizePersistedRead(role.getTenantId(), actor);
+        return versions.findByRoleIdOrderByRevisionDesc(roleId,
+                        PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size))))
+                .map(version -> new RoleRegistryDtos.RoleVersion(version.getRevision(), version.getSnapshot(),
+                        version.getActorId(), version.getReason(), version.getCreatedAt()));
     }
 
     /** Diagnostic only: an enum match is not an approved or effective mapping. */

@@ -109,6 +109,7 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             }
         }
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userEmail, "VIEW_PIPELINE");
+        Long recruiterScope = applicationRecruiterAuthorization.assignedRecruiterScope(targetCompanyId, userEmail);
 
         Company company = companyRepository.findById(targetCompanyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + targetCompanyId));
@@ -134,6 +135,7 @@ public class RecruitmentPipelineServiceImpl implements RecruitmentPipelineServic
             List<Predicate> predicates = new ArrayList<>();
             if (jobId != null) predicates.add(cb.equal(root.get("jobId"), jobId));
             else predicates.add(cb.equal(root.get("companyId"), targetCompanyId));
+            if (recruiterScope != null) predicates.add(cb.equal(root.get("assignedRecruiterId"), recruiterScope));
             if (assignedRecruiterId != null) predicates.add(cb.equal(root.get("assignedRecruiterId"), assignedRecruiterId));
             if (assignedHiringManagerId != null) predicates.add(cb.equal(root.get("assignedHiringManagerId"), assignedHiringManagerId));
             if (!normalizedTag.isBlank()) {

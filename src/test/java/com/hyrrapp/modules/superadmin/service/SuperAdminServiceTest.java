@@ -47,6 +47,9 @@ class SuperAdminServiceTest {
     @Mock
     private AuthService authService;
 
+    @Mock
+    private com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private SuperAdminServiceImpl superAdminService;
 
@@ -106,65 +109,31 @@ class SuperAdminServiceTest {
     }
 
     @Test
-    @DisplayName("createAdmin should successfully create Admin user with role ADMIN")
-    void createAdmin_Successful() {
+    @DisplayName("createAdmin rejects direct privileged account provisioning")
+    void createAdmin_RequiresGovernedAssignment() {
         CreateAdminRequest request = CreateAdminRequest.builder()
                 .name("New Admin")
                 .email("newadmin@hyrrapp.com")
                 .password("Password123!")
                 .build();
 
-        when(userRepository.existsByEmail("newadmin@hyrrapp.com")).thenReturn(false);
-        when(userRepository.findByEmail("superadmin@hyrrapp.com")).thenReturn(Optional.of(superAdminUser));
-        when(passwordEncoder.encode("Password123!")).thenReturn("encodedPassword");
-
-        User savedAdmin = User.builder()
-                .id(4L)
-                .name("New Admin")
-                .email("newadmin@hyrrapp.com")
-                .password("encodedPassword")
-                .role(Role.ADMIN)
-                .active(true)
-                .build();
-
-        when(userRepository.save(any(User.class))).thenReturn(savedAdmin);
-
-        SuperAdminUserResponse response = superAdminService.createAdmin(request, "superadmin@hyrrapp.com");
-
-        assertNotNull(response);
-        assertEquals(4L, response.getId());
-        assertEquals(Role.ADMIN, response.getRole());
-
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(userCaptor.capture());
-        assertEquals(Role.ADMIN, userCaptor.getValue().getRole());
-        verify(auditLogService).logAction(eq(1L), eq("superadmin@hyrrapp.com"), eq(4L), eq("newadmin@hyrrapp.com"), eq("ADMIN_CREATED"), anyString());
-
-        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
-        verify(emailCommunicationService, timeout(2000).times(3)).sendEmail(emailCaptor.capture());
-        assertTrue(emailCaptor.getAllValues().stream().noneMatch(email ->
-                email.getTemplateVariables() != null
-                        && (email.getTemplateVariables().containsKey("password")
-                        || email.getTemplateVariables().containsValue("Password123!"))));
-        verify(authService, timeout(2000)).forgotPassword(argThat(req ->
-                "newadmin@hyrrapp.com".equals(req.getEmail())));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> superAdminService.createAdmin(request, "superadmin@hyrrapp.com"));
+        verifyNoInteractions(userRepository, auditLogService, emailCommunicationService, authService);
     }
 
     @Test
-    @DisplayName("createAdmin with duplicate email should throw DuplicateResourceException")
-    void createAdmin_DuplicateEmail_ShouldThrowException() {
+    @DisplayName("createAdmin fails closed before looking up account details")
+    void createAdmin_FailsClosedBeforeLookup() {
         CreateAdminRequest request = CreateAdminRequest.builder()
                 .name("Existing Admin")
                 .email("admin@hyrrapp.com")
                 .password("Password123!")
                 .build();
 
-        when(userRepository.existsByEmail("admin@hyrrapp.com")).thenReturn(true);
-
-        assertThrows(DuplicateResourceException.class, () ->
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
                 superAdminService.createAdmin(request, "superadmin@hyrrapp.com"));
-
-        verify(userRepository, never()).save(any());
+        verifyNoInteractions(userRepository);
     }
 
     @Test
@@ -195,14 +164,37 @@ class SuperAdminServiceTest {
     }
 
     @Test
-    @DisplayName("removeAdminRole on last SUPER_ADMIN should throw BadRequestException")
-    void removeAdminRole_LastSuperAdmin_ShouldThrowException() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(superAdminUser));
-        when(userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true)).thenReturn(1L);
-
-        assertThrows(BadRequestException.class, () ->
+    @DisplayName("removeAdminRole rejects direct demotion")
+    void removeAdminRole_RequiresGovernedAssignment() {
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
                 superAdminService.removeAdminRole(1L, "superadmin@hyrrapp.com"));
+        verifyNoInteractions(userRepository);
+    }
 
-        verify(userRepository, never()).save(any());
+    @Test
+    @DisplayName("updateUser rejects a role change before saving")
+    void updateUser_RejectsDirectRoleChange() {
+        when(userRepository.findById(3L)).thenReturn(Optional.of(regularUser));
+        com.hyrrapp.modules.superadmin.dto.UpdateUserRequest request =
+                com.hyrrapp.modules.superadmin.dto.UpdateUserRequest.builder()
+                        .name("Regular User").email("user@hyrrapp.com")
+                        .role(Role.ADMIN).active(true).build();
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> superAdminService.updateUser(3L, request, "superadmin@hyrrapp.com"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("createUser rejects a privileged role before saving")
+    void createUser_RejectsDirectPrivilegedRole() {
+        com.hyrrapp.modules.superadmin.dto.CreateUserRequest request =
+                com.hyrrapp.modules.superadmin.dto.CreateUserRequest.builder()
+                        .name("New Admin").email("newadmin@hyrrapp.com")
+                        .role(Role.ADMIN).active(true).build();
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> superAdminService.createUser(request, "superadmin@hyrrapp.com"));
+        verify(userRepository, never()).save(any(User.class));
     }
 }

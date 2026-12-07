@@ -52,6 +52,10 @@ hyrrapp:
     service-secret: test-service-signing-key-67504F595A6E3633634F6B733F27494A
     expiration-ms: 3600000
     refresh-token-expiration-ms: 604800000
+  security:
+    encryption:
+      # Test-only material. Production must inject HYRRAPP_BILLING_ENCRYPTION_MASTER_KEY from KMS/Vault.
+      master-key: test-only-billing-encryption-key-material-minimum-32-bytes
   admin:
     email: ""
     password: ""

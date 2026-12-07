@@ -106,8 +106,8 @@ class Module110BackupRecoveryTest {
     }
 
     @Test
-    @DisplayName("INV-BDR-01: Triggering a backup generates SHA-256 checksum and sets status to VERIFIED")
-    void testBackupExecution_GeneratesCryptographicSha256Checksum() {
+    @DisplayName("Backup execution refuses to record a verified artifact without an executor")
+    void testBackupExecution_RequiresRealExecutor() {
         SupportBackupPolicyEntity policy = SupportBackupPolicyEntity.builder()
                 .id(1L)
                 .policyId("POL-PG-CORE")
@@ -119,22 +119,17 @@ class Module110BackupRecoveryTest {
 
         when(policyRepository.findByPolicyId("POL-PG-CORE")).thenReturn(Optional.of(policy));
         when(executionRepository.existsByPolicyIdAndStatus("POL-PG-CORE", "RUNNING")).thenReturn(false);
-        when(executionRepository.save(any(SupportBackupExecutionEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TriggerBackupRequest request = TriggerBackupRequest.builder()
                 .policyId("POL-PG-CORE")
                 .backupType("FULL")
                 .build();
 
-        BackupExecutionDto result = recoveryService.triggerBackup(request, "admin@hyrrapp.com");
-
-        assertNotNull(result);
-        assertEquals("SUCCEEDED", result.getStatus());
-        assertEquals("VERIFIED", result.getVerificationStatus());
-        assertNotNull(result.getChecksumSha256());
-        assertEquals(64, result.getChecksumSha256().length(), "SHA-256 must be 64 hex characters");
-        assertEquals("ENCRYPTED", result.getEncryptionStatus());
-        verify(executionRepository, times(1)).save(any(SupportBackupExecutionEntity.class));
+        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> recoveryService.triggerBackup(request, "admin@hyrrapp.com"));
+        assertEquals(503, failure.getStatusCode().value());
+        verify(executionRepository, never()).save(any(SupportBackupExecutionEntity.class));
+        verify(objectiveRepository, never()).save(any(SupportRecoveryObjectiveEntity.class));
     }
 
     @Test
@@ -265,6 +260,19 @@ class Module110BackupRecoveryTest {
 
         assertTrue(ex.getMessage().contains("cannot target PRODUCTION environment"));
         verify(drillRepository, never()).save(any(SupportRecoveryDrillEntity.class));
+    }
+
+    @Test
+    void recoveryDrillDoesNotFabricateSuccessfulRestore() {
+        ExecuteRecoveryDrillRequest request = ExecuteRecoveryDrillRequest.builder()
+                .targetEnvironment("ISOLATED_SANDBOX")
+                .build();
+
+        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> recoveryService.executeRecoveryDrill(request, "operator"));
+        assertEquals(503, failure.getStatusCode().value());
+        verify(drillRepository, never()).save(any(SupportRecoveryDrillEntity.class));
+        verify(objectiveRepository, never()).save(any(SupportRecoveryObjectiveEntity.class));
     }
 
     @Test

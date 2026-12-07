@@ -219,7 +219,8 @@ class SubscriptionConcurrencyAndIntegritySecurityTest {
                     .idempotencyKey(idempotencyKey)
                     .build();
 
-            when(refundRepository.findByIdempotencyKey(idempotencyKey)).thenReturn(Optional.of(existing));
+            when(refundRepository.findByTransactionIdAndIdempotencyKey(300L, idempotencyKey))
+                    .thenReturn(Optional.of(existing));
 
             boolean result = concurrencyService.executeConcurrencySafeRefund(300L, BigDecimal.valueOf(500), "Replay", idempotencyKey);
 

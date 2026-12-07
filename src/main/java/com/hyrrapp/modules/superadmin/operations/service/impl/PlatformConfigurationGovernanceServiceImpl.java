@@ -221,7 +221,7 @@ public class PlatformConfigurationGovernanceServiceImpl implements PlatformConfi
                 null,
                 null,
                 "CONFIG_PUBLISHED",
-                "Configuration published for key " + change.getConfigKey() + " -> " + change.getProposedValue(),
+                "Configuration published for key " + change.getConfigKey() + " (v" + change.getVersion() + ")",
                 "PLATFORM_ADMINISTRATION",
                 AuditSeverity.CRITICAL,
                 "SUCCESS",
@@ -239,6 +239,10 @@ public class PlatformConfigurationGovernanceServiceImpl implements PlatformConfi
         PlatformConfigurationChangeEntity currentChange = configRepository.findByChangeRef(changeRef)
                 .orElseThrow(() -> new IllegalArgumentException("Configuration change not found: " + changeRef));
 
+        if (currentChange.getStatus() != ConfigurationChangeStatus.PUBLISHED) {
+            throw new IllegalStateException("Only PUBLISHED configurations can be rolled back. Current status: " + currentChange.getStatus());
+        }
+
         String key = currentChange.getConfigKey();
         List<PlatformConfigurationChangeEntity> allVersions = configRepository.findByConfigKeyOrderByVersionDesc(key);
 
@@ -246,6 +250,11 @@ public class PlatformConfigurationGovernanceServiceImpl implements PlatformConfi
                 .filter(v -> v.getVersion().equals(request.getTargetVersion()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Target version " + request.getTargetVersion() + " not found for key: " + key));
+
+        if (targetVersion.getStatus() != ConfigurationChangeStatus.PUBLISHED
+                && targetVersion.getStatus() != ConfigurationChangeStatus.ROLLED_BACK) {
+            throw new IllegalStateException("Rollback target must be a previously published version");
+        }
 
         int nextVersion = allVersions.get(0).getVersion() + 1;
         String newChangeRef = "CFG-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -256,38 +265,34 @@ public class PlatformConfigurationGovernanceServiceImpl implements PlatformConfi
                 .category(currentChange.getCategory())
                 .currentValue(currentChange.getProposedValue())
                 .proposedValue(targetVersion.getProposedValue())
-                .status(ConfigurationChangeStatus.PUBLISHED) // Rollback executes immediately with full provenance
+                .status(ConfigurationChangeStatus.PENDING_APPROVAL)
                 .version(nextVersion)
                 .requestedBy(actorEmail)
-                .approvedBy(actorEmail)
-                .justification("ROLLBACK to v" + request.getTargetVersion() + ": " + request.getJustification())
-                .publishedAt(LocalDateTime.now())
+                .justification("ROLLBACK to v" + request.getTargetVersion() + ": "
+                        + SensitiveDataRedactor.redact(request.getJustification()))
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
 
         PlatformConfigurationChangeEntity saved = configRepository.save(rollbackRecord);
 
-        // Mark current as ROLLED_BACK
-        currentChange.setStatus(ConfigurationChangeStatus.ROLLED_BACK);
-        currentChange.setUpdatedAt(LocalDateTime.now());
-        configRepository.save(currentChange);
-
         auditLogService.logAction(
                 null,
                 actorEmail,
                 null,
                 null,
-                "CONFIG_ROLLED_BACK",
-                "Rollback executed for " + key + " from v" + currentChange.getVersion() + " to v" + targetVersion.getVersion() + " (as v" + nextVersion + ")",
+                "CONFIG_ROLLBACK_REQUESTED",
+                "Rollback approval requested for " + key + " from v" + currentChange.getVersion()
+                        + " to v" + targetVersion.getVersion() + " (as v" + nextVersion + ")",
                 "PLATFORM_ADMINISTRATION",
-                AuditSeverity.CRITICAL,
+                AuditSeverity.HIGH,
                 "SUCCESS",
                 null,
                 "{\"changeRef\":\"" + newChangeRef + "\",\"rolledBackFrom\":\"" + changeRef + "\",\"targetVersion\":" + request.getTargetVersion() + "}"
         );
 
-        log.warn("[CONFIG-ROLLBACK] Rollback executed for key {} to v{} (new ref {}) by {}", key, request.getTargetVersion(), newChangeRef, actorEmail);
+        log.info("[CONFIG-ROLLBACK] Approval requested for key {} to v{} (new ref {}) by {}",
+                key, request.getTargetVersion(), newChangeRef, actorEmail);
         return toDto(saved);
     }
 

@@ -138,7 +138,10 @@ class Module122IdentitySecurityTest {
                 .build();
 
         when(userRepository.findById(100L)).thenReturn(Optional.of(targetUserEntity));
+        when(userRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(targetUserEntity));
         when(userRepository.findById(1L)).thenReturn(Optional.of(superAdminEntity));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(User.builder()
+                .id(2L).email("security@hyrrapp.com").role(Role.SECURITY_ADMIN).active(true).build()));
         when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
     }
 
@@ -188,6 +191,9 @@ class Module122IdentitySecurityTest {
     @Test
     @DisplayName("Scenario 4: Self-Promotion to Super Admin Blocked — Non-SuperAdmin assigning SUPER_ADMIN is rejected")
     void testScenario04_PromotionToSuperAdmin_BlockedForNonSuperAdmin() {
+        PrivilegedAccessRequestEntity approval = approvedRoleChange(2L, 1L, "SUPER_ADMIN");
+        when(privilegedAccessRequestRepository.findByIdForUpdate("REQ-ROLE-001"))
+                .thenReturn(Optional.of(approval));
         StepUpAuthorizationEntity stepUp = StepUpAuthorizationEntity.builder()
                 .authToken("STEPUP-ADMIN-001")
                 .userId(2L)
@@ -204,6 +210,7 @@ class Module122IdentitySecurityTest {
                 .targetUserId(100L)
                 .targetUserEmail("user100@example.com")
                 .newRole("SUPER_ADMIN")
+                .approvedRequestId("REQ-ROLE-001")
                 .stepUpAuthToken("STEPUP-ADMIN-001")
                 .reason("Elevate to highest authority")
                 .build();
@@ -285,6 +292,9 @@ class Module122IdentitySecurityTest {
     @Test
     @DisplayName("Scenario 8: Valid Step-Up Token Permits Operation — Token successfully consumed")
     void testScenario08_ValidStepUpToken_Consumed() {
+        PrivilegedAccessRequestEntity approval = approvedRoleChange(1L, 2L, "ADMIN");
+        when(privilegedAccessRequestRepository.findByIdForUpdate("REQ-ROLE-001"))
+                .thenReturn(Optional.of(approval));
         StepUpAuthorizationEntity stepUp = StepUpAuthorizationEntity.builder()
                 .authToken("STEPUP-TOKEN-888")
                 .userId(1L)
@@ -301,6 +311,7 @@ class Module122IdentitySecurityTest {
                 .targetUserId(100L)
                 .targetUserEmail("user100@example.com")
                 .newRole("ADMIN")
+                .approvedRequestId("REQ-ROLE-001")
                 .stepUpAuthToken("STEPUP-TOKEN-888")
                 .reason("Promoted to support administrator")
                 .build();
@@ -311,7 +322,54 @@ class Module122IdentitySecurityTest {
 
         assertEquals(Role.ADMIN, targetUserEntity.getRole());
         assertTrue(stepUp.getConsumed());
+        assertEquals("CONSUMED", approval.getStatus());
         verify(userRepository).save(targetUserEntity);
+    }
+
+    private PrivilegedAccessRequestEntity approvedRoleChange(Long requesterId, Long approverId, String role) {
+        return PrivilegedAccessRequestEntity.builder()
+                .requestId("REQ-ROLE-001")
+                .requesterId(requesterId)
+                .approverId(approverId)
+                .targetUserId(100L)
+                .targetUserEmail("user100@example.com")
+                .requestedRole(role)
+                .status("APPROVED")
+                .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                .build();
+    }
+
+    @Test
+    @DisplayName("Role assignment rejects an approval for a different target before consuming step-up")
+    void roleAssignmentRejectsMismatchedApproval() {
+        PrivilegedAccessRequestEntity approval = approvedRoleChange(1L, 2L, "ADMIN");
+        approval.setTargetUserId(999L);
+        when(privilegedAccessRequestRepository.findByIdForUpdate("REQ-ROLE-001"))
+                .thenReturn(Optional.of(approval));
+        PrivilegedRoleAssignmentRequest request = PrivilegedRoleAssignmentRequest.builder()
+                .targetUserId(100L).targetUserEmail("user100@example.com")
+                .newRole("ADMIN").approvedRequestId("REQ-ROLE-001")
+                .stepUpAuthToken("STEPUP-TOKEN-888").reason("Approved role change").build();
+
+        assertThrows(AccessDeniedException.class, () -> iamSecurityService.assignPrivilegedRole(request, superAdmin));
+        verifyNoInteractions(stepUpAuthorizationRepository);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Role assignment rejects a consumed approval")
+    void roleAssignmentRejectsApprovalReplay() {
+        PrivilegedAccessRequestEntity approval = approvedRoleChange(1L, 2L, "ADMIN");
+        approval.setStatus("CONSUMED");
+        when(privilegedAccessRequestRepository.findByIdForUpdate("REQ-ROLE-001"))
+                .thenReturn(Optional.of(approval));
+        PrivilegedRoleAssignmentRequest request = PrivilegedRoleAssignmentRequest.builder()
+                .targetUserId(100L).targetUserEmail("user100@example.com")
+                .newRole("ADMIN").approvedRequestId("REQ-ROLE-001")
+                .stepUpAuthToken("STEPUP-TOKEN-888").reason("Approved role change").build();
+
+        assertThrows(AccessDeniedException.class, () -> iamSecurityService.assignPrivilegedRole(request, superAdmin));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

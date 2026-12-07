@@ -149,6 +149,32 @@ public class RecruiterController {
         return memberships.get(0).getCompany().getId();
     }
 
+    private boolean isCompanyRecruiter(Long companyId, UserPrincipal principal) {
+        if (principal == null) {
+            throw new UnauthorizedException("Authentication is required");
+        }
+        User actor = userRepository.findByEmail(principal.getUsername())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (actor.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN
+                || actor.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+            return false;
+        }
+        CompanyMember member = companyMemberRepository.findByCompanyIdAndUserId(companyId, actor.getId())
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Active company membership is required"));
+        return member.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER;
+    }
+
+    private void enforceJobAssignment(JobPosting job, Long companyId, UserPrincipal principal) {
+        if (!Objects.equals(job.getCompanyId(), companyId)) {
+            throw new ResourceNotFoundException("Job not found with id: " + job.getId());
+        }
+        if (isCompanyRecruiter(companyId, principal) && job.getAssignedRecruiterId() != null
+                && !Objects.equals(job.getAssignedRecruiterId(), principal.getId())) {
+            throw new ResourceNotFoundException("Job not found with id: " + job.getId());
+        }
+    }
+
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRecruiterDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -198,17 +224,30 @@ public class RecruiterController {
             @RequestParam(required = false) Long assignedRecruiterId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         Long companyId = resolveUserCompanyId(userPrincipal, null);
         companyAccessPolicyService.enforceRecruitmentAccess(companyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        boolean recruiter = isCompanyRecruiter(companyId, userPrincipal);
+        if (recruiter && assignedRecruiterId != null && !assignedRecruiterId.equals(userPrincipal.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Cannot search another recruiter's jobs");
+        }
 
         Long filterRecruiterId = assignedRecruiterId;
         if (Boolean.TRUE.equals(assignedOnly) && filterRecruiterId == null && userPrincipal != null) {
             filterRecruiterId = userPrincipal.getId();
         }
 
-        PageResponse<JobResponse> responsePage = jobManagementService.searchJobs(
-                companyId, filterRecruiterId, null, query, status, department, location, null, pageable);
+        PageResponse<JobResponse> responsePage;
+        if (recruiter && filterRecruiterId == null) {
+            Page<JobResponse> visibleJobs = jobPostingRepository.searchRecruiterVisibleCompanyJobs(
+                    companyId, userPrincipal.getId(), query, status, department, location, pageable)
+                    .map(JobDtoMapper::toResponse);
+            responsePage = PageResponse.of(visibleJobs);
+        } else {
+            responsePage = jobManagementService.searchJobs(
+                    companyId, filterRecruiterId, null, query, status, department, location, null, pageable);
+        }
         return ResponseEntity.ok(ApiResponse.success("Jobs retrieved successfully", responsePage));
     }
 
@@ -272,6 +311,8 @@ public class RecruiterController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
 
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
+
         JobResponse response = jobManagementService.getJobById(id, targetCompanyId, userPrincipal != null ? userPrincipal.getUsername() : "Recruiter");
         return ResponseEntity.ok(ApiResponse.success("Job details retrieved successfully", response));
     }
@@ -287,6 +328,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
 
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
@@ -339,6 +382,8 @@ public class RecruiterController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
 
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
+
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
         JobResponse updated = jobManagementService.updateJobStatus(id, request.getStatus(), username, userId);
@@ -356,6 +401,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
 
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
@@ -443,6 +490,8 @@ public class RecruiterController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
 
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
+
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
 
@@ -461,6 +510,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
 
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
@@ -481,6 +532,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
 
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
@@ -503,6 +556,8 @@ public class RecruiterController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
 
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
+
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
         Long version = request != null ? request.getVersion() : null;
@@ -521,6 +576,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, original.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "CREATE_JOB");
+
+        enforceJobAssignment(original, targetCompanyId, userPrincipal);
 
         String username = userPrincipal != null ? userPrincipal.getUsername() : "Recruiter";
         Long userId = userPrincipal != null ? userPrincipal.getId() : null;
@@ -566,6 +623,8 @@ public class RecruiterController {
 
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        enforceJobAssignment(job, targetCompanyId, userPrincipal);
 
         List<JobActivityDto> activities = new ArrayList<>();
         long idCounter = 1L;
@@ -1292,7 +1351,7 @@ public class RecruiterController {
         if (taskId.startsWith("task:")) {
             numericId = Long.parseLong(taskId.substring(5));
         } else if (taskId.startsWith("t-")) {
-            return ResponseEntity.ok(ApiResponse.success("Mock task completed", Map.of("success", true, "taskId", taskId)));
+            throw new BadRequestException("A persisted task ID is required");
         } else {
             try {
                 numericId = Long.parseLong(taskId);

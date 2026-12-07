@@ -147,6 +147,7 @@ public class ProfileSecurityPrivacyAndAuditTest {
     private HttpServletRequest servletRequest;
 
     private ProfileServiceImpl profileService;
+    private com.hyrrapp.modules.application.repository.JobApplicationRepository documentApplications;
     private ProfilePrivacyServiceImpl privacyService;
     private CandidateSearchServiceImpl candidateSearchService;
     private UserServiceImpl userService;
@@ -286,6 +287,16 @@ public class ProfileSecurityPrivacyAndAuditTest {
                 profileIdentityService
         );
         ReflectionTestUtils.setField(profileService, "profilePrivacyService", privacyService);
+        documentApplications = mock(com.hyrrapp.modules.application.repository.JobApplicationRepository.class);
+        var documentRecruitment = mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class);
+        lenient().doAnswer(invocation -> {
+            if (!recruiterUser.getEmail().equals(invocation.getArgument(1))) {
+                throw new AccessDeniedException("Recruitment membership required");
+            }
+            return null;
+        }).when(documentRecruitment).authorizeApplication(any(), any(), any());
+        ReflectionTestUtils.setField(profileService, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(documentApplications, documentRecruitment, privacyService));
         ReflectionTestUtils.setField(profileService, "companyMemberRepository", companyMemberRepository);
         ReflectionTestUtils.setField(profileService, "auditLogService", auditLogService);
 
@@ -425,6 +436,12 @@ public class ProfileSecurityPrivacyAndAuditTest {
         doc.setStorageReference("users/101/Alex_Resume.pdf");
         doc.setOriginalFilename("Alex_Resume.pdf");
         doc.setMimeType("application/pdf");
+        doc.setCategory("RESUME");
+        doc.setActive(true);
+
+        var application = com.hyrrapp.modules.application.entity.JobApplication.builder()
+                .id(11L).user(owner).companyId(50L).resumeDocumentId(10L).build();
+        when(documentApplications.findByUserIdAndResumeDocumentId(owner.getId(), 10L)).thenReturn(List.of(application));
 
         when(userDocumentRepository.findById(10L)).thenReturn(Optional.of(doc));
         when(privacyRepository.findByUserId(owner.getId())).thenReturn(Optional.of(ownerPrivacy));

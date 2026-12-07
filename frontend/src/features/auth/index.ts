@@ -11,6 +11,8 @@ export { ResetPasswordPage } from './pages/ResetPasswordPage';
 export { TwoFactorPage } from './pages/TwoFactorPage';
 export { DeviceTrustPage } from './pages/DeviceTrustPage';
 export { OAuthCallbackPage } from './pages/OAuthCallbackPage';
+export { InvitationAcceptancePage } from './pages/InvitationAcceptancePage';
+export { InvitationExpiredPage } from './pages/InvitationExpiredPage';
 
 // Sections
 export { AuthCardSection } from './sections/AuthCardSection';

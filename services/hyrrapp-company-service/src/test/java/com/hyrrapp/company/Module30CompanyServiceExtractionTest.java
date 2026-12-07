@@ -28,6 +28,7 @@ import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -94,10 +95,15 @@ class Module30CompanyServiceExtractionTest {
     private String generateToken(Long userId, String email, String role) {
         return Jwts.builder()
                 .subject(email)
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
+                .id(UUID.randomUUID().toString())
+                .claim("typ", "USER")
                 .claim("userId", userId)
                 .claim("role", role)
+                .claim("credentialVersion", 0)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 3600000))
+                .expiration(new Date(System.currentTimeMillis() + 10 * 60 * 1000))
                 .signWith(signingKey)
                 .compact();
     }

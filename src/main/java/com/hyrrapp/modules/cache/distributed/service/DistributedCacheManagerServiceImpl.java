@@ -111,6 +111,10 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
             // Namespace disabled: load directly from DB
             return loadDirectFromDb(dbLoader, namespace, resourceKey, true);
         }
+        if (Boolean.TRUE.equals(policy.getTenantIsolated()) && (tenantId == null || tenantId.isBlank())) {
+            // A missing tenant must never be interpreted as the shared global partition.
+            return loadDirectFromDb(dbLoader, namespace, resourceKey, true);
+        }
 
         // 2. Build canonical cache key
         String tenantScope = (Boolean.TRUE.equals(policy.getTenantIsolated()) && tenantId != null) ? "tenant:" + tenantId : "global";
@@ -127,6 +131,9 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
 
                 // Check negative caching sentinel
                 if (NEGATIVE_CACHE_SENTINEL.equals(cachedObj)) {
+                    if (expectedVersion != null) {
+                        return executeCoalescedDbLoad(cacheKey, namespace, policy, type, dbLoader, expectedVersion);
+                    }
                     cacheHits.incrementAndGet();
                     recordMetric(namespace, "HIT_NEGATIVE");
                     return CacheReadResult.<T>builder()
@@ -137,15 +144,16 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
                 }
 
                 // Version / generation check if expectedVersion provided
-                if (expectedVersion != null && cachedObj instanceof VersionedCacheWrapper wrapper) {
-                    if (wrapper.getVersion() != null && wrapper.getVersion() < expectedVersion) {
-                        // Stale entry detected! Suppress cache hit and reload
+                if (expectedVersion != null) {
+                    if (!(cachedObj instanceof VersionedCacheWrapper wrapper)
+                            || wrapper.getVersion() == null || wrapper.getVersion() < expectedVersion
+                            || !type.isInstance(wrapper.getData())) {
+                        // Unversioned, stale, or incompatible values cannot satisfy a versioned read.
                         staleWritesSuppressed.incrementAndGet();
                         recordMetric(namespace, "STALE_SUPPRESSED");
-                        log.info("Stale cache suppressed for key [{}]: cached version {} < expected {}", cacheKey, wrapper.getVersion(), expectedVersion);
                         return executeCoalescedDbLoad(cacheKey, namespace, policy, type, dbLoader, expectedVersion);
                     }
-                    T val = (T) wrapper.getData();
+                    T val = type.cast(wrapper.getData());
                     cacheHits.incrementAndGet();
                     recordMetric(namespace, "HIT");
                     return CacheReadResult.<T>builder()
@@ -190,7 +198,8 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
                                                           Class<T> type,
                                                           Supplier<Optional<T>> dbLoader,
                                                           Long version) {
-        CompletableFuture<Optional<?>> future = inFlightLoads.computeIfAbsent(cacheKey, k -> CompletableFuture.supplyAsync(() -> {
+        String loadKey = cacheKey + ":generation:" + (version == null ? "unversioned" : version);
+        CompletableFuture<Optional<?>> future = inFlightLoads.computeIfAbsent(loadKey, k -> CompletableFuture.supplyAsync(() -> {
             try {
                 return (Optional<Object>) (Optional<?>) dbLoader.get();
             } catch (Exception ex) {
@@ -221,7 +230,7 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
                         .build();
             } else {
                 // Not found in DB
-                if (Boolean.TRUE.equals(policy.getAllowNegativeCaching())) {
+                if (version == null && Boolean.TRUE.equals(policy.getAllowNegativeCaching())) {
                     long negTtl = policy.getNegativeTtlSeconds() != null ? policy.getNegativeTtlSeconds() : 60L;
                     try {
                         cacheService.set(cacheKey, NEGATIVE_CACHE_SENTINEL, negTtl);
@@ -240,7 +249,7 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
             cacheFallbacks.incrementAndGet();
             return loadDirectFromDb(dbLoader, namespace, cacheKey, false);
         } finally {
-            inFlightLoads.remove(cacheKey, future);
+            inFlightLoads.remove(loadKey, future);
         }
     }
 
@@ -279,6 +288,10 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
         if (!Boolean.TRUE.equals(policy.getEvictionEligible())) {
             throw new IllegalStateException("Namespace [" + request.getNamespace() + "] is not marked eviction-eligible");
         }
+        if (request.getTenantId() != null && !request.getTenantId().isBlank()
+                && !request.getTenantId().matches("[A-Za-z0-9._-]{1,64}")) {
+            throw new IllegalArgumentException("Tenant identifier contains invalid cache pattern characters");
+        }
 
         String pattern;
         if (request.getCacheKeyPattern() != null && !request.getCacheKeyPattern().isBlank()) {
@@ -292,11 +305,17 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
         } else {
             pattern = request.getNamespace() + ":*";
         }
+        if (!pattern.startsWith(request.getNamespace() + ":")) {
+            throw new IllegalArgumentException("Eviction pattern must stay within the selected namespace");
+        }
 
         if (request.isDryRun()) {
             log.info("Dry run targeted eviction requested for pattern [{}] by [{}]. Reason: {}",
                     pattern, request.getActorEmail(), request.getReason());
             return true;
+        }
+        if (!cacheService.isAvailable()) {
+            return false;
         }
 
         invalidationOperations.incrementAndGet();
@@ -355,11 +374,7 @@ public class DistributedCacheManagerServiceImpl implements DistributedCacheManag
 
     @Override
     public boolean isRedisAvailable() {
-        try {
-            return cacheService.hasKey("__hirr_ping__") || true;
-        } catch (Exception ex) {
-            return false;
-        }
+        return cacheService.isAvailable();
     }
 
     private Duration calculateJitteredTtl(DistributedCachePolicyDto policy) {

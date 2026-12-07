@@ -77,6 +77,23 @@ public class CouponCustomerController {
         ));
     }
 
+    @GetMapping("/available")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> getAvailableCoupons(
+            @RequestParam(required = false) Long planId,
+            @RequestParam(required = false) java.math.BigDecimal purchaseAmount,
+            @RequestParam(required = false) com.hyrrapp.modules.billing.entity.BillingInterval billingInterval,
+            @RequestParam(required = false) String currency,
+            Authentication authentication) {
+        List<AvailableCouponDto> coupons = couponService.getAvailableCoupons(
+                planId, purchaseAmount, billingInterval, currency, authentication);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "count", coupons.size(),
+                "coupons", coupons
+        ));
+    }
+
     @GetMapping("/redemptions")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> getCustomerRedemptions(Authentication authentication) {

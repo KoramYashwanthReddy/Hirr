@@ -89,7 +89,7 @@ public class SubscriptionConcurrencyServiceImpl implements SubscriptionConcurren
         log.info("[Module 36 Concurrency] Initiating safe refund check for txId={}, amount={}", transactionId, refundAmount);
 
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            if (refundRepository.findByIdempotencyKey(idempotencyKey).isPresent()) {
+            if (refundRepository.findByTransactionIdAndIdempotencyKey(transactionId, idempotencyKey).isPresent()) {
                 conflictRegistry.recordIdempotencyReplay(
                         idempotencyKey,
                         "Refund request replayed with idempotency key: " + idempotencyKey

@@ -42,11 +42,11 @@ public class CompanyJwtAuthenticationFilter extends OncePerRequestFilter {
             String email = tokenProvider.getEmail(bearerToken);
             String role = tokenProvider.getRole(bearerToken);
 
-            if (userId != null && email != null) {
+            if (userId != null && StringUtils.hasText(email) && StringUtils.hasText(role)) {
                 CompanyPrincipal principal = CompanyPrincipal.builder()
                         .userId(userId)
                         .email(email)
-                        .role(role != null ? role : "USER")
+                        .role(role)
                         .build();
 
                 UsernamePasswordAuthenticationToken authentication =

@@ -1,10 +1,10 @@
 import React from 'react';
-import { FileCode, RefreshCw, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { FileCode, RefreshCw } from 'lucide-react';
 import { TamperProofChainState } from '../types/audit-admin.types';
 import { auditAdminStyles } from '../styles/audit-admin.styles';
 
 interface AuditAdminHeaderProps {
-  chainState: TamperProofChainState;
+  chainState: TamperProofChainState | null;
   isLoading: boolean;
   onRefresh: () => void;
 }
@@ -26,17 +26,12 @@ export const AuditAdminHeader: React.FC<AuditAdminHeaderProps> = ({
           </div>
 
           <h1 className="text-2xl font-bold font-display tracking-tight text-white mt-1.5 flex items-center gap-3">
-            <span>Immutable Audit Trail &amp; Attestation Proofs</span>
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>CHAIN INTACT</span>
-            </span>
+            <span>Audit Trail &amp; Integrity Checks</span>
           </h1>
 
           <p className="text-xs text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-            Total Audited Events: {chainState.totalAuditedEvents.toLocaleString()} &bull; Seal:{' '}
-            <span className="font-mono text-emerald-400">{chainState.cryptographicSeal}</span> &bull;
-            Append-only journal protected by SHA-256 block hashes. Zero retroactive modifications allowed.
+            {chainState ? `${chainState.totalAuditedEvents.toLocaleString()} recorded events · Sequence ${chainState.currentSequence}`
+              : 'Audit summary unavailable'}
           </p>
         </div>
 
@@ -48,7 +43,7 @@ export const AuditAdminHeader: React.FC<AuditAdminHeaderProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>{isLoading ? 'Attesting...' : 'Attest Journal'}</span>
+            <span>{isLoading ? 'Loading...' : 'Refresh Journal'}</span>
           </button>
         </div>
       </div>

@@ -140,7 +140,7 @@ class JobApplicationLifecycleIntegrationTest {
                 domainEventPublisher,
                 jobPostingRepository,
                 submissionLedgerRepository,
-                new ApplicationRecruiterAuthorization(jobPostingRepository, companyAccessPolicyService),
+                new ApplicationRecruiterAuthorization(jobPostingRepository, companyAccessPolicyService, userRepository, companyMemberRepositoryProvider.getIfAvailable()),
                 notificationService,
                 userDocumentRepository,
                 dynamicJobFormServiceProvider,
@@ -175,6 +175,14 @@ class JobApplicationLifecycleIntegrationTest {
                 .firstName("Rachel")
                 .lastName("Recruiter")
                 .build();
+        CompanyMember recruiterMembership = CompanyMember.builder()
+                .company(Company.builder().id(10L).build())
+                .user(recruiterUser)
+                .role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build();
+        when(companyMemberRepository.findByCompanyIdAndUserId(10L, recruiterUser.getId()))
+                .thenReturn(Optional.of(recruiterMembership));
 
         activeJob = JobPosting.builder()
                 .id(501L)
@@ -519,6 +527,7 @@ class JobApplicationLifecycleIntegrationTest {
         void shouldProgressThroughRecruiterLifecycle() {
             JobApplication app = JobApplication.builder()
                     .id(3001L)
+                    .assignedRecruiterId(201L)
                     .jobId(501L)
                     .companyId(10L)
                     .user(candidateUser)
@@ -583,6 +592,7 @@ class JobApplicationLifecycleIntegrationTest {
         void shouldAllowRecruiterRejectionWithReason() {
             JobApplication app = JobApplication.builder()
                     .id(3002L)
+                    .assignedRecruiterId(201L)
                     .jobId(501L)
                     .companyId(10L)
                     .user(candidateUser)
@@ -624,6 +634,7 @@ class JobApplicationLifecycleIntegrationTest {
         void shouldRejectInvalidStateTransition() {
             JobApplication app = JobApplication.builder()
                     .id(3003L)
+                    .assignedRecruiterId(201L)
                     .jobId(501L)
                     .companyId(10L)
                     .user(candidateUser)
@@ -687,6 +698,7 @@ class JobApplicationLifecycleIntegrationTest {
         void shouldReadManualApplicationWithAuthorizedCompanyOwnership() {
             JobApplication app = JobApplication.builder()
                     .id(3005L)
+                    .assignedRecruiterId(201L)
                     .companyId(10L)
                     .companyName("Acme Corp")
                     .jobTitle("Backend Engineer")

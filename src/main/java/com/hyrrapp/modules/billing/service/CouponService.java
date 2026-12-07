@@ -22,6 +22,13 @@ public interface CouponService {
 
     List<CouponRedemptionDto> getCustomerRedemptions(Authentication auth);
 
+    List<AvailableCouponDto> getAvailableCoupons(
+            Long planId,
+            java.math.BigDecimal purchaseAmount,
+            com.hyrrapp.modules.billing.entity.BillingInterval billingInterval,
+            String currency,
+            Authentication auth);
+
     // Super Admin operations
     CouponDto createCoupon(CreateCouponRequest request, String actorEmail);
 

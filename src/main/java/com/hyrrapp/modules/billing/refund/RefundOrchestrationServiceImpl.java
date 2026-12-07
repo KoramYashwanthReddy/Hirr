@@ -10,8 +10,10 @@ import com.hyrrapp.modules.billing.service.BillingNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -35,6 +37,9 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
     private final RefundApprovalService approvalService;
     private final BillingNotificationService notificationService;
     private final IdempotencyService idempotencyService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private TransactionTemplate transactionTemplate;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.billing.ledger.service.FinancialLedgerPostingService financialLedgerPostingService;
@@ -77,7 +82,8 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
     private RefundResponseDto doRequestRefund(RefundRequestDto request, Long actorUserId, String actorEmail, String ipAddress) {
         String idemKey = request.getIdempotencyKey();
         if (idemKey != null && !idemKey.isBlank()) {
-            Optional<RefundEntity> existingOpt = refundRepository.findByIdempotencyKey(idemKey);
+            Optional<RefundEntity> existingOpt = refundRepository
+                    .findByTransactionIdAndIdempotencyKey(request.getTransactionId(), idemKey);
             if (existingOpt.isPresent()) {
                 RefundEntity existing = existingOpt.get();
                 // Check fingerprint consistency
@@ -103,7 +109,24 @@ public class RefundOrchestrationServiceImpl implements RefundOrchestrationServic
         }
 
         // 2. Reserve Balance & Persist Refund Operation in local DB transaction
-        RefundEntity reservedRefund = createAndReserveRefund(request, eligibility, actorUserId, actorEmail, ipAddress);
+        RefundEntity reservedRefund;
+        try {
+            // Commit the financial reservation and outbox event before making a
+            // provider call. This avoids holding a database lock over the network.
+            reservedRefund = Objects.requireNonNull(transactionTemplate.execute(status ->
+                    createAndReserveRefund(request, eligibility, actorUserId, actorEmail, ipAddress)));
+        } catch (DataIntegrityViolationException ex) {
+            if (idemKey != null && !idemKey.isBlank()) {
+                RefundEntity existing = refundRepository
+                        .findByTransactionIdAndIdempotencyKey(request.getTransactionId(), idemKey)
+                        .orElseThrow(() -> ex);
+                if (Objects.equals(existing.getTransactionId(), request.getTransactionId())
+                        && existing.getAmount().compareTo(request.getAmount()) == 0) {
+                    return toDto(existing);
+                }
+            }
+            throw ex;
+        }
 
         // 3. Provider submission if auto-approved, executed outside DB transaction
         if (reservedRefund.getStatus() == RefundStatus.SUBMISSION_PENDING) {

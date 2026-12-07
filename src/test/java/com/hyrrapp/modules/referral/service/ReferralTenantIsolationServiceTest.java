@@ -145,6 +145,39 @@ class ReferralTenantIsolationServiceTest {
                 .thenReturn(Optional.of(member));
     }
 
+    @Test
+    void platformAdminExplicitTenantRemainsDatabaseScoped() {
+        mockActiveMembership(COMPANY_A, USER_COMPANY_A, CompanyRole.COMPANY_ADMIN);
+        Authentication admin = createAuth(USER_COMPANY_A, Role.SUPER_ADMIN);
+
+        service.resolveTrustedTenantContext(admin, COMPANY_A);
+
+        verify(databaseTenantContextManager).bindDatabaseTenantContext(COMPANY_A, USER_COMPANY_A, false);
+    }
+
+    @Test
+    void failedDatabaseBindingDoesNotPublishTenantThreadContext() {
+        mockActiveMembership(COMPANY_A, USER_COMPANY_A, CompanyRole.COMPANY_ADMIN);
+        Authentication member = createAuth(USER_COMPANY_A, Role.USER);
+        doThrow(new IllegalStateException("binding failed")).when(databaseTenantContextManager)
+                .bindDatabaseTenantContext(COMPANY_A, USER_COMPANY_A, false);
+
+        assertThatThrownBy(() -> service.resolveTrustedTenantContext(member, COMPANY_A))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(TenantContextHolder.getContext()).isNull();
+    }
+
+    @Test
+    void platformWideContextRequiresAdminAndBindsAuditedBypass() {
+        Authentication admin = createAuth(USER_COMPANY_A, Role.SUPER_ADMIN);
+        service.resolveTrustedPlatformContext(admin);
+        verify(databaseTenantContextManager).bindDatabaseTenantContext(null, USER_COMPANY_A, true);
+
+        Authentication member = createAuth(USER_COMPANY_A, Role.USER);
+        assertThatThrownBy(() -> service.resolveTrustedPlatformContext(member))
+                .isInstanceOf(ReferralAccessDeniedException.class);
+    }
+
     // =========================================================================
     // TEST GROUP A: Tenant Context Resolution & Fail-Closed Guard
     // =========================================================================

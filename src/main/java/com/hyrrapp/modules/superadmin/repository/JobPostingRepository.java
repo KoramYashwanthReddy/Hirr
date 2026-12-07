@@ -93,6 +93,20 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                       @Param("location") String location,
                                       Pageable pageable);
 
+    @Query("SELECT j FROM JobPosting j WHERE j.companyId = :companyId AND " +
+           "(j.assignedRecruiterId IS NULL OR j.assignedRecruiterId = :recruiterId) AND " +
+           "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
+           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
+           "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(j.department) = LOWER(:department)) AND " +
+           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%')))")
+    Page<JobPosting> searchRecruiterVisibleCompanyJobs(@Param("companyId") Long companyId,
+                                                       @Param("recruiterId") Long recruiterId,
+                                                       @Param("query") String query,
+                                                       @Param("status") String status,
+                                                       @Param("department") String department,
+                                                       @Param("location") String location,
+                                                       Pageable pageable);
+
     @Query("SELECT j FROM JobPosting j WHERE " +
            "j.companyId = :companyId AND " +
            "(UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND " +

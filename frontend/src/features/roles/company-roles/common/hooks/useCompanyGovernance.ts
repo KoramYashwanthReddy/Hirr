@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { iamCompanyApi } from '../api/iam-company.api';
+import { resolveActiveCompanyId } from '../api/company-api.client';
 import type { PagedResult } from '../../../system-roles/system-admin/types/iam-admin.types';
 import type {
   AuthorizedCompanySummary,
@@ -12,7 +13,8 @@ import type {
 
 export function useCompanyGovernance(initialTenantId?: number) {
   const [companies, setCompanies] = useState<AuthorizedCompanySummary[]>([]);
-  const [tenantId, setTenantId] = useState<number>(initialTenantId ?? 1);
+  const [tenantId, setTenantId] = useState<number | null>(initialTenantId ?? null);
+  const [resolvingTenant, setResolvingTenant] = useState<boolean>(!initialTenantId);
   const [dashboard, setDashboard] = useState<CompanyAccessDashboard | null>(null);
   const [members, setMembers] = useState<PagedResult<CompanyMemberItem> | null>(null);
   const [customRoles, setCustomRoles] = useState<CompanyCustomRoleItem[]>([]);
@@ -26,17 +28,32 @@ export function useCompanyGovernance(initialTenantId?: number) {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    void iamCompanyApi
-      .listAuthorizedCompanies()
-      .then((list) => {
+    let active = true;
+    async function resolveTenant() {
+      try {
+        const [list, activeIdStr] = await Promise.all([
+          iamCompanyApi.listAuthorizedCompanies().catch(() => [] as AuthorizedCompanySummary[]),
+          resolveActiveCompanyId().catch(() => null),
+        ]);
+        if (!active) return;
         setCompanies(list);
-        if (!initialTenantId && list.length > 0) {
+        if (initialTenantId) {
+          setTenantId(initialTenantId);
+        } else if (activeIdStr && Number(activeIdStr) > 0) {
+          setTenantId(Number(activeIdStr));
+        } else if (list.length > 0) {
           setTenantId(list[0].tenantId);
+        } else {
+          setLoading(false);
         }
-      })
-      .catch(() => {
-        // Platform admins may inspect a specified tenantId directly
-      });
+      } finally {
+        if (active) setResolvingTenant(false);
+      }
+    }
+    void resolveTenant();
+    return () => {
+      active = false;
+    };
   }, [initialTenantId]);
 
   const refresh = useCallback(async () => {
@@ -64,8 +81,10 @@ export function useCompanyGovernance(initialTenantId?: number) {
   }, [tenantId, search]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (tenantId) {
+      void refresh();
+    }
+  }, [tenantId, refresh]);
 
   const runAction = useCallback(
     async (fn: () => Promise<unknown>, successText: string) => {
@@ -87,8 +106,9 @@ export function useCompanyGovernance(initialTenantId?: number) {
 
   return {
     companies,
-    tenantId,
-    setTenantId,
+    tenantId: tenantId ?? 0,
+    setTenantId: (id: number) => setTenantId(id),
+    resolvingTenant,
     dashboard,
     members,
     customRoles,

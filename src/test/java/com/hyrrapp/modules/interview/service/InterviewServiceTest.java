@@ -8,10 +8,13 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization;
+import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.interview.dto.InterviewCreateRequest;
+import com.hyrrapp.modules.interview.dto.InterviewEvaluationRequest;
 import com.hyrrapp.modules.interview.dto.InterviewRescheduleRequest;
 import com.hyrrapp.modules.interview.dto.InterviewResponse;
 import com.hyrrapp.modules.interview.dto.InterviewStatusHistoryResponse;
@@ -44,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,6 +62,9 @@ class InterviewServiceTest {
 
     @Mock
     private JobApplicationRepository jobApplicationRepository;
+
+    @Mock
+    private ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
 
     @Mock
     private UserRepository userRepository;
@@ -99,7 +106,7 @@ class InterviewServiceTest {
                 .id(1L)
                 .name("Jane Doe")
                 .email("jane.doe@example.com")
-                .role(Role.USER)
+                .role(Role.RECRUITER)
                 .active(true)
                 .build();
 
@@ -138,7 +145,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
         when(interviewRepository.findByApplicationUserIdAndStatusIn(eq(1L), anyCollection())).thenReturn(List.of());
         when(interviewRepository.save(any(Interview.class))).thenReturn(sampleInterview);
 
@@ -149,6 +156,8 @@ class InterviewServiceTest {
         assertThat(response.getStatus()).isEqualTo(InterviewStatus.SCHEDULED);
         verify(interviewRepository).save(any(Interview.class));
         verify(statusHistoryRepository).save(any(InterviewStatusHistory.class));
+        verify(applicationRecruiterAuthorization).authorizeApplication(sampleApplication,
+                sampleUser.getEmail(), "MANAGE_INTERVIEWS");
     }
 
     @ParameterizedTest
@@ -166,7 +175,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
 
         assertThatThrownBy(() -> interviewService.createInterview(100L, request, "jane.doe@example.com"))
                 .isInstanceOf(ApplicationNotInInterviewStageException.class)
@@ -187,7 +196,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
 
         assertThatThrownBy(() -> interviewService.createInterview(100L, request, "jane.doe@example.com"))
                 .isInstanceOf(BadRequestException.class)
@@ -206,7 +215,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
 
         assertThatThrownBy(() -> interviewService.createInterview(100L, request, "jane.doe@example.com"))
                 .isInstanceOf(BadRequestException.class)
@@ -234,7 +243,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
         when(interviewRepository.findByApplicationUserIdAndStatusIn(eq(1L), anyCollection())).thenReturn(List.of(existingInterview));
 
         assertThatThrownBy(() -> interviewService.createInterview(100L, conflictingRequest, "jane.doe@example.com"))
@@ -252,7 +261,7 @@ class InterviewServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L)).thenReturn(Optional.of(sampleInterview));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
         when(interviewRepository.findByApplicationUserIdAndStatusIn(eq(1L), anyCollection())).thenReturn(List.of(sampleInterview));
         when(interviewRepository.save(any(Interview.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -269,7 +278,7 @@ class InterviewServiceTest {
     @DisplayName("Should cancel an active interview and set status to CANCELLED")
     void testCancelInterviewSuccess() {
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L)).thenReturn(Optional.of(sampleInterview));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
         when(interviewRepository.save(any(Interview.class))).thenAnswer(i -> i.getArgument(0));
 
         InterviewResponse response = interviewService.cancelInterview(500L, "jane.doe@example.com");
@@ -283,7 +292,7 @@ class InterviewServiceTest {
     @DisplayName("Should complete an active interview and set status to COMPLETED")
     void testCompleteInterviewSuccess() {
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L)).thenReturn(Optional.of(sampleInterview));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
         when(interviewRepository.save(any(Interview.class))).thenAnswer(i -> i.getArgument(0));
 
         InterviewResponse response = interviewService.completeInterview(500L, "jane.doe@example.com");
@@ -297,7 +306,7 @@ class InterviewServiceTest {
     @DisplayName("Should mark an active interview as NO_SHOW")
     void testMarkNoShowSuccess() {
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L)).thenReturn(Optional.of(sampleInterview));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
         when(interviewRepository.save(any(Interview.class))).thenAnswer(i -> i.getArgument(0));
 
         InterviewResponse response = interviewService.markNoShow(500L, "jane.doe@example.com");
@@ -313,7 +322,7 @@ class InterviewServiceTest {
         sampleInterview.setStatus(InterviewStatus.COMPLETED);
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
-        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L)).thenReturn(Optional.of(sampleInterview));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
 
         assertThatThrownBy(() -> interviewService.cancelInterview(500L, "jane.doe@example.com"))
                 .isInstanceOf(InvalidInterviewStatusTransitionException.class)
@@ -354,5 +363,80 @@ class InterviewServiceTest {
         assertThat(history).hasSize(2);
         assertThat(history.get(0).getNewStatus()).isEqualTo(InterviewStatus.SCHEDULED);
         assertThat(history.get(1).getNewStatus()).isEqualTo(InterviewStatus.RESCHEDULED);
+    }
+
+    @Test
+    void applicantCannotScheduleInterviewWithoutRecruitmentAuthority() {
+        sampleUser.setRole(Role.USER);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(jobApplicationRepository.findById(100L)).thenReturn(Optional.of(sampleApplication));
+        doThrow(new org.springframework.security.access.AccessDeniedException("denied"))
+                .when(applicationRecruiterAuthorization)
+                .authorizeApplication(sampleApplication, sampleUser.getEmail(), "MANAGE_INTERVIEWS");
+
+        assertThatThrownBy(() -> interviewService.createInterview(100L, InterviewCreateRequest.builder().build(),
+                sampleUser.getEmail())).isInstanceOf(ResourceNotFoundException.class);
+        verify(interviewRepository, never()).save(any());
+    }
+
+    @Test
+    void applicantCannotChangeInterviewOrSubmitEvaluation() {
+        sampleUser.setRole(Role.USER);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
+        doThrow(new org.springframework.security.access.AccessDeniedException("denied"))
+                .when(applicationRecruiterAuthorization)
+                .authorizeApplication(sampleApplication, sampleUser.getEmail(), "MANAGE_INTERVIEWS");
+
+        assertThatThrownBy(() -> interviewService.cancelInterview(500L, sampleUser.getEmail()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> interviewService.submitEvaluation(500L,
+                InterviewEvaluationRequest.builder().build(), sampleUser.getEmail()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(interviewRepository, never()).save(any());
+    }
+
+    @Test
+    void applicantCanReadInterviewWithoutInternalNotesOrScore() {
+        sampleUser.setRole(Role.USER);
+        sampleInterview.setNotes("Internal hiring assessment");
+        sampleInterview.setKeyFocusAreas("Confidential rubric");
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(interviewRepository.findByIdAndApplicationUserId(500L, 1L))
+                .thenReturn(Optional.of(sampleInterview));
+
+        InterviewResponse response = interviewService.getInterviewById(500L, sampleUser.getEmail());
+
+        assertThat(response.getId()).isEqualTo(500L);
+        assertThat(response.getNotes()).isNull();
+        assertThat(response.getKeyFocusAreas()).isNull();
+        assertThat(response.getAiMatchScore()).isNull();
+        assertThat(response.getCandidate().getAiMatchScore()).isNull();
+    }
+
+    @Test
+    void applicantHasNoSchedulableRecruitmentApplications() {
+        sampleUser.setRole(Role.USER);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+
+        assertThat(interviewService.getSchedulableApplications(sampleUser.getEmail())).isEmpty();
+        verify(jobApplicationRepository, never()).findByUserIdOrderByCreatedAtDesc(1L);
+    }
+
+    @Test
+    void revokedAssignedInterviewerCannotReadInterview() {
+        sampleApplication.setUser(User.builder().id(2L).build());
+        sampleInterview.setInterviewer(sampleUser);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(interviewRepository.findById(500L)).thenReturn(Optional.of(sampleInterview));
+        when(applicationRecruiterAuthorization.resolveCompanyId(sampleApplication)).thenReturn(20L);
+        when(companyMemberRepository.findByCompanyIdAndUserId(20L, 1L))
+                .thenReturn(Optional.of(CompanyMember.builder().status(
+                        com.hyrrapp.modules.company.entity.CompanyMemberStatus.INACTIVE).build()));
+
+        assertThatThrownBy(() -> interviewService.getInterviewById(500L, sampleUser.getEmail()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

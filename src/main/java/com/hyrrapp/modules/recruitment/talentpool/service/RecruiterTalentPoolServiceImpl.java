@@ -915,12 +915,10 @@ public class RecruiterTalentPoolServiceImpl implements RecruiterTalentPoolServic
         String phone = eligibility.isShowPhone() ? profile.map(UserProfile::getPhone).orElse(null) : "Masked";
 
         boolean hasResume = false;
-        String resumeUrl = null;
         if (eligibility.isShowResumes()) {
             Optional<UserDocument> primaryDoc = userDocumentRepository.findByUserIdAndPrimaryTrueAndActiveTrue(member.getCandidateUserId());
             if (primaryDoc.isPresent()) {
                 hasResume = true;
-                resumeUrl = primaryDoc.get().getStorageReference();
             }
         }
 
@@ -943,7 +941,7 @@ public class RecruiterTalentPoolServiceImpl implements RecruiterTalentPoolServic
                 .phone(phone)
                 .contactMasked(!eligibility.isShowEmail())
                 .hasResume(hasResume)
-                .resumeUrl(resumeUrl)
+                .resumeUrl(null)
                 .status(member.getStatus().name())
                 .inclusionReason(member.getInclusionReason())
                 .source(member.getSource() != null ? member.getSource().name() : "MANUAL")

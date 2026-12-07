@@ -131,6 +131,13 @@ public class UserPrincipal implements UserDetails {
         return create(user, null, null);
     }
 
+    /** A request-local copy whose authorities reflect the verified tenant. */
+    public UserPrincipal withAuthorities(Collection<? extends GrantedAuthority> scopedAuthorities) {
+        return new UserPrincipal(id, firstName, lastName, email, password, role,
+                credentialVersion, enabled, accountNonExpired, accountNonLocked,
+                List.copyOf(scopedAuthorities), supportRoles);
+    }
+
     public boolean hasSupportRole(String supportRoleName) {
         if (supportRoleName == null || supportRoles == null) {
             return false;

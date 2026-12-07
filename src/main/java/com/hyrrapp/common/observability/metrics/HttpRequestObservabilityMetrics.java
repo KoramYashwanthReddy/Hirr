@@ -21,6 +21,7 @@ public class HttpRequestObservabilityMetrics {
 
     public static final String METRIC_HTTP_REQUESTS_TOTAL = "hyrrapp.http.requests.total";
     public static final String METRIC_HTTP_REQUEST_DURATION = "hyrrapp.http.requests.duration";
+    public static final String METRIC_HTTP_REQUEST_DURATION_ALL = "hyrrapp.http.requests.duration.all";
     public static final String METRIC_HTTP_ERRORS_TOTAL = "hyrrapp.http.errors.total";
 
     private final MeterRegistry meterRegistry;
@@ -60,6 +61,12 @@ public class HttpRequestObservabilityMetrics {
                     .tag("uri", normalizedUri)
                     .tag("status_class", statusClass)
                     .tag("outcome", outcome)
+                    .register(meterRegistry)
+                    .record(duration);
+
+            Timer.builder(METRIC_HTTP_REQUEST_DURATION_ALL)
+                    .description("Combined HTTP request latency on this instance")
+                    .publishPercentiles(0.95)
                     .register(meterRegistry)
                     .record(duration);
 

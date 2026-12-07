@@ -418,7 +418,7 @@ public class SupportSecurityEvaluator {
     public boolean canViewSlaPolicies() {
         UserPrincipal principal = getCurrentPrincipal();
         if (principal == null) return false;
-        return isAnySupportRole(principal);
+        return hasGlobalRole(principal, "ROLE_ADMIN") || isAnySupportRole(principal);
     }
 
 
@@ -2834,7 +2834,7 @@ public class SupportSecurityEvaluator {
     public boolean canViewMajorIncidents() {
         UserPrincipal principal = getCurrentPrincipal();
         if (principal == null) return false;
-        return isAnySupportRole(principal);
+        return hasGlobalRole(principal, "ROLE_ADMIN") || isAnySupportRole(principal);
     }
 
 

@@ -129,7 +129,7 @@ class ReferralRewardCompensationControllerTest {
                 .completedAt(LocalDateTime.now())
                 .build();
 
-        when(compensationService.processBatchVerifiedEarlyTerminations(50))
+        when(compensationService.processBatchVerifiedEarlyTerminations(eq(50), nullable(org.springframework.security.core.Authentication.class)))
                 .thenReturn(summary);
 
         mockMvc.perform(post("/api/v1/referral-compensation/batch-process")

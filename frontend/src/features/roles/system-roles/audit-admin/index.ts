@@ -1,5 +1,4 @@
 export * from './types/audit-admin.types';
-export * from './data/audit-admin.data';
 export * from './styles/audit-admin.styles';
 export * from './api/audit-admin.api';
 export * from './hooks/useAuditAdmin';

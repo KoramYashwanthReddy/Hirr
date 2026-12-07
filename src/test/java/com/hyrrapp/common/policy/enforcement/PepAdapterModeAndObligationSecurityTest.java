@@ -77,8 +77,8 @@ class PepAdapterModeAndObligationSecurityTest {
         when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
                 DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
                         .compatibilityStatus("COMPATIBLE").lifecycleState("SHADOW_READY").build()));
-        when(discrepancyService.countUnresolvedSecurityBlockers("jobs")).thenReturn(2L);
-        when(parityService.computeCoverage("jobs")).thenReturn(new ParityCoverageReport(
+        when(discrepancyService.countUnresolvedSecurityBlockers("jobs", 10L)).thenReturn(2L);
+        when(parityService.computeCoverage("jobs", 10L)).thenReturn(new ParityCoverageReport(
                 "jobs", 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 2L, false, List.of("NO_SHADOW_COMPARISONS_RECORDED")));
         when(distributionService.requireVerifiedSnapshotForEnforcement(10L)).thenThrow(new RuntimeException("missing"));
 
@@ -88,12 +88,47 @@ class PepAdapterModeAndObligationSecurityTest {
     }
 
     @Test
+    void companyPilotCannotUseAnotherCompanysParityEvidence() {
+        when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
+                DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
+                        .compatibilityStatus("COMPATIBLE").lifecycleState("PILOT_ELIGIBLE").build()));
+        when(parityService.computeCoverage("jobs", 10L)).thenReturn(new ParityCoverageReport(
+                "jobs", 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 0L, false,
+                List.of("NO_SHADOW_COMPARISONS_RECORDED")));
+        when(distributionService.requireVerifiedSnapshotForEnforcement(10L)).thenThrow(new RuntimeException("missing"));
+
+        var preview = modeGovernance.previewTransition("jobs", "hyrrapp-core", "publish", "job_posting", 10L,
+                EnforcementMode.CANONICAL_PILOT, "cohort-a");
+
+        assertFalse(preview.permitted());
+        assertTrue(preview.blockers().contains("ENFORCEMENT_PARITY_INCOMPLETE"));
+        verify(parityService, never()).computeCoverage("jobs");
+    }
+
+    @Test
+    void companyPilotRejectsIncompleteComparisonsDespiteHighComparability() {
+        when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
+                DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
+                        .compatibilityStatus("COMPATIBLE").lifecycleState("PILOT_ELIGIBLE").build()));
+        when(parityService.computeCoverage("jobs", 10L)).thenReturn(new ParityCoverageReport(
+                "jobs", 10, 10, 9, 0, 0, 0, 1, 0, 90.0, 100.0, 0L, true,
+                List.of("INCOMPLETE_COMPARISONS_PRESENT:1")));
+        when(distributionService.requireVerifiedSnapshotForEnforcement(10L)).thenThrow(new RuntimeException("missing"));
+
+        var preview = modeGovernance.previewTransition("jobs", "hyrrapp-core", "publish", "job_posting", 10L,
+                EnforcementMode.CANONICAL_PILOT, "cohort-a");
+
+        assertFalse(preview.permitted());
+        assertTrue(preview.blockers().contains("ENFORCEMENT_PARITY_INCOMPLETE"));
+    }
+
+    @Test
     void emergencyRestrictionAndDisabledModeFailClosedSafely() {
         when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
                 DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
                         .compatibilityStatus("COMPATIBLE").lifecycleState("ACTIVE").build()));
-        when(discrepancyService.countUnresolvedSecurityBlockers("jobs")).thenReturn(0L);
-        when(parityService.computeCoverage("jobs")).thenReturn(new ParityCoverageReport(
+        when(discrepancyService.countUnresolvedSecurityBlockers("jobs", 10L)).thenReturn(0L);
+        when(parityService.computeCoverage("jobs", 10L)).thenReturn(new ParityCoverageReport(
                 "jobs", 5, 5, 5, 0, 0, 0, 0, 0, 100.0, 100.0, 0L, true, List.of()));
         when(revisionService.incrementRevision(any(), any(), any(), any())).thenReturn(2L);
         when(modeConfigRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -103,14 +138,52 @@ class PepAdapterModeAndObligationSecurityTest {
         assertEquals("RESTRICTED", restricted.getCurrentMode());
         assertTrue(restricted.isEmergencyRestricted());
 
-        when(modeConfigRepo.findByScopeKey(anyString())).thenReturn(Optional.of(restricted));
+        restricted.setScopeKey(modeGovernance.buildScopeKey("jobs", "hyrrapp-core", "publish", "job_posting", 10L));
+        when(modeConfigRepo.findByScopeKeyIn(anyCollection())).thenReturn(List.of(restricted));
         assertThrows(PolicyEnforcementException.class, () -> pep.enforce(request(ExecutionMode.AUTHORITATIVE, Assurance.MFA), true));
     }
 
     @Test
+    void platformWideRestrictionOverridesTenantSpecificCanonicalMode() {
+        String exact = modeGovernance.buildScopeKey("jobs", "hyrrapp-core", "publish", "job_posting", 10L);
+        String platformWide = modeGovernance.buildScopeKey("jobs", "*", "*", "*", null);
+        when(modeConfigRepo.findByScopeKeyIn(anyCollection())).thenReturn(List.of(
+                EnforcementModeConfigEntity.builder().scopeKey(exact).currentMode("CANONICAL_ENFORCED").build(),
+                EnforcementModeConfigEntity.builder().scopeKey(platformWide).currentMode("RESTRICTED").build()));
+
+        assertEquals(EnforcementMode.RESTRICTED,
+                modeGovernance.resolveEffectiveMode("jobs", "hyrrapp-core", "publish", "job_posting", 10L));
+        assertThrows(PolicyEnforcementException.class,
+                () -> pep.enforce(request(ExecutionMode.AUTHORITATIVE, Assurance.MFA), true));
+        verifyNoInteractions(contextResolver, pdp);
+    }
+
+    @Test
+    void wildcardModeAppliesToMatchingOperationsAndTenantOverrideWins() {
+        String tenantWide = modeGovernance.buildScopeKey("jobs", "hyrrapp-core", "*", "*", 10L);
+        String platformExact = modeGovernance.buildScopeKey("jobs", "hyrrapp-core", "publish", "job_posting", null);
+        when(modeConfigRepo.findByScopeKeyIn(anyCollection())).thenAnswer(inv -> {
+            java.util.Collection<String> keys = inv.getArgument(0);
+            List<EnforcementModeConfigEntity> result = new java.util.ArrayList<>();
+            if (keys.contains(tenantWide)) result.add(EnforcementModeConfigEntity.builder()
+                    .scopeKey(tenantWide).currentMode("LEGACY_WITH_SHADOW").build());
+            if (keys.contains(platformExact)) result.add(EnforcementModeConfigEntity.builder()
+                    .scopeKey(platformExact).currentMode("CANONICAL_ENFORCED").build());
+            return result;
+        });
+
+        assertEquals(EnforcementMode.LEGACY_WITH_SHADOW,
+                modeGovernance.resolveEffectiveMode("jobs", "hyrrapp-core", "publish", "job_posting", 10L));
+        assertEquals(EnforcementMode.CANONICAL_ENFORCED,
+                modeGovernance.resolveEffectiveMode("jobs", "hyrrapp-core", "publish", "job_posting", 11L));
+    }
+
+    @Test
     void mandatoryStepUpObligationBlocksPasswordAssuranceAndAllowsMfa() {
-        when(modeConfigRepo.findByScopeKey(anyString())).thenReturn(Optional.of(
-                EnforcementModeConfigEntity.builder().currentMode("CANONICAL_PILOT").build()));
+        when(modeConfigRepo.findByScopeKeyIn(anyCollection())).thenReturn(List.of(
+                EnforcementModeConfigEntity.builder().scopeKey(modeGovernance.buildScopeKey(
+                        "jobs", "hyrrapp-core", "publish", "job_posting", 10L))
+                        .currentMode("CANONICAL_PILOT").build()));
         when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
                 DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
                         .compatibilityStatus("COMPATIBLE").lifecycleState("PILOT_ELIGIBLE").build()));
@@ -145,15 +218,12 @@ class PepAdapterModeAndObligationSecurityTest {
         when(adapterRegistry.findByDomain("jobs")).thenReturn(Optional.of(
                 DomainAdapterEntity.builder().id("adapter-jobs").domainId("jobs").adapterVersion("1.0.0")
                         .compatibilityStatus("COMPATIBLE").lifecycleState("PILOT_ELIGIBLE").build()));
-        when(discrepancyService.countUnresolvedSecurityBlockers("jobs")).thenReturn(0L);
-        when(parityService.computeCoverage("jobs")).thenReturn(new ParityCoverageReport(
-                "jobs", 5, 5, 5, 0, 0, 0, 0, 0, 100.0, 100.0, 0L, true, List.of()));
         when(modeConfigRepo.findByScopeKey(anyString())).thenReturn(Optional.of(
                 EnforcementModeConfigEntity.builder().id("cfg-1").currentMode("LEGACY_WITH_SHADOW").version(4L).build()));
 
         assertThrows(PolicyEnforcementException.class, () -> modeGovernance.transitionMode(
                 "jobs", "hyrrapp-core", "publish", "job_posting", 10L,
-                EnforcementMode.CANONICAL_PILOT, "cohort-a", "promote", 2L, "admin"));
+                EnforcementMode.LEGACY_WITH_SHADOW, null, "promote", 2L, "admin"));
     }
 
     @Test

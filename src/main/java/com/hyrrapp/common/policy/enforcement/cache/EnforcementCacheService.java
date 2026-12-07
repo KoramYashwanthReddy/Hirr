@@ -50,7 +50,6 @@ public class EnforcementCacheService {
             case SHADOW, DIAGNOSTIC_PARITY -> NAMESPACE_SHADOW;
             case SIMULATION -> NAMESPACE_SIMULATION;
         };
-        long compositeRev = securityRevisions == null ? 0L : securityRevisions.maxComposite();
         return namespace
                 + "t:" + (tenantId == null ? "platform" : tenantId)
                 + ":p:" + (principalId == null ? "anon" : principalId)
@@ -60,7 +59,7 @@ public class EnforcementCacheService {
                 + ":rr:" + resourceRevision
                 + ":a:" + sanitize(action)
                 + ":pr:" + policyRevision
-                + ":sr:" + compositeRev
+                + ":sr:" + revisionFingerprint(securityRevisions)
                 + ":ev:" + sanitize(evaluatorVersion)
                 + ":av:" + sanitize(adapterVersion)
                 + ":m:" + mode.name();
@@ -71,7 +70,8 @@ public class EnforcementCacheService {
             return false;
         }
         // Never populate production decision caches with shadow/simulation/non-complete decisions.
-        if (decision.executionMode() != ExecutionMode.AUTHORITATIVE || !decision.isAuthoritativeAllow()) {
+        if (!decision.isAuthoritativeAllow() || decision.securityRevisions() == null
+                || decision.validUntil() == null || !decision.validUntil().isAfter(Instant.now())) {
             return false;
         }
         if (!cacheService.isAvailable()) {
@@ -107,21 +107,18 @@ public class EnforcementCacheService {
             return Optional.empty();
         }
         EnforcementDecision decision = cached.get();
-        if (decision.executionMode() != ExecutionMode.AUTHORITATIVE
+        if (!decision.isAuthoritativeAllow()
                 || decision.validUntil() == null
-                || decision.validUntil().isBefore(Instant.now())
-                || decision.policyRevision() != expectedPolicyRevision) {
+                || !decision.validUntil().isAfter(Instant.now())
+                || decision.policyRevision() != expectedPolicyRevision
+                || currentRevisions == null
+                || !currentRevisions.equals(decision.securityRevisions())) {
             cacheService.delete(key);
             return Optional.empty();
         }
         String expectedTenantMarker = ":t:" + (expectedTenantId == null ? "platform" : expectedTenantId) + ":";
         String expectedPrincipalMarker = ":p:" + (expectedPrincipalId == null ? "anon" : expectedPrincipalId) + ":";
         if (!key.contains(expectedTenantMarker) || !key.contains(expectedPrincipalMarker)) {
-            return Optional.empty();
-        }
-        if (currentRevisions != null && decision.securityRevisions() != null
-                && decision.securityRevisions().maxComposite() < currentRevisions.maxComposite()) {
-            cacheService.delete(key);
             return Optional.empty();
         }
         return Optional.of(decision);
@@ -154,5 +151,16 @@ public class EnforcementCacheService {
     private String sanitize(String raw) {
         if (raw == null || raw.isBlank()) return "none";
         return raw.replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+
+    private String revisionFingerprint(SecurityRevisions revisions) {
+        if (revisions == null) return "none";
+        return String.join(".",
+                Long.toString(revisions.identityRevision()), Long.toString(revisions.sessionRevision()),
+                Long.toString(revisions.roleRevision()), Long.toString(revisions.permissionRevision()),
+                Long.toString(revisions.assignmentRevision()), Long.toString(revisions.tenantRevision()),
+                Long.toString(revisions.resourceRevision()), Long.toString(revisions.relationshipRevision()),
+                Long.toString(revisions.attributeRevision()), Long.toString(revisions.policyRevision()),
+                Long.toString(revisions.adapterRevision()));
     }
 }

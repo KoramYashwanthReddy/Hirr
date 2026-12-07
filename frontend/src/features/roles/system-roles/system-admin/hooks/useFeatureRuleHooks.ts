@@ -26,7 +26,10 @@ export const useFeatureTargetingRules = () => {
       setEnvironments(envRes);
       if (fRes.content.length > 0) setSelectedFeatureId(fRes.content[0].id);
       if (envRes.length > 0) setSelectedEnvironmentId(envRes[0].id);
-    }).catch(() => {});
+    }).catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : 'Feature targeting options unavailable.');
+      setLoading(false);
+    });
   }, []);
 
   const load = useCallback(async () => {
@@ -50,9 +53,14 @@ export const useFeatureTargetingRules = () => {
   useEffect(() => { load(); }, [load]);
 
   const archive = async (ruleId: number) => {
-    const ok = await systemAdminFeaturesApi.archiveTargetingRule(ruleId);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.archiveTargetingRule(ruleId);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Targeting rule archive failed.');
+      return false;
+    }
   };
 
   return {
@@ -92,9 +100,14 @@ export const useFeatureSchedules = () => {
   useEffect(() => { load(); }, [load]);
 
   const cancel = async (id: number, reason?: string) => {
-    const ok = await systemAdminFeaturesApi.cancelSchedule(id, reason);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.cancelSchedule(id, reason);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Schedule cancellation failed.');
+      return false;
+    }
   };
 
   return { schedules, loading, error, status, setStatus, refresh: load, cancel };

@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -118,6 +119,10 @@ public class JwtTokenProvider {
                 ? jwtProperties.getAudience() : "hyrrapp-api";
 
         return Jwts.builder()
+                // A unique identifier gives every access credential an auditable,
+                // independently revocable identity. It is deliberately generated
+                // server-side rather than derived from a user or session identifier.
+                .id(UUID.randomUUID().toString())
                 .subject(userPrincipal.getUsername())
                 .issuer(issuer)
                 .audience().add(audience).and()
@@ -151,6 +156,7 @@ public class JwtTokenProvider {
                     ? jwtProperties.getServiceAudience() : "hyrrapp-internal");
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(callerService)
                 .issuer(issuer)
                 .audience().add(aud).and()
@@ -198,6 +204,7 @@ public class JwtTokenProvider {
             Claims claims = jws.getPayload();
             if (algorithm == null || !Set.of("HS256", "HS384", "HS512")
                     .contains(algorithm.toUpperCase(java.util.Locale.ROOT))
+                    || claims.getId() == null || !isUuid(claims.getId())
                     || claims.getSubject() == null || claims.getSubject().isBlank()
                     || claims.getIssuedAt() == null || claims.getExpiration() == null
                     || !claims.getExpiration().after(claims.getIssuedAt())) return null;
@@ -209,6 +216,15 @@ public class JwtTokenProvider {
 
     private boolean lifetimeWithin(Claims claims, long maximumLifetimeMs) {
         return claims.getExpiration().getTime() - claims.getIssuedAt().getTime() <= maximumLifetimeMs;
+    }
+
+    private boolean isUuid(String value) {
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException invalidUuid) {
+            return false;
+        }
     }
 
     /**

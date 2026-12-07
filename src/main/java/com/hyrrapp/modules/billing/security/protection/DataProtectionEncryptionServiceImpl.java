@@ -34,13 +34,9 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
     private final Map<String, SecretKey> keyring = new ConcurrentHashMap<>();
     private volatile String activeKeyVersion = DEFAULT_KEY_VERSION;
 
-    public DataProtectionEncryptionServiceImpl() {
-        this("", DEFAULT_KEY_VERSION);
-    }
-
     @org.springframework.beans.factory.annotation.Autowired
     public DataProtectionEncryptionServiceImpl(
-            @Value("${hyrrapp.security.encryption.master-key:${hyrrapp.integration.vault.master-key:${hyrrapp.jwt.secret:}}}") String rawMasterKey,
+            @Value("${hyrrapp.security.encryption.master-key:${hyrrapp.integration.vault.master-key:}}") String rawMasterKey,
             @Value("${hyrrapp.security.encryption.active-key-version:v1}") String configuredActiveVersion) {
 
         this.activeKeyVersion = (configuredActiveVersion != null && !configuredActiveVersion.isBlank())
@@ -89,15 +85,24 @@ public class DataProtectionEncryptionServiceImpl implements DataProtectionEncryp
 
     private SecretKey deriveAesKey(String rawKey) {
         try {
-            byte[] keyMaterial;
             if (rawKey == null || rawKey.isBlank()) {
-                keyMaterial = "HirrApp-Production-Master-Secret-Encryption-Key-256-Bits".getBytes(StandardCharsets.UTF_8);
-            } else {
-                keyMaterial = rawKey.getBytes(StandardCharsets.UTF_8);
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.security.encryption.master-key]: "
+                                + "A dedicated KMS/Vault-managed billing encryption key is required."
+                );
+            }
+            byte[] keyMaterial = rawKey.trim().getBytes(StandardCharsets.UTF_8);
+            if (keyMaterial.length < 32) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.security.encryption.master-key]: "
+                                + "Billing encryption key must contain at least 256 bits (32 bytes)."
+                );
             }
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
             byte[] derived256Bits = sha256.digest(keyMaterial);
             return new SecretKeySpec(derived256Bits, "AES");
+        } catch (IllegalStateException configurationFailure) {
+            throw configurationFailure;
         } catch (Exception e) {
             throw new IllegalStateException("Failed to initialize AES-256 master encryption key", e);
         }

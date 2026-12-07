@@ -8,6 +8,8 @@ import com.hyrrapp.notification.entity.NotificationEvent;
 import com.hyrrapp.notification.entity.WebhookDeliveryRecord;
 import com.hyrrapp.notification.repository.NotificationEventRepository;
 import com.hyrrapp.notification.repository.WebhookDeliveryRecordRepository;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -15,6 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -120,8 +126,8 @@ class NotificationServiceIntegrationTest {
     }
 
     @Test
-    @DisplayName("Public notifications query retrieves user notifications")
-    void testPublicNotificationsQuery() throws Exception {
+    @DisplayName("Legacy notifications query requires a verified recipient")
+    void testAuthenticatedNotificationsQuery() throws Exception {
         NotificationEvent event = NotificationEvent.builder()
                 .recipientEmail("user@example.com")
                 .title("Welcome to HirrApp")
@@ -131,7 +137,22 @@ class NotificationServiceIntegrationTest {
                 .build();
         notificationRepository.save(event);
 
-        mockMvc.perform(get("/api/v1/notifications")
+        MockMvc securedMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(SecurityMockMvcConfigurers.springSecurity()).build();
+        String token = "Bearer " + Jwts.builder()
+                .subject("user@example.com").claim("userId", 1001L)
+                .claim("email", "user@example.com").claim("role", "USER")
+                .issuer("hyrrapp-identity-service")
+                .issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + 3_600_000))
+                .signWith(Keys.hmacShaKeyFor(
+                        "hyrrapp-super-secret-jwt-signing-key-32-bytes-minimum!".getBytes(StandardCharsets.UTF_8)))
+                .compact();
+
+        securedMvc.perform(get("/api/v1/notifications")
+                        .param("email", "user@example.com"))
+                .andExpect(status().isUnauthorized());
+        securedMvc.perform(get("/api/v1/notifications")
+                        .header("Authorization", token)
                         .param("email", "user@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))

@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.referral.budget.concurrency.ReferralConcurrencyConflictRegistry;
 import com.hyrrapp.modules.referral.budget.entity.CampaignBountyReservationEntity;
@@ -89,7 +90,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             EvaluateCompensationImpactRequest request,
             Authentication authentication
     ) {
-        validateCompanyAccess(companyId, authentication);
+        validateCompanyAccess(companyId, authentication, false);
 
         ReferralEarlyTerminationEntity termination = resolveTermination(request.getEarlyTerminationId(), request.getReferralSubmissionId(), companyId);
         ReferralPendingPayableEntity payable = resolvePayable(request.getPayableId(), request.getReferralSubmissionId(), termination, companyId);
@@ -107,13 +108,24 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             ProcessEarlyTerminationCompensationRequest request,
             Authentication authentication
     ) {
-        User actor = validateCompanyAccess(companyId, authentication);
+        User actor = validateCompanyAccess(companyId, authentication, true);
         Long actorUserId = actor != null ? actor.getId() : null;
 
         String idempotencyKey = request.getIdempotencyKey();
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             Optional<ReferralRewardCompensationRecordEntity> existing = compensationRecordRepository.findByIdempotencyKey(idempotencyKey);
             if (existing.isPresent()) {
+                if (!companyId.equals(existing.get().getCompanyId())) {
+                    throw new AccessDeniedException("Compensation idempotency key belongs to another company");
+                }
+                if ((request.getEarlyTerminationId() != null
+                        && !request.getEarlyTerminationId().equals(existing.get().getEarlyTerminationId()))
+                        || (request.getReferralSubmissionId() != null
+                        && !request.getReferralSubmissionId().equals(existing.get().getReferralSubmissionId()))
+                        || (request.getPayableId() != null
+                        && !request.getPayableId().equals(existing.get().getPayableId()))) {
+                    throw new BadRequestException("Compensation idempotency key was used for a different operation");
+                }
                 if (conflictRegistry != null) {
                     conflictRegistry.recordIdempotencyReplay("COMPENSATION", idempotencyKey);
                 }
@@ -130,6 +142,9 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             Optional<ReferralRewardCompensationRecordEntity> existingRecord =
                     compensationRecordRepository.findByEarlyTerminationIdAndPayableId(termination.getId(), payable.getId());
             if (existingRecord.isPresent()) {
+                if (!companyId.equals(existingRecord.get().getCompanyId())) {
+                    throw new AccessDeniedException("Compensation record belongs to another company");
+                }
                 if (conflictRegistry != null) {
                     conflictRegistry.recordIdempotencyReplay("COMPENSATION_TERMINATION", termination.getId().toString());
                 }
@@ -352,7 +367,11 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
 
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    public BatchCompensationExecutionSummaryDto processBatchVerifiedEarlyTerminations(int limit) {
+    public BatchCompensationExecutionSummaryDto processBatchVerifiedEarlyTerminations(int limit, Authentication authentication) {
+        User batchActor = requireActiveUser(authentication);
+        if (!isPlatformAdmin(batchActor)) {
+            throw new AccessDeniedException("Platform administrator authority is required for batch compensation");
+        }
         String batchExecutionId = "BATCH-COMP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         LocalDateTime startedAt = LocalDateTime.now();
         int safeLimit = Math.clamp(limit, 1, 100);
@@ -380,7 +399,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
                         .correlationId(batchExecutionId)
                         .build();
 
-                CompensationDecisionResultDto result = processEarlyTerminationCompensation(term.getCompanyId(), req, null);
+                CompensationDecisionResultDto result = processEarlyTerminationCompensation(term.getCompanyId(), req, authentication);
                 if (result.getStatus() == TerminationCompensationStatus.PROCESSED) {
                     totalCompensated++;
                 } else if (result.getStatus() == TerminationCompensationStatus.REQUIRES_REVIEW) {
@@ -414,7 +433,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             String compensationReference,
             Authentication authentication
     ) {
-        validateCompanyAccess(companyId, authentication);
+        validateCompanyAccess(companyId, authentication, false);
         ReferralRewardCompensationRecordEntity record = compensationRecordRepository.findByCompensationReference(compensationReference)
                 .orElseThrow(() -> new ResourceNotFoundException("Compensation record not found: " + compensationReference));
 
@@ -431,7 +450,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             Long payableId,
             Authentication authentication
     ) {
-        validateCompanyAccess(companyId, authentication);
+        validateCompanyAccess(companyId, authentication, false);
         ReferralRewardCompensationRecordEntity record = compensationRecordRepository.findByPayableId(payableId)
                 .orElseThrow(() -> new ResourceNotFoundException("Compensation record not found for payable: " + payableId));
 
@@ -449,7 +468,7 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
             Pageable pageable,
             Authentication authentication
     ) {
-        validateCompanyAccess(companyId, authentication);
+        validateCompanyAccess(companyId, authentication, false);
         Page<ReferralRewardCompensationRecordEntity> page = status != null
                 ? compensationRecordRepository.findByCompanyIdAndStatus(companyId, status, pageable)
                 : compensationRecordRepository.findByCompanyId(companyId, pageable);
@@ -652,14 +671,12 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
                 RetentionPolicyStatus.ACTIVE).orElse(null);
     }
 
-    private User validateCompanyAccess(Long companyId, Authentication authentication) {
-        if (authentication == null) return null;
-
-        String email = authentication.getName();
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new AccessDeniedException("User not authenticated"));
-
-        if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN) {
+    private User validateCompanyAccess(Long companyId, Authentication authentication, boolean mutation) {
+        if (companyId == null || companyId <= 0) {
+            throw new AccessDeniedException("A valid company scope is required");
+        }
+        User user = requireActiveUser(authentication);
+        if (isPlatformAdmin(user)) {
             return user;
         }
 
@@ -667,8 +684,28 @@ public class ReferralRewardCompensationServiceImpl implements ReferralRewardComp
         if (member.isEmpty() || member.get().getStatus() != CompanyMemberStatus.ACTIVE) {
             throw new AccessDeniedException("Access denied: User is not an active member of company " + companyId);
         }
+        CompanyRole role = member.get().getRole();
+        if (role != CompanyRole.COMPANY_ADMIN && (mutation || role != CompanyRole.RECRUITER)) {
+            throw new AccessDeniedException("Insufficient company role for compensation access");
+        }
 
         return user;
+    }
+
+    private User requireActiveUser(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Authenticated user is required for compensation access");
+        }
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new AccessDeniedException("User not authenticated"));
+        if (!user.isActive() || user.isDeleted()) {
+            throw new AccessDeniedException("Active user is required for compensation access");
+        }
+        return user;
+    }
+
+    private boolean isPlatformAdmin(User user) {
+        return user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.SYSTEM_ADMIN || user.getRole() == Role.ADMIN;
     }
 
     private CompensationDecisionResultDto toDecisionResultDto(ReferralRewardCompensationRecordEntity record) {

@@ -902,7 +902,7 @@ public class SuperAdminBillingService {
             }
         }
 
-        if (paymentAllocationService != null) {
+        if (paymentAllocationService != null && savedInvoice.getAmountDue() != null && savedInvoice.getAmountDue().compareTo(BigDecimal.ZERO) > 0) {
             try {
                 paymentAllocationService.allocatePayment(tx.getId(), savedInvoice.getId(), tx.getAmount(), "ALC-" + tx.getTransactionNo(), "SYSTEM");
             } catch (Exception ex) {

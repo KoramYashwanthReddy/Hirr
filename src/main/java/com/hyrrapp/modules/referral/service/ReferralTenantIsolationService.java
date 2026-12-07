@@ -26,6 +26,8 @@ public interface ReferralTenantIsolationService {
 
     TenantContextDescriptor resolveTrustedTenantContext(Authentication authentication, Long requestedCompanyId);
 
+    TenantContextDescriptor resolveTrustedPlatformContext(Authentication authentication);
+
     ReferralTenantContextVerificationResultDto verifyTenantContext(
             Authentication authentication,
             ReferralTenantContextVerificationRequest request);

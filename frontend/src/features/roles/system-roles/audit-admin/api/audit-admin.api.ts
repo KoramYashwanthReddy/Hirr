@@ -1,57 +1,64 @@
-import { AuditLogEntry, TamperProofChainState, ChainVerificationResult } from '../types/audit-admin.types';
-import { DEFAULT_CHAIN_STATE, DEFAULT_AUDIT_LOGS } from '../data/audit-admin.data';
+import { AuditEventPage, AuditLogEntry, TamperProofChainState, ChainVerificationResult } from '../types/audit-admin.types';
 import { authFetch, getBrowserAccessToken } from '../../../../../core/auth/session';
 
-const getHeaders = (): Record<string, string> => {
+interface AuditEventDto {
+  eventId: string;
+  recordedAt: string;
+  action: string;
+  actorEmail: string;
+  actorRole: string | null;
+  targetResourceType: string;
+  targetResourceId: string;
+  outcome: string;
+  integrityHash: string;
+}
+
+const headers = (): Record<string, string> => {
   const token = getBrowserAccessToken();
-  return {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+  return { Accept: 'application/json', 'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 };
 
+async function data<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await authFetch(path, { ...init, headers: headers() });
+  if (!response.ok) throw new Error(`Audit request failed (${response.status})`);
+  const body = await response.json();
+  if (!body?.data) throw new Error('Audit response is missing data');
+  return body.data as T;
+}
+
+const toEntry = (event: AuditEventDto): AuditLogEntry => ({
+  id: event.eventId,
+  timestamp: event.recordedAt,
+  action: event.action,
+  actorEmail: event.actorEmail,
+  actorRole: event.actorRole ?? 'UNKNOWN',
+  targetResource: `${event.targetResourceType}: ${event.targetResourceId}`,
+  status: event.outcome,
+  tamperProofHash: event.integrityHash,
+});
+
 export const auditAdminApi = {
-  async getAuditLogs(): Promise<AuditLogEntry[]> {
-    try {
-      const res = await authFetch('/api/admin/audit-logs?page=0&size=10', { headers: getHeaders() });
-      if (res.ok) {
-        const body = await res.json();
-        if (body.data?.content) return body.data.content;
-      }
-    } catch {}
-    return DEFAULT_AUDIT_LOGS;
+  async getAuditLogs(page: number): Promise<AuditEventPage> {
+    const result = await data<{ content: AuditEventDto[]; totalElements: number; totalPages: number }>(
+      `/api/v1/audit/events?page=${page}&size=20`);
+    return { content: result.content.map(toEntry), totalElements: result.totalElements,
+      totalPages: result.totalPages };
   },
 
   async getChainState(): Promise<TamperProofChainState> {
-    try {
-      const res = await authFetch('/api/v1/audit/attestation/state', { headers: getHeaders() });
-      if (res.ok) {
-        const body = await res.json();
-        if (body.data) return body.data;
-      }
-    } catch {}
-    return DEFAULT_CHAIN_STATE;
+    const result = await data<{ globalLatestHash: string; totalEvents: number; globalCurrentSequence: number }>(
+      '/api/v1/audit/summary');
+    return { currentRootHash: result.globalLatestHash, totalAuditedEvents: result.totalEvents,
+      currentSequence: result.globalCurrentSequence };
   },
 
   async verifyChainIntegrity(): Promise<ChainVerificationResult> {
-    const verifiedAt = new Date().toLocaleTimeString();
-    try {
-      const res = await authFetch('/api/v1/audit/attestation/verify', {
-        method: 'POST',
-        headers: getHeaders(),
-      });
-      if (res.ok) {
-        const body = await res.json();
-        return body.data;
-      }
-    } catch {}
-    return {
-      verified: true,
-      blockCount: 14820,
-      verifiedAt,
-      proofSignature: 'ED25519-SIG-88019402a-VERIFIED',
-      message: 'Cryptographic SHA-256 hash chain verified with 0 broken linkages.',
-    };
+    const result = await data<{ status: string; recordsChecked: number; verifiedAt: string;
+      latestHash: string | null; mismatchDetails: string | null }>(
+      '/api/v1/audit/integrity/verify', { method: 'POST', body: JSON.stringify({ partitionKey: 'GLOBAL' }) });
+    return { verified: result.status === 'VERIFIED', blockCount: result.recordsChecked,
+      verifiedAt: result.verifiedAt, latestHash: result.latestHash ?? '',
+      message: result.mismatchDetails ?? `Integrity check: ${result.status}` };
   },
 };

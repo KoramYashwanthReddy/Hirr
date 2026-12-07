@@ -15,6 +15,7 @@ import com.hyrrapp.modules.billing.repository.BillingAccountRepository;
 import com.hyrrapp.modules.billing.repository.BillingAuditLogRepository;
 import com.hyrrapp.modules.billing.repository.InvoiceRepository;
 import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
+import com.hyrrapp.modules.billing.permission.BillingPermission;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Locale;
 
 /**
  * Centralized Security Guard for Multi-Tenant Billing Account and Customer Ownership.
@@ -59,32 +61,11 @@ public class BillingOwnershipGuard {
             throw new TenantAccessViolationException("Authentication is required to access billing resources");
         }
         if (userRepository == null) {
-            return buildUserFromAuth(auth);
+            throw new TenantAccessViolationException("Canonical billing identity is unavailable");
         }
-        return userRepository.findByEmail(auth.getName().trim().toLowerCase())
-                .orElseGet(() -> buildUserFromAuth(auth));
-    }
-
-    private User buildUserFromAuth(Authentication auth) {
-        Long userId = (auth.getDetails() instanceof Long uid) ? uid : null;
-        Role role = Role.USER;
-        if (auth.getAuthorities() != null) {
-            for (var authority : auth.getAuthorities()) {
-                String authName = authority.getAuthority();
-                if (authName.contains("SUPER_ADMIN")) {
-                    role = Role.SUPER_ADMIN;
-                } else if (authName.contains("SYSTEM_ADMIN")) {
-                    role = Role.SYSTEM_ADMIN;
-                } else if (authName.contains("ADMIN")) {
-                    role = Role.ADMIN;
-                }
-            }
-        }
-        return User.builder()
-                .id(userId)
-                .email(auth.getName())
-                .role(role)
-                .build();
+        return userRepository.findByEmail(auth.getName().trim().toLowerCase(Locale.ROOT))
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new TenantAccessViolationException("Active canonical billing identity is required"));
     }
 
     public boolean isPlatformAdmin(User user) {
@@ -291,6 +272,15 @@ public class BillingOwnershipGuard {
     }
 
     public InvoiceEntity assertCanAccessInvoice(Authentication auth, Long invoiceId) {
+        return assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_VIEW);
+    }
+
+    /**
+     * Authorizes a specific invoice capability.  Viewing an invoice, downloading
+     * a tax document, and initiating a delivery are deliberately not treated as
+     * interchangeable for delegated company billing users.
+     */
+    public InvoiceEntity assertCanAccessInvoice(Authentication auth, Long invoiceId, BillingPermission permission) {
         User actor = resolvePrincipal(auth);
         InvoiceEntity invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new TenantAccessViolationException("Invoice not found or access denied"));
@@ -309,11 +299,7 @@ public class BillingOwnershipGuard {
                         return new TenantAccessViolationException("Access denied: You are not an active member of this company");
                     });
 
-            if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
-                recordSecurityAudit(actor, "ACCESS_INVOICE", "INVOICE", String.valueOf(invoiceId),
-                        String.valueOf(invoice.getCompanyId()), "DENIED_INSUFFICIENT_ROLE", "HIGH", "Role " + member.getRole() + " lacks invoice view privilege");
-                throw new TenantAccessViolationException("Access denied: Only Company Owners or Admins can view invoices");
-            }
+            assertCompanyBillingPermission(auth, invoice.getCompanyId(), permission);
             return invoice;
         }
 
@@ -352,6 +338,10 @@ public class BillingOwnershipGuard {
                 throw new TenantAccessViolationException("Access denied: Only Company Owners or Admins can access billing");
             }
         }
+    }
+
+    public void assertCompanyBillingPermission(Authentication auth, Long companyId, BillingPermission permission) {
+        assertBillingPermission(auth, companyId, permission);
     }
 
     public void assertBillingPermission(Authentication auth, Long companyId, com.hyrrapp.modules.billing.permission.BillingPermission permission) {

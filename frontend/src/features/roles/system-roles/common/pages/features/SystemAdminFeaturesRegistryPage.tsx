@@ -16,7 +16,7 @@ export const SystemAdminFeaturesRegistryPage: React.FC<SystemAdminFeaturesRegist
   activeRole = 'SYSTEM_ADMIN',
 }) => {
   const {
-    features, environments, stats, loading, search, setSearch,
+    features, environments, stats, loading, error, search, setSearch,
     category, setCategory, refresh, toggle, create, archive,
   } = useFeatureFlagRegistry();
 
@@ -44,7 +44,9 @@ export const SystemAdminFeaturesRegistryPage: React.FC<SystemAdminFeaturesRegist
           </button>
         </div>
 
-        <FeatureFlagsKpis stats={stats} loading={loading} />
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+
+        {!error && <><FeatureFlagsKpis stats={stats} loading={loading} />
 
         <FeatureFlagsTable
           features={features}
@@ -57,7 +59,7 @@ export const SystemAdminFeaturesRegistryPage: React.FC<SystemAdminFeaturesRegist
           onArchive={archive}
           onOpenCreate={() => setCreateOpen(true)}
           onRefresh={refresh}
-        />
+        /></>}
 
         <CreateFeatureFlagDrawer
           isOpen={createOpen}

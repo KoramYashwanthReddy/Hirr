@@ -9,6 +9,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,6 +46,7 @@ class JwtTokenProviderTest {
         assertThat(token).isNotBlank();
         assertThat(jwtTokenProvider.validateToken(token)).isTrue();
         assertThat(jwtTokenProvider.getUsernameFromToken(token)).isEqualTo("john.doe@example.com");
+        assertThat(UUID.fromString(jwtTokenProvider.getClaimsFromToken(token).getId())).isNotNull();
     }
 
     @Test

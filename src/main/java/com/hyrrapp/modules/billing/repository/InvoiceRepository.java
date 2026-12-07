@@ -2,7 +2,9 @@ package com.hyrrapp.modules.billing.repository;
 
 import com.hyrrapp.modules.billing.entity.InvoiceEntity;
 import com.hyrrapp.modules.billing.entity.InvoiceStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -13,6 +15,10 @@ import java.util.Optional;
 
 @Repository
 public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM InvoiceEntity i WHERE i.id = :invoiceId")
+    Optional<InvoiceEntity> findByIdForUpdate(@Param("invoiceId") Long invoiceId);
+
     Optional<InvoiceEntity> findByInvoiceNumber(String invoiceNumber);
     Optional<InvoiceEntity> findByTransactionId(Long transactionId);
     List<InvoiceEntity> findBySubscriptionId(Long subscriptionId);

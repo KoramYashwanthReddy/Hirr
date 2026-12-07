@@ -306,6 +306,17 @@ public class CustomerPaymentRecoverySecurityTest {
     }
 
     @Test
+    @DisplayName("Payment-method recovery rejects an empty request before invoking the recovery service")
+    void paymentMethodRecoveryRejectsEmptyInstrument() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                dunningCustomerController.updatePaymentMethodAndRetry(901L, new CustomerRetryRequest(), candidateAuth)
+        );
+
+        assertThat(ex.getMessage()).contains("tokenized payment method or mandate ID");
+        verify(recoveryService, never()).updatePaymentMethodAndRetry(anyLong(), anyLong(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("Scenario D: Multi-tenant isolation & IDOR defense — User cannot access or retry another customer's case")
     void scenarioD_tenantIsolation_userCannotAccessOrRetryAnotherCustomersCase() {
         // Attacker attempts to view candidate's recovery case details

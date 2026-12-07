@@ -9,6 +9,8 @@ import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.payment.*;
 import com.hyrrapp.modules.billing.repository.*;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.security.verification.PaymentVerificationService;
+import com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard;
 import com.hyrrapp.modules.billing.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,6 +59,12 @@ class CheckoutOrchestrationEngineTest {
     @Mock private Authentication authentication;
     @Mock private PaymentProviderAdapter paymentProviderAdapter;
     @Mock private com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
+    @Mock private com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
+    @Mock private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
+    @Mock private com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService;
+    @Mock private InvoiceRepository invoiceRepository;
+    @Mock private PaymentVerificationService paymentVerificationService;
+    @Mock private SubscriptionActivationGuard subscriptionActivationGuard;
 
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -84,9 +92,15 @@ class CheckoutOrchestrationEngineTest {
                 billingNotificationService,
                 superAdminBillingService,
                 auditLogRepository,
-                objectMapper
+                objectMapper,
+                paymentVerificationService,
+                subscriptionActivationGuard,
+                idempotencyService,
+                entitlementProvisioningService,
+                taxCalculationService,
+                riskEvaluationService,
+                invoiceRepository
         );
-        checkoutService.setTaxCalculationService(taxCalculationService);
 
         lenient().when(taxCalculationService.previewTax(any()))
                 .thenAnswer(inv -> {
@@ -103,6 +117,12 @@ class CheckoutOrchestrationEngineTest {
                 });
         lenient().when(checkoutSessionRepository.findByCheckoutReferenceForUpdate(anyString()))
                 .thenAnswer(inv -> checkoutSessionRepository.findByCheckoutReference(inv.getArgument(0)));
+        lenient().when(idempotencyService.execute(anyString(), anyString(), anyLong(), any(), any(), any(), any()))
+                .thenAnswer(inv -> ((java.util.function.Supplier<?>) inv.getArgument(6)).get());
+        lenient().when(riskEvaluationService.evaluateRisk(any()))
+                .thenReturn(com.hyrrapp.modules.billing.risk.dto.RiskAssessmentResultDto.builder()
+                        .appliedDecision(com.hyrrapp.modules.billing.risk.RiskDecision.ALLOW)
+                        .build());
 
         testUser = new User();
         testUser.setId(100L);
@@ -438,6 +458,15 @@ class CheckoutOrchestrationEngineTest {
 
             when(paymentProviderAdapter.verifyPaymentSignature("order_rzp_12345", "pay_999", "sig_valid_abc"))
                     .thenReturn(true);
+            when(paymentProviderAdapter.getPaymentStatus("order_rzp_12345", "pay_999"))
+                    .thenReturn(PaymentStatusResult.builder()
+                            .provider(PaymentProviderType.RAZORPAY)
+                            .providerOrderId("order_rzp_12345")
+                            .providerPaymentId("pay_999")
+                            .amount(new BigDecimal("2999.00"))
+                            .currency("INR")
+                            .status(PaymentNormalizedStatus.SUCCEEDED)
+                            .build());
 
             CompleteCheckoutRequest req = CompleteCheckoutRequest.builder()
                     .providerOrderId("order_rzp_12345")

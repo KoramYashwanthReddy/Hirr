@@ -5,7 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -66,9 +68,12 @@ public class ReferralDatabaseTenantContextManager {
         if (!isPostgreSqlConnection()) {
             return false;
         }
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("PostgreSQL tenant context requires an active transaction");
+        }
         JdbcTemplate jdbc = jdbcTemplateProvider != null ? jdbcTemplateProvider.getIfAvailable() : null;
         if (jdbc == null) {
-            return false;
+            throw new IllegalStateException("PostgreSQL tenant context cannot be bound without JdbcTemplate");
         }
         try {
             String tenantVal = tenantId != null ? String.valueOf(tenantId) : "";
@@ -80,8 +85,7 @@ public class ReferralDatabaseTenantContextManager {
             jdbc.queryForObject("SELECT set_config(?, ?, true)", String.class, SETTING_PLATFORM_BYPASS, bypassVal);
             return true;
         } catch (Exception ex) {
-            log.debug("Unable to bind PostgreSQL set_config session context (non-PostgreSQL or read-only driver): {}", ex.getMessage());
-            return false;
+            throw new IllegalStateException("PostgreSQL tenant context binding failed", ex);
         }
     }
 
@@ -110,12 +114,16 @@ public class ReferralDatabaseTenantContextManager {
         if (ds == null) {
             return false;
         }
-        try (Connection conn = ds.getConnection()) {
+        Connection conn = null;
+        try {
+            conn = DataSourceUtils.getConnection(ds);
             DatabaseMetaData meta = conn.getMetaData();
             String product = meta != null ? meta.getDatabaseProductName() : "";
             return product != null && product.toLowerCase().contains("postgresql");
         } catch (Exception e) {
-            return false;
+            throw new IllegalStateException("Unable to inspect database before binding tenant context", e);
+        } finally {
+            if (conn != null) DataSourceUtils.releaseConnection(conn, ds);
         }
     }
 

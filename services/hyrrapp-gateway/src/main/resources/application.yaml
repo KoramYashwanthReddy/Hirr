@@ -25,6 +25,13 @@ management:
           include: readinessState,gateway
 
 hyrrapp:
+  jwt:
+    # These are a mandatory contract with the identity issuer, not optional
+    # validation hints. Production values are injected by deployment secrets.
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:hyrrapp}
+    audience: ${JWT_AUDIENCE:hyrrapp-api}
+    clock-skew-seconds: ${JWT_CLOCK_SKEW_SECONDS:30}
   services:
     local-service-name: hirrapp-gateway
     internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}

@@ -15,6 +15,7 @@ let currentAccountContext = {
 let cachedInvoices = [];
 let cachedTransactions = [];
 let cachedOverview = null;
+let refundRequestIdempotencyKey = null;
 
 // =========================================================================
 // INITIALIZATION
@@ -125,9 +126,11 @@ function setupModalListeners() {
     const refundModal = document.getElementById('modal-refund-request');
     document.getElementById('btn-close-refund-modal')?.addEventListener('click', () => {
         refundModal?.classList.remove('open');
+        refundRequestIdempotencyKey = null;
     });
     document.getElementById('btn-cancel-refund')?.addEventListener('click', () => {
         refundModal?.classList.remove('open');
+        refundRequestIdempotencyKey = null;
     });
 
     // Refund Form Submit
@@ -135,7 +138,15 @@ function setupModalListeners() {
         e.preventDefault();
         const txId = Number(document.getElementById('refund-tx-id')?.value);
         const amount = Number(document.getElementById('refund-amount-input')?.value);
-        const reason = document.getElementById('refund-reason-input')?.value;
+        const reason = document.getElementById('refund-reason-input')?.value?.trim();
+
+        if (!Number.isFinite(amount) || amount <= 0 || !reason) {
+            alert('Enter a positive refund amount and a reason before submitting.');
+            return;
+        }
+        if (!refundRequestIdempotencyKey) {
+            refundRequestIdempotencyKey = createRequestIdempotencyKey();
+        }
 
         const submitBtn = document.getElementById('btn-submit-refund');
         if (submitBtn) {
@@ -147,10 +158,12 @@ function setupModalListeners() {
             await billingApi.requestRefund({
                 transactionId: txId,
                 amount: amount,
-                reason: reason
-            });
+                reason: reason,
+                idempotencyKey: refundRequestIdempotencyKey
+            }, refundRequestIdempotencyKey);
             alert('Refund request submitted successfully. It will be reviewed in accordance with policy.');
             refundModal?.classList.remove('open');
+            refundRequestIdempotencyKey = null;
             loadRefunds();
             refreshBillingData();
         } catch (err) {
@@ -526,18 +539,33 @@ async function openInvoiceDetailModal(invoiceId) {
 }
 
 async function handleDownloadPdf(invoiceId, invoiceNumber, docStatus) {
-    if (docStatus === 'PENDING') {
-        alert(`Document generation for invoice ${invoiceNumber} is currently pending. Please try again in a few moments.`);
-        return;
-    }
-    if (docStatus === 'FAILED') {
-        alert(`Invoice document generation encountered a delay. A new PDF is being generated from the immutable snapshot.`);
+    const downloadButton = document.getElementById('btn-modal-download-pdf');
+    const originalText = downloadButton?.textContent;
+    if (downloadButton) {
+        downloadButton.disabled = true;
+        downloadButton.textContent = 'Verifying document…';
     }
 
     try {
+        const document = await billingApi.getInvoiceDocument(invoiceId);
+        const status = document?.status || docStatus;
+        if (status === 'PENDING' || status === 'PENDING_GENERATION' || status === 'GENERATING') {
+            alert(`Document generation for invoice ${invoiceNumber} is in progress. Please try again shortly.`);
+            return;
+        }
+        if (status === 'GENERATION_FAILED' || status === 'STORAGE_FAILED' || status === 'FAILED') {
+            alert(`Invoice document verification is recovering a stored copy. Please retry in a moment.`);
+            return;
+        }
+        if (downloadButton) downloadButton.textContent = 'Downloading…';
         await billingApi.downloadInvoicePdf(invoiceId, invoiceNumber);
     } catch (err) {
         alert(`Download failed: ${err.message || err}. Please contact billing support if the issue persists.`);
+    } finally {
+        if (downloadButton) {
+            downloadButton.disabled = false;
+            downloadButton.textContent = originalText || 'Download PDF';
+        }
     }
 }
 
@@ -709,6 +737,7 @@ function openRefundModal(txId, txNo, maxAmount) {
         amtInput.max = maxAmount;
     }
     if (reasonInput) reasonInput.value = '';
+    refundRequestIdempotencyKey = createRequestIdempotencyKey();
 
     modal.classList.add('open');
 }
@@ -834,6 +863,13 @@ function formatCurrency(currency, amount) {
     } catch (e) {
         return `${cur} ${num.toFixed(2)}`;
     }
+}
+
+function createRequestIdempotencyKey() {
+    if (window.crypto?.randomUUID) return `refund-${window.crypto.randomUUID()}`;
+    const random = new Uint32Array(2);
+    window.crypto?.getRandomValues?.(random);
+    return `refund-${Date.now().toString(36)}-${random[0].toString(36)}${random[1].toString(36)}`;
 }
 
 function formatDate(dateInput) {

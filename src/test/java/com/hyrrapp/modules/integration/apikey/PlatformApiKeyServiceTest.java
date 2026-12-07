@@ -194,4 +194,40 @@ class PlatformApiKeyServiceTest {
         assertThat(oldKey.getStatus()).isEqualTo(ApiKeyStatus.REVOKED);
         verify(apiKeyRepository, times(2)).save(any(PlatformApiKey.class));
     }
+
+    @Test
+    void secondaryCompanyMembershipCanReadItsKey() {
+        PlatformApiKey key = companyKey(77L);
+        when(apiKeyRepository.findById(10L)).thenReturn(Optional.of(key));
+        when(authorizationService.canAccessScope(userPrincipal, IntegrationScope.COMPANY, 77L)).thenReturn(true);
+
+        assertThat(apiKeyService.getApiKeyMetadata(userPrincipal, 10L).getCompanyId()).isEqualTo(77L);
+        verify(authorizationService, never()).resolvePrimaryCompanyId(userPrincipal);
+    }
+
+    @Test
+    void companyMemberWithoutCredentialCapabilityCannotRevokeKey() {
+        PlatformApiKey key = companyKey(77L);
+        when(apiKeyRepository.findById(10L)).thenReturn(Optional.of(key));
+        when(authorizationService.canAccessScope(userPrincipal, IntegrationScope.COMPANY, 77L)).thenReturn(true);
+
+        assertThatThrownBy(() -> apiKeyService.revokeApiKey(userPrincipal, 10L, new RevokeApiKeyRequest("test")))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(authorizationService).hasCapability(userPrincipal, IntegrationCapability.MANAGE_CREDENTIALS,
+                IntegrationScope.COMPANY, 77L);
+        verify(apiKeyRepository, never()).save(any());
+    }
+
+    @Test
+    void missingPrincipalCannotReadKeyMetadata() {
+        assertThatThrownBy(() -> apiKeyService.getApiKeyMetadata(null, 10L))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(apiKeyRepository);
+    }
+
+    private PlatformApiKey companyKey(Long companyId) {
+        return PlatformApiKey.builder().id(10L).keyIdentifier("test-key").name("Company key")
+                .ownershipScope(IntegrationScope.COMPANY).companyId(companyId).ownerUserId(3L)
+                .status(ApiKeyStatus.ACTIVE).scopes("READ_JOBS").build();
+    }
 }

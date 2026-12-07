@@ -13,7 +13,7 @@ export interface SystemAdminFeatureSchedulesPageProps {
 export const SystemAdminFeatureSchedulesPage: React.FC<SystemAdminFeatureSchedulesPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { schedules, loading, status, setStatus, refresh, cancel } = useFeatureSchedules();
+  const { schedules, loading, error, status, setStatus, refresh, cancel } = useFeatureSchedules();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Scheduled Releases">
@@ -37,13 +37,14 @@ export const SystemAdminFeatureSchedulesPage: React.FC<SystemAdminFeatureSchedul
           </button>
         </div>
 
-        <FeatureSchedulesTable
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {!error && <FeatureSchedulesTable
           schedules={schedules}
           loading={loading}
           status={status}
           onStatusChange={setStatus}
           onCancel={cancel}
-        />
+        />}
 
         <SystemAdminFooterSection />
       </main>

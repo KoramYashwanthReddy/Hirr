@@ -106,14 +106,21 @@ export const subscriptionApi = {
     /**
      * Submits an authorized subscription cancellation request.
      */
-    async cancelSubscription(companyId = null, reason = 'Customer request', feedback = '', immediate = false) {
+    async cancelSubscription(companyId = null, reason = 'Customer request', feedback = '', immediate = false, idempotencyKey) {
         const body = {
             immediate,
             reason,
             feedback,
-            companyId
+            companyId,
+            idempotencyKey
         };
-        return apiClient.post('/api/v1/billing/subscriptions/lifecycle/cancel', body);
+        return apiClient.request('/api/v1/billing/subscriptions/lifecycle/cancel', {
+            method: 'POST',
+            body,
+            idempotencyKey,
+            idempotent: true,
+            retries: 2
+        });
     },
 
     /**

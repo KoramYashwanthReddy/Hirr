@@ -26,8 +26,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataIntegrityViolationException;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -417,8 +419,24 @@ public class ReferralLedgerServiceImpl implements ReferralLedgerService {
             LocalDateTime toDate,
             Pageable pageable
     ) {
-        return journalRepository.searchJournals(companyId, status, sourceModule, fromDate, toDate, pageable)
-                .map(this::mapToDto);
+        Specification<ReferralLedgerJournalEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("companyId"), companyId));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("postingStatus"), status));
+            }
+            if (sourceModule != null && !sourceModule.isBlank()) {
+                predicates.add(cb.equal(root.get("sourceModule"), sourceModule.trim()));
+            }
+            if (fromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("postedAt"), fromDate));
+            }
+            if (toDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("postedAt"), toDate));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return journalRepository.findAll(spec, pageable).map(this::mapToDto);
     }
 
     @Override

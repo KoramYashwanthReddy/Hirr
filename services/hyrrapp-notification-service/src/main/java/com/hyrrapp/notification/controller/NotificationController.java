@@ -42,10 +42,14 @@ public class NotificationController {
     private static final int MAX_PAGE_SIZE = 50;
 
     private Long resolveUserId(Authentication authentication, String headerUserId) {
-        if (authentication != null && authentication.getPrincipal() instanceof NotificationPrincipal principal) {
-            if (principal.getId() != null) {
-                return principal.getId();
-            }
+        return resolvePrincipal(authentication).getId();
+    }
+
+    private NotificationPrincipal resolvePrincipal(Authentication authentication) {
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof NotificationPrincipal principal
+                && principal.isEnabled() && principal.getId() != null && principal.getId() > 0) {
+            return principal;
         }
         throw new org.springframework.security.access.AccessDeniedException("Authenticated user context is missing or invalid");
     }
@@ -69,19 +73,15 @@ public class NotificationController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "desc") String sortDirection
     ) {
-        // Module 24 compatibility: if legacy email param is provided
+        NotificationPrincipal principal = resolvePrincipal(authentication);
+        // Module 24 compatibility: preserve the legacy response shape for the caller's own email.
         if (email != null && !email.isBlank()) {
-            List<NotificationEvent> events = deliveryService.getNotificationsByEmail(email);
-            Long callerTenant = InternalTenantContext.getCompanyId();
-            if (callerTenant != null) {
-                events = events.stream()
-                        .filter(n -> n.getTenantId() == null || n.getTenantId().equals(callerTenant))
-                        .toList();
-            }
+            List<NotificationEvent> events = deliveryService.getNotificationsByEmail(
+                    email, principal, createPageable(page, size, sortDirection));
             return ResponseEntity.ok(ApiResponse.success("Notifications retrieved successfully", events));
         }
 
-        Long userId = resolveUserId(authentication, headerUserId);
+        Long userId = principal.getId();
         Pageable pageable = createPageable(page, size, sortDirection);
 
         NotificationStatus notificationStatus = null;
@@ -155,14 +155,14 @@ public class NotificationController {
             Authentication authentication,
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId
     ) {
-        // Module 24 compatibility: if legacy event ID
-        boolean legacyUpdated = deliveryService.markAsRead(id);
+        NotificationPrincipal principal = resolvePrincipal(authentication);
+        // Module 24 compatibility: legacy events are updated only for their verified recipient.
+        boolean legacyUpdated = deliveryService.markAsRead(id, principal);
         if (legacyUpdated) {
             return ResponseEntity.ok(ApiResponse.success("Notification marked as read", true));
         }
 
-        Long userId = resolveUserId(authentication, headerUserId);
-        NotificationResponse response = notificationService.markAsRead(id, userId);
+        NotificationResponse response = notificationService.markAsRead(id, principal.getId());
         return ResponseEntity.ok(ApiResponse.success("Notification marked as read", response));
     }
 

@@ -80,26 +80,11 @@ export const billingApi = {
      * Downloads the official invoice PDF through authenticated stream.
      */
     async downloadInvoicePdf(invoiceId, invoiceNumber) {
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        const url = `/api/v1/billing/customer/invoices/${invoiceId}/download`;
-
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(errorText || `Download failed with status ${response.status}`);
-        }
-
-        const blob = await response.blob();
+        const blob = await apiClient.download(`/api/v1/billing/customer/invoices/${invoiceId}/download`);
         const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = downloadUrl;
-        a.download = `Invoice-${invoiceNumber || invoiceId}.pdf`;
+        a.download = blob.filename || `Invoice-${invoiceNumber || invoiceId}.pdf`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -143,10 +128,13 @@ export const billingApi = {
     /**
      * Requests a customer refund for a transaction.
      */
-    async requestRefund(data) {
+    async requestRefund(data, idempotencyKey) {
         const res = await apiClient.request('/api/v1/billing/refunds/request', {
             method: 'POST',
-            body: JSON.stringify(data)
+            body: data,
+            idempotencyKey,
+            idempotent: true,
+            retries: 2
         });
         return res.data || res;
     },

@@ -41,13 +41,20 @@ public class InvoiceDocumentManagementServiceImpl implements InvoiceDocumentMana
 
     @Override
     @Transactional
-    public InvoiceDocumentEntity ensureDocumentGenerated(InvoiceEntity invoice, String actor) {
-        if (invoice == null) {
+    public InvoiceDocumentEntity ensureDocumentGenerated(InvoiceEntity requestedInvoice, String actor) {
+        if (requestedInvoice == null) {
             throw new IllegalArgumentException("Cannot generate document for null invoice");
         }
 
+        Long invoiceId = requestedInvoice.getId();
+        // The invoice is the stable aggregate root. Locking it also serializes
+        // the first document creation, when there is no child row to lock yet.
+        InvoiceEntity invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + invoiceId));
+
         // Check if a document already exists and is stored
-        Optional<InvoiceDocumentEntity> latestOpt = documentRepository.findTopByInvoiceIdOrderByDocumentVersionDesc(invoice.getId());
+        List<InvoiceDocumentEntity> lockedDocuments = documentRepository.findByInvoiceIdForUpdate(invoice.getId());
+        Optional<InvoiceDocumentEntity> latestOpt = lockedDocuments.stream().findFirst();
         if (latestOpt.isPresent()) {
             InvoiceDocumentEntity doc = latestOpt.get();
             if (doc.getStatus() == InvoiceDocumentStatus.STORED && storageService.exists(doc.getStorageReference())) {
@@ -218,7 +225,7 @@ public class InvoiceDocumentManagementServiceImpl implements InvoiceDocumentMana
         InvoiceEntity invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + invoiceId));
 
-        InvoiceDocumentEntity doc = documentRepository.findTopByInvoiceIdOrderByDocumentVersionDesc(invoiceId)
+        InvoiceDocumentEntity doc = documentRepository.findByInvoiceIdForUpdate(invoiceId).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("No document found to retry storage"));
 
         try {
@@ -250,6 +257,7 @@ public class InvoiceDocumentManagementServiceImpl implements InvoiceDocumentMana
     }
 
     @Override
+    @Transactional
     public byte[] getDocumentBytesForDownload(Long invoiceId, String actorEmail, String actorRole) {
         InvoiceEntity invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + invoiceId));
@@ -257,18 +265,23 @@ public class InvoiceDocumentManagementServiceImpl implements InvoiceDocumentMana
         InvoiceDocumentEntity doc = ensureDocumentGenerated(invoice, actorEmail);
 
         if (doc.getStatus() == InvoiceDocumentStatus.STORED && doc.getStorageReference() != null
-                && storageService.exists(doc.getStorageReference())) {
+                && storageService.verifyIntegrity(doc.getStorageReference(), doc.getChecksumSha256())) {
             recordAudit(actorEmail, "INVOICE_DOCUMENT_DOWNLOADED", invoiceId.toString(), "SUCCESS",
                     "Downloaded invoice PDF " + invoice.getInvoiceNumber() + " (v" + doc.getDocumentVersion() + ")", null);
             return storageService.retrieveDocument(doc.getStorageReference());
         }
 
-        // On-the-fly rendering fallback if storage is temporarily missing
-        InvoiceFinancialSnapshotDto snapshot = resolveSnapshot(invoice);
-        byte[] bytes = pdfGenerator.generatePdf(snapshot);
+        recordAudit(actorEmail, "INVOICE_DOCUMENT_INTEGRITY_FAILED", invoiceId.toString(), "WARNING",
+                "Stored invoice PDF failed availability or checksum verification; regeneration required", null);
+        InvoiceDocumentEntity restored = retryDocumentStorage(invoiceId, actorEmail);
+        if (restored.getStatus() != InvoiceDocumentStatus.STORED || restored.getStorageReference() == null
+                || !storageService.verifyIntegrity(restored.getStorageReference(), restored.getChecksumSha256())) {
+            throw new IllegalStateException("Invoice document is temporarily unavailable; integrity verification failed");
+        }
+
         recordAudit(actorEmail, "INVOICE_DOCUMENT_DOWNLOADED", invoiceId.toString(), "SUCCESS",
-                "Downloaded on-the-fly invoice PDF " + invoice.getInvoiceNumber(), null);
-        return bytes;
+                "Downloaded restored invoice PDF " + invoice.getInvoiceNumber() + " (v" + restored.getDocumentVersion() + ")", null);
+        return storageService.retrieveDocument(restored.getStorageReference());
     }
 
     @Override

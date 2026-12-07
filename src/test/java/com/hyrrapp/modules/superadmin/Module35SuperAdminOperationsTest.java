@@ -423,7 +423,7 @@ class Module35SuperAdminOperationsTest {
         }
 
         @Test
-        @DisplayName("Should execute rollback by generating a new version referencing the target rollback version")
+        @DisplayName("Should request rollback approval without publishing or self-approving")
         void testRollbackConfiguration() {
             PlatformConfigurationChangeEntity v1 = PlatformConfigurationChangeEntity.builder()
                     .changeRef("CFG-V1")
@@ -463,9 +463,46 @@ class Module35SuperAdminOperationsTest {
 
             assertThat(rolledBackDto).isNotNull();
             assertThat(rolledBackDto.getVersion()).isEqualTo(3); // New version created
-            assertThat(rolledBackDto.getStatus()).isEqualTo(ConfigurationChangeStatus.PUBLISHED);
+            assertThat(rolledBackDto.getStatus()).isEqualTo(ConfigurationChangeStatus.PENDING_APPROVAL);
+            assertThat(rolledBackDto.getApprovedBy()).isNull();
+            assertThat(rolledBackDto.getPublishedAt()).isNull();
+            assertThat(v2.getStatus()).isEqualTo(ConfigurationChangeStatus.PUBLISHED);
             assertThat(rolledBackDto.getProposedValue()).isEqualTo("1000"); // Reverted to previous value
             assertThat(rolledBackDto.getJustification()).contains("ROLLBACK to v1");
+        }
+
+        @Test
+        @DisplayName("Should reject rollback from a draft or to an unpublished version")
+        void testRollbackRequiresPublishedVersions() {
+            PlatformConfigurationChangeEntity draft = PlatformConfigurationChangeEntity.builder()
+                    .changeRef("CFG-DRAFT")
+                    .configKey("hyrrapp.ratelimit.requests-per-minute")
+                    .status(ConfigurationChangeStatus.DRAFT)
+                    .version(2)
+                    .build();
+            PlatformConfigurationChangeEntity published = PlatformConfigurationChangeEntity.builder()
+                    .changeRef("CFG-PUBLISHED")
+                    .configKey(draft.getConfigKey())
+                    .status(ConfigurationChangeStatus.PUBLISHED)
+                    .version(3)
+                    .build();
+            RollbackConfigurationRequest request = RollbackConfigurationRequest.builder()
+                    .targetVersion(2)
+                    .justification("Restore previous value")
+                    .build();
+
+            when(configRepo.findByChangeRef("CFG-DRAFT")).thenReturn(Optional.of(draft));
+            assertThatThrownBy(() -> configGovernanceService.rollbackConfiguration("CFG-DRAFT", request, "admin"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Only PUBLISHED");
+
+            when(configRepo.findByChangeRef("CFG-PUBLISHED")).thenReturn(Optional.of(published));
+            when(configRepo.findByConfigKeyOrderByVersionDesc(published.getConfigKey()))
+                    .thenReturn(List.of(published, draft));
+            assertThatThrownBy(() -> configGovernanceService.rollbackConfiguration("CFG-PUBLISHED", request, "admin"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("previously published");
+            verify(configRepo, never()).save(any(PlatformConfigurationChangeEntity.class));
         }
     }
 

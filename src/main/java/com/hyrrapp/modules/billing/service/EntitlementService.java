@@ -403,16 +403,28 @@ public class EntitlementService {
                 ? subscriptionRepository.findByCompanyIdAndStatus(accountId, SubscriptionStatus.ACTIVE)
                 : subscriptionRepository.findByUserIdAndStatus(accountId, SubscriptionStatus.ACTIVE);
 
-        String planName = "No Active Plan";
+        String planName = null;
         String status = "INACTIVE";
-        List<String> features = List.of("Standard search", "Basic dashboard access");
+        List<String> features = new ArrayList<>();
 
         if (subOpt.isPresent()) {
             SubscriptionEntity sub = subOpt.get();
             status = sub.getStatus().name();
             Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(sub.getPlanId());
             if (planOpt.isPresent()) {
-                planName = planOpt.get().getName();
+                SubscriptionPlanEntity plan = planOpt.get();
+                planName = plan.getName();
+                if (plan.getFeaturesJson() != null && !plan.getFeaturesJson().isBlank()) {
+                    String json = plan.getFeaturesJson().trim();
+                    if (json.startsWith("[") && json.endsWith("]")) {
+                        for (String part : json.substring(1, json.length() - 1).split(",")) {
+                            String feature = part.trim().replace("\"", "");
+                            if (!feature.isEmpty()) features.add(feature);
+                        }
+                    } else {
+                        features.add(json);
+                    }
+                }
             }
         }
 

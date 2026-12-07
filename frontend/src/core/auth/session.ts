@@ -7,6 +7,7 @@ const REFRESH_CHANNEL_NAME = 'hyrr-auth-refresh-v1';
 const REFRESH_COORDINATION_SETTLE_MS = 40;
 let refreshInFlight: Promise<string | null> | null = null;
 let accessToken: string | null = null;
+let verifiedBrowserRole: string | null = null;
 const refreshSourceId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 const refreshChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(REFRESH_CHANNEL_NAME) : null;
 const peerRefreshes = new Set<string>();
@@ -47,6 +48,7 @@ export function getCurrentUserData(): { id?: string | number; email?: string; ro
 }
 
 export function getCurrentUserRole(): string | null {
+  if (verifiedBrowserRole) return verifiedBrowserRole;
   try {
     const user = getCurrentUserData();
     if (user?.role) return String(user.role).toUpperCase();
@@ -55,6 +57,11 @@ export function getCurrentUserRole(): string | null {
   } catch {
     return null;
   }
+}
+
+/** A server-confirmed role for workspace presentation; never used as API authority. */
+export function setVerifiedBrowserRole(role: string | null): void {
+  verifiedBrowserRole = role;
 }
 
 export function isPlatformAdminRole(role?: string | null): boolean {
@@ -85,6 +92,7 @@ export function getBrowserAccessToken(): string | null {
 }
 
 export function setBrowserAccessToken(token: string | null): void {
+  if (accessToken !== token) verifiedBrowserRole = null;
   accessToken = token;
   purgePersistedAccessTokens();
 }

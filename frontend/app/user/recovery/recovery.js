@@ -417,6 +417,11 @@
             alert('Please provide a payment method token.');
             return;
         }
+        if (!/^[A-Za-z0-9_:-]{1,128}$/.test(token)
+                || (mandate && !/^[A-Za-z0-9_:-]{1,128}$/.test(mandate))) {
+            alert('Use the token or mandate ID supplied by your payment provider. Do not enter card details.');
+            return;
+        }
 
         try {
             submitBtn.disabled = true;

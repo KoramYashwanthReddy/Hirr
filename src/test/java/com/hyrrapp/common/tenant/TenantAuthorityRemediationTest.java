@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
@@ -139,5 +140,80 @@ class TenantAuthorityRemediationTest {
         request.addHeader("X-Company-ID", "43");
         assertThrows(BadRequestException.class, () -> service.resolveAndValidateTenant(admin, request));
         verifyNoInteractions(companies, memberships);
+    }
+
+    @Test
+    void repeatedOrEmptySelectorsFailBeforeDatabaseRead() {
+        MockHttpServletRequest repeatedHeader = new MockHttpServletRequest("GET", "/api/company/42/settings");
+        repeatedHeader.addHeader("X-Company-ID", "42");
+        repeatedHeader.addHeader("X-Company-ID", "43");
+        assertThrows(BadRequestException.class, () -> service.resolveAndValidateTenant(admin, repeatedHeader));
+
+        MockHttpServletRequest repeatedParameter = new MockHttpServletRequest("GET", "/api/company/42/settings");
+        repeatedParameter.addParameter("companyId", "42", "43");
+        assertThrows(BadRequestException.class, () -> service.resolveAndValidateTenant(admin, repeatedParameter));
+
+        MockHttpServletRequest emptyHeader = new MockHttpServletRequest("GET", "/api/auth/me");
+        emptyHeader.addHeader("X-Company-ID", " ");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reachedApplication = new AtomicBoolean();
+        assertDoesNotThrow(() -> new TenantContextFilter(service).doFilter(emptyHeader, response,
+                (req, res) -> reachedApplication.set(true)));
+        assertEquals(400, response.getStatus());
+        assertFalse(reachedApplication.get());
+        verifyNoInteractions(companies, memberships);
+    }
+
+    @Test
+    void malformedSelectorIsRejectedWithoutReflectingClientInput() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/company/settings");
+        request.addHeader("X-Company-ID", "malicious\r\nvalue");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reachedApplication = new AtomicBoolean();
+
+        new TenantContextFilter(service).doFilter(request, response,
+                (req, res) -> reachedApplication.set(true));
+
+        assertEquals(400, response.getStatus());
+        assertFalse(reachedApplication.get());
+        assertFalse(response.getContentAsString().contains("malicious"));
+        verifyNoInteractions(companies, memberships);
+    }
+
+    @Test
+    void verifiedTenantRoleReplacesStaleRolesAcrossRequestsAndPathSelectors() throws Exception {
+        UserPrincipal stalePrincipal = UserPrincipal.builder().id(7L).email("member@example.test")
+                .role(Role.USER).enabled(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_USER"),
+                        new SimpleGrantedAuthority("ROLE_COMPANY_OWNER"))).build();
+        when(companies.findById(42L)).thenReturn(Optional.of(
+                Company.builder().id(42L).name("Example").status("ACTIVE").build()));
+        when(memberships.findByCompanyIdAndUserId(42L, 7L)).thenReturn(Optional.of(
+                CompanyMember.builder().companyId(42L).userId(7L)
+                        .status(CompanyMemberStatus.ACTIVE).role(CompanyRole.RECRUITER).build()));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                stalePrincipal, null, stalePrincipal.getAuthorities()));
+        TenantContextFilter filter = new TenantContextFilter(service);
+        MockHttpServletRequest allowed = new MockHttpServletRequest("GET", "/api/v1/billing/company/42/invoices");
+        filter.doFilter(allowed, new MockHttpServletResponse(), (req, res) -> {
+            assertEquals(42L, TenantContextHolder.getTenantId());
+            assertEquals(List.of("ROLE_RECRUITER", "ROLE_USER"),
+                    SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                            .map(a -> a.getAuthority()).sorted().toList());
+        });
+        assertNull(TenantContextHolder.getTenantId());
+
+        MockHttpServletRequest mismatched = new MockHttpServletRequest("GET", "/api/v1/billing/company/42/invoices");
+        mismatched.addHeader("X-Company-ID", "43");
+        MockHttpServletResponse denied = new MockHttpServletResponse();
+        AtomicBoolean reachedApplication = new AtomicBoolean();
+        filter.doFilter(mismatched, denied, (req, res) -> reachedApplication.set(true));
+        assertEquals(400, denied.getStatus());
+        assertFalse(reachedApplication.get());
+        assertNull(TenantContextHolder.getTenantId());
     }
 }

@@ -131,6 +131,11 @@ public class ProfileDocumentsAndSecureStorageTest {
         );
 
         profileController = new ProfileController(profileService);
+        org.springframework.test.util.ReflectionTestUtils.setField(profileService, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(
+                        org.mockito.Mockito.mock(com.hyrrapp.modules.application.repository.JobApplicationRepository.class),
+                        org.mockito.Mockito.mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class),
+                        org.mockito.Mockito.mock(com.hyrrapp.modules.user.service.ProfilePrivacyService.class)));
 
         owner = new User();
         owner.setId(100L);

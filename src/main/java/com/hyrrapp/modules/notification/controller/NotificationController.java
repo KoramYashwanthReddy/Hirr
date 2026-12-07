@@ -7,6 +7,7 @@ import com.hyrrapp.modules.notification.dto.NotificationResponse;
 import com.hyrrapp.modules.notification.dto.UnreadNotificationCountResponse;
 import com.hyrrapp.modules.notification.dto.UpdateNotificationPreferenceRequest;
 import com.hyrrapp.modules.notification.service.NotificationService;
+import com.hyrrapp.modules.notification.service.NotificationSsePublisher;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -34,9 +35,9 @@ import java.util.UUID;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final NotificationSsePublisher ssePublisher;
 
     private static final java.util.concurrent.ConcurrentHashMap<String, StreamTicket> ticketStore = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.List<org.springframework.web.servlet.mvc.method.annotation.SseEmitter>> activeEmitters = new java.util.concurrent.ConcurrentHashMap<>();
 
     private record StreamTicket(String username, long expiresAt) {
         boolean isExpired() {
@@ -142,38 +143,7 @@ public class NotificationController {
             throw new org.springframework.security.access.AccessDeniedException("Valid authentication or stream ticket is required to connect to notification stream");
         }
 
-        org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter =
-                new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(180_000L);
-
-        final String finalUser = username;
-        activeEmitters.computeIfAbsent(finalUser, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(emitter);
-
-        emitter.onCompletion(() -> removeEmitter(finalUser, emitter));
-        emitter.onTimeout(() -> {
-            removeEmitter(finalUser, emitter);
-            emitter.complete();
-        });
-        emitter.onError(e -> removeEmitter(finalUser, emitter));
-
-        try {
-            emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event()
-                    .name("connected")
-                    .data(Map.of("status", "connected", "username", finalUser, "timestamp", System.currentTimeMillis())));
-        } catch (Exception ex) {
-            emitter.completeWithError(ex);
-        }
-
-        return emitter;
-    }
-
-    private void removeEmitter(String username, org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter) {
-        java.util.List<org.springframework.web.servlet.mvc.method.annotation.SseEmitter> list = activeEmitters.get(username);
-        if (list != null) {
-            list.remove(emitter);
-            if (list.isEmpty()) {
-                activeEmitters.remove(username);
-            }
-        }
+        return ssePublisher.register(username);
     }
 
     @GetMapping("/push/vapid-public-key")

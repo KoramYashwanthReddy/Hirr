@@ -47,7 +47,7 @@ public class FeatureAnalyticsEventBuffer {
         return added;
     }
 
-    @Scheduled(fixedDelay = 2000)
+    @Scheduled(fixedDelayString = "${hyrrapp.featureflag.analytics-flush-ms:15000}")
     public void scheduledFlush() {
         if (queue.isEmpty()) return;
         flushBatch();

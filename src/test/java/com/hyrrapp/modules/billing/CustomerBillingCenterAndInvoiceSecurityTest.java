@@ -20,6 +20,7 @@ import com.hyrrapp.modules.billing.refund.RefundOrchestrationService;
 import com.hyrrapp.modules.billing.refund.dto.RefundResponseDto;
 import com.hyrrapp.modules.billing.repository.*;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.permission.BillingPermission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -267,6 +268,10 @@ public class CustomerBillingCenterAndInvoiceSecurityTest {
         when(invoiceRepository.findByBillingAccountIdOrderByCreatedAtDesc(1001L)).thenReturn(List.of(candidateInvoice));
 
         when(billingOwnershipGuard.assertCanAccessInvoice(candidateAuth, 7001L)).thenReturn(candidateInvoice);
+        when(billingOwnershipGuard.assertCanAccessInvoice(candidateAuth, 7001L, BillingPermission.BILLING_INVOICE_VIEW))
+                .thenReturn(candidateInvoice);
+        when(billingOwnershipGuard.assertCanAccessInvoice(candidateAuth, 7001L, BillingPermission.BILLING_INVOICE_DOWNLOAD))
+                .thenReturn(candidateInvoice);
         doThrow(new TenantAccessViolationException("Access denied: You do not own this invoice"))
                 .when(billingOwnershipGuard).assertCanAccessInvoice(attackerAuth, 7001L);
 
@@ -344,7 +349,7 @@ public class CustomerBillingCenterAndInvoiceSecurityTest {
         assertThat(body.getTaxAmount()).isEqualByComparingTo("242.54");
         assertThat(body.getDocumentHash()).isEqualTo("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-        verify(billingOwnershipGuard).assertCanAccessInvoice(candidateAuth, 7001L);
+        verify(billingOwnershipGuard).assertCanAccessInvoice(candidateAuth, 7001L, BillingPermission.BILLING_INVOICE_VIEW);
     }
 
     // =========================================================================
@@ -366,7 +371,7 @@ public class CustomerBillingCenterAndInvoiceSecurityTest {
         assertThat(response.getHeaders().getFirst("X-Content-Type-Options")).isEqualTo("nosniff");
         assertThat(response.getBody()).isEqualTo(expectedPdfBytes);
 
-        verify(billingOwnershipGuard).assertCanAccessInvoice(candidateAuth, 7001L);
+        verify(billingOwnershipGuard).assertCanAccessInvoice(candidateAuth, 7001L, BillingPermission.BILLING_INVOICE_DOWNLOAD);
     }
 
     // =========================================================================

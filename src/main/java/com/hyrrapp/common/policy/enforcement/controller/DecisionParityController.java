@@ -32,9 +32,8 @@ public class DecisionParityController {
             @RequestParam(required = false) Long tenantId,
             @AuthenticationPrincipal UserPrincipal principal) {
         mapper.authorizeDiagnosticScope(tenantId, principal);
-        ParityCoverageReport coverage = parityService.computeCoverage(domainId);
-        List<DecisionComparisonDto> comparisons = parityService.recentComparisons(domainId).stream()
-                .filter(c -> tenantId == null || tenantId.equals(c.getCompanyId()))
+        ParityCoverageReport coverage = parityService.computeCoverage(domainId, tenantId);
+        List<DecisionComparisonDto> comparisons = parityService.recentComparisons(domainId, tenantId).stream()
                 .map(mapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success("Decision parity overview retrieved",
                 new ParitySummaryDto(coverage, comparisons)));
@@ -47,8 +46,7 @@ public class DecisionParityController {
             @RequestParam(required = false) Long tenantId,
             @AuthenticationPrincipal UserPrincipal principal) {
         mapper.authorizeDiagnosticScope(tenantId, principal);
-        List<ShadowEvaluationDto> list = parityService.recentShadowEvaluations(domainId).stream()
-                .filter(s -> tenantId == null || tenantId.equals(s.getCompanyId()))
+        List<ShadowEvaluationDto> list = parityService.recentShadowEvaluations(domainId, tenantId).stream()
                 .map(mapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success("Shadow evaluations retrieved", list));
     }
@@ -60,8 +58,7 @@ public class DecisionParityController {
             @RequestParam(required = false) Long tenantId,
             @AuthenticationPrincipal UserPrincipal principal) {
         mapper.authorizeDiagnosticScope(tenantId, principal);
-        List<DecisionComparisonDto> list = parityService.recentComparisons(domainId).stream()
-                .filter(c -> tenantId == null || tenantId.equals(c.getCompanyId()))
+        List<DecisionComparisonDto> list = parityService.recentComparisons(domainId, tenantId).stream()
                 .map(mapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success("Decision comparisons retrieved", list));
     }

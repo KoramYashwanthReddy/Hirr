@@ -137,6 +137,8 @@ public class SecurityConfig {
                                 "/device-trust/**",
                                 "/2fa",
                                 "/2fa/**",
+                                "/invitation",
+                                "/invitation/**",
                                 "/welcome",
                                 "/welcome/**",
                                 "/app/welcome",
@@ -293,6 +295,16 @@ public class SecurityConfig {
                                 "/api/v1/support/analytics/bi/catalog",
                                 "/api/v1/telemetry/**"
                         ).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/audit/**")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/audit/integrity/verify")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN")
+                        .requestMatchers("/api/v1/audit/**")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/iam/analytics/**")
+                        .hasAnyRole("SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/iam/performance/**")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
                                 "/api/notifications/stream",
@@ -380,6 +392,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/support/acceptance-testing/**").authenticated()
                         .requestMatchers("/api/v1/support/load-recovery/**").authenticated()
                         .requestMatchers("/api/v1/support/roadmap-closure/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/support/audit/**")
+                            .hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN")
                         .requestMatchers("/api/v1/support/audit/**").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN")
                         .requestMatchers("/api/v1/support/requirements/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/architecture/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
@@ -396,11 +410,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/support/migrations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/identity/**").hasAnyRole("SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/authorization/**").hasAnyRole("SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/support/teams/**")
+                            .hasAnyRole("SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
                         .requestMatchers("/api/v1/support/teams/**").hasAnyRole("SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/verification/**").hasAnyRole("SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/tenant-isolation/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/tickets/*/internal-notes/**").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/v1/support/tickets/summary").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/support/tickets/summary").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "SUPPORT_AUDITOR", "ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/support/tickets/agent/**")
+                            .hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
                         .requestMatchers("/api/v1/support/tickets/agent/**").hasAnyRole("SUPPORT_AGENT", "SUPPORT_SPECIALIST", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/tickets/audits").hasAnyRole("SUPPORT_AUDITOR", "SUPPORT_MANAGER", "SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/support/tickets/**").authenticated()

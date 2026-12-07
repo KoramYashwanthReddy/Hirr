@@ -599,11 +599,9 @@ public class Module20EnterpriseBillingAuditAndReleaseReadinessTest {
         @Test
         @DisplayName("Missing master encryption key fails securely without silent plaintext fallback")
         void testMissingEncryptionKeyFailsSecurely() {
-            // Must derive a deterministic fallback or throw error, never emit plaintext
-            DataProtectionEncryptionService svc = new DataProtectionEncryptionServiceImpl("", "v1");
-            String enc = svc.encrypt("test-data", null);
-            assertThat(enc).startsWith("ENC:v1:");
-            assertThat(svc.decrypt(enc, null)).isEqualTo("test-data");
+            assertThatThrownBy(() -> new DataProtectionEncryptionServiceImpl("", "v1"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("dedicated KMS/Vault-managed billing encryption key is required");
         }
 
         @Test

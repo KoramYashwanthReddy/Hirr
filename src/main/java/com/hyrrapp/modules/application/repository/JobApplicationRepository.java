@@ -18,6 +18,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByIdAndUserId(Long id, Long userId);
 
+    java.util.List<JobApplication> findByUserIdAndResumeDocumentId(Long userId, Long resumeDocumentId);
+
     void deleteByIdAndUserId(Long id, Long userId);
 
     java.util.List<JobApplication> findByUserIdOrderByCreatedAtDesc(Long userId);

@@ -9,7 +9,7 @@ import { auditAdminStyles } from '../styles/audit-admin.styles';
 
 export const AuditAdminDashboardPage: React.FC = () => {
   const {
-    logs,
+    logs, page, totalPages, setPage, error,
     chainState,
     isLoading,
     isVerifying,
@@ -20,7 +20,7 @@ export const AuditAdminDashboardPage: React.FC = () => {
 
   return (
     <AdminConsoleLayout activeRole="AUDIT_ADMIN" pageTitle="Audit Admin">
-      <div className={auditAdminStyles.main}>
+      <main className={auditAdminStyles.main}>
         <AuditAdminHeader
           chainState={chainState}
           isLoading={isLoading}
@@ -34,10 +34,16 @@ export const AuditAdminDashboardPage: React.FC = () => {
           onVerify={verifyChain}
         />
 
-        <AuditJournalTable logs={logs} />
+        {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
+        {isLoading ? <p role="status">Loading audit events...</p> : <AuditJournalTable logs={logs} />}
+        <div className="flex items-center justify-end gap-3 text-sm">
+          <button type="button" disabled={page === 0 || isLoading} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page + 1} of {Math.max(1, totalPages)}</span>
+          <button type="button" disabled={page + 1 >= totalPages || isLoading} onClick={() => setPage(page + 1)}>Next</button>
+        </div>
 
-        <ForensicExportCard />
-      </div>
+        <ForensicExportCard logs={logs} />
+      </main>
     </AdminConsoleLayout>
   );
 };

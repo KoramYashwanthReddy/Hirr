@@ -21,6 +21,9 @@ public class PrivilegedRoleAssignmentRequest {
     @NotBlank(message = "Step-up authorization token is required")
     private String stepUpAuthToken;
 
+    @NotBlank(message = "Approved access request ID is required")
+    private String approvedRequestId;
+
     @NotBlank(message = "Reason / justification is required")
     private String reason;
 }

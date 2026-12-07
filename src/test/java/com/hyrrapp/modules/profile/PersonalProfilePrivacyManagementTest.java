@@ -516,6 +516,16 @@ public class PersonalProfilePrivacyManagementTest {
         );
 
         ReflectionTestUtils.setField(profileService, "profilePrivacyService", privacyService);
+        var applications = mock(com.hyrrapp.modules.application.repository.JobApplicationRepository.class);
+        var recruitment = mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class);
+        lenient().doAnswer(invocation -> {
+            if (!recruiterUser.getEmail().equals(invocation.getArgument(1))) {
+                throw new AccessDeniedException("Recruitment membership required");
+            }
+            return null;
+        }).when(recruitment).authorizeApplication(any(), any(), any());
+        ReflectionTestUtils.setField(profileService, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(applications, recruitment, privacyService));
 
         UserProfilePrivacy noResumePrivacy = createPrivacySettings(ProfileVisibilityMode.PUBLIC);
         noResumePrivacy.setShowResumes(false);
@@ -527,6 +537,12 @@ public class PersonalProfilePrivacyManagementTest {
         doc.setStorageReference("users/101/resume.pdf");
         doc.setOriginalFilename("resume.pdf");
         doc.setMimeType("application/pdf");
+        doc.setCategory("RESUME");
+        doc.setActive(true);
+
+        var application = com.hyrrapp.modules.application.entity.JobApplication.builder()
+                .id(12L).user(owner).companyId(50L).resumeDocumentId(10L).build();
+        when(applications.findByUserIdAndResumeDocumentId(owner.getId(), 10L)).thenReturn(List.of(application));
 
         when(userDocumentRepository.findById(10L)).thenReturn(Optional.of(doc));
         when(documentStorageService.retrieveDocument("users/101/resume.pdf")).thenReturn(new byte[]{1, 2, 3});

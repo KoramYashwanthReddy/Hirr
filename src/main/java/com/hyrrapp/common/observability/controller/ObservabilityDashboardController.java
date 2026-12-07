@@ -87,11 +87,15 @@ public class ObservabilityDashboardController {
             if (errSearch != null) {
                 errorsTotal = (long) errSearch.counters().stream().mapToDouble(Counter::count).sum();
             }
-            var timerSearch = registry.find(HttpRequestObservabilityMetrics.METRIC_HTTP_REQUEST_DURATION);
+            var timerSearch = registry.find(HttpRequestObservabilityMetrics.METRIC_HTTP_REQUEST_DURATION_ALL);
             if (timerSearch != null) {
                 Optional<Timer> timer = timerSearch.timers().stream().findFirst();
                 if (timer.isPresent() && timer.get().count() > 0) {
-                    p95Ms = timer.get().mean(TimeUnit.MILLISECONDS);
+                    for (var percentile : timer.get().takeSnapshot().percentileValues()) {
+                        if (percentile.percentile() == 0.95) {
+                            p95Ms = percentile.value(TimeUnit.MILLISECONDS);
+                        }
+                    }
                 }
             }
         }

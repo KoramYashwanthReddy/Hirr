@@ -107,12 +107,12 @@ public class DecisionParityService {
         shadowRepository.save(shadow);
 
         boolean obligationDiff = !new HashSet<>(canonical.mandatoryObligations()).equals(new HashSet<>(legacy.obligations()));
-        boolean fieldDiff = canonical.mandatoryObligations().contains("FIELD_MASKING")
-                || canonical.mandatoryObligations().contains("FIELD_OMISSION");
+        boolean fieldDiff = differsOnObligation(legacy.obligations(), canonical.mandatoryObligations(), "FIELD_MASKING")
+                || differsOnObligation(legacy.obligations(), canonical.mandatoryObligations(), "FIELD_OMISSION");
         boolean tenantDiff = context != null && context.tenant().tenantRequired() && !context.tenant().membershipVerified()
                 && legacy.outcome() == Outcome.ALLOW;
         boolean resourceDiff = false;
-        boolean authDiff = canonical.mandatoryObligations().contains("STEP_UP_AUTH");
+        boolean authDiff = differsOnObligation(legacy.obligations(), canonical.mandatoryObligations(), "STEP_UP_AUTH");
         boolean explicitDenyDiff = context != null && request.canonicalPermission() != null
                 && context.explicitDenies().contains(request.canonicalPermission()) && legacy.outcome() == Outcome.ALLOW;
         boolean grantDiff = legacy.securityDefectDetected();
@@ -194,12 +194,20 @@ public class DecisionParityService {
 
     @Transactional(readOnly = true)
     public ParityCoverageReport computeCoverage(String domainId) {
-        List<DecisionComparisonEntity> comparisons = (domainId == null || domainId.isBlank())
-                ? comparisonRepository.findAll()
-                : comparisonRepository.findByDomainIdOrderByComparedAtDescIdDesc(domainId);
-        long shadows = (domainId == null || domainId.isBlank())
-                ? shadowRepository.count()
-                : shadowRepository.countByDomainId(domainId);
+        return computeCoverage(domainId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ParityCoverageReport computeCoverage(String domainId, Long companyId) {
+        boolean allDomains = domainId == null || domainId.isBlank();
+        List<DecisionComparisonEntity> comparisons = companyId == null
+                ? (allDomains ? comparisonRepository.findAll() : comparisonRepository.findByDomainIdOrderByComparedAtDescIdDesc(domainId))
+                : (allDomains ? comparisonRepository.findByCompanyIdOrderByComparedAtDescIdDesc(companyId)
+                        : comparisonRepository.findByDomainIdAndCompanyIdOrderByComparedAtDescIdDesc(domainId, companyId));
+        long shadows = companyId == null
+                ? (allDomains ? shadowRepository.count() : shadowRepository.countByDomainId(domainId))
+                : (allDomains ? shadowRepository.countByCompanyId(companyId)
+                        : shadowRepository.countByDomainIdAndCompanyId(domainId, companyId));
 
         long total = comparisons.size();
         long exact = comparisons.stream().filter(c -> ComparisonClassification.EXACT_MATCH.name().equals(c.getClassification())).count();
@@ -212,7 +220,7 @@ public class DecisionParityService {
         long comparable = total - inc - unsup;
         double comparabilityPct = total == 0 ? 0.0 : (comparable * 100.0) / total;
         double exactPct = comparable == 0 ? 0.0 : (exact * 100.0) / comparable;
-        long blockers = domainId == null || domainId.isBlank() ? 0L : discrepancyService.countUnresolvedSecurityBlockers(domainId);
+        long blockers = discrepancyService.countUnresolvedSecurityBlockers(domainId, companyId);
 
         List<String> limitations = new ArrayList<>();
         if (total == 0) limitations.add("NO_SHADOW_COMPARISONS_RECORDED");
@@ -232,16 +240,32 @@ public class DecisionParityService {
 
     @Transactional(readOnly = true)
     public List<ShadowEvaluationEntity> recentShadowEvaluations(String domainId) {
-        return (domainId == null || domainId.isBlank())
-                ? shadowRepository.findTop100ByOrderByEvaluatedAtDescIdDesc()
-                : shadowRepository.findByDomainIdOrderByEvaluatedAtDescIdDesc(domainId);
+        return recentShadowEvaluations(domainId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ShadowEvaluationEntity> recentShadowEvaluations(String domainId, Long companyId) {
+        boolean allDomains = domainId == null || domainId.isBlank();
+        return companyId == null
+                ? (allDomains ? shadowRepository.findTop100ByOrderByEvaluatedAtDescIdDesc()
+                        : shadowRepository.findByDomainIdOrderByEvaluatedAtDescIdDesc(domainId))
+                : (allDomains ? shadowRepository.findTop100ByCompanyIdOrderByEvaluatedAtDescIdDesc(companyId)
+                        : shadowRepository.findByDomainIdAndCompanyIdOrderByEvaluatedAtDescIdDesc(domainId, companyId));
     }
 
     @Transactional(readOnly = true)
     public List<DecisionComparisonEntity> recentComparisons(String domainId) {
-        return (domainId == null || domainId.isBlank())
-                ? comparisonRepository.findTop100ByOrderByComparedAtDescIdDesc()
-                : comparisonRepository.findByDomainIdOrderByComparedAtDescIdDesc(domainId);
+        return recentComparisons(domainId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DecisionComparisonEntity> recentComparisons(String domainId, Long companyId) {
+        boolean allDomains = domainId == null || domainId.isBlank();
+        return companyId == null
+                ? (allDomains ? comparisonRepository.findTop100ByOrderByComparedAtDescIdDesc()
+                        : comparisonRepository.findByDomainIdOrderByComparedAtDescIdDesc(domainId))
+                : (allDomains ? comparisonRepository.findTop100ByCompanyIdOrderByComparedAtDescIdDesc(companyId)
+                        : comparisonRepository.findByDomainIdAndCompanyIdOrderByComparedAtDescIdDesc(domainId, companyId));
     }
 
     private ComparisonClassification classify(LegacyDecision legacy, EnforcementDecision canonical, boolean restrictionDiff) {
@@ -259,6 +283,10 @@ public class DecisionParityService {
             return ComparisonClassification.ACCESS_REDUCTION;
         }
         return restrictionDiff ? ComparisonClassification.OUTCOME_MATCH_RESTRICTION_DIFF : ComparisonClassification.EXACT_MATCH;
+    }
+
+    private boolean differsOnObligation(List<String> legacy, List<String> canonical, String obligation) {
+        return legacy.contains(obligation) != canonical.contains(obligation);
     }
 
     private void recordDiscrepancyIfNeeded(DecisionComparisonEntity comp, LegacyDecision legacy, EnforcementDecision canonical, String adapterId) {

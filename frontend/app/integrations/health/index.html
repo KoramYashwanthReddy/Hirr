@@ -13,18 +13,7 @@
 
     <link rel="stylesheet" href="style.css">
 
-    <!-- Authentication Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') ||
-                        localStorage.getItem('auth_token') ||
-                        localStorage.getItem('token') ||
-                        localStorage.getItem('careertrack_token');
-            if (!token) {
-                window.location.replace('/auth/login/');
-            }
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
 </head>
 <body>
     <div class="health-container">

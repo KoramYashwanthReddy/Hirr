@@ -278,7 +278,7 @@ public class DepartmentServiceImpl implements DepartmentService {
             Department.builder().company(company).name("Finance & Accounts").code("FIN").costCenter("CC-105").division("Finance").description("Financial planning, investor reporting, risk management, and commercial operations.").hiringQuota(3).status(DepartmentStatus.ACTIVE).build(),
             Department.builder().company(company).name("Sales & Marketing").code("SALES").costCenter("CC-106").division("Commercial").description("Enterprise accounts, demand generation, field marketing, and brand strategy.").hiringQuota(4).status(DepartmentStatus.INACTIVE).build(),
             Department.builder().company(company).name("Operations").code("OPS").costCenter("CC-107").division("Operations").description("Business operations, process optimization, scale enablement, and facility logistics.").hiringQuota(2).status(DepartmentStatus.ACTIVE).build(),
-            Department.builder().company(company).name("Legal & Compliance").code("LEGAL").costCenter("CC-108").division("Legal").description("Corporate governance, international labor law, IP protection, and compliance audit.").hiringQuota(1).status(DepartmentStatus.RESTRUCTURING).build()
+            Department.builder().company(company).name("Legal & Compliance").code("LEGAL").costCenter("CC-108").division("Legal").description("Corporate governance, international labor law, IP protection, and compliance audit.").hiringQuota(1).status(DepartmentStatus.INACTIVE).build()
         );
 
         departmentRepository.saveAll(defaults);

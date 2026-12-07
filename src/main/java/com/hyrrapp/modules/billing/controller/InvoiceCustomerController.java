@@ -14,6 +14,7 @@ import com.hyrrapp.modules.billing.invoice.service.InvoiceDocumentManagementServ
 import com.hyrrapp.modules.billing.invoice.service.InvoiceOrchestrationService;
 import com.hyrrapp.modules.billing.repository.BillingAccountRepository;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.permission.BillingPermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +54,7 @@ public class InvoiceCustomerController {
 
         // Verify company access if companyId is provided
         if (companyId != null) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_INVOICE_VIEW);
         }
 
         Long billingAccountId = null;
@@ -80,7 +81,7 @@ public class InvoiceCustomerController {
             @PathVariable Long invoiceId,
             Authentication auth) {
         // Enforce IDOR protection and tenant isolation
-        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId);
+        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_VIEW);
 
         InvoiceResponseDto dto = invoiceService.getInvoiceDetail(invoiceId);
         return ResponseEntity.ok(ApiResponse.success("Invoice detail retrieved successfully", dto));
@@ -94,7 +95,7 @@ public class InvoiceCustomerController {
     public ResponseEntity<ApiResponse<InvoiceDocumentResponseDto>> getDocumentMetadata(
             @PathVariable Long invoiceId,
             Authentication auth) {
-        InvoiceEntity invoice = billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId);
+        InvoiceEntity invoice = billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_VIEW);
         InvoiceDocumentEntity doc = documentManagementService.ensureDocumentGenerated(invoice, auth.getName());
         return ResponseEntity.ok(ApiResponse.success("Document metadata retrieved", documentManagementService.toResponseDto(doc, invoice.getInvoiceNumber())));
     }
@@ -107,7 +108,7 @@ public class InvoiceCustomerController {
     public ResponseEntity<ApiResponse<InvoiceDeliveryResponseDto>> getDeliveryStatus(
             @PathVariable Long invoiceId,
             Authentication auth) {
-        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId);
+        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_VIEW);
         InvoiceDeliveryResponseDto delivery = deliveryService.getLatestDelivery(invoiceId);
         return ResponseEntity.ok(ApiResponse.success("Delivery status retrieved", delivery));
     }
@@ -121,7 +122,7 @@ public class InvoiceCustomerController {
             @PathVariable Long invoiceId,
             @Valid @RequestBody(required = false) InvoiceResendRequestDto request,
             Authentication auth) {
-        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId);
+        billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_DOWNLOAD);
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         InvoiceDeliveryResponseDto response = deliveryService.resendInvoice(invoiceId, request, actor.getEmail(), false);
         return ResponseEntity.ok(ApiResponse.success("Invoice notification queued for delivery", response));
@@ -135,7 +136,7 @@ public class InvoiceCustomerController {
     public ResponseEntity<byte[]> downloadInvoicePdf(
             @PathVariable Long invoiceId,
             Authentication auth) {
-        InvoiceEntity invoice = billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId);
+        InvoiceEntity invoice = billingOwnershipGuard.assertCanAccessInvoice(auth, invoiceId, BillingPermission.BILLING_INVOICE_DOWNLOAD);
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
 
         byte[] pdfBytes = documentManagementService.getDocumentBytesForDownload(

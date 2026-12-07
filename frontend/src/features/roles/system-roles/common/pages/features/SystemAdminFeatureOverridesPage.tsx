@@ -13,7 +13,7 @@ export interface SystemAdminFeatureOverridesPageProps {
 export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverridesPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { overrides, loading, search, setSearch, status, setStatus, refresh, revoke } =
+  const { overrides, loading, error, search, setSearch, status, setStatus, refresh, revoke } =
     useCompanyOverrides();
 
   return (
@@ -25,7 +25,7 @@ export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverrid
               Tenant &amp; Company Overrides
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Selective enterprise overrides granting early pilots or enforcing strict tenant-level feature blacklists
+              Company scoped feature availability overrides. Authorization remains enforced by backend policies.
             </p>
           </div>
           <button
@@ -38,7 +38,9 @@ export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverrid
           </button>
         </div>
 
-        <CompanyOverridesTable
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+
+        {!error && <CompanyOverridesTable
           overrides={overrides}
           loading={loading}
           search={search}
@@ -46,7 +48,7 @@ export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverrid
           status={status}
           onStatusChange={setStatus}
           onRevoke={revoke}
-        />
+        />}
 
         <SystemAdminFooterSection />
       </main>

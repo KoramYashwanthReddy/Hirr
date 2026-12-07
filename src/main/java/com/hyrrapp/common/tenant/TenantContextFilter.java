@@ -2,6 +2,7 @@ package com.hyrrapp.common.tenant;
 
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,11 +14,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /**
  * Spring Security filter that resolves, validates, and manages the lifecycle of the
@@ -29,6 +37,10 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class TenantContextFilter extends OncePerRequestFilter {
+
+    private static final Set<String> COMPANY_AUTHORITIES = Arrays.stream(CompanyRole.values())
+            .map(role -> "ROLE_" + role.name())
+            .collect(Collectors.toUnmodifiableSet());
 
     private final TenantAuthorizationService tenantAuthorizationService;
 
@@ -59,6 +71,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
         MDC.remove("tenantId");
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        TenantContextDescriptor verifiedTenant = null;
+        Authentication scopedAuthentication = null;
 
         if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal
                 && isStrictTenantScopedRequest(request)) {
@@ -67,10 +81,9 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 if (descriptor == null || descriptor.getTenantId() == null) {
                     throw new org.springframework.security.access.AccessDeniedException("Verified tenant context is required");
                 }
-                if (descriptor != null && descriptor.getTenantId() != null) {
-                    TenantContextHolder.setContext(descriptor);
-                    MDC.put("tenantId", String.valueOf(descriptor.getTenantId()));
-                }
+                verifiedTenant = descriptor;
+                TenantContextHolder.setContext(descriptor);
+                MDC.put("tenantId", String.valueOf(descriptor.getTenantId()));
             } catch (Exception ex) {
                 // If the request was explicitly targeted at a tenant-scoped endpoint or explicitly supplied a tenant and failed authorization,
                 // reject immediately to prevent cross-tenant data leakage or spoofing.
@@ -97,9 +110,33 @@ public class TenantContextFilter extends OncePerRequestFilter {
             }
         }
 
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal) {
+            // Company authorities are never valid without a verified company on this
+            // request. This also covers API paths outside the strict tenant path list.
+            List<GrantedAuthority> scopedAuthorities = new ArrayList<>();
+            for (GrantedAuthority authority : auth.getAuthorities()) {
+                if (!COMPANY_AUTHORITIES.contains(authority.getAuthority())) {
+                    scopedAuthorities.add(authority);
+                }
+            }
+            if (verifiedTenant != null && verifiedTenant.getTenantRole() != null) {
+                scopedAuthorities.add(new SimpleGrantedAuthority("ROLE_" + verifiedTenant.getTenantRole().name()));
+            }
+            UserPrincipal scopedPrincipal = principal.withAuthorities(scopedAuthorities);
+            UsernamePasswordAuthenticationToken scopedAuth = new UsernamePasswordAuthenticationToken(
+                    scopedPrincipal, null, scopedAuthorities);
+            scopedAuth.setDetails(auth.getDetails());
+            SecurityContextHolder.getContext().setAuthentication(scopedAuth);
+            scopedAuthentication = scopedAuth;
+        }
+
         try {
             filterChain.doFilter(request, response);
         } finally {
+            if (scopedAuthentication != null
+                    && SecurityContextHolder.getContext().getAuthentication() == scopedAuthentication) {
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            }
             TenantContextHolder.clear();
             MDC.remove("tenantId");
         }
@@ -107,10 +144,10 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
     private boolean isStrictTenantScopedRequest(HttpServletRequest request) {
         if (request == null) return false;
-        if (StringUtils.hasText(request.getParameter("companyId")) ||
-                StringUtils.hasText(request.getParameter("tenantId")) ||
-                StringUtils.hasText(request.getHeader("X-Company-ID")) ||
-                StringUtils.hasText(request.getHeader("X-Tenant-ID"))) {
+        if (request.getParameterMap().containsKey("companyId") ||
+                request.getParameterMap().containsKey("tenantId") ||
+                request.getHeader("X-Company-ID") != null ||
+                request.getHeader("X-Tenant-ID") != null) {
             return true;
         }
         return isStrictTenantScopedPath(request.getRequestURI());

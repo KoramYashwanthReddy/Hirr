@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /** Enforces persisted company membership before support tickets are assigned to a tenant. */
 @Service
 public class SupportCompanyMembershipService {
-    private static final Pattern CANONICAL_COMPANY_ID = Pattern.compile("(?i)^COMP-([1-9][0-9]*)$");
+    private static final Pattern CANONICAL_COMPANY_ID = Pattern.compile("(?i)^(?:COMP-)?([1-9][0-9]*)$");
 
     private final TenantAuthorizationService tenantAuthorizationService;
     private final TenantSecurityBoundaryService tenantSecurityBoundaryService;

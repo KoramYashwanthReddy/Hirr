@@ -17,6 +17,16 @@ let activeCheckoutReference = null;
 let checkoutPollTimer = null;
 let debouncePreviewTimer = null;
 
+function createCheckoutIdempotencyKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return `chk_cli_${window.crypto.randomUUID()}`;
+    }
+    const random = window.crypto && typeof window.crypto.getRandomValues === 'function'
+        ? Array.from(window.crypto.getRandomValues(new Uint32Array(2))).join('')
+        : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    return `chk_cli_${Date.now()}_${random}`;
+}
+
 // ==========================================================================
 // 1. GLOBAL WINDOW HANDLERS FOR HTML BINDINGS
 // ==========================================================================
@@ -311,11 +321,11 @@ async function refreshAuthoritativePreview() {
         if (res && res.success && res.data) {
             renderPreviewBreakdown(res.data);
         } else {
-            fallbackLocalPreviewEstimate();
+            renderPreviewUnavailable((res && res.message) || 'The server could not calculate an authoritative checkout total.');
         }
     } catch (err) {
-        console.warn('[Upgrade] Authoritative preview failed, using verified fallback:', err);
-        fallbackLocalPreviewEstimate();
+        console.warn('[Upgrade] Authoritative preview failed:', err);
+        renderPreviewUnavailable('The server could not calculate an authoritative checkout total. Please retry.');
     }
 }
 
@@ -394,10 +404,10 @@ function renderPreviewBreakdown(data) {
     if (policyNote) {
         if (data.zeroPaymentRequired) {
             policyNote.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Zero payment required. Subscription will activate immediately upon confirmation.</span>`;
-        } else if (isYearlyBilling) {
-            policyNote.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Includes 7-day free trial. Then billed annually (save 20%). Cancel online anytime.</span>`;
+        } else if (Number(data.trialDays) > 0) {
+            policyNote.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Includes a ${Number(data.trialDays)}-day trial. Billing terms are confirmed by the server.</span>`;
         } else {
-            policyNote.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Includes 7-day free trial. Then renews monthly. Cancel online anytime with 1-click.</span>`;
+            policyNote.textContent = 'Pricing and billing terms are confirmed by the server at checkout.';
         }
     }
 
@@ -413,26 +423,23 @@ function renderPreviewBreakdown(data) {
     }
 }
 
-function fallbackLocalPreviewEstimate() {
-    if (!selectedPlanObj) return;
-    const rawPrice = parseFloat(selectedPlanObj.price) || 0;
-    const interval = isYearlyBilling ? 'ANNUAL' : 'MONTHLY';
-    const baseAmount = interval === 'ANNUAL' ? Math.round(rawPrice * 12 * 0.8) : Math.round(rawPrice);
-    const seats = currentAudience === 'COMPANY' ? currentSeatQuantity : 1;
-    const seatAdd = seats > 1 ? (seats - 1) * Math.round(baseAmount * 0.5) : 0;
-    const subtotal = baseAmount + seatAdd;
-    const estTax = Math.round(subtotal * 0.18 * 100) / 100;
-    const total = Math.round((subtotal + estTax) * 100) / 100;
+function renderPreviewUnavailable(message) {
+    const policyNote = document.getElementById('modal-policy-note');
+    const proceedBtn = document.getElementById('btn-confirm-subscribe');
+    const promoMsg = document.getElementById('upg-promo-msg');
+    const finalAmountEl = document.getElementById('modal-total-amount');
 
-    renderPreviewBreakdown({
-        baseAmount: baseAmount,
-        seatTotalAmount: seatAdd,
-        discountAmount: 0,
-        taxRate: 18,
-        taxAmount: estTax,
-        finalPayableAmount: total,
-        zeroPaymentRequired: baseAmount === 0
-    });
+    if (policyNote) policyNote.textContent = 'Checkout totals are unavailable until confirmed by the server.';
+    if (finalAmountEl) finalAmountEl.textContent = '—';
+    if (promoMsg) {
+        promoMsg.style.display = 'block';
+        promoMsg.style.color = '#DC2626';
+        promoMsg.textContent = message;
+    }
+    if (proceedBtn) {
+        proceedBtn.disabled = true;
+        proceedBtn.textContent = 'Retry price calculation';
+    }
 }
 
 // ==========================================================================
@@ -493,7 +500,7 @@ window.processUnifiedCheckout = async () => {
     const selectedProvider = providerRadio ? providerRadio.value : 'RAZORPAY';
 
     // Generate a fresh unique client idempotency key per checkout initiation attempt
-    const idempotencyKey = 'chk_cli_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+    const idempotencyKey = window._currentCheckoutIdempotencyKey || createCheckoutIdempotencyKey();
     window._currentCheckoutIdempotencyKey = idempotencyKey;
 
     const subscribeBtn = document.getElementById('btn-confirm-subscribe');
@@ -538,10 +545,15 @@ window.processUnifiedCheckout = async () => {
         // Zero-payable / 100% discount path
         if (session.zeroPaymentRequired) {
             if (procDesc) procDesc.textContent = 'Zero payment required. Activating subscription entitlements...';
-            await upgradeApi.initiateCheckoutPayment(session.checkoutReference);
+            const zeroPaymentRes = await upgradeApi.initiateCheckoutPayment(session.checkoutReference);
+            if (!zeroPaymentRes || !zeroPaymentRes.success || zeroPaymentRes.data?.status !== 'COMPLETED') {
+                throw new Error((zeroPaymentRes && zeroPaymentRes.message) || 'Zero-payment activation was not confirmed.');
+            }
             updateProcessingStep('2', 'done');
             updateProcessingStep('3', 'done');
-            await renderConfirmationState(session.checkoutReference);
+            if (!await renderConfirmationState(session.checkoutReference)) {
+                await pollPaymentStatus(session.checkoutReference);
+            }
             return;
         }
 
@@ -559,7 +571,9 @@ window.processUnifiedCheckout = async () => {
             if (procDesc) procDesc.textContent = 'Zero payment required. Activating subscription...';
             updateProcessingStep('2', 'done');
             updateProcessingStep('3', 'done');
-            await renderConfirmationState(session.checkoutReference);
+            if (!await renderConfirmationState(session.checkoutReference)) {
+                await pollPaymentStatus(session.checkoutReference);
+            }
             return;
         }
 
@@ -603,7 +617,9 @@ window.processUnifiedCheckout = async () => {
 
                             if (compRes && compRes.success) {
                                 updateProcessingStep('3', 'done');
-                                await renderConfirmationState(session.checkoutReference);
+                                if (!await renderConfirmationState(session.checkoutReference)) {
+                                    await pollPaymentStatus(session.checkoutReference);
+                                }
                             } else {
                                 await pollPaymentStatus(session.checkoutReference);
                             }
@@ -652,10 +668,15 @@ window.processUnifiedCheckout = async () => {
         console.error('[Upgrade] Unified Checkout Error:', err);
         const subscribeBtn = document.getElementById('btn-confirm-subscribe');
         if (subscribeBtn) subscribeBtn.disabled = false;
-        // Reset idempotency tracking on error so user can retry cleanly
-        window._currentCheckoutIdempotencyKey = null;
-        activeCheckoutReference = null;
-        sessionStorage.removeItem('hyrr_active_checkout_ref');
+        // Once a session exists, its durable idempotency key must survive an
+        // ambiguous browser/provider error. Resume confirmation instead of
+        // creating another checkout that could lead to a duplicate charge.
+        if (!activeCheckoutReference) {
+            window._currentCheckoutIdempotencyKey = null;
+            sessionStorage.removeItem('hyrr_active_checkout_ref');
+        } else {
+            sessionStorage.setItem('hyrr_active_checkout_ref', activeCheckoutReference);
+        }
         setModalStage('REVIEW');
         showToast('Checkout failed: ' + (err.message || 'Please check your connection and retry.'), true);
     }
@@ -734,9 +755,6 @@ async function pollPaymentStatus(checkoutRef) {
 }
 
 async function renderConfirmationState(checkoutRef) {
-    setModalStage('CONFIRMATION');
-    sessionStorage.removeItem('hyrr_active_checkout_ref');
-
     const planNameEl = document.getElementById('receipt-plan-name');
     const subRefEl = document.getElementById('receipt-sub-ref');
     const txNoEl = document.getElementById('receipt-tx-no');
@@ -744,22 +762,19 @@ async function renderConfirmationState(checkoutRef) {
     const nextDateEl = document.getElementById('receipt-next-date');
     const invLink = document.getElementById('receipt-invoice-link');
 
-    // Default optimistic render
-    if (planNameEl) planNameEl.textContent = (selectedPlanObj && selectedPlanObj.name) || 'Career Pro';
-    if (subRefEl) subRefEl.textContent = 'SUB-' + (checkoutRef ? checkoutRef.substring(0, 10).toUpperCase() : 'PRO-2026');
-    if (txNoEl) txNoEl.textContent = 'TX-' + Math.floor(100000 + Math.random() * 900000);
+    // Financial receipts must come only from the verified server confirmation.
+    if (planNameEl) planNameEl.textContent = 'Awaiting verified confirmation';
+    if (subRefEl) subRefEl.textContent = '';
+    if (txNoEl) txNoEl.textContent = '';
     
-    const totalPayable = document.getElementById('modal-total-amount');
-    if (amountEl && totalPayable) amountEl.textContent = totalPayable.textContent || '₹1,876.20';
+    if (amountEl) amountEl.textContent = '';
 
-    const renewalDate = new Date();
-    if (isYearlyBilling) renewalDate.setFullYear(renewalDate.getFullYear() + 1);
-    else renewalDate.setMonth(renewalDate.getMonth() + 1);
-    if (nextDateEl) nextDateEl.textContent = renewalDate.toISOString().split('T')[0];
+    if (nextDateEl) nextDateEl.textContent = '';
 
     try {
         const confRes = await upgradeApi.getCheckoutConfirmation(checkoutRef);
-        if (confRes && confRes.success && confRes.data) {
+        if (confRes && confRes.success && confRes.data
+                && confRes.data.verified && confRes.data.checkoutStatus === 'COMPLETED') {
             const conf = confRes.data;
             if (planNameEl && conf.planName) planNameEl.textContent = `${conf.planName} (${conf.billingInterval || 'Monthly'})`;
             if (subRefEl && conf.subscriptionReference) subRefEl.textContent = conf.subscriptionReference;
@@ -776,9 +791,14 @@ async function renderConfirmationState(checkoutRef) {
                     invLink.style.display = 'inline';
                 }
             }
+            setModalStage('CONFIRMATION');
+            sessionStorage.removeItem('hyrr_active_checkout_ref');
+            return true;
         }
+        return false;
     } catch (e) {
         console.warn('[Upgrade] Failed to load confirmation receipt details:', e);
+        return false;
     }
 }
 

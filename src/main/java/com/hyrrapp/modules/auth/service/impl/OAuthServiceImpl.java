@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.auth.service.impl;
 
 import com.hyrrapp.common.exception.BusinessException;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.sso.service.EnterpriseSsoService;
 import com.hyrrapp.modules.auth.dto.AuthResponse;
 import com.hyrrapp.modules.auth.dto.OAuthInitResponse;
@@ -144,28 +145,8 @@ public class OAuthServiceImpl implements OAuthService {
     @Override
     @Transactional
     public AuthResponse processCallback(OAuthProvider provider, String code, String state,
-                                       HttpServletRequest request, String browserBinding) {
-        OAuthProviderClient client = providerClients.get(provider);
-        if (client == null) {
-            throw new BusinessException("OAuth provider '" + provider + "' is not supported");
-        }
-        if (!client.isEnabled()) {
-            throw new BusinessException("OAuth provider '" + provider + "' is not enabled");
-        }
-
-        String codeVerifier = browserBinding == null
-                ? oAuthStateService.validateAndConsumeState(state, provider)
-                : oAuthStateService.validateAndConsumeState(state, provider, browserBinding);
-        OAuthUserInfo userInfo = client.fetchUserInfo(code, codeVerifier);
-
-        if (userInfo == null || userInfo.getProvider() != provider) {
-            throw new BusinessException("OAuth provider identity could not be validated");
-        }
-        if (userInfo.getSubject() == null || userInfo.getSubject().isBlank()
-                || userInfo.getSubject().length() > 150) {
-            throw new BusinessException("Failed to retrieve valid subject identifier from " + provider);
-        }
-
+                                        HttpServletRequest request, String browserBinding) {
+        OAuthUserInfo userInfo = verifyProviderCallback(provider, code, state, browserBinding);
         User user = findOrCreateUser(userInfo);
         if (enterpriseSsoService != null && enterpriseSsoService.isSsoRequiredForEmail(user.getEmail())) {
             log.warn("OAuth sign-in blocked by required enterprise SSO policy for user id={} provider={}",
@@ -205,6 +186,87 @@ public class OAuthServiceImpl implements OAuthService {
         log.info("Successfully authenticated user id={} via {} OAuth", user.getId(), provider);
 
         return AuthResponse.of(jwt, refreshToken, tokenProvider.getExpirationMs(), UserResponse.fromEntity(user));
+    }
+
+    @Override
+    @Transactional
+    public void linkProvider(Long userId, OAuthProvider provider, String code, String state, String browserBinding) {
+        if (userId == null) {
+            throw new BusinessException("Authenticated user is required to link an OAuth provider");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!user.isActive() || user.isDeleted()) {
+            throw new DisabledException("User account is inactive or disabled.");
+        }
+
+        OAuthUserInfo userInfo = verifyProviderCallback(provider, code, state, browserBinding);
+        String verifiedEmail = normalizeVerifiedEmail(userInfo);
+        if (!verifiedEmail.equalsIgnoreCase(user.getEmail())) {
+            throw new BusinessException("OAuth account email must match your HirrApp account email to link.");
+        }
+
+        var existingIdentity = externalIdentityRepository.findByProviderAndProviderSubject(provider, userInfo.getSubject());
+        if (existingIdentity.isPresent()) {
+            if (!existingIdentity.get().getUser().getId().equals(user.getId())) {
+                throw new BusinessException("This provider identity is already linked to another HirrApp account.");
+            }
+            return;
+        }
+
+        ExternalIdentity identity = ExternalIdentity.builder()
+                .user(user)
+                .provider(provider)
+                .providerSubject(userInfo.getSubject())
+                .providerEmail(verifiedEmail)
+                .build();
+        externalIdentityRepository.save(identity);
+        log.info("Linked {} OAuth identity to user id={}", provider, user.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OAuthProvider> getLinkedProviders(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return externalIdentityRepository.findByUserId(userId).stream()
+                .map(ExternalIdentity::getProvider)
+                .distinct()
+                .toList();
+    }
+
+    private OAuthUserInfo verifyProviderCallback(OAuthProvider provider, String code, String state, String browserBinding) {
+        OAuthProviderClient client = providerClients.get(provider);
+        if (client == null) {
+            throw new BusinessException("OAuth provider '" + provider + "' is not supported");
+        }
+        if (!client.isEnabled()) {
+            throw new BusinessException("OAuth provider '" + provider + "' is not enabled");
+        }
+
+        String codeVerifier = browserBinding == null
+                ? oAuthStateService.validateAndConsumeState(state, provider)
+                : oAuthStateService.validateAndConsumeState(state, provider, browserBinding);
+        OAuthUserInfo userInfo = client.fetchUserInfo(code, codeVerifier);
+
+        if (userInfo == null || userInfo.getProvider() != provider) {
+            throw new BusinessException("OAuth provider identity could not be validated");
+        }
+        if (userInfo.getSubject() == null || userInfo.getSubject().isBlank()
+                || userInfo.getSubject().length() > 150) {
+            throw new BusinessException("Failed to retrieve valid subject identifier from " + provider);
+        }
+        return userInfo;
+    }
+
+    private String normalizeVerifiedEmail(OAuthUserInfo userInfo) {
+        String email = userInfo.getEmail() != null ? userInfo.getEmail().trim().toLowerCase(java.util.Locale.ROOT) : "";
+        if (!userInfo.isEmailVerified() || email.isBlank() || email.length() > 100
+                || !email.contains("@") || email.chars().anyMatch(Character::isWhitespace)) {
+            throw new BusinessException("This provider has not supplied a verified email address. Verify your email before linking or creating an account.");
+        }
+        return email;
     }
 
     private String maskEmail(String email) {

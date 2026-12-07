@@ -27,6 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -212,7 +215,13 @@ public class CompanyInvitationService {
 
     @Transactional
     public Map<String, Object> acceptInvitation(String token, String password, String firstName, String lastName) {
-        CompanyInvitation invitation = invitationRepository.findByToken(token)
+        return acceptInvitation(token, password, firstName, lastName, null);
+    }
+
+    @Transactional
+    public Map<String, Object> acceptInvitation(String token, String password, String firstName, String lastName,
+                                                UserPrincipal authenticatedPrincipal) {
+        CompanyInvitation invitation = invitationRepository.findByTokenForUpdate(token)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent invitation token"));
 
         if (invitation.getStatus() != InvitationStatus.PENDING) {
@@ -231,6 +240,16 @@ public class CompanyInvitationService {
         // Load or create user
         boolean isNewUser = false;
         User user = userRepository.findByEmail(email).orElse(null);
+        if (user != null) {
+            if (!user.isEnabled() || user.isDeleted()
+                    || authenticatedPrincipal == null
+                    || !Objects.equals(authenticatedPrincipal.getId(), user.getId())) {
+                throw new UnauthorizedException("Sign in to the invited account before accepting this invitation");
+            }
+            if (memberRepository.existsByCompanyIdAndUserId(company.getId(), user.getId())) {
+                throw new BadRequestException("This account is already a company member");
+            }
+        }
         if (user == null) {
             if (password == null || password.isBlank()) {
                 throw new BadRequestException("Password is required to create your account");
@@ -260,18 +279,6 @@ public class CompanyInvitationService {
                     .build();
             user = userRepository.save(user);
             isNewUser = true;
-        } else {
-            if (user.getRole() == Role.USER) {
-                Role platformRole = switch (invitation.getRole()) {
-                    case COMPANY_ADMIN -> Role.COMPANY_ADMIN;
-                    case RECRUITER -> Role.RECRUITER;
-                    case HIRING_MANAGER -> Role.HIRING_MANAGER;
-                    case INTERVIEWER -> Role.INTERVIEWER;
-                    default -> Role.USER;
-                };
-                user.setRole(platformRole);
-                user = userRepository.save(user);
-            }
         }
 
         // Create membership
@@ -361,7 +368,7 @@ public class CompanyInvitationService {
             }
         }
 
-        UserPrincipal principal = UserPrincipal.create(user);
+        UserPrincipal principal = UserPrincipal.create(user, memberRepository.findByUserId(user.getId()), null);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String jwtToken = tokenProvider.generateToken(authentication);
 
@@ -398,6 +405,10 @@ public class CompanyInvitationService {
 
         if (!invitation.getCompany().getId().equals(companyId)) {
             throw new BadRequestException("Invitation does not belong to this company");
+        }
+
+        if (invitation.getStatus() != InvitationStatus.PENDING) {
+            throw new BadRequestException("Only pending invitations can be revoked");
         }
 
         invitation.setStatus(InvitationStatus.REVOKED);
@@ -455,6 +466,16 @@ public class CompanyInvitationService {
         if (!invitation.getCompany().getId().equals(companyId)) {
             throw new BadRequestException("Invitation does not belong to this company");
         }
+
+        if (invitation.getStatus() != InvitationStatus.PENDING
+                && invitation.getStatus() != InvitationStatus.EXPIRED) {
+            throw new BadRequestException("Accepted or revoked invitations cannot be resent");
+        }
+        userRepository.findByEmail(invitation.getEmail()).ifPresent(existingUser -> {
+            if (memberRepository.existsByCompanyIdAndUserId(companyId, existingUser.getId())) {
+                throw new BadRequestException("This account is already a company member");
+            }
+        });
 
         invitation.setToken(UUID.randomUUID().toString());
         invitation.setExpiresAt(LocalDateTime.now().plusDays(7));
@@ -522,7 +543,7 @@ public class CompanyInvitationService {
                     .subject("You're invited to join " + companyName + " on HirrApp")
                     .emailType(EmailType.COMPANY_INVITATION)
                     .templateVariables(vars)
-                    .idempotencyKey("INVITATION_CREATED:" + invitationId + ":" + token)
+                    .idempotencyKey("INVITATION_CREATED:" + invitationId + ":" + digestToken(token))
                     .build();
             com.hyrrapp.modules.email.dto.EmailResponse emailResp = emailService.sendEmail(req);
             if (emailResp != null && emailResp.getStatus() == com.hyrrapp.modules.email.entity.EmailStatus.SENT) {
@@ -537,7 +558,7 @@ public class CompanyInvitationService {
                 log.info("COMPANY_INVITATION email successfully sent via SMTP to {}", email);
             } else {
                 String errorReason = emailResp != null ? emailResp.getFailureReason() : "Unknown SMTP failure";
-                log.warn("SMTP delivery failed for invitation {} to {}: {}. [DEV FALLBACK] Invitation URL: {}", invitationId, email, errorReason, acceptUrl);
+                log.warn("SMTP delivery failed for invitation {} to {}: {}", invitationId, email, errorReason);
             }
 
             // In-App Notification if user already registered
@@ -551,6 +572,16 @@ public class CompanyInvitationService {
             });
         } catch (Exception e) {
             log.error("Failed to dispatch COMPANY_INVITATION email to {}: {}", email, e.getMessage(), e);
+        }
+    }
+
+    private String digestToken(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 

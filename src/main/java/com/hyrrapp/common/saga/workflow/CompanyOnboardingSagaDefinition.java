@@ -166,8 +166,6 @@ public class CompanyOnboardingSagaDefinition implements SagaDefinition<CompanyOn
                 user = userRepository.save(user);
                 ctx.setUserNewlyCreated(true);
             } else {
-                user.setRole(Role.COMPANY_OWNER);
-                user = userRepository.save(user);
                 ctx.setUserNewlyCreated(false);
             }
 
@@ -183,10 +181,8 @@ public class CompanyOnboardingSagaDefinition implements SagaDefinition<CompanyOn
                 userRepository.findById(ctx.getOwnerUserId()).ifPresent(u -> {
                     if (ctx.isUserNewlyCreated()) {
                         u.setActive(false);
-                    } else {
-                        u.setRole(Role.USER);
+                        userRepository.save(u);
                     }
-                    userRepository.save(u);
                 });
             }
             return SagaCompensationResult.success();

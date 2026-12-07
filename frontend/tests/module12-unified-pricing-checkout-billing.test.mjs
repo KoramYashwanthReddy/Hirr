@@ -56,6 +56,8 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
     const upgradeJsPath = join(frontendDir, 'app', 'user', 'upgrade', 'upgrade.js');
     assert.equal(existsSync(upgradeJsPath), true, 'upgrade.js must exist');
     const upgradeJs = readFileSync(upgradeJsPath, 'utf-8');
+    const upgradeApiPath = join(frontendDir, 'app', 'user', 'upgrade', 'upgrade.api.js');
+    const upgradeApi = readFileSync(upgradeApiPath, 'utf-8');
 
     // Razorpay SDK integration
     assert.match(upgradeJs, /checkout\.razorpay\.com\/v1\/checkout\.js/, 'upgrade.js must dynamically load official Razorpay SDK');
@@ -65,6 +67,8 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
     // Server verification after payment callback
     assert.match(upgradeJs, /completeCheckoutSession\(/, 'upgrade.js must verify cryptographic payment signature through backend');
     assert.match(upgradeJs, /razorpay_signature/, 'upgrade.js must submit razorpay_signature for cryptographic validation');
+    assert.match(upgradeApi, /verifyProviderStatus:\s*true/, 'upgrade.api.js must require provider-status verification');
+    assert.doesNotMatch(upgradeJs, /Default optimistic render/, 'upgrade.js must not fabricate a receipt before verified completion');
 
     // Safe dismissal and cancellation handling
     assert.match(upgradeJs, /ondismiss:\s*function/, 'upgrade.js must handle Razorpay modal dismissal cleanly without false failure');
@@ -72,6 +76,18 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
 
     // Idempotency key per initiation attempt
     assert.match(upgradeJs, /idempotencyKey/, 'upgrade.js must generate unique idempotency keys for checkout session requests');
+
+    // A financial UI must never invent a subscription, trial, or price after an API failure.
+    assert.doesNotMatch(upgradeApi, /return \{ data: \{ plan: 'FREE', status: 'ACTIVE'/,
+      'upgrade.api.js must not fabricate a subscription status when the API fails');
+    assert.doesNotMatch(upgradeApi, /return \{ success: true, message: '7-Day Free Trial activated successfully!'/,
+      'upgrade.api.js must not fabricate subscription activation success');
+    assert.doesNotMatch(upgradeJs, /fallbackLocalPreviewEstimate/,
+      'upgrade.js must not calculate a client-side fallback price for checkout');
+    assert.match(upgradeJs, /renderPreviewUnavailable/,
+      'upgrade.js must present a recoverable unavailable state when server pricing fails');
+    assert.match(upgradeJs, /proceedBtn\.disabled = true/,
+      'upgrade.js must block payment progression until pricing is authoritative');
   });
 
   await t.test('3. Payment Result States & Pending Recovery Machine', () => {
@@ -129,7 +145,10 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
     assert.match(billingApiJs, /\/api\/v1\/billing\/customer\/overview/, 'billing.api.js must call canonical customer overview');
     assert.match(billingApiJs, /\/api\/v1\/billing\/customer\/invoices/, 'billing.api.js must call canonical customer invoices');
     assert.match(billingApiJs, /\/api\/v1\/billing\/customer\/invoices\/\$\{invoiceId\}\/download/, 'billing.api.js must download official invoice PDF');
+    assert.match(billingApiJs, /apiClient\.download\(/, 'invoice PDFs must use the centralized authenticated HTTP client');
+    assert.doesNotMatch(billingApiJs, /localStorage\.getItem\('hyrr_access_token'\)/, 'invoice download must not bypass refresh, correlation, and authorization handling');
     assert.match(billingApiJs, /\/api\/v1\/billing\/customer\/transactions/, 'billing.api.js must call canonical customer transactions');
+    assert.match(billingApiJs, /idempotencyKey/, 'financial refund requests must include an idempotency key');
   });
 
   await t.test('6. Frontend Security, Zero Secrets & Authorization Enforcement', () => {

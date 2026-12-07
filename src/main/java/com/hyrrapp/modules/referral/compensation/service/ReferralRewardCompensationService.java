@@ -30,7 +30,7 @@ public interface ReferralRewardCompensationService {
     /**
      * Batch processes verified pending early terminations.
      */
-    BatchCompensationExecutionSummaryDto processBatchVerifiedEarlyTerminations(int limit);
+    BatchCompensationExecutionSummaryDto processBatchVerifiedEarlyTerminations(int limit, Authentication authentication);
 
     /**
      * Retrieve compensation record by its unique reference.

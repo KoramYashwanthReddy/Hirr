@@ -2,108 +2,130 @@ import React, { useState } from 'react';
 import { Lock, RefreshCw } from 'lucide-react';
 import { iamCompanyApi } from '../api/iam-company.api';
 import { useCompanyGovernance } from '../hooks/useCompanyGovernance';
+import { companyRoleStyles } from '../styles/company-roles.styles';
+import { CompanyStateBanner } from '../components/feedback/CompanyStateBanner';
+import { CompanyDataTable } from '../components/tables/CompanyDataTable';
+import { CompanyCustomRoleItem, CompanyRequestKind } from '../types/iam-company.types';
 
-interface Props {
-  activeRole: string;
-}
-
-export const CompanyCustomRolesSection: React.FC<Props> = ({ activeRole }) => {
-  const { tenantId, customRoles, loading, submitting, error, message, refresh, runAction } = useCompanyGovernance();
+export const CompanyCustomRolesSection: React.FC<{ activeRole: string }> = ({ activeRole }) => {
+  const gov = useCompanyGovernance();
+  const [requestKind, setRequestKind] = useState<CompanyRequestKind>('CUSTOM_ROLE_CREATE');
+  const [sourceRoleCode, setSourceRoleCode] = useState('');
   const [roleCode, setRoleCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [permKeys, setPermKeys] = useState('');
   const [justification, setJustification] = useState('');
-  const readOnly = activeRole === 'AUDIT_ADMIN' || activeRole === 'COMPLIANCE_ADMIN';
+  const readOnly = activeRole === 'AUDIT_ADMIN' || activeRole === 'COMPLIANCE_ADMIN' || Boolean(gov.dashboard?.readOnlyActor);
+
+  if (gov.resolvingTenant || (gov.loading && !gov.dashboard)) {
+    return <CompanyStateBanner variant="loading" title="Loading Custom Roles" />;
+  }
+  if (!gov.tenantId) {
+    return <CompanyStateBanner variant="empty" title="No Authorized Company" message="No active company tenant was found for your session." />;
+  }
+  if (gov.error && !gov.dashboard) {
+    return <CompanyStateBanner variant="error" title="Unable to load custom roles" message={gov.error} onRetry={gov.refresh} />;
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void gov.runAction(
+      () =>
+        iamCompanyApi.submitCustomRoleRequest(gov.tenantId, requestKind, {
+          roleCode,
+          name,
+          classification: 'COMPANY',
+          description,
+          permissionKeys: permKeys.split(',').map((s) => s.trim()).filter(Boolean),
+          sourceRoleCode: requestKind === 'CUSTOM_ROLE_CLONE' && sourceRoleCode ? sourceRoleCode : undefined,
+          justification,
+          correlationId: `gov-cr-${Date.now()}`,
+        }),
+      `Submitted ${requestKind} request for ${roleCode}`,
+    );
+    setRoleCode('');
+    setName('');
+    setDescription('');
+    setPermKeys('');
+    setJustification('');
+  };
 
   return (
-    <section aria-labelledby="company-custom-roles-heading" className="space-y-5 text-xs">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 id="company-custom-roles-heading" className="text-xl font-bold font-space-grotesk text-slate-900 dark:text-white">
-            Company Custom Role Management
-          </h1>
-          <p className="mt-1 text-slate-500">
-            Platform vs. company-defined roles, permission ceiling enforcement, and governed custom role requests (Module 54)
+          <h2 className="font-display text-lg font-semibold tracking-tight">Company Custom Roles</h2>
+          <p className="text-xs text-[#52525B] dark:text-[#A1A1AA]">
+            Platform vs. company-defined roles, permission ceiling enforcement, and governed role requests.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold dark:border-slate-700 dark:bg-slate-900"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {gov.companies.length > 0 && (
+            <select value={gov.tenantId} onChange={(e) => gov.setTenantId(Number(e.target.value))} aria-label="Switch authorized company" className={`${companyRoleStyles.input} !w-auto`}>
+              {gov.companies.map((c) => <option key={c.tenantId} value={c.tenantId}>{c.companyName} ({c.memberRole})</option>)}
+            </select>
+          )}
+          <button type="button" onClick={() => void gov.refresh()} disabled={gov.loading} className={companyRoleStyles.secondaryBtn}>
+            <RefreshCw className={`w-4 h-4 ${gov.loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
-      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">{message}</div>}
+      {gov.error && <CompanyStateBanner variant="error" title="Request failed" message={gov.error} />}
+      {gov.message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">{gov.message}</div>}
+      {gov.dashboard?.permissionCeilingNotes?.[0] && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
+          <strong className="font-semibold">Permission Ceiling:</strong> {gov.dashboard.permissionCeilingNotes[0]}
+        </div>
+      )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 overflow-x-auto">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-              <th className="py-2 pr-3">Role Code</th>
-              <th className="py-2 pr-3">Origin</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {customRoles.map((r) => (
-              <tr key={`${r.originKind}-${r.roleCode}`} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                <td className="py-2 pr-3 font-mono font-semibold">
-                  {r.roleCode} {r.protectedRole && <Lock className="ml-1 inline h-3 w-3 text-rose-600" />}
-                </td>
-                <td className="py-2 pr-3">{r.originKind}</td>
-                <td className="py-2 pr-3">{r.status}</td>
-                <td className="py-2 text-slate-600 dark:text-slate-300">{r.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CompanyDataTable<CompanyCustomRoleItem>
+        rows={gov.customRoles}
+        getRowKey={(r) => `${r.originKind}-${r.roleCode}`}
+        emptyTitle="No roles available"
+        emptyMessage="No platform or custom roles were returned for this company."
+        columns={[
+          {
+            key: 'code', header: 'Role Code', render: (r) => (
+              <span className="font-mono font-semibold text-xs inline-flex items-center gap-1">
+                {r.roleCode} {r.protectedRole && <Lock className="w-3 h-3 text-rose-600" aria-label="Protected role" />}
+              </span>
+            ),
+          },
+          { key: 'name', header: 'Display Name', render: (r) => <span className="font-medium">{r.name}</span> },
+          { key: 'origin', header: 'Origin', render: (r) => <span className="text-xs">{r.originKind}</span> },
+          { key: 'status', header: 'Status', render: (r) => <span className="text-xs">{r.status}</span> },
+          { key: 'perms', header: 'Permissions', render: (r) => <span className="text-xs text-[#71717A]">{r.permissionKeys?.length || 0} keys</span> },
+          { key: 'desc', header: 'Description', render: (r) => <span className="text-xs text-[#52525B] dark:text-[#A1A1AA]">{r.description}</span> },
+        ]}
+      />
 
       {!readOnly && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void runAction(
-              () =>
-                iamCompanyApi.submitCustomRoleRequest(tenantId, 'CUSTOM_ROLE_CREATE', {
-                  roleCode,
-                  name,
-                  classification: 'COMPANY',
-                  description,
-                  permissionKeys: permKeys
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                  justification,
-                  correlationId: `m54-cr-${Date.now()}`,
-                }),
-              `Submitted custom role request for ${roleCode}`,
-            );
-          }}
-          className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <h2 className="text-sm font-semibold">Request New Company Custom Role</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <input required value={roleCode} onChange={(e) => setRoleCode(e.target.value.toUpperCase())} placeholder="Role code (e.g. TALENT_COORDINATOR)" className="rounded-lg border px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800" />
-            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Display name" className="rounded-lg border px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800" />
+        <form onSubmit={handleSubmit} className={`${companyRoleStyles.card} space-y-4`}>
+          <h2 className={companyRoleStyles.sectionTitle}>Request Company Custom Role</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select value={requestKind} onChange={(e) => setRequestKind(e.target.value as CompanyRequestKind)} aria-label="Request kind" className={companyRoleStyles.input}>
+              <option value="CUSTOM_ROLE_CREATE">Create New Role</option>
+              <option value="CUSTOM_ROLE_CLONE">Clone Existing Role</option>
+            </select>
+            <input required value={roleCode} onChange={(e) => setRoleCode(e.target.value.toUpperCase())} placeholder="Role code (e.g. TALENT_COORDINATOR)" aria-label="Role code" className={companyRoleStyles.input} />
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Display name" aria-label="Display name" className={companyRoleStyles.input} />
           </div>
-          <input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description..." className="w-full rounded-lg border px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800" />
-          <input value={permKeys} onChange={(e) => setPermKeys(e.target.value)} placeholder="Comma-separated permission keys (within company ceiling)" className="w-full rounded-lg border px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800" />
-          <div className="flex gap-2">
-            <input required value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Governance justification..." className="flex-1 rounded-lg border px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800" />
-            <button type="submit" disabled={submitting} className="rounded-lg bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
-              Submit Request
-            </button>
+          {requestKind === 'CUSTOM_ROLE_CLONE' && (
+            <select required value={sourceRoleCode} onChange={(e) => setSourceRoleCode(e.target.value)} aria-label="Source role to clone" className={companyRoleStyles.input}>
+              <option value="">Select source role to clone...</option>
+              {gov.customRoles.map((r) => <option key={`${r.originKind}-${r.roleCode}`} value={r.roleCode}>{r.roleCode} — {r.name}</option>)}
+            </select>
+          )}
+          <input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Role description and scope..." aria-label="Role description" className={companyRoleStyles.input} />
+          <input value={permKeys} onChange={(e) => setPermKeys(e.target.value)} placeholder="Comma-separated permission keys (within company ceiling)" aria-label="Permission keys" className={companyRoleStyles.input} />
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input required value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Governance justification..." aria-label="Governance justification" className={`${companyRoleStyles.input} flex-1`} />
+            <button type="submit" disabled={gov.submitting} className={companyRoleStyles.primaryBtn}>Submit Request</button>
           </div>
         </form>
       )}
-    </section>
+    </div>
   );
 };

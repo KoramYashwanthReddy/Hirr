@@ -128,7 +128,9 @@ public class Module26ApplicantPipelineIntegrationTest {
 
         applicationRecruiterAuthorization = new ApplicationRecruiterAuthorization(
                 jobPostingRepository,
-                companyAccessPolicyService
+                companyAccessPolicyService,
+                userRepository,
+                companyMemberRepository
         );
 
         recruitmentPipelineService = new RecruitmentPipelineServiceImpl(
@@ -276,6 +278,7 @@ public class Module26ApplicantPipelineIntegrationTest {
         when(companyMemberRepository.findByCompanyIdAndUserId(502L, 202L)).thenReturn(Optional.of(otherMember));
         when(companyMemberRepository.findByCompanyIdAndUserId(501L, 202L)).thenReturn(Optional.empty());
         when(companyMemberRepository.findByUserId(202L)).thenReturn(List.of(otherMember));
+        targetApplication.setAssignedRecruiterId(201L);
     }
 
     @Nested

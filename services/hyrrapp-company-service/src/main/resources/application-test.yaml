@@ -29,4 +29,6 @@ hyrrapp:
 
   jwt:
     secret: HIRRAPP_IDENTITY_SUPER_SECRET_SIGNING_KEY_MINIMUM_256_BITS_LONG_VALUE
-    issuer: hyrrapp-identity-service
+    issuer: hyrrapp
+    audience: hyrrapp-api
+    clock-skew-seconds: 30

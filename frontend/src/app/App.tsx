@@ -1,19 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import { Navbar, Footer, AuthModal } from '../features/landing';
 import { ErrorBoundary } from '../features/errors';
 import { AppRoutes } from './routes';
-import { getBrowserAccessToken, hasRememberedBrowserSession, refreshBrowserSession } from '../core/auth/session';
+import { hasRememberedBrowserSession, refreshBrowserSession } from '../core/auth/session';
+import { RoleRouteGuard } from './RoleRouteGuard';
 
 const ScrollToTopOnRouteChange: React.FC = () => {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    if (hash) {
-      const el = document.querySelector(hash);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-        return;
+    if (hash && hash.length > 1) {
+      try {
+        const targetId = decodeURIComponent(hash.slice(1));
+        const el = targetId && !targetId.includes('=') ? document.getElementById(targetId) : null;
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+      } catch {
+        // Ignore malformed hash fragments (e.g. #token=...)
       }
     }
     window.scrollTo(0, 0);
@@ -50,10 +56,6 @@ export const AppContent: React.FC = () => {
       pathname.startsWith('/terms') ||
       pathname.startsWith('/data-policy'));
 
-  if (pathname.startsWith('/system-admin') && !getBrowserAccessToken()) {
-    return <Navigate to="/login" replace />;
-  }
-
   const openLogin = () => {
     setAuthModalMode('login');
     setAuthModalOpen(true);
@@ -75,7 +77,7 @@ export const AppContent: React.FC = () => {
       <ScrollToTopOnRouteChange />
 
       <div className="flex-1">
-        <AppRoutes onOpenRegister={openRegister} onOpenLogin={openLogin} />
+        <RoleRouteGuard><AppRoutes onOpenRegister={openRegister} onOpenLogin={openLogin} /></RoleRouteGuard>
       </div>
 
       {isLandingRoute && <Footer />}

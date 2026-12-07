@@ -93,7 +93,7 @@ public class HirrCreditRedemptionRecoveryAndReconciliationController {
      * Processes a bounded batch of due recovery cases (platform administrator only).
      */
     @PostMapping("/cases/process-batch")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'PLATFORM_ADMIN', 'FINANCE_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'FINANCE_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> processDueRecoveryBatch(
             @RequestParam(name = "batchSize", defaultValue = "50") Integer batchSize,
             Authentication authentication
@@ -173,7 +173,7 @@ public class HirrCreditRedemptionRecoveryAndReconciliationController {
      * Resolves an open or manual-review reconciliation finding (platform administrator only).
      */
     @PostMapping("/reconciliation/findings/{findingReference}/resolve")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'PLATFORM_ADMIN', 'FINANCE_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'FINANCE_ADMIN')")
     public ResponseEntity<ApiResponse<CreditReconciliationFindingDto>> resolveFinding(
             @PathVariable("findingReference") String findingReference,
             @RequestBody ResolveCreditReconciliationFindingRequest request,

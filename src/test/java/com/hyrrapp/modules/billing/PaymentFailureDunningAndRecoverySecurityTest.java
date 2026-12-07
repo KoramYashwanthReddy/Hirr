@@ -135,6 +135,7 @@ public class PaymentFailureDunningAndRecoverySecurityTest {
         when(subscriptionRepository.save(any(SubscriptionEntity.class))).thenAnswer(i -> i.getArgument(0));
 
         when(recoveryCaseRepository.findById(901L)).thenReturn(Optional.of(testCase));
+        when(recoveryCaseRepository.findByIdForUpdate(901L)).thenReturn(Optional.of(testCase));
         when(recoveryCaseRepository.save(any(PaymentRecoveryCaseEntity.class))).thenAnswer(i -> {
             PaymentRecoveryCaseEntity c = i.getArgument(0);
             if (c.getId() == null) c.setId(901L);

@@ -21,19 +21,22 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Locale;
+import java.util.UUID;
 
 @Slf4j
 @Component
 public class IdentityJwtTokenProvider {
 
+    private static final long MAX_ACCESS_TOKEN_LIFETIME_MS = 15 * 60 * 1000L;
+
     @Value("${hyrrapp.jwt.secret:${JWT_SECRET:}}")
     private String jwtSecret;
 
     @Getter
-    @Value("${hyrrapp.jwt.expiration-ms:86400000}")
+    @Value("${hyrrapp.jwt.expiration-ms:900000}")
     private long expirationMs;
 
-    @Value("${hyrrapp.jwt.issuer:hyrrapp-identity}")
+    @Value("${hyrrapp.jwt.issuer:hyrrapp}")
     private String issuer;
 
     @Value("${hyrrapp.jwt.audience:hyrrapp-api}")
@@ -51,6 +54,9 @@ public class IdentityJwtTokenProvider {
         }
         if (keyBytes.length < 32) {
             throw new IllegalStateException("hyrrapp.jwt.secret must contain at least 256 bits of key material");
+        }
+        if (expirationMs <= 0 || expirationMs > MAX_ACCESS_TOKEN_LIFETIME_MS) {
+            throw new IllegalStateException("hyrrapp.jwt.expiration-ms must be between 1 and 900000 milliseconds");
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
@@ -75,6 +81,8 @@ public class IdentityJwtTokenProvider {
                 .subject(userPrincipal.getUsername())
                 .issuer(issuer)
                 .audience().add(audience).and()
+                .id(UUID.randomUUID().toString())
+                .claim("typ", "USER")
                 .claim("userId", userPrincipal.getId())
                 .claim("role", userPrincipal.getRole() != null ? userPrincipal.getRole().name() : null)
                 .claim("credentialVersion", userPrincipal.getCredentialVersion())
@@ -134,7 +142,10 @@ public class IdentityJwtTokenProvider {
             }
 
             if (!(jws.getPayload().get("sid") instanceof Number)
-                    || !(jws.getPayload().get("userId") instanceof Number)) {
+                    || !(jws.getPayload().get("userId") instanceof Number)
+                    || !(jws.getPayload().get("credentialVersion") instanceof Number)
+                    || !"USER".equals(jws.getPayload().get("typ", String.class))
+                    || !isUuid(jws.getPayload().getId())) {
                 log.warn("JWT rejected: missing server-side session claims");
                 return false;
             }
@@ -166,5 +177,17 @@ public class IdentityJwtTokenProvider {
         Claims claims = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
         Date expiresAt = claims.getExpiration();
         return expiresAt == null ? 0 : Math.max(0, expiresAt.getTime() - System.currentTimeMillis());
+    }
+
+    private boolean isUuid(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException invalidUuid) {
+            return false;
+        }
     }
 }

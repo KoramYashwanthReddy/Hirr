@@ -43,16 +43,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateUserToken(jwt)) {
                 String email = tokenProvider.getUsernameFromToken(jwt);
+                Object rawUserId = tokenProvider.getClaimsFromToken(jwt).get("userId");
                 Object rawCredentialVersion = tokenProvider.getClaimsFromToken(jwt).get("credentialVersion");
+                long tokenUserId = rawUserId instanceof Number number ? number.longValue() : -1L;
                 long tokenCredentialVersion = rawCredentialVersion instanceof Number number ? number.longValue() : 0L;
 
                 if (!userSessionService.isSessionValid(email, jwt, request)) {
                     log.warn("Rejected request with a revoked or inactive authentication session");
                 } else {
                     UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-                    boolean credentialVersionMatches = !(userDetails instanceof UserPrincipal principal)
-                            || principal.getCredentialVersion() == tokenCredentialVersion;
-                    if (credentialVersionMatches && userDetails.isEnabled()
+                    boolean identityAndCredentialVersionMatch = !(userDetails instanceof UserPrincipal principal)
+                            || (principal.getId() != null
+                            && principal.getId().longValue() == tokenUserId
+                            && principal.getCredentialVersion() == tokenCredentialVersion);
+                    if (identityAndCredentialVersionMatch && userDetails.isEnabled()
                             && userDetails.isAccountNonLocked() && userDetails.isAccountNonExpired()) {
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

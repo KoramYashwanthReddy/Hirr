@@ -31,3 +31,28 @@ See [security](security.md), [data and migrations](data-and-migrations.md), and 
 ## Enterprise IAM audit
 
 The repository-wide identity, roles, permissions, authorization, tenant isolation, entitlement, frontend workspace, service, verification, and roadmap assessment is in [enterprise-iam/README.md](enterprise-iam/README.md). The portable single-file handoff is [enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md](enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md). It is a static discovery audit dated 2026-12-01 and must not be read as production certification or as evidence that proposed IAM components already exist.
+
+## Enterprise production readiness and delivery plan
+
+The [2026-12-04 production readiness report](enterprise-production-readiness-2026-12-04.md) contains the 46-domain and 15-reactor-module scorecards, persona workflows, security and data findings, spreadsheet-ready remediation backlog, proposed features, reduction candidates, launch gates, and timeline assumptions. It is a static source audit, not a production certification.
+
+The [Module 58 IAM and support integration review](module-58-iam-support-integration-2026-12-04.md) records the customer-success owner boundary change, source-confirmed cross-module gaps, and focused verification status.
+
+The [Module 59 financial IAM integration review](module-59-iam-financial-integration-2026-12-04.md) records the canonical billing principal boundary change, focused verification status, and remaining financial integration gaps.
+
+The [Module 60 operational IAM integration review](module-60-iam-operational-integration-2026-12-05.md) records WebSocket and API key authorization changes and open integration work.
+
+The [Module 61 audit integration review](module-61-iam-audit-integration-2026-12-05.md) records audit route, ledger integrity, append-only migration, and UI changes with verification limits. The [Module 134 implementation map](module134-implementation-map.md) tracks the existing audit subsystem's invariant evidence and gaps.
+The [Module 62 authorization analytics implementation review](module-62-authorization-analytics-2026-12-05.md) records the audit-backed activity endpoint and UI, the scoped query index, verification results, and remaining monitoring gaps.
+
+The [Module 63 distributed IAM cache implementation review](module-63-distributed-iam-cache-2026-12-05.md) records decision-cache revision hardening, tenant/version isolation, operational UI, and verification limits.
+The [Module 64 IAM performance implementation review](module-64-iam-performance-2026-12-05.md) records instance-local authorization telemetry, the admin diagnostics view, HTTP P95 correction, and remaining performance and availability gaps.
+The [Module 65 IAM operations implementation review](module-65-iam-operations-2026-12-05.md) records feature evaluation consistency fixes, administrator error handling, existing operations APIs, and Phase 13 gaps.
+
+The [Module 66 IAM migration implementation review](module-66-iam-migration-2026-12-05.md) records the live, read-only migration preflight, existing mapping authorities, and migration blockers.
+
+The [Module 67 IAM shadow and rollout implementation review](module-67-iam-shadow-rollout-2026-12-05.md) records tenant-scoped shadow diagnostics, company-scoped rollout evidence, and remaining migration and rollout gates.
+
+The [Module 69 IAM verification record](module-69-iam-verification-2026-12-05.md) records executed frontend counts, Java compilation and infrastructure blockers, test fixture and CI corrections, and remaining end-to-end verification work.
+
+The [Module 70 IAM readiness assessment](module-70-iam-readiness-2026-12-05.md) records the fail-closed assessment and UI changes, initial legacy retirement classification, executed checks, and remaining production gates.

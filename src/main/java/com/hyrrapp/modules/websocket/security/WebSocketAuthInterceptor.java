@@ -111,6 +111,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
 
         if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            requireActivePrincipal(accessor, "Authentication is required to subscribe to WebSocket destinations");
             authorizeTenantDestination(accessor);
             authorizeSupportChatSubscription(accessor);
         }
@@ -128,8 +129,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             return;
         }
         UserPrincipal principal = requireAuthenticatedPrincipal(accessor, "Authentication is required to send WebSocket messages");
-        if (!principal.isEnabled() || !principal.isAccountNonLocked() || !principal.isAccountNonExpired()) {
-            throw new AccessDeniedException("Principal lifecycle does not permit WebSocket messaging");
+        requireActivePrincipal(accessor, "Principal lifecycle does not permit WebSocket messaging");
+        if (!destination.startsWith("/app/")) {
+            throw new AccessDeniedException("Client messages must use an application destination");
         }
         authorizeTenantDestination(accessor);
         if (destination.startsWith("/app/chat.")) {
@@ -168,6 +170,14 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         if (!(accessor.getUser() instanceof Authentication authentication)
                 || !(authentication.getPrincipal() instanceof UserPrincipal principal)
                 || principal.getId() == null) {
+            throw new AccessDeniedException(message);
+        }
+        return principal;
+    }
+
+    private UserPrincipal requireActivePrincipal(StompHeaderAccessor accessor, String message) {
+        UserPrincipal principal = requireAuthenticatedPrincipal(accessor, message);
+        if (!principal.isEnabled() || !principal.isAccountNonLocked() || !principal.isAccountNonExpired()) {
             throw new AccessDeniedException(message);
         }
         return principal;

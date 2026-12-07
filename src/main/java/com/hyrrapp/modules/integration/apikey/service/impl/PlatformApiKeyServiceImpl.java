@@ -163,6 +163,7 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
     @Transactional
     public ApiKeyMetadataDto updateApiKey(UserPrincipal principal, Long id, UpdateApiKeyRequest request) {
         PlatformApiKey entity = getAuthorizedKey(principal, id);
+        requireManagementAuthority(principal, entity);
 
         if (entity.getStatus() == ApiKeyStatus.REVOKED) {
             throw new BusinessException("Cannot update a revoked API key");
@@ -209,6 +210,7 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
     @Transactional
     public CreateApiKeyResponse rotateApiKey(UserPrincipal principal, Long id, RotateApiKeyRequest request) {
         PlatformApiKey oldKey = getAuthorizedKey(principal, id);
+        requireManagementAuthority(principal, oldKey);
 
         if (oldKey.getStatus() == ApiKeyStatus.REVOKED) {
             throw new BusinessException("Cannot rotate a revoked API key");
@@ -268,6 +270,7 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
     @Transactional
     public ApiKeyMetadataDto revokeApiKey(UserPrincipal principal, Long id, RevokeApiKeyRequest request) {
         PlatformApiKey entity = getAuthorizedKey(principal, id);
+        requireManagementAuthority(principal, entity);
 
         if (entity.getStatus() == ApiKeyStatus.REVOKED) {
             return mapToMetadataDto(entity); // Idempotent
@@ -340,6 +343,10 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
     // ─────────────────────────── HELPER METHODS ───────────────────────────
 
     private PlatformApiKey getAuthorizedKey(UserPrincipal principal, Long id) {
+        // Reject missing IAM identity before querying or revealing key metadata.
+        if (principal == null || principal.getId() == null) {
+            throw new AccessDeniedException("Authentication required to access API keys");
+        }
         PlatformApiKey entity = apiKeyRepository.findById(id)
                 .orElseThrow(() -> new BusinessException("API key not found: " + id));
 
@@ -353,8 +360,7 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
                 throw new AccessDeniedException("Access denied to API key");
             }
         } else if (entity.getOwnershipScope() == IntegrationScope.COMPANY) {
-            Long userCompanyId = authorizationService.resolvePrimaryCompanyId(principal);
-            if (entity.getCompanyId() == null || !entity.getCompanyId().equals(userCompanyId)
+            if (entity.getCompanyId() == null
                     || !authorizationService.canAccessScope(principal, IntegrationScope.COMPANY, entity.getCompanyId())) {
                 throw new AccessDeniedException("Access denied to company API key");
             }
@@ -363,6 +369,17 @@ public class PlatformApiKeyServiceImpl implements PlatformApiKeyService {
         }
 
         return entity;
+    }
+
+    private void requireManagementAuthority(UserPrincipal principal, PlatformApiKey entity) {
+        if (isPlatformAdmin(principal)) {
+            return;
+        }
+        if (entity.getOwnershipScope() == IntegrationScope.COMPANY
+                && !authorizationService.hasCapability(principal, IntegrationCapability.MANAGE_CREDENTIALS,
+                        IntegrationScope.COMPANY, entity.getCompanyId())) {
+            throw new AccessDeniedException("Credential management permission required for company API key");
+        }
     }
 
     private void validateOwnershipAuthority(UserPrincipal principal, IntegrationScope scope, Long companyId) {

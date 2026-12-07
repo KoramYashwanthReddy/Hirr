@@ -5,6 +5,7 @@ import { useIamAdminDashboard } from '../../hooks/useIamAdminDashboard';
 import { IamExecutiveOverviewCards } from '../../components/security/iam/IamExecutiveOverviewCards';
 import { IamGovernanceOverviewPanel } from '../../components/security/iam/IamGovernanceOverviewPanel';
 import { IamOperationalOverviewPanel } from '../../components/security/iam/IamOperationalOverviewPanel';
+import { IamMigrationPreflightPanel } from '../../components/security/iam/IamMigrationPreflightPanel';
 
 interface Props {
   activeRole: string;
@@ -12,7 +13,7 @@ interface Props {
 
 export const IamAdminDashboardSection: React.FC<Props> = ({ activeRole }) => {
   const { dashboard, capabilities, loading, error, refresh } = useIamAdminDashboard();
-  const [tab, setTab] = useState<'executive' | 'governance' | 'operational'>('executive');
+  const [tab, setTab] = useState<'executive' | 'governance' | 'operational' | 'inventory'>('executive');
 
   const roleWorkspacePath =
     activeRole === 'SECURITY_ADMIN'
@@ -72,7 +73,7 @@ export const IamAdminDashboardSection: React.FC<Props> = ({ activeRole }) => {
       )}
 
       <div role="tablist" aria-label="IAM dashboard views" className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
-        {(['executive', 'governance', 'operational'] as const).map((key) => (
+        {(['executive', 'governance', 'operational', 'inventory'] as const).map((key) => (
           <button
             key={key}
             type="button"
@@ -85,7 +86,7 @@ export const IamAdminDashboardSection: React.FC<Props> = ({ activeRole }) => {
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
-            {key} Overview
+            {key === 'inventory' ? 'Role inventory' : `${key} Overview`}
           </button>
         ))}
       </div>
@@ -101,6 +102,7 @@ export const IamAdminDashboardSection: React.FC<Props> = ({ activeRole }) => {
           {tab === 'operational' && <IamOperationalOverviewPanel operational={dashboard.operational} />}
         </>
       ) : null}
+      {tab === 'inventory' && <IamMigrationPreflightPanel />}
     </section>
   );
 };

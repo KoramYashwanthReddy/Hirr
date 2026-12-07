@@ -1396,8 +1396,15 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         Pageable resolvedPageable = resolvePageable(pageable);
         Page<JobApplication> page;
+        Long recruiterScope = applicationRecruiterAuthorization.assignedRecruiterScope(authoritativeCompanyId, userEmail);
 
-        if (jobId != null && status != null) {
+        if (recruiterScope != null) {
+            var criteria = com.hyrrapp.modules.application.dto.AtsApplicationSearchCriteria.builder()
+                    .jobId(jobId).status(status).build();
+            page = jobApplicationRepository.findAll(
+                    com.hyrrapp.modules.application.specification.AtsApplicationSpecification.build(
+                            authoritativeCompanyId, criteria, recruiterScope), resolvedPageable);
+        } else if (jobId != null && status != null) {
             page = jobApplicationRepository.findByJobIdAndStatus(jobId, status, resolvedPageable);
         } else if (jobId != null) {
             page = jobApplicationRepository.findByJobId(jobId, resolvedPageable);

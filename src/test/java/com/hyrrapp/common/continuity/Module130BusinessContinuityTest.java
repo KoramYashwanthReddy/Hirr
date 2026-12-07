@@ -290,8 +290,8 @@ class Module130BusinessContinuityTest {
     }
 
     @Test
-    @DisplayName("Scenario 12: executeRecoveryDrill executes in sandbox, computes SHA-256 evidence, and updates scenario")
-    void test12_executeRecoveryDrill_executesInSandbox() {
+    @DisplayName("Scenario 12: a missing restore executor cannot claim a successful sandbox drill")
+    void test12_executeRecoveryDrill_requiresExecutor() {
         ExecuteDrillRequest req = ExecuteDrillRequest.builder()
                 .scenarioCode("SCENARIO_A_DATABASE_UNAVAILABLE")
                 .runbookId("RB-01")
@@ -303,23 +303,12 @@ class Module130BusinessContinuityTest {
                 .notes("Clean execution")
                 .build();
 
-        ContinuityScenarioEntity scen = ContinuityScenarioEntity.builder()
-                .scenarioCode("SCENARIO_A_DATABASE_UNAVAILABLE")
-                .testedStatus("UNTESTED")
-                .build();
-        when(scenarioRepository.findByScenarioCode("SCENARIO_A_DATABASE_UNAVAILABLE")).thenReturn(Optional.of(scen));
-        when(drillRepository.save(any(ContinuityDrillEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        ContinuityDrillDto drill = continuityService.executeRecoveryDrill(req, adminPrincipal);
-        assertNotNull(drill);
-        assertEquals("COMPLETED", drill.getStatus());
-        assertEquals("ISOLATED_SANDBOX", drill.getTargetEnvironment());
-        assertNotNull(drill.getEvidenceChecksumSha256());
-        assertTrue(drill.getRtoMet());
-        assertTrue(drill.getRpoMet());
-        assertEquals("TESTED", scen.getTestedStatus());
-        assertNotNull(scen.getLastDrillAt());
-        verify(auditLedgerRepository, times(1)).save(any(ContinuityAuditLedgerEntity.class));
+        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> continuityService.executeRecoveryDrill(req, adminPrincipal));
+        assertEquals(503, failure.getStatusCode().value());
+        verify(drillRepository, never()).save(any(ContinuityDrillEntity.class));
+        verify(scenarioRepository, never()).save(any(ContinuityScenarioEntity.class));
+        verify(auditLedgerRepository, never()).save(any(ContinuityAuditLedgerEntity.class));
     }
 
     @Test

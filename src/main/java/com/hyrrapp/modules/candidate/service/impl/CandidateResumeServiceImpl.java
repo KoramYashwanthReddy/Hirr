@@ -61,8 +61,14 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     @Autowired(required = false)
     private ResumeIngestionProperties ingestionProperties;
 
-    @Autowired(required = false)
+    @Autowired
     private com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
+
+    @Autowired
+    private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.company.service.CompanyAccessPolicyService companyAccessPolicyService;
 
     public void setResumeDocumentValidator(ResumeDocumentValidator resumeDocumentValidator) {
         this.resumeDocumentValidator = resumeDocumentValidator;
@@ -89,7 +95,7 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     @Autowired(required = false)
     private com.hyrrapp.modules.interview.repository.InterviewRepository interviewRepository;
 
-    @Autowired(required = false)
+    @Autowired
     private com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService fairHiringService;
 
     @Autowired(required = false)
@@ -483,6 +489,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
         }
 
+        byte[] content = documentStorageService.retrieveDocument(doc.getStorageReference());
+
         if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
             try {
                 auditLogServiceProvider.getIfAvailable().logAction(
@@ -503,7 +511,7 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             }
         }
 
-        return documentStorageService.retrieveDocument(doc.getStorageReference());
+        return content;
     }
 
     @Override
@@ -511,6 +519,10 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     public byte[] downloadApplicationResume(UserPrincipal recruiterPrincipal, Long applicationId, Long resumeId) {
         if (recruiterPrincipal == null) {
             throw new com.hyrrapp.common.exception.UnauthorizedException("Authentication required");
+        }
+        User actor = resolveUser(recruiterPrincipal);
+        if (!actor.isEnabled() || !Objects.equals(actor.getId(), recruiterPrincipal.getId())) {
+            throw new AccessDeniedException("Authenticated account is not allowed to download resumes");
         }
 
         JobApplication application = jobApplicationRepository.findById(applicationId)
@@ -521,9 +533,8 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             throw new BadRequestException("Requested resume ID is not bound to application ID: " + applicationId);
         }
 
-        boolean isSuperAdmin = recruiterPrincipal.getAuthorities().stream().anyMatch(a ->
-                a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN")
-        );
+        boolean isSuperAdmin = actor.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN
+                || actor.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
         boolean isRecruiter = recruiterPrincipal.getAuthorities().stream().anyMatch(a ->
                 a.getAuthority().equals("ROLE_RECRUITER") || a.getAuthority().equals("ROLE_HIRING_MANAGER") ||
                 a.getAuthority().equals("ROLE_COMPANY_OWNER") || a.getAuthority().equals("ROLE_COMPANY_ADMIN")
@@ -537,24 +548,47 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
 
         if (!isSuperAdmin) {
             if (isRecruiter) {
-                if (applicationRecruiterAuthorization != null) {
-                    applicationRecruiterAuthorization.authorizeApplication(application, recruiterPrincipal.getUsername(), "VIEW_APPLICATIONS");
+                if (applicationRecruiterAuthorization == null) {
+                    throw new AccessDeniedException("Application authorization is unavailable");
                 }
-            } else if (!isAssignedToInterview) {
-                throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
+                applicationRecruiterAuthorization.authorizeApplication(application, recruiterPrincipal.getUsername(), "VIEW_APPLICATIONS");
+            } else {
+                if (!isAssignedToInterview || applicationRecruiterAuthorization == null
+                        || companyMemberRepository == null || companyAccessPolicyService == null) {
+                    throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
+                }
+                Long companyId = applicationRecruiterAuthorization.resolveCompanyId(application);
+                Long selectedTenant = com.hyrrapp.common.tenant.TenantContextHolder.getTenantId();
+                if (selectedTenant != null && !selectedTenant.equals(companyId)) {
+                    throw new AccessDeniedException("Application is outside the selected company");
+                }
+                companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+                var member = companyMemberRepository.findByCompanyIdAndUserId(companyId, actor.getId())
+                        .orElseThrow(() -> new AccessDeniedException("Active interviewer membership is required"));
+                if (member.getStatus() != com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE
+                        || member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.INTERVIEWER) {
+                    throw new AccessDeniedException("Active interviewer membership is required");
+                }
             }
         }
 
-        if (fairHiringService != null && !fairHiringService.isResumeDownloadAllowed(application, recruiterPrincipal.getUsername(), recruiterPrincipal.getAuthorities())) {
+        if (fairHiringService == null || !fairHiringService.isResumeDownloadAllowed(application, recruiterPrincipal.getUsername(), recruiterPrincipal.getAuthorities())) {
             throw new AccessDeniedException("Resume download is restricted during blind screening to prevent candidate identity exposure. Candidate details must be revealed before downloading raw resumes.");
         }
 
         UserDocument doc = userDocumentRepository.findById(resumeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found with ID: " + resumeId));
 
+        if (application.getUserId() == null || !application.getUserId().equals(doc.getUserId())
+                || !"RESUME".equalsIgnoreCase(doc.getCategory())) {
+            throw new AccessDeniedException("Resume does not belong to the application candidate");
+        }
+
         if ("INFECTED".equalsIgnoreCase(doc.getScanStatus()) || "QUARANTINED".equalsIgnoreCase(doc.getScanStatus()) || "SCAN_FAILED".equalsIgnoreCase(doc.getScanStatus())) {
             throw new AccessDeniedException("This document is quarantined due to detected security risks or failed security verification and cannot be accessed.");
         }
+
+        byte[] content = documentStorageService.retrieveDocument(doc.getStorageReference());
 
         if (auditLogServiceProvider != null && auditLogServiceProvider.getIfAvailable() != null) {
             try {
@@ -578,7 +612,7 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
             }
         }
 
-        return documentStorageService.retrieveDocument(doc.getStorageReference());
+        return content;
     }
 
     @Override

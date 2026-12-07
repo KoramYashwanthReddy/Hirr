@@ -62,12 +62,14 @@ export interface PrivilegedPolicy {
 
 export interface PrivilegedAccessRequest {
   requestId: string;
+  targetUserId: number;
   targetUserEmail: string;
   requestedRole: string;
-  justification: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
-  requestedAt: string;
-  approvedBy?: string;
+  purpose: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'CONSUMED';
+  createdAt: string;
+  expiresAt: string;
+  approverEmail?: string;
 }
 
 export interface IncidentSummary {
@@ -201,6 +203,13 @@ export interface AuditEventItem {
   currentHash: string;
   previousHash: string;
   recordedAt: string;
+}
+
+export interface AuditIntegrityResult {
+  status: 'VERIFIED' | 'TAMPER_DETECTED' | 'INCOMPLETE';
+  recordsChecked: number;
+  mismatchDetails?: string;
+  verifiedAt: string;
 }
 
 export interface PrivacySummary {

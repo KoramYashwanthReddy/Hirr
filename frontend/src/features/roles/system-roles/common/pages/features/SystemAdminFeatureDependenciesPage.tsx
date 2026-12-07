@@ -13,7 +13,7 @@ export interface SystemAdminFeatureDependenciesPageProps {
 export const SystemAdminFeatureDependenciesPage: React.FC<SystemAdminFeatureDependenciesPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { dependencies, loading, refresh } = useFeatureDependencies();
+  const { dependencies, loading, error, refresh } = useFeatureDependencies();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Feature Dependencies">
@@ -37,10 +37,11 @@ export const SystemAdminFeatureDependenciesPage: React.FC<SystemAdminFeatureDepe
           </button>
         </div>
 
-        <FeatureDependenciesTable
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {!error && <FeatureDependenciesTable
           dependencies={dependencies}
           loading={loading}
-        />
+        />}
 
         <SystemAdminFooterSection />
       </main>

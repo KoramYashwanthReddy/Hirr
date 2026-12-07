@@ -5,12 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Company Verification Center — Super Admin</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-        })();
-    </script>
+    <script src="/app/superadmin/components/session-bootstrap.js"></script>
     <link rel="stylesheet" href="/app/superadmin/style.css">
     <style>
         .verif-card { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }

@@ -69,4 +69,15 @@ public class JobFormFieldDto {
      * Optional conditional visibility rule based on another question.
      */
     private FieldConditionalRule conditionalRule;
+
+    /**
+     * Expected / ideal answer used by recruiters for screening and filtering applicants.
+     */
+    private String expectedAnswer;
+
+    /**
+     * Whether mismatching the expected answer flags the application as a screening dealbreaker.
+     */
+    @Builder.Default
+    private boolean dealbreaker = false;
 }

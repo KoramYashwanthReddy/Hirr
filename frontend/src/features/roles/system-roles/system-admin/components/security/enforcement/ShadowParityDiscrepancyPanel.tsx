@@ -134,8 +134,8 @@ export const ShadowParityDiscrepancyPanel: React.FC<ShadowParityDiscrepancyPanel
                         />
                         <button
                           type="button"
-                          disabled={busyAction === `disc:${d.id}`}
-                          onClick={() => onUpdateDiscrepancy(d.id, 'VERIFIED', evidenceInput[d.id] || 'Verified by security regression test')}
+                          disabled={busyAction === `disc:${d.id}` || !(evidenceInput[d.id] ?? '').trim()}
+                          onClick={() => onUpdateDiscrepancy(d.id, 'VERIFIED', (evidenceInput[d.id] ?? '').trim())}
                           className="rounded-lg bg-slate-900 px-2.5 py-1 font-semibold text-white hover:bg-slate-800 cursor-pointer"
                         >
                           Mark Verified

@@ -12,6 +12,7 @@ import type {
   RiskScanItem,
   RunRiskScanPayload,
 } from '../types/access-risk.types';
+import type { AuthorizationActivity } from '../types/authorization-activity.types';
 
 const BASE = '/api/v1/iam/risk';
 
@@ -27,6 +28,16 @@ function buildQuery(params: Record<string, string | number | undefined>): string
 }
 
 export const accessRiskApi = {
+  getAuthorizationActivity(
+    params: { companyId?: number; fromTime: string; toTime: string },
+    signal?: AbortSignal,
+  ): Promise<AuthorizationActivity> {
+    return fetchIamJson<AuthorizationActivity>(
+      `/api/v1/iam/analytics/authorization-activity${buildQuery(params)}`,
+      { signal },
+      params.companyId,
+    );
+  },
   getDashboard(tenantId?: number): Promise<RiskDashboardData> {
     return fetchIamJson<RiskDashboardData>(`${BASE}/dashboard${buildQuery({ tenantId })}`);
   },

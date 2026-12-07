@@ -34,6 +34,20 @@ export const OAuthCallbackPage: React.FC = () => {
       }
 
       try {
+        const isLinkMode = sessionStorage.getItem('hyrr_oauth_link_mode') === 'true';
+        sessionStorage.removeItem('hyrr_oauth_link_mode');
+
+        if (isLinkMode) {
+          const linkRes = await authApi.linkOAuthProvider(provider, code, state);
+          if (!linkRes.success) {
+            setErrorMsg(linkRes.message || 'Failed to link OAuth provider. Please try again.');
+            return;
+          }
+          const currentUser = authApi.getStoredUser();
+          window.location.replace(ROLE_REDIRECT_MAP[currentUser?.role || 'USER'] || '/app/user/');
+          return;
+        }
+
         const res = await authApi.handleOAuthCallback(provider, code, state);
         if (!res.success) {
           setErrorMsg(res.message || 'OAuth authentication failed. Please sign in again.');

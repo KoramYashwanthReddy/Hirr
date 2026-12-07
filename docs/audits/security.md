@@ -217,3 +217,94 @@ read-only, authority execution remains fail-closed under `IAM-R1`..`IAM-R6` `NO-
   activation remains `NO-GO` until `IAM-R1`..`IAM-R6` close and PostgreSQL integration tests
   execute in CI. Delegation (`Policy V1.0.0`) remains disabled and `REDIS_ENABLED=false`.
 
+## HIAM Module 56 application assignment integration (in progress, 2026-12-04)
+
+Static code inspection found that `ApplicationRecruiterAuthorization` enforced company recruitment
+access but did not check the persisted `assigned_recruiter_id`. A company recruiter could therefore
+request another recruiter's application by ID. The guard now requires the active company member's
+user ID to match `assigned_recruiter_id` for the `RECRUITER` company role. ATS search and the
+fallback recruiter application list apply that assignment predicate in the database query, before
+pagination. Company-wide ATS metrics deny recruiter access until an assignment-scoped aggregate is
+implemented. Company owner, company admin, hiring manager, and approved platform administrative
+paths retain their existing company scope subject to the existing company policy gate.
+
+This is a partial integration. Job, interview, offer, export, background worker, and all other
+recruitment endpoints still need an endpoint-by-endpoint parity audit and verification. No canonical
+registry publication or effective permission enforcement was activated. Production activation
+remains `NO-GO` while IAM-R1..IAM-R6 and PostgreSQL verification remain unresolved. Delegation and
+Redis remain disabled.
+
+Verification in this checkout: Maven `test-compile` passed; the five focused application
+authorization and regression suites passed 70 tests with zero failures, errors, or skips.
+The frontend production build passed and four targeted authorization/workspace test files passed
+27 tests. The full frontend test run reported failures in existing architecture/auth structure
+checks and was interrupted after it stopped producing output; it is not a green gate. Real
+PostgreSQL, cross-service, and end-to-end Module 56 coverage were not executed.
+
+### Interview service boundary follow-up (2026-12-04)
+
+The interview service previously reused candidate read access for scheduling, updating,
+rescheduling, cancelling, completing, marking no-show, and submitting evaluations. Management
+operations now require the existing company recruitment policy and application assignment scope.
+Evaluation submission requires the assigned interviewer and an active membership in the
+application's authoritative company. Assigned interviewer reads also recheck that membership.
+The schedulable application list no longer falls back to the candidate's own applications and
+filters applications outside a recruiter's assignment scope.
+Candidate interview responses mask internal notes, provider errors, focus areas, and match scores.
+The admin interview controller now has a method-security role guard, and a missing interview ID
+returns 404 rather than returning the first interview in the global list.
+
+These are legacy service-boundary fixes. Canonical IAM shadow parity, endpoint coverage across
+jobs, hiring, exports and workers, and PostgreSQL verification remain outstanding. Module 56 is
+not complete or production ready; IAM-R1..IAM-R6 remain `NO-GO`.
+The focused `InterviewServiceTest` and `AdminInterviewControllerTest` run passed 21 tests with
+zero failures, errors, or skips. No real PostgreSQL or end-to-end authorization suite was run
+for this follow-up.
+
+### Recruiter job assignment boundary follow-up (2026-12-04)
+
+The `/api/recruiter/jobs` list now applies a database predicate that includes only unassigned
+company jobs and jobs assigned to the authenticated recruiter when the active company role is
+`RECRUITER`. A recruiter cannot request another recruiter's ID through the assignment filter.
+Job detail, editing, lifecycle, duplication, and activity routes reject jobs assigned to a
+different recruiter after checking active membership and persisted company ownership. Existing
+company owner, company admin, and platform administrator visibility remains company scoped.
+The task completion route now rejects legacy `t-` IDs rather than reporting a simulated success.
+
+The core and test sources compiled in the first focused Maven run. After adding a direct
+assignment-denial test, the focused `RecruiterJobWorkspaceIntegrationTest` run passed 16 tests
+with zero failures, errors, or skips. The HTTP integration suite could not start: the full Spring
+context found duplicate `SupportChatSessionRepository` beans (`supportChatSessionRepository` and
+the fully qualified repository name), so its 11 tests ended with context errors before exercising
+the new route case. This is an existing test-context blocker outside the jobs code. Real PostgreSQL,
+UI, cross-service, and end-to-end verification have not run for this follow-up. Module 56 remains
+in progress and production activation remains `NO-GO`.
+
+## HIAM Module 57 invitation and role activation boundary (in progress, 2026-12-04)
+
+The public company invitation acceptance route previously allowed an existing account's
+invitation token to mint a JWT without authenticating that account, bypassing its normal sign-in
+and second-factor flow. Acceptance now requires the authenticated principal to match the
+persisted invited user. New accounts still use the existing password-based creation path.
+Invitation acceptance locks the token row before checking status and membership, and rejects an
+already existing membership. Accepted invitations cannot be resent or revoked. Existing users
+keep their global `Role`; company authority is issued from the active `CompanyMember`. Role
+activation confirmation follows the same company-scoped authority rule. The invitation email
+path no longer logs the token-bearing fallback URL or stores the raw token in its email
+idempotency key.
+
+The React role activation API now consumes the backend's nested confirmation response, updates
+the in-memory access token and active company context, and follows the returned workspace URL.
+No schema migration was needed: the existing invitation token and company membership uniqueness
+constraints remain in place. This is a focused boundary fix, not full Module 57 integration.
+Company verification, profile/search/resume integrations, new-user invitation onboarding UI,
+PostgreSQL concurrency verification, cross-service synchronization, and end-to-end journeys
+remain unverified or incomplete. Production activation remains `NO-GO` under IAM-R1..IAM-R6.
+
+Verification in this checkout: `CompanyInvitationServiceTest` and `RoleActivationServiceTest`
+passed 9 tests with zero failures, errors, or skips. Frontend `tsc -b` and an isolated Vite
+production build passed. The focused welcome/onboarding Node suite reported 5 passing checks
+and 2 failures: its file-complexity check found the pre-existing 347-line
+`CompanyVerificationPage.tsx` over the 250-line limit. Full frontend tests, real PostgreSQL,
+cross-service tests, and end-to-end Module 57 journeys were not run.
+

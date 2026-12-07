@@ -35,7 +35,7 @@ public class SupportSavedReplyController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SUPPORT_AGENT', 'SUPPORT_SPECIALIST', 'SUPPORT_LEAD', 'SUPPORT_TEAM_LEAD', 'SUPPORT_MANAGER', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR', 'ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_AGENT', 'SUPPORT_SPECIALIST', 'SUPPORT_LEAD', 'SUPPORT_TEAM_LEAD', 'SUPPORT_MANAGER', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<SavedReplyPageResponse> listSavedReplies(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
@@ -299,6 +299,7 @@ public class SupportSavedReplyController {
             return role.startsWith("ROLE_SUPPORT_") ||
                     role.equals("ROLE_ADMIN") ||
                     role.equals("ROLE_SUPER_ADMIN") ||
+                    role.equals("ROLE_SYSTEM_ADMIN") ||
                     role.equals("SUPPORT_AGENT") ||
                     role.equals("SUPPORT_SUPERVISOR") ||
                     role.equals("SUPPORT_ADMIN") ||

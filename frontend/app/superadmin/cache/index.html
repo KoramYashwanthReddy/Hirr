@@ -6,12 +6,7 @@
     <title>Distributed Cache Strategy &amp; Consistency — Super Admin</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
     
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-        })();
-    </script>
+    <script src="/app/superadmin/components/session-bootstrap.js"></script>
     
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">

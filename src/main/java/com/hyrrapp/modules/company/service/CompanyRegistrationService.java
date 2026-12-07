@@ -98,12 +98,6 @@ public class CompanyRegistrationService {
                     .build();
             ownerUser = userRepository.save(ownerUser);
             auditLogService.logAction(null, normalizedWorkEmail, ownerUser.getId(), normalizedWorkEmail, "USER_REGISTERED", "Registered owner account during company onboarding");
-        } else {
-            // Update role if user is present
-            if (ownerUser.getRole() == Role.USER) {
-                ownerUser.setRole(Role.COMPANY_OWNER);
-                ownerUser = userRepository.save(ownerUser);
-            }
         }
 
         // 2. Duplicate Detection

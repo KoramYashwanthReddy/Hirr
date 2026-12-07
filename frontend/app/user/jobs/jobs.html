@@ -7,27 +7,7 @@
     <title>Jobs — HirrApp Candidate Portal</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <script>
-        (function () {
-            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-
-            var hash = window.location.hash || '';
-            var storedView = sessionStorage.getItem('active_job_view');
-            var storedJobId = sessionStorage.getItem('active_job_id');
-            if (hash.indexOf('job=') !== -1 || storedView === 'split' || storedJobId) {
-                document.documentElement.classList.add('preload-split-view');
-                var addSplitClass = function () {
-                    if (document.body) document.body.classList.add('is-split-view');
-                };
-                if (document.body) {
-                    addSplitClass();
-                } else {
-                    document.addEventListener('DOMContentLoaded', addSplitClass);
-                }
-            }
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

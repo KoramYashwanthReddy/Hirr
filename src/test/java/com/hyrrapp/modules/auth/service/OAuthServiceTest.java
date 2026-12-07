@@ -135,4 +135,58 @@ class OAuthServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Invalid or already consumed OAuth state parameter");
     }
+
+    @Test
+    @DisplayName("OAuthService: Should link provider identity for authenticated user with matching verified email")
+    void testLinkProviderSuccess() {
+        User existingUser = User.builder()
+                .id(42L)
+                .email("user@example.com")
+                .role(Role.USER)
+                .active(true)
+                .build();
+        OAuthUserInfo userInfo = OAuthUserInfo.builder()
+                .provider(OAuthProvider.GOOGLE)
+                .subject("google-sub-42")
+                .email("user@example.com")
+                .emailVerified(true)
+                .build();
+
+        when(userRepository.findById(42L)).thenReturn(Optional.of(existingUser));
+        when(oAuthStateService.validateAndConsumeState("state-link", OAuthProvider.GOOGLE, "binding")).thenReturn("verifier");
+        when(googleClient.fetchUserInfo("code-link", "verifier")).thenReturn(userInfo);
+        when(externalIdentityRepository.findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-42"))
+                .thenReturn(Optional.empty());
+
+        oAuthService.linkProvider(42L, OAuthProvider.GOOGLE, "code-link", "state-link", "binding");
+
+        verify(externalIdentityRepository, times(1)).save(any(ExternalIdentity.class));
+    }
+
+    @Test
+    @DisplayName("OAuthService: Should reject linking provider identity when email does not match authenticated user")
+    void testLinkProviderRejectsMismatchedEmail() {
+        User existingUser = User.builder()
+                .id(42L)
+                .email("user@example.com")
+                .role(Role.USER)
+                .active(true)
+                .build();
+        OAuthUserInfo userInfo = OAuthUserInfo.builder()
+                .provider(OAuthProvider.GOOGLE)
+                .subject("google-sub-99")
+                .email("other@example.com")
+                .emailVerified(true)
+                .build();
+
+        when(userRepository.findById(42L)).thenReturn(Optional.of(existingUser));
+        when(oAuthStateService.validateAndConsumeState("state-link", OAuthProvider.GOOGLE, "binding")).thenReturn("verifier");
+        when(googleClient.fetchUserInfo("code-link", "verifier")).thenReturn(userInfo);
+
+        assertThatThrownBy(() -> oAuthService.linkProvider(42L, OAuthProvider.GOOGLE, "code-link", "state-link", "binding"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("must match your HirrApp account email");
+
+        verify(externalIdentityRepository, never()).save(any(ExternalIdentity.class));
+    }
 }

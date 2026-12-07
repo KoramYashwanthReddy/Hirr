@@ -4,5 +4,6 @@ export * from './compliance-admin';
 export * from './audit-admin';
 export * from './finance-admin';
 export * from './billing-roles';
+export * from './support-roles';
 export * from './components';
 export * from './common';

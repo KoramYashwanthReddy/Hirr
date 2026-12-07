@@ -6,6 +6,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.company.dto.InvitationResponse;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
@@ -26,13 +27,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.Authentication;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import org.mockito.ArgumentCaptor;
 
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -136,5 +140,72 @@ class CompanyInvitationServiceTest {
         assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
             invitationService.createInvitation(100L, "another@acme.com", CompanyRole.INTERVIEWER, recruiterUser);
         });
+    }
+
+    @Test
+    @DisplayName("Existing account cannot be taken over with an invitation token and password")
+    void existingAccountRequiresAuthenticatedIdentity() {
+        User invitee = User.builder().id(20L).email("recruiter@acme.com")
+                .password("stored-hash").role(Role.USER).active(true).build();
+        CompanyInvitation invitation = pendingInvitation(invitee.getEmail());
+        when(invitationRepository.findByTokenForUpdate("invite-token")).thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail(invitee.getEmail())).thenReturn(Optional.of(invitee));
+
+        assertThrows(UnauthorizedException.class, () -> invitationService.acceptInvitation(
+                "invite-token", "attacker-supplied-password", null, null));
+        assertEquals(InvitationStatus.PENDING, invitation.getStatus());
+        verify(memberRepository, never()).save(any());
+        verify(tokenProvider, never()).generateToken(any());
+    }
+
+    @Test
+    @DisplayName("Existing account acceptance keeps global role and grants scoped membership")
+    void existingAccountUsesAuthenticatedIdentityAndCompanyRole() {
+        User invitee = User.builder().id(20L).email("recruiter@acme.com")
+                .password("stored-hash").role(Role.USER).active(true).build();
+        CompanyInvitation invitation = pendingInvitation(invitee.getEmail());
+        CompanyMember member = CompanyMember.builder().company(company).user(invitee)
+                .role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build();
+        when(invitationRepository.findByTokenForUpdate("invite-token")).thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail(invitee.getEmail())).thenReturn(Optional.of(invitee));
+        when(memberRepository.save(any(CompanyMember.class))).thenReturn(member);
+        when(memberRepository.findByUserId(invitee.getId())).thenReturn(List.of(member));
+        when(tokenProvider.generateToken(any(Authentication.class))).thenReturn("issued-token");
+
+        var result = invitationService.acceptInvitation("invite-token", null, null, null,
+                UserPrincipal.create(invitee));
+
+        assertEquals("issued-token", result.get("token"));
+        assertEquals(InvitationStatus.ACCEPTED, invitation.getStatus());
+        assertEquals(Role.USER, invitee.getRole());
+        verify(userRepository, never()).save(invitee);
+        verify(memberRepository).save(any(CompanyMember.class));
+        ArgumentCaptor<Authentication> authentication = ArgumentCaptor.forClass(Authentication.class);
+        verify(tokenProvider).generateToken(authentication.capture());
+        UserPrincipal issuedPrincipal = (UserPrincipal) authentication.getValue().getPrincipal();
+        assertEquals(Role.USER, issuedPrincipal.getRole());
+        assertTrue(issuedPrincipal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_RECRUITER".equals(authority.getAuthority())));
+    }
+
+    @Test
+    @DisplayName("Accepted invitation cannot be revived by resend or revoke")
+    void terminalInvitationStateIsPreserved() {
+        CompanyInvitation invitation = pendingInvitation("recruiter@acme.com");
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+        when(invitationRepository.findById(1L)).thenReturn(Optional.of(invitation));
+
+        assertThrows(BadRequestException.class,
+                () -> invitationService.resendInvitation(100L, 1L, inviter));
+        assertThrows(BadRequestException.class,
+                () -> invitationService.revokeInvitation(100L, 1L, inviter));
+        assertEquals(InvitationStatus.ACCEPTED, invitation.getStatus());
+        verify(invitationRepository, never()).save(invitation);
+    }
+
+    private CompanyInvitation pendingInvitation(String email) {
+        return CompanyInvitation.builder().id(1L).company(company).email(email)
+                .role(CompanyRole.RECRUITER).invitedBy(inviter).status(InvitationStatus.PENDING)
+                .expiresAt(LocalDateTime.now().plusDays(1)).build();
     }
 }

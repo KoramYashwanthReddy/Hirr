@@ -107,6 +107,12 @@ public class Module47DocumentStorageAndResumeSecurityTest {
                 cacheProvider,
                 scannerProvider
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "applicationRecruiterAuthorization",
+                mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "fairHiringService",
+                mock(com.hyrrapp.modules.recruitment.fairhiring.service.FairHiringService.class,
+                        invocation -> "isResumeDownloadAllowed".equals(invocation.getMethod().getName())
+                                ? true : org.mockito.Answers.RETURNS_DEFAULTS.answer(invocation)));
 
         resumeController = new CandidateResumeController(resumeService);
 
@@ -428,6 +434,48 @@ public class Module47DocumentStorageAndResumeSecurityTest {
             byte[] retrieved = resumeService.downloadApplicationResume(recruiterPrincipal, 777L, 501L);
 
             assertThat(retrieved).isEqualTo(VALID_PDF_BYTES);
+        }
+
+        @Test
+        @DisplayName("Recruiter access fails closed when application authorization is unavailable")
+        void shouldDenyWithoutApplicationAuthorization() {
+            JobApplication application = JobApplication.builder()
+                    .id(777L).user(candidateUser).resumeDocumentId(501L).build();
+            when(jobApplicationRepository.findById(777L)).thenReturn(Optional.of(application));
+            org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "applicationRecruiterAuthorization", null);
+
+            assertThatThrownBy(() -> resumeService.downloadApplicationResume(recruiterPrincipal, 777L, 501L))
+                    .isInstanceOf(AccessDeniedException.class);
+            verify(userDocumentRepository, never()).findById(501L);
+        }
+
+        @Test
+        @DisplayName("Recruiter access fails closed when blind-screening policy is unavailable")
+        void shouldDenyWithoutFairHiringPolicy() {
+            JobApplication application = JobApplication.builder()
+                    .id(777L).user(candidateUser).resumeDocumentId(501L).build();
+            when(jobApplicationRepository.findById(777L)).thenReturn(Optional.of(application));
+            org.springframework.test.util.ReflectionTestUtils.setField(resumeService, "fairHiringService", null);
+
+            assertThatThrownBy(() -> resumeService.downloadApplicationResume(recruiterPrincipal, 777L, 501L))
+                    .isInstanceOf(AccessDeniedException.class);
+            verify(userDocumentRepository, never()).findById(501L);
+        }
+
+        @Test
+        @DisplayName("Application resume cannot be substituted with another candidate's document")
+        void shouldDenyDocumentOwnedByAnotherCandidate() {
+            JobApplication application = JobApplication.builder()
+                    .id(777L).user(candidateUser).resumeDocumentId(501L).build();
+            UserDocument otherDocument = UserDocument.builder()
+                    .id(501L).user(otherCandidateUser).category("RESUME")
+                    .storageReference("users/102/resume.pdf").build();
+            when(jobApplicationRepository.findById(777L)).thenReturn(Optional.of(application));
+            when(userDocumentRepository.findById(501L)).thenReturn(Optional.of(otherDocument));
+
+            assertThatThrownBy(() -> resumeService.downloadApplicationResume(recruiterPrincipal, 777L, 501L))
+                    .isInstanceOf(AccessDeniedException.class);
+            verify(documentStorageService, never()).retrieveDocument(any());
         }
 
         @Test

@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.interview.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.interview.dto.InterviewAuditSummaryResponse;
 import com.hyrrapp.modules.interview.dto.InterviewResponse;
 import com.hyrrapp.modules.interview.service.InterviewService;
@@ -13,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping({"/api/admin/interviews", "/api/app/admin/interviews"})
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class AdminInterviewController {
 
@@ -34,9 +36,9 @@ public class AdminInterviewController {
     public ResponseEntity<ApiResponse<InterviewResponse>> getInterviewById(@PathVariable Long id) {
         List<InterviewResponse> all = interviewService.getAllInterviewsForAdmin();
         InterviewResponse found = all.stream()
-                .filter(i -> i.getId().equals(id))
+                .filter(i -> java.util.Objects.equals(i.getId(), id))
                 .findFirst()
-                .orElse(all.isEmpty() ? null : all.get(0));
+                .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", id));
         return ResponseEntity.ok(ApiResponse.success("Interview retrieved successfully", found));
     }
 }

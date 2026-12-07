@@ -4,6 +4,7 @@ import com.hyrrapp.common.audit.service.EnterpriseAuditIntegrityService;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.iam.admin.IamAdminSecurityService;
 import com.hyrrapp.common.iam.matrix.IamPermissionCatalogService;
+import com.hyrrapp.common.iam.matrix.IamMatrixModels.PermissionCatalogItem;
 import com.hyrrapp.common.tenant.TenantAuthorizationService;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
@@ -21,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +31,7 @@ import static com.hyrrapp.common.iam.company.IamCompanyModels.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class IamCompanyModule54ServiceTest {
@@ -115,12 +118,69 @@ class IamCompanyModule54ServiceTest {
         ));
 
         // Protected platform permission rejected
-        when(catalogService.isProtectedPermissionKey("iam.boundary.activate")).thenReturn(true);
+        when(catalogService.buildCatalogItems()).thenReturn(List.of());
         assertThrows(AccessDeniedException.class, () -> customRoleService.submitCustomRoleRequest(
                 42L, CompanyRequestKind.CUSTOM_ROLE_CREATE,
                 new CustomRoleRequestPayload("TALENT_LEAD", "Talent Lead", "COMPANY", "Desc", List.of("iam.boundary.activate"), null, "Just", "corr-2"),
                 companyOwner
         ));
+    }
+
+    @Test
+    void companyCustomRoleRequestsRequireCanonicalDelegablePermissions() {
+        User ownerUser = new User(); ownerUser.setId(10L); ownerUser.setRole(Role.COMPANY_OWNER); ownerUser.setActive(true);
+        CompanyMember ownerMember = CompanyMember.builder().id(1L).role(CompanyRole.COMPANY_OWNER).status(CompanyMemberStatus.ACTIVE).build();
+        when(userRepository.findById(10L)).thenReturn(Optional.of(ownerUser));
+        when(companyMemberRepository.findByCompanyIdAndUserId(42L, 10L)).thenReturn(Optional.of(ownerMember));
+        PermissionCatalogItem permitted = new PermissionCatalogItem(
+                "perm-1", "jobs.read", "jobs", "jobs", "read", "JOBS", "STANDARD", "REGISTERED",
+                false, false, false, null, "Read jobs", "registry", 0L, 0L, 1L);
+        when(catalogService.buildCatalogItems()).thenReturn(List.of(permitted));
+
+        assertThrows(AccessDeniedException.class, () -> customRoleService.submitCustomRoleRequest(
+                42L, CompanyRequestKind.CUSTOM_ROLE_CREATE,
+                new CustomRoleRequestPayload("TALENT_LEAD", "Talent Lead", "COMPANY", "Desc", List.of("unknown.permission"), null, "Just", "corr-3"),
+                companyOwner));
+        assertThrows(BadRequestException.class, () -> customRoleService.submitCustomRoleRequest(
+                42L, CompanyRequestKind.CUSTOM_ROLE_CREATE,
+                new CustomRoleRequestPayload("TALENT_LEAD", "Talent Lead", "COMPANY", "Desc", List.of("jobs.read", "JOBS.READ"), null, "Just", "corr-4"),
+                companyOwner));
+
+        when(requestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        customRoleService.submitCustomRoleRequest(42L, CompanyRequestKind.CUSTOM_ROLE_CREATE,
+                new CustomRoleRequestPayload("talent_lead", "Talent Lead", "COMPANY", "Desc", List.of("JOBS.READ"), null, "Just", "corr-5"),
+                companyOwner);
+        var requestCaptor = org.mockito.ArgumentCaptor.forClass(IamM54CompanyGovernanceRequestEntity.class);
+        verify(requestRepository).save(requestCaptor.capture());
+        assertTrue(requestCaptor.getValue().getPayloadJson().contains("\"roleCode\":\"TALENT_LEAD\""));
+        assertTrue(requestCaptor.getValue().getPayloadJson().contains("\"permissionKeys\":[\"jobs.read\"]"));
+    }
+
+    @Test
+    void customRoleLifecycleRequestsRequireSameTenantSourceAndTarget() {
+        User ownerUser = new User(); ownerUser.setId(10L); ownerUser.setRole(Role.COMPANY_OWNER); ownerUser.setActive(true);
+        CompanyMember ownerMember = CompanyMember.builder().id(1L).role(CompanyRole.COMPANY_OWNER).status(CompanyMemberStatus.ACTIVE).build();
+        when(userRepository.findById(10L)).thenReturn(Optional.of(ownerUser));
+        when(companyMemberRepository.findByCompanyIdAndUserId(42L, 10L)).thenReturn(Optional.of(ownerMember));
+
+        assertThrows(BadRequestException.class, () -> customRoleService.submitCustomRoleRequest(
+                42L, CompanyRequestKind.CUSTOM_ROLE_UPDATE,
+                new CustomRoleRequestPayload("TALENT_LEAD", "Talent Lead", "COMPANY", "Desc", List.of(), null, "Just", "corr-6"),
+                companyOwner));
+        assertThrows(BadRequestException.class, () -> customRoleService.submitCustomRoleRequest(
+                42L, CompanyRequestKind.CUSTOM_ROLE_CLONE,
+                new CustomRoleRequestPayload("TALENT_LEAD", "Talent Lead", "COMPANY", "Desc", List.of(), "OTHER_COMPANY_ROLE", "Just", "corr-7"),
+                companyOwner));
+    }
+
+    @Test
+    void blockedExecutionDeclaresNoRollbackForForbiddenResponse() throws Exception {
+        var method = IamCompanyAccessService.class.getMethod("executeGovernanceRequest",
+                Long.class, long.class, CompanyExecutePayload.class, UserPrincipal.class);
+        var attribute = new AnnotationTransactionAttributeSource()
+                .getTransactionAttribute(method, IamCompanyAccessService.class);
+        assertNotNull(attribute);
+        assertFalse(attribute.rollbackOn(new AccessDeniedException("Execution blocked")));
     }
 
     @Test

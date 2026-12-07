@@ -26,4 +26,6 @@ public class CheckoutOrderRequest {
     private String idempotencyKey;
 
     private Long billingAccountId;
+
+    private Long companyId;
 }

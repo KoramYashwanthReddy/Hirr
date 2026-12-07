@@ -14,6 +14,8 @@ public interface SubscriptionCancellationRepository extends JpaRepository<Subscr
 
     Optional<SubscriptionCancellationEntity> findByCancellationRef(String cancellationRef);
 
+    Optional<SubscriptionCancellationEntity> findBySubscriptionIdAndIdempotencyKey(Long subscriptionId, String idempotencyKey);
+
     List<SubscriptionCancellationEntity> findBySubscriptionId(Long subscriptionId);
 
     Optional<SubscriptionCancellationEntity> findFirstBySubscriptionIdAndStatusOrderByCreatedAtDesc(Long subscriptionId, CancellationStatus status);

@@ -84,6 +84,7 @@ public class GlobalAndCompanyProfileAuthorizationTest {
     private CompanyWorkProfileServiceImpl companyWorkProfileService;
     private CompanyActivityLogServiceImpl companyActivityLogService;
     private ProfileServiceImpl profileService;
+    private com.hyrrapp.modules.application.repository.JobApplicationRepository documentApplications;
 
     private User aliceUser;
     private User bobUser;
@@ -122,6 +123,12 @@ public class GlobalAndCompanyProfileAuthorizationTest {
         );
         ReflectionTestUtils.setField(profileService, "companyMemberRepository", companyMemberRepository);
         ReflectionTestUtils.setField(profileService, "profilePrivacyService", profilePrivacyService);
+        documentApplications = mock(com.hyrrapp.modules.application.repository.JobApplicationRepository.class);
+        var documentRecruitment = mock(com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization.class);
+        ReflectionTestUtils.setField(profileService, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(documentApplications, documentRecruitment, profilePrivacyService));
+        ReflectionTestUtils.setField(profileSecurityEvaluator, "documentAccessPolicy",
+                new com.hyrrapp.modules.user.security.ProfileDocumentAccessPolicy(documentApplications, documentRecruitment, profilePrivacyService));
 
         // Setup Entities
         aliceUser = User.builder()
@@ -480,7 +487,10 @@ public class GlobalAndCompanyProfileAuthorizationTest {
 
         when(userDocumentRepository.findById(701L)).thenReturn(Optional.of(aliceDoc));
         when(profilePrivacyService.getOrCreatePrivacy(aliceUser)).thenReturn(publicPrivacy);
-        when(companyMemberRepository.findByUserId(bobUser.getId())).thenReturn(List.of(bobMemberInCompanyA));
+        when(documentApplications.findByUserIdAndResumeDocumentId(aliceUser.getId(), 701L)).thenReturn(List.of(
+                com.hyrrapp.modules.application.entity.JobApplication.builder()
+                        .id(702L).user(aliceUser).companyId(bobMemberInCompanyA.getCompanyId())
+                        .resumeDocumentId(701L).build()));
         when(documentStorageService.retrieveDocument("docs/alice_resume.pdf")).thenReturn(fakeBytes);
 
         byte[] downloaded = profileService.downloadDocument(bobUser.getEmail(), 701L);

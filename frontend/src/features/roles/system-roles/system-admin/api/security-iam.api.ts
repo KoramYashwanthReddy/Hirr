@@ -23,9 +23,10 @@ export const securityIamApi = {
   },
 
   requestPrivilegedAccess: async (payload: {
+    targetUserId: number;
     targetUserEmail: string;
     requestedRole: string;
-    justification: string;
+    purpose: string;
     durationHours?: number;
   }): Promise<PrivilegedAccessRequest> => {
     const headers = await ensureAdminAuthHeaders();
@@ -33,7 +34,7 @@ export const securityIamApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-    if (!res || !res.ok) throw new Error('Failed to request elevation');
+    if (!res || !res.ok) throw new Error('Failed to request a role change');
     const json = await res.json();
     return json?.data || json;
   },
@@ -46,6 +47,36 @@ export const securityIamApi = {
     if (!res || !res.ok) throw new Error('Failed to approve elevation');
     const json = await res.json();
     return json?.data || json;
+  },
+
+  assignApprovedRole: async (payload: {
+    approvedRequestId: string;
+    targetUserId: number;
+    targetUserEmail: string;
+    newRole: string;
+    credential: string;
+    reason: string;
+  }): Promise<void> => {
+    const headers = await ensureAdminAuthHeaders();
+    const operationScope = payload.newRole === 'USER' ? 'OP_DEMOTE_ADMIN_ROLE' : 'OP_ASSIGN_ADMIN_ROLE';
+    const verification = await adminFetch('/api/v1/support/iam-security/step-up/verify', headers, {
+      method: 'POST', body: JSON.stringify({ operationScope, credential: payload.credential }),
+    });
+    if (!verification?.ok) throw new Error('Step-up verification failed');
+    const verified = await verification.json();
+    const stepUpAuthToken = verified?.data?.authToken;
+    if (typeof stepUpAuthToken !== 'string') throw new Error('Step-up token was not returned');
+    const assignment = await adminFetch('/api/v1/support/iam-security/roles/assign-privileged', headers, {
+      method: 'POST', body: JSON.stringify({
+        approvedRequestId: payload.approvedRequestId,
+        targetUserId: payload.targetUserId,
+        targetUserEmail: payload.targetUserEmail,
+        newRole: payload.newRole,
+        stepUpAuthToken,
+        reason: payload.reason,
+      }),
+    });
+    if (!assignment?.ok) throw new Error('Approved role change was rejected');
   },
 
   initiateStepUp: async (operationScope: string) => {

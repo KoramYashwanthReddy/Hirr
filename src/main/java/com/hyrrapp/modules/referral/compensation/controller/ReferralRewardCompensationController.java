@@ -23,7 +23,7 @@ public class ReferralRewardCompensationController {
     private final ReferralRewardCompensationService compensationService;
 
     @PostMapping("/evaluate")
-    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<CompensationDecisionResultDto>> evaluateFinancialImpact(
             @RequestParam Long companyId,
             @Valid @RequestBody EvaluateCompensationImpactRequest request,
@@ -34,7 +34,7 @@ public class ReferralRewardCompensationController {
     }
 
     @PostMapping("/process")
-    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<CompensationDecisionResultDto>> processCompensation(
             @RequestParam Long companyId,
             @Valid @RequestBody ProcessEarlyTerminationCompensationRequest request,
@@ -45,16 +45,17 @@ public class ReferralRewardCompensationController {
     }
 
     @PostMapping("/batch-process")
-    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<BatchCompensationExecutionSummaryDto>> processBatchTerminations(
-            @RequestParam(defaultValue = "50") int limit
+            @RequestParam(defaultValue = "50") int limit,
+            Authentication authentication
     ) {
-        BatchCompensationExecutionSummaryDto summary = compensationService.processBatchVerifiedEarlyTerminations(limit);
+        BatchCompensationExecutionSummaryDto summary = compensationService.processBatchVerifiedEarlyTerminations(limit, authentication);
         return ResponseEntity.ok(ApiResponse.success("Batch early termination processing completed", summary));
     }
 
     @GetMapping("/records/{reference}")
-    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'RECRUITER', 'PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<CompensationDecisionResultDto>> getRecordByReference(
             @RequestParam Long companyId,
             @PathVariable String reference,
@@ -65,7 +66,7 @@ public class ReferralRewardCompensationController {
     }
 
     @GetMapping("/records/by-payable/{payableId}")
-    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'RECRUITER', 'PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<CompensationDecisionResultDto>> getRecordByPayableId(
             @RequestParam Long companyId,
             @PathVariable Long payableId,
@@ -76,7 +77,7 @@ public class ReferralRewardCompensationController {
     }
 
     @GetMapping("/records")
-    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'PLATFORM_ADMIN')")
+    @PreAuthorize("hasAnyRole('COMPANY_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<Page<CompensationDecisionResultDto>>> searchRecords(
             @RequestParam Long companyId,
             @RequestParam(required = false) TerminationCompensationStatus status,

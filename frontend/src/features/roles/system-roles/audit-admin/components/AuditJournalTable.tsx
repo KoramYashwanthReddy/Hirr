@@ -1,5 +1,5 @@
 import React from 'react';
-import { ListFilter, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ListFilter } from 'lucide-react';
 import { AuditLogEntry } from '../types/audit-admin.types';
 import { auditAdminStyles } from '../styles/audit-admin.styles';
 
@@ -17,7 +17,7 @@ export const AuditJournalTable: React.FC<AuditJournalTableProps> = ({ logs }) =>
             <span>Immutable Platform Audit Ledger</span>
           </h2>
           <p className={auditAdminStyles.cardSubtitle}>
-            Administrative actions, role elevations, and statutory approvals with SHA-256 seal
+            Recorded platform events and their stored SHA-256 hashes
           </p>
         </div>
       </div>
@@ -35,6 +35,7 @@ export const AuditJournalTable: React.FC<AuditJournalTableProps> = ({ logs }) =>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {logs.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No audit events on this page.</td></tr>}
             {logs.map((log) => (
               <tr key={log.id} className="hover:bg-slate-50/60 transition-colors">
                 <td className={auditAdminStyles.tableCell}>
@@ -52,8 +53,7 @@ export const AuditJournalTable: React.FC<AuditJournalTableProps> = ({ logs }) =>
                   {log.targetResource}
                 </td>
                 <td className={auditAdminStyles.tableCell}>
-                  <span className={auditAdminStyles.badgeGreen}>
-                    <CheckCircle2 className="w-3 h-3" />
+                  <span className={log.status === 'SUCCESS' ? auditAdminStyles.badgeGreen : auditAdminStyles.badgeNeutral}>
                     <span>{log.status}</span>
                   </span>
                 </td>

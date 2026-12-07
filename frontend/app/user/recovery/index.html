@@ -6,13 +6,7 @@
     <title>Payment Recovery &amp; Resolution | HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
-    <!-- Auth Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-            if (!token) window.location.replace('/auth/login/');
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -256,12 +250,12 @@
 
                     <div class="pr-form-group">
                         <label for="pr-modal-token" class="pr-form-label">Payment Method Token / Card ID *</label>
-                        <input type="text" id="pr-modal-token" class="pr-input" placeholder="e.g. tok_live_card_9921" required>
+                        <input type="text" id="pr-modal-token" class="pr-input" placeholder="e.g. tok_live_card_9921" maxlength="128" pattern="[A-Za-z0-9_:-]+" autocomplete="off" required>
                     </div>
 
                     <div class="pr-form-group">
                         <label for="pr-modal-mandate" class="pr-form-label">Recurring Mandate ID (Optional)</label>
-                        <input type="text" id="pr-modal-mandate" class="pr-input" placeholder="e.g. man_live_autodebit_4401">
+                        <input type="text" id="pr-modal-mandate" class="pr-input" placeholder="e.g. man_live_autodebit_4401" maxlength="128" pattern="[A-Za-z0-9_:-]*" autocomplete="off">
                     </div>
 
                     <div style="font-size: 0.8rem; color: var(--pr-text-dim); display: flex; align-items: center; gap: 0.5rem;">

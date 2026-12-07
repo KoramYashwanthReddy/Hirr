@@ -76,15 +76,34 @@ public class EnforcementModeGovernanceService {
 
     @Transactional(readOnly = true)
     public EnforcementMode resolveEffectiveMode(String domainId, String serviceName, String operationName, String resourceType, Long companyId) {
-        String tenantScope = buildScopeKey(domainId, serviceName, operationName, resourceType, companyId);
-        Optional<EnforcementModeConfigEntity> tenantCfg = modeConfigRepository.findByScopeKey(tenantScope);
-        if (tenantCfg.isPresent()) {
-            return EnforcementMode.valueOf(tenantCfg.get().getCurrentMode());
+        // A broad emergency restriction must dominate a narrower tenant override.
+        // For ordinary modes, the most specific tenant configuration wins.
+        List<String> keys = new ArrayList<>();
+        for (Long tenant : companyId == null ? java.util.Collections.<Long>singletonList(null)
+                : java.util.Arrays.asList(companyId, null)) {
+            for (String service : scopeCandidates(serviceName)) {
+                for (String operation : scopeCandidates(operationName)) {
+                    for (String resource : scopeCandidates(resourceType)) {
+                        keys.add(buildScopeKey(domainId, service, operation, resource, tenant));
+                    }
+                }
+            }
         }
-        String domainScope = buildScopeKey(domainId, serviceName, operationName, resourceType, null);
-        return modeConfigRepository.findByScopeKey(domainScope)
-                .map(cfg -> EnforcementMode.valueOf(cfg.getCurrentMode()))
-                .orElse(EnforcementMode.LEGACY_ONLY);
+        Map<String, EnforcementMode> configured = new java.util.HashMap<>();
+        for (EnforcementModeConfigEntity config : modeConfigRepository.findByScopeKeyIn(keys)) {
+            configured.put(config.getScopeKey(), EnforcementMode.valueOf(config.getCurrentMode()));
+        }
+        if (configured.containsValue(EnforcementMode.RESTRICTED)) return EnforcementMode.RESTRICTED;
+        for (String key : keys) {
+            EnforcementMode mode = configured.get(key);
+            if (mode != null) return mode;
+        }
+        return EnforcementMode.LEGACY_ONLY;
+    }
+
+    private List<String> scopeCandidates(String value) {
+        return value == null || value.isBlank() || "*".equals(value)
+                ? List.of("*") : List.of(value, "*");
     }
 
     @Transactional(readOnly = true)
@@ -128,8 +147,12 @@ public class EnforcementModeGovernanceService {
             }
         }
 
-        long securityBlockers = discrepancyService.countUnresolvedSecurityBlockers(domainId);
-        ParityCoverageReport coverage = parityService.computeCoverage(domainId);
+        long securityBlockers = companyId == null
+                ? discrepancyService.countUnresolvedSecurityBlockers(domainId)
+                : discrepancyService.countUnresolvedSecurityBlockers(domainId, companyId);
+        ParityCoverageReport coverage = companyId == null
+                ? parityService.computeCoverage(domainId)
+                : parityService.computeCoverage(domainId, companyId);
         String releaseId = null;
 
         if (proposedMode == EnforcementMode.CANONICAL_PILOT || proposedMode == EnforcementMode.CANONICAL_ENFORCED
@@ -146,7 +169,8 @@ public class EnforcementModeGovernanceService {
             if (securityBlockers > 0) {
                 blockers.add("UNRESOLVED_SECURITY_DISCREPANCIES:" + securityBlockers);
             }
-            if (coverage.totalComparisons() < 1 || coverage.comparabilityPct() < 80.0) {
+            if (coverage.totalComparisons() < 1 || coverage.comparabilityPct() < 80.0
+                    || coverage.incompleteComparisons() > 0 || coverage.unsupportedComparisons() > 0) {
                 blockers.add("ENFORCEMENT_PARITY_INCOMPLETE");
             }
             if (proposedMode == EnforcementMode.CANONICAL_PILOT && (pilotCohort == null || pilotCohort.isBlank())) {

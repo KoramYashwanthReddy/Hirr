@@ -304,6 +304,32 @@ public class InvoiceDocumentDeliverySecurityTest {
                 "Tampered document must fail verification against recorded hash");
     }
 
+    @Test
+    @DisplayName("Document generation: locks the invoice aggregate and reuses an integrity-verified stored version")
+    void testDocumentGenerationReusesLockedStoredVersion() {
+        InvoiceEntity invoice = buildTestInvoice(151L, 10L, "INV-2026-00151");
+        byte[] data = "%PDF-1.4 Stored Invoice %%EOF".getBytes(StandardCharsets.UTF_8);
+        String storageRef = storageService.storeDocument(invoice.getInvoiceNumber(), 1, data);
+        InvoiceDocumentEntity stored = InvoiceDocumentEntity.builder()
+                .id(151L)
+                .invoiceId(invoice.getId())
+                .documentVersion(1)
+                .status(InvoiceDocumentStatus.STORED)
+                .storageReference(storageRef)
+                .checksumSha256(snapshotService.computeSha256(data))
+                .build();
+
+        when(invoiceRepository.findByIdForUpdate(151L)).thenReturn(Optional.of(invoice));
+        when(documentRepository.findByInvoiceIdForUpdate(151L)).thenReturn(List.of(stored));
+
+        InvoiceDocumentEntity result = documentManagementService.ensureDocumentGenerated(invoice, "customer@example.com");
+
+        assertSame(stored, result);
+        verify(invoiceRepository).findByIdForUpdate(151L);
+        verify(documentRepository).findByInvoiceIdForUpdate(151L);
+        verify(documentRepository, never()).saveAndFlush(any(InvoiceDocumentEntity.class));
+    }
+
     // ==========================================
     // 4. Delivery Pipeline & Retry Tests
     // ==========================================

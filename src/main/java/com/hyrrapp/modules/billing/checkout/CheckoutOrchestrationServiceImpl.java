@@ -56,66 +56,13 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     private final com.hyrrapp.modules.billing.security.verification.PaymentVerificationService paymentVerificationService;
     private final com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard subscriptionActivationGuard;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.billing.repository.InvoiceRepository invoiceRepository;
-
-    public void setIdempotencyService(com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService) {
-        this.idempotencyService = idempotencyService;
-    }
-
-    public void setEntitlementProvisioningService(com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService) {
-        this.entitlementProvisioningService = entitlementProvisioningService;
-    }
-
-    public void setTaxCalculationService(com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService) {
-        this.taxCalculationService = taxCalculationService;
-    }
-
-    public void setRiskEvaluationService(com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService) {
-        this.riskEvaluationService = riskEvaluationService;
-    }
-
-    public void setInvoiceRepository(com.hyrrapp.modules.billing.repository.InvoiceRepository invoiceRepository) {
-        this.invoiceRepository = invoiceRepository;
-    }
+    private final com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
+    private final com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
+    private final com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService;
+    private final com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService;
+    private final com.hyrrapp.modules.billing.repository.InvoiceRepository invoiceRepository;
 
     private static final int DEFAULT_EXPIRY_MINUTES = 30;
-
-    public CheckoutOrchestrationServiceImpl(
-            CheckoutSessionRepository checkoutSessionRepository,
-            PaymentTransactionRepository paymentTransactionRepository,
-            SubscriptionPlanRepository planRepository,
-            SubscriptionRepository subscriptionRepository,
-            BillingAccountRepository billingAccountRepository,
-            BillingOwnershipGuard billingOwnershipGuard,
-            PricingEngineService pricingEngineService,
-            CouponService couponService,
-            CouponRedemptionRepository couponRedemptionRepository,
-            SubscriptionPlanChangeService planChangeService,
-            PlanCatalogService planCatalogService,
-            PaymentProviderRegistry providerRegistry,
-            BillingNotificationService billingNotificationService,
-            SuperAdminBillingService superAdminBillingService,
-            BillingAuditLogRepository auditLogRepository,
-            ObjectMapper objectMapper
-    ) {
-        this(checkoutSessionRepository, paymentTransactionRepository, planRepository, subscriptionRepository,
-                billingAccountRepository, billingOwnershipGuard, pricingEngineService, couponService,
-                couponRedemptionRepository, planChangeService, planCatalogService, providerRegistry,
-                billingNotificationService, superAdminBillingService, auditLogRepository, objectMapper, null, null);
-    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public CheckoutOrchestrationServiceImpl(
@@ -136,7 +83,12 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
             BillingAuditLogRepository auditLogRepository,
             ObjectMapper objectMapper,
             com.hyrrapp.modules.billing.security.verification.PaymentVerificationService paymentVerificationService,
-            com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard subscriptionActivationGuard
+            com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard subscriptionActivationGuard,
+            com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService,
+            com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService,
+            com.hyrrapp.modules.billing.tax.service.TaxCalculationService taxCalculationService,
+            com.hyrrapp.modules.billing.risk.RiskEvaluationService riskEvaluationService,
+            com.hyrrapp.modules.billing.repository.InvoiceRepository invoiceRepository
     ) {
         this.checkoutSessionRepository = checkoutSessionRepository;
         this.paymentTransactionRepository = paymentTransactionRepository;
@@ -154,14 +106,13 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
         this.superAdminBillingService = superAdminBillingService;
         this.auditLogRepository = auditLogRepository;
         this.objectMapper = objectMapper;
-        this.paymentVerificationService = paymentVerificationService != null
-                ? paymentVerificationService
-                : new com.hyrrapp.modules.billing.security.verification.PaymentVerificationServiceImpl(
-                        paymentTransactionRepository, checkoutSessionRepository, providerRegistry, billingOwnershipGuard,
-                        new com.hyrrapp.modules.billing.service.RazorpayHelperService(), auditLogRepository);
-        this.subscriptionActivationGuard = subscriptionActivationGuard != null
-                ? subscriptionActivationGuard
-                : new com.hyrrapp.modules.billing.security.verification.SubscriptionActivationGuard();
+        this.paymentVerificationService = Objects.requireNonNull(paymentVerificationService, "paymentVerificationService is required");
+        this.subscriptionActivationGuard = Objects.requireNonNull(subscriptionActivationGuard, "subscriptionActivationGuard is required");
+        this.idempotencyService = Objects.requireNonNull(idempotencyService, "idempotencyService is required");
+        this.entitlementProvisioningService = Objects.requireNonNull(entitlementProvisioningService, "entitlementProvisioningService is required");
+        this.taxCalculationService = Objects.requireNonNull(taxCalculationService, "taxCalculationService is required");
+        this.riskEvaluationService = Objects.requireNonNull(riskEvaluationService, "riskEvaluationService is required");
+        this.invoiceRepository = Objects.requireNonNull(invoiceRepository, "invoiceRepository is required");
     }
 
     @Override

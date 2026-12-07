@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.exception.UnauthorizedException;
-import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
@@ -283,30 +282,17 @@ public class RoleActivationService {
         profile.setCompletionPercentage(100);
         activationRepository.save(profile);
 
-        // 4. Also update global User role if currently default USER
-        if (currentUser.getRole() == Role.USER) {
-            Role platformRole = switch (targetRole) {
-                case COMPANY_ADMIN -> Role.COMPANY_ADMIN;
-                case RECRUITER -> Role.RECRUITER;
-                case HIRING_MANAGER -> Role.HIRING_MANAGER;
-                case INTERVIEWER -> Role.INTERVIEWER;
-                default -> Role.USER;
-            };
-            currentUser.setRole(platformRole);
-            userRepository.save(currentUser);
-        }
-
-        // 5. Log audit and activity events
+        // 4. Keep company authority on the membership; the global identity role is unchanged.
         auditLogService.logAction(currentUser.getId(), currentUser.getEmail(), company.getId(), company.getEmail(),
                 "ROLE_ACTIVATION_COMPLETED", "Activated role " + targetRole + " at company " + company.getName());
         activityLogService.logActivity(company.getId(), currentUser, "ROLE_ACTIVATION_COMPLETED",
                 currentUser.getName() + " completed onboarding and activated role " + targetRole, null, currentUser.getEmail(), targetRole.name());
 
-        // 6. Dispatch Notifications / Emails
+        // 5. Dispatch Notifications / Emails
         dispatchRoleActivationEmails(company, currentUser, targetRole, invitation.getInvitedBy());
 
-        // 7. Generate active authentication token & redirect metadata
-        UserPrincipal principal = UserPrincipal.create(currentUser);
+        // 6. Include the new company membership in the issued principal.
+        UserPrincipal principal = UserPrincipal.create(currentUser, memberRepository.findByUserId(currentUser.getId()), null);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String jwtToken = tokenProvider.generateToken(authentication);
 

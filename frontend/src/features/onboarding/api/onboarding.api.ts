@@ -1,9 +1,15 @@
 import { RoleActivationSession, RoleActivationPayload, CompanyVerificationStatus } from '../types/onboarding.types';
-import { authFetch, getBrowserAccessToken } from '../../../core/auth/session';
+import { authFetch, getBrowserAccessToken, setBrowserAccessToken } from '../../../core/auth/session';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
   Accept: 'application/json',
+};
+
+type ActivationConfirmationResponse = {
+  success?: boolean;
+  message?: string;
+  data?: { token?: unknown; companyId?: unknown; companyName?: unknown; role?: unknown; redirectUrl?: unknown };
 };
 
 const getAuthHeaders = (): Record<string, string> => {
@@ -38,7 +44,20 @@ export const onboardingApi = {
       method: 'POST',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
     });
-    return res.json().catch(() => ({ success: false, message: 'Failed to confirm role activation.' }));
+    const body = await res.json().catch(() => null) as ActivationConfirmationResponse | null;
+    if (!res.ok || !body?.success || !body?.data) {
+      return { success: false, message: body?.message || 'Failed to confirm role activation.' };
+    }
+    const { token, companyId, companyName, role, redirectUrl } = body.data;
+    if (typeof token !== 'string' || !token || (typeof companyId !== 'number' && typeof companyId !== 'string')
+        || typeof role !== 'string' || typeof redirectUrl !== 'string' || !redirectUrl.startsWith('/')) {
+      return { success: false, message: 'Activation response is incomplete. Please retry.' };
+    }
+    setBrowserAccessToken(token);
+    localStorage.setItem('current_company_id', String(companyId));
+    if (typeof companyName === 'string') localStorage.setItem('current_company_name', companyName);
+    if (typeof role === 'string') localStorage.setItem('current_company_role', role);
+    return { success: true, message: body.message, targetUrl: redirectUrl };
   },
 
   async getCompanyVerificationStatus(): Promise<{ success: boolean; data?: CompanyVerificationStatus; message?: string }> {

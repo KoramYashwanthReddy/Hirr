@@ -40,49 +40,16 @@ public class SuperAdminInitializer implements CommandLineRunner {
         }
 
         String normalizedEmail = superAdminEmail.trim().toLowerCase();
+        // Bootstrap is a one-time recovery boundary. Configuration must never
+        // silently re-promote an existing identity or restore its credentials.
+        if (userRepository.existsByRole(Role.SUPER_ADMIN)) {
+            log.info("Super Admin bootstrap skipped: a SUPER_ADMIN already exists");
+            return;
+        }
         Optional<User> existingUserOpt = userRepository.findByEmail(normalizedEmail);
 
         if (existingUserOpt.isPresent()) {
-            User existingUser = existingUserOpt.get();
-            boolean updated = false;
-
-            if (existingUser.getRole() != Role.SUPER_ADMIN) {
-                existingUser.setRole(Role.SUPER_ADMIN);
-                updated = true;
-            }
-            if (!existingUser.isActive()) {
-                existingUser.setActive(true);
-                updated = true;
-            }
-            if (existingUser.isDeleted()) {
-                existingUser.setDeleted(false);
-                existingUser.setDeletedAt(null);
-                updated = true;
-            }
-            if (!"ACTIVE".equalsIgnoreCase(existingUser.getStatus())) {
-                existingUser.setStatus("ACTIVE");
-                updated = true;
-            }
-            if (existingUser.getAccountExpiryDate() != null) {
-                existingUser.setAccountExpiryDate(null);
-                updated = true;
-            }
-            if (!passwordEncoder.matches(superAdminPassword, existingUser.getPassword())) {
-                existingUser.setPassword(passwordEncoder.encode(superAdminPassword));
-                updated = true;
-                log.info("Synchronized credentials for configured SUPER_ADMIN user: {}", normalizedEmail);
-            }
-            if (StringUtils.hasText(superAdminName) && (existingUser.getName() == null || existingUser.getName().isBlank())) {
-                existingUser.setName(superAdminName.trim());
-                updated = true;
-            }
-            if (updated) {
-                userRepository.save(existingUser);
-                log.info("Successfully updated and reconciled SUPER_ADMIN user: {}", normalizedEmail);
-            } else {
-                log.info("Configured SUPER_ADMIN user '{}' is up-to-date.", normalizedEmail);
-            }
-            return;
+            throw new IllegalStateException("Bootstrap identity already exists without SUPER_ADMIN authority");
         }
 
         String displayName = StringUtils.hasText(superAdminName) ? superAdminName.trim() : "System Admin";

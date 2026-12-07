@@ -39,9 +39,9 @@ public class RecruiterApplicationController {
             @RequestHeader(value = "X-User-Role", required = false) String headerUserRole,
             Authentication authentication) {
 
-        Long effectiveCompanyId = companyId != null ? companyId : headerCompanyId;
-        Long recruiterId = headerUserId != null ? headerUserId : 1L;
-        String role = headerUserRole != null ? headerUserRole : "RECRUITER";
+        Long effectiveCompanyId = authenticatedCompanyId(authentication);
+        Long recruiterId = authenticatedUserId(authentication);
+        String role = authenticatedRole(authentication);
         Pageable pageable = parsePageable(page, size, sort);
 
         PageResponse<JobApplicationResponse> response = applicationService.getApplicationsForRecruiter(
@@ -59,9 +59,9 @@ public class RecruiterApplicationController {
             @RequestHeader(value = "X-User-Role", required = false) String headerUserRole,
             Authentication authentication) {
 
-        Long effectiveCompanyId = companyId != null ? companyId : headerCompanyId;
-        Long recruiterId = headerUserId != null ? headerUserId : 1L;
-        String role = headerUserRole != null ? headerUserRole : "RECRUITER";
+        Long effectiveCompanyId = authenticatedCompanyId(authentication);
+        Long recruiterId = authenticatedUserId(authentication);
+        String role = authenticatedRole(authentication);
 
         JobApplicationResponse response = applicationService.getRecruiterApplicationById(
                 id, effectiveCompanyId, recruiterId, role);
@@ -118,10 +118,10 @@ public class RecruiterApplicationController {
             String headerUserRole,
             Authentication authentication) {
 
-        Long effectiveCompanyId = companyId != null ? companyId : headerCompanyId;
-        Long recruiterId = headerUserId != null ? headerUserId : 1L;
-        String recruiterEmail = headerUserEmail != null ? headerUserEmail : (authentication != null ? authentication.getName() : "recruiter@company.com");
-        String role = headerUserRole != null ? headerUserRole : "RECRUITER";
+        Long effectiveCompanyId = authenticatedCompanyId(authentication);
+        Long recruiterId = authenticatedUserId(authentication);
+        String recruiterEmail = authenticatedEmail(authentication);
+        String role = authenticatedRole(authentication);
 
         JobApplicationResponse response = applicationService.updateStatusByRecruiter(
                 id, request, recruiterId, recruiterEmail, effectiveCompanyId, role);
@@ -135,11 +135,12 @@ public class RecruiterApplicationController {
             @RequestParam(required = false) Long companyId,
             @RequestHeader(value = "X-Company-Id", required = false) Long headerCompanyId,
             @RequestHeader(value = "X-User-Id", required = false) Long headerUserId,
-            @RequestHeader(value = "X-User-Role", required = false) String headerUserRole) {
+            @RequestHeader(value = "X-User-Role", required = false) String headerUserRole,
+            Authentication authentication) {
 
-        Long effectiveCompanyId = companyId != null ? companyId : headerCompanyId;
-        Long actorId = headerUserId != null ? headerUserId : 1L;
-        String role = headerUserRole != null ? headerUserRole : "RECRUITER";
+        Long effectiveCompanyId = authenticatedCompanyId(authentication);
+        Long actorId = authenticatedUserId(authentication);
+        String role = authenticatedRole(authentication);
 
         List<ApplicationStatusHistoryDto> history = applicationService.getApplicationHistory(
                 id, effectiveCompanyId, actorId, role);
@@ -157,4 +158,20 @@ public class RecruiterApplicationController {
         }
         return PageRequest.of(page, boundedSize, sortObj);
     }
+
+    private Long authenticatedUserId(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof Number id) return id.longValue();
+        throw new org.springframework.security.access.AccessDeniedException("Authenticated recruiter identity is required");
+    }
+    private io.jsonwebtoken.Claims claims(Authentication authentication) {
+        if (authentication != null && authentication.getDetails() instanceof io.jsonwebtoken.Claims claims) return claims;
+        throw new org.springframework.security.access.AccessDeniedException("Authenticated recruiter claims are required");
+    }
+    private Long authenticatedCompanyId(Authentication authentication) {
+        Object companyId = claims(authentication).get("companyId");
+        if (companyId instanceof Number id && id.longValue() > 0) return id.longValue();
+        throw new org.springframework.security.access.AccessDeniedException("An authorized company context is required");
+    }
+    private String authenticatedRole(Authentication authentication) { return claims(authentication).get("role", String.class); }
+    private String authenticatedEmail(Authentication authentication) { return claims(authentication).getSubject(); }
 }

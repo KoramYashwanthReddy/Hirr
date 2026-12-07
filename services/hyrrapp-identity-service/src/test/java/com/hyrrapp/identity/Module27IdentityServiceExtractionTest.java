@@ -7,6 +7,7 @@ import com.hyrrapp.identity.dto.*;
 import com.hyrrapp.identity.entity.IdentityUser;
 import com.hyrrapp.identity.entity.Role;
 import com.hyrrapp.identity.repository.IdentityRefreshTokenRepository;
+import com.hyrrapp.identity.repository.IdentityPasswordResetTokenRepository;
 import com.hyrrapp.identity.repository.IdentityUserRepository;
 import com.hyrrapp.identity.security.IdentityJwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +54,9 @@ public class Module27IdentityServiceExtractionTest {
     private IdentityRefreshTokenRepository refreshTokenRepository;
 
     @Autowired
+    private IdentityPasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -69,6 +73,7 @@ public class Module27IdentityServiceExtractionTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
                 .build();
+        passwordResetTokenRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -154,15 +159,18 @@ public class Module27IdentityServiceExtractionTest {
                 .password("SecurePass123!")
                 .build();
 
-        String responseBody = mockMvc.perform(post("/api/auth/login")
+        var loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").doesNotExist())
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn();
+        assertThat(loginResult.getResponse().getHeader("Set-Cookie")).contains("HYRR_REFRESH_TOKEN=")
+                .contains("HttpOnly").contains("SameSite=Strict");
+        String responseBody = loginResult.getResponse().getContentAsString();
 
         AuthResponse authResponse = objectMapper.readValue(
                 objectMapper.readTree(responseBody).get("data").toString(),
@@ -213,28 +221,28 @@ public class Module27IdentityServiceExtractionTest {
                 .password("Password123!")
                 .build();
 
-        String loginContent = mockMvc.perform(post("/api/auth/login")
+        var loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn();
 
-        String rawRefreshToken = objectMapper.readTree(loginContent).get("data").get("refreshToken").asText();
+        String rawRefreshToken = cookieValue(loginResult.getResponse().getHeader("Set-Cookie"));
 
         RefreshTokenRequest refreshReq = RefreshTokenRequest.builder()
                 .refreshToken(rawRefreshToken)
                 .build();
 
-        String refreshContent = mockMvc.perform(post("/api/auth/refresh")
+        var refreshResult = mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
-                .andReturn().getResponse().getContentAsString();
+                .andExpect(jsonPath("$.data.refreshToken").doesNotExist())
+                .andReturn();
 
-        String successorToken = objectMapper.readTree(refreshContent).get("data").get("refreshToken").asText();
+        String successorToken = cookieValue(refreshResult.getResponse().getHeader("Set-Cookie"));
         assertThat(successorToken).isNotEqualTo(rawRefreshToken);
 
         // Replay attack detection: Attempting to use the old (rotated) token must be rejected!
@@ -242,6 +250,13 @@ public class Module27IdentityServiceExtractionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private String cookieValue(String setCookieHeader) {
+        assertThat(setCookieHeader).startsWith("HYRR_REFRESH_TOKEN=");
+        int valueStart = "HYRR_REFRESH_TOKEN=".length();
+        int valueEnd = setCookieHeader.indexOf(';', valueStart);
+        return setCookieHeader.substring(valueStart, valueEnd);
     }
 
     @Test
@@ -269,7 +284,7 @@ public class Module27IdentityServiceExtractionTest {
                 Long.valueOf(refreshToken));
 
         assertThat(tokenProvider.validateToken(accessToken)).isTrue();
-        assertThat(tokenProvider.getClaimsFromToken(accessToken).getIssuer()).isEqualTo("hyrrapp-identity");
+        assertThat(tokenProvider.getClaimsFromToken(accessToken).getIssuer()).isEqualTo("hyrrapp");
         assertThat(tokenProvider.getClaimsFromToken(accessToken).getAudience()).contains("hyrrapp-api");
     }
 

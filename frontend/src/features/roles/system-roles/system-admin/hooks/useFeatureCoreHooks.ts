@@ -41,21 +41,36 @@ export const useFeatureFlagRegistry = () => {
   useEffect(() => { load(); }, [load]);
 
   const toggle = async (id: number) => {
-    const ok = await systemAdminFeaturesApi.toggleFeature(id);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.toggleFeature(id);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Feature update failed.');
+      return false;
+    }
   };
 
   const create = async (payload: CreateFeatureFlagPayload) => {
-    const res = await systemAdminFeaturesApi.createFeature(payload);
-    if (res) await load();
-    return res;
+    try {
+      const res = await systemAdminFeaturesApi.createFeature(payload);
+      if (res) await load();
+      return res;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Feature creation failed.');
+      return null;
+    }
   };
 
   const archive = async (id: number, reason?: string) => {
-    const ok = await systemAdminFeaturesApi.archiveFeature(id, reason);
-    if (ok) await load();
-    return ok;
+    try {
+      const ok = await systemAdminFeaturesApi.archiveFeature(id, reason);
+      if (ok) await load();
+      return ok;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Feature archive failed.');
+      return false;
+    }
   };
 
   return {

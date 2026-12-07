@@ -267,7 +267,7 @@ class LifecycleAndRecoveryJourneysTestSuiteTest {
             when(lifecycleManager.requestCustomerCancellation(eq(companyId), eq(true), any(), any()))
                     .thenReturn(responseDto);
 
-            ResponseEntity<ApiResponse<CancellationResponseDto>> cancelRes = controller.cancelSubscription(companyId, req, auth);
+            ResponseEntity<ApiResponse<CancellationResponseDto>> cancelRes = controller.cancelSubscription(companyId, "test-lifecycle-cancel-001", req, auth);
             CancellationResponseDto res = cancelRes.getBody().getData();
             assertEquals(SubscriptionStatus.CANCEL_SCHEDULED, res.getStatus());
             assertFalse(res.isImmediate(), "Scheduled cancellation must not be marked immediate");
@@ -294,7 +294,7 @@ class LifecycleAndRecoveryJourneysTestSuiteTest {
             when(lifecycleManager.requestCustomerCancellation(eq(companyId), eq(true), any(), any()))
                     .thenReturn(responseDto);
 
-            ResponseEntity<ApiResponse<CancellationResponseDto>> cancelRes = controller.cancelSubscription(companyId, req, auth);
+            ResponseEntity<ApiResponse<CancellationResponseDto>> cancelRes = controller.cancelSubscription(companyId, "test-lifecycle-cancel-002", req, auth);
             assertEquals(SubscriptionStatus.CANCELED, cancelRes.getBody().getData().getStatus());
             assertTrue(cancelRes.getBody().getData().isImmediate());
         }

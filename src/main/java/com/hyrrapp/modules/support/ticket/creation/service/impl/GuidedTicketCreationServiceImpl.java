@@ -98,9 +98,24 @@ public class GuidedTicketCreationServiceImpl implements GuidedTicketCreationServ
                 ? ticketClassificationService.getApplicableCustomFields(null, null, audience, true)
                 : Collections.emptyList();
 
-        // 6. Urgencies & Impacts
+        // 6. Urgencies & Impacts (resolved dynamically from classification catalog when available)
         List<String> urgencies = List.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
-        List<String> impacts = List.of("INDIVIDUAL_USER", "SINGLE_COMPANY", "MULTIPLE_COMPANIES", "CRITICAL_PLATFORM");
+        List<String> impacts = List.of("INDIVIDUAL_USER", "SINGLE_COMPANY");
+        if (ticketPriorityClassificationService != null) {
+            var options = ticketPriorityClassificationService.getOptions(isSupportAgent);
+            if (options != null) {
+                if (options.getUrgencies() != null && !options.getUrgencies().isEmpty()) {
+                    urgencies = options.getUrgencies().stream()
+                            .map(u -> u.getCode())
+                            .collect(Collectors.toList());
+                }
+                if (options.getImpacts() != null && !options.getImpacts().isEmpty()) {
+                    impacts = options.getImpacts().stream()
+                            .map(i -> i.getCode())
+                            .collect(Collectors.toList());
+                }
+            }
+        }
 
         return GuidedTicketFormConfigDto.builder()
                 .requesterUserId(userId)

@@ -6,8 +6,12 @@ import com.hyrrapp.notification.entity.NotificationEvent;
 import com.hyrrapp.notification.entity.WebhookDeliveryRecord;
 import com.hyrrapp.notification.repository.NotificationEventRepository;
 import com.hyrrapp.notification.repository.WebhookDeliveryRecordRepository;
+import com.hyrrapp.notification.security.NotificationPrincipal;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,16 +74,40 @@ public class NotificationDeliveryService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationEvent> getNotificationsByEmail(String email) {
-        return notificationRepository.findByRecipientEmailOrderByCreatedAtDesc(email);
+    public List<NotificationEvent> getNotificationsByEmail(String email, NotificationPrincipal principal, Pageable pageable) {
+        requireRecipient(principal);
+        if (email == null || !principal.getEmail().equalsIgnoreCase(email.trim())) {
+            throw new AccessDeniedException("Notification recipient does not match authenticated user");
+        }
+        if (pageable == null || !pageable.isPaged() || pageable.getPageSize() > 50) {
+            throw new IllegalArgumentException("A bounded notification page is required");
+        }
+        return notificationRepository.findVisibleByRecipient(principal.getEmail(), principal.getId(),
+                principal.getCompanyId(), pageable);
     }
 
     @Transactional
-    public boolean markAsRead(Long id) {
-        return notificationRepository.findById(id).map(notif -> {
+    public boolean markAsRead(Long id, NotificationPrincipal principal) {
+        requireRecipient(principal);
+        if (id == null || id <= 0) {
+            throw new ResourceNotFoundException("NotificationEvent", "id", id);
+        }
+        var visible = notificationRepository.findVisibleById(id, principal.getEmail(), principal.getId(),
+                principal.getCompanyId());
+        if (visible.isEmpty() && notificationRepository.existsById(id)) {
+            throw new ResourceNotFoundException("NotificationEvent", "id", id);
+        }
+        return visible.map(notif -> {
             notif.setStatus(NotificationEvent.Status.READ);
             notificationRepository.save(notif);
             return true;
         }).orElse(false);
+    }
+
+    private void requireRecipient(NotificationPrincipal principal) {
+        if (principal == null || !principal.isEnabled() || principal.getId() == null
+                || principal.getId() <= 0 || principal.getEmail() == null || principal.getEmail().isBlank()) {
+            throw new AccessDeniedException("Authenticated notification recipient is required");
+        }
     }
 }

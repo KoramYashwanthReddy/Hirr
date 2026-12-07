@@ -7,6 +7,7 @@ import com.hyrrapp.modules.customersuccess.entity.RelationshipOwnershipHistoryEn
 import com.hyrrapp.modules.customersuccess.repository.CompanyRelationshipRepository;
 import com.hyrrapp.modules.customersuccess.repository.RelationshipOwnershipHistoryRepository;
 import com.hyrrapp.modules.customersuccess.service.CustomerSuccessRelationshipService;
+import com.hyrrapp.modules.customersuccess.service.CustomerSuccessOwnerResolver;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class CustomerSuccessRelationshipServiceImpl implements CustomerSuccessRe
     private final CompanyRelationshipRepository relationshipRepository;
     private final RelationshipOwnershipHistoryRepository ownershipHistoryRepository;
     private final CompanyRepository companyRepository;
+    private final CustomerSuccessOwnerResolver ownerResolver;
 
     @Override
     @Transactional
@@ -44,6 +46,8 @@ public class CustomerSuccessRelationshipServiceImpl implements CustomerSuccessRe
 
         String relId = "CSR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Long actorId = principal != null ? principal.getId() : 1L;
+        CustomerSuccessOwnerResolver.Owner owner = request.getAssignedOwnerId() == null ? null
+                : ownerResolver.resolve(request.getAssignedOwnerId(), company.getId());
 
         CompanyRelationshipEntity entity = CompanyRelationshipEntity.builder()
                 .relationshipId(relId)
@@ -54,9 +58,9 @@ public class CustomerSuccessRelationshipServiceImpl implements CustomerSuccessRe
                 .tier(request.getTier() != null ? request.getTier().toUpperCase() : "STANDARD")
                 .priority(request.getPriority() != null ? request.getPriority().toUpperCase() : "NORMAL")
                 .healthStatus("HEALTHY")
-                .assignedOwnerId(request.getAssignedOwnerId())
-                .assignedOwnerName(request.getAssignedOwnerName())
-                .assignedOwnerEmail(request.getAssignedOwnerEmail())
+                .assignedOwnerId(owner == null ? null : owner.id())
+                .assignedOwnerName(owner == null ? null : owner.name())
+                .assignedOwnerEmail(owner == null ? null : owner.email())
                 .relationshipStartDate(LocalDateTime.now())
                 .relationshipSummary(request.getRelationshipSummary())
                 .internalOperationalNotes(request.getInternalOperationalNotes())
@@ -76,7 +80,7 @@ public class CustomerSuccessRelationshipServiceImpl implements CustomerSuccessRe
                     .historyId(historyId)
                     .relationshipId(relId)
                     .newOwnerId(request.getAssignedOwnerId())
-                    .newOwnerName(request.getAssignedOwnerName() != null ? request.getAssignedOwnerName() : "CS Owner")
+                    .newOwnerName(owner.name())
                     .reassignedById(actorId)
                     .reassignedByName(principal != null ? principal.getUsername() : "Admin")
                     .reassignmentReason("Initial relationship ownership assignment")
@@ -141,9 +145,14 @@ public class CustomerSuccessRelationshipServiceImpl implements CustomerSuccessRe
 
         Long prevOwnerId = entity.getAssignedOwnerId();
         String prevOwnerName = entity.getAssignedOwnerName();
+        CustomerSuccessOwnerResolver.Owner owner = ownerResolver.resolve(request.getNewOwnerId(), entity.getCompanyId());
+        if (owner.id().equals(prevOwnerId)) {
+            return toDto(entity);
+        }
 
-        entity.setAssignedOwnerId(request.getNewOwnerId());
-        entity.setAssignedOwnerName(request.getNewOwnerName() != null ? request.getNewOwnerName() : "CS Owner " + request.getNewOwnerId());
+        entity.setAssignedOwnerId(owner.id());
+        entity.setAssignedOwnerName(owner.name());
+        entity.setAssignedOwnerEmail(owner.email());
         entity.setUpdatedByUserId(principal != null ? principal.getId() : 1L);
         entity.setUpdatedAt(LocalDateTime.now());
 

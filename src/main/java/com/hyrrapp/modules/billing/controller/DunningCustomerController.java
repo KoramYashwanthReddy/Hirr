@@ -14,8 +14,10 @@ import com.hyrrapp.modules.billing.payment.PaymentStatusResult;
 import com.hyrrapp.modules.billing.repository.BillingAccountRepository;
 import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.permission.BillingPermission;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,7 +54,7 @@ public class DunningCustomerController {
         Long targetCustomerId;
 
         if (companyId != null) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_PAYMENT_HISTORY_VIEW);
             accountOpt = billingAccountRepository.findByCompanyIdAndAccountType(companyId, BillingAccountType.COMPANY);
             targetCustomerId = companyId;
         } else {
@@ -101,7 +103,7 @@ public class DunningCustomerController {
             Authentication auth
     ) {
         PaymentRecoveryCaseEntity entity = recoveryService.getCaseById(caseId);
-        assertCaseOwnership(auth, entity);
+        assertCaseOwnership(auth, entity, BillingPermission.BILLING_PAYMENT_HISTORY_VIEW);
 
         return ResponseEntity.ok(ApiResponse.success("Recovery case retrieved", PaymentRecoveryCaseDto.fromEntity(entity)));
     }
@@ -113,7 +115,7 @@ public class DunningCustomerController {
             Authentication auth
     ) {
         PaymentRecoveryCaseEntity entity = recoveryService.getCaseById(caseId);
-        assertCaseOwnership(auth, entity);
+        assertCaseOwnership(auth, entity, BillingPermission.BILLING_PAYMENT_HISTORY_VIEW);
 
         List<PaymentRecoveryAttemptEntity> attempts = attemptRepository.findByRecoveryCaseIdOrderByAttemptNumberDesc(caseId);
         List<PaymentRecoveryAttemptDto> dtoList = attempts.stream()
@@ -127,12 +129,12 @@ public class DunningCustomerController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<PaymentRecoveryCaseDto>> retryRecoveryCase(
             @PathVariable("id") Long caseId,
-            @RequestBody(required = false) CustomerRetryRequest req,
+            @Valid @RequestBody(required = false) CustomerRetryRequest req,
             Authentication auth
     ) {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         PaymentRecoveryCaseEntity entity = recoveryService.getCaseById(caseId);
-        assertCaseOwnership(auth, entity);
+        assertCaseOwnership(auth, entity, BillingPermission.BILLING_SUBSCRIPTION_RENEWAL_MANAGE);
 
         PaymentRecoveryCaseEntity updated;
         if (req != null && (req.getPaymentMethodToken() != null || req.getMandateId() != null)) {
@@ -150,12 +152,16 @@ public class DunningCustomerController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<PaymentRecoveryCaseDto>> updatePaymentMethodAndRetry(
             @PathVariable("id") Long caseId,
-            @RequestBody CustomerRetryRequest req,
+            @Valid @RequestBody CustomerRetryRequest req,
             Authentication auth
     ) {
+        if (req == null || ((req.getPaymentMethodToken() == null || req.getPaymentMethodToken().isBlank())
+                && (req.getMandateId() == null || req.getMandateId().isBlank()))) {
+            throw new IllegalArgumentException("A tokenized payment method or mandate ID is required");
+        }
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         PaymentRecoveryCaseEntity entity = recoveryService.getCaseById(caseId);
-        assertCaseOwnership(auth, entity);
+        assertCaseOwnership(auth, entity, BillingPermission.BILLING_SUBSCRIPTION_RENEWAL_MANAGE);
 
         PaymentRecoveryCaseEntity updated = recoveryService.updatePaymentMethodAndRetry(
                 caseId, entity.getCustomerId(), req.getPaymentMethodToken(), req.getMandateId(), actor.getEmail()
@@ -172,7 +178,7 @@ public class DunningCustomerController {
     ) {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         PaymentRecoveryCaseEntity entity = recoveryService.getCaseById(caseId);
-        assertCaseOwnership(auth, entity);
+        assertCaseOwnership(auth, entity, BillingPermission.BILLING_PAYMENT_HISTORY_VIEW);
 
         // If outcome is pending and provider adapter exists, check for reconciliation
         PaymentRecoveryCaseEntity fresh = entity;
@@ -199,14 +205,14 @@ public class DunningCustomerController {
         return ResponseEntity.ok(ApiResponse.success("Authoritative recovery status verified", PaymentRecoveryCaseDto.fromEntity(fresh)));
     }
 
-    private void assertCaseOwnership(Authentication auth, PaymentRecoveryCaseEntity entity) {
+    private void assertCaseOwnership(Authentication auth, PaymentRecoveryCaseEntity entity, BillingPermission permission) {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         if (billingOwnershipGuard.isPlatformAdmin(actor)) {
             return;
         }
 
         if (entity.getCustomerType() == PlanAudience.COMPANY) {
-            billingOwnershipGuard.assertCompanyAccess(auth, entity.getCustomerId());
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, entity.getCustomerId(), permission);
         } else {
             if (!actor.getId().equals(entity.getCustomerId())) {
                 log.warn("IDOR attempt: User {} attempted to access recovery case {} owned by customer {}",

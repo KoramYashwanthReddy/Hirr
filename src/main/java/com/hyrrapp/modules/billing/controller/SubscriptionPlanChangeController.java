@@ -16,8 +16,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +47,9 @@ public class SubscriptionPlanChangeController {
     @Autowired(required = false)
     private BillingOwnershipGuard ownershipGuard;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.billing.payment.PaymentProviderRegistry providerRegistry;
+
     @GetMapping("/eligible-plans")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> getEligiblePlans(
@@ -62,14 +68,17 @@ public class SubscriptionPlanChangeController {
         );
 
         BigDecimal currentPrice = subscription.getCurrentPrice() != null ? subscription.getCurrentPrice() : BigDecimal.ZERO;
+        boolean subscriptionInactive = subscription.getStatus() == SubscriptionStatus.CANCELED
+                || subscription.getStatus() == SubscriptionStatus.EXPIRED
+                || subscription.getStatus() == SubscriptionStatus.INCOMPLETE;
 
         List<EligiblePlanDto> dtos = availablePlans.stream().map(p -> {
-            boolean isCurrent = p.getId().equals(subscription.getPlanId());
+            boolean isCurrent = !subscriptionInactive && p.getId().equals(subscription.getPlanId());
             BigDecimal diff = p.getPrice().subtract(currentPrice);
             PlanChangeType changeType;
             if (isCurrent) {
                 changeType = PlanChangeType.SAME_TIER_CROSSGRADE;
-            } else if (diff.compareTo(BigDecimal.ZERO) > 0) {
+            } else if (subscriptionInactive || diff.compareTo(BigDecimal.ZERO) > 0) {
                 changeType = PlanChangeType.UPGRADE;
             } else {
                 changeType = PlanChangeType.DOWNGRADE;
@@ -89,6 +98,16 @@ public class SubscriptionPlanChangeController {
                 }
             }
 
+            Map<String, Object> featureLimits = new LinkedHashMap<>();
+            if (p.getFeatureLimitsJson() != null && !p.getFeatureLimitsJson().isBlank()) {
+                try {
+                    featureLimits = new ObjectMapper().readValue(p.getFeatureLimitsJson(), new TypeReference<>() {});
+                } catch (Exception ignored) {
+                    // Fallback to empty map if malformed JSON
+                }
+            }
+            String codeUpper = p.getCode() != null ? p.getCode().toUpperCase() : "";
+
             return EligiblePlanDto.builder()
                     .planId(p.getId())
                     .planVersionId(p.getActiveVersionId())
@@ -98,12 +117,14 @@ public class SubscriptionPlanChangeController {
                     .price(p.getPrice())
                     .currency(p.getCurrency())
                     .billingInterval(p.getBillingInterval())
+                    .trialPeriodDays(p.getTrialPeriodDays())
                     .isCurrent(isCurrent)
                     .changeType(changeType)
                     .priceDifference(diff)
-                    .maxSeats(subscription.getSubscriberType() == PlanAudience.COMPANY ? 50 : 1)
+                    .maxSeats(resolveMaxSeats(featureLimits))
                     .features(features)
-                    .recommended(p.getCode() != null && (p.getCode().contains("PRO") || p.getCode().contains("GROWTH")))
+                    .featureLimits(featureLimits)
+                    .recommended(codeUpper.contains("PRO") || codeUpper.contains("GROWTH"))
                     .build();
         }).toList();
 
@@ -113,6 +134,17 @@ public class SubscriptionPlanChangeController {
                 "currentPlanId", subscription.getPlanId(),
                 "eligiblePlans", dtos
         ));
+    }
+
+    private Integer resolveMaxSeats(Map<String, Object> featureLimits) {
+        if (featureLimits == null || featureLimits.isEmpty()) return null;
+        for (Map.Entry<String, Object> entry : featureLimits.entrySet()) {
+            if (entry.getKey() != null && entry.getKey().toLowerCase().contains("seat") && entry.getValue() instanceof Number num) {
+                int v = num.intValue();
+                return v == -1 ? -1 : (v > 0 ? v : null);
+            }
+        }
+        return null;
     }
 
     @PostMapping("/preview")
@@ -126,6 +158,46 @@ public class SubscriptionPlanChangeController {
                 "success", true,
                 "preview", preview
         ));
+    }
+
+    @PostMapping("/payment-order")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<CheckoutOrderResponse> createPlanChangePaymentOrder(
+            @PathVariable Long subscriptionId,
+            @Valid @RequestBody PlanChangePreviewRequest request,
+            Authentication authentication) {
+        PlanChangePreviewDto preview = planChangeService.previewPlanChange(subscriptionId, request, authentication);
+        if (!preview.isPaymentRequired() || preview.getNetAmountDue() == null || preview.getNetAmountDue().compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity.ok(CheckoutOrderResponse.builder()
+                    .amount(BigDecimal.ZERO)
+                    .discountAmount(BigDecimal.ZERO)
+                    .finalAmount(BigDecimal.ZERO)
+                    .currency(preview.getCurrency() != null ? preview.getCurrency() : "INR")
+                    .planName(preview.getTargetPlanName())
+                    .build());
+        }
+        if (providerRegistry == null) {
+            throw new IllegalStateException("Payment provider registry is not available");
+        }
+        var adapter = providerRegistry.getDefaultAdapter();
+        var orderRes = adapter.createPaymentOrder(com.hyrrapp.modules.billing.payment.PaymentOrderRequest.builder()
+                .transactionNo("TX-PC-" + System.currentTimeMillis())
+                .planId(preview.getTargetPlanId())
+                .planName(preview.getTargetPlanName())
+                .amount(preview.getNetAmountDue())
+                .currency(preview.getCurrency())
+                .description("Plan Upgrade: " + preview.getTargetPlanName())
+                .build());
+        return ResponseEntity.ok(CheckoutOrderResponse.builder()
+                .provider(adapter.getProviderType())
+                .providerOrderId(orderRes.getProviderOrderId())
+                .checkoutKeyId(orderRes.getCheckoutKeyId())
+                .amount(preview.getNetAmountDue())
+                .discountAmount(BigDecimal.ZERO)
+                .finalAmount(preview.getNetAmountDue())
+                .currency(preview.getCurrency())
+                .planName(preview.getTargetPlanName())
+                .build());
     }
 
     @PostMapping("/confirm")

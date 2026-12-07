@@ -45,6 +45,23 @@ class SupportCompanyMembershipServiceTest {
     }
 
     @Test
+    void acceptsNumericTenantOnlyAfterPersistedMembershipCheck() {
+        when(authorization.isUserAuthorizedForTenant(12L, 1L)).thenReturn(true);
+
+        service.requireMembership(12L, "1");
+
+        verify(authorization).isUserAuthorizedForTenant(12L, 1L);
+    }
+
+    @Test
+    void rejectsNumericTenantWhenMembershipIsMissing() {
+        when(authorization.isUserAuthorizedForTenant(12L, 1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.requireMembership(12L, "1"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void unknownAliasCannotBeAuthorizedByAuthenticationAlone() {
         when(boundary.getKnownTenantScopes()).thenReturn(List.of());
 

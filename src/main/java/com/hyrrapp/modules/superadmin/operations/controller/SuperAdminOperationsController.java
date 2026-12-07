@@ -231,8 +231,8 @@ public class SuperAdminOperationsController {
             @AuthenticationPrincipal UserPrincipal principal) {
 
         String actor = principal != null ? principal.getUsername() : "superadmin@hyrrapp.com";
-        PlatformConfigurationChangeDto rolledBack = configService.rollbackConfiguration(changeRef, request, actor);
-        return ResponseEntity.ok(ApiResponse.success("Configuration rolled back successfully", rolledBack));
+        PlatformConfigurationChangeDto rollbackRequest = configService.rollbackConfiguration(changeRef, request, actor);
+        return ResponseEntity.ok(ApiResponse.success("Configuration rollback submitted for approval", rollbackRequest));
     }
 }
 

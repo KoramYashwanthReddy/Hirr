@@ -245,52 +245,9 @@ public class BusinessContinuityServiceImpl implements BusinessContinuityService 
             throw new IllegalArgumentException("Safety Violation (INV-BCDR-03): Recovery drills cannot target PRODUCTION. Use ISOLATED_SANDBOX or STAGING.");
         }
 
-        String drillId = "DRILL-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-        int durationSec = request.getDurationSeconds() != null ? request.getDurationSeconds() : 45;
-        int rtoAchieved = request.getRtoAchievedSeconds() != null ? request.getRtoAchievedSeconds() : 360;
-        int rpoAchieved = request.getRpoAchievedSeconds() != null ? request.getRpoAchievedSeconds() : 60;
-
-        // Evidence digest calculation (INV-BCDR-08)
-        String rawEvidence = drillId + ":" + request.getScenarioCode() + ":" + request.getBackupReference() + ":" + durationSec + ":" + rtoAchieved;
-        String evidenceChecksum = calculateSha256(rawEvidence);
-
-        ContinuityDrillEntity drill = ContinuityDrillEntity.builder()
-                .drillId(drillId)
-                .scenarioCode(request.getScenarioCode().toUpperCase())
-                .runbookId(request.getRunbookId())
-                .targetEnvironment(request.getTargetEnvironment() != null ? request.getTargetEnvironment() : "ISOLATED_SANDBOX")
-                .backupReference(request.getBackupReference())
-                .status("COMPLETED")
-                .startedAt(Instant.now().minusSeconds(durationSec))
-                .completedAt(Instant.now())
-                .durationSeconds(durationSec)
-                .rtoAchievedSeconds(rtoAchieved)
-                .rpoAchievedSeconds(rpoAchieved)
-                .rtoMet(true)
-                .rpoMet(true)
-                .schemaVerified(true)
-                .integrityVerified(true)
-                .operator(getActorUsername(principal))
-                .approver("system.lead.sre")
-                .evidenceChecksumSha256(evidenceChecksum)
-                .notes(request.getNotes())
-                .build();
-
-        ContinuityDrillEntity saved = drillRepository.save(drill);
-
-        // Update Scenario last drill timestamp
-        scenarioRepository.findByScenarioCode(request.getScenarioCode().toUpperCase()).ifPresent(scen -> {
-            scen.setLastDrillAt(Instant.now());
-            scen.setTestedStatus("TESTED");
-            scenarioRepository.save(scen);
-        });
-
-        // Record Audit Entry
-        recordAuditEntry(drillId, "RECOVERY_DRILL_EXECUTED", null, "COMPLETED",
-                getActorUsername(principal), getActorRole(principal),
-                Map.of("scenarioCode", request.getScenarioCode(), "targetEnv", drill.getTargetEnvironment(), "rtoAchieved", rtoAchieved));
-
-        return mapToDrillDto(saved);
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "Isolated restore executor is not configured; no continuity drill was performed");
     }
 
     @Override

@@ -576,6 +576,7 @@ public class SuperAdminController {
     }
 
     @PostMapping("/admins")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> createAdmin(
             @Valid @RequestBody CreateAdminRequest request,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
@@ -585,6 +586,7 @@ public class SuperAdminController {
     }
 
     @PutMapping("/admins/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> updateAdmin(
             @PathVariable Long id,
             @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.UpdateUserRequest request,
@@ -594,6 +596,7 @@ public class SuperAdminController {
     }
 
     @PatchMapping("/admins/{id}/status")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> updateAdminStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusRequest request,
@@ -603,6 +606,7 @@ public class SuperAdminController {
     }
 
     @DeleteMapping("/admins/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> removeAdminRole(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
@@ -707,6 +711,7 @@ public class SuperAdminController {
     }
 
     @PatchMapping("/users/{id}/status")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> updateUserStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusRequest request,
@@ -716,6 +721,7 @@ public class SuperAdminController {
     }
 
     @PutMapping("/users/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> updateUser(
             @PathVariable Long id,
             @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.UpdateUserRequest request,
@@ -725,6 +731,7 @@ public class SuperAdminController {
     }
 
     @PostMapping("/users")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminUserResponse>> createUser(
             @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.CreateUserRequest request,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
@@ -734,6 +741,7 @@ public class SuperAdminController {
     }
 
     @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {

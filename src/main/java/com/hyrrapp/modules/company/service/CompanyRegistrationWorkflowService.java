@@ -129,7 +129,6 @@ public class CompanyRegistrationWorkflowService {
             ownerUser.setFirstName(ownerReq.getFirstName().trim());
             ownerUser.setLastName(ownerReq.getLastName().trim());
             ownerUser.setName((ownerReq.getFirstName().trim() + " " + ownerReq.getLastName().trim()).trim());
-            ownerUser.setRole(Role.COMPANY_OWNER);
             if (ownerReq.getPhone() != null) ownerUser.setPhone(ownerReq.getPhone());
             if (ownerReq.getTitle() != null) ownerUser.setTitle(ownerReq.getTitle());
             ownerUser = userRepository.save(ownerUser);

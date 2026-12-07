@@ -11,13 +11,17 @@ import java.util.List;
 
 public class AtsApplicationSpecification {
 
-    public static Specification<JobApplication> build(Long companyId, AtsApplicationSearchCriteria criteria) {
+    public static Specification<JobApplication> build(Long companyId, AtsApplicationSearchCriteria criteria,
+                                                       Long authorizedRecruiterId) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
             // 1. Mandatory Tenant Isolation
             if (companyId != null) {
                 predicates.add(cb.equal(root.get("companyId"), companyId));
+            }
+            if (authorizedRecruiterId != null) {
+                predicates.add(cb.equal(root.get("assignedRecruiterId"), authorizedRecruiterId));
             }
 
             if (criteria == null) {

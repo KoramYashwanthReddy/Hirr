@@ -21,26 +21,17 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Dynamically locate playwright from node_modules, global, or npx cache
 const require = createRequire(import.meta.url);
 let playwright;
 try {
     playwright = require('playwright');
 } catch (e) {
-    const npxPath = 'C:/Users/koram/AppData/Local/npm-cache/_npx/44b85dff014d9ceb/node_modules/playwright';
-    if (existsSync(npxPath)) {
-        playwright = createRequire(npxPath)('playwright');
-    } else {
-        throw e;
-    }
+    throw new Error('Playwright is unavailable. Install playwright in frontend/node_modules before running browser E2E tests.', { cause: e });
 }
 
 const { chromium } = playwright;
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
-const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || 
-    (process.platform === 'win32' && existsSync('C:/Users/koram/.gemini/antigravity-ide/brain/d379a0a5-4a89-4df9-90b1-eccdde8cc855')
-        ? 'C:/Users/koram/.gemini/antigravity-ide/brain/d379a0a5-4a89-4df9-90b1-eccdde8cc855/e2e-screenshots'
-        : join(process.cwd(), 'target', 'e2e-screenshots'));
+const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || join(process.cwd(), 'target', 'e2e-screenshots');
 
 if (!existsSync(SCREENSHOT_DIR)) {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -62,6 +53,11 @@ function recordTest(name, passed, detail = '') {
 }
 
 async function runSuite() {
+    const testEmail = process.env.E2E_TEST_EMAIL;
+    const testPassword = process.env.E2E_TEST_PASSWORD;
+    if (!testEmail || !testPassword) {
+        throw new Error('E2E_TEST_EMAIL and E2E_TEST_PASSWORD must identify a pre-provisioned synthetic USER account.');
+    }
     console.log('============================================================');
     console.log(' HIRRAPP REAL BROWSER E2E TEST SUITE');
     console.log(` Target Server: ${BASE_URL}`);
@@ -82,8 +78,8 @@ async function runSuite() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                email: 'e2e.tester.synthetic@example.com',
-                password: 'SecurePassword123!'
+                email: testEmail,
+                password: testPassword
             })
         });
         const loginData = await loginResp.json();
@@ -276,19 +272,22 @@ async function runSuite() {
             await page.goto(`${BASE_URL}/app/integrations/index.html`, { waitUntil: 'networkidle' });
             await page.waitForTimeout(800);
             await page.screenshot({ path: join(SCREENSHOT_DIR, '07-mobile-viewport-375px.png') });
-            recordTest('Mobile 375px viewport rendered cleanly without errors', true);
+            recordTest('Mobile 375px viewport rendered without horizontal overflow',
+                await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 
             // Tablet (768 x 1024)
             await page.setViewportSize({ width: 768, height: 1024 });
             await page.waitForTimeout(500);
             await page.screenshot({ path: join(SCREENSHOT_DIR, '08-tablet-viewport-768px.png') });
-            recordTest('Tablet 768px viewport rendered cleanly', true);
+            recordTest('Tablet 768px viewport rendered without horizontal overflow',
+                await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 
             // Desktop (1440 x 900)
             await page.setViewportSize({ width: 1440, height: 900 });
             await page.waitForTimeout(500);
             await page.screenshot({ path: join(SCREENSHOT_DIR, '09-desktop-viewport-1440px.png') });
-            recordTest('Desktop 1440px viewport rendered cleanly', true);
+            recordTest('Desktop 1440px viewport rendered without horizontal overflow',
+                await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
         }
 
         await authContext.close();

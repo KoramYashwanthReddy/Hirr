@@ -129,6 +129,8 @@ public class RefundOrchestrationSecurityTest {
         when(transactionRepository.findById(100L)).thenReturn(Optional.of(sampleTx));
         when(invoiceRepository.findByTransactionId(100L)).thenReturn(Optional.of(sampleInvoice));
         when(providerRegistry.getAdapter(PaymentProviderType.STRIPE)).thenReturn(providerAdapter);
+        lenient().when(idempotencyService.execute(anyString(), anyString(), any(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(6)).get());
     }
 
     // =========================================================================
@@ -314,7 +316,8 @@ public class RefundOrchestrationSecurityTest {
                 .approvalStatus(RefundApprovalStatus.NOT_REQUIRED)
                 .build();
 
-        when(refundRepository.findByIdempotencyKey("idemp_key_123")).thenReturn(Optional.of(existing));
+        when(refundRepository.findByTransactionIdAndIdempotencyKey(100L, "idemp_key_123"))
+                .thenReturn(Optional.of(existing));
 
         RefundRequestDto request = RefundRequestDto.builder()
                 .transactionId(100L)
@@ -330,6 +333,7 @@ public class RefundOrchestrationSecurityTest {
         assertNotNull(res);
         assertEquals("REF-IDEMP-01", res.getRefundNo());
         verify(refundRepository, never()).save(any(RefundEntity.class));
+        verify(refundRepository).findByTransactionIdAndIdempotencyKey(100L, "idemp_key_123");
     }
 
     @Test
@@ -346,7 +350,8 @@ public class RefundOrchestrationSecurityTest {
                 .status(RefundStatus.PROCESSING)
                 .build();
 
-        when(refundRepository.findByIdempotencyKey("idemp_key_123")).thenReturn(Optional.of(existing));
+        when(refundRepository.findByTransactionIdAndIdempotencyKey(100L, "idemp_key_123"))
+                .thenReturn(Optional.of(existing));
 
         RefundRequestDto mismatchRequest = RefundRequestDto.builder()
                 .transactionId(100L)

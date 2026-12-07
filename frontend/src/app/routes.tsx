@@ -26,6 +26,8 @@ import {
   TwoFactorPage,
   DeviceTrustPage,
   OAuthCallbackPage,
+  InvitationAcceptancePage,
+  InvitationExpiredPage,
 } from '../features/auth';
 import { WelcomePage } from '../features/welcome';
 import { RoleActivationPage, CompanyVerificationPage } from '../features/onboarding';
@@ -175,10 +177,40 @@ import {
   RefundDisputesDashboardPage,
   RevenueTaxDashboardPage,
   CreditsEntitlementDashboardPage,
+  SupportAgentWorkspacePage,
+  SupportTeamLeadDashboardPage,
+  SupportManagerDashboardPage,
+  SupportAdminDashboardPage,
+  TechnicalSupportDashboardPage,
+  BillingSupportDashboardPage,
+  TrustSafetyDashboardPage,
+  EscalationManagerDashboardPage,
+  CustomerSuccessDashboardPage,
+  SupportQualityAuditorDashboardPage,
+  SupportSpecialistDashboardPage,
+  SupportLeadDashboardPage,
+  SupportAuditorDashboardPage,
+  SupportModulePage,
+  SUPPORT_MODULES_LIST,
 } from '../features/roles';
 import { CompanyAccessGovernancePage } from '../features/roles/company-roles/common/pages/CompanyAccessGovernancePage';
 import { CompanyCustomRolesPage } from '../features/roles/company-roles/common/pages/CompanyCustomRolesPage';
 import { CompanyOrgGovernancePage } from '../features/roles/company-roles/common/pages/CompanyOrgGovernancePage';
+import { CompanyNotificationsPage } from '../features/roles/company-roles/common/pages/CompanyNotificationsPage';
+import {
+  OwnerDashboardPage,
+  OwnerAnalyticsPage,
+  OwnerRecruitmentPage,
+  OwnerOrganizationPage,
+  OwnerOrgProfilePage,
+  OwnerSupportPage,
+  OwnerBillingPage,
+  OwnerReferralFinancePage,
+} from '../features/roles/company-roles/company-owner';
+import { CompanyAdminWorkspacePage, CompanyAdminView } from '../features/roles/company-roles/company-admin';
+import { HiringManagerWorkspacePage, HiringManagerView } from '../features/roles/company-roles/hiring-manager';
+import { InterviewerWorkspacePage, InterviewerView } from '../features/roles/company-roles/interviewer';
+import { RecruiterWorkspacePage, RecruiterView } from '../features/roles/company-roles/recruiter';
 import {
   BadRequestPage,
   UnauthorizedPage,
@@ -274,11 +306,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/auth/oauth-callback/index.html" element={<OAuthCallbackPage />} />
 
       {/* Invitation routes */}
-      <Route path="/invitation" element={<RoleActivationPage />} />
-      <Route path="/invitation/" element={<RoleActivationPage />} />
-      <Route path="/auth/invitation" element={<RoleActivationPage />} />
-      <Route path="/auth/invitation/" element={<RoleActivationPage />} />
-      <Route path="/auth/invitation/index.html" element={<RoleActivationPage />} />
+      <Route path="/invitation" element={<InvitationAcceptancePage />} />
+      <Route path="/invitation/" element={<InvitationAcceptancePage />} />
+      <Route path="/invitation.html" element={<InvitationAcceptancePage />} />
+      <Route path="/auth/invitation" element={<InvitationAcceptancePage />} />
+      <Route path="/auth/invitation/" element={<InvitationAcceptancePage />} />
+      <Route path="/auth/invitation.html" element={<InvitationAcceptancePage />} />
+      <Route path="/auth/invitation/index.html" element={<InvitationAcceptancePage />} />
+      <Route path="/auth/invitation-expired" element={<InvitationExpiredPage />} />
+      <Route path="/auth/invitation-expired/" element={<InvitationExpiredPage />} />
 
       {/* Welcome & First-Login Onboarding routes */}
       <Route path="/welcome" element={<WelcomePage />} />
@@ -290,6 +326,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/onboarding/" element={<WelcomePage />} />
       <Route path="/onboarding/role-activation" element={<RoleActivationPage />} />
       <Route path="/onboarding/role-activation/" element={<RoleActivationPage />} />
+      <Route path="/app/onboarding/role-activation" element={<RoleActivationPage />} />
+      <Route path="/app/onboarding/role-activation.html" element={<RoleActivationPage />} />
       <Route path="/onboarding/verification" element={<CompanyVerificationPage />} />
       <Route path="/onboarding/verification/" element={<CompanyVerificationPage />} />
 
@@ -599,9 +637,138 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/company-owner/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_OWNER" />} />
       <Route path="/company-owner/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_OWNER" />} />
       <Route path="/company-owner/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_OWNER" />} />
+
+      {/* Company Owner React Workspace Routes */}
+      {['/company', '/app/company', '/company-owner', '/app/company-owner', '/company-owner/dashboard', '/app/company-owner/dashboard', '/app/company-owner/dashboard/dashboard.html'].map((p) => (
+        <Route key={p} path={p} element={<OwnerDashboardPage />} />
+      ))}
+      {['/company-owner/analytics', '/app/company-owner/analytics'].map((p) => (
+        <Route key={p} path={p} element={<OwnerAnalyticsPage mode="analytics" />} />
+      ))}
+      {['/company-owner/intelligence', '/app/company-owner/intelligence'].map((p) => (
+        <Route key={p} path={p} element={<OwnerAnalyticsPage mode="intelligence" />} />
+      ))}
+      {['/company-owner/recruitment/jobs', '/app/company-owner/recruitment/jobs', '/app/company-owner/jobs'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="jobs" />} />
+      ))}
+      {['/company-owner/recruitment/applications', '/app/company-owner/recruitment/applications', '/app/company-owner/applications'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="applications" />} />
+      ))}
+      {['/company-owner/recruitment/interviews', '/app/company-owner/recruitment/interviews', '/app/company-owner/interviews'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="interviews" />} />
+      ))}
+      {['/company-owner/calendar', '/app/company-owner/calendar'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="calendar" />} />
+      ))}
+      {['/company-owner/recruitment/candidates', '/app/company-owner/recruitment/candidates', '/app/company-owner/candidates'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="candidates" />} />
+      ))}
+      {['/company-owner/recruitment/talent-pool', '/app/company-owner/recruitment/talent-pool', '/app/company-owner/talent-pool'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="talent-pool" />} />
+      ))}
+      {['/company-owner/organization/team-invitations', '/app/company-owner/organization/team-invitations', '/app/company-owner/organization/team-invitations/team-invitations.html', '/app/company-owner/team-invitations'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrganizationPage view="team" />} />
+      ))}
+      {['/company-owner/organization/departments', '/app/company-owner/organization/departments', '/app/company-owner/departments'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrganizationPage view="departments" />} />
+      ))}
+      {['/company-owner/organization/roles-permissions', '/app/company-owner/organization/roles-permissions', '/app/company-owner/roles-permissions'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrganizationPage view="roles" />} />
+      ))}
+      {['/company-owner/organization/company-profile', '/app/company-owner/organization/company-profile', '/app/company-owner/company-profile'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrgProfilePage view="company-profile" />} />
+      ))}
+      {['/company-owner/profile', '/app/company-owner/profile'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrgProfilePage view="profile" />} />
+      ))}
+      {['/company-owner/settings', '/app/company-owner/settings'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrgProfilePage view="settings" />} />
+      ))}
+      {['/company-owner/security', '/app/company-owner/security'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrgProfilePage view="security" />} />
+      ))}
+      {['/company-owner/audit-logs', '/app/company-owner/audit-logs'].map((p) => (
+        <Route key={p} path={p} element={<OwnerOrgProfilePage view="audit-logs" />} />
+      ))}
+      {['/company-owner/tickets', '/app/company-owner/tickets'].map((p) => (
+        <Route key={p} path={p} element={<OwnerSupportPage view="tickets" />} />
+      ))}
+      {['/company-owner/integrations', '/app/company-owner/integrations'].map((p) => (
+        <Route key={p} path={p} element={<OwnerSupportPage view="integrations" />} />
+      ))}
+      {['/company-owner/notifications', '/app/company-owner/notifications', '/company-admin/notifications', '/app/company-admin/notifications'].map((p) => (
+        <Route key={p} path={p} element={<CompanyNotificationsPage />} />
+      ))}
+      {['/company-owner/business/subscription-billing', '/app/company-owner/business/subscription-billing', '/app/company-owner/subscription-billing'].map((p) => (
+        <Route key={p} path={p} element={<OwnerBillingPage view="subscription-billing" />} />
+      ))}
+      {['/company-owner/business/usage-limits', '/app/company-owner/business/usage-limits', '/app/company-owner/usage-limits'].map((p) => (
+        <Route key={p} path={p} element={<OwnerBillingPage view="usage-limits" />} />
+      ))}
+      {['/company-owner/business/invoices', '/app/company-owner/business/invoices', '/app/company-owner/invoices'].map((p) => (
+        <Route key={p} path={p} element={<OwnerBillingPage view="invoices" />} />
+      ))}
+      {['/company-owner/business/tax-compliance', '/app/company-owner/business/tax-compliance', '/app/company-owner/tax-compliance'].map((p) => (
+        <Route key={p} path={p} element={<OwnerBillingPage view="tax-compliance" />} />
+      ))}
+      {['/company-owner/business/ledger', '/app/company-owner/business/ledger', '/app/company-owner/ledger'].map((p) => (
+        <Route key={p} path={p} element={<OwnerBillingPage view="ledger" />} />
+      ))}
+      {['/company-owner/business/bounty-policies', '/app/company-owner/business/bounty-policies', '/app/company-owner/bounty-policies'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="bounty-policies" />} />
+      ))}
+      {['/company-owner/business/campaign-budget', '/app/company-owner/business/campaign-budget', '/app/company-owner/campaign-budget'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="campaign-budget" />} />
+      ))}
+      {['/company-owner/business/budget-reconciliation', '/app/company-owner/business/budget-reconciliation', '/app/company-owner/budget-reconciliation'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="budget-reconciliation" />} />
+      ))}
+      {['/company-owner/business/campaign-recovery', '/app/company-owner/business/campaign-recovery', '/app/company-owner/campaign-recovery'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="campaign-recovery" />} />
+      ))}
+      {['/company-owner/business/contracts', '/app/company-owner/business/contracts', '/app/company-owner/contracts'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="contracts" />} />
+      ))}
+      {['/company-owner/business/exceptions', '/app/company-owner/business/exceptions', '/app/company-owner/exceptions'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="exceptions" />} />
+      ))}
+      {['/company-owner/business/referral-funding', '/app/company-owner/business/referral-funding', '/app/company-owner/referral-funding'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="referral-funding" />} />
+      ))}
+      {['/company-owner/business/reward-distribution', '/app/company-owner/business/reward-distribution', '/app/company-owner/reward-distribution'].map((p) => (
+        <Route key={p} path={p} element={<OwnerReferralFinancePage view="reward-distribution" />} />
+      ))}
       <Route path="/company-admin/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_ADMIN" />} />
       <Route path="/company-admin/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_ADMIN" />} />
       <Route path="/company-admin/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_ADMIN" />} />
+      {(['dashboard', 'jobs', 'applications', 'pipeline', 'interviews', 'calendar', 'team', 'audit', 'intelligence', 'reports', 'profile', 'settings'] as CompanyAdminView[]).flatMap((v) => [
+        <Route key={`ca-${v}`} path={`/company-admin/${v}`} element={<CompanyAdminWorkspacePage view={v} />} />,
+        <Route key={`ca-app-${v}`} path={`/app/company-admin/${v}`} element={<CompanyAdminWorkspacePage view={v} />} />,
+        <Route key={`ca-app-idx-${v}`} path={`/app/company-admin/${v}/index.html`} element={<CompanyAdminWorkspacePage view={v} />} />,
+      ])}
+      <Route path="/app/company-admin" element={<CompanyAdminWorkspacePage view="dashboard" />} />
+      <Route path="/app/company-admin/index.html" element={<CompanyAdminWorkspacePage view="dashboard" />} />
+
+      {(['dashboard', 'jobs', 'candidates', 'decisions', 'interviews', 'calendar', 'reports', 'notifications', 'support', 'profile', 'settings'] as HiringManagerView[]).flatMap((v) => [
+        <Route key={`hm-${v}`} path={`/hiring-manager/${v}`} element={<HiringManagerWorkspacePage view={v} />} />,
+        <Route key={`hm-app-${v}`} path={`/app/hiring-manager/${v}`} element={<HiringManagerWorkspacePage view={v} />} />,
+        <Route key={`hm-app-idx-${v}`} path={`/app/hiring-manager/${v}/index.html`} element={<HiringManagerWorkspacePage view={v} />} />,
+      ])}
+      <Route path="/app/hiring-manager" element={<HiringManagerWorkspacePage view="dashboard" />} />
+
+      {(['dashboard', 'interviews', 'interview-details', 'calendar', 'evaluations', 'evaluation-form', 'candidates', 'candidate-profile', 'notifications', 'profile', 'settings'] as InterviewerView[]).flatMap((v) => [
+        <Route key={`iv-${v}`} path={`/interviewer/${v}`} element={<InterviewerWorkspacePage view={v} />} />,
+        <Route key={`iv-app-${v}`} path={`/app/interviewer/${v}`} element={<InterviewerWorkspacePage view={v} />} />,
+        <Route key={`iv-app-idx-${v}`} path={`/app/interviewer/${v}/index.html`} element={<InterviewerWorkspacePage view={v} />} />,
+      ])}
+      <Route path="/app/interviewer" element={<InterviewerWorkspacePage view="dashboard" />} />
+
+      {(['dashboard', 'jobs', 'job-details', 'applications', 'application-details', 'pipeline', 'candidates', 'candidate-profile', 'talent-pools', 'screening', 'interviews', 'interview-details', 'interview-scheduling', 'calendar', 'feedback', 'decisions', 'offers', 'offer-details', 'calibration', 'communications', 'referrals', 'tasks', 'workflows', 'analytics', 'notifications', 'profile', 'settings'] as RecruiterView[]).flatMap((v) => [
+        <Route key={`rc-${v}`} path={`/recruiter/${v}`} element={<RecruiterWorkspacePage view={v} />} />,
+        <Route key={`rc-app-${v}`} path={`/app/recruiter/${v}`} element={<RecruiterWorkspacePage view={v} />} />,
+        <Route key={`rc-app-idx-${v}`} path={`/app/recruiter/${v}/index.html`} element={<RecruiterWorkspacePage view={v} />} />,
+      ])}
+      <Route path="/app/recruiter" element={<RecruiterWorkspacePage view="dashboard" />} />
       <Route path="/system-admin/security/company-governance" element={<CompanyAccessGovernancePage activeRole="SYSTEM_ADMIN" />} />
       <Route path="/super-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="SUPER_ADMIN" />} />
       <Route path="/security-admin/company-governance" element={<CompanyAccessGovernancePage activeRole="SECURITY_ADMIN" />} />
@@ -1012,6 +1179,81 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/credits-entitlement/" element={<CreditsEntitlementDashboardPage />} />
       <Route path="/app/credits-entitlement" element={<CreditsEntitlementDashboardPage />} />
       <Route path="/app/credits-entitlement/" element={<CreditsEntitlementDashboardPage />} />
+
+      {/* Enterprise Support Role Consoles */}
+      <Route path="/support-agent" element={<SupportAgentWorkspacePage />} />
+      <Route path="/support-agent/" element={<SupportAgentWorkspacePage />} />
+      <Route path="/app/support-agent" element={<SupportAgentWorkspacePage />} />
+      <Route path="/app/support-agent/" element={<SupportAgentWorkspacePage />} />
+
+      <Route path="/support-team-lead" element={<SupportTeamLeadDashboardPage />} />
+      <Route path="/support-team-lead/" element={<SupportTeamLeadDashboardPage />} />
+      <Route path="/app/support-team-lead" element={<SupportTeamLeadDashboardPage />} />
+      <Route path="/app/support-team-lead/" element={<SupportTeamLeadDashboardPage />} />
+
+      <Route path="/support-manager" element={<SupportManagerDashboardPage />} />
+      <Route path="/support-manager/" element={<SupportManagerDashboardPage />} />
+      <Route path="/app/support-manager" element={<SupportManagerDashboardPage />} />
+      <Route path="/app/support-manager/" element={<SupportManagerDashboardPage />} />
+
+      <Route path="/support-admin" element={<SupportAdminDashboardPage />} />
+      <Route path="/support-admin/" element={<SupportAdminDashboardPage />} />
+      <Route path="/app/support-admin" element={<SupportAdminDashboardPage />} />
+      <Route path="/app/support-admin/" element={<SupportAdminDashboardPage />} />
+
+      <Route path="/technical-support-specialist" element={<TechnicalSupportDashboardPage />} />
+      <Route path="/technical-support-specialist/" element={<TechnicalSupportDashboardPage />} />
+      <Route path="/app/technical-support-specialist" element={<TechnicalSupportDashboardPage />} />
+      <Route path="/app/technical-support-specialist/" element={<TechnicalSupportDashboardPage />} />
+
+      <Route path="/billing-support-specialist" element={<BillingSupportDashboardPage />} />
+      <Route path="/billing-support-specialist/" element={<BillingSupportDashboardPage />} />
+      <Route path="/app/billing-support-specialist" element={<BillingSupportDashboardPage />} />
+      <Route path="/app/billing-support-specialist/" element={<BillingSupportDashboardPage />} />
+
+      <Route path="/trust-safety-specialist" element={<TrustSafetyDashboardPage />} />
+      <Route path="/trust-safety-specialist/" element={<TrustSafetyDashboardPage />} />
+      <Route path="/app/trust-safety-specialist" element={<TrustSafetyDashboardPage />} />
+      <Route path="/app/trust-safety-specialist/" element={<TrustSafetyDashboardPage />} />
+
+      <Route path="/escalation-manager" element={<EscalationManagerDashboardPage />} />
+      <Route path="/escalation-manager/" element={<EscalationManagerDashboardPage />} />
+      <Route path="/app/escalation-manager" element={<EscalationManagerDashboardPage />} />
+      <Route path="/app/escalation-manager/" element={<EscalationManagerDashboardPage />} />
+
+      <Route path="/customer-success-manager" element={<CustomerSuccessDashboardPage />} />
+      <Route path="/customer-success-manager/" element={<CustomerSuccessDashboardPage />} />
+      <Route path="/app/customer-success-manager" element={<CustomerSuccessDashboardPage />} />
+      <Route path="/app/customer-success-manager/" element={<CustomerSuccessDashboardPage />} />
+
+      <Route path="/support-quality-auditor" element={<SupportQualityAuditorDashboardPage />} />
+      <Route path="/support-quality-auditor/" element={<SupportQualityAuditorDashboardPage />} />
+      <Route path="/app/support-quality-auditor" element={<SupportQualityAuditorDashboardPage />} />
+      <Route path="/app/support-quality-auditor/" element={<SupportQualityAuditorDashboardPage />} />
+
+      <Route path="/support-specialist" element={<SupportSpecialistDashboardPage />} />
+      <Route path="/support-specialist/" element={<SupportSpecialistDashboardPage />} />
+      <Route path="/app/support-specialist" element={<SupportSpecialistDashboardPage />} />
+      <Route path="/app/support-specialist/" element={<SupportSpecialistDashboardPage />} />
+
+      <Route path="/support-lead" element={<SupportLeadDashboardPage />} />
+      <Route path="/support-lead/" element={<SupportLeadDashboardPage />} />
+      <Route path="/app/support-lead" element={<SupportLeadDashboardPage />} />
+      <Route path="/app/support-lead/" element={<SupportLeadDashboardPage />} />
+
+      <Route path="/support-auditor" element={<SupportAuditorDashboardPage />} />
+      <Route path="/support-auditor/" element={<SupportAuditorDashboardPage />} />
+      <Route path="/app/support-auditor" element={<SupportAuditorDashboardPage />} />
+      <Route path="/app/support-auditor/" element={<SupportAuditorDashboardPage />} />
+
+      {/* Enterprise Support Module Consoles (All 59 Support Sub-Domains) */}
+      {SUPPORT_MODULES_LIST.flatMap((mod) => [
+        <Route key={`${mod.slug}-root`} path={`/${mod.slug}`} element={<SupportModulePage slug={mod.slug} />} />,
+        <Route key={`${mod.slug}-root-slash`} path={`/${mod.slug}/`} element={<SupportModulePage slug={mod.slug} />} />,
+        <Route key={`${mod.slug}-app`} path={`/app/${mod.slug}`} element={<SupportModulePage slug={mod.slug} />} />,
+        <Route key={`${mod.slug}-app-slash`} path={`/app/${mod.slug}/`} element={<SupportModulePage slug={mod.slug} />} />,
+        <Route key={`${mod.slug}-app-html`} path={`/app/${mod.slug}.html`} element={<SupportModulePage slug={mod.slug} />} />,
+      ])}
 
       {/* Error routes */}
       <Route path="/400" element={<BadRequestPage />} />

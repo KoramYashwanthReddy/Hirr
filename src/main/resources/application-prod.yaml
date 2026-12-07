@@ -37,6 +37,9 @@ hyrrapp:
   redis:
     fallback-to-memory: false
   security:
+    encryption:
+      # Required at startup; inject via the production KMS/Vault secret delivery mechanism.
+      master-key: ${HYRRAPP_BILLING_ENCRYPTION_MASTER_KEY}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:https://hyrrapp.com,https://app.hyrrapp.com}
   payment:

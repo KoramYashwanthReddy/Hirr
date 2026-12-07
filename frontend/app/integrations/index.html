@@ -14,18 +14,7 @@
     <!-- Shared Integration Design System (Module 04) -->
     <link rel="stylesheet" href="/app/integrations/ui/integration-design-system.css">
 
-    <!-- Authentication Guard -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') ||
-                        localStorage.getItem('auth_token') ||
-                        localStorage.getItem('token') ||
-                        localStorage.getItem('careertrack_token');
-            if (!token) {
-                window.location.replace('/auth/login/');
-            }
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
 </head>
 <body class="ir-body">
     <div class="ir-layout">

@@ -288,7 +288,8 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
         }
 
         // Dual-control: Approver cannot be the requester!
-        if (request.getRequesterId().equals(approver.getId())) {
+        if (request.getRequesterId().equals(approver.getId())
+                || request.getTargetUserId().equals(approver.getId())) {
             recordSecurityAudit("SELF_APPROVAL_BLOCKED", approver.getId(), approver.getUsername(),
                     request.getTargetUserId(), request.getTargetUserEmail(), request.getRequestedRole(), "BLOCKED",
                     "Dual-control violation: Approver " + approver.getUsername() + " attempted self-approval of request " + requestId);
@@ -324,7 +325,14 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
     }
 
     private boolean isPrivilegedRole(String role) {
-        return Set.of(Role.ADMIN.name(), Role.SUPER_ADMIN.name(), Role.SYSTEM_ADMIN.name(), Role.SECURITY_ADMIN.name()).contains(role);
+        try {
+            return switch (Role.valueOf(role)) {
+                case COMPANY_OWNER, COMPANY_ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, CANDIDATE -> false;
+                default -> true;
+            };
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     @Override
@@ -341,10 +349,13 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new BadRequestException("Request cannot be null");
         }
 
-        // 1. Assert Privileged Operation constraints (including self-modification & step-up verification)
-        assertPrivilegedOperation("OP_ASSIGN_ADMIN_ROLE", actor, request.getTargetUserId(), request.getStepUpAuthToken());
+        requireTrustedPrincipal(actor);
+        if (request.getApprovedRequestId() == null || request.getApprovedRequestId().isBlank()
+                || request.getReason() == null || request.getReason().isBlank()) {
+            throw new AccessDeniedException("An approved, justified role change is required");
+        }
 
-        // 2. Anti-Escalation: Verify actor cannot assign role higher than own platform authority
+        // Validate the intended role before consuming a one-use step-up token.
         Role newRole;
         try {
             newRole = Role.valueOf(request.getNewRole().trim().toUpperCase());
@@ -352,17 +363,56 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new BadRequestException("Invalid role specification: " + request.getNewRole());
         }
 
-        boolean isSuperAdmin = actor.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+        if (!isPrivilegedRole(newRole.name())) {
+            throw new AccessDeniedException("This role is not supported by the governed assignment workflow");
+        }
+        PrivilegedAccessRequestEntity approval = privilegedAccessRequestRepository
+                .findByIdForUpdate(request.getApprovedRequestId())
+                .orElseThrow(() -> new AccessDeniedException("Approved role change request was not found"));
+        if (!"APPROVED".equals(approval.getStatus()) || approval.isExpired()
+                || !Objects.equals(approval.getRequesterId(), actor.getId())
+                || !Objects.equals(approval.getTargetUserId(), request.getTargetUserId())
+                || !newRole.name().equals(approval.getRequestedRole())
+                || !Objects.equals(approval.getTargetUserEmail(), request.getTargetUserEmail())
+                || approval.getApproverId() == null
+                || approval.getApproverId().equals(actor.getId())
+                || approval.getApproverId().equals(request.getTargetUserId())) {
+            throw new AccessDeniedException("Approved role change request does not match this operation");
+        }
+        User approver = userRepository.findById(approval.getApproverId())
+                .orElseThrow(() -> new AccessDeniedException("Independent approver is no longer available"));
+        if (!approver.isEnabled() || !Set.of(Role.SUPER_ADMIN, Role.SYSTEM_ADMIN, Role.SECURITY_ADMIN)
+                .contains(approver.getRole())) {
+            throw new AccessDeniedException("Independent approver no longer has approval authority");
+        }
+
+        // Assert privileged operation constraints, including step-up and last-admin protection.
+        assertPrivilegedOperation(newRole == Role.USER ? "OP_DEMOTE_ADMIN_ROLE" : "OP_ASSIGN_ADMIN_ROLE",
+                actor, request.getTargetUserId(), request.getStepUpAuthToken());
+
+        boolean isSuperAdmin = actor.getRole() == Role.SUPER_ADMIN || actor.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
         if (newRole == Role.SUPER_ADMIN && !isSuperAdmin) {
             recordSecurityAudit("PRIVILEGE_ESCALATION_BLOCKED", actor.getId(), actor.getUsername(),
                     request.getTargetUserId(), request.getTargetUserEmail(), request.getNewRole(), "BLOCKED",
                     "Non-SuperAdmin actor " + actor.getUsername() + " attempted promotion of target to SUPER_ADMIN");
             throw new AccessDeniedException("Administrators cannot promote users to SUPER_ADMIN without platform SUPER_ADMIN authority");
         }
+        boolean roleOperator = isSuperAdmin || actor.getAuthorities().stream()
+                .anyMatch(a -> Set.of("ROLE_SYSTEM_ADMIN", "ROLE_SECURITY_ADMIN").contains(a.getAuthority()));
+        if (!roleOperator) {
+            throw new AccessDeniedException("Current platform role-management authority is required");
+        }
 
         // 3. Update target user
-        User targetUser = userRepository.findById(request.getTargetUserId())
+        User targetUser = userRepository.findByIdForUpdate(request.getTargetUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getTargetUserId()));
+        if (!targetUser.isEnabled() || !targetUser.getEmail().equalsIgnoreCase(request.getTargetUserEmail())) {
+            throw new AccessDeniedException("Target identity is no longer eligible for this approval");
+        }
+
+        approval.setStatus("CONSUMED");
+        privilegedAccessRequestRepository.save(approval);
 
         targetUser.setRole(newRole);
         userRepository.save(targetUser);
@@ -408,6 +458,12 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             if ("OP_DEMOTE_ADMIN_ROLE".equalsIgnoreCase(operationCode) || "OP_ASSIGN_ADMIN_ROLE".equalsIgnoreCase(operationCode)) {
                 disallowLastAdmin = true;
             }
+        }
+        if ("OP_ASSIGN_ADMIN_ROLE".equalsIgnoreCase(operationCode)
+                || "OP_DEMOTE_ADMIN_ROLE".equalsIgnoreCase(operationCode)) {
+            requiresStepUp = true;
+            disallowSelf = true;
+            disallowLastAdmin = true;
         }
 
         // 1. Anti-Self-Promotion Guard (INV-IAM-02)

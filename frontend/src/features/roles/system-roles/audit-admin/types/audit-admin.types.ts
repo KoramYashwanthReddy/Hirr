@@ -5,24 +5,26 @@ export interface AuditLogEntry {
   actorEmail: string;
   actorRole: string;
   targetResource: string;
-  status: 'SUCCESS' | 'FAILURE' | 'SECURITY_CHALLENGE';
+  status: string;
   tamperProofHash: string;
-  ipAddress: string;
+}
+
+export interface AuditEventPage {
+  content: AuditLogEntry[];
+  totalElements: number;
+  totalPages: number;
 }
 
 export interface TamperProofChainState {
   currentRootHash: string;
-  previousBlockHash: string;
-  isChainIntact: boolean;
   totalAuditedEvents: number;
-  lastAttestationTimestamp: string;
-  cryptographicSeal: string;
+  currentSequence: number;
 }
 
 export interface ChainVerificationResult {
   verified: boolean;
   blockCount: number;
   verifiedAt: string;
-  proofSignature: string;
+  latestHash: string;
   message: string;
 }

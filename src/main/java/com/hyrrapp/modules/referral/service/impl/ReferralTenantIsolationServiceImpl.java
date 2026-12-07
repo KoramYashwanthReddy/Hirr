@@ -300,8 +300,8 @@ public class ReferralTenantIsolationServiceImpl implements ReferralTenantIsolati
                     .globalAdmin(true)
                     .explicitTenantRequest(true)
                     .build();
+            dbTenantContextManager.bindDatabaseTenantContext(requestedCompanyId, principal.getId(), false);
             TenantContextHolder.setContext(descriptor);
-            dbTenantContextManager.bindDatabaseTenantContext(requestedCompanyId, principal.getId(), true);
             return descriptor;
         }
 
@@ -333,8 +333,33 @@ public class ReferralTenantIsolationServiceImpl implements ReferralTenantIsolati
                 .explicitTenantRequest(true)
                 .build();
 
-        TenantContextHolder.setContext(descriptor);
         dbTenantContextManager.bindDatabaseTenantContext(requestedCompanyId, principal.getId(), false);
+        TenantContextHolder.setContext(descriptor);
+        return descriptor;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TenantContextDescriptor resolveTrustedPlatformContext(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof UserPrincipal principal)
+                || !principal.isEnabled()) {
+            throw new UnauthorizedException("Authenticated platform administrator is required");
+        }
+        if (principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.SYSTEM_ADMIN
+                && principal.getRole() != Role.ADMIN) {
+            throw new ReferralAccessDeniedException("Platform administrator role is required for cross-tenant inspection");
+        }
+        dbTenantContextManager.bindDatabaseTenantContext(null, principal.getId(), true);
+        TenantContextDescriptor descriptor = TenantContextDescriptor.builder()
+                .userId(principal.getId())
+                .userEmail(principal.getEmail())
+                .globalAdmin(true)
+                .explicitTenantRequest(false)
+                .build();
+        logSecurityEvent(TenantSecurityAuditLogger.EventType.CROSS_TENANT_ADMIN_ACCESS, null,
+                principal.getEmail(), TenantSecurityAuditLogger.Outcome.SUCCESS,
+                "Platform administrator resolved cross-tenant referral identity inspection context");
         return descriptor;
     }
 
@@ -738,7 +763,7 @@ public class ReferralTenantIsolationServiceImpl implements ReferralTenantIsolati
 
         try {
             TenantContextHolder.setContext(descriptor);
-            dbTenantContextManager.bindDatabaseTenantContext(companyId, actorUserId, isGlobalAdmin);
+            dbTenantContextManager.bindDatabaseTenantContext(companyId, actorUserId, false);
             return task.get();
         } finally {
             TenantContextHolder.clear();

@@ -8,11 +8,15 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.hyrrapp.applications.security.ApplicationJwtAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class ApplicationsSecurityConfig {
+    private final ApplicationJwtAuthenticationFilter jwtFilter;
+    public ApplicationsSecurityConfig(ApplicationJwtAuthenticationFilter jwtFilter) { this.jwtFilter = jwtFilter; }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -21,9 +25,9 @@ public class ApplicationsSecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/**", "/error").permitAll()
-                        .requestMatchers("/internal/**").permitAll() // Internal S2S header validated in controller
-                        .anyRequest().permitAll() // In microservices behind Gateway, authentication headers are validated or verified by Gateway
-                );
+                        .requestMatchers("/internal/**").permitAll()
+                        .anyRequest().authenticated())
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

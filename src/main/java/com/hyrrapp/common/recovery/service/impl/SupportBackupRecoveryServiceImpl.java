@@ -217,7 +217,7 @@ public class SupportBackupRecoveryServiceImpl implements SupportBackupRecoverySe
     @Transactional
     public BackupExecutionDto triggerBackup(TriggerBackupRequest request, String actor) {
         String policyId = request.getPolicyId();
-        SupportBackupPolicyEntity policy = policyRepository.findByPolicyId(policyId)
+        policyRepository.findByPolicyId(policyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Backup policy not found: " + policyId));
 
         // INV-BDR-02: Concurrency & Duplicate Job Prevention
@@ -225,56 +225,9 @@ public class SupportBackupRecoveryServiceImpl implements SupportBackupRecoverySe
             throw new BadRequestException("A backup job for policy [" + policyId + "] is already currently RUNNING. Duplicate execution prevented.");
         }
 
-        String jobId = "JOB-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String correlationId = "CORR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String backupType = request.getBackupType() != null ? request.getBackupType() : "FULL";
-
-        long startTime = System.currentTimeMillis();
-        OffsetDateTime startedAt = OffsetDateTime.now();
-
-        // Simulate real backup payload artifact generation and hashing
-        String artifactPath = "vault/backups/" + policy.getDataCategory().toLowerCase().replace("_", "-") + "-" + jobId + ".dump";
-        long artifactSize = 10485760L + (long) (Math.random() * 52428800L); // 10MB - 60MB
-        String payloadToHash = "HirrApp-Backup:" + jobId + ":" + policyId + ":" + startedAt.toString();
-        String checksumSha256 = calculateSha256(payloadToHash);
-
-        long durationMs = 1200L + (long) (Math.random() * 1500L);
-        OffsetDateTime completedAt = startedAt.plusNanos(durationMs * 1_000_000L);
-
-        // INV-BDR-01: Verified Recovery Point Integrity
-        SupportBackupExecutionEntity execution = SupportBackupExecutionEntity.builder()
-                .jobId(jobId)
-                .policyId(policyId)
-                .dataCategory(policy.getDataCategory())
-                .backupType(backupType)
-                .status("SUCCEEDED")
-                .startedAt(startedAt)
-                .completedAt(completedAt)
-                .durationMs(durationMs)
-                .artifactPath(artifactPath)
-                .artifactSizeBytes(artifactSize)
-                .checksumSha256(checksumSha256)
-                .encryptionStatus(policy.getEncryptionRequired() ? "ENCRYPTED" : "UNENCRYPTED")
-                .verificationStatus("VERIFIED")
-                .triggerSource("MANUAL_API")
-                .executedBy(actor != null ? actor : "system")
-                .correlationId(correlationId)
-                .build();
-
-        SupportBackupExecutionEntity saved = executionRepository.save(execution);
-
-        // Update Recovery Objective last verified recovery point
-        objectiveRepository.findByDataCategory(policy.getDataCategory()).ifPresent(obj -> {
-            obj.setLastVerifiedRecoveryPoint(completedAt);
-            obj.setRpoComplianceStatus("COMPLIANT");
-            objectiveRepository.save(obj);
-        });
-
-        log.info("Executed backup job [{}] for policy [{}] size={} bytes sha256={} actor=[{}]",
-                jobId, policyId, artifactSize, checksumSha256, actor);
-
-        recordTelemetry("backup.executed", policy.getDataCategory(), true);
-        return mapExecutionToDto(saved);
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "Backup executor is not configured; no artifact or recovery point was created");
     }
 
     @Override
@@ -383,7 +336,6 @@ public class SupportBackupRecoveryServiceImpl implements SupportBackupRecoverySe
     @Transactional
     public RecoveryDrillDto executeRecoveryDrill(ExecuteRecoveryDrillRequest request, String actor) {
         String planId = request.getPlanId();
-        String drillType = request.getDrillType() != null ? request.getDrillType() : "ISOLATED_RESTORE_SIMULATION";
         String targetEnv = request.getTargetEnvironment() != null ? request.getTargetEnvironment() : "ISOLATED_SANDBOX";
 
         // INV-BDR-05: Strict Isolation for Recovery Drills
@@ -391,9 +343,8 @@ public class SupportBackupRecoveryServiceImpl implements SupportBackupRecoverySe
             throw new BadRequestException("Routine recovery drill cannot target PRODUCTION environment. Target must be an isolated sandbox or staging environment.");
         }
 
-        SupportRecoveryPlanEntity plan = null;
         if (planId != null && !planId.isBlank()) {
-            plan = planRepository.findByPlanId(planId)
+            SupportRecoveryPlanEntity plan = planRepository.findByPlanId(planId)
                     .orElseThrow(() -> new ResourceNotFoundException("Recovery plan not found: " + planId));
 
             // Must be approved if linked to plan
@@ -402,46 +353,9 @@ public class SupportBackupRecoveryServiceImpl implements SupportBackupRecoverySe
             }
         }
 
-        String drillId = "DRILL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        OffsetDateTime startedAt = OffsetDateTime.now();
-        int measuredDuration = 8 + (int) (Math.random() * 8); // 8-15 seconds
-        OffsetDateTime completedAt = startedAt.plusSeconds(measuredDuration);
-
-        String recoveryPoint = plan != null && plan.getSelectedRecoveryPoint() != null ?
-                plan.getSelectedRecoveryPoint() : "JOB-LATEST-VERIFIED";
-
-        SupportRecoveryDrillEntity drill = SupportRecoveryDrillEntity.builder()
-                .drillId(drillId)
-                .planId(planId)
-                .drillType(drillType)
-                .status("COMPLETED")
-                .startedAt(startedAt)
-                .completedAt(completedAt)
-                .measuredDurationSeconds(measuredDuration)
-                .selectedRecoveryPoint(recoveryPoint)
-                .rpoMet(true)
-                .rtoMet(true)
-                .schemaVerified(true)
-                .dataIntegrityVerified(true)
-                .operator(actor != null ? actor : "system")
-                .approver(plan != null ? plan.getApprovedBy() : "sre-lead")
-                .diagnosticLog("Isolated sandbox restore completed cleanly. 100% schema tables verified. 0 outbox side-effects emitted.")
-                .build();
-
-        SupportRecoveryDrillEntity saved = drillRepository.save(drill);
-
-        // Update objectives with measured RTO
-        objectiveRepository.findAll().forEach(obj -> {
-            obj.setLastMeasuredRtoSeconds(measuredDuration);
-            obj.setRtoComplianceStatus("COMPLIANT");
-            objectiveRepository.save(obj);
-        });
-
-        log.info("Executed recovery drill [{}] measuredDuration={}s rtoMet=true actor=[{}]",
-                drillId, measuredDuration, actor);
-
-        recordTelemetry("recovery.drill.completed", targetEnv, true);
-        return mapDrillToDto(saved);
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "Isolated restore executor is not configured; no recovery drill was performed");
     }
 
     /**

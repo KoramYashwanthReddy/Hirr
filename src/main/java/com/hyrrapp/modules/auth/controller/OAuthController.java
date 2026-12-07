@@ -5,6 +5,7 @@ import com.hyrrapp.modules.auth.dto.AuthResponse;
 import com.hyrrapp.modules.auth.dto.OAuthCallbackRequest;
 import com.hyrrapp.modules.auth.dto.OAuthInitResponse;
 import com.hyrrapp.modules.auth.entity.OAuthProvider;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.OAuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -20,6 +23,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth/oauth")
@@ -117,6 +121,46 @@ public class OAuthController {
                     httpRequest, readBinding(httpRequest, state));
             return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
                     .body(ApiResponse.success("OAuth authentication successful", authResponse));
+        } finally {
+            clearBindingCookie(httpResponse, state);
+        }
+    }
+
+    @GetMapping("/linked")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<List<OAuthProvider>>> getLinkedProviders(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null || principal.getId() == null) {
+            throw new com.hyrrapp.common.exception.UnauthorizedException("Authentication is required");
+        }
+        return ResponseEntity.ok(ApiResponse.success("Linked OAuth providers retrieved",
+                oAuthService.getLinkedProviders(principal.getId())));
+    }
+
+    @PostMapping("/{provider}/link")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Void>> linkProvider(
+            @PathVariable("provider") String providerStr,
+            @RequestParam(value = "code", required = false) String codeParam,
+            @RequestParam(value = "state", required = false) String stateParam,
+            @RequestBody(required = false) OAuthCallbackRequest requestBody,
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        if (principal == null || principal.getId() == null) {
+            throw new com.hyrrapp.common.exception.UnauthorizedException("Authentication is required");
+        }
+        OAuthProvider provider = parseProvider(providerStr);
+        String code = (requestBody != null && requestBody.getCode() != null && !requestBody.getCode().isBlank())
+                ? requestBody.getCode() : codeParam;
+        String state = (requestBody != null && requestBody.getState() != null && !requestBody.getState().isBlank())
+                ? requestBody.getState() : stateParam;
+
+        validateCallbackInput(code, state);
+        try {
+            oAuthService.linkProvider(principal.getId(), provider, code, state, readBinding(httpRequest, state));
+            return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(ApiResponse.success("OAuth provider linked successfully", null));
         } finally {
             clearBindingCookie(httpResponse, state);
         }

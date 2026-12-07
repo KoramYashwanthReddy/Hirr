@@ -312,6 +312,21 @@ public class CustomerSubscriptionManagementAndLifecycleSecurityTest {
         });
     }
 
+    @Test
+    @DisplayName("Cancellation rejects conflicting company identifiers before authorization or state changes")
+    void shouldRejectConflictingCancellationCompanyIdentifiers() {
+        CancellationRequestDto request = CancellationRequestDto.builder()
+                .companyId(502L)
+                .idempotencyKey("cancel-company-conflict-001")
+                .build();
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+                lifecycleController.cancelSubscription(501L, "cancel-company-conflict-001", request, companyOwnerAuth));
+
+        assertThat(exception.getMessage()).contains("companyId must match");
+        verifyNoInteractions(subscriptionRepository, cancellationRepository, eventRepository);
+    }
+
     // =========================================================================
     // Scenario A: View an Active Subscription
     // =========================================================================
@@ -485,7 +500,7 @@ public class CustomerSubscriptionManagementAndLifecycleSecurityTest {
                 .build();
 
         ResponseEntity<ApiResponse<CancellationResponseDto>> cancelResp =
-                lifecycleController.cancelSubscription(null, cancelReq, candidateAuth);
+                lifecycleController.cancelSubscription(null, "test-cancel-personal-001", cancelReq, candidateAuth);
 
         assertThat(cancelResp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(activeSub.getStatus()).isEqualTo(SubscriptionStatus.CANCEL_SCHEDULED);
@@ -598,7 +613,7 @@ public class CustomerSubscriptionManagementAndLifecycleSecurityTest {
                 .immediate(true)
                 .build();
         assertThrows(AccessDeniedException.class, () -> {
-            lifecycleController.cancelSubscription(501L, badReq, attackerAuth);
+            lifecycleController.cancelSubscription(501L, "test-cancel-company-001", badReq, attackerAuth);
         });
 
         // Attacker attempts to preview plan change for candidate's subscription 5001

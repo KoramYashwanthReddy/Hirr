@@ -190,6 +190,40 @@ class FeatureEvaluationEngineTest {
     }
 
     @Test
+    void evaluationDoesNotReuseResultAcrossEntitlementContexts() {
+        when(runtimeEnvironmentResolver.getRuntimeEnvironmentKey()).thenReturn("production");
+        when(environmentRepository.findByKey("production")).thenReturn(Optional.of(sampleEnv));
+        when(featureFlagRepository.findByFlagKey("AI_RESUME_BUILDER")).thenReturn(Optional.of(sampleFlag));
+        when(configRepository.findByFeatureFlagFlagKeyAndEnvironmentKey("AI_RESUME_BUILDER", "production"))
+                .thenReturn(Optional.of(sampleConfig));
+        when(subscriptionRepository.findByCompanyIdAndStatus(99L, SubscriptionStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        FeatureEvaluationContext ordinary = FeatureEvaluationContext.builder().companyId(99L).build();
+        FeatureEvaluationContext paid = FeatureEvaluationContext.builder()
+                .companyId(99L).requiredEntitlement("PAID_FEATURE").build();
+
+        assertThat(evaluationEngine.evaluate("AI_RESUME_BUILDER", ordinary).isEnabled()).isTrue();
+        assertThat(evaluationEngine.evaluate("AI_RESUME_BUILDER", paid).getReasonCode())
+                .isEqualTo(EvaluationReasonCode.ENTITLEMENT_REQUIRED);
+    }
+
+    @Test
+    void evaluationObservesFlagDisableOnNextRequest() {
+        when(runtimeEnvironmentResolver.getRuntimeEnvironmentKey()).thenReturn("production");
+        when(environmentRepository.findByKey("production")).thenReturn(Optional.of(sampleEnv));
+        when(featureFlagRepository.findByFlagKey("AI_RESUME_BUILDER")).thenReturn(Optional.of(sampleFlag));
+        when(configRepository.findByFeatureFlagFlagKeyAndEnvironmentKey("AI_RESUME_BUILDER", "production"))
+                .thenReturn(Optional.of(sampleConfig));
+
+        assertThat(evaluationEngine.evaluate("AI_RESUME_BUILDER", null).isEnabled()).isTrue();
+        sampleFlag.setEnabled(false);
+        assertThat(evaluationEngine.evaluate("AI_RESUME_BUILDER", null).getReasonCode())
+                .isEqualTo(EvaluationReasonCode.FEATURE_DISABLED);
+        assertThat(evaluationEngine.getCacheSize()).isZero();
+    }
+
+    @Test
     @DisplayName("Targeting Precedence: Explicit exclusion overrides inclusions and yields TARGETING_EXCLUDED")
     void evaluate_targetingExclusion_strictlyOverridesInclusion() {
         when(runtimeEnvironmentResolver.getRuntimeEnvironmentKey()).thenReturn("production");

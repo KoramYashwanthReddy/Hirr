@@ -165,7 +165,7 @@ public class PaymentRecoveryServiceImpl implements PaymentRecoveryService {
     public PaymentRecoveryCaseEntity processRecoveryAttempt(Long recoveryCaseId, RecoveryAttemptType attemptType, String actor) {
         LocalDateTime now = LocalDateTime.now();
 
-        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findById(recoveryCaseId)
+        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findByIdForUpdate(recoveryCaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Recovery case not found: " + recoveryCaseId));
 
         if (recoveryCase.isTerminal()) {
@@ -372,7 +372,7 @@ public class PaymentRecoveryServiceImpl implements PaymentRecoveryService {
     public PaymentRecoveryCaseEntity customerRetry(Long recoveryCaseId, Long customerId, String actor) {
         LocalDateTime now = LocalDateTime.now();
 
-        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findById(recoveryCaseId)
+        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findByIdForUpdate(recoveryCaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Recovery case not found: " + recoveryCaseId));
 
         // Strict tenant isolation
@@ -392,11 +392,20 @@ public class PaymentRecoveryServiceImpl implements PaymentRecoveryService {
     public PaymentRecoveryCaseEntity updatePaymentMethodAndRetry(
             Long recoveryCaseId, Long customerId, String paymentMethodToken, String mandateId, String actor) {
 
-        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findById(recoveryCaseId)
+        PaymentRecoveryCaseEntity recoveryCase = recoveryCaseRepository.findByIdForUpdate(recoveryCaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Recovery case not found: " + recoveryCaseId));
 
         if (!recoveryCase.getCustomerId().equals(customerId)) {
             throw new SecurityException("Access denied: You do not own this payment recovery case.");
+        }
+
+        if (recoveryCase.isTerminal() || recoveryCase.getStatus() == RecoveryStatus.OUTCOME_PENDING) {
+            throw new IllegalStateException("Payment method updates are not allowed while this recovery case is terminal or awaiting payment confirmation");
+        }
+
+        if ((paymentMethodToken == null || paymentMethodToken.isBlank())
+                && (mandateId == null || mandateId.isBlank())) {
+            throw new IllegalArgumentException("A tokenized payment method or mandate ID is required");
         }
 
         Long subscriptionId = recoveryCase.getSubscriptionId();

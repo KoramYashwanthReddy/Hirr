@@ -5,9 +5,6 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
-import com.hyrrapp.modules.company.entity.CompanyMember;
-import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
-import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
@@ -19,8 +16,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /**
  * Centralized Enterprise Authorization Evaluator for Personal Profiles and Documents.
@@ -36,6 +31,9 @@ public class ProfileSecurityEvaluator {
     private final UserDocumentRepository userDocumentRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final ProfilePrivacyService profilePrivacyService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ProfileDocumentAccessPolicy documentAccessPolicy;
 
     public User resolveCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -105,38 +103,9 @@ public class ProfileSecurityEvaluator {
             User current = resolveCurrentUser();
             UserDocument doc = userDocumentRepository.findById(documentId).orElse(null);
             if (doc == null) return false;
-
-            // 1. Owner
-            if (doc.getUser().getId().equals(current.getId())) {
-                return true;
-            }
-
-            // 2. Platform Admin
-            if (current.getRole() == Role.ADMIN || current.getRole() == Role.SUPER_ADMIN) {
-                return true;
-            }
-
-            // 3. Recruiter/Hiring Role in an active, verified company
-            List<CompanyMember> memberships = companyMemberRepository.findByUserId(current.getId());
-            boolean isCompanyRecruitingRole = memberships.stream()
-                    .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
-                    .anyMatch(m -> m.getRole() == CompanyRole.RECRUITER
-                            || m.getRole() == CompanyRole.COMPANY_ADMIN
-                            || m.getRole() == CompanyRole.COMPANY_OWNER
-                            || m.getRole() == CompanyRole.HIRING_MANAGER);
-
-            boolean isGlobalRecruiter = current.getRole() == Role.RECRUITER
-                    || current.getRole() == Role.COMPANY_ADMIN
-                    || current.getRole() == Role.COMPANY_OWNER;
-
-            if (isCompanyRecruitingRole || isGlobalRecruiter) {
-                if (profilePrivacyService != null) {
-                    return profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
-                }
-                return false;
-            }
-
-            return false;
+            if (documentAccessPolicy == null) return false;
+            documentAccessPolicy.enforceAccess(current, doc);
+            return true;
         } catch (Exception e) {
             return false;
         }

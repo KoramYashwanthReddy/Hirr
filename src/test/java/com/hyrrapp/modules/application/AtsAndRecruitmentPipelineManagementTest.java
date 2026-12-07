@@ -72,6 +72,7 @@ class AtsAndRecruitmentPipelineManagementTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(applicationRecruiterAuthorization.assignedRecruiterScope(any(), anyString())).thenReturn(null);
         recruiterUser = User.builder()
                 .id(100L)
                 .email("recruiter@acme.com")

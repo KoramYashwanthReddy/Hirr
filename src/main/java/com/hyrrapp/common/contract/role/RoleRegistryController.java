@@ -1,6 +1,7 @@
 package com.hyrrapp.common.contract.role;
 
 import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.api.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -41,6 +42,14 @@ public class RoleRegistryController {
     public ResponseEntity<ApiResponse<RoleRegistryDtos.MappingValidation>> validateMapping(
             @RequestParam String source, @RequestParam String legacyCode, @RequestParam String canonicalId) {
         return ResponseEntity.ok(ApiResponse.success("Diagnostic mapping validation completed", service.validateLegacyMapping(source, legacyCode, canonicalId)));
+    }
+
+    @GetMapping("/definitions/{roleId}/versions")
+    public ResponseEntity<ApiResponse<PageResponse<RoleRegistryDtos.RoleVersion>>> versions(
+            @PathVariable long roleId, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size, @AuthenticationPrincipal UserPrincipal actor) {
+        return ResponseEntity.ok(ApiResponse.success("Role version history retrieved",
+                PageResponse.of(service.versions(roleId, page, size, actor))));
     }
 
     @PostMapping("/definitions")

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSystemAdminDiagnostics } from '../../../system-admin/hooks/useSystemAdminDiagnostics';
 import { DiagnosticsOverviewSection } from '../../../system-admin/components/infrastructure/DiagnosticsOverviewSection';
+import { AuthorizationPerformanceSection } from '../../../system-admin/components/infrastructure/AuthorizationPerformanceSection';
 import { AdminConsoleLayout } from '../../../system-admin/../components/AdminConsoleLayout';
 import { systemAdminStyles } from '../../../system-admin/styles/system-admin.styles';
 import { SystemAdminFooterSection } from '../../../system-admin/sections';
@@ -27,6 +28,7 @@ export const SystemAdminDiagnosticsPage: React.FC<SystemAdminDiagnosticsPageProp
         ) : (
           <DiagnosticsOverviewSection report={report} onRefresh={refresh} />
         )}
+        <AuthorizationPerformanceSection />
         <SystemAdminFooterSection />
       </main>
     </AdminConsoleLayout>

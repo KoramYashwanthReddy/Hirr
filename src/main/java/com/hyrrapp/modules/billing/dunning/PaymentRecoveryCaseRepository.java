@@ -3,6 +3,8 @@ package com.hyrrapp.modules.billing.dunning;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,6 +16,10 @@ import java.util.Optional;
 
 @Repository
 public interface PaymentRecoveryCaseRepository extends JpaRepository<PaymentRecoveryCaseEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM PaymentRecoveryCaseEntity c WHERE c.id = :id")
+    Optional<PaymentRecoveryCaseEntity> findByIdForUpdate(@Param("id") Long id);
 
     Optional<PaymentRecoveryCaseEntity> findByRecoveryCaseRef(String recoveryCaseRef);
 

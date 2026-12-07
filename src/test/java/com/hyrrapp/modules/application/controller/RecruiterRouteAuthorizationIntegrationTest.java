@@ -109,6 +109,39 @@ class RecruiterRouteAuthorizationIntegrationTest {
     }
 
     @Test
+    void recruiterCannotListOrManageAnotherRecruitersAssignedJob() throws Exception {
+        User recruiterB = saveUser("ws110-recruiter-b@example.com", Role.RECRUITER);
+        companyMemberRepository.save(CompanyMember.builder()
+                .user(recruiterB).company(companyA).role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE).build());
+        jobA.setAssignedRecruiterId(recruiterB.getId());
+        jobPostingRepository.saveAndFlush(jobA);
+        String token = token(recruiterA);
+
+        mockMvc.perform(get("/api/recruiter/jobs")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(jobA.getTitle()))));
+
+        mockMvc.perform(get("/api/recruiter/jobs")
+                        .param("assignedRecruiterId", recruiterB.getId().toString())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/recruiter/jobs/{id}", jobA.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/recruiter/jobs/{id}/pause", jobA.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+
+        org.assertj.core.api.Assertions.assertThat(jobPostingRepository.findById(jobA.getId()).orElseThrow().getStatus())
+                .isEqualTo("ACTIVE");
+    }
+
+    @Test
     void recruiterCandidateDetailsOnlyShowApplicationsFromAuthorizedCompany() throws Exception {
         JobApplication applicationA = saveApplication(companyA, jobA, "Company A application");
         JobApplication applicationB = saveApplication(companyB, jobB, "Company B application");

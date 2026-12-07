@@ -21,6 +21,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -70,19 +71,24 @@ class GatewayJwtValidationAndHeaderSanitizationTest {
 
     private String createToken(String subject, Long userId, String role, Date expiryDate, SecretKey key) {
         var builder = Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(subject)
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
+                .claim("typ", "USER")
                 .issuedAt(new Date())
                 .expiration(expiryDate)
                 .signWith(key);
 
         if (userId != null) builder.claim("userId", userId);
+        if (userId != null) builder.claim("credentialVersion", 0L);
         if (role != null) builder.claim("role", role);
 
         return builder.compact();
     }
 
     private String createValidToken(String subject, Long userId, String role) {
-        return createToken(subject, userId, role, new Date(System.currentTimeMillis() + 3600000), validSigningKey);
+        return createToken(subject, userId, role, new Date(System.currentTimeMillis() + 10 * 60 * 1000), validSigningKey);
     }
 
     // =========================================================================
@@ -143,7 +149,12 @@ class GatewayJwtValidationAndHeaderSanitizationTest {
     @DisplayName("Protected route rejects token missing subject claim with HTTP 401")
     void testMissingSubjectRejected() throws Exception {
         String noSubjectToken = Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
+                .claim("typ", "USER")
                 .claim("userId", 101L)
+                .claim("credentialVersion", 0L)
                 .claim("role", "USER")
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 3600000))
@@ -156,6 +167,27 @@ class GatewayJwtValidationAndHeaderSanitizationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("GATEWAY_UNAUTHORIZED"))
                 .andExpect(jsonPath("$.message").value("JWT subject claim is required"));
+    }
+
+    @Test
+    @DisplayName("Gateway rejects a correctly signed token without the mandatory user-token contract")
+    void testMissingUserTokenContractRejected() {
+        String tokenWithoutPurpose = Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject("candidate@example.com")
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
+                .claim("userId", 101L)
+                .claim("credentialVersion", 0L)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(validSigningKey)
+                .compact();
+
+        GatewayJwtValidationResult result = jwtValidator.validateToken(tokenWithoutPurpose);
+
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.getErrorCode()).isEqualTo("INVALID_TOKEN_CONTRACT");
     }
 
     // =========================================================================

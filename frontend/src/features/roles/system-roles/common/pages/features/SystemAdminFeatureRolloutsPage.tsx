@@ -14,7 +14,7 @@ export interface SystemAdminFeatureRolloutsPageProps {
 export const SystemAdminFeatureRolloutsPage: React.FC<SystemAdminFeatureRolloutsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { rollouts, stats, loading, search, setSearch, status, setStatus, refresh, updateStatus } =
+  const { rollouts, stats, loading, error, search, setSearch, status, setStatus, refresh, updateStatus } =
     useFeatureRollouts();
 
   return (
@@ -39,7 +39,9 @@ export const SystemAdminFeatureRolloutsPage: React.FC<SystemAdminFeatureRollouts
           </button>
         </div>
 
-        <RolloutStatsCards stats={stats} loading={loading} />
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+
+        {!error && <><RolloutStatsCards stats={stats} loading={loading} />
 
         <RolloutsTable
           rollouts={rollouts}
@@ -50,7 +52,7 @@ export const SystemAdminFeatureRolloutsPage: React.FC<SystemAdminFeatureRollouts
           onStatusChange={setStatus}
           onUpdateStatus={updateStatus}
           onRefresh={refresh}
-        />
+        /></>}
 
         <SystemAdminFooterSection />
       </main>

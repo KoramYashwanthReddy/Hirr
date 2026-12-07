@@ -5,8 +5,13 @@ on:
   push:
     paths:
       - 'src/main/resources/db/manual/**'
+      - 'src/main/resources/db/migration/**'
       - 'src/main/resources/db/schema.sql'
+      - 'src/main/java/com/hyrrapp/common/iam/**'
+      - 'src/main/java/com/hyrrapp/common/contract/role/**'
       - 'src/test/java/com/hyrrapp/common/persistence/PostgresTestEnvironment.java'
+      - 'src/test/java/com/hyrrapp/common/iam/**'
+      - 'src/test/java/com/hyrrapp/common/contract/role/**'
       - 'src/test/java/com/hyrrapp/modules/**/Postgres*'
       - 'src/test/java/com/hyrrapp/modules/**/Webhook*Postgres*'
       - 'src/test/java/com/hyrrapp/modules/application/JobApplicationLedgerPostgresIntegrationTest.java'
@@ -14,8 +19,13 @@ on:
   pull_request:
     paths:
       - 'src/main/resources/db/manual/**'
+      - 'src/main/resources/db/migration/**'
       - 'src/main/resources/db/schema.sql'
+      - 'src/main/java/com/hyrrapp/common/iam/**'
+      - 'src/main/java/com/hyrrapp/common/contract/role/**'
       - 'src/test/java/com/hyrrapp/common/persistence/PostgresTestEnvironment.java'
+      - 'src/test/java/com/hyrrapp/common/iam/**'
+      - 'src/test/java/com/hyrrapp/common/contract/role/**'
       - 'src/test/java/com/hyrrapp/modules/**/Postgres*'
       - 'src/test/java/com/hyrrapp/modules/**/Webhook*Postgres*'
       - 'src/test/java/com/hyrrapp/modules/application/JobApplicationLedgerPostgresIntegrationTest.java'
@@ -30,9 +40,9 @@ concurrency:
 
 jobs:
   postgres-integration-tests:
-    name: Isolated PostgreSQL Integration Tests (36 Methods + 7 Safety Tests)
+    name: Isolated PostgreSQL and IAM Integration Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
 
     services:
       postgres-isolated:
@@ -88,7 +98,7 @@ jobs:
           POSTGRES_TEST_REQUIRED: 'true'
         run: |
           ./mvnw test \
-            -Dtest="PostgresTestEnvironmentSafetyTest,PostgresModule19BulkActionIntegrationTest,PostgresModule20SlaIntegrationTest,PostgresModule21DuplicateDetectionIntegrationTest,PostgresModule21IntegrationTest,WebhookRecoveryPostgresIntegrationTest,WebhookDeliveryPostgresIntegrationTest,JobApplicationLedgerPostgresIntegrationTest" \
+            -Dtest="PostgresTestEnvironmentSafetyTest,PostgresModule19BulkActionIntegrationTest,PostgresModule20SlaIntegrationTest,PostgresModule21DuplicateDetectionIntegrationTest,PostgresModule21IntegrationTest,WebhookRecoveryPostgresIntegrationTest,WebhookDeliveryPostgresIntegrationTest,JobApplicationLedgerPostgresIntegrationTest,CanonicalRolePostgresIntegrationTest,RoleGovernanceRequestPostgresTest,IamCompanyPostgresIntegrationTest" \
             -Dpostgres.test.required=true \
             -B
 
@@ -106,10 +116,12 @@ jobs:
             }
             const files = fs.readdirSync(dir).filter(f => f.endsWith(".txt") && !f.startsWith("TEST-"));
             let totalTests = 0, totalFailures = 0, totalErrors = 0, totalSkipped = 0;
+            const executed = new Set();
             for (const file of files) {
               const content = fs.readFileSync(path.join(dir, file), "utf8");
               const match = content.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
               if (match) {
+                executed.add(file.replace(/\.txt$/, "").split(".").at(-1));
                 totalTests += parseInt(match[1]);
                 totalFailures += parseInt(match[2]);
                 totalErrors += parseInt(match[3]);
@@ -118,6 +130,12 @@ jobs:
               }
             }
             console.log(`\nTOTALS: Tests run: ${totalTests}, Failures: ${totalFailures}, Errors: ${totalErrors}, Skipped: ${totalSkipped}`);
+            const required = ["CanonicalRolePostgresIntegrationTest", "RoleGovernanceRequestPostgresTest", "IamCompanyPostgresIntegrationTest"];
+            const missing = required.filter(name => !executed.has(name));
+            if (missing.length) {
+              console.error(`Verification FAILED: missing IAM PostgreSQL reports: ${missing.join(", ")}`);
+              process.exit(1);
+            }
             if (totalTests < 43) {
               console.error(`Verification FAILED: Expected at least 43 tests (7 safety + 36 PostgreSQL), but only ${totalTests} were executed.`);
               process.exit(1);

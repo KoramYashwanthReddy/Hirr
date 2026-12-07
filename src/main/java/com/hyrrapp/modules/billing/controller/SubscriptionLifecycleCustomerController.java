@@ -4,6 +4,8 @@ import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.billing.lifecycle.*;
 import com.hyrrapp.modules.billing.security.BillingOwnershipGuard;
+import com.hyrrapp.modules.billing.permission.BillingPermission;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +32,7 @@ public class SubscriptionLifecycleCustomerController {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_VIEW);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CustomerLifecycleSummaryDto summary = lifecycleManager.getCustomerLifecycleSummary(targetId, isCompany);
@@ -45,7 +47,7 @@ public class SubscriptionLifecycleCustomerController {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_CANCEL);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CancellationPreviewDto preview = lifecycleManager.previewCustomerCancellation(targetId, isCompany);
@@ -56,16 +58,23 @@ public class SubscriptionLifecycleCustomerController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CancellationResponseDto>> cancelSubscription(
             @RequestParam(value = "companyId", required = false) Long queryCompanyId,
-            @RequestBody(required = false) CancellationRequestDto request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
+            @Valid @RequestBody(required = false) CancellationRequestDto request,
             Authentication auth) {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
-        Long companyId = queryCompanyId != null ? queryCompanyId : (request != null ? request.getCompanyId() : null);
+        Long companyId = resolveCompanyId(queryCompanyId, request);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_CANCEL);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CancellationRequestDto req = request != null ? request : new CancellationRequestDto(false, "Customer cancellation", null, companyId);
+        req.setCompanyId(companyId);
+        String key = idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank() ? idempotencyKeyHeader.trim() : req.getIdempotencyKey();
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key is required for subscription cancellation");
+        }
+        req.setIdempotencyKey(key);
         CancellationResponseDto response = lifecycleManager.requestCustomerCancellation(targetId, isCompany, req, actor.getEmail());
         return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
     }
@@ -74,16 +83,23 @@ public class SubscriptionLifecycleCustomerController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CancellationResponseDto>> confirmCancellation(
             @RequestParam(value = "companyId", required = false) Long queryCompanyId,
-            @RequestBody(required = false) CancellationRequestDto request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKeyHeader,
+            @Valid @RequestBody(required = false) CancellationRequestDto request,
             Authentication auth) {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
-        Long companyId = queryCompanyId != null ? queryCompanyId : (request != null ? request.getCompanyId() : null);
+        Long companyId = resolveCompanyId(queryCompanyId, request);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_CANCEL);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CancellationRequestDto req = request != null ? request : new CancellationRequestDto(false, "Customer confirmed cancellation", null, companyId);
+        req.setCompanyId(companyId);
+        String key = idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank() ? idempotencyKeyHeader.trim() : req.getIdempotencyKey();
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key is required for subscription cancellation");
+        }
+        req.setIdempotencyKey(key);
         CancellationResponseDto response = lifecycleManager.requestCustomerCancellation(targetId, isCompany, req, actor.getEmail());
         return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
     }
@@ -96,7 +112,7 @@ public class SubscriptionLifecycleCustomerController {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_CANCEL);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CancellationReversalResponseDto response = lifecycleManager.reverseCustomerCancellation(targetId, isCompany, actor.getEmail());
@@ -111,7 +127,7 @@ public class SubscriptionLifecycleCustomerController {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_CANCEL);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         CancellationReversalResponseDto response = lifecycleManager.resumeCustomerSubscription(targetId, isCompany, actor.getEmail());
@@ -126,10 +142,18 @@ public class SubscriptionLifecycleCustomerController {
         User actor = billingOwnershipGuard.resolvePrincipal(auth);
         boolean isCompany = companyId != null;
         if (isCompany) {
-            billingOwnershipGuard.assertCompanyAccess(auth, companyId);
+            billingOwnershipGuard.assertCompanyBillingPermission(auth, companyId, BillingPermission.BILLING_SUBSCRIPTION_VIEW);
         }
         Long targetId = isCompany ? companyId : actor.getId();
         List<SubscriptionLifecycleEventDto> history = lifecycleManager.getCustomerLifecycleHistory(targetId, isCompany);
         return ResponseEntity.ok(ApiResponse.success("Subscription lifecycle history retrieved", history));
+    }
+
+    private Long resolveCompanyId(Long queryCompanyId, CancellationRequestDto request) {
+        Long requestCompanyId = request != null ? request.getCompanyId() : null;
+        if (queryCompanyId != null && requestCompanyId != null && !queryCompanyId.equals(requestCompanyId)) {
+            throw new IllegalArgumentException("companyId must match in the query parameter and request body");
+        }
+        return queryCompanyId != null ? queryCompanyId : requestCompanyId;
     }
 }

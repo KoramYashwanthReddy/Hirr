@@ -80,6 +80,10 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
         }
 
         if (isProduction) {
+            String encryptionMasterKey = environment.getProperty("hyrrapp.security.encryption.master-key",
+                    environment.getProperty("hyrrapp.integration.vault.master-key"));
+            validateDedicatedEncryptionKey(encryptionMasterKey, jwtSecret);
+
             String serviceJwtSecret = environment.getProperty("hyrrapp.jwt.service-secret");
             if (!StringUtils.hasText(serviceJwtSecret)) {
                 throw new IllegalStateException(
@@ -187,8 +191,7 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
             // 3. Production Payment & Razorpay Invariants
             String razorpayKeyId = environment.getProperty("hyrrapp.payment.razorpay.key-id",
                     environment.getProperty("RAZORPAY_KEY_ID"));
-            boolean razorpayRequired = Boolean.parseBoolean(environment.getProperty("hyrrapp.payment.razorpay.required", "false"));
-            if (razorpayRequired && !StringUtils.hasText(razorpayKeyId)) {
+            if (!StringUtils.hasText(razorpayKeyId)) {
                 throw new IllegalStateException(
                         "CONFIGURATION REJECTED [RAZORPAY_KEY_ID]: Missing mandatory Razorpay Key ID in production environment."
                 );
@@ -204,7 +207,7 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
 
             String razorpayKeySecret = environment.getProperty("hyrrapp.payment.razorpay.key-secret",
                     environment.getProperty("RAZORPAY_KEY_SECRET"));
-            if (razorpayRequired && !StringUtils.hasText(razorpayKeySecret)) {
+            if (!StringUtils.hasText(razorpayKeySecret)) {
                 throw new IllegalStateException(
                         "CONFIGURATION REJECTED [RAZORPAY_KEY_SECRET]: Missing mandatory Razorpay Key Secret in production environment."
                 );
@@ -220,7 +223,7 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
 
             String razorpayWebhookSecret = environment.getProperty("hyrrapp.payment.razorpay.webhook-secret",
                     environment.getProperty("RAZORPAY_WEBHOOK_SECRET"));
-            if (razorpayRequired && !StringUtils.hasText(razorpayWebhookSecret)) {
+            if (!StringUtils.hasText(razorpayWebhookSecret)) {
                 throw new IllegalStateException(
                         "CONFIGURATION REJECTED [RAZORPAY_WEBHOOK_SECRET]: Missing mandatory Razorpay Webhook Secret in production environment."
                 );
@@ -297,6 +300,33 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                     && uri.isAbsolute() && !uri.isOpaque();
         } catch (IllegalArgumentException invalidUrl) {
             return false;
+        }
+    }
+
+    private void validateDedicatedEncryptionKey(String encryptionMasterKey, String jwtSecret) {
+        if (!StringUtils.hasText(encryptionMasterKey)) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.security.encryption.master-key]: "
+                            + "Missing dedicated KMS/Vault-managed billing encryption key in production environment."
+            );
+        }
+
+        String normalizedKey = encryptionMasterKey.trim();
+        if (isProhibitedSecret(normalizedKey)
+                || normalizedKey.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.security.encryption.master-key]: "
+                            + "Billing encryption key must be non-placeholder and contain at least 256 bits (32 bytes)."
+            );
+        }
+        if (StringUtils.hasText(jwtSecret)
+                && java.security.MessageDigest.isEqual(
+                jwtSecret.trim().getBytes(StandardCharsets.UTF_8),
+                normalizedKey.getBytes(StandardCharsets.UTF_8))) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.security.encryption.master-key]: "
+                            + "Billing encryption and JWT signing keys must be distinct."
+            );
         }
     }
 

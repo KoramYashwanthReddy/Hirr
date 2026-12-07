@@ -12,18 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-    <!-- Auth Guard Check -->
-    <script>
-        (function() {
-            var token = localStorage.getItem('hyrr_access_token') || 
-                        localStorage.getItem('auth_token') || 
-                        localStorage.getItem('token') || 
-                        localStorage.getItem('careertrack_token');
-            if (!token) {
-                window.location.replace('/auth/login/');
-            }
-        })();
-    </script>
+    <script src="/js/core/session-bootstrap.js"></script>
 
     <link rel="stylesheet" href="/app/integrations/ui/integration-design-system.css">
     <link rel="stylesheet" href="style.css">

@@ -1,10 +1,10 @@
 import React from 'react';
-import { Hash, ShieldCheck, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Hash, RefreshCw } from 'lucide-react';
 import { TamperProofChainState, ChainVerificationResult } from '../types/audit-admin.types';
 import { auditAdminStyles } from '../styles/audit-admin.styles';
 
 interface Sha256AttestationCardProps {
-  chainState: TamperProofChainState;
+  chainState: TamperProofChainState | null;
   isVerifying: boolean;
   verificationResult: ChainVerificationResult | null;
   onVerify: () => void;
@@ -22,10 +22,10 @@ export const Sha256AttestationCard: React.FC<Sha256AttestationCardProps> = ({
         <div>
           <h2 className={auditAdminStyles.cardTitle}>
             <Hash className="w-4 h-4 text-emerald-600" />
-            <span>SHA-256 Tamper-Proof Cryptographic Hash Chain</span>
+            <span>SHA-256 Audit Hash Chain</span>
           </h2>
           <p className={auditAdminStyles.cardSubtitle}>
-            Continuous backward-linked cryptographic hashes ensuring zero-tamper audit records
+            Verify the stored chain against its sequence and partition checkpoint.
           </p>
         </div>
         <button
@@ -40,12 +40,11 @@ export const Sha256AttestationCard: React.FC<Sha256AttestationCardProps> = ({
       </div>
 
       {verificationResult && (
-        <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+        <div role="status" className={`mb-5 p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${verificationResult.verified ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
           <div>
             <div className="font-bold">{verificationResult.message}</div>
-            <div className="text-[11px] text-emerald-700 font-mono mt-0.5">
-              Verified {verificationResult.blockCount} blocks &bull; Signature: {verificationResult.proofSignature}
+            <div className="text-[11px] font-mono mt-0.5">
+              Checked {verificationResult.blockCount} records &bull; {verificationResult.verified ? 'Verified' : 'Integrity issue'} at {verificationResult.verifiedAt}
             </div>
           </div>
         </div>
@@ -54,25 +53,25 @@ export const Sha256AttestationCard: React.FC<Sha256AttestationCardProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-            Current Merkle Root Block Hash
+            Latest recorded hash
           </div>
           <div className="font-mono text-xs text-slate-800 bg-white p-2.5 rounded-lg border border-slate-200 break-all select-all">
-            {chainState.currentRootHash}
+            {chainState?.currentRootHash || 'Unavailable'}
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
-            Attestation timestamp: {chainState.lastAttestationTimestamp}
+            This hash is stored state. Use Verify Chain Integrity for a fresh result.
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-            Previous Linked Parent Block Hash
+            Current chain sequence
           </div>
           <div className="font-mono text-xs text-slate-800 bg-white p-2.5 rounded-lg border border-slate-200 break-all select-all">
-            {chainState.previousBlockHash}
+            {chainState?.currentSequence ?? 'Unavailable'}
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
-            Cryptographic linkage: Immutable forward-hash sequence
+            The audit service checks event hashes and sequence continuity.
           </div>
         </div>
       </div>

@@ -181,6 +181,9 @@ public class EnforcementDiscrepancyService {
     @Transactional(readOnly = true)
     public List<EnforcementDiscrepancyEntity> listDiscrepancies(String domainId, Long companyId) {
         if (domainId != null && !domainId.isBlank()) {
+            if (companyId != null) {
+                return discrepancyRepository.findByDomainIdAndCompanyIdOrderByUpdatedAtDescIdDesc(domainId, companyId);
+            }
             return discrepancyRepository.findByDomainIdOrderByUpdatedAtDescIdDesc(domainId);
         }
         if (companyId != null) {
@@ -203,8 +206,25 @@ public class EnforcementDiscrepancyService {
 
     @Transactional(readOnly = true)
     public long countUnresolvedSecurityBlockers(String domainId) {
+        if (domainId == null || domainId.isBlank()) {
+            return discrepancyRepository.countBySeverityAndLifecycleStateNotIn("CRITICAL", CLOSED_STATES)
+                    + discrepancyRepository.countBySeverityAndLifecycleStateNotIn("HIGH", CLOSED_STATES);
+        }
         return discrepancyRepository.countByDomainIdAndSeverityAndLifecycleStateNotIn(domainId, "CRITICAL", CLOSED_STATES)
                 + discrepancyRepository.countByDomainIdAndSeverityAndLifecycleStateNotIn(domainId, "HIGH", CLOSED_STATES);
+    }
+
+    @Transactional(readOnly = true)
+    public long countUnresolvedSecurityBlockers(String domainId, Long companyId) {
+        if (companyId == null) {
+            return countUnresolvedSecurityBlockers(domainId);
+        }
+        if (domainId == null || domainId.isBlank()) {
+            return discrepancyRepository.countByCompanyIdAndSeverityAndLifecycleStateNotIn(companyId, "CRITICAL", CLOSED_STATES)
+                    + discrepancyRepository.countByCompanyIdAndSeverityAndLifecycleStateNotIn(companyId, "HIGH", CLOSED_STATES);
+        }
+        return discrepancyRepository.countByDomainIdAndCompanyIdAndSeverityAndLifecycleStateNotIn(domainId, companyId, "CRITICAL", CLOSED_STATES)
+                + discrepancyRepository.countByDomainIdAndCompanyIdAndSeverityAndLifecycleStateNotIn(domainId, companyId, "HIGH", CLOSED_STATES);
     }
 
     private void recordAudit(String discrepancyId, String action, String prev, String next, String actor, String details) {

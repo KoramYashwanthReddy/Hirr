@@ -104,7 +104,7 @@ public class ReliableOutboxEventPublisher {
      * Claims a bounded batch, publishes each event outside the claim transaction,
      * and atomically persists publication outcomes.
      */
-    @Scheduled(fixedDelay = 5000)
+    @Scheduled(fixedDelayString = "${hyrrapp.outbox.poll-interval-ms:30000}")
     public int publishPendingEvents() {
         return publishPendingEvents(DEFAULT_BATCH_SIZE);
     }

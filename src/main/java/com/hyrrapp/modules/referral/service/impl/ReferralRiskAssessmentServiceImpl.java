@@ -1137,10 +1137,10 @@ public class ReferralRiskAssessmentServiceImpl implements ReferralRiskAssessment
                     "REF-TENANT-001", ReferralErrorCode.REFERRAL_TENANT_ACCESS_DENIED.name(), "No active company tenant context found");
         }
 
+        if (tenantIsolationService != null) {
+            tenantIsolationService.resolveTrustedTenantContext(authentication, effectiveCompanyId);
+        }
         if (!isPlatformAdmin) {
-            if (tenantIsolationService != null) {
-                tenantIsolationService.resolveTrustedTenantContext(authentication, effectiveCompanyId);
-            }
             if (permission != null && authorizationService != null && !authorizationService.hasCompanyPermission(authentication, permission, effectiveCompanyId)) {
                 throw new ReferralAccessDeniedException(
                         "REF-AUTH-001", ReferralErrorCode.REFERRAL_TENANT_ACCESS_DENIED.name(),

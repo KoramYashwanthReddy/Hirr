@@ -242,9 +242,12 @@ class RecruiterTalentPoolsTest {
                 .recruiterSignal(true)
                 .showEmail(false)
                 .showPhone(false)
-                .showResumes(false)
+                .showResumes(true)
                 .build();
         when(userProfilePrivacyRepository.findByUserId(candidateUser.getId())).thenReturn(Optional.of(priv));
+        when(userDocumentRepository.findByUserIdAndPrimaryTrueAndActiveTrue(candidateUser.getId()))
+                .thenReturn(Optional.of(com.hyrrapp.modules.user.entity.UserDocument.builder()
+                        .id(501L).user(candidateUser).storageReference("users/101/private-resume.pdf").build()));
 
         when(talentPoolMemberRepository.findByPoolIdAndCandidateUserIdAndStatus(poolId, candidateUser.getId(), MemberStatus.ACTIVE))
                 .thenReturn(Optional.empty());
@@ -273,6 +276,8 @@ class RecruiterTalentPoolsTest {
         assertNotNull(res);
         assertEquals(candidateUser.getId(), res.getCandidateUserId());
         assertTrue(res.isContactMasked()); // email was restricted
+        assertTrue(res.isHasResume());
+        assertNull(res.getResumeUrl());
         verify(talentPoolMemberTagRepository, times(2)).save(any(TalentPoolMemberTag.class));
         verify(talentPoolActivityLogRepository, times(1)).save(any(TalentPoolActivityLog.class));
     }

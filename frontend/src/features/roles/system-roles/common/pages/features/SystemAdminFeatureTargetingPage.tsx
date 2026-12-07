@@ -22,6 +22,7 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
     selectedEnvironmentId,
     setSelectedEnvironmentId,
     loading,
+    error,
     refresh,
     archive,
   } = useFeatureTargetingRules();
@@ -48,7 +49,8 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
           </button>
         </div>
 
-        <TargetingRulesTable
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {!error && <TargetingRulesTable
           rules={rules}
           loading={loading}
           onArchive={archive}
@@ -58,7 +60,7 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
           onSelectFeatureId={setSelectedFeatureId}
           selectedEnvironmentId={selectedEnvironmentId}
           onSelectEnvironmentId={setSelectedEnvironmentId}
-        />
+        />}
 
         <SystemAdminFooterSection />
       </main>

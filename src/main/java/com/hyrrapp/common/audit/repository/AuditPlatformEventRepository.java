@@ -46,5 +46,55 @@ public interface AuditPlatformEventRepository extends JpaRepository<AuditPlatfor
 
     @Query("SELECT COUNT(e) FROM AuditPlatformEventEntity e WHERE e.recordedAt >= :since")
     long countEventsSince(@Param("since") Instant since);
+
+    @Query(value = """
+            SELECT upper(outcome), count(*)
+            FROM app_audit_platform_events
+            WHERE event_category = 'AUTHORIZATION'
+              AND recorded_at >= :fromTime AND recorded_at < :toTime
+              AND (:companyId IS NULL OR company_id = :companyId)
+            GROUP BY upper(outcome)
+            """, nativeQuery = true)
+    List<Object[]> authorizationOutcomeCounts(@Param("companyId") Long companyId,
+                                                @Param("fromTime") Instant fromTime,
+                                                @Param("toTime") Instant toTime);
+
+    @Query(value = """
+            SELECT CAST(recorded_at AT TIME ZONE 'UTC' AS date), upper(outcome), count(*)
+            FROM app_audit_platform_events
+            WHERE event_category = 'AUTHORIZATION'
+              AND recorded_at >= :fromTime AND recorded_at < :toTime
+              AND (:companyId IS NULL OR company_id = :companyId)
+            GROUP BY CAST(recorded_at AT TIME ZONE 'UTC' AS date), upper(outcome)
+            ORDER BY CAST(recorded_at AT TIME ZONE 'UTC' AS date)
+            """, nativeQuery = true)
+    List<Object[]> authorizationDailyCounts(@Param("companyId") Long companyId,
+                                             @Param("fromTime") Instant fromTime,
+                                             @Param("toTime") Instant toTime);
+
+    @Query(value = """
+            SELECT source_component, count(*)
+            FROM app_audit_platform_events
+            WHERE event_category = 'AUTHORIZATION'
+              AND recorded_at >= :fromTime AND recorded_at < :toTime
+              AND (:companyId IS NULL OR company_id = :companyId)
+            GROUP BY source_component
+            ORDER BY count(*) DESC, source_component
+            LIMIT 20
+            """, nativeQuery = true)
+    List<Object[]> authorizationSourceCounts(@Param("companyId") Long companyId,
+                                              @Param("fromTime") Instant fromTime,
+                                              @Param("toTime") Instant toTime);
+
+    @Query(value = """
+            SELECT max(recorded_at)
+            FROM app_audit_platform_events
+            WHERE event_category = 'AUTHORIZATION'
+              AND recorded_at >= :fromTime AND recorded_at < :toTime
+              AND (:companyId IS NULL OR company_id = :companyId)
+            """, nativeQuery = true)
+    Instant latestAuthorizationEvent(@Param("companyId") Long companyId,
+                                      @Param("fromTime") Instant fromTime,
+                                      @Param("toTime") Instant toTime);
 }
 

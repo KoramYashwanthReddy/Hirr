@@ -13,7 +13,7 @@ export interface SystemAdminCachePageProps {
 export const SystemAdminCachePage: React.FC<SystemAdminCachePageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { stats, loading, error, actionSuccess, clearSuccess, refresh, flushPrefix } = useSystemAdminCache();
+  const { metrics, policies, invalidations, loading, busy, error, actionSuccess, clearSuccess, refresh, evict } = useSystemAdminCache();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Distributed Cache">
@@ -25,8 +25,8 @@ export const SystemAdminCachePage: React.FC<SystemAdminCachePageProps> = ({
           </div>
         )}
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Distributed Cache &amp; Redis Cluster</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Real-time cache health, eviction rates, memory footprint, and selective key flushing.</p>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Distributed Cache Operations</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Recorded cache requests, namespace policies, invalidation history, and company scoped eviction.</p>
         </div>
         {loading ? (
           <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
@@ -36,7 +36,7 @@ export const SystemAdminCachePage: React.FC<SystemAdminCachePageProps> = ({
         ) : error ? (
           <div className="p-6 bg-rose-50 text-rose-700 rounded-2xl border border-rose-200 text-xs">{error}</div>
         ) : (
-          <CacheStatsCard stats={stats} onFlushPrefix={flushPrefix} onRefresh={refresh} />
+          metrics ? <CacheStatsCard metrics={metrics} policies={policies} invalidations={invalidations} busy={busy} onEvict={evict} onRefresh={() => void refresh()} /> : <p>No cache metrics available.</p>
         )}
         <SystemAdminFooterSection />
       </main>

@@ -62,6 +62,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     private final com.hyrrapp.modules.user.repository.UserCorrectionRequestRepository correctionRequestRepository;
     private final com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
     private final AuthService authService;
+    private final com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional(readOnly = true)
@@ -259,58 +260,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     @Override
     @Transactional
     public SuperAdminUserResponse createAdmin(CreateAdminRequest request, String actorEmail) {
-        String email = request.getEmail().trim().toLowerCase();
-
-        if (userRepository.existsByEmail(email)) {
-            throw new DuplicateResourceException("User with email '" + email + "' already exists");
-        }
-
-        User actor = userRepository.findByEmail(actorEmail).orElse(null);
-
-        Role assignedRole = Role.ADMIN;
-        if (request.getRole() != null && !request.getRole().isBlank()) {
-            try {
-                Role parsed = Role.valueOf(request.getRole().trim().toUpperCase());
-                if (isAdministrativeRole(parsed)) {
-                    assignedRole = parsed;
-                }
-            } catch (IllegalArgumentException ignored) {}
-        }
-        boolean isActive = request.getActive() != null ? request.getActive() : true;
-
-        User adminUser = User.builder()
-                .name(request.getName().trim())
-                .email(email)
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(assignedRole)
-                .active(isActive)
-                .build();
-
-        User savedUser = userRepository.save(adminUser);
-
-        auditLogService.logAction(
-                actor != null ? actor.getId() : null,
-                actorEmail,
-                savedUser.getId(),
-                savedUser.getEmail(),
-                "ADMIN_CREATED",
-                "Created new " + assignedRole + " administrator account with email: " + savedUser.getEmail()
-        );
-
-        // Send 3 Notifications: Welcome, Credentials, Account Active Emails (Async to avoid blocking HTTP response)
-        if (savedUser.isActive()) {
-            final Role finalAssignedRole = assignedRole;
-            java.util.concurrent.CompletableFuture.runAsync(() -> {
-                try {
-                    sendAdminCreationEmails(savedUser, finalAssignedRole);
-                } catch (Exception ex) {
-                    log.warn("Async admin creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
-                }
-            });
-            requestPasswordSetupAfterCommit(savedUser.getEmail());
-        }
-
-        return SuperAdminUserResponse.fromEntity(savedUser);
+        // Privileged accounts must be created as ordinary users and promoted through
+        // the approved, step-up protected IAM assignment endpoint.
+        throw new org.springframework.security.access.AccessDeniedException(
+                "Direct administrator creation is disabled; use governed role assignment");
     }
 
     @Override
@@ -334,8 +287,11 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         }
 
+        boolean statusChanged = user.isActive() != newStatus;
+        if (statusChanged) user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setActive(newStatus);
         User updated = userRepository.save(user);
+        if (statusChanged) refreshTokenService.revokeAllUserTokens(id, "ADMIN_STATUS_CHANGED");
 
         String action = newStatus ? "ADMIN_ENABLED" : "ADMIN_DISABLED";
         auditLogService.logAction(
@@ -353,35 +309,8 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     @Override
     @Transactional
     public SuperAdminUserResponse removeAdminRole(Long id, String actorEmail) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
-
-        // Self-Protection check: Cannot remove role from last SUPER_ADMIN
-        if (user.getRole() == Role.SUPER_ADMIN) {
-            long activeSuperAdmins = userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true);
-            if (activeSuperAdmins <= 1) {
-                throw new BadRequestException("Cannot remove role from the last SUPER_ADMIN user");
-            }
-        }
-
-        if (!isAdministrativeRole(user.getRole())) {
-            throw new BadRequestException("User does not have an admin role to remove");
-        }
-
-        User actor = userRepository.findByEmail(actorEmail).orElse(null);
-        user.setRole(Role.USER);
-        User updated = userRepository.save(user);
-
-        auditLogService.logAction(
-                actor != null ? actor.getId() : null,
-                actorEmail,
-                updated.getId(),
-                updated.getEmail(),
-                "ADMIN_ROLE_REMOVED",
-                "Demoted admin to regular USER role"
-        );
-
-        return SuperAdminUserResponse.fromEntity(updated);
+        throw new org.springframework.security.access.AccessDeniedException(
+                "Direct administrator demotion is disabled; use governed role assignment");
     }
 
     @Override
@@ -564,8 +493,11 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         }
 
+        boolean statusChanged = user.isActive() != newStatus;
+        if (statusChanged) user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setActive(newStatus);
         User updated = userRepository.save(user);
+        if (statusChanged) refreshTokenService.revokeAllUserTokens(id, "ACCOUNT_STATUS_CHANGED");
 
         String action = newStatus ? "USER_ACTIVATED" : "USER_SUSPENDED";
         auditLogService.logAction(
@@ -594,6 +526,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         boolean newStatus = Boolean.TRUE.equals(request.getActive());
         Role newRole = request.getRole();
+        if (newRole != user.getRole()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Direct role changes are disabled; use governed role assignment");
+        }
 
         // Privilege Escalation Protection: Only SUPER_ADMIN can modify a SUPER_ADMIN account or grant SUPER_ADMIN role
         if (user.getRole() == Role.SUPER_ADMIN && (actor == null || actor.getRole() != Role.SUPER_ADMIN)) {
@@ -611,12 +547,14 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         }
 
+        boolean identityChanged = !user.getEmail().equalsIgnoreCase(newEmail) || user.isActive() != newStatus;
+        if (identityChanged) user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setName(request.getName().trim());
         user.setEmail(newEmail);
-        user.setRole(newRole);
         user.setActive(newStatus);
 
         User updated = userRepository.save(user);
+        if (identityChanged) refreshTokenService.revokeAllUserTokens(id, "ACCOUNT_IDENTITY_CHANGED");
 
         auditLogService.logAction(
                 actor != null ? actor.getId() : null,
@@ -641,6 +579,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         Role userRole = request.getRole() != null ? request.getRole() : Role.USER;
+        if (userRole != Role.USER && userRole != Role.CANDIDATE) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Direct privileged role creation is disabled; use governed role assignment");
+        }
 
         if (Boolean.TRUE.equals(request.getTwoFactorEnabled())) {
             throw new BadRequestException("Users must complete two-factor enrollment from their own authenticated account.");
@@ -926,10 +868,12 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         // Soft delete: move to Deleted pool
         user.setDeleted(true);
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setDeletedAt(LocalDateTime.now());
         user.setActive(false);
         user.setStatus("DELETED");
         userRepository.save(user);
+        refreshTokenService.revokeAllUserTokens(id, "ACCOUNT_DELETED");
 
         auditLogService.logAction(
                 actor != null ? actor.getId() : null,
@@ -951,10 +895,12 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         String targetEmail = user.getEmail();
 
         user.setDeleted(false);
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setDeletedAt(null);
         user.setActive(true);
         user.setStatus("ACTIVE");
         User saved = userRepository.save(user);
+        refreshTokenService.revokeAllUserTokens(id, "ACCOUNT_RESTORED");
 
         auditLogService.logAction(
                 actor != null ? actor.getId() : null,

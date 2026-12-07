@@ -10,5 +10,9 @@ import java.util.List;
 public interface ShadowEvaluationRepository extends JpaRepository<ShadowEvaluationEntity, String> {
     List<ShadowEvaluationEntity> findTop100ByOrderByEvaluatedAtDescIdDesc();
     List<ShadowEvaluationEntity> findByDomainIdOrderByEvaluatedAtDescIdDesc(String domainId);
+    List<ShadowEvaluationEntity> findTop100ByCompanyIdOrderByEvaluatedAtDescIdDesc(Long companyId);
+    List<ShadowEvaluationEntity> findByDomainIdAndCompanyIdOrderByEvaluatedAtDescIdDesc(String domainId, Long companyId);
     long countByDomainId(String domainId);
+    long countByCompanyId(Long companyId);
+    long countByDomainIdAndCompanyId(String domainId, Long companyId);
 }

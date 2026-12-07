@@ -77,9 +77,17 @@ test('2. System Roles UI Canonical Structure & Strict Complexity Limits (rules/u
   }
 });
 
-test('3. Company Roles Folder Structure Only — Zero UI in React', () => {
+test('3. Company role workspaces have React pages and routed entry points', () => {
   const compDir = path.join(rolesDir, 'company-roles');
   const requiredSubdirs = ['api', 'components', 'data', 'hooks', 'pages', 'styles', 'types'];
+  const pageNames = {
+    'company-owner': 'OwnerDashboardPage.tsx',
+    'company-admin': 'CompanyAdminWorkspacePage.tsx',
+    'recruiter': 'RecruiterWorkspacePage.tsx',
+    'hiring-manager': 'HiringManagerWorkspacePage.tsx',
+    'interviewer': 'InterviewerWorkspacePage.tsx',
+  };
+  const routes = fs.readFileSync(path.join(frontendDir, 'src', 'app', 'routes.tsx'), 'utf8');
 
   for (const role of companyRoles) {
     const rolePath = path.join(compDir, role);
@@ -90,19 +98,10 @@ test('3. Company Roles Folder Structure Only — Zero UI in React', () => {
       assert.ok(fs.existsSync(dirPath), `${role}/${sub} directory must exist`);
     }
 
-    // Verify zero UI files (.tsx) in company roles
-    const checkNoUi = (dir) => {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const ent of entries) {
-        const fullPath = path.join(dir, ent.name);
-        if (ent.isDirectory()) {
-          checkNoUi(fullPath);
-        } else {
-          assert.ok(!ent.name.endsWith('.tsx'), `Company role ${role} must not contain UI file ${ent.name}`);
-        }
-      }
-    };
-    checkNoUi(rolePath);
+    const pageName = pageNames[role];
+    assert.ok(fs.existsSync(path.join(rolePath, 'pages', pageName)), `${role} must have a workspace page`);
+    assert.ok(routes.includes(pageName.replace('.tsx', '')), `${role} workspace page must be routed`);
+    assert.ok(routes.includes(`/${role}/`), `${role} must have a role-scoped route`);
   }
 });
 

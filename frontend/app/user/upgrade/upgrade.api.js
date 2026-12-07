@@ -1,16 +1,25 @@
 import { fetchWithAuth } from '/js/core/api.js';
 
+async function readAuthoritativeResponse(response, fallbackMessage) {
+    const payload = await response.json().catch(() => null);
+    if (response.ok && payload) return payload;
+
+    return {
+        success: false,
+        status: response.status,
+        message: payload?.message || fallbackMessage
+    };
+}
+
 export const upgradeApi = {
     async getSubscriptionStatus() {
         try {
             const res = await fetchWithAuth('/api/v1/subscriptions/current');
-            if (res.ok) {
-                return await res.json();
-            }
+            return await readAuthoritativeResponse(res, 'Unable to retrieve subscription status.');
         } catch (e) {
             console.warn('[UpgradeApi] Subscription status fetch error:', e);
+            return { success: false, message: 'Network error while retrieving subscription status.' };
         }
-        return { data: { plan: 'FREE', status: 'ACTIVE', trialEligible: true } };
     },
 
     async subscribePlan(planKey, billingCycle, promoCode = '') {
@@ -20,13 +29,11 @@ export const upgradeApi = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ planKey, billingCycle, promoCode })
             });
-            if (res.ok) {
-                return await res.json();
-            }
+            return await readAuthoritativeResponse(res, 'Subscription could not be created.');
         } catch (e) {
             console.warn('[UpgradeApi] Subscription creation error:', e);
+            return { success: false, message: 'Network error while creating subscription.' };
         }
-        return { success: true, message: '7-Day Free Trial activated successfully!' };
     },
 
     async getAvailablePlans(audience = 'INDIVIDUAL_USER') {
@@ -86,8 +93,7 @@ export const upgradeApi = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            const json = await res.json();
-            return json;
+            return await readAuthoritativeResponse(res, 'Checkout preview is unavailable.');
         } catch (e) {
             console.warn('[UpgradeApi] Checkout preview error:', e);
             return { success: false, message: e.message || 'Checkout preview unavailable' };
@@ -124,7 +130,7 @@ export const upgradeApi = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            return await res.json();
+            return await readAuthoritativeResponse(res, 'Checkout session could not be created.');
         } catch (e) {
             console.warn('[UpgradeApi] Checkout session error:', e);
             return { success: false, message: e.message || 'Checkout session service error' };
@@ -150,7 +156,7 @@ export const upgradeApi = {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             });
-            return await res.json();
+            return await readAuthoritativeResponse(res, 'Payment initiation was rejected.');
         } catch (e) {
             console.warn('[UpgradeApi] Initiate payment error:', e);
             return { success: false, message: e.message || 'Payment initiation error' };
@@ -166,10 +172,12 @@ export const upgradeApi = {
                     providerOrderId,
                     providerPaymentId,
                     providerSignature,
-                    verifyProviderStatus: false
+                    // Server-side signature verification is necessary but not
+                    // sufficient: activate only after provider-status validation.
+                    verifyProviderStatus: true
                 })
             });
-            return await res.json();
+            return await readAuthoritativeResponse(res, 'Checkout completion was rejected.');
         } catch (e) {
             console.warn('[UpgradeApi] Complete checkout error:', e);
             return { success: false, message: e.message || 'Checkout completion error' };
@@ -183,7 +191,7 @@ export const upgradeApi = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ reason })
             });
-            return await res.json();
+            return await readAuthoritativeResponse(res, 'Checkout cancellation was rejected.');
         } catch (e) {
             console.warn('[UpgradeApi] Cancel checkout error:', e);
             return { success: false, message: e.message || 'Cancel checkout error' };

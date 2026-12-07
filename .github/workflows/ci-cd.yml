@@ -58,7 +58,31 @@ jobs:
 
       - name: Execute Frontend Contract Tests (Node.js)
         run: |
-          node --test frontend/tests/*.test.mjs
+          mkdir -p target
+          node --test --test-reporter=spec frontend/tests/*.test.mjs > target/frontend-node-tests.log 2>&1 || status=$?
+          tail -n 80 target/frontend-node-tests.log
+          exit ${status:-0}
+
+      - name: Verify Frontend Result Collector
+        if: always()
+        run: node --test scripts/testing/summarize-node-tests.test.mjs
+
+      - name: Record Frontend Test Results
+        if: always()
+        run: |
+          if [ -f target/frontend-node-tests.log ]; then
+            node scripts/testing/summarize-node-tests.mjs target/frontend-node-tests.log
+          fi
+
+      - name: Upload Frontend Test Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-node-test-evidence
+          path: |
+            target/frontend-node-tests.log
+            target/verification-results/*.json
+          if-no-files-found: ignore
 
       - name: Package Spring Boot Executable JAR
         run: |
@@ -171,7 +195,8 @@ jobs:
 
       - name: Install Playwright & Chromium Dependencies
         run: |
-          npx --yes playwright install --with-deps chromium
+          npm install --no-save --prefix frontend playwright@1.62.1
+          ./frontend/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Download Packaged Artifact
         uses: actions/download-artifact@v4
@@ -217,6 +242,8 @@ jobs:
           CI: "true"
           BASE_URL: "http://localhost:8080"
           SCREENSHOT_DIR: "target/e2e-screenshots"
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
         run: |
           node frontend/tests/browser-e2e.mjs
 
