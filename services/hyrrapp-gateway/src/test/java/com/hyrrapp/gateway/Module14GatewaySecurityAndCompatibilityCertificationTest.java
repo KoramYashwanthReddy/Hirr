@@ -97,7 +97,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
                 .build();
 
         // Default mock rate limiter allows traffic
-        when(rateLimiter.evaluate(any(), any(), any()))
+        when(rateLimiter.evaluate(any(), any(), any(), any()))
                 .thenReturn(RateLimitResult.allowed("standard", 100, 99, 60, false, "test-key"));
 
         // Default mock forward returns 200 OK
@@ -380,7 +380,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     @Test
     @DisplayName("AC-13: Exceeded edge rate limit returns 429 with Retry-After and rate limit headers")
     void testRateLimitExceededReturns429() throws Exception {
-        when(rateLimiter.evaluate(any(), any(), any()))
+        when(rateLimiter.evaluate(any(), any(), any(), any()))
                 .thenReturn(RateLimitResult.rejected("auth", 10, 45, false, "hirr:rate:edge:auth:ip:127.0.0.1"));
 
         mockMvc.perform(post("/api/auth/login")
