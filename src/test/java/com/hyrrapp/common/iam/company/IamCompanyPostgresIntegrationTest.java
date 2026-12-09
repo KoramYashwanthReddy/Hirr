@@ -47,6 +47,8 @@ class IamCompanyPostgresIntegrationTest {
                         statement.execute("DELETE FROM iam_m54_audit_history WHERE event_code = 'EVT-M54-1'")
                 ).getSQLState());
             } finally {
+                // SQL SET is not tracked by the connection pool; restore before reuse.
+                statement.execute("RESET search_path");
                 statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
             }
         }

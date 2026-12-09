@@ -42,6 +42,11 @@ SAFE_PLACEHOLDERS = {
     "change_me", "changeme", "example", "sa", "h2", "mem"
 }
 
+# These exact configuration keys hold a URL and a rate, not credentials.
+NON_CREDENTIAL_FALLBACK_KEYS = {"password-reset-url", "password-change-requests-per-minute"}
+SCRIPT_SUFFIXES = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"}
+SCRIPT_PASSWORD_LITERAL = re.compile(r"""^\s*(?:password|passwd|pwd)\s*[:=]\s*(?:["'\x60]|\d)""", re.I)
+
 # Detection rules for real credentials
 RULES = [
     {
@@ -68,7 +73,7 @@ RULES = [
     {
         "id": "SEC-04",
         "category": "Hardcoded Password in Properties/YAML",
-        "pattern": re.compile(r"^\s*(?:password|passwd|pwd)\s*[:=]\s*[\"']?([^\"'\s${}\n#]+)[\"']?", re.I),
+        "pattern": re.compile(r"^\s*(?:password|passwd|pwd)\s*[:=]\s*[\"'\x60]?([^\"'\x60\s${}\n#]+)[\"'\x60]?", re.I),
         "severity": "HIGH",
         "extract": lambda m, line: m.group(1)
     },
@@ -94,6 +99,7 @@ RULES = [
         "extract": lambda m, line: m.group(3),
         "filter": lambda m: (
             any(k in m.group(1).lower() for k in ["password", "secret", "internal-service-key", "private-key"])
+            and m.group(1).lower().rsplit(".", 1)[-1] not in NON_CREDENTIAL_FALLBACK_KEYS
             and not any(k in m.group(1).lower() for k in ["expiration", "count", "length", "size", "ttl", "timeout", "header", "interval"])
         )
     }
@@ -158,6 +164,10 @@ def scan_file(filepath: Path, findings: list):
             match = rule["pattern"].search(line)
             if match:
                 if "filter" in rule and not rule["filter"](match):
+                    continue
+                # For JS/TS, a type annotation or variable reference is not a literal.
+                if (rule["id"] == "SEC-04" and filepath.suffix.lower() in SCRIPT_SUFFIXES
+                        and not SCRIPT_PASSWORD_LITERAL.match(line)):
                     continue
                 raw_val = rule["extract"](match, line_str)
                 if is_safe_value(raw_val):

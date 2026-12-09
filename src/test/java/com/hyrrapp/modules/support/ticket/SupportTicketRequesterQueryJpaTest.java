@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.mock;
 @ContextConfiguration(classes = SupportTicketRequesterQueryJpaTest.JpaTestApplication.class)
 class SupportTicketRequesterQueryJpaTest {
     @SpringBootConfiguration
+    @TestComponent
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = SupportTicketEntity.class)
     @EnableJpaRepositories(basePackageClasses = SupportTicketRepository.class)

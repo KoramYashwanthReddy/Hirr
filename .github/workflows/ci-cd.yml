@@ -21,7 +21,10 @@ jobs:
   build-and-unit-test:
     name: 1. Build, Unit & Contract Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      # Maven runs javac in-process; reserve headroom for the runner.
+      MAVEN_OPTS: '-Xmx4g'
 
     steps:
       - name: Checkout repository
@@ -34,6 +37,7 @@ jobs:
 
       - name: Execute Automated Secrets & Credential Hygiene Scanner
         run: |
+          python -B -m unittest discover -s scripts/audit -p 'test_scan_secrets.py'
           python scripts/audit/scan_secrets.py
 
       - name: Set up JDK 21 (Temurin)
@@ -204,13 +208,26 @@ jobs:
           name: hyrrapp-executable-jar
           path: target/
 
+      - name: Generate Isolated CI Signing Credentials
+        id: ci-signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in user-jwt service-jwt internal-service; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_OUTPUT"
+          done
+
       - name: Start Spring Boot Application in Test Profile
         env:
           SPRING_PROFILES_ACTIVE: test
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/hyrrapp_test
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET || '404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351' }}
+          JWT_SECRET: ${{ steps.ci-signing.outputs.user-jwt }}
+          JWT_SERVICE_SECRET: ${{ steps.ci-signing.outputs.service-jwt }}
+          HYRRAPP_INTERNAL_SERVICE_KEY: ${{ steps.ci-signing.outputs.internal-service }}
           REDIS_ENABLED: 'true'
           SPRING_DATA_REDIS_HOST: localhost
           SPRING_DATA_REDIS_PORT: 6379

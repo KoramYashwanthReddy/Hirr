@@ -626,8 +626,20 @@ CREATE TABLE IF NOT EXISTS identity_login_states (
 )^^^
 CREATE INDEX IF NOT EXISTS idx_identity_state_expires ON identity_login_states(expires_at)^^^
 
+CREATE TABLE IF NOT EXISTS external_identities (
+    id               BIGSERIAL PRIMARY KEY,
+    user_id          BIGINT       NOT NULL REFERENCES users(id),
+    provider         VARCHAR(30)  NOT NULL,
+    provider_subject VARCHAR(150) NOT NULL,
+    issuer           VARCHAR(500),
+    provider_email   VARCHAR(100),
+    created_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    updated_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    CONSTRAINT uk_external_identity_provider_subject UNIQUE (provider, provider_subject)
+)^^^
+
 -- Existing deployments created this table from the auth entity. OIDC identity keys
--- are issuer + subject^^^ retain legacy provider/subject uniqueness for old links.
+-- are issuer + subject; retain legacy provider/subject uniqueness for old links.
 ALTER TABLE IF EXISTS external_identities ADD COLUMN IF NOT EXISTS issuer VARCHAR(500)^^^
 CREATE INDEX IF NOT EXISTS idx_external_identity_issuer_subject ON external_identities(issuer, provider_subject)^^^
 
@@ -1312,6 +1324,30 @@ ALTER TABLE billing_plan_versions ADD COLUMN IF NOT EXISTS scheduled_publish_at 
 ALTER TABLE billing_plan_versions ADD COLUMN IF NOT EXISTS scheduled_job_id VARCHAR(128)^^^
 CREATE INDEX IF NOT EXISTS idx_plan_version_scheduled ON billing_plan_versions (status, scheduled_publish_at)^^^
 
+CREATE TABLE IF NOT EXISTS billing_subscriptions (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    user_id BIGINT,
+    plan_id BIGINT NOT NULL,
+    subscriber_type VARCHAR(30) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    billing_interval VARCHAR(30) NOT NULL,
+    current_price NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    start_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    renewal_date TIMESTAMP WITHOUT TIME ZONE,
+    trial_expiration_date TIMESTAMP WITHOUT TIME ZONE,
+    next_billing_date TIMESTAMP WITHOUT TIME ZONE,
+    payment_status VARCHAR(30) DEFAULT 'PAID',
+    auto_renew BOOLEAN DEFAULT TRUE,
+    grace_period_end_date TIMESTAMP WITHOUT TIME ZONE,
+    retry_count INT DEFAULT 0,
+    canceled_at TIMESTAMP WITHOUT TIME ZONE,
+    cancellation_reason VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
 ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS plan_version_id BIGINT^^^
 CREATE INDEX IF NOT EXISTS idx_sub_plan_version ON billing_subscriptions (plan_version_id)^^^
 
@@ -1376,6 +1412,63 @@ CREATE INDEX IF NOT EXISTS idx_billing_account_status ON billing_accounts (statu
 
 ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT^^^
 CREATE INDEX IF NOT EXISTS idx_sub_billing_account ON billing_subscriptions (billing_account_id)^^^
+
+CREATE TABLE IF NOT EXISTS billing_invoices (
+    id BIGSERIAL PRIMARY KEY,
+    invoice_number VARCHAR(100) NOT NULL UNIQUE,
+    billing_account_id BIGINT,
+    subscription_id BIGINT,
+    transaction_id BIGINT,
+    company_id BIGINT,
+    user_id BIGINT,
+    billing_event_type VARCHAR(100),
+    business_event_id VARCHAR(128),
+    idempotency_key VARCHAR(128),
+    customer_name VARCHAR(150) NOT NULL,
+    customer_email VARCHAR(150) NOT NULL,
+    billing_address VARCHAR(500),
+    customer_tax_id VARCHAR(255),
+    customer_tax_status VARCHAR(50) DEFAULT 'TAXABLE',
+    seller_name VARCHAR(150),
+    seller_address VARCHAR(500),
+    seller_tax_id VARCHAR(100),
+    seller_email VARCHAR(150),
+    seller_phone VARCHAR(50),
+    invoice_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    due_date TIMESTAMP WITHOUT TIME ZONE,
+    period_start TIMESTAMP WITHOUT TIME ZONE,
+    period_end TIMESTAMP WITHOUT TIME ZONE,
+    payment_terms VARCHAR(100) DEFAULT 'Due Upon Receipt',
+    subtotal NUMERIC(12, 2) NOT NULL,
+    discount_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    taxable_subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    tax_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    credits_applied NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    total_amount NUMERIC(12, 2) NOT NULL,
+    amount_paid NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    amount_refunded NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    amount_due NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    tax_rate NUMERIC(5, 2) DEFAULT 0.00,
+    tax_label VARCHAR(50) DEFAULT 'GST',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'PAID',
+    status VARCHAR(30) NOT NULL DEFAULT 'ISSUED',
+    line_items_json TEXT,
+    snapshot_json TEXT,
+    document_status VARCHAR(30) DEFAULT 'PENDING',
+    document_hash VARCHAR(64),
+    document_generated_at TIMESTAMP WITHOUT TIME ZONE,
+    document_generation_error VARCHAR(500),
+    pdf_url VARCHAR(500),
+    void_reason VARCHAR(500),
+    voided_at TIMESTAMP WITHOUT TIME ZONE,
+    voided_by VARCHAR(128),
+    correction_type VARCHAR(50),
+    corrected_invoice_id BIGINT,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
 
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_account_id BIGINT^^^
 CREATE INDEX IF NOT EXISTS idx_invoice_billing_account ON billing_invoices (billing_account_id)^^^
@@ -1553,6 +1646,29 @@ CREATE INDEX IF NOT EXISTS idx_redemption_idempotency ON billing_coupon_redempti
 -- ============================================================
 -- 45.8 PAYMENT PROVIDER INTEGRATION & ADAPTER ARCHITECTURE (MODULE 11)
 -- ============================================================
+CREATE TABLE IF NOT EXISTS billing_payment_transactions (
+    id BIGSERIAL PRIMARY KEY,
+    transaction_no VARCHAR(100) NOT NULL UNIQUE,
+    customer_id BIGINT NOT NULL,
+    customer_type VARCHAR(30) NOT NULL,
+    customer_name VARCHAR(150),
+    customer_email VARCHAR(150),
+    transaction_type VARCHAR(30) NOT NULL,
+    plan_id BIGINT,
+    addon_id BIGINT,
+    amount NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    provider VARCHAR(30) NOT NULL DEFAULT 'RAZORPAY',
+    provider_order_id VARCHAR(100),
+    provider_payment_id VARCHAR(100),
+    provider_signature VARCHAR(255),
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    failure_reason VARCHAR(500),
+    raw_response_json TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
 ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT^^^
 ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS subscription_id BIGINT^^^
 ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100)^^^
@@ -1650,30 +1766,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_addon_code ON billing_addon_products (code
 -- ============================================================
 -- 47. BILLING SUBSCRIPTIONS TABLE
 -- ============================================================
-CREATE TABLE IF NOT EXISTS billing_subscriptions (
-    id BIGSERIAL PRIMARY KEY,
-    company_id BIGINT,
-    user_id BIGINT,
-    plan_id BIGINT NOT NULL,
-    subscriber_type VARCHAR(30) NOT NULL,
-    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
-    billing_interval VARCHAR(30) NOT NULL,
-    current_price NUMERIC(12, 2) NOT NULL,
-    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
-    start_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    renewal_date TIMESTAMP WITHOUT TIME ZONE,
-    trial_expiration_date TIMESTAMP WITHOUT TIME ZONE,
-    next_billing_date TIMESTAMP WITHOUT TIME ZONE,
-    payment_status VARCHAR(30) DEFAULT 'PAID',
-    auto_renew BOOLEAN DEFAULT TRUE,
-    grace_period_end_date TIMESTAMP WITHOUT TIME ZONE,
-    retry_count INT DEFAULT 0,
-    canceled_at TIMESTAMP WITHOUT TIME ZONE,
-    cancellation_reason VARCHAR(500),
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-)^^^
-
 ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS grace_period_end_date TIMESTAMP WITHOUT TIME ZONE^^^
 ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS retry_count INT DEFAULT 0^^^
 
@@ -1684,29 +1776,6 @@ CREATE INDEX IF NOT EXISTS idx_sub_status ON billing_subscriptions (status)^^^
 -- ============================================================
 -- 48. BILLING PAYMENT TRANSACTIONS TABLE
 -- ============================================================
-CREATE TABLE IF NOT EXISTS billing_payment_transactions (
-    id BIGSERIAL PRIMARY KEY,
-    transaction_no VARCHAR(100) NOT NULL UNIQUE,
-    customer_id BIGINT NOT NULL,
-    customer_type VARCHAR(30) NOT NULL,
-    customer_name VARCHAR(150),
-    customer_email VARCHAR(150),
-    transaction_type VARCHAR(30) NOT NULL,
-    plan_id BIGINT,
-    addon_id BIGINT,
-    amount NUMERIC(12, 2) NOT NULL,
-    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
-    provider VARCHAR(30) NOT NULL DEFAULT 'RAZORPAY',
-    provider_order_id VARCHAR(100),
-    provider_payment_id VARCHAR(100),
-    provider_signature VARCHAR(255),
-    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
-    failure_reason VARCHAR(500),
-    raw_response_json TEXT,
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-)^^^
-
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_no ON billing_payment_transactions (transaction_no)^^^
 CREATE INDEX IF NOT EXISTS idx_tx_provider_order ON billing_payment_transactions (provider_order_id)^^^
 CREATE INDEX IF NOT EXISTS idx_tx_provider_payment ON billing_payment_transactions (provider_payment_id)^^^
@@ -1737,63 +1806,6 @@ CREATE INDEX IF NOT EXISTS idx_tx_subscription ON billing_payment_transactions (
 -- ============================================================
 -- 49. BILLING INVOICES TABLE
 -- ============================================================
-CREATE TABLE IF NOT EXISTS billing_invoices (
-    id BIGSERIAL PRIMARY KEY,
-    invoice_number VARCHAR(100) NOT NULL UNIQUE,
-    billing_account_id BIGINT,
-    subscription_id BIGINT,
-    transaction_id BIGINT,
-    company_id BIGINT,
-    user_id BIGINT,
-    billing_event_type VARCHAR(100),
-    business_event_id VARCHAR(128),
-    idempotency_key VARCHAR(128),
-    customer_name VARCHAR(150) NOT NULL,
-    customer_email VARCHAR(150) NOT NULL,
-    billing_address VARCHAR(500),
-    customer_tax_id VARCHAR(255),
-    customer_tax_status VARCHAR(50) DEFAULT 'TAXABLE',
-    seller_name VARCHAR(150),
-    seller_address VARCHAR(500),
-    seller_tax_id VARCHAR(100),
-    seller_email VARCHAR(150),
-    seller_phone VARCHAR(50),
-    invoice_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    due_date TIMESTAMP WITHOUT TIME ZONE,
-    period_start TIMESTAMP WITHOUT TIME ZONE,
-    period_end TIMESTAMP WITHOUT TIME ZONE,
-    payment_terms VARCHAR(100) DEFAULT 'Due Upon Receipt',
-    subtotal NUMERIC(12, 2) NOT NULL,
-    discount_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    taxable_subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    tax_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    credits_applied NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    total_amount NUMERIC(12, 2) NOT NULL,
-    amount_paid NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    amount_refunded NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    amount_due NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
-    tax_rate NUMERIC(5, 2) DEFAULT 0.00,
-    tax_label VARCHAR(50) DEFAULT 'GST',
-    payment_status VARCHAR(30) NOT NULL DEFAULT 'PAID',
-    status VARCHAR(30) NOT NULL DEFAULT 'ISSUED',
-    line_items_json TEXT,
-    snapshot_json TEXT,
-    document_status VARCHAR(30) DEFAULT 'PENDING',
-    document_hash VARCHAR(64),
-    document_generated_at TIMESTAMP WITHOUT TIME ZONE,
-    document_generation_error VARCHAR(500),
-    pdf_url VARCHAR(500),
-    void_reason VARCHAR(500),
-    voided_at TIMESTAMP WITHOUT TIME ZONE,
-    voided_by VARCHAR(128),
-    correction_type VARCHAR(50),
-    corrected_invoice_id BIGINT,
-    version BIGINT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-)^^^
-
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_account_id BIGINT^^^
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_event_type VARCHAR(100)^^^
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS business_event_id VARCHAR(128)^^^
@@ -3572,6 +3584,9 @@ CREATE TABLE IF NOT EXISTS automation_rules (
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 )^^^
 CREATE INDEX IF NOT EXISTS idx_auto_rules_event_enabled ON automation_rules (event_type, enabled)^^^
+-- The initial automation_rules table may already exist from the base section.
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS status VARCHAR(50) NOT NULL DEFAULT 'Active'^^^
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS module VARCHAR(100)^^^
 CREATE INDEX IF NOT EXISTS idx_auto_rules_owner_status ON automation_rules (owner_user_id, status)^^^
 
 -- ============================================================
@@ -7001,6 +7016,8 @@ ALTER TABLE outbox_consumer_inbox ALTER COLUMN processed_at DROP NOT NULL^^^
 -- 78.3 Outbox Performance, Tenant Scoping & Operational Indexes
 CREATE INDEX IF NOT EXISTS idx_outbox_events_tenant_status ON outbox_events (tenant_id, status)^^^
 CREATE INDEX IF NOT EXISTS idx_outbox_events_agg_ver ON outbox_events (aggregate_type, aggregate_id, aggregate_version)^^^
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS claim_token VARCHAR(64)^^^
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS claim_until TIMESTAMP WITHOUT TIME ZONE^^^
 CREATE INDEX IF NOT EXISTS idx_outbox_events_claim_lease ON outbox_events (status, claim_until, available_at)^^^
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_event ON outbox_consumer_inbox (event_id)^^^
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_consumer_time ON outbox_consumer_inbox (consumer_name, processed_at)^^^
@@ -8692,18 +8709,6 @@ CREATE TABLE IF NOT EXISTS company_role_permissions (
 )^^^
 
 -- 18. external_identities (ExternalIdentity entity — Auth module)
-CREATE TABLE IF NOT EXISTS external_identities (
-    id               BIGSERIAL PRIMARY KEY,
-    user_id          BIGINT       NOT NULL REFERENCES users(id),
-    provider         VARCHAR(30)  NOT NULL,
-    provider_subject VARCHAR(150) NOT NULL,
-    issuer           VARCHAR(500),
-    provider_email   VARCHAR(100),
-    created_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    updated_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    CONSTRAINT uk_external_identity_provider_subject UNIQUE (provider, provider_subject)
-)^^^
-
 CREATE INDEX IF NOT EXISTS idx_external_identity_user_id          ON external_identities(user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_external_identity_provider_subject ON external_identities(provider, provider_subject)^^^
 
@@ -16127,6 +16132,29 @@ CREATE INDEX IF NOT EXISTS idx_grpa_created ON global_referral_policy_audits(cre
 -- =============================================================================
 -- MODULE 85: EMERGENCY REFERRAL SUSPENSION & CREDIT ISSUANCE KILL-SWITCH
 -- =============================================================================
+
+-- Baseline prerequisite for emergency controls (matches manual migration V165.1).
+CREATE TABLE IF NOT EXISTS referral_campaigns (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    campaign_code VARCHAR(64) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    referral_type VARCHAR(50) NOT NULL DEFAULT 'EMPLOYEE_INTERNAL',
+    status VARCHAR(50) NOT NULL DEFAULT 'DRAFT',
+    bounty_amount NUMERIC(14, 2) NOT NULL DEFAULT 0.00,
+    currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+    max_bounty_cap NUMERIC(14, 2),
+    start_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    end_date TIMESTAMP WITHOUT TIME ZONE,
+    created_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_ref_camp_code_company UNIQUE (company_id, campaign_code),
+    CONSTRAINT chk_ref_camp_bounty_non_negative CHECK (bounty_amount >= 0),
+    CONSTRAINT chk_ref_camp_currency_iso CHECK (LENGTH(currency) = 3),
+    CONSTRAINT chk_ref_camp_dates CHECK (end_date IS NULL OR end_date >= start_date)
+)^^^
 
 CREATE TABLE IF NOT EXISTS referral_emergency_controls (
     id BIGSERIAL PRIMARY KEY,

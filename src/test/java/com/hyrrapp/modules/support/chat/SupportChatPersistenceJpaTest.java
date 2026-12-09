@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -54,6 +55,7 @@ import static org.mockito.Mockito.when;
 @ContextConfiguration(classes = SupportChatPersistenceJpaTest.JpaTestApplication.class)
 class SupportChatPersistenceJpaTest {
     @SpringBootConfiguration
+    @TestComponent
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = {SupportChatSessionEntity.class, SupportChatMessageEntity.class,
             SupportConversationEntity.class, SupportMessageEntity.class})
