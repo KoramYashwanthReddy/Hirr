@@ -17,6 +17,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -45,6 +46,7 @@ import static org.mockito.Mockito.when;
 @ContextConfiguration(classes = SupportInboundEmailPersistenceJpaTest.JpaTestApplication.class)
 class SupportInboundEmailPersistenceJpaTest {
     @SpringBootConfiguration
+    @TestComponent
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = SupportInboundEmailEventEntity.class)
     @EnableJpaRepositories(basePackageClasses = SupportInboundEmailEventRepository.class)

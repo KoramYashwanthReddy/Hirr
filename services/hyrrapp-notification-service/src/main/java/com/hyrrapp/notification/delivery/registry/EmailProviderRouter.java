@@ -63,7 +63,11 @@ public class EmailProviderRouter {
         }
 
         String configuredPrimaryId = emailProperties.getProviderId();
-        EmailDeliveryProviderAdapter primary = resolveEligibleAdapter(configuredPrimaryId, command, tenantId);
+        // A disabled SMTP transport still supports local capture. Use its dedicated
+        // registry entry so its sandbox response and TLS checks are preserved.
+        String effectivePrimaryId = !emailProperties.isEnabled() && "JAKARTA_SMTP".equalsIgnoreCase(configuredPrimaryId)
+                ? "LOCAL_SANDBOX_CAPTURE" : configuredPrimaryId;
+        EmailDeliveryProviderAdapter primary = resolveEligibleAdapter(effectivePrimaryId, command, tenantId);
 
         // If configured primary is not eligible, attempt to resolve secondary as primary fallback
         if (primary == null && StringUtils.hasText(emailProperties.getSecondaryProviderId())) {

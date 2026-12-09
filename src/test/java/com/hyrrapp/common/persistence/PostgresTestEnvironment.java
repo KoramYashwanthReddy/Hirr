@@ -242,9 +242,10 @@ public final class PostgresTestEnvironment {
                     content = StreamUtils.copyToString(in, StandardCharsets.UTF_8);
                 }
 
-                // If script contains delimiter ^^^, split by delimiter; otherwise execute directly or by statements
+                // Baseline delimiters end a line (some are followed by a semicolon).
+                // Ignore delimiter text in the middle of a SQL comment or statement.
                 if (content.contains("^^^")) {
-                    String[] statements = content.split("\\^\\^\\^");
+                    String[] statements = content.split("(?m)(?:\\^\\^\\^)+[\\t ]*;?[\\t ]*(?=\\r?$)");
                     for (String stmt : statements) {
                         String trimmed = stmt.trim();
                         if (!trimmed.isEmpty()) {

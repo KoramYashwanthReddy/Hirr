@@ -17,6 +17,7 @@ import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Bean;
@@ -53,6 +54,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public class TenantContextAndCrossServiceAuthorizationTest {
 
     @SpringBootConfiguration
+    @TestComponent
     @EnableAutoConfiguration
     @EntityScan(basePackages = "com.hyrrapp")
     @EnableJpaRepositories(basePackageClasses = {

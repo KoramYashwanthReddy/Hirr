@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.gateway.ratelimit.GatewayRateLimiter;
 import com.hyrrapp.gateway.ratelimit.RateLimitResult;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,8 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Module 14 — Gateway Security & Compatibility Certification Test Suite")
 class Module14GatewaySecurityAndCompatibilityCertificationTest {
 
-    private static final String TEST_SECRET = "your_jwt_secret_key_minimum_256_bits_for_hmac_sha_test";
-    private static final String ATTACKER_SECRET = "attacker_secret_key_minimum_256_bits_for_forged_signatures";
+    private static final String ISSUER = "hyrrapp";
+    private static final String AUDIENCE = "hyrrapp-api";
+    private static final long TEST_TOKEN_LIFETIME_MS = 5 * 60 * 1000L;
 
     private GatewayProperties properties;
     private GatewayRouteRegistry routeRegistry;
@@ -65,8 +66,12 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
         routeRegistry = new GatewayRouteRegistry(properties);
         routeRegistry.init();
 
+        validSigningKey = Jwts.SIG.HS256.key().build();
+        attackerSigningKey = Jwts.SIG.HS256.key().build();
         jwtValidator = new GatewayJwtValidator();
-        ReflectionTestUtils.setField(jwtValidator, "jwtSecret", TEST_SECRET);
+        ReflectionTestUtils.setField(jwtValidator, "jwtSecret", Encoders.BASE64.encode(validSigningKey.getEncoded()));
+        ReflectionTestUtils.setField(jwtValidator, "expectedIssuer", ISSUER);
+        ReflectionTestUtils.setField(jwtValidator, "expectedAudience", AUDIENCE);
         ReflectionTestUtils.setField(jwtValidator, "clockSkewSeconds", 60L);
         jwtValidator.init();
 
@@ -91,9 +96,6 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
                 .addFilters(sanitizationFilter)
                 .build();
 
-        this.validSigningKey = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
-        this.attackerSigningKey = Keys.hmacShaKeyFor(ATTACKER_SECRET.getBytes(StandardCharsets.UTF_8));
-
         // Default mock rate limiter allows traffic
         when(rateLimiter.evaluate(any(), any(), any()))
                 .thenReturn(RateLimitResult.allowed("standard", 100, 99, 60, false, "test-key"));
@@ -106,6 +108,11 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     private String createToken(String subject, Long userId, String role, String tenantId, Date issuedAt, Date notBefore, Date expiryDate, SecretKey key) {
         var builder = Jwts.builder()
                 .subject(subject)
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
+                .id(UUID.randomUUID().toString())
+                .claim("typ", "USER")
+                .claim("credentialVersion", 1)
                 .issuedAt(issuedAt != null ? issuedAt : new Date())
                 .expiration(expiryDate)
                 .signWith(key);
@@ -119,7 +126,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     }
 
     private String createValidToken(String subject, Long userId, String role) {
-        return createToken(subject, userId, role, "1001", new Date(), null, new Date(System.currentTimeMillis() + 3600000), validSigningKey);
+        return createToken(subject, userId, role, "1001", new Date(), null, new Date(System.currentTimeMillis() + TEST_TOKEN_LIFETIME_MS), validSigningKey);
     }
 
     // =========================================================================
@@ -170,7 +177,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     @Test
     @DisplayName("AC-04: Protected route rejects forged signature (attacker key) with 401 INVALID_SIGNATURE")
     void testForgedSignatureRejected() throws Exception {
-        String forgedToken = createToken("hacker@evil.com", 666L, "ADMIN", "1", new Date(), null, new Date(System.currentTimeMillis() + 3600000), attackerSigningKey);
+        String forgedToken = createToken("hacker@evil.com", 666L, "ADMIN", "1", new Date(), null, new Date(System.currentTimeMillis() + TEST_TOKEN_LIFETIME_MS), attackerSigningKey);
 
         mockMvc.perform(get("/api/v1/jobs")
                         .header("Authorization", "Bearer " + forgedToken)
@@ -183,7 +190,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     @Test
     @DisplayName("AC-04: Protected route rejects expired token with 401 TOKEN_EXPIRED")
     void testExpiredTokenRejected() throws Exception {
-        String expiredToken = createToken("user@test.com", 101L, "USER", "1", new Date(System.currentTimeMillis() - 7200000), null, new Date(System.currentTimeMillis() - 3600000), validSigningKey);
+        String expiredToken = createToken("user@test.com", 101L, "USER", "1", new Date(System.currentTimeMillis() - 3600000 - TEST_TOKEN_LIFETIME_MS), null, new Date(System.currentTimeMillis() - 3600000), validSigningKey);
 
         mockMvc.perform(get("/api/v1/jobs")
                         .header("Authorization", "Bearer " + expiredToken)
@@ -198,7 +205,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     void testPrematureTokenRejected() throws Exception {
         // Token with notBefore in the future (nbf constraint)
         Date futureDate = new Date(System.currentTimeMillis() + 600000); // 10 minutes in future
-        Date futureExpiry = new Date(System.currentTimeMillis() + 3600000);
+        Date futureExpiry = new Date(futureDate.getTime() + TEST_TOKEN_LIFETIME_MS);
         String prematureToken = createToken("future@test.com", 102L, "USER", "1", new Date(), futureDate, futureExpiry, validSigningKey);
 
         mockMvc.perform(get("/api/v1/jobs")
