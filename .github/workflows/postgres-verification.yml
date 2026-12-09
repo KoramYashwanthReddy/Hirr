@@ -43,6 +43,9 @@ jobs:
     name: Isolated PostgreSQL and IAM Integration Tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      # Java compilation runs inside Maven on the GitHub-hosted runner.
+      MAVEN_OPTS: '-Xmx4g'
 
     services:
       postgres-isolated:

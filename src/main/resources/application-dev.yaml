@@ -24,10 +24,10 @@ hyrrapp:
   feature:
     environment: development
   jwt:
-    secret: ${JWT_SECRET:dev-jwt-secret-for-local-testing-only-minimum-64-hex-characters-337336763979244226452948404D6351}
-    service-secret: ${JWT_SERVICE_SECRET:dev-service-jwt-secret-for-local-testing-only-minimum-64-hex-characters-49873D643E532D283E6F215F6147406A}
+    secret: ${JWT_SECRET}
+    service-secret: ${JWT_SERVICE_SECRET:}
   services:
-    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY:dev-internal-service-secret-key-min-32-chars}
+    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY:}
 
 management:
   health:
