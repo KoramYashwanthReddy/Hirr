@@ -3,7 +3,7 @@ package com.hyrrapp.modules.recruitment.service;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.candidate.dto.CandidateProfileDto;
 import com.hyrrapp.modules.recruitment.dto.CandidateScreeningEvaluationResultDto;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriteria;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
 
 /**
  * Deterministic qualification rules engine evaluating candidate profiles and application submissions
@@ -21,7 +21,7 @@ public interface CandidateScreeningRulesEngine {
      */
     CandidateScreeningEvaluationResultDto evaluateCandidateAgainstCriteria(
             JobApplication application,
-            JobScreeningCriteria criteria,
+            ScreeningCriteriaSnapshot criteria,
             CandidateProfileDto candidateProfile
     );
 }

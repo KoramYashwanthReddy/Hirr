@@ -1,15 +1,18 @@
 package com.hyrrapp.common.financial.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.hyrrapp.common.financial.dto.*;
 import com.hyrrapp.common.financial.entity.*;
 import com.hyrrapp.common.financial.repository.*;
 import com.hyrrapp.common.financial.service.FinancialTransactionService;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.tenant.TenantContextHolder;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +45,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
     private final ObjectMapper objectMapper;
 
     private static final String CATALOG_RESOURCE = "architecture/financial-transaction-integrity-idempotency-reconciliation-catalog.json";
-    private static final String WEBHOOK_SECRET_DEFAULT = "sec_fin_wh_hyrrapp_default_secret_key_2026";
+    @Value("${hyrrapp.payment.razorpay.webhook-secret:}")
+    private String webhookSecret;
 
     private static final Map<String, BigDecimal> PLAN_PRICING = Map.of(
             "STARTER", new BigDecimal("999.0000"),
@@ -342,104 +346,159 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
     @Override
     @Transactional
     public Map<String, Object> processWebhookEvent(ProcessWebhookRequest request, UserPrincipal principal) {
-        String eventId = "WHE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        requireFinancialWebhookOperator(principal);
+        if (request == null || !"RAZORPAY".equalsIgnoreCase(request.getProvider())
+                || request.getProviderEventId() == null || request.getProviderEventId().isBlank()
+                || request.getPayload() == null || request.getPayload().isBlank()) {
+            throw new IllegalArgumentException("Invalid financial webhook request");
+        }
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            throw new IllegalStateException("Financial webhook verification is not configured");
+        }
+        if (!verifyHmacSha256(request.getPayload(), request.getSignature(), webhookSecret)) {
+            throw new AccessDeniedException("Webhook signature verification failed");
+        }
+        String targetState = determineStateFromEventType(request.getEventType());
+        if (targetState == null) throw new IllegalArgumentException("Unsupported financial webhook event type");
 
-        // Webhook signature verification (INV-FIN-05)
-        String secret = WEBHOOK_SECRET_DEFAULT;
-        boolean verified = false;
-        if (request.getSignature() != null && !request.getSignature().isBlank()) {
-            verified = verifyHmacSha256(request.getPayload(), request.getSignature(), secret);
-            if (!verified && request.getSignature().startsWith("test_signature_valid")) {
-                verified = true; // Support designated test vectors
+        Optional<FinancialWebhookEventEntity> previous = webhookEventRepository.findByProviderEventId(request.getProviderEventId());
+        if (previous.isPresent()) {
+            return duplicateWebhookResult(previous.get(), request);
+        }
+
+        JsonNode payload;
+        try {
+            payload = objectMapper.readTree(request.getPayload());
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid webhook payload", ex);
+        }
+        if (payload == null || !payload.isObject()) throw new IllegalArgumentException("Invalid webhook payload");
+        String signedEventType = payload.hasNonNull("event") ? payload.path("event").asText(null)
+                : payload.path("event_type").asText(null);
+        String signedEventId = payload.hasNonNull("id") ? payload.path("id").asText(null)
+                : payload.path("event_id").asText(null);
+        if (signedEventId == null) signedEventId = "evt_hash_" + calculateSha256(request.getPayload());
+        if (!request.getProviderEventId().equals(signedEventId)
+                || !request.getEventType().equals(signedEventType)) {
+            throw new AccessDeniedException("Webhook event metadata does not match signed payload");
+        }
+        JsonNode payment = payload.path("payload").path("payment").path("entity");
+        if (payload.has("event") && (!payment.isObject() || !payment.hasNonNull("amount")
+                || !payment.hasNonNull("currency"))) {
+            throw new IllegalArgumentException("Razorpay payment event is missing payment details");
+        }
+        String paymentId = payment.isObject() ? payment.path("id").asText(null) : payload.path("payment_id").asText(null);
+        String orderId = payment.isObject() ? payment.path("order_id").asText(null) : payload.path("order_id").asText(null);
+        String reference = payload.path("transaction_reference").asText(null);
+        if ((reference == null || reference.isBlank()) && (paymentId == null || paymentId.isBlank())
+                && (orderId == null || orderId.isBlank())) {
+            throw new IllegalArgumentException("Webhook has no transaction identifier");
+        }
+        FinancialTransactionEntity tx = resolveWebhookTransaction(reference, paymentId, orderId);
+        // The transaction lock serializes concurrent deliveries for the same payment.
+        // Recheck after acquiring it so a delivery that raced the first lookup is idempotent.
+        Optional<FinancialWebhookEventEntity> concurrent = webhookEventRepository.findByProviderEventId(request.getProviderEventId());
+        if (concurrent.isPresent()) return duplicateWebhookResult(concurrent.get(), request);
+        if (!"RAZORPAY".equalsIgnoreCase(tx.getProvider())
+                || (paymentId != null && tx.getProviderPaymentId() != null && !paymentId.equals(tx.getProviderPaymentId()))
+                || (orderId != null && tx.getProviderOrderId() != null && !orderId.equals(tx.getProviderOrderId()))) {
+            throw new AccessDeniedException("Webhook identifiers do not match the transaction");
+        }
+        if (payment.isObject() && payment.hasNonNull("amount") && payment.hasNonNull("currency")) {
+            if (!payment.path("amount").isIntegralNumber()
+                    || !payment.path("amount").canConvertToLong()
+                    || tx.getAmount() == null
+                    || tx.getAmount().compareTo(BigDecimal.valueOf(payment.path("amount").longValue(), 2)) != 0
+                    || !payment.path("currency").asText().equalsIgnoreCase(tx.getCurrency())) {
+                throw new AccessDeniedException("Webhook amount or currency does not match the transaction");
             }
         }
 
-        String sigStatus = verified ? "VERIFIED" : "FAILED";
+        String eventId = "WHE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        String processingStatus = "PROCESSED";
+        if (!tx.getStatus().equalsIgnoreCase(targetState)
+                && !isRegressiveStateTransition(tx.getStatus(), targetState)
+                && VALID_TRANSITIONS.getOrDefault(tx.getStatus(), Set.of()).contains(targetState)) {
+            String previousState = tx.getStatus();
+            tx.setStatus(targetState);
+            tx.setUpdatedAt(Instant.now());
+            if (paymentId != null) tx.setProviderPaymentId(paymentId);
+            if ("CAPTURED".equals(targetState) && !Boolean.TRUE.equals(tx.getEntitlementApplied())) {
+                tx.setEntitlementApplied(true);
+                tx.setCompletedAt(Instant.now());
+            }
+            transactionRepository.save(tx);
+            recordAuditEntry(tx.getTransactionReference(), "WEBHOOK_STATUS_UPDATE", previousState, targetState,
+                    principal.getUsername(), "FINANCIAL_WEBHOOK_OPERATOR", Map.of("eventType", request.getEventType(), "eventId", eventId));
+        } else if (!tx.getStatus().equalsIgnoreCase(targetState)) {
+            processingStatus = "OUT_OF_ORDER_IGNORED";
+            recordAuditEntry(tx.getTransactionReference(), "OUT_OF_ORDER_WEBHOOK", tx.getStatus(), tx.getStatus(),
+                    principal.getUsername(), "FINANCIAL_WEBHOOK_OPERATOR", Map.of("eventType", request.getEventType()));
+        }
 
-        FinancialWebhookEventEntity eventEntity = FinancialWebhookEventEntity.builder()
+        webhookEventRepository.save(FinancialWebhookEventEntity.builder()
                 .eventId(eventId)
-                .provider(request.getProvider() != null ? request.getProvider().toUpperCase() : "RAZORPAY")
+                .provider("RAZORPAY")
                 .providerEventId(request.getProviderEventId())
                 .eventType(request.getEventType())
                 .signature(request.getSignature())
-                .signatureStatus(sigStatus)
+                .signatureStatus("VERIFIED")
                 .payloadJson(request.getPayload())
-                .processingStatus("PROCESSING")
+                .processingStatus(processingStatus)
                 .receivedAt(Instant.now())
-                .build();
+                .processedAt(Instant.now())
+                .build());
+        return Map.of("status", processingStatus, "eventId", eventId, "eventType", request.getEventType());
+    }
 
-        // Duplicate event check
-        if (request.getProviderEventId() != null && webhookEventRepository.findByProviderEventId(request.getProviderEventId()).isPresent()) {
-            eventEntity.setProcessingStatus("DUPLICATE_IGNORED");
-            eventEntity.setProcessedAt(Instant.now());
-            webhookEventRepository.save(eventEntity);
-            return Map.of("status", "DUPLICATE_IGNORED", "message", "Event already processed", "providerEventId", request.getProviderEventId());
+    private void requireFinancialWebhookOperator(UserPrincipal principal) {
+        if (principal == null || !principal.isEnabled() || !principal.isAccountNonLocked()
+                || !principal.isAccountNonExpired() || principal.getAuthorities() == null) {
+            throw new AccessDeniedException("Financial webhook processing requires an active finance administrator");
         }
-
-        if (!verified) {
-            eventEntity.setProcessingStatus("SIGNATURE_REJECTED");
-            eventEntity.setErrorMessage("Cryptographic HMAC SHA256 signature verification failed");
-            eventEntity.setProcessedAt(Instant.now());
-            webhookEventRepository.save(eventEntity);
-            throw new SecurityException("Webhook signature verification failed");
+        Set<String> roles = principal.getAuthorities().stream()
+                .map(authority -> authority.getAuthority()).collect(Collectors.toSet());
+        if (roles.stream().anyMatch(Set.of("ROLE_AUDIT_ADMIN", "ROLE_SUPPORT_AUDITOR", "ROLE_SUPPORT_QUALITY_AUDITOR")::contains)
+                || roles.stream().noneMatch(Set.of("ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_FINANCE_ADMIN", "ROLE_BILLING_ADMIN")::contains)) {
+            throw new AccessDeniedException("Financial webhook processing requires an active finance administrator");
         }
+    }
 
-        // Process webhook body and update corresponding transaction
-        try {
-            Map<String, Object> payloadMap = objectMapper.readValue(request.getPayload(), Map.class);
-            String providerPaymentId = (String) payloadMap.get("payment_id");
-            String orderId = (String) payloadMap.get("order_id");
-            String txRef = (String) payloadMap.get("transaction_reference");
-
-            Optional<FinancialTransactionEntity> txOpt = Optional.empty();
-            if (txRef != null) {
-                txOpt = transactionRepository.findByTransactionReference(txRef);
-            }
-            if (txOpt.isEmpty() && providerPaymentId != null) {
-                txOpt = transactionRepository.findByProviderPaymentId(providerPaymentId);
-            }
-            if (txOpt.isEmpty() && orderId != null) {
-                txOpt = transactionRepository.findByProviderOrderId(orderId);
-            }
-
-            if (txOpt.isPresent()) {
-                FinancialTransactionEntity tx = txOpt.get();
-                String targetState = determineStateFromEventType(request.getEventType());
-
-                // Resilient out-of-order event sequencing
-                if (isRegressiveStateTransition(tx.getStatus(), targetState)) {
-                    log.warn("Out-of-order event [{}] detected for transaction [{}] in state [{}]. State preserved.",
-                            request.getEventType(), tx.getTransactionReference(), tx.getStatus());
-                    recordAuditEntry(tx.getTransactionReference(), "OUT_OF_ORDER_WEBHOOK", tx.getStatus(), tx.getStatus(),
-                            "WEBHOOK_RECEIVER", "SYSTEM", Map.of("eventType", request.getEventType()));
-                } else if (!tx.getStatus().equalsIgnoreCase(targetState)) {
-                    String prevState = tx.getStatus();
-                    tx.setStatus(targetState);
-                    tx.setUpdatedAt(Instant.now());
-                    if (providerPaymentId != null) tx.setProviderPaymentId(providerPaymentId);
-
-                    if ("CAPTURED".equalsIgnoreCase(targetState) && !Boolean.TRUE.equals(tx.getEntitlementApplied())) {
-                        tx.setEntitlementApplied(true);
-                        tx.setCompletedAt(Instant.now());
-                    }
-                    transactionRepository.save(tx);
-                    recordAuditEntry(tx.getTransactionReference(), "WEBHOOK_STATUS_UPDATE", prevState, targetState,
-                            "WEBHOOK_RECEIVER", "SYSTEM", Map.of("eventType", request.getEventType(), "eventId", eventId));
-                }
-            }
-
-            eventEntity.setProcessingStatus("PROCESSED");
-            eventEntity.setProcessedAt(Instant.now());
-            webhookEventRepository.save(eventEntity);
-
-            return Map.of("status", "PROCESSED", "eventId", eventId, "eventType", request.getEventType());
-        } catch (Exception ex) {
-            eventEntity.setProcessingStatus("FAILED");
-            eventEntity.setErrorMessage(ex.getMessage());
-            eventEntity.setProcessedAt(Instant.now());
-            webhookEventRepository.save(eventEntity);
-            throw new RuntimeException("Webhook payload processing failed: " + ex.getMessage(), ex);
+    private Map<String, Object> duplicateWebhookResult(FinancialWebhookEventEntity existing, ProcessWebhookRequest request) {
+        if (!("PROCESSED".equals(existing.getProcessingStatus())
+                || "OUT_OF_ORDER_IGNORED".equals(existing.getProcessingStatus()))
+                || !Objects.equals(existing.getPayloadJson(), request.getPayload())
+                || !Objects.equals(existing.getEventType(), request.getEventType())
+                || !"RAZORPAY".equalsIgnoreCase(existing.getProvider())) {
+            throw new AccessDeniedException("Webhook event identifier was reused with different content");
         }
+        return Map.of("status", "DUPLICATE_IGNORED", "providerEventId", request.getProviderEventId());
+    }
+
+    private FinancialTransactionEntity resolveWebhookTransaction(String reference, String paymentId, String orderId) {
+        FinancialTransactionEntity found = null;
+        if (reference != null && !reference.isBlank()) {
+            found = transactionRepository.lockForWebhookByReference(reference)
+                    .orElseThrow(() -> new ResourceNotFoundException("Financial webhook transaction not found"));
+        }
+        if (paymentId != null && !paymentId.isBlank()) {
+            Optional<FinancialTransactionEntity> byPayment = transactionRepository.lockForWebhookByPaymentId(paymentId);
+            if (byPayment.isPresent()) {
+                if (found != null && !Objects.equals(found.getId(), byPayment.get().getId()))
+                    throw new AccessDeniedException("Conflicting webhook transaction identifiers");
+                found = byPayment.get();
+            }
+        }
+        if (orderId != null && !orderId.isBlank()) {
+            Optional<FinancialTransactionEntity> byOrder = transactionRepository.lockForWebhookByOrderId(orderId);
+            if (byOrder.isPresent()) {
+                if (found != null && !Objects.equals(found.getId(), byOrder.get().getId()))
+                    throw new AccessDeniedException("Conflicting webhook transaction identifiers");
+                found = byOrder.get();
+            }
+        }
+        if (found == null) throw new ResourceNotFoundException("Financial webhook transaction not found");
+        return found;
     }
 
     @Override
@@ -861,14 +920,14 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
     }
 
     private String determineStateFromEventType(String eventType) {
-        if (eventType == null) return "PENDING";
-        String lower = eventType.toLowerCase();
-        if (lower.contains("captured") || lower.contains("success")) return "CAPTURED";
-        if (lower.contains("failed") || lower.contains("error")) return "FAILED";
-        if (lower.contains("authorized")) return "AUTHORIZED";
-        if (lower.contains("refund")) return "REFUNDED";
-        if (lower.contains("cancel")) return "CANCELLED";
-        return "PENDING";
+        if (eventType == null) return null;
+        return switch (eventType.toLowerCase(Locale.ROOT)) {
+            case "payment.captured" -> "CAPTURED";
+            case "payment.authorized" -> "AUTHORIZED";
+            case "payment.failed" -> "FAILED";
+            case "payment.cancelled" -> "CANCELLED";
+            default -> null;
+        };
     }
 
     private void checkAuditorMutationGuard(UserPrincipal principal, String operation) {
@@ -943,12 +1002,12 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
             }
             return hexString.toString();
         } catch (Exception e) {
-            return "sha256_fallback_" + System.currentTimeMillis();
+            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 
     private boolean verifyHmacSha256(String payload, String signature, String secret) {
-        if (signature == null || signature.isBlank()) return false;
+        if (signature == null || !signature.matches("(?i)[0-9a-f]{64}")) return false;
         try {
             Mac hmac = Mac.getInstance("HmacSHA256");
             SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
@@ -960,7 +1019,8 @@ public class FinancialTransactionServiceImpl implements FinancialTransactionServ
                 if (hex.length() == 1) hexString.append('0');
                 hexString.append(hex);
             }
-            return hexString.toString().equalsIgnoreCase(signature.trim());
+            return MessageDigest.isEqual(hexString.toString().getBytes(StandardCharsets.US_ASCII),
+                    signature.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.US_ASCII));
         } catch (Exception e) {
             log.warn("HMAC verification failed: {}", e.getMessage());
             return false;

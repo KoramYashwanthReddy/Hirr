@@ -18,9 +18,7 @@ import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.identity.dto.IdentityProviderDtos;
-import com.hyrrapp.modules.identity.entity.IdentityLoginState;
 import com.hyrrapp.modules.identity.entity.IdentityProviderConfiguration;
-import com.hyrrapp.modules.identity.repository.IdentityLoginStateRepository;
 import com.hyrrapp.modules.identity.repository.IdentityProviderConfigurationRepository;
 import com.hyrrapp.modules.identity.service.IdentityService;
 import com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload;
@@ -37,6 +35,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -47,14 +46,16 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service @Slf4j @RequiredArgsConstructor
 public class IdentityServiceImpl implements IdentityService {
+    private static final String OAUTH_STATE_PREFIX = "hirr:auth:oauth_state:";
     private final IdentityProviderConfigurationRepository providerRepository;
-    private final IdentityLoginStateRepository stateRepository;
+    private final StringRedisTemplate redisTemplate;
     private final ExternalIdentityRepository identityRepository;
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
@@ -101,8 +102,9 @@ public class IdentityServiceImpl implements IdentityService {
         if (link && (principal == null || principal.getId() == null)) throw new AccessDeniedException("Authentication is required to link an identity");
         var discovery = discovery(provider.getIssuer());
         String state = random(32), nonce = random(32), verifier = random(48);
-        stateRepository.save(IdentityLoginState.builder().state(state).nonce(nonce).codeVerifier(verifier).provider(provider)
-                .userId(link ? principal.getId() : null).purpose(link ? "LINK" : "LOGIN").expiresAt(LocalDateTime.now().plusMinutes(5)).build());
+        String payload = provider.getId() + "|" + (link ? principal.getId() : "") + "|"
+                + (link ? "LINK" : "LOGIN") + "|" + nonce + "|" + verifier;
+        redisTemplate.opsForValue().set(OAUTH_STATE_PREFIX + state, payload, Duration.ofMinutes(5));
         String challenge = base64Url(sha256(verifier));
         String url = UriComponentsBuilder.fromUriString(endpoint(discovery, "authorization_endpoint", provider))
                 .queryParam("response_type", "code").queryParam("client_id", provider.getClientId())
@@ -113,17 +115,20 @@ public class IdentityServiceImpl implements IdentityService {
 
     @Override @Transactional
     public Object callback(Long providerId, String code, String stateValue) {
-        IdentityLoginState state = stateRepository.findByState(stateValue).orElseThrow(() -> new BusinessException("Invalid or expired identity login state"));
-        if (state.isUsed() || state.getExpiresAt().isBefore(LocalDateTime.now()) || !state.getProvider().getId().equals(providerId)) throw new BusinessException("Invalid or expired identity login state");
-        state.setUsed(true); stateRepository.save(state);
-        IdentityProviderConfiguration provider = state.getProvider();
+        if (stateValue == null || stateValue.isBlank()) throw new BusinessException("Invalid or expired identity login state");
+        String rawState = redisTemplate.opsForValue().getAndDelete(OAUTH_STATE_PREFIX + stateValue);
+        if (rawState == null) throw new BusinessException("Invalid or expired identity login state");
+        String[] state = rawState.split("\\|", -1);
+        if (state.length != 5 || !String.valueOf(providerId).equals(state[0])) throw new BusinessException("Invalid or expired identity login state");
+        IdentityProviderConfiguration provider = providerRepository.findById(providerId)
+                .orElseThrow(() -> new BusinessException("Identity provider not found"));
         try {
             Map<String,Object> discovery = discovery(provider.getIssuer());
-            Map<String,Object> token = exchange(discovery, provider, code, state.getCodeVerifier());
+            Map<String,Object> token = exchange(discovery, provider, code, state[4]);
             String rawIdToken = Objects.toString(token.get("id_token"), "");
             if (rawIdToken.isBlank()) throw new BusinessException("Provider did not return an ID token");
             Jwt jwt = decoder(provider, discovery).decode(rawIdToken);
-            if (!state.getNonce().equals(jwt.getClaimAsString("nonce"))) throw new BusinessException("Invalid OIDC nonce");
+            if (!state[3].equals(jwt.getClaimAsString("nonce"))) throw new BusinessException("Invalid OIDC nonce");
             String subject = jwt.getSubject();
             if (subject == null || subject.isBlank()) throw new BusinessException("Provider subject is missing");
             ExternalIdentity identity = identityRepository.findByProviderAndIssuerAndProviderSubject(OAuthProvider.OIDC, provider.getIssuer(), subject).orElse(null);
@@ -131,8 +136,8 @@ public class IdentityServiceImpl implements IdentityService {
             if (identity != null) {
                 user = identity.getUser();
                 if (!user.isActive()) throw new AccessDeniedException("HirrApp account is suspended");
-            } else if ("LINK".equals(state.getPurpose())) {
-                user = userRepository.findById(state.getUserId()).orElseThrow(() -> new AccessDeniedException("Account not found"));
+            } else if ("LINK".equals(state[2])) {
+                user = userRepository.findById(Long.parseLong(state[1])).orElseThrow(() -> new AccessDeniedException("Account not found"));
                 if (!provider.isAllowAccountLinking()) throw new AccessDeniedException("Account linking is disabled for this provider");
                 ExternalIdentity created = ExternalIdentity.builder().user(user).provider(OAuthProvider.OIDC).issuer(provider.getIssuer()).providerSubject(subject).providerEmail(verifiedEmail(jwt)).build();
                 identityRepository.save(created); auditByUser(user, provider.getId(), "EXTERNAL_IDENTITY_LINKED", "Linked OIDC identity");

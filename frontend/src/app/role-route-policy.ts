@@ -25,6 +25,15 @@ const routeRoles: Record<string, RoleRoutePolicy> = {
   'trust-safety-specialist': { scope: 'global', roles: ['TRUST_SAFETY_SPECIALIST', 'SUPPORT_ADMIN', 'SUPER_ADMIN'] },
   'escalation-manager': { scope: 'global', roles: ['ESCALATION_MANAGER', 'SUPPORT_ADMIN', 'SUPER_ADMIN'] },
   'customer-success-manager': { scope: 'global', roles: ['CUSTOMER_SUCCESS_MANAGER', 'SUPPORT_ADMIN', 'SUPER_ADMIN'] },
+  'support-modules': {
+    scope: 'global',
+    roles: [
+      'SUPPORT_AGENT', 'SUPPORT_SPECIALIST', 'SUPPORT_LEAD', 'SUPPORT_TEAM_LEAD',
+      'SUPPORT_MANAGER', 'SUPPORT_ADMIN', 'SUPPORT_AUDITOR', 'SUPPORT_QUALITY_AUDITOR',
+      'TECHNICAL_SUPPORT_SPECIALIST', 'BILLING_SUPPORT_SPECIALIST', 'TRUST_SAFETY_SPECIALIST',
+      'ESCALATION_MANAGER', 'CUSTOMER_SUCCESS_MANAGER', 'SYSTEM_ADMIN', 'SUPER_ADMIN',
+    ],
+  },
   'company-owner': { scope: 'company', roles: ['COMPANY_OWNER'] },
   'company-admin': { scope: 'company', roles: ['COMPANY_ADMIN'] },
   recruiter: { scope: 'company', roles: ['RECRUITER'] },

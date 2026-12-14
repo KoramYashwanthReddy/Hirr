@@ -9,7 +9,7 @@ import com.hyrrapp.modules.company.dto.SuperAdminReviewActionRequest;
 import com.hyrrapp.modules.company.entity.CompanyOnboarding;
 import com.hyrrapp.modules.company.entity.CompanyVerification;
 import com.hyrrapp.modules.company.entity.VerificationStatus;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.repository.CompanyVerificationRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -44,7 +44,7 @@ public class CompanyApprovalService {
     private final CompanyVerificationRepository verificationRepository;
     private final VerificationEventRepository verificationEventRepository;
     private final CompanyRepository companyRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final UserRepository userRepository;
     private final CompanyVerificationEngine verificationEngine;
     private final SuperAdminAuditLogService auditLogService;

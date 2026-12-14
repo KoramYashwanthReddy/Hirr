@@ -282,11 +282,11 @@ class SuperAdminFeatureAuditControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("User without company association is unauthorized on company audit endpoint")
+    @DisplayName("User without company association is forbidden on company audit endpoint")
     void shouldRejectUserWithoutCompanyOnCompanyAuditEndpoint() throws Exception {
         mockMvc.perform(get("/api/company/feature-audit")
                         .header("Authorization", "Bearer " + normalUserToken))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test

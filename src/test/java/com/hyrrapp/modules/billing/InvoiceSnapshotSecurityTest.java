@@ -51,6 +51,9 @@ public class InvoiceSnapshotSecurityTest {
     private CompanyMemberRepository companyMemberRepository;
 
     @Mock
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @Mock
     private Authentication authentication;
 
     private InvoiceCalculationService calculationService;
@@ -78,7 +81,7 @@ public class InvoiceSnapshotSecurityTest {
         );
 
         ownershipGuard = new BillingOwnershipGuard(
-                null,
+                userRepository,
                 companyMemberRepository,
                 null,
                 null,
@@ -509,6 +512,8 @@ public class InvoiceSnapshotSecurityTest {
 
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getName()).thenReturn("attacker@evil.com");
+        when(userRepository.findByEmail("attacker@evil.com")).thenReturn(Optional.of(
+                User.builder().id(999L).email("attacker@evil.com").role(Role.USER).active(true).build()));
         when(invoiceRepository.findById(801L)).thenReturn(Optional.of(invoice));
         when(companyMemberRepository.findByCompanyIdAndUserId(eq(99L), any()))
                 .thenReturn(Optional.empty());

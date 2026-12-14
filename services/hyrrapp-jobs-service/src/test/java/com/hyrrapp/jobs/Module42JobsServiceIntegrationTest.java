@@ -10,6 +10,7 @@ import com.hyrrapp.jobs.model.JobPostingStatus;
 import com.hyrrapp.jobs.repository.JobAuditEventRepository;
 import com.hyrrapp.jobs.repository.JobPostingRepository;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +31,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -65,7 +67,7 @@ public class Module42JobsServiceIntegrationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        byte[] keyBytes = TEST_SECRET.getBytes(StandardCharsets.UTF_8);
+        byte[] keyBytes = Decoders.BASE64.decode(TEST_SECRET);
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
 
         auditEventRepository.deleteAll();
@@ -74,13 +76,18 @@ public class Module42JobsServiceIntegrationTest {
 
     private String generateToken(Long userId, String email, String role, Long companyId) {
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
                 .subject(email)
+                .claim("typ", "USER")
+                .claim("credentialVersion", 0)
                 .claim("userId", userId)
                 .claim("email", email)
                 .claim("role", role)
                 .claim("companyId", companyId)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 3600000))
+                .expiration(new Date(System.currentTimeMillis() + 600000))
                 .signWith(signingKey)
                 .compact();
     }
@@ -90,6 +97,50 @@ public class Module42JobsServiceIntegrationTest {
     void testZeroPortSafety() {
         assertThat(jobRepository).isNotNull();
         assertThat(auditEventRepository).isNotNull();
+    }
+
+    @Test
+    void publicCardsUseKeysetAndExcludeHeavyDescription() throws Exception {
+        Instant sameTime = Instant.parse("2027-01-01T00:00:00Z");
+        for (int i = 0; i < 2; i++) {
+            jobRepository.save(JobPosting.builder()
+                    .companyId(100L)
+                    .recruiterId(101L)
+                    .title("Published role " + i)
+                    .description("Large detail text " + i)
+                    .status(JobPostingStatus.PUBLISHED)
+                    .isPublic(true)
+                    .createdAt(sameTime)
+                    .build());
+        }
+        jobRepository.save(JobPosting.builder()
+                .companyId(100L).recruiterId(101L)
+                .title("Hidden draft").description("Draft detail")
+                .status(JobPostingStatus.DRAFT).isPublic(false).build());
+
+        String first = mockMvc.perform(get("/api/v1/jobs/cards").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].description").doesNotExist())
+                .andExpect(jsonPath("$.hasMore").value(true))
+                .andReturn().getResponse().getContentAsString();
+        var cursor = objectMapper.readTree(first);
+        mockMvc.perform(get("/api/v1/jobs/cards")
+                        .param("size", "1")
+                        .param("cursorCreatedAt", cursor.get("nextCursorCreatedAt").asText())
+                        .param("cursorId", cursor.get("nextCursorId").asText()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(org.hamcrest.Matchers.lessThan(cursor.get("items").get(0).get("id").asInt())))
+                .andExpect(jsonPath("$.hasMore").value(false));
+    }
+
+    @Test
+    void companyCardsRejectCrossCompanyToken() throws Exception {
+        String token = generateToken(101L, "recruiter@company100.com", "RECRUITER", 100L);
+        mockMvc.perform(get("/api/v1/company/200/jobs/cards")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test

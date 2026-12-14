@@ -21,12 +21,12 @@ import java.util.Optional;
 public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.service.ProfileCompletionService {
 
     private final ProfileCompletionConfig config;
-    private final UserProfileRepository userProfileRepository;
-    private final UserExperienceProfileRepository experienceProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
+    private final UserExperienceJsonStore experienceProfileRepository;
     private final UserSkillRepository userSkillRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserCareerGoalRepository careerGoalRepository;
-    private final UserOnboardingProgressRepository onboardingProgressRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserCareerGoalsJsonStore careerGoalRepository;
+    private final UserOnboardingJsonStore onboardingProgressRepository;
     private final UserExperienceRepository experienceRepository;
     private final UserEducationRepository educationRepository;
     private final UserProjectRepository projectRepository;

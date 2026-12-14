@@ -54,7 +54,7 @@ class AttachmentSecurityScanTest {
         securityProperties = new AttachmentSecurityProperties();
         securityProperties.setEnabled(true);
         securityProperties.setFailClosed(true);
-        securityProperties.setScannerProvider("composite");
+        securityProperties.setScannerProvider("rule-based");
         securityProperties.setSensitiveDataDetectionEnabled(true);
 
         RuleBasedAttachmentScanner ruleBasedScanner = new RuleBasedAttachmentScanner(securityProperties);
@@ -71,7 +71,7 @@ class AttachmentSecurityScanTest {
         attachmentService = new SupportAttachmentServiceImpl(
                 objectMapper,
                 storageService,
-                null,
+                SupportAttachmentTestRepository.inMemory(),
                 ticketService,
                 ticketHistoryService,
                 pipeline

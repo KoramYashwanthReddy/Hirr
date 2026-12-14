@@ -85,7 +85,7 @@ class TrustedJobSearchCardVerificationTest {
                 .status(VerificationStatus.APPROVED)
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
         when(companyRepository.findAllById(anyCollection()))
                 .thenReturn(List.of(company));
@@ -140,7 +140,7 @@ class TrustedJobSearchCardVerificationTest {
                 .status(VerificationStatus.UNDER_REVIEW)
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
         when(companyRepository.findAllById(anyCollection()))
                 .thenReturn(List.of(company));
@@ -179,7 +179,7 @@ class TrustedJobSearchCardVerificationTest {
                 .deleted(false)
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
         when(companyRepository.findAllById(anyCollection()))
                 .thenReturn(List.of(company));
@@ -217,7 +217,7 @@ class TrustedJobSearchCardVerificationTest {
                 .deleted(false)
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
         when(companyRepository.findAllById(anyCollection()))
                 .thenReturn(List.of(company));
@@ -246,7 +246,7 @@ class TrustedJobSearchCardVerificationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> response = jobSearchService.searchJobs(new JobSearchCriteria(), null);

@@ -13,7 +13,7 @@ export interface SystemAdminIntegrationReadinessPageProps {
 export const SystemAdminIntegrationReadinessPage: React.FC<SystemAdminIntegrationReadinessPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { readiness, findings, runAudit, auditing, loading, refresh } =
+  const { readiness, findings, matrix, runAudit, auditing, loading, error, refresh } =
     useSystemAdminIntegrationInsights();
 
   return (
@@ -38,9 +38,11 @@ export const SystemAdminIntegrationReadinessPage: React.FC<SystemAdminIntegratio
           </button>
         </div>
 
+        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">{error}</div>}
         <IntegrationReadinessAuditPanel
           readiness={readiness}
           findings={findings}
+          matrix={matrix}
           onRunAudit={runAudit}
           auditing={auditing}
           loading={loading}

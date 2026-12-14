@@ -21,7 +21,7 @@ export const companySharedRecruitmentApi = {
   getApplications: async () => unwrap(await companyRequest<Record<string, unknown>[]>('/api/recruiter/applications?page=0&size=50')),
   getInterviews: async () => unwrap(await companyRequest<Record<string, unknown>[]>(`/api/company/${await cid()}/interviews`)),
   getCandidates: async () => unwrap(await companyRequest<Record<string, unknown>[]>('/api/recruiter/candidates?page=0&size=50')),
-  getAuditLogs: async () => unwrap(await companyRequest<Record<string, unknown>[]>(`/api/company/${await cid()}/audit-logs`)),
-  getAnalyticsOverview: async () => companyRequest<Record<string, unknown>>('/api/analytics/dashboard?range=30d'),
+  getAuditLogs: async () => unwrap(await companyRequest<Record<string, unknown>[]>(`/api/company/${await cid()}/activity`)),
+  getAnalyticsOverview: async () => companyRequest<Record<string, unknown>>('/api/v1/analytics/company/dashboard?period=30d'),
   getCompanyProfile: async () => companyRequest<Record<string, unknown>>(`/api/company/${await cid()}/canonical-profile`),
 };

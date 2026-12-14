@@ -170,13 +170,12 @@ class RecommendationPersistenceServiceTest {
         when(savedJobRepository.findByUserIdAndJobId(101L, 777L)).thenReturn(Optional.empty());
         when(savedJobRepository.save(any(UserSavedJob.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
-        when(jobPostingRepository.findById(777L)).thenReturn(Optional.of(jobPosting));
 
         RecommendationFeedback result = persistenceService.recordFeedback(candidatePrincipal, request);
 
         assertThat(result).isNotNull();
         verify(savedJobRepository, times(1)).save(any(UserSavedJob.class));
-        verify(jobPostingRepository, times(1)).save(argThat(j -> j.getSavedCount() == 1));
+        verify(jobPostingRepository, times(1)).incrementSavedCount(777L);
         verify(cacheInvalidationService, times(1)).invalidateUserDashboard(101L);
     }
 
@@ -247,12 +246,11 @@ class RecommendationPersistenceServiceTest {
         JobPosting jobPosting = JobPosting.builder().id(555L).savedCount(5).build();
 
         when(savedJobRepository.existsByUserIdAndJobId(101L, 555L)).thenReturn(true);
-        when(jobPostingRepository.findById(555L)).thenReturn(Optional.of(jobPosting));
 
         persistenceService.unsaveJob(candidatePrincipal, 555L);
 
         verify(savedJobRepository, times(1)).deleteByUserIdAndJobId(101L, 555L);
-        verify(jobPostingRepository, times(1)).save(argThat(j -> j.getSavedCount() == 4));
+        verify(jobPostingRepository, times(1)).decrementSavedCount(555L);
         verify(cacheInvalidationService, times(1)).invalidateUserDashboard(101L);
     }
 

@@ -48,14 +48,46 @@ export const systemAdminSupportApiPart5 = {
   },
 
   async toggleAgentStatus(agentId: string, status: SupportAgent['status']): Promise<SupportAgent | null> {
-    try {
-      const h = await ensureAdminAuthHeaders();
-      await adminFetch(`/api/v1/support/teams/members/${agentId}/status`, h, {
-        method: 'PUT',
-        body: JSON.stringify({ status }),
-      });
-    } catch {}
-    return null;
+    const h = await ensureAdminAuthHeaders();
+    const res = await adminFetch(`/api/v1/support/teams/members/${agentId}/status`, h, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+    if (!res?.ok) {
+      throw new Error(`Failed to update agent status (${res?.status ?? 'network error'})`);
+    }
+    const json = await res.json().catch(() => null);
+    return (json?.data || json || null) as SupportAgent | null;
+  },
+
+  async getCopilotTelemetry(): Promise<{
+    catalog: Array<Record<string, unknown>>;
+    usage: Record<string, unknown> | null;
+    aiMetrics: Record<string, unknown> | null;
+    analyticsOverview: Record<string, unknown> | null;
+    csatAnalytics: Record<string, unknown> | null;
+  }> {
+    const h = await ensureAdminAuthHeaders();
+    const fetchJson = async (url: string) => {
+      const res = await adminFetch(url, h);
+      if (!res?.ok) throw new Error(`${url} failed with HTTP ${res?.status}`);
+      const json = await res.json().catch(() => null);
+      return json?.data ?? json;
+    };
+    const [catalogRaw, usage, aiMetrics, analyticsOverview, csatAnalytics] = await Promise.all([
+      fetchJson('/api/v1/support/copilot/catalog'),
+      fetchJson('/api/v1/support/copilot/usage'),
+      fetchJson('/api/v1/support/ai/admin/metrics'),
+      fetchJson('/api/v1/support/analytics/overview'),
+      fetchJson('/api/v1/support/experience/analytics/csat'),
+    ]);
+    return {
+      catalog: Array.isArray(catalogRaw) ? catalogRaw : (catalogRaw?.capabilities ?? catalogRaw?.items ?? []),
+      usage: usage && typeof usage === 'object' ? usage : null,
+      aiMetrics: aiMetrics && typeof aiMetrics === 'object' ? aiMetrics : null,
+      analyticsOverview: analyticsOverview && typeof analyticsOverview === 'object' ? analyticsOverview : null,
+      csatAnalytics: csatAnalytics && typeof csatAnalytics === 'object' ? csatAnalytics : null,
+    };
   },
 
   async getMacros(): Promise<KnowledgeMacro[]> {

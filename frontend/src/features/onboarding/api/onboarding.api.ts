@@ -43,6 +43,7 @@ export const onboardingApi = {
     const res = await authFetch(`/api/role-activation/${activationId}/confirm`, {
       method: 'POST',
       headers: { ...JSON_HEADERS, ...getAuthHeaders() },
+      body: JSON.stringify({ confirmationAccepted: true }),
     });
     const body = await res.json().catch(() => null) as ActivationConfirmationResponse | null;
     if (!res.ok || !body?.success || !body?.data) {

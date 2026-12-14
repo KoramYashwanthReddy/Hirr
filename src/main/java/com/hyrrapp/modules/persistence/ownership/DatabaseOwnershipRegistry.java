@@ -188,19 +188,6 @@ public class DatabaseOwnershipRegistry {
                 .crossDomainFkPolicy("Global hierarchical location reference catalog (Country, State, City)")
                 .build());
 
-        // 4. Candidate Profile Domain
-        register(TableOwnershipDescriptor.builder()
-                .tableName("user_profiles")
-                .entityClassName("com.hyrrapp.modules.user.entity.UserProfile")
-                .ownerDomain(DatabaseDomain.CANDIDATE_PROFILE)
-                .targetSchema("candidate")
-                .primaryKeyColumn("id")
-                .tenantScoped(false)
-                .migrationRisk(TableOwnershipDescriptor.MigrationRisk.MEDIUM)
-                .writeOwnerService("com.hyrrapp.modules.user.service.UserProfileService")
-                .crossDomainFkPolicy("Soft reference to user_id")
-                .build());
-
         // 5. Job Application Domain
         register(TableOwnershipDescriptor.builder()
                 .tableName("job_applications")
@@ -335,7 +322,7 @@ public class DatabaseOwnershipRegistry {
         // Job Management Domain
         register(TableOwnershipDescriptor.builder()
                 .tableName("job_form_definitions")
-                .entityClassName("com.hyrrapp.modules.jobs.form.entity.JobFormDefinition")
+                .entityClassName("com.hyrrapp.modules.jobs.form.document.JobFormDefinition")
                 .ownerDomain(DatabaseDomain.JOB_MANAGEMENT)
                 .targetSchema("jobs")
                 .primaryKeyColumn("id")
@@ -344,18 +331,6 @@ public class DatabaseOwnershipRegistry {
                 .migrationRisk(TableOwnershipDescriptor.MigrationRisk.MEDIUM)
                 .writeOwnerService("com.hyrrapp.modules.jobs.form.service.DynamicJobFormService")
                 .crossDomainFkPolicy("Dynamic application form definitions; soft FK to company_id")
-                .build());
-
-        register(TableOwnershipDescriptor.builder()
-                .tableName("job_form_versions")
-                .entityClassName("com.hyrrapp.modules.jobs.form.entity.JobFormVersion")
-                .ownerDomain(DatabaseDomain.JOB_MANAGEMENT)
-                .targetSchema("jobs")
-                .primaryKeyColumn("id")
-                .tenantScoped(false)
-                .migrationRisk(TableOwnershipDescriptor.MigrationRisk.LOW)
-                .writeOwnerService("com.hyrrapp.modules.jobs.form.service.DynamicJobFormService")
-                .crossDomainFkPolicy("Immutable form schema snapshots referenced by job applications")
                 .build());
 
         // Billing & Entitlement Domain

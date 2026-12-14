@@ -14,10 +14,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.Instant;
 
 @Slf4j
 @RestController
@@ -42,6 +44,15 @@ public class JobController {
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<JobDto> results = jobService.searchPublicJobs(keyword, location, department, pageable);
         return ResponseEntity.ok(results);
+    }
+
+    @GetMapping({"/api/v1/jobs/cards", "/api/jobs/cards"})
+    public ResponseEntity<JobCursorPageDto> publicJobCards(
+            @RequestParam(required = false) Instant cursorCreatedAt,
+            @RequestParam(required = false) Long cursorId,
+            @RequestParam(defaultValue = "20") int size) {
+        validateCursor(cursorCreatedAt, cursorId, size);
+        return ResponseEntity.ok(jobService.publicJobCards(cursorCreatedAt, cursorId, size));
     }
 
     @GetMapping({"/api/v1/jobs/{id}", "/api/jobs/{id}"})
@@ -76,6 +87,26 @@ public class JobController {
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<JobDto> jobs = jobService.listCompanyJobs(companyId, status, pageable, principal);
         return ResponseEntity.ok(jobs);
+    }
+
+    @GetMapping({"/api/v1/company/{companyId}/jobs/cards", "/api/company/{companyId}/jobs/cards"})
+    public ResponseEntity<JobCursorPageDto> companyJobCards(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) JobPostingStatus status,
+            @RequestParam(required = false) Instant cursorCreatedAt,
+            @RequestParam(required = false) Long cursorId,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal JobsPrincipal principal) {
+        validateCursor(cursorCreatedAt, cursorId, size);
+        return ResponseEntity.ok(jobService.companyJobCards(
+                companyId, status, cursorCreatedAt, cursorId, size, principal));
+    }
+
+    private void validateCursor(Instant cursorCreatedAt, Long cursorId, int size) {
+        if (size < 1 || size > 100 || (cursorCreatedAt == null) != (cursorId == null)
+                || (cursorId != null && cursorId < 1)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid job cursor or size");
+        }
     }
 
     @GetMapping({"/api/v1/company/{companyId}/jobs/stats", "/api/company/{companyId}/jobs/stats"})

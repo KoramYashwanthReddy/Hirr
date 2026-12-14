@@ -18,7 +18,7 @@ import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
 import com.hyrrapp.modules.user.entity.UserStatus;
 import com.hyrrapp.modules.user.repository.SkillRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
@@ -58,7 +58,7 @@ public class Module26RecommendationIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Autowired
     private SkillRepository skillRepository;
@@ -245,6 +245,7 @@ public class Module26RecommendationIntegrationTest {
     void testGetRecommendedCandidatesForJob_Success() throws Exception {
         mockMvc.perform(get("/api/v1/jobs/" + activeJob.getId() + "/recommended-candidates")
                         .header("Authorization", "Bearer " + recruiterToken)
+                        .header("X-Company-ID", company.getId())
                         .param("page", "0")
                         .param("size", "10"))
                 .andExpect(status().isOk())

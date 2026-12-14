@@ -214,7 +214,7 @@ public class ReferralReadinessServiceImpl implements ReferralReadinessService {
                 .existingComponentReference("com.hyrrapp.modules.jobs.service.JobManagementService")
                 .status(ReferralComponentStatus.VERIFIED_EXISTING)
                 .responsibility("Provides active job listings, compensation ranges, and custom screening form schemas.")
-                .reusedEntities(List.of("Job", "JobScreeningCriteria"))
+                .reusedEntities(List.of("Job", "ScreeningCriteriaSnapshot"))
                 .requiredApis(List.of("/api/jobs/{id}", "/api/jobs/search"))
                 .tenantIsolationRequirement("Jobs are bound to company_id.")
                 .securityRequirement("Public jobs can be referred; draft or closed jobs cannot accept referral submissions.")

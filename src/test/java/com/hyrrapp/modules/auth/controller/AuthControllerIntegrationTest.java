@@ -66,6 +66,14 @@ class AuthControllerIntegrationTest {
     @MockitoBean
     private com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
 
+    @MockitoBean
+    private com.hyrrapp.modules.auth.service.EmailVerificationProofService emailVerificationProofService;
+
+    @MockitoBean
+    private com.hyrrapp.modules.auth.service.RedisPasswordResetStore passwordResetStore;
+
+    private final java.util.Map<String, com.hyrrapp.modules.auth.service.RedisPasswordResetStore.Credential> resetTokens = new java.util.HashMap<>();
+
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @BeforeEach
@@ -80,6 +88,15 @@ class AuthControllerIntegrationTest {
         if (jobApplicationRepository != null) jobApplicationRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
+        resetTokens.clear();
+        org.mockito.Mockito.when(emailVerificationProofService.isValid(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        org.mockito.Mockito.when(passwordResetStore.issue(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> {
+                    resetTokens.put(call.getArgument(2), new com.hyrrapp.modules.auth.service.RedisPasswordResetStore.Credential(call.getArgument(0), call.getArgument(1)));
+                    return true;
+                });
+        org.mockito.Mockito.when(passwordResetStore.consume(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> resetTokens.remove(call.getArgument(0)));
     }
 
     @Test
@@ -89,7 +106,8 @@ class AuthControllerIntegrationTest {
                 .firstName("Alex")
                 .lastName("Taylor")
                 .email("alex.taylor@example.com")
-                .password("SecurePass123")
+                .password("SecurePassword123!")
+                .emailVerificationToken("verified-test-proof")
                 .build();
 
         mockMvc.perform(post("/api/auth/register")
@@ -105,7 +123,7 @@ class AuthControllerIntegrationTest {
         User savedUser = userRepository.findByEmail("alex.taylor@example.com").orElse(null);
         assertThat(savedUser).isNotNull();
         assertThat(savedUser.getRole()).isEqualTo(Role.USER);
-        assertThat(passwordEncoder.matches("SecurePass123", savedUser.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches("SecurePassword123!", savedUser.getPassword())).isTrue();
     }
 
     @Test
@@ -125,7 +143,8 @@ class AuthControllerIntegrationTest {
                 .firstName("Another")
                 .lastName("User")
                 .email("duplicate@example.com")
-                .password("Password123")
+                .password("AnotherPassword123!")
+                .emailVerificationToken("verified-test-proof")
                 .build();
 
         mockMvc.perform(post("/api/auth/register")

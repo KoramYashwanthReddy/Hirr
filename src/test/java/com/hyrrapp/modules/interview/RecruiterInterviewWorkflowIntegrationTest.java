@@ -172,6 +172,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
 
         applicationA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .assignedRecruiterId(recruiterA.getId())
                 .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Senior Java Engineer")
@@ -187,7 +188,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
     @DisplayName("Recruiter can retrieve available interviewers for their company")
     void testGetAvailableInterviewers() throws Exception {
         mockMvc.perform(get("/api/recruiter/interviewers/available")
-                        .header("Authorization", "Bearer " + recruiterAToken))
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.data[?(@.email == 'ian.panel@alphatech.com')]").exists());
@@ -208,7 +209,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
         req.setMsg("Technical System Design round");
 
         mockMvc.perform(post("/api/recruiter/interviews/schedule")
-                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -250,7 +251,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
         req.setType("Video Call");
 
         mockMvc.perform(post("/api/recruiter/interviews/schedule")
-                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isConflict())
@@ -273,7 +274,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
                 .build());
 
         mockMvc.perform(post("/api/recruiter/interviews/" + interview.getId() + "/reschedule")
-                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "date", "2026-11-15",
@@ -305,7 +306,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
                 .build());
 
         mockMvc.perform(post("/api/recruiter/interviews/" + interview.getId() + "/cancel")
-                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "reason", "Position filled by another candidate"
@@ -334,7 +335,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
                 .build());
 
         mockMvc.perform(post("/api/recruiter/interviews/" + interview.getId() + "/complete")
-                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("Authorization", "Bearer " + recruiterAToken).header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "notes", "Candidate showed deep understanding of Kafka and distributed caching."
@@ -361,7 +362,7 @@ class RecruiterInterviewWorkflowIntegrationTest {
                 .build());
 
         mockMvc.perform(get("/api/recruiter/interviews/" + interview.getId())
-                        .header("Authorization", "Bearer " + recruiterBToken))
+                        .header("Authorization", "Bearer " + recruiterBToken).header("X-Company-ID", companyB.getId()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -387,3 +388,4 @@ class RecruiterInterviewWorkflowIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("SUMMARY:Interview - Alpha Tech Inc - Senior Java Engineer (TECHNICAL)")));
     }
 }
+

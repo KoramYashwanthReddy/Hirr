@@ -188,9 +188,22 @@ class CustomerVerificationServiceTest {
     @Test
     @DisplayName("Test 7: Execute sensitive operation with verified challenge succeeds and atomically transitions to CONSUMED")
     void testExecuteSensitiveOperation_ValidVerifiedChallenge_SuccessAndSingleUseConsumption() {
-        // CHL-BOOT-101 is pre-seeded in the catalog as VERIFIED for account.email.change on USER_ACCOUNT USER-4
+        InitiateVerificationRequest initReq = InitiateVerificationRequest.builder()
+                .operationId("account.email.change")
+                .subjectUserId(4L)
+                .targetResourceType("USER_ACCOUNT")
+                .targetResourceId("USER-4")
+                .scopeType("GLOBAL")
+                .build();
+        InitiateVerificationResponse initRes = verificationService.initiateChallenge(
+                initReq, 2L, "lead.support@hyrrapp.com", "127.0.0.1");
+        String rawCode = verificationService.getRawCodeForTesting(initRes.getChallengeId());
+        verificationService.verifyChallenge(
+                SubmitVerificationRequest.builder().challengeId(initRes.getChallengeId()).verificationCode(rawCode).build(),
+                4L, "subject@example.com", "127.0.0.1");
+
         SensitiveOperationExecutionRequest execReq = SensitiveOperationExecutionRequest.builder()
-                .verificationChallengeId("CHL-BOOT-101")
+                .verificationChallengeId(initRes.getChallengeId())
                 .operationId("account.email.change")
                 .targetResourceType("USER_ACCOUNT")
                 .targetResourceId("USER-4")
@@ -206,7 +219,7 @@ class CustomerVerificationServiceTest {
         assertThat(result.getAuditId()).isNotBlank();
 
         // Verify challenge is now CONSUMED
-        Optional<VerificationChallengeDto> consumedChallenge = verificationService.getChallengeById("CHL-BOOT-101");
+        Optional<VerificationChallengeDto> consumedChallenge = verificationService.getChallengeById(initRes.getChallengeId());
         assertThat(consumedChallenge).isPresent();
         assertThat(consumedChallenge.get().getStatus()).isEqualTo("CONSUMED");
         assertThat(consumedChallenge.get().getConsumedAt()).isNotNull();

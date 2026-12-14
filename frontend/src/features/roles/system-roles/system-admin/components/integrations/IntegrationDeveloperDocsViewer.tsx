@@ -52,17 +52,23 @@ export const IntegrationDeveloperDocsViewer: React.FC<Props> = ({
 
       {loading ? (
         <div className="p-8 text-center text-slate-500 animate-pulse">Loading documentation topic...</div>
+      ) : !apiDoc ? (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          No specification document returned for this topic.
+        </div>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-6">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">{apiDoc?.title ?? 'Platform API Specifications'}</h3>
-            <p className="text-xs text-slate-500 mt-1">{apiDoc?.subtitle ?? 'OpenAPI 3.1 & JSON:API conforming endpoints'}</p>
+            <h3 className="text-lg font-semibold text-slate-900">{apiDoc.title}</h3>
+            {apiDoc.subtitle && <p className="text-xs text-slate-500 mt-1">{apiDoc.subtitle}</p>}
           </div>
 
-          <div className="p-3.5 rounded-lg bg-blue-50 border border-primary/20 text-xs text-white">
-            <span className="font-semibold text-blue-600">{apiDoc?.calloutTitle ?? 'Enterprise Security Note'}: </span>
-            <span className="text-slate-500">{apiDoc?.calloutMessage ?? 'All requests must supply bearer token and HMAC-SHA256 signature.'}</span>
-          </div>
+          {apiDoc.calloutMessage && (
+            <div className="p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-xs">
+              <span className="font-semibold text-blue-700">{apiDoc.calloutTitle || 'Note'}: </span>
+              <span className="text-slate-600">{apiDoc.calloutMessage}</span>
+            </div>
+          )}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -71,25 +77,26 @@ export const IntegrationDeveloperDocsViewer: React.FC<Props> = ({
                 cURL Request Example
               </span>
               <button
-                onClick={() => handleCopy(apiDoc?.curlExample ?? 'curl -X GET https://api.hyrrapp.com/api/v1/integrations')}
-                className="text-[11px] text-slate-500 hover:text-slate-900 inline-flex items-center gap-1"
+                type="button"
+                onClick={() => handleCopy(apiDoc.curlExample)}
+                className="text-[11px] text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
               >
                 {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
             <pre className="p-3.5 rounded-lg bg-slate-100/40 border border-slate-200 font-mono text-[11px] text-slate-900 overflow-x-auto">
-              {apiDoc?.curlExample ?? `curl -X GET "https://api.hyrrapp.com/api/v1/integrations" \\\n  -H "Authorization: Bearer <TOKEN>" \\\n  -H "Accept: application/json"`}
+              {apiDoc.curlExample}
             </pre>
           </div>
 
           <div className="space-y-2">
             <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
               <FileCode className="w-3.5 h-3.5 text-blue-600" />
-              Standard JSON:API Response Envelope
+              Standard Response Envelope
             </span>
             <pre className="p-3.5 rounded-lg bg-slate-100/40 border border-slate-200 font-mono text-[11px] text-slate-900 overflow-x-auto">
-              {apiDoc?.jsonExample ?? `{\n  "status": "SUCCESS",\n  "message": "Resource retrieved",\n  "data": { ... }\n}`}
+              {apiDoc.jsonExample}
             </pre>
           </div>
         </div>

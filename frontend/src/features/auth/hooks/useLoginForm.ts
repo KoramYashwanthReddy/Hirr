@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { authApi } from '../api/auth.api';
-import { ROLE_REDIRECT_MAP } from '../data/auth.data';
+import { resolvePostLoginRedirectUrl } from '../utils/post-login-redirect';
 import { TwoFactorChallengeState, SsoProviderId, UserSession } from '../types/auth.types';
 
 export function useLoginForm() {
@@ -12,26 +12,6 @@ export function useLoginForm() {
   const [ssoLoading, setSsoLoading] = useState<SsoProviderId | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [twoFactorState, setTwoFactorState] = useState<TwoFactorChallengeState | null>(null);
-
-  const getRoleRedirectUrl = useCallback((user?: UserSession): string => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('inviteToken') || params.get('token');
-    if (token) return `/onboarding/role-activation?token=${encodeURIComponent(token)}`;
-    const redirect = params.get('redirect');
-    if (redirect && redirect.startsWith('/')) return redirect;
-    const userIdKey = user?.id ? `hyrr_welcome_completed_${user.id}` : null;
-    const emailKey = user?.email ? `hyrr_welcome_completed_email_${user.email}` : null;
-    const welcomeDone = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
-      (emailKey && localStorage.getItem(emailKey) === 'true');
-    if (!welcomeDone) return '/welcome';
-    if (user?.role === 'COMPANY_OWNER') {
-      const coStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
-      if (!coStatus || (coStatus !== 'APPROVED' && coStatus !== 'VERIFIED')) {
-        return '/onboarding/verification';
-      }
-    }
-    return ROLE_REDIRECT_MAP[user?.role || 'USER'] || '/app/user/';
-  }, []);
 
   const handlePostLoginRedirect = useCallback(async (user?: UserSession) => {
     if (user?.role === 'COMPANY_OWNER') {
@@ -48,8 +28,9 @@ export function useLoginForm() {
       window.location.replace(token ? `/auth/device-trust/?inviteToken=${encodeURIComponent(token)}` : '/auth/device-trust/');
       return;
     }
-    window.location.replace(getRoleRedirectUrl(user));
-  }, [getRoleRedirectUrl]);
+    const targetUrl = await resolvePostLoginRedirectUrl(user);
+    window.location.replace(targetUrl);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

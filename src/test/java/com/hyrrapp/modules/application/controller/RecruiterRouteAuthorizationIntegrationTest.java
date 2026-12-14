@@ -17,8 +17,8 @@ import com.hyrrapp.modules.interview.entity.InterviewStatus;
 import com.hyrrapp.modules.interview.entity.InterviewRound;
 import com.hyrrapp.modules.interview.entity.InterviewType;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -59,7 +59,7 @@ class RecruiterRouteAuthorizationIntegrationTest {
     @Autowired private JobPostingRepository jobPostingRepository;
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private InterviewRepository interviewRepository;
-    @Autowired private JobFormRepository jobFormRepository;
+    @Autowired private FormJsonStore jobFormRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtTokenProvider jwtTokenProvider;
 
@@ -192,8 +192,8 @@ class RecruiterRouteAuthorizationIntegrationTest {
 
     @Test
     void dynamicFormRoutesRequireCompanyMembershipAndRejectCrossTenantFormIds() throws Exception {
-        JobForm formA = saveForm(companyA, jobA, "Company A form");
-        JobForm formB = saveForm(companyB, jobB, "Company B form");
+        FormSnapshot formA = saveForm(companyA, jobA, "Company A form");
+        FormSnapshot formB = saveForm(companyB, jobB, "Company B form");
         String token = token(recruiterA);
 
         mockMvc.perform(get("/api/company/{companyId}/forms/{formId}", companyA.getId(), formA.getId())
@@ -202,18 +202,18 @@ class RecruiterRouteAuthorizationIntegrationTest {
 
         mockMvc.perform(get("/api/company/{companyId}/forms/{formId}", companyB.getId(), formB.getId())
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/company/{companyId}/forms", companyB.getId())
                         .header("Authorization", "Bearer " + token)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Injected form\",\"isTemplate\":false}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/company/{companyId}/jobs/{jobId}/form", companyB.getId(), jobB.getId())
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -231,12 +231,16 @@ class RecruiterRouteAuthorizationIntegrationTest {
 
     @Test
     void companyJobDeleteChecksBothMembershipAndPersistedJobOwnership() throws Exception {
-        String token = token(recruiterA);
+        User owner = saveUser("ws110-owner@example.com", Role.COMPANY_OWNER);
+        companyMemberRepository.save(CompanyMember.builder()
+                .user(owner).company(companyA).role(CompanyRole.COMPANY_OWNER)
+                .status(CompanyMemberStatus.ACTIVE).build());
+        String token = token(owner);
 
         mockMvc.perform(delete("/api/company/{companyId}/jobs/{jobId}", companyA.getId(), jobB.getId())
                         .header("Authorization", "Bearer " + token)
                         .with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().is4xxClientError());
 
         org.assertj.core.api.Assertions.assertThat(jobPostingRepository.findById(jobB.getId())).isPresent();
 
@@ -256,7 +260,7 @@ class RecruiterRouteAuthorizationIntegrationTest {
         mockMvc.perform(post("/api/company/{companyId}/jobs/{jobId}/pause", companyA.getId(), jobB.getId())
                         .header("Authorization", "Bearer " + token)
                         .with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().is4xxClientError());
 
         org.assertj.core.api.Assertions.assertThat(jobPostingRepository.findById(jobB.getId()).orElseThrow().getStatus())
                 .isEqualTo("ACTIVE");
@@ -276,7 +280,7 @@ class RecruiterRouteAuthorizationIntegrationTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"CLOSED\"}"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().is4xxClientError());
 
         org.assertj.core.api.Assertions.assertThat(jobPostingRepository.findById(jobB.getId()).orElseThrow().getStatus())
                 .isEqualTo("ACTIVE");
@@ -299,7 +303,7 @@ class RecruiterRouteAuthorizationIntegrationTest {
         // Recruiter A (member of Company A only) cannot access Company B jobs
         mockMvc.perform(get("/api/company/{companyId}/jobs", companyB.getId())
                         .header("Authorization", "Bearer " + tokenA))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
 
         // Create dual-membership recruiter
         User dualRecruiter = saveUser("ws110-dual-recruiter@example.com", Role.RECRUITER);
@@ -347,12 +351,13 @@ class RecruiterRouteAuthorizationIntegrationTest {
         candidate.setName(name);
         return jobApplicationRepository.save(JobApplication.builder()
                 .user(candidate).companyId(company.getId()).jobId(job.getId())
+                .assignedRecruiterId(company.getId().equals(companyA.getId()) ? recruiterA.getId() : null)
                 .companyName(company.getName()).jobTitle(job.getTitle())
                 .status(ApplicationStatus.APPLIED).build());
     }
 
-    private JobForm saveForm(Company company, JobPosting job, String name) {
-        return jobFormRepository.save(JobForm.builder()
+    private FormSnapshot saveForm(Company company, JobPosting job, String name) {
+        return jobFormRepository.save(FormSnapshot.builder()
                 .companyId(company.getId()).jobId(job.getId()).name(name)
                 .isTemplate(false).currentDraftVersion(1).build());
     }

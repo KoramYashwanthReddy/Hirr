@@ -274,6 +274,7 @@ class CalendarAdminIntegrationTest {
 
         mockMvc.perform(get("/api/v1/calendar/admin/audit-logs")
                         .header("Authorization", companyAdminToken)
+                        .header("X-Company-ID", String.valueOf(companyA.getId()))
                         .param("action", "CREATE_EVENT")
                         .param("outcome", "ALLOWED")
                         .param("page", "0")
@@ -309,14 +310,16 @@ class CalendarAdminIntegrationTest {
 
         // 1. Authorized Company Admin can view
         mockMvc.perform(get("/api/v1/calendar/admin/audit-logs/" + auditId)
-                        .header("Authorization", companyAdminToken))
+                        .header("Authorization", companyAdminToken)
+                        .header("X-Company-ID", String.valueOf(companyA.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(auditId))
                 .andExpect(jsonPath("$.data.action").value("UPDATE_EVENT"));
 
         // 2. Other Company Admin cannot view (403)
         mockMvc.perform(get("/api/v1/calendar/admin/audit-logs/" + auditId)
-                        .header("Authorization", otherCompanyAdminToken))
+                        .header("Authorization", otherCompanyAdminToken)
+                        .header("X-Company-ID", String.valueOf(companyB.getId())))
                 .andExpect(status().isForbidden());
     }
 
@@ -369,7 +372,8 @@ class CalendarAdminIntegrationTest {
         );
 
         byte[] response = mockMvc.perform(get("/api/v1/calendar/admin/export/audit-logs")
-                        .header("Authorization", companyAdminToken))
+                        .header("Authorization", companyAdminToken)
+                        .header("X-Company-ID", String.valueOf(companyA.getId())))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("text/csv")))
                 .andReturn().getResponse().getContentAsByteArray();

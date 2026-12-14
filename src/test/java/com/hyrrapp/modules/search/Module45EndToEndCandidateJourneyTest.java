@@ -126,6 +126,7 @@ public class Module45EndToEndCandidateJourneyTest {
 
         jobDetailsService = new JobDetailsServiceImpl(
                 jobPostingRepository,
+                org.mockito.Mockito.mock(com.hyrrapp.modules.jobs.service.JobViewCounter.class),
                 companyRepository,
                 jobApplicationRepository,
                 userSavedJobRepository,
@@ -199,7 +200,7 @@ public class Module45EndToEndCandidateJourneyTest {
 
         Company company = Company.builder().id(companyId).name("Acme Cloud Corp").build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job), PageRequest.of(0, 20), 1));
         when(companyRepository.findAllById(anySet())).thenReturn(List.of(company));
         when(jobPostingRepository.findById(jobId)).thenReturn(Optional.of(job));
@@ -287,7 +288,7 @@ public class Module45EndToEndCandidateJourneyTest {
 
         // Initially unsaved
         when(jobStarRepository.findJobIdsByUserId(candidateId)).thenReturn(Collections.emptyList());
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         JobSearchCriteria criteria = new JobSearchCriteria();
@@ -421,7 +422,7 @@ public class Module45EndToEndCandidateJourneyTest {
         assertFalse(evidence.getEmployerVerification().getIsVerified(), "Pending review must not award verified badge");
 
         // 3. Empty Search Results Contract
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(Collections.emptyList()));
 
         JobSearchCriteria emptyCriteria = new JobSearchCriteria();

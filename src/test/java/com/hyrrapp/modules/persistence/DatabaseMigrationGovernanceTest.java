@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class DatabaseMigrationGovernanceTest {
 
     private static final Pattern MIGRATION_FILE_PATTERN = Pattern.compile("^V(\\d+)_(\\d+)__([a-zA-Z0-9_]+)\\.sql$");
-    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE)\\b");
+    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE\\s+(?:TABLE\\s+)?(?!ON\\b)[a-z_][a-z_0-9]*)\\b");
 
     @Test
     @DisplayName("WS1.18-01: Verify all manual migration files adhere to versioned naming convention")
@@ -78,8 +78,8 @@ public class DatabaseMigrationGovernanceTest {
         // Verify starting bound (V19.1) and current bound (V221.1)
         assertEquals(19, versionList.get(0).major(), "Expected migration sequence to begin at V19");
         assertEquals(1, versionList.get(0).minor(), "Expected first migration to be V19_1");
-        assertEquals(227, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V227");
-        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V227_1");
+        assertEquals(298, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V298");
+        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V298_1");
     }
 
     @Test

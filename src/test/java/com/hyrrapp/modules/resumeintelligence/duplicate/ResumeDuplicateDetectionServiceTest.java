@@ -52,7 +52,7 @@ class ResumeDuplicateDetectionServiceTest {
     @Mock private ResumeVersionRepository resumeVersionRepository;
     @Mock private ResumeExtractionResultRepository extractionResultRepository;
     @Mock private UserRepository userRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserSkillRepository userSkillRepository;
     @Mock private UserExperienceRepository userExperienceRepository;
     @Mock private UserEducationRepository userEducationRepository;

@@ -7,10 +7,8 @@ import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.common.communication.InternalServiceProperties;
 import com.hyrrapp.common.communication.InternalTenantContext;
 import com.hyrrapp.identity.dto.*;
-import com.hyrrapp.identity.entity.IdentityPasswordResetToken;
 import com.hyrrapp.identity.entity.IdentityUser;
 import com.hyrrapp.identity.entity.Role;
-import com.hyrrapp.identity.repository.IdentityPasswordResetTokenRepository;
 import com.hyrrapp.identity.repository.IdentityUserRepository;
 import com.hyrrapp.identity.security.IdentityJwtTokenProvider;
 import com.hyrrapp.identity.security.IdentityUserPrincipal;
@@ -54,7 +52,7 @@ public class IdentityAuthService {
 
     private final IdentityUserRepository userRepository;
     private final IdentityAuditRecorder auditRecorder;
-    private final IdentityPasswordResetTokenRepository passwordResetTokenRepository;
+    private final IdentityPasswordResetStore passwordResetStore;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final IdentityJwtTokenProvider tokenProvider;
@@ -348,23 +346,15 @@ public class IdentityAuthService {
     public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         Optional<IdentityUser> userOpt = userRepository.findByEmail(normalizedEmail);
-        passwordResetTokenRepository.deleteExpiredOrConsumedBefore(Instant.now().minus(30, ChronoUnit.DAYS));
         if (userOpt.isPresent()) {
             IdentityUser user = userRepository.findByEmailForUpdate(normalizedEmail).orElseThrow();
-            if (passwordResetTokenRepository.existsByUserIdAndCreatedAtAfter(user.getId(), Instant.now().minus(60, ChronoUnit.SECONDS))) {
-                return ForgotPasswordResponse.builder()
-                        .message("If an account exists for this email address, password reset instructions will be sent.")
-                        .build();
-            }
             byte[] randomBytes = new byte[32];
             RESET_TOKEN_RANDOM.nextBytes(randomBytes);
             String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
-            passwordResetTokenRepository.deleteOutstandingForUser(user.getId());
-            IdentityPasswordResetToken resetToken = new IdentityPasswordResetToken();
-            resetToken.setUser(user);
-            resetToken.setTokenHash(hashResetToken(token));
-            resetToken.setExpiresAt(Instant.now().plus(15, ChronoUnit.MINUTES));
-            passwordResetTokenRepository.save(resetToken);
+            String tokenHash = hashResetToken(token);
+            if (!passwordResetStore.issue(user.getId(), user.getCredentialVersion(), tokenHash))
+                return ForgotPasswordResponse.builder()
+                        .message("If an account exists for this email address, password reset instructions will be sent.").build();
 
             String separator = passwordResetUrl.contains("#") ? "&" : "#";
             String resetLink = passwordResetUrl + separator + "token=" + token;
@@ -378,7 +368,7 @@ public class IdentityAuthService {
                 mailSender.send(message);
                 recordAudit("PASSWORD_RESET_REQUESTED", normalizedEmail, "SUCCESS", "Reset instructions sent", null);
             } catch (RuntimeException ex) {
-                passwordResetTokenRepository.delete(resetToken);
+                passwordResetStore.invalidate(tokenHash);
                 recordAudit("PASSWORD_RESET_DELIVERY_FAILED", normalizedEmail, "FAILURE", "Reset email delivery failed", null);
                 log.warn("Password reset email delivery failed for account id {} ({})", user.getId(), ex.getClass().getSimpleName());
             }
@@ -394,25 +384,19 @@ public class IdentityAuthService {
         String normalizedEmail = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         String token = request.getToken().trim();
 
-        IdentityPasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHashForUpdate(hashResetToken(token))
+        IdentityPasswordResetStore.Credential credential = passwordResetStore.consume(hashResetToken(token));
+        if (credential == null) throw new BadRequestException("Invalid or expired password reset token.");
+        IdentityUser user = userRepository.findByIdForUpdate(credential.userId())
                 .orElseThrow(() -> new BadRequestException("Invalid or expired password reset token."));
         if ((request.getEmail() != null && !request.getEmail().isBlank()
-                && !resetToken.getUser().getEmail().equalsIgnoreCase(normalizedEmail))
-                || resetToken.getConsumedAt() != null) {
+                && !user.getEmail().equalsIgnoreCase(normalizedEmail))
+                || user.getCredentialVersion() != credential.credentialVersion()) {
             throw new BadRequestException("Invalid or expired password reset token.");
         }
-
-        if (Instant.now().isAfter(resetToken.getExpiresAt())) {
-            throw new BadRequestException("Password reset token has expired. Please request a new link.");
-        }
-
-        IdentityUser user = resetToken.getUser();
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
         userRepository.save(user);
-        resetToken.setConsumedAt(Instant.now());
-        passwordResetTokenRepository.save(resetToken);
         refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_RESET");
 
         recordAudit("PASSWORD_RESET_COMPLETED", normalizedEmail, "SUCCESS", "Password updated successfully", null);

@@ -279,6 +279,8 @@ public class RecruitmentConcurrencyIdempotencyAndDataIntegrityTest {
                 .user(candidate)
                 .jobId(job.getId())
                 .companyId(job.getCompanyId())
+                .assignedRecruiterId(job.getCompanyId().equals(testCompanyA.getId())
+                        ? testRecruiterA.getId() : testRecruiterB.getId())
                 .companyName(job.getCompany())
                 .jobTitle(job.getTitle())
                 .location(job.getLocation())
@@ -555,7 +557,7 @@ public class RecruitmentConcurrencyIdempotencyAndDataIntegrityTest {
                 .meetingLink("https://meet.google.com/test-room-2")
                 .build();
 
-        assertThatThrownBy(() -> interviewService.createInterview(app.getId(), conflictReq, candidate.getEmail()))
+        assertThatThrownBy(() -> interviewService.createInterview(app.getId(), conflictReq, testRecruiterA.getEmail()))
                 .isInstanceOf(InterviewScheduleConflictException.class);
     }
 
@@ -599,7 +601,7 @@ public class RecruitmentConcurrencyIdempotencyAndDataIntegrityTest {
                                 .durationMinutes(60)
                                 .reason("Interviewer conflict")
                                 .build(),
-                        candidate.getEmail());
+                        testRecruiterA.getEmail());
                 successes.incrementAndGet();
             } catch (Exception e) {
                 conflicts.incrementAndGet();
@@ -612,7 +614,7 @@ public class RecruitmentConcurrencyIdempotencyAndDataIntegrityTest {
             readyLatch.countDown();
             startLatch.await();
             try {
-                interviewService.cancelInterview(interview.getId(), candidate.getEmail());
+                interviewService.cancelInterview(interview.getId(), testRecruiterA.getEmail());
                 successes.incrementAndGet();
             } catch (Exception e) {
                 conflicts.incrementAndGet();

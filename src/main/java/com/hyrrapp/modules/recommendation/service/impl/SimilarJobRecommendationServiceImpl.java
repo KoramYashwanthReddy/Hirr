@@ -25,7 +25,7 @@ import com.hyrrapp.modules.recommendation.service.SimilarJobRecommendationServic
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +57,7 @@ public class SimilarJobRecommendationServiceImpl implements SimilarJobRecommenda
 
     private final JobPostingRepository jobPostingRepository;
     private final UserSkillRepository userSkillRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final UserSavedJobRepository savedJobRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final RecommendationFeedbackService feedbackService;
@@ -79,7 +79,7 @@ public class SimilarJobRecommendationServiceImpl implements SimilarJobRecommenda
     public SimilarJobRecommendationServiceImpl(
             JobPostingRepository jobPostingRepository,
             UserSkillRepository userSkillRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             UserSavedJobRepository savedJobRepository,
             JobApplicationRepository jobApplicationRepository,
             RecommendationFeedbackService feedbackService,

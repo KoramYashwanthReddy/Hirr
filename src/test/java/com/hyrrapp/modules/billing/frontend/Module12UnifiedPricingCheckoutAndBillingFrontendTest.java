@@ -342,7 +342,7 @@ public class Module12UnifiedPricingCheckoutAndBillingFrontendTest {
     @DisplayName("Subscription Lifecycle: Rejects cross-tenant access when company access is unauthorized")
     void testCrossTenantCompanyAccessDenied() {
         doThrow(new TenantAccessViolationException("Unauthorized company access attempt"))
-                .when(billingOwnershipGuard).assertCompanyAccess(any(), eq(999L));
+                .when(billingOwnershipGuard).assertCompanyBillingPermission(any(), eq(999L), any());
 
         assertThatThrownBy(() -> lifecycleCustomerController.getCurrentLifecycle(999L, testAuth))
                 .isInstanceOf(TenantAccessViolationException.class);

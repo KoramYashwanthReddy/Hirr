@@ -13,8 +13,8 @@ import com.hyrrapp.modules.jobs.seo.dto.JobSeoMetadataDto;
 import com.hyrrapp.modules.jobs.seo.service.JobSeoService;
 import com.hyrrapp.modules.jobs.seo.service.JobSlugService;
 import com.hyrrapp.modules.jobs.syndication.dto.JobSyndicationStatusDto;
-import com.hyrrapp.modules.jobs.syndication.entity.JobSyndicationPublication;
-import com.hyrrapp.modules.jobs.syndication.repository.JobSyndicationPublicationRepository;
+import com.hyrrapp.modules.jobs.syndication.document.SyndicationSnapshot;
+import com.hyrrapp.modules.jobs.syndication.store.PublicationJsonStore;
 import com.hyrrapp.modules.jobs.syndication.service.JobSyndicationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
@@ -74,7 +74,7 @@ class Module31JobSharingSeoAndSyndicationIntegrationTest {
     private CompanyMemberRepository companyMemberRepository;
 
     @Autowired
-    private JobSyndicationPublicationRepository syndicationRepo;
+    private PublicationJsonStore syndicationRepo;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -187,6 +187,7 @@ class Module31JobSharingSeoAndSyndicationIntegrationTest {
                 .location("Bangalore, India")
                 .status("CLOSED")
                 .approvalStatus("APPROVED")
+                .publishedAt(LocalDateTime.now().minusDays(7))
                 .closedAt(LocalDateTime.now().minusDays(1))
                 .description("Role filled successfully.")
                 .build());

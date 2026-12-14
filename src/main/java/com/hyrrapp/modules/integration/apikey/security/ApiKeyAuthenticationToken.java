@@ -8,7 +8,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.Collection;
-import java.util.stream.Collectors;
 
 /**
  * Spring Security Authentication token representing an authenticated Platform API Key principal.
@@ -18,7 +17,6 @@ public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
 
     private final PlatformApiKey apiKey;
     private final com.hyrrapp.modules.auth.security.UserPrincipal userPrincipal;
-    private final String rawApiKey;
 
     public ApiKeyAuthenticationToken(PlatformApiKey apiKey, String rawApiKey) {
         this(apiKey, null, rawApiKey);
@@ -28,7 +26,6 @@ public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
         super(mapAuthorities(apiKey, userPrincipal));
         this.apiKey = apiKey;
         this.userPrincipal = userPrincipal;
-        this.rawApiKey = rawApiKey;
         setAuthenticated(true);
     }
 
@@ -37,15 +34,12 @@ public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
         if (apiKey != null && apiKey.getScopePermissions() != null) {
             apiKey.getScopePermissions().forEach(p -> authorities.add(new SimpleGrantedAuthority("SCOPE_" + p.name())));
         }
-        if (userPrincipal != null && userPrincipal.getAuthorities() != null) {
-            authorities.addAll(userPrincipal.getAuthorities());
-        }
         return authorities;
     }
 
     @Override
     public Object getCredentials() {
-        return rawApiKey;
+        return null;
     }
 
     @Override

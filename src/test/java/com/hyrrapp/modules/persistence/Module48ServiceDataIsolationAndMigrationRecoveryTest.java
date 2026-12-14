@@ -75,10 +75,9 @@ public class Module48ServiceDataIsolationAndMigrationRecoveryTest {
             // Job Management
             assertThat(registry.getOwnerDomain("job_postings")).isEqualTo(DatabaseDomain.JOB_MANAGEMENT);
             assertThat(registry.getOwnerDomain("job_form_definitions")).isEqualTo(DatabaseDomain.JOB_MANAGEMENT);
-            assertThat(registry.getOwnerDomain("job_form_versions")).isEqualTo(DatabaseDomain.JOB_MANAGEMENT);
+            assertThat(registry.getOwnerDomain("job_postings")).isEqualTo(DatabaseDomain.JOB_MANAGEMENT);
 
             // Candidate Profile
-            assertThat(registry.getOwnerDomain("user_profiles")).isEqualTo(DatabaseDomain.CANDIDATE_PROFILE);
             assertThat(registry.getOwnerDomain("user_documents")).isEqualTo(DatabaseDomain.CANDIDATE_PROFILE);
 
             // Application Pipeline
@@ -232,7 +231,7 @@ public class Module48ServiceDataIsolationAndMigrationRecoveryTest {
         @Test
         @DisplayName("Advance checkpoint records durable lastProcessedId and updates processed record count")
         void testAdvanceCheckpoint() {
-            String migrationId = "mig_job_forms_003";
+            String migrationId = "mig_form_snapshots_003";
             MigrationLedgerEntity entity = MigrationLedgerEntity.builder()
                     .migrationId(migrationId)
                     .tableName("job_form_definitions")

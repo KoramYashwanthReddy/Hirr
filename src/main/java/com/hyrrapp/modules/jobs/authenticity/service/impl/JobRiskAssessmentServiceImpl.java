@@ -8,11 +8,11 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.jobs.authenticity.dto.JobRiskAssessmentDto;
 import com.hyrrapp.modules.jobs.authenticity.dto.JobRiskOverrideRequest;
 import com.hyrrapp.modules.jobs.authenticity.dto.JobRiskRuleTriggerDto;
-import com.hyrrapp.modules.jobs.authenticity.entity.JobRiskAssessment;
+import com.hyrrapp.modules.jobs.authenticity.document.RiskSnapshot;
 import com.hyrrapp.modules.jobs.authenticity.enums.JobRiskAssessmentStatus;
 import com.hyrrapp.modules.jobs.authenticity.enums.JobRiskLevel;
 import com.hyrrapp.modules.jobs.authenticity.repository.JobFraudReportRepository;
-import com.hyrrapp.modules.jobs.authenticity.repository.JobRiskAssessmentRepository;
+import com.hyrrapp.modules.jobs.authenticity.store.RiskJsonStore;
 import com.hyrrapp.modules.jobs.authenticity.rules.JobRiskRule;
 import com.hyrrapp.modules.jobs.authenticity.rules.JobRiskRuleContext;
 import com.hyrrapp.modules.jobs.authenticity.rules.JobRiskRuleResult;
@@ -41,7 +41,7 @@ import java.util.Optional;
 public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
 
     private final JobPostingRepository jobPostingRepository;
-    private final JobRiskAssessmentRepository riskAssessmentRepository;
+    private final RiskJsonStore riskAssessmentRepository;
     private final JobFraudReportRepository fraudReportRepository;
     private final EmployerVerificationService employerVerificationService;
     private final List<JobRiskRule> riskRules;
@@ -59,7 +59,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting not found with id: " + jobId));
 
         // Safety: preserve existing human moderation overrides against stale automation
-        Optional<JobRiskAssessment> existingLatest = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId);
+        Optional<RiskSnapshot> existingLatest = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId);
         if (existingLatest.isPresent() && Boolean.TRUE.equals(existingLatest.get().getIsOverridden())) {
             log.info("Job id={} has existing authorized human override by {}. Preserving override.",
                     jobId, existingLatest.get().getOverriddenBy());
@@ -136,7 +136,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
             log.warn("Failed to serialize triggered risk rules: {}", e.getMessage());
         }
 
-        JobRiskAssessment assessment = JobRiskAssessment.builder()
+        RiskSnapshot assessment = RiskSnapshot.builder()
                 .jobId(jobId)
                 .ruleSetVersion("v1.0")
                 .assessmentTimestamp(LocalDateTime.now())
@@ -149,7 +149,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
                 .isOverridden(false)
                 .build();
 
-        JobRiskAssessment saved = riskAssessmentRepository.save(assessment);
+        RiskSnapshot saved = riskAssessmentRepository.save(assessment);
         log.info("Job id={} evaluated for risk: level={}, score={}, requiresReview={}, triggeredRulesCount={}",
                 jobId, riskLevel, normalizedScore, requiresReview, triggeredList.size());
 
@@ -163,12 +163,12 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public JobRiskAssessmentDto getLatestAssessment(Long jobId) {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting not found with id: " + jobId));
 
-        JobRiskAssessment assessment = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId)
+        RiskSnapshot assessment = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId)
                 .orElseGet(() -> {
                     // Lazy-evaluate if never assessed before
                     return null;
@@ -186,7 +186,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
     public PageResponse<JobRiskAssessmentDto> getAssessments(JobRiskLevel level, Boolean requiresReview,
                                                             JobRiskAssessmentStatus status, Long jobId,
                                                             Pageable pageable) {
-        Page<JobRiskAssessment> page = riskAssessmentRepository.findFiltered(level, requiresReview, status, jobId, pageable);
+        Page<RiskSnapshot> page = riskAssessmentRepository.findFiltered(level, requiresReview, status, jobId, pageable);
         return PageResponse.<JobRiskAssessmentDto>builder()
                 .content(page.getContent().stream().map(a -> {
                     JobPosting j = jobPostingRepository.findById(a.getJobId()).orElse(null);
@@ -211,8 +211,8 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
             throw new BadRequestException("Override reason is strictly mandatory");
         }
 
-        JobRiskAssessment assessment = riskAssessmentRepository.findById(assessmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("JobRiskAssessment not found with id: " + assessmentId));
+        RiskSnapshot assessment = riskAssessmentRepository.findById(assessmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("RiskSnapshot not found with id: " + assessmentId));
 
         assessment.setIsOverridden(true);
         assessment.setOverriddenBy(actorEmail != null ? actorEmail : "moderator");
@@ -220,10 +220,10 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
         assessment.setStatus(JobRiskAssessmentStatus.OVERRIDDEN);
         assessment.setRequiresReview(false);
 
-        JobRiskAssessment saved = riskAssessmentRepository.save(assessment);
+        RiskSnapshot saved = riskAssessmentRepository.save(assessment);
         JobPosting job = jobPostingRepository.findById(saved.getJobId()).orElse(null);
 
-        log.info("JobRiskAssessment id={} overridden by {}: {}", assessmentId, actorEmail, request.getReason());
+        log.info("RiskSnapshot id={} overridden by {}: {}", assessmentId, actorEmail, request.getReason());
 
         auditSafe("JOB_RISK_OVERRIDDEN",
                 "Assessment #" + assessmentId + " for Job #" + saved.getJobId() + " overridden by " + actorEmail + ": " + request.getReason(),
@@ -235,7 +235,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
     @Override
     @Transactional(readOnly = true)
     public boolean isEligibleForPublication(Long jobId) {
-        JobRiskAssessment assessment = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId)
+        RiskSnapshot assessment = riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId)
                 .orElse(null);
 
         if (assessment == null) {
@@ -272,7 +272,7 @@ public class JobRiskAssessmentServiceImpl implements JobRiskAssessmentService {
         }
     }
 
-    private JobRiskAssessmentDto mapToDto(JobRiskAssessment a, JobPosting job) {
+    private JobRiskAssessmentDto mapToDto(RiskSnapshot a, JobPosting job) {
         if (a == null) {
             return null;
         }

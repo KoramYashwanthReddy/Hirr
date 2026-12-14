@@ -193,7 +193,16 @@ public class RecruitmentPerformanceLoadAndScalabilityTest {
                     .approvalStatus("APPROVED")
                     .requireResume(false)
                     .build());
-            jobApplicationService.applyForJob(j.getId(), createValidSubmission("Application #" + i), candidate.getEmail());
+            jobApplicationRepository.save(JobApplication.builder()
+                    .companyId(perfCompany.getId())
+                    .companyName(perfCompany.getName())
+                    .jobId(j.getId())
+                    .jobTitle(j.getTitle())
+                    .user(candidate)
+                    .assignedRecruiterId(perfRecruiter.getId())
+                    .status(ApplicationStatus.APPLIED)
+                    .appliedDate(LocalDate.now())
+                    .build());
         }
 
         // Measure page retrieval latency across 20 iterations
@@ -235,6 +244,7 @@ public class RecruitmentPerformanceLoadAndScalabilityTest {
                     .jobId(perfJob.getId())
                     .jobTitle(perfJob.getTitle())
                     .user(c)
+                    .assignedRecruiterId(perfRecruiter.getId())
                     .status(ApplicationStatus.APPLIED)
                     .appliedDate(LocalDate.now())
                     .version(1L)

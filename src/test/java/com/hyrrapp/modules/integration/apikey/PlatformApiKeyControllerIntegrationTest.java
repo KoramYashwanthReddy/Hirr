@@ -148,4 +148,94 @@ class PlatformApiKeyControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @DisplayName("A narrow API key cannot inherit its administrator owner's role or use an unrelated scope")
+    void narrowKeyCannotEscalate() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.READ_JOBS));
+
+        mockMvc.perform(get("/api/admin/users").header("X-API-Key", key))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Even a platform-scoped API key cannot execute interactive administrator endpoints")
+    void platformKeyCannotReachAdminEndpoint() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.PLATFORM_ADMIN));
+
+        mockMvc.perform(get("/api/admin/users").header("X-API-Key", key))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/integrations/api-keys").header("X-API-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("An inactive owner immediately invalidates the API key")
+    void inactiveOwnerInvalidatesKey() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.PLATFORM_ADMIN));
+        adminUser.setActive(false);
+        userRepository.saveAndFlush(adminUser);
+
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Mixed credentials are rejected before either identity is accepted")
+    void mixedCredentialsAreRejected() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.PLATFORM_ADMIN));
+
+        mockMvc.perform(get("/api/v1/integrations/adapters")
+                        .header("X-API-Key", key).header("Authorization", "Bearer unrelated"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("API key rate policy is enforced per key")
+    void keyRateLimitIsEnforced() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.PLATFORM_ADMIN), 1);
+
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
+
+    @Test
+    @DisplayName("Removing the owner's platform role invalidates a platform key")
+    void platformRoleRemovalInvalidatesKey() throws Exception {
+        String key = createKey(Set.of(ApiKeyScopePermission.PLATFORM_ADMIN));
+        adminUser.setRole(Role.USER);
+        userRepository.saveAndFlush(adminUser);
+
+        mockMvc.perform(get("/api/v1/integrations/adapters").header("X-API-Key", key))
+                .andExpect(status().isForbidden());
+    }
+
+    private String createKey(Set<ApiKeyScopePermission> scopes) throws Exception {
+        return createKey(scopes, null);
+    }
+
+    private String createKey(Set<ApiKeyScopePermission> scopes, Integer rateLimit) throws Exception {
+        CreateApiKeyRequest request = CreateApiKeyRequest.builder()
+                .name("Authorization boundary test")
+                .ownershipScope(IntegrationScope.PLATFORM)
+                .scopes(scopes)
+                .environment("live")
+                .rateLimitPerMinute(rateLimit)
+                .build();
+        String response = mockMvc.perform(post("/api/v1/integrations/api-keys")
+                        .with(user(adminPrincipal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).path("data").path("rawApiKey").asText();
+    }
 }

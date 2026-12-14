@@ -13,7 +13,7 @@ export interface SystemAdminIntegrationHealthPageProps {
 export const SystemAdminIntegrationHealthPage: React.FC<SystemAdminIntegrationHealthPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { circuits, loading, actingKey, refresh, tripCircuit, resetCircuit } =
+  const { circuits, healthSummary, loading, error, actingKey, refresh, tripCircuit, resetCircuit } =
     useSystemAdminIntegrationHealth();
 
   return (
@@ -38,6 +38,25 @@ export const SystemAdminIntegrationHealthPage: React.FC<SystemAdminIntegrationHe
           </button>
         </div>
 
+        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">{error}</div>}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div className="text-[11px] text-slate-500">Overall Status</div>
+            <div className="text-lg font-bold text-slate-900 mt-0.5">{String(healthSummary.overallStatus || healthSummary.status || '—')}</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div className="text-[11px] text-slate-500">Healthy Instances</div>
+            <div className="text-lg font-bold text-emerald-600 mt-0.5">{String(healthSummary.healthyCount ?? healthSummary.operationalCount ?? 0)}</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div className="text-[11px] text-slate-500">Degraded / Open</div>
+            <div className="text-lg font-bold text-amber-600 mt-0.5">{String(healthSummary.degradedCount ?? circuits.filter(c => c.state !== 'CLOSED').length)}</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div className="text-[11px] text-slate-500">Tracked Circuits</div>
+            <div className="text-lg font-bold text-slate-900 mt-0.5">{circuits.length}</div>
+          </div>
+        </div>
         <IntegrationCircuitBreakersTable
           circuits={circuits}
           onTrip={tripCircuit}

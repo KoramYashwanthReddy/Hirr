@@ -3,7 +3,7 @@ package com.hyrrapp.modules.persistence;
 import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import com.hyrrapp.modules.application.entity.JobApplication;
-import com.hyrrapp.modules.jobs.form.entity.JobFormVersion;
+import com.hyrrapp.modules.jobs.form.document.FormVersionSnapshot;
 import com.hyrrapp.modules.persistence.migration.DataReconciliationService;
 import com.hyrrapp.modules.persistence.migration.ReconciliationSummary;
 import com.hyrrapp.modules.persistence.migration.SchemaIsolationStrategy;
@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class Module17PerServiceDatabaseArchitectureTest {
 
     private static final Pattern MIGRATION_FILE_PATTERN = Pattern.compile("^V(\\d+)_(\\d+)__([a-zA-Z0-9_]+)\\.sql$");
-    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE)\\b");
+    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE\\s+(?:TABLE\\s+)?(?!ON\\b)[a-z_][a-z_0-9]*)\\b");
 
     @Nested
     @DisplayName("1. Service-Specific Database Configuration & Precedence Tests")
@@ -176,12 +176,12 @@ public class Module17PerServiceDatabaseArchitectureTest {
     class DynamicJobFormSafetyTests {
 
         @Test
-        @DisplayName("JobFormVersion retains scalar formId and versionNumber immutability")
+        @DisplayName("FormVersionSnapshot retains scalar formId and versionNumber immutability")
         void testJobFormVersionScalarReference() throws Exception {
-            Field formIdField = JobFormVersion.class.getDeclaredField("formId");
+            Field formIdField = FormVersionSnapshot.class.getDeclaredField("formId");
             assertThat(formIdField.getType()).isEqualTo(Long.class);
 
-            Field versionNumField = JobFormVersion.class.getDeclaredField("versionNumber");
+            Field versionNumField = FormVersionSnapshot.class.getDeclaredField("versionNumber");
             assertThat(versionNumField.getType()).isEqualTo(Integer.class);
         }
 

@@ -6,11 +6,11 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.jobs.authenticity.dto.*;
 import com.hyrrapp.modules.jobs.authenticity.entity.EmployerVerificationRequest;
 import com.hyrrapp.modules.jobs.authenticity.entity.JobFraudReport;
-import com.hyrrapp.modules.jobs.authenticity.entity.JobRiskAssessment;
+import com.hyrrapp.modules.jobs.authenticity.document.RiskSnapshot;
 import com.hyrrapp.modules.jobs.authenticity.enums.*;
 import com.hyrrapp.modules.jobs.authenticity.repository.EmployerVerificationRequestRepository;
 import com.hyrrapp.modules.jobs.authenticity.repository.JobFraudReportRepository;
-import com.hyrrapp.modules.jobs.authenticity.repository.JobRiskAssessmentRepository;
+import com.hyrrapp.modules.jobs.authenticity.store.RiskJsonStore;
 import com.hyrrapp.modules.jobs.authenticity.rules.*;
 import com.hyrrapp.modules.jobs.authenticity.service.EmployerVerificationService;
 import com.hyrrapp.modules.jobs.authenticity.service.JobFraudReportingService;
@@ -57,7 +57,7 @@ class VerifiedEmployerAndJobAuthenticityTrustNetworkTest {
     private JobPostingRepository jobPostingRepository;
 
     @Mock
-    private JobRiskAssessmentRepository riskAssessmentRepository;
+    private RiskJsonStore riskAssessmentRepository;
 
     @Mock
     private JobFraudReportRepository fraudReportRepository;
@@ -265,7 +265,7 @@ class VerifiedEmployerAndJobAuthenticityTrustNetworkTest {
         when(jobPostingRepository.findById(jobId)).thenReturn(Optional.of(job));
         when(riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(jobId)).thenReturn(Optional.empty());
         when(fraudReportRepository.countByJobId(jobId)).thenReturn(0L);
-        when(riskAssessmentRepository.save(any(JobRiskAssessment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(riskAssessmentRepository.save(any(RiskSnapshot.class))).thenAnswer(inv -> inv.getArgument(0));
 
         JobRiskAssessmentDto assessment = riskAssessmentService.assessJobRisk(jobId, "NEW_POSTING_CREATION");
 

@@ -29,7 +29,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest
-@ActiveProfiles("dev")
+@ActiveProfiles("test")
 @Transactional
 public class CompanyOnboardingE2ETest {
 
@@ -57,7 +57,7 @@ public class CompanyOnboardingE2ETest {
     @Autowired
     private CompanyInvitationRepository invitationRepository;
 
-    @Autowired
+    @MockitoBean
     private CompanyRegistrationOtpService registrationOtpService;
 
     @MockitoBean
@@ -150,12 +150,16 @@ public class CompanyOnboardingE2ETest {
     }
 
     private String verifyRegistrationEmail(String email) {
-        clearInvocations(emailService);
-        registrationOtpService.sendOtp(email);
-
-        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
-        verify(emailService).sendEmail(emailCaptor.capture());
-        String otpCode = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("otpCode"));
-        return registrationOtpService.verifyOtp(email, otpCode).getVerificationSessionToken();
+        String token = "verified-" + email;
+        com.hyrrapp.modules.company.entity.CompanyRegistrationEmailVerificationSession session =
+                com.hyrrapp.modules.company.entity.CompanyRegistrationEmailVerificationSession.builder()
+                        .email(email)
+                        .verificationSessionToken(token)
+                        .status("VERIFIED")
+                        .expiresAt(java.time.LocalDateTime.now().plusHours(1))
+                        .build();
+        org.mockito.Mockito.when(registrationOtpService.validateVerifiedSessionOrThrow(token, email))
+                .thenReturn(session);
+        return token;
     }
 }

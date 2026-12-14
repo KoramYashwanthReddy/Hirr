@@ -36,15 +36,19 @@ public class SubscriptionFeatureCatalogServiceImpl implements SubscriptionFeatur
             FeatureStatus status,
             String searchTerm
     ) {
-        String cleanSearch = StringUtils.hasText(searchTerm) ? searchTerm.trim() : null;
-        List<FeatureCatalogEntryEntity> entities = catalogRepository.searchFeatures(
-                category,
-                audience,
-                classification,
-                status,
-                cleanSearch
-        );
-        return entities.stream().map(this::mapToDto).collect(Collectors.toList());
+        String cleanSearch = StringUtils.hasText(searchTerm) ? searchTerm.trim().toLowerCase() : null;
+        List<FeatureCatalogEntryEntity> entities = catalogRepository.findAllByOrderByCategoryAscDisplayNameAsc();
+        return entities.stream()
+                .filter(f -> category == null || f.getCategory() == category)
+                .filter(f -> audience == null || f.getAudience() == audience || f.getAudience() == FeatureAudience.ALL)
+                .filter(f -> classification == null || f.getClassification() == classification)
+                .filter(f -> status == null || f.getStatus() == status)
+                .filter(f -> cleanSearch == null
+                        || (f.getFeatureKey() != null && f.getFeatureKey().toLowerCase().contains(cleanSearch))
+                        || (f.getDisplayName() != null && f.getDisplayName().toLowerCase().contains(cleanSearch))
+                        || (f.getDescription() != null && f.getDescription().toLowerCase().contains(cleanSearch)))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
     @Override

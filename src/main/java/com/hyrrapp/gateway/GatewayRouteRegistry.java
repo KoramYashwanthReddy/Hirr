@@ -77,7 +77,7 @@ public class GatewayRouteRegistry {
         addDefault("recommendations-v1", "/api/v1/recommendations/**", "local", true, List.of(), "premium_insights");
         addDefault("recommendations-legacy", "/api/recommendations/**", "local", true, List.of(), "premium_insights");
         addDefault("billing", "/api/billing/**", "local", true, List.of(), "api");
-        addDefault("billing-plans-legacy", "/api/billing/plans/**", "local", false, List.of(), "api", 3000);
+        addDefault("billing-canonical-plans-legacy", "/api/billing/plans/**", "local", false, List.of(), "api", 3000);
         addDefault("billing-webhooks-legacy-singular", "/api/billing/webhook/**", "local", false, List.of(), "webhook_ingress", 5000);
         addDefault("subscription", "/api/subscription/**", "local", true, List.of(), "subscription_lifecycle");
         // Canonical Billing & Subscription Routes (Module 11)
@@ -98,7 +98,7 @@ public class GatewayRouteRegistry {
         addDefault("billing-v1-refunds", "/api/v1/refunds/**", "local", true, List.of(), "api", 5000);
         addDefault("billing-v1-entitlements", "/api/v1/entitlements/**", "local", true, List.of(), "api", 3000);
         addDefault("billing-v1", "/api/v1/billing/**", "local", true, List.of(), "api", 5000);
-        addDefault("billing-v1-plans", "/api/v1/billing/plans/**", "local", false, List.of(), "api", 3000);
+        addDefault("billing-v1-canonical-plans", "/api/v1/billing/plans/**", "local", false, List.of(), "api", 3000);
         addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
         addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN"), "api");
         addDefault("resume-intelligence-admin-v1", "/api/v1/admin/resume-intelligence/**", "local", true, List.of("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"), "api");

@@ -66,11 +66,11 @@ class PlatformAdminSecurityTest {
     }
 
     @Test
-    @DisplayName("ADMIN cannot access SUPER_ADMIN restricted endpoints /api/super-admin/users")
+    @DisplayName("ADMIN cannot access SUPER_ADMIN restricted destructive endpoints")
     void testAdminCannotAccessSuperAdminEndpoints() throws Exception {
         String token = jwtTokenProvider.generateTokenFromUserDetails(UserPrincipal.create(platformAdmin));
 
-        mockMvc.perform(get("/api/super-admin/users")
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/super-admin/users/999")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
     }

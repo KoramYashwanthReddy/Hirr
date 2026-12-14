@@ -9,11 +9,13 @@ import com.hyrrapp.modules.superadmin.repository.WebhookConfigRepository;
 import com.hyrrapp.modules.webhook.dto.CreateWebhookEndpointRequest;
 import com.hyrrapp.modules.webhook.security.WebhookDestinationValidator;
 import com.hyrrapp.modules.webhook.service.impl.WebhookEndpointServiceImpl;
+import com.hyrrapp.modules.integration.resilience.OutboundNetworkSecurityService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Set;
+import java.net.InetAddress;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +32,11 @@ class WebhookEndpointServiceTest {
         });
         VaultEncryptionService vault = mock(VaultEncryptionService.class);
         when(vault.encrypt(any(), any())).thenReturn(new com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload("cipher", "nonce", "v1", "AES/GCM/NoPadding"));
-        WebhookEndpointService service = new WebhookEndpointServiceImpl(repository, mock(IntegrationLogRepository.class), new WebhookDestinationValidator(false), vault);
+        WebhookDestinationValidator validator = new WebhookDestinationValidator(false,
+                new OutboundNetworkSecurityService(false, host -> new InetAddress[]{
+                        InetAddress.getByAddress(new byte[]{8, 8, 8, 8})
+                }));
+        WebhookEndpointService service = new WebhookEndpointServiceImpl(repository, mock(IntegrationLogRepository.class), validator, vault);
         UserPrincipal principal = UserPrincipal.builder().id(7L).email("owner@example.com").build();
 
         var result = service.create(principal, new CreateWebhookEndpointRequest("Orders", "desc", "https://example.com/hooks", Set.of("APPLICATION_CREATED")));

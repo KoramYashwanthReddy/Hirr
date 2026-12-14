@@ -357,7 +357,7 @@ class SubscriptionConcurrencyAndIntegritySecurityTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
             assertThat(response.getBody()).isNotNull();
-            assertThat(response.getBody().getMessage()).contains("Resource was modified concurrently");
+            assertThat(response.getBody().getMessage()).containsIgnoringCase("resource was modified concurrently");
         }
 
         @Test

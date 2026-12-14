@@ -42,6 +42,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
@@ -65,6 +66,12 @@ public class Module41EnterpriseSecurityIntegrationTest {
 
     @Autowired
     private AuthService authService;
+
+    @MockitoBean
+    private com.hyrrapp.modules.auth.service.RedisPasswordResetStore passwordResetStore;
+
+    @MockitoBean
+    private com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
 
     @Autowired
     private RefreshTokenService refreshTokenService;
@@ -290,6 +297,14 @@ public class Module41EnterpriseSecurityIntegrationTest {
     @Test
     @DisplayName("SEC-REFRESH-03: Password reset invalidates active refresh tokens")
     public void testPasswordResetRevokesActiveTokens() {
+        java.util.Map<String, com.hyrrapp.modules.auth.service.RedisPasswordResetStore.Credential> resetTokens = new java.util.HashMap<>();
+        org.mockito.Mockito.when(passwordResetStore.issue(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> {
+                    resetTokens.put(call.getArgument(2), new com.hyrrapp.modules.auth.service.RedisPasswordResetStore.Credential(call.getArgument(0), call.getArgument(1)));
+                    return true;
+                });
+        org.mockito.Mockito.when(passwordResetStore.consume(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> resetTokens.remove(call.getArgument(0)));
         MockHttpServletRequest request = new MockHttpServletRequest();
         refreshTokenService.createRefreshToken(regularUser, request);
         refreshTokenService.createRefreshToken(regularUser, request);
@@ -299,12 +314,17 @@ public class Module41EnterpriseSecurityIntegrationTest {
 
         // Initiate forgot password
         ForgotPasswordResponse forgotResp = authService.forgotPassword(new ForgotPasswordRequest(regularUser.getEmail()));
-        assertThat(forgotResp.getResetToken()).isNotBlank();
+        assertThat(forgotResp.getResetToken()).isNull();
+        org.mockito.ArgumentCaptor<com.hyrrapp.modules.email.dto.SendEmailRequest> emailCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.hyrrapp.modules.email.dto.SendEmailRequest.class);
+        org.mockito.Mockito.verify(emailCommunicationService).sendEmail(emailCaptor.capture());
+        String rawToken = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("token"));
+        assertThat(rawToken).isNotBlank();
 
         // Perform password reset
         ResetPasswordRequest resetReq = new ResetPasswordRequest(
                 regularUser.getEmail(),
-                forgotResp.getResetToken(),
+                rawToken,
                 "BrandNewEnterprisePass123!"
         );
         authService.resetPassword(resetReq);
@@ -351,7 +371,7 @@ public class Module41EnterpriseSecurityIntegrationTest {
         // Admin attempting to create SUPER_ADMIN must be rejected
         assertThatThrownBy(() -> superAdminService.createUser(req, adminUser.getEmail()))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Only Super Administrators can create Super Administrator accounts");
+                .hasMessageContaining("Direct privileged role creation is disabled; use governed role assignment");
     }
 
     @Test
@@ -367,7 +387,7 @@ public class Module41EnterpriseSecurityIntegrationTest {
         // Admin attempting to elevate regular user to SUPER_ADMIN must be rejected
         assertThatThrownBy(() -> superAdminService.updateUser(regularUser.getId(), req, adminUser.getEmail()))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Only Super Administrators can assign the SUPER_ADMIN role");
+                .hasMessageContaining("Direct role changes are disabled; use governed role assignment");
     }
 
     @Test

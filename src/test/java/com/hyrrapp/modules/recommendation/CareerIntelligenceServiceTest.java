@@ -42,7 +42,7 @@ import static org.mockito.Mockito.*;
 class CareerIntelligenceServiceTest {
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserExperienceRepository userExperienceRepository;
     @Mock
@@ -50,9 +50,9 @@ class CareerIntelligenceServiceTest {
     @Mock
     private UserCertificationRepository userCertificationRepository;
     @Mock
-    private UserCareerGoalRepository userCareerGoalRepository;
+    private UserCareerGoalsJsonStore userCareerGoalRepository;
     @Mock
-    private UserJobPreferenceRepository userJobPreferenceRepository;
+    private UserJobPreferencesJsonStore userJobPreferenceRepository;
     @Mock
     private SkillRepository skillRepository;
     @Mock

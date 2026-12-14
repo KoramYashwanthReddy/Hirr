@@ -445,11 +445,12 @@ public class SubscriptionIntegrityAndUsageReconciliationTest {
                     .reason("Duplicate request")
                     .build();
 
-            IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            com.hyrrapp.modules.billing.domain.exception.InvalidSubscriptionTransitionException ex = assertThrows(
+                    com.hyrrapp.modules.billing.domain.exception.InvalidSubscriptionTransitionException.class, () ->
                     lifecycleManager.requestCustomerCancellation(30L, true, req, "admin@corp.com")
             );
 
-            assertTrue(ex.getMessage().contains("already canceled"));
+            assertTrue(ex.getMessage().contains("CANCELED"));
             verify(cancellationRepository, never()).save(any(SubscriptionCancellationEntity.class));
         }
 

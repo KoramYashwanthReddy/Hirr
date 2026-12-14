@@ -661,9 +661,9 @@ public class CalendarModule19AdvancedViewsAndPersonalizationTest {
     @Test
     @DisplayName("Module 19.14: Frontend assets contain timeline, preferences modal, and keyboard accessibility")
     void testFrontendAssetIntegrity() throws Exception {
-        File clientJs = new File("src/main/resources/static/js/calendar/calendar-client.js");
-        File viewJs = new File("src/main/resources/static/js/calendar/calendar-view.js");
-        File css = new File("src/main/resources/static/css/calendar/shared-calendar.css");
+        File clientJs = new File("frontend/js/calendar/calendar-client.js");
+        File viewJs = new File("frontend/js/calendar/calendar-view.js");
+        File css = new File("frontend/css/calendar/shared-calendar.css");
 
         assertThat(clientJs).exists();
         assertThat(viewJs).exists();

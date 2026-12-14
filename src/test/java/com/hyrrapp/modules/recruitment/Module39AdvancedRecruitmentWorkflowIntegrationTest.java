@@ -10,6 +10,13 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.BillingInterval;
+import com.hyrrapp.modules.billing.entity.PlanAudience;
+import com.hyrrapp.modules.billing.entity.SubscriptionEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionPlanEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionStatus;
+import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import java.time.LocalDate;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
@@ -20,6 +27,8 @@ import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.entity.*;
 import com.hyrrapp.modules.recruitment.enums.*;
 import com.hyrrapp.modules.recruitment.repository.*;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
@@ -75,6 +84,12 @@ public class Module39AdvancedRecruitmentWorkflowIntegrationTest {
     private CompanyRepository companyRepository;
 
     @Autowired
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    @Autowired
     private CompanyMemberRepository companyMemberRepository;
 
     @Autowired
@@ -84,7 +99,7 @@ public class Module39AdvancedRecruitmentWorkflowIntegrationTest {
     private JobApplicationRepository jobApplicationRepository;
 
     @Autowired
-    private JobScreeningCriteriaRepository criteriaRepository;
+    private ScreeningCriteriaJsonStore criteriaRepository;
 
     @Autowired
     private ApplicationScreeningAssessmentRepository assessmentRepository;
@@ -144,6 +159,26 @@ public class Module39AdvancedRecruitmentWorkflowIntegrationTest {
                 .verificationStatus("APPROVED")
                 .verification("VERIFIED")
                 .build());
+
+        SubscriptionPlanEntity recruitmentPlan = subscriptionPlanRepository.save(SubscriptionPlanEntity.builder()
+                .name("Recruitment Workflow Enterprise")
+                .code("RECRUITMENT_ENTERPRISE_M39")
+                .audience(PlanAudience.COMPANY)
+                .billingInterval(BillingInterval.MONTHLY)
+                .price(new BigDecimal("100.00"))
+                .build());
+        for (Company company : List.of(companyA, companyB)) {
+            subscriptionRepository.save(SubscriptionEntity.builder()
+                    .companyId(company.getId())
+                    .planId(recruitmentPlan.getId())
+                    .subscriberType(PlanAudience.COMPANY)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .billingInterval(BillingInterval.MONTHLY)
+                    .currentPrice(recruitmentPlan.getPrice())
+                    .startDate(LocalDateTime.now().minusDays(1))
+                    .currentPeriodEnd(LocalDateTime.now().plusMonths(1))
+                    .build());
+        }
 
         // 2. Setup Persona Users & Memberships
         ownerCompanyA = createTestUser("Apex Owner", "m39_owner@apexsystems.example.com", Role.COMPANY_OWNER);
@@ -236,6 +271,8 @@ public class Module39AdvancedRecruitmentWorkflowIntegrationTest {
                 .companyName(job.getCompany())
                 .jobTitle(job.getTitle())
                 .user(candidate)
+                .assignedRecruiterId(job.getCompanyId().equals(companyA.getId())
+                        ? recruiterCompanyA.getId() : recruiterCompanyB.getId())
                 .status(ApplicationStatus.APPLIED)
                 .appliedDate(LocalDate.now())
                 .build());
@@ -311,7 +348,7 @@ public class Module39AdvancedRecruitmentWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.data.version").value(2));
 
         // Verify version history has 2 records
-        List<JobScreeningCriteria> versions = criteriaRepository.findByJobIdOrderByVersionDesc(job.getId());
+        List<ScreeningCriteriaSnapshot> versions = criteriaRepository.findByJobIdOrderByVersionDesc(job.getId());
         assertThat(versions).hasSize(2);
         assertThat(versions.get(0).getVersion()).isEqualTo(2);
         assertThat(versions.get(1).getVersion()).isEqualTo(1);

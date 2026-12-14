@@ -54,12 +54,12 @@ public class ExplainableMatchScoringServiceImpl implements ExplainableMatchScori
 
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserCareerGoalRepository careerGoalRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserCareerGoalsJsonStore careerGoalRepository;
     private final CandidateJobMatchRepository matchRepository;
     private final RecommendationSecurityValidator securityValidator;
     private final CacheService cacheService;

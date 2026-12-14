@@ -19,18 +19,18 @@ class RedisKeyServiceTest {
     @DisplayName("Should generate proper OTP keys with lowercase email normalization")
     void testOtpKeys() {
         String key = keyService.getOtpKey("Test.User@Example.COM");
-        assertTrue(key.startsWith("hirr:otp:email:"));
+        assertTrue(key.startsWith("hirr:otp:email_verification:email:"));
         assertFalse(key.contains("test.user@example.com"));
         assertEquals(64, key.substring(key.lastIndexOf(':') + 1).length());
         assertEquals(keyService.getOtpKey("test.user@example.com"), key);
 
         String attemptsKey = keyService.getOtpAttemptsKey("Test.User@Example.COM");
-        assertTrue(attemptsKey.startsWith("hirr:otp:attempts:"));
+        assertTrue(attemptsKey.startsWith("hirr:otp:email_verification:attempts:"));
         assertFalse(attemptsKey.contains("test.user@example.com"));
         assertEquals(keyService.getOtpAttemptsKey("test.user@example.com"), attemptsKey);
 
         String cooldownKey = keyService.getOtpCooldownKey("Test.User@Example.COM");
-        assertTrue(cooldownKey.startsWith("hirr:otp:cooldown:"));
+        assertTrue(cooldownKey.startsWith("hirr:otp:email_verification:cooldown:"));
         assertFalse(cooldownKey.contains("test.user@example.com"));
         assertEquals(keyService.getOtpCooldownKey("test.user@example.com"), cooldownKey);
     }

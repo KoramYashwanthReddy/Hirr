@@ -132,17 +132,13 @@ export const DiagnosticSimulatorForm: React.FC<Props> = ({
 
           <div>
             <label className="font-bold text-slate-700 block mb-1">Evaluation Role (Optional)</label>
-            <select
+            <input
+              type="text"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:bg-white focus:outline-none"
-            >
-              <option value="">Any / Unspecified</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-              <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
-              <option value="RECRUITER">RECRUITER</option>
-              <option value="CANDIDATE">CANDIDATE</option>
-            </select>
+              placeholder="Any / Role code"
+              className="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:bg-white font-mono focus:outline-none"
+            />
           </div>
         </div>
 

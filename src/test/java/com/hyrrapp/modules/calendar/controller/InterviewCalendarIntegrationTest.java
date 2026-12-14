@@ -21,6 +21,7 @@ import com.hyrrapp.modules.calendar.repository.CalendarEventRepository;
 import com.hyrrapp.modules.calendar.repository.CalendarParticipantRepository;
 import com.hyrrapp.modules.calendar.repository.CalendarRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.interview.dto.InterviewCreateRequest;
@@ -143,6 +144,7 @@ class InterviewCalendarIntegrationTest {
                 .company(companyA)
                 .user(recruiterUser)
                 .role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE)
                 .build());
 
         otherRecruiterUser = userRepository.save(User.builder()
@@ -157,6 +159,7 @@ class InterviewCalendarIntegrationTest {
                 .company(companyB)
                 .user(otherRecruiterUser)
                 .role(CompanyRole.RECRUITER)
+                .status(CompanyMemberStatus.ACTIVE)
                 .build());
 
         candidateUser = userRepository.save(User.builder()
@@ -178,6 +181,7 @@ class InterviewCalendarIntegrationTest {
         applicationA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(companyA.getId())
+                .assignedRecruiterId(recruiterUser.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Software Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -186,6 +190,7 @@ class InterviewCalendarIntegrationTest {
         applicationB = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(companyB.getId())
+                .assignedRecruiterId(otherRecruiterUser.getId())
                 .companyName(companyB.getName())
                 .jobTitle("Data Scientist")
                 .status(ApplicationStatus.INTERVIEW)

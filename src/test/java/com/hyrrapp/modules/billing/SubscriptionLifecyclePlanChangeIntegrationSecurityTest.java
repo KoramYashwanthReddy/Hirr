@@ -117,7 +117,7 @@ public class SubscriptionLifecyclePlanChangeIntegrationSecurityTest {
     private SubscriptionPlanEntity currentPlan;
     private SubscriptionPlanEntity targetPlan;
 
-    private final LocalDateTime now = LocalDateTime.of(2026, 11, 4, 12, 0);
+    private final LocalDateTime now = LocalDateTime.now();
 
     @BeforeEach
     void setUp() {

@@ -23,13 +23,13 @@ import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.dto.*;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisition;
-import com.hyrrapp.modules.hiringmanager.entity.JobRequisitionAudit;
-import com.hyrrapp.modules.hiringmanager.entity.RequisitionApprovalStage;
+import com.hyrrapp.modules.hiringmanager.document.RequisitionAuditEntry;
+import com.hyrrapp.modules.hiringmanager.document.ApprovalStageSnapshot;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionPriority;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
-import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionAuditRepository;
+import com.hyrrapp.modules.hiringmanager.store.RequisitionAuditStore;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionRepository;
-import com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository;
+import com.hyrrapp.modules.hiringmanager.store.ApprovalChainJsonStore;
 import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
 import com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService;
 import com.hyrrapp.modules.interview.entity.InterviewStatus;
@@ -60,7 +60,7 @@ import java.util.*;
 public class JobRequisitionServiceImpl implements JobRequisitionService {
 
     private final JobRequisitionRepository requisitionRepository;
-    private final JobRequisitionAuditRepository requisitionAuditRepository;
+    private final RequisitionAuditStore requisitionAuditRepository;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
@@ -73,7 +73,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
     private final BillingAccountRepository billingAccountRepository;
     private final EntitlementEvaluationService entitlementEvaluationService;
     private final RequisitionApprovalWorkflowService approvalWorkflowService;
-    private final RequisitionApprovalStageRepository approvalStageRepository;
+    private final ApprovalChainJsonStore approvalStageRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -179,7 +179,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
         boolean isPlatformAdmin = isPlatformAdmin(principal);
         Long currentUserId = principal != null ? principal.getId() : null;
 
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(id);
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(id);
         return RequisitionDtoMapper.toResponse(req, stages, currentUserId, userRole, isPlatformAdmin);
     }
 
@@ -250,7 +250,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
         invalidateCompanyRequisitionCaches(companyId, null);
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, user.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -306,7 +306,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
         invalidateCompanyRequisitionCaches(companyId, null);
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -618,7 +618,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
         JobRequisition req = requisitionRepository.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Requisition not found with ID: " + id));
 
-        List<JobRequisitionAudit> audits = requisitionAuditRepository.findByRequisitionIdOrderByTimestampDesc(req.getId());
+        List<RequisitionAuditEntry> audits = requisitionAuditRepository.findByRequisitionIdOrderByTimestampDesc(req.getId());
         return audits.stream().map(RequisitionDtoMapper::toAuditDto).toList();
     }
 
@@ -693,7 +693,7 @@ public class JobRequisitionServiceImpl implements JobRequisitionService {
         User actor = principal != null ? getUser(principal) : null;
         CompanyRole role = principal != null ? resolveCompanyRole(req.getCompanyId(), principal) : null;
 
-        JobRequisitionAudit audit = JobRequisitionAudit.builder()
+        RequisitionAuditEntry audit = RequisitionAuditEntry.builder()
                 .requisitionId(req.getId())
                 .requisitionNumber(req.getRequisitionNumber())
                 .companyId(req.getCompanyId())

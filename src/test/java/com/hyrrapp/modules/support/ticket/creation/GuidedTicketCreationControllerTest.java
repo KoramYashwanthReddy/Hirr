@@ -1,6 +1,8 @@
 package com.hyrrapp.modules.support.ticket.creation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.ticket.creation.controller.GuidedTicketCreationController;
@@ -47,9 +49,16 @@ class GuidedTicketCreationControllerTest {
     private GuidedTicketCreationController guidedTicketCreationController;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final org.springframework.security.authentication.TestingAuthenticationToken userAuth =
+            new org.springframework.security.authentication.TestingAuthenticationToken(
+                    "candidate@hirrapp.com", "password", "ROLE_USER");
 
     @BeforeEach
     void setUp() {
+        when(userRepository.findByEmail("candidate@hirrapp.com"))
+                .thenReturn(java.util.Optional.of(User.builder()
+                        .id(2L).email("candidate@hirrapp.com").name("Test Candidate")
+                        .role(Role.USER).active(true).build()));
         mockMvc = MockMvcBuilders.standaloneSetup(guidedTicketCreationController).build();
     }
 
@@ -69,6 +78,7 @@ class GuidedTicketCreationControllerTest {
                 .thenReturn(config);
 
         mockMvc.perform(get("/api/v1/support/ticket-requests/configuration")
+                        .principal(userAuth)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.requesterEmail").value("candidate@hirrapp.com"))
@@ -101,6 +111,7 @@ class GuidedTicketCreationControllerTest {
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/v1/support/ticket-requests/guided-submit")
+                        .principal(userAuth)
                         .header("Idempotency-Key", "IDEM-TEST-101")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

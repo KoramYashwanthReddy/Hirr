@@ -27,7 +27,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/integrations/governance")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
 public class IntegrationGovernanceController {
 
     private final IntegrationGovernanceAuditService auditService;

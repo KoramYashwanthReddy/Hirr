@@ -7,9 +7,9 @@ import com.hyrrapp.identity.dto.*;
 import com.hyrrapp.identity.entity.IdentityUser;
 import com.hyrrapp.identity.entity.Role;
 import com.hyrrapp.identity.repository.IdentityRefreshTokenRepository;
-import com.hyrrapp.identity.repository.IdentityPasswordResetTokenRepository;
 import com.hyrrapp.identity.repository.IdentityUserRepository;
 import com.hyrrapp.identity.security.IdentityJwtTokenProvider;
+import com.hyrrapp.identity.service.IdentityOtpService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,13 +27,21 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import javax.sql.DataSource;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.mockito.ArgumentCaptor;
 import java.sql.Connection;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 
 @SpringBootTest(classes = IdentityServiceApplication.class)
 @ActiveProfiles("test")
@@ -53,14 +61,19 @@ public class Module27IdentityServiceExtractionTest {
     @Autowired
     private IdentityRefreshTokenRepository refreshTokenRepository;
 
-    @Autowired
-    private IdentityPasswordResetTokenRepository passwordResetTokenRepository;
+    @MockitoBean
+    private StringRedisTemplate redis;
+
+    private final Map<String, String> redisValues = new ConcurrentHashMap<>();
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
     private IdentityJwtTokenProvider tokenProvider;
+
+    @Autowired
+    private IdentityOtpService otpService;
 
     @Autowired
     private DataSource dataSource;
@@ -73,7 +86,14 @@ public class Module27IdentityServiceExtractionTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
                 .build();
-        passwordResetTokenRepository.deleteAll();
+        redisValues.clear();
+        @SuppressWarnings("unchecked") ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), anyString(), any(java.time.Duration.class)))
+                .thenAnswer(call -> redisValues.putIfAbsent(call.getArgument(0), call.getArgument(1)) == null);
+        org.mockito.Mockito.doAnswer(call -> { redisValues.put(call.getArgument(0), call.getArgument(1)); return null; })
+                .when(values).set(anyString(), anyString(), any(java.time.Duration.class));
+        when(values.getAndDelete(anyString())).thenAnswer(call -> redisValues.remove(call.getArgument(0)));
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -101,7 +121,8 @@ public class Module27IdentityServiceExtractionTest {
     void testUserRegistration_Success() throws Exception {
         RegisterRequest request = RegisterRequest.builder()
                 .email("test.candidate@example.com")
-                .password("Password123!")
+                .emailVerificationToken(verifiedEmailProof("test.candidate@example.com"))
+                .password("CorrectHorseBattery7!")
                 .firstName("Alice")
                 .lastName("Smith")
                 .build();
@@ -116,8 +137,8 @@ public class Module27IdentityServiceExtractionTest {
 
         IdentityUser saved = userRepository.findByEmail("test.candidate@example.com").orElse(null);
         assertThat(saved).isNotNull();
-        assertThat(saved.getPassword()).isNotEqualTo("Password123!");
-        assertThat(passwordEncoder.matches("Password123!", saved.getPassword())).isTrue();
+        assertThat(saved.getPassword()).isNotEqualTo("CorrectHorseBattery7!");
+        assertThat(passwordEncoder.matches("CorrectHorseBattery7!", saved.getPassword())).isTrue();
     }
 
     @Test
@@ -125,7 +146,8 @@ public class Module27IdentityServiceExtractionTest {
     void testUserRegistration_DuplicateEmailRejected() throws Exception {
         RegisterRequest request = RegisterRequest.builder()
                 .email("duplicate@example.com")
-                .password("Password123!")
+                .emailVerificationToken(verifiedEmailProof("duplicate@example.com"))
+                .password("CorrectHorseBattery7!")
                 .firstName("Bob")
                 .lastName("Jones")
                 .build();
@@ -399,5 +421,16 @@ public class Module27IdentityServiceExtractionTest {
 
         // Malformed token
         assertThat(tokenProvider.validateToken("eyJhbGciOiJIUzI1NiJ9.invalid.signature")).isFalse();
+    }
+
+    private String verifiedEmailProof(String email) {
+        otpService.sendEmailVerificationCode(email);
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(sent.capture());
+        var code = java.util.regex.Pattern.compile("\\b[0-9]{6}\\b").matcher(sent.getValue().getText());
+        assertThat(code.find()).isTrue();
+        String proof = otpService.verifyEmailCode(email, code.group()).getVerificationToken();
+        assertThat(proof).isNotBlank();
+        return proof;
     }
 }

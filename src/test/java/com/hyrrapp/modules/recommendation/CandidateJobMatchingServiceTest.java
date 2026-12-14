@@ -59,7 +59,7 @@ class CandidateJobMatchingServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserSkillRepository userSkillRepository;
     @Mock
@@ -67,9 +67,9 @@ class CandidateJobMatchingServiceTest {
     @Mock
     private UserEducationRepository userEducationRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock
     private JobApplicationRepository jobApplicationRepository;
     @Mock

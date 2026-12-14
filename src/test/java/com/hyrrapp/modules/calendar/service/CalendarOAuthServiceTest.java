@@ -11,11 +11,9 @@ import com.hyrrapp.modules.calendar.dto.OAuthTokenResult;
 import com.hyrrapp.modules.calendar.entity.CalendarConnection;
 import com.hyrrapp.modules.calendar.entity.CalendarConnectionStatus;
 import com.hyrrapp.modules.calendar.entity.CalendarProvider;
-import com.hyrrapp.modules.calendar.entity.OAuthState;
 import com.hyrrapp.modules.calendar.provider.CalendarProviderRegistry;
 import com.hyrrapp.modules.calendar.provider.CalendarProviderService;
 import com.hyrrapp.modules.calendar.repository.CalendarConnectionRepository;
-import com.hyrrapp.modules.calendar.repository.OAuthStateRepository;
 import com.hyrrapp.modules.calendar.security.TokenEncryptionService;
 import com.hyrrapp.modules.calendar.service.impl.CalendarOAuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,8 +23,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,7 +46,10 @@ class CalendarOAuthServiceTest {
     private CalendarConnectionRepository calendarConnectionRepository;
 
     @Mock
-    private OAuthStateRepository oauthStateRepository;
+    private StringRedisTemplate redis;
+
+    @Mock
+    private ValueOperations<String, String> values;
 
     @Mock
     private CalendarProviderRegistry calendarProviderRegistry;
@@ -73,9 +76,11 @@ class CalendarOAuthServiceTest {
     }
 
     @Test
-    @DisplayName("initiateOAuth: should save OAuthState and return authorization URL")
+    @DisplayName("initiateOAuth: should save Redis state and return authorization URL")
     void testInitiateOAuthSuccess() {
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(any(), eq("1:GOOGLE"), eq(Duration.ofMinutes(10)))).thenReturn(true);
         when(calendarProviderRegistry.getProvider(CalendarProvider.GOOGLE)).thenReturn(googleProviderService);
         when(googleProviderService.buildAuthorizationUrl(any(), any())).thenReturn("https://accounts.google.com/auth");
 
@@ -85,7 +90,8 @@ class CalendarOAuthServiceTest {
         assertThat(response.getAuthorizationUrl()).isEqualTo("https://accounts.google.com/auth");
         assertThat(response.getProvider()).isEqualTo(CalendarProvider.GOOGLE);
         assertThat(response.getState()).isNotBlank();
-        verify(oauthStateRepository).save(any(OAuthState.class));
+        verify(values).setIfAbsent(eq("hirr:auth:calendar_oauth_state:" + response.getState()),
+                eq("1:GOOGLE"), eq(Duration.ofMinutes(10)));
     }
 
     @Test
@@ -100,14 +106,6 @@ class CalendarOAuthServiceTest {
     @Test
     @DisplayName("handleCallback: should exchange code, encrypt tokens, and persist CONNECTED status")
     void testHandleCallbackSuccess() {
-        OAuthState state = OAuthState.builder()
-                .state("valid-state-123")
-                .user(testUser)
-                .provider(CalendarProvider.GOOGLE)
-                .expiresAt(LocalDateTime.now().plusMinutes(5))
-                .used(false)
-                .build();
-
         OAuthTokenResult tokenResult = OAuthTokenResult.builder()
                 .accessToken("raw-access-token")
                 .refreshToken("raw-refresh-token")
@@ -115,7 +113,9 @@ class CalendarOAuthServiceTest {
                 .providerAccountId("alice@gmail.com")
                 .build();
 
-        when(oauthStateRepository.findByState("valid-state-123")).thenReturn(Optional.of(state));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.getAndDelete("hirr:auth:calendar_oauth_state:valid-state-123")).thenReturn("1:GOOGLE");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(calendarProviderRegistry.getProvider(CalendarProvider.GOOGLE)).thenReturn(googleProviderService);
         when(googleProviderService.exchangeAuthorizationCode(eq("valid-code-456"), any())).thenReturn(tokenResult);
         when(tokenEncryptionService.encrypt("raw-access-token")).thenReturn("enc-access-token");
@@ -135,21 +135,14 @@ class CalendarOAuthServiceTest {
         assertThat(response.getProvider()).isEqualTo(CalendarProvider.GOOGLE);
         assertThat(response.getStatus()).isEqualTo(CalendarConnectionStatus.CONNECTED);
         assertThat(response.getProviderAccountId()).isEqualTo("alice@gmail.com");
-        assertThat(state.isUsed()).isTrue();
+        verify(values).getAndDelete("hirr:auth:calendar_oauth_state:valid-state-123");
     }
 
     @Test
     @DisplayName("handleCallback: should throw BadRequestException when state is invalid or expired")
     void testHandleCallbackExpiredState() {
-        OAuthState state = OAuthState.builder()
-                .state("expired-state")
-                .user(testUser)
-                .provider(CalendarProvider.GOOGLE)
-                .expiresAt(LocalDateTime.now().minusMinutes(1))
-                .used(false)
-                .build();
-
-        when(oauthStateRepository.findByState("expired-state")).thenReturn(Optional.of(state));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.getAndDelete("hirr:auth:calendar_oauth_state:expired-state")).thenReturn(null);
 
         assertThatThrownBy(() -> calendarOAuthService.handleCallback(CalendarProvider.GOOGLE, "code", "expired-state"))
                 .isInstanceOf(BadRequestException.class)
@@ -157,20 +150,13 @@ class CalendarOAuthServiceTest {
     }
 
     @Test
-    @DisplayName("handleCallback: should throw BadRequestException when state has already been used")
+    @DisplayName("handleCallback: should reject a consumed state")
     void testHandleCallbackReusedState() {
-        OAuthState state = OAuthState.builder()
-                .state("used-state")
-                .user(testUser)
-                .provider(CalendarProvider.GOOGLE)
-                .expiresAt(LocalDateTime.now().plusMinutes(5))
-                .used(true)
-                .build();
-
-        when(oauthStateRepository.findByState("used-state")).thenReturn(Optional.of(state));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.getAndDelete("hirr:auth:calendar_oauth_state:used-state")).thenReturn(null);
 
         assertThatThrownBy(() -> calendarOAuthService.handleCallback(CalendarProvider.GOOGLE, "code", "used-state"))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("already been used");
+                .hasMessageContaining("already used");
     }
 }

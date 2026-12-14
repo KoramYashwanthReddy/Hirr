@@ -301,7 +301,7 @@ public class SuperAdminRetentionAndCohortAnalyticsSecurityTest {
                 .id(1L).trialStartDate(now.minusDays(10)).convertedAt(now.minusDays(2))
                 .status(TrialStatus.CONVERTED).build();
         BillingTrialHistoryEntity t2 = BillingTrialHistoryEntity.builder()
-                .id(2L).trialStartDate(now.minusDays(12)).convertedAt(now.minusDays(4))
+                .id(2L).trialStartDate(now.minusDays(11)).convertedAt(now.minusDays(3))
                 .status(TrialStatus.CONVERTED).build();
         BillingTrialHistoryEntity t3 = BillingTrialHistoryEntity.builder()
                 .id(3L).trialStartDate(now.minusDays(5)).status(TrialStatus.ACTIVE).build();

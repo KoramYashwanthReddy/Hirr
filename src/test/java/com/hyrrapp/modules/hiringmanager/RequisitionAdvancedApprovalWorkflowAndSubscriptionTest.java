@@ -20,13 +20,15 @@ import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.dto.*;
+import com.hyrrapp.modules.hiringmanager.document.ApprovalStageSnapshot;
+import com.hyrrapp.modules.hiringmanager.document.WorkflowTemplateSnapshot;
 import com.hyrrapp.modules.hiringmanager.entity.*;
 import com.hyrrapp.modules.hiringmanager.enums.ApprovalStageStatus;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
-import com.hyrrapp.modules.hiringmanager.repository.CompanyRequisitionWorkflowTemplateRepository;
-import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionAuditRepository;
+import com.hyrrapp.modules.hiringmanager.store.WorkflowTemplateJsonStore;
+import com.hyrrapp.modules.hiringmanager.store.RequisitionAuditStore;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionRepository;
-import com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository;
+import com.hyrrapp.modules.hiringmanager.store.ApprovalChainJsonStore;
 import com.hyrrapp.modules.hiringmanager.service.impl.JobRequisitionServiceImpl;
 import com.hyrrapp.modules.hiringmanager.service.impl.RequisitionApprovalWorkflowServiceImpl;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
@@ -66,9 +68,9 @@ import static org.mockito.Mockito.*;
 public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
 
     @Mock private JobRequisitionRepository requisitionRepository;
-    @Mock private JobRequisitionAuditRepository requisitionAuditRepository;
-    @Mock private RequisitionApprovalStageRepository approvalStageRepository;
-    @Mock private CompanyRequisitionWorkflowTemplateRepository workflowTemplateRepository;
+    @Mock private RequisitionAuditStore requisitionAuditRepository;
+    @Mock private ApprovalChainJsonStore approvalStageRepository;
+    @Mock private WorkflowTemplateJsonStore workflowTemplateRepository;
     @Mock private JobApplicationRepository jobApplicationRepository;
     @Mock private CompanyRepository companyRepository;
     @Mock private UserRepository userRepository;
@@ -310,10 +312,10 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
 
         workflowService.initializeStagesForRequisition(savedReq, request, companyId, requesterPrincipal);
 
-        ArgumentCaptor<RequisitionApprovalStage> stageCaptor = ArgumentCaptor.forClass(RequisitionApprovalStage.class);
+        ArgumentCaptor<ApprovalStageSnapshot> stageCaptor = ArgumentCaptor.forClass(ApprovalStageSnapshot.class);
         verify(approvalStageRepository, times(3)).save(stageCaptor.capture());
 
-        List<RequisitionApprovalStage> stages = stageCaptor.getAllValues();
+        List<ApprovalStageSnapshot> stages = stageCaptor.getAllValues();
         assertThat(stages).hasSize(3);
         assertThat(stages.get(0).getStageName()).isEqualTo("Department Head Review");
         assertThat(stages.get(1).getStageName()).isEqualTo("Finance & Budget Clearance");
@@ -343,7 +345,7 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .version(0L)
                 .build();
 
-        RequisitionApprovalStage stage1 = RequisitionApprovalStage.builder()
+        ApprovalStageSnapshot stage1 = ApprovalStageSnapshot.builder()
                 .id(1001L)
                 .requisitionId(200L)
                 .companyId(companyId)
@@ -353,7 +355,7 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .status(ApprovalStageStatus.PENDING.name())
                 .build();
 
-        RequisitionApprovalStage stage2 = RequisitionApprovalStage.builder()
+        ApprovalStageSnapshot stage2 = ApprovalStageSnapshot.builder()
                 .id(1002L)
                 .requisitionId(200L)
                 .companyId(companyId)
@@ -406,7 +408,7 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .version(0L)
                 .build();
 
-        RequisitionApprovalStage stage = RequisitionApprovalStage.builder()
+        ApprovalStageSnapshot stage = ApprovalStageSnapshot.builder()
                 .id(1005L)
                 .requisitionId(300L)
                 .companyId(companyId)
@@ -444,7 +446,7 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .version(0L)
                 .build();
 
-        RequisitionApprovalStage stage1 = RequisitionApprovalStage.builder()
+        ApprovalStageSnapshot stage1 = ApprovalStageSnapshot.builder()
                 .id(1007L)
                 .requisitionId(400L)
                 .companyId(companyId)
@@ -484,7 +486,7 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .version(0L)
                 .build();
 
-        RequisitionApprovalStage stage = RequisitionApprovalStage.builder()
+        ApprovalStageSnapshot stage = ApprovalStageSnapshot.builder()
                 .id(1009L)
                 .requisitionId(500L)
                 .companyId(companyId)
@@ -709,8 +711,8 @@ public class RequisitionAdvancedApprovalWorkflowAndSubscriptionTest {
                 .stagesJson(stagesJson)
                 .build();
 
-        when(workflowTemplateRepository.save(any(CompanyRequisitionWorkflowTemplate.class))).thenAnswer(i -> {
-            CompanyRequisitionWorkflowTemplate t = i.getArgument(0);
+        when(workflowTemplateRepository.save(any(WorkflowTemplateSnapshot.class))).thenAnswer(i -> {
+            WorkflowTemplateSnapshot t = i.getArgument(0);
             t.setId(10L);
             return t;
         });

@@ -9,8 +9,8 @@ import com.hyrrapp.modules.jobs.security.JobAuthorizationService;
 import com.hyrrapp.modules.jobs.seo.service.JobSeoService;
 import com.hyrrapp.modules.jobs.seo.service.JobSlugService;
 import com.hyrrapp.modules.jobs.syndication.dto.JobSyndicationStatusDto;
-import com.hyrrapp.modules.jobs.syndication.entity.JobSyndicationPublication;
-import com.hyrrapp.modules.jobs.syndication.repository.JobSyndicationPublicationRepository;
+import com.hyrrapp.modules.jobs.syndication.document.SyndicationSnapshot;
+import com.hyrrapp.modules.jobs.syndication.store.PublicationJsonStore;
 import com.hyrrapp.modules.jobs.syndication.service.JobSyndicationService;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
@@ -28,7 +28,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class JobSyndicationServiceImpl implements JobSyndicationService {
 
-    private final JobSyndicationPublicationRepository syndicationRepo;
+    private final PublicationJsonStore syndicationRepo;
     private final JobPostingRepository jobPostingRepository;
     private final JobAuthorizationService jobAuthorizationService;
     private final JobSlugService jobSlugService;
@@ -58,9 +58,9 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
         // Enforce company / recruiter authorization
         jobAuthorizationService.checkCanEditJob(job, principal);
 
-        List<JobSyndicationPublication> existingPubs = syndicationRepo.findByJobId(jobId);
-        Map<String, JobSyndicationPublication> pubMap = new HashMap<>();
-        for (JobSyndicationPublication pub : existingPubs) {
+        List<SyndicationSnapshot> existingPubs = syndicationRepo.findByJobId(jobId);
+        Map<String, SyndicationSnapshot> pubMap = new HashMap<>();
+        for (SyndicationSnapshot pub : existingPubs) {
             pubMap.put(pub.getProvider(), pub);
         }
 
@@ -69,7 +69,7 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
 
         List<JobSyndicationStatusDto> result = new ArrayList<>();
         for (String provider : ALLOWED_PROVIDERS) {
-            JobSyndicationPublication pub = pubMap.get(provider);
+            SyndicationSnapshot pub = pubMap.get(provider);
             if (pub != null) {
                 result.add(mapToDto(pub, eligible, reason));
             } else {
@@ -102,8 +102,8 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
             throw new BadRequestException("Job is not eligible for syndication. It must be ACTIVE, APPROVED, and not expired.");
         }
 
-        JobSyndicationPublication pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
-                .orElseGet(() -> JobSyndicationPublication.builder()
+        SyndicationSnapshot pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
+                .orElseGet(() -> SyndicationSnapshot.builder()
                         .jobId(jobId)
                         .companyId(job.getCompanyId())
                         .provider(cleanProvider)
@@ -122,7 +122,7 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
         } catch (Exception ignored) {
         }
 
-        JobSyndicationPublication saved = syndicationRepo.save(pub);
+        SyndicationSnapshot saved = syndicationRepo.save(pub);
         return mapToDto(saved, true, "Successfully syndicated");
     }
 
@@ -135,7 +135,7 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
 
         jobAuthorizationService.checkCanEditJob(job, principal);
 
-        JobSyndicationPublication pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
+        SyndicationSnapshot pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
                 .orElseThrow(() -> new ResourceNotFoundException("Syndication record not found for provider " + cleanProvider));
 
         if (!isEligibleForSyndication(job)) {
@@ -152,7 +152,7 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
         pub.setLastSyncedAt(LocalDateTime.now());
         pub.setErrorMessage(null);
 
-        JobSyndicationPublication saved = syndicationRepo.save(pub);
+        SyndicationSnapshot saved = syndicationRepo.save(pub);
         return mapToDto(saved, true, "Retried and synchronized successfully");
     }
 
@@ -165,14 +165,14 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
 
         jobAuthorizationService.checkCanEditJob(job, principal);
 
-        JobSyndicationPublication pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
+        SyndicationSnapshot pub = syndicationRepo.findByJobIdAndProvider(jobId, cleanProvider)
                 .orElseThrow(() -> new ResourceNotFoundException("Syndication record not found for provider " + cleanProvider));
 
         pub.setStatus("REMOVED");
         pub.setLastAttemptAt(LocalDateTime.now());
         pub.setErrorMessage("Syndication withdrawn by recruiter");
 
-        JobSyndicationPublication saved = syndicationRepo.save(pub);
+        SyndicationSnapshot saved = syndicationRepo.save(pub);
         return mapToDto(saved, isEligibleForSyndication(job), "Syndication removed");
     }
 
@@ -249,7 +249,7 @@ public class JobSyndicationServiceImpl implements JobSyndicationService {
         return clean;
     }
 
-    private JobSyndicationStatusDto mapToDto(JobSyndicationPublication pub, boolean eligible, String reason) {
+    private JobSyndicationStatusDto mapToDto(SyndicationSnapshot pub, boolean eligible, String reason) {
         return JobSyndicationStatusDto.builder()
                 .id(pub.getId())
                 .jobId(pub.getJobId())

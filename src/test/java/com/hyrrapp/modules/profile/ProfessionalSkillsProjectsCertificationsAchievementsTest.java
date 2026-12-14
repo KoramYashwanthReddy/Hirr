@@ -39,7 +39,7 @@ public class ProfessionalSkillsProjectsCertificationsAchievementsTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserEducationRepository educationRepository;
     @Mock
@@ -104,8 +104,8 @@ public class ProfessionalSkillsProjectsCertificationsAchievementsTest {
                 causeRepository,
                 careerBreakRepository,
                 org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserDocumentRepository.class),
-                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserJobPreferenceRepository.class),
-                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserCareerGoalRepository.class),
+                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore.class),
+                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore.class),
                 org.mockito.Mockito.mock(com.hyrrapp.modules.user.service.ProfileDocumentStorageService.class),
                 notificationService,
                 profileIdentityService

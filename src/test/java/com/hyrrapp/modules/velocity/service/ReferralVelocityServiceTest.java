@@ -1,6 +1,9 @@
 package com.hyrrapp.modules.velocity.service;
 
 import com.hyrrapp.config.redis.CacheService;
+import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.ServiceUnavailableException;
+import org.springframework.web.server.ResponseStatusException;
 import com.hyrrapp.modules.velocity.dto.*;
 import com.hyrrapp.modules.velocity.entity.ReferralVelocityEnforcementEntity;
 import com.hyrrapp.modules.velocity.entity.ReferralVelocityEventEntity;
@@ -30,6 +33,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -49,6 +53,9 @@ class ReferralVelocityServiceTest {
 
     @Mock
     private ObjectProvider<CacheService> cacheServiceProvider;
+
+    @Mock
+    private CacheService cacheService;
 
     private ReferralVelocityServiceImpl velocityService;
 
@@ -79,9 +86,7 @@ class ReferralVelocityServiceTest {
                 .active(true)
                 .build();
 
-        when(enforcementRepository.findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any()))
-                .thenReturn(Optional.empty());
-        when(enforcementRepository.findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(any(), any()))
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any(), any()))
                 .thenReturn(Optional.empty());
         when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.REFERRAL_LINK_CREATE), any()))
                 .thenReturn(new ArrayList<>(List.of(policy)));
@@ -96,6 +101,38 @@ class ReferralVelocityServiceTest {
         assertThat(decision.isAllowed()).isTrue();
         assertThat(decision.getAction()).isEqualTo(VelocityEnforcementAction.ALLOW);
         assertThat(decision.getObservedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void selfCheckConsumesOnlyAccountPolicyCounter() {
+        ReferralVelocityPolicyEntity accountPolicy = ReferralVelocityPolicyEntity.builder()
+                .policyCode("ACCOUNT_LIMIT").activityType(VelocityActivityType.REFERRAL_LINK_CREATE)
+                .scope(VelocityPolicyScope.PER_ACCOUNT).maxOperations(5).windowSeconds(60)
+                .enforcementMode(VelocityEnforcementMode.ENFORCE).active(true).build();
+        ReferralVelocityPolicyEntity globalPolicy = ReferralVelocityPolicyEntity.builder()
+                .policyCode("GLOBAL_LIMIT").activityType(VelocityActivityType.REFERRAL_LINK_CREATE)
+                .scope(VelocityPolicyScope.GLOBAL).maxOperations(5).windowSeconds(60)
+                .enforcementMode(VelocityEnforcementMode.ENFORCE).active(true).build();
+        when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.REFERRAL_LINK_CREATE), any()))
+                .thenReturn(new ArrayList<>(List.of(accountPolicy, globalPolicy)));
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
+        when(cacheServiceProvider.getIfAvailable()).thenReturn(cacheService);
+        when(cacheService.isAvailable()).thenReturn(true);
+        when(cacheService.getString(any())).thenReturn(Optional.of("0"));
+        when(cacheService.increment(any(), eq(1L), eq(60L))).thenReturn(1L);
+
+        VelocityCheckRequest request = VelocityCheckRequest.builder()
+                .activityType(VelocityActivityType.REFERRAL_LINK_CREATE).actorId("usr-self").build();
+        VelocityDecisionDto selfDecision = velocityService.checkSelfVelocity(request);
+        assertThat(selfDecision.isAllowed()).isTrue();
+        assertThat(selfDecision.getReason()).contains("shared policies are checked during the operation");
+        verify(cacheService).getString(startsWith("ref:vel:v2:"));
+        verify(cacheService, never()).increment(any(), anyLong(), anyLong());
+        verify(eventRepository, never()).save(any());
+
+        assertThat(velocityService.checkVelocity(request).isAllowed()).isTrue();
+        verify(cacheService, times(2)).increment(startsWith("ref:vel:v2:"), eq(1L), eq(60L));
     }
 
     @Test
@@ -114,9 +151,7 @@ class ReferralVelocityServiceTest {
                 .active(true)
                 .build();
 
-        when(enforcementRepository.findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any()))
-                .thenReturn(Optional.empty());
-        when(enforcementRepository.findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(any(), any()))
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any(), any()))
                 .thenReturn(Optional.empty());
         when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.REFERRAL_SUBMISSION), any()))
                 .thenReturn(new ArrayList<>(List.of(policy)));
@@ -156,9 +191,7 @@ class ReferralVelocityServiceTest {
                 .active(true)
                 .build();
 
-        when(enforcementRepository.findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any()))
-                .thenReturn(Optional.empty());
-        when(enforcementRepository.findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(any(), any()))
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any(), any()))
                 .thenReturn(Optional.empty());
         when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.REFERRAL_TOKEN_INVALID_ATTEMPT), any()))
                 .thenReturn(new ArrayList<>(List.of(policy)));
@@ -199,8 +232,8 @@ class ReferralVelocityServiceTest {
                 .notes("Previous abuse block")
                 .build();
 
-        when(enforcementRepository.findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
-                eq("usr-already-blocked"), eq(VelocityActivityType.REFERRAL_SUBMISSION), any()))
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
+                eq("usr-already-blocked"), isNull(), eq(VelocityActivityType.REFERRAL_SUBMISSION), any()))
                 .thenReturn(Optional.of(existingBlock));
 
         VelocityCheckRequest req = VelocityCheckRequest.builder()
@@ -232,9 +265,7 @@ class ReferralVelocityServiceTest {
                 .active(true)
                 .build();
 
-        when(enforcementRepository.findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any()))
-                .thenReturn(Optional.empty());
-        when(enforcementRepository.findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(any(), any()))
+        when(enforcementRepository.findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(any(), any(), any(), any()))
                 .thenReturn(Optional.empty());
         when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.CAMPAIGN_CREATE), any()))
                 .thenReturn(new ArrayList<>(List.of(policy)));
@@ -298,5 +329,113 @@ class ReferralVelocityServiceTest {
         assertThat(metrics.getRiskReferredEvents()).isEqualTo(8L);
         assertThat(metrics.getActiveEnforcements()).isEqualTo(3L);
         assertThat(metrics.getEventsByActivity()).isNotNull();
+    }
+
+    @Test
+    void rejectsMissingActivityInsteadOfFailingOpen() {
+        assertThatThrownBy(() -> velocityService.checkVelocity(null)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> velocityService.checkVelocity(new VelocityCheckRequest()))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(policyRepository, enforcementRepository, eventRepository);
+    }
+
+    @Test
+    void checksExistingBlocksWithinCompanyAndActivityOnly() {
+        VelocityCheckRequest request = VelocityCheckRequest.builder()
+                .activityType(VelocityActivityType.REFERRAL_SUBMISSION)
+                .actorId("actor-1").companyId(42L).build();
+        when(policyRepository.findActivePoliciesForActivityAndCompany(VelocityActivityType.REFERRAL_SUBMISSION, 42L))
+                .thenReturn(new ArrayList<>());
+
+        assertThat(velocityService.checkVelocity(request).isAllowed()).isTrue();
+        verify(enforcementRepository).findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
+                eq("actor-1"), eq(42L), eq(VelocityActivityType.REFERRAL_SUBMISSION), any());
+    }
+
+    @Test
+    void failsClosedWhenDistributedCounterIsUnavailable() {
+        ReferralVelocityPolicyEntity policy = ReferralVelocityPolicyEntity.builder()
+                .policyCode("FAIL_CLOSED").activityType(VelocityActivityType.REFERRAL_SUBMISSION)
+                .scope(VelocityPolicyScope.PER_ACCOUNT).maxOperations(1).windowSeconds(60)
+                .enforcementMode(VelocityEnforcementMode.ENFORCE).active(true).build();
+        when(policyRepository.findActivePoliciesForActivityAndCompany(eq(VelocityActivityType.REFERRAL_SUBMISSION), any()))
+                .thenReturn(new ArrayList<>(List.of(policy)));
+        when(cacheServiceProvider.getIfAvailable()).thenReturn(cacheService);
+        when(cacheService.isAvailable()).thenReturn(false);
+
+        assertThatThrownBy(() -> velocityService.checkVelocity(VelocityCheckRequest.builder()
+                .activityType(VelocityActivityType.REFERRAL_SUBMISSION).actorId("actor-1").build()))
+                .isInstanceOf(ServiceUnavailableException.class);
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void selfCheckReportsLimitWithoutCreatingBlockOrEvent() {
+        ReferralVelocityPolicyEntity policy = ReferralVelocityPolicyEntity.builder()
+                .policyCode("SELF_BLOCK").activityType(VelocityActivityType.REFERRAL_TOKEN_INVALID_ATTEMPT)
+                .scope(VelocityPolicyScope.PER_ACCOUNT).maxOperations(1).windowSeconds(60)
+                .action(VelocityEnforcementAction.TEMPORARILY_BLOCK)
+                .enforcementMode(VelocityEnforcementMode.ENFORCE).active(true).build();
+        when(policyRepository.findActivePoliciesForActivityAndCompany(
+                eq(VelocityActivityType.REFERRAL_TOKEN_INVALID_ATTEMPT), any()))
+                .thenReturn(new ArrayList<>(List.of(policy)));
+        when(cacheServiceProvider.getIfAvailable()).thenReturn(cacheService);
+        when(cacheService.isAvailable()).thenReturn(true);
+        when(cacheService.getString(any())).thenReturn(Optional.of("1"));
+
+        VelocityDecisionDto decision = velocityService.checkSelfVelocity(VelocityCheckRequest.builder()
+                .activityType(VelocityActivityType.REFERRAL_TOKEN_INVALID_ATTEMPT)
+                .actorId("actor-1").build());
+
+        assertThat(decision.isAllowed()).isFalse();
+        assertThat(decision.getObservedCount()).isEqualTo(2);
+        verify(cacheService, never()).increment(any(), anyLong(), anyLong());
+        verify(enforcementRepository, never()).save(any());
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void scopesEveryMetricToRequestedCompany() {
+        when(eventRepository.countByCompanyId(42L)).thenReturn(7L);
+        when(eventRepository.countByCompanyIdAndActionTaken(42L, VelocityEnforcementAction.THROTTLE)).thenReturn(2L);
+        when(enforcementRepository.countByCompanyIdAndActiveTrue(42L)).thenReturn(1L);
+        lenient().when(eventRepository.countByCompanyIdAndActivityType(42L, VelocityActivityType.REFERRAL_SUBMISSION))
+                .thenReturn(3L);
+
+        ReferralVelocityMetricsDto metrics = velocityService.getMetrics(42L);
+        assertThat(metrics.getTotalEvents()).isEqualTo(7L);
+        assertThat(metrics.getThrottledEvents()).isEqualTo(2L);
+        assertThat(metrics.getActiveEnforcements()).isEqualTo(1L);
+        assertThat(metrics.getEventsByActivity().get("REFERRAL_SUBMISSION")).isEqualTo(3L);
+        verify(eventRepository, never()).count();
+        verify(enforcementRepository, never()).countByActiveTrue();
+    }
+
+    @Test
+    void normalizesPolicyCodeBeforeDuplicateCheck() {
+        when(policyRepository.findByPolicyCode("BURST_LIMIT"))
+                .thenReturn(Optional.of(ReferralVelocityPolicyEntity.builder().policyCode("BURST_LIMIT").build()));
+        CreateVelocityPolicyRequest request = CreateVelocityPolicyRequest.builder()
+                .policyCode(" burst_limit ").policyName("Burst")
+                .activityType(VelocityActivityType.REFERRAL_SUBMISSION)
+                .scope(VelocityPolicyScope.PER_ACCOUNT).maxOperations(5).windowSeconds(60).build();
+
+        assertThatThrownBy(() -> velocityService.createPolicy(request))
+                .isInstanceOf(ResponseStatusException.class);
+        verify(policyRepository, never()).save(any());
+    }
+
+    @Test
+    void repeatedEnforcementReleasePreservesOriginalAudit() {
+        ReferralVelocityEnforcementEntity released = ReferralVelocityEnforcementEntity.builder()
+                .id(7L).active(false).releasedBy("original-admin")
+                .releaseReason("Original investigation").build();
+        when(enforcementRepository.findById(7L)).thenReturn(Optional.of(released));
+
+        ReferralVelocityEnforcementDto response = velocityService.releaseEnforcement(7L, "later-admin",
+                ReleaseEnforcementRequest.builder().reason("Different reason").build());
+        assertThat(response.getReleasedBy()).isEqualTo("original-admin");
+        assertThat(response.getReleaseReason()).isEqualTo("Original investigation");
+        verify(enforcementRepository, never()).save(any());
     }
 }

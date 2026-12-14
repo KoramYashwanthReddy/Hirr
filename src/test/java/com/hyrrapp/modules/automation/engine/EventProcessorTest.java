@@ -11,6 +11,7 @@ import com.hyrrapp.modules.automation.enums.ActionType;
 import com.hyrrapp.modules.automation.enums.EventType;
 import com.hyrrapp.modules.automation.enums.ExecutionStatus;
 import com.hyrrapp.modules.automation.enums.OutboxStatus;
+import com.hyrrapp.modules.automation.enums.WorkflowLifecycleStatus;
 import com.hyrrapp.modules.automation.repository.AutomationExecutionRepository;
 import com.hyrrapp.modules.automation.repository.AutomationRuleRepository;
 import com.hyrrapp.modules.automation.repository.OutboxEventRepository;
@@ -100,6 +101,7 @@ class EventProcessorTest {
                 .eventType(EventType.INTERVIEW_CREATED)
                 .actionType(ActionType.CREATE_NOTIFICATION)
                 .enabled(true)
+                .lifecycleStatus(WorkflowLifecycleStatus.PUBLISHED)
                 .priority(10)
                 .build();
 
@@ -141,6 +143,7 @@ class EventProcessorTest {
                 .eventType(EventType.INTERVIEW_RESCHEDULED)
                 .actionType(ActionType.SYNC_CALENDAR)
                 .enabled(true)
+                .lifecycleStatus(WorkflowLifecycleStatus.PUBLISHED)
                 .priority(10)
                 .build();
 

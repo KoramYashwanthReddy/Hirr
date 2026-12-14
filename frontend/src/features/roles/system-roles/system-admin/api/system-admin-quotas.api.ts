@@ -35,9 +35,15 @@ export const systemAdminQuotasApi = {
 
   async adjustTenantQuota(companyId: number, adjustment: { resource: string; newLimit: number; reason: string }): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/v1/system-roles/billing/quotas/${companyId}`, headers, {
-      method: 'PUT',
-      body: JSON.stringify(adjustment),
+    const res = await adminFetch('/api/super-admin/billing/entitlements/overrides', headers, {
+      method: 'POST',
+      body: JSON.stringify({
+        billingAccountId: companyId,
+        companyId,
+        featureCode: adjustment.resource,
+        numericLimit: adjustment.newLimit,
+        reason: adjustment.reason,
+      }),
     });
     return res?.json();
   },

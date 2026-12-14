@@ -119,8 +119,12 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
                 createApplication(7L, companyId, 16L, ApplicationStatus.WITHDRAWN, now.minusDays(14), now.minusDays(9))
         );
 
-        when(jobApplicationRepository.findByCompanyIdAndCreatedAtBetween(eq(companyId), any(), any()))
-                .thenReturn(applications);
+        when(jobApplicationRepository.summarizeFunnel(eq(companyId), eq(null), any(), any()))
+                .thenReturn(new Object[]{7L, 7L, 0.0, 0.0});
+        when(jobApplicationRepository.countFunnelStages(eq(companyId), eq(null), any(), any()))
+                .thenReturn(applications.stream()
+                        .map(app -> new Object[]{app.getStatus().name(), 1L})
+                        .toList());
         when(dailyMetricRepository.findByCompanyIdAndMetricDateBetweenOrderByMetricDateAsc(eq(companyId), any(), any()))
                 .thenReturn(Collections.emptyList());
 
@@ -282,11 +286,9 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
                 createApplication(5L, companyId, 5L, ApplicationStatus.HIRED, now.minusDays(50), now.minusDays(10)) // terminal (excluded from aging)
         );
 
-        when(jobApplicationRepository.findByCompanyId(eq(companyId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(apps));
-        when(jobOfferRepository.findByCompanyId(companyId)).thenReturn(Collections.emptyList());
-        when(interviewRepository.findByCompanyId(companyId)).thenReturn(Collections.emptyList());
-        when(interviewEvaluationRepository.findByInterviewIdIn(anyList())).thenReturn(Collections.emptyList());
+        when(jobApplicationRepository.summarizeOperationalAging(eq(companyId), any()))
+                .thenReturn(new Object[]{1L, 1L, 1L, 1L, 1L});
+        when(jobApplicationRepository.summarizeRecruiterWorkloads(companyId)).thenReturn(Collections.emptyList());
 
         RecruiterOperationalAnalyticsDto ops = analyticsService.getOperationalAnalytics(companyId);
 
@@ -422,7 +424,6 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
 
         com.hyrrapp.modules.auth.security.UserPrincipal principal = mock(com.hyrrapp.modules.auth.security.UserPrincipal.class);
         when(principal.getId()).thenReturn(50L);
-        when(principal.getRole()).thenReturn(com.hyrrapp.modules.auth.entity.Role.USER);
         when(companyMemberRepository.findByUserId(50L)).thenReturn(List.of(member));
 
         assertThatThrownBy(() -> controller.getFunnelAnalytics(requestedCompanyId, null, null, null, principal))
@@ -439,8 +440,6 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
                 companyMemberRepository
         );
         com.hyrrapp.modules.auth.security.UserPrincipal principal = mock(com.hyrrapp.modules.auth.security.UserPrincipal.class);
-        when(principal.getId()).thenReturn(50L);
-        when(principal.getRole()).thenReturn(com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN);
         com.hyrrapp.common.tenant.TenantContextHolder.setContext(
                 com.hyrrapp.common.tenant.TenantContextDescriptor.builder().tenantId(100L).globalAdmin(true).build());
 
@@ -490,8 +489,12 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
         JobApplication app2 = createApplication(2L, companyId, 11L, ApplicationStatus.APPLIED, now.minusDays(4), now.minusDays(4));
         app2.setJobId(otherJobId);
 
-        when(jobApplicationRepository.findByCompanyId(eq(companyId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app1, app2)));
+        when(jobApplicationRepository.summarizeFunnel(eq(companyId), eq(targetJobId), any(), any()))
+                .thenReturn(new Object[]{1L, 1L, 0.0, 0.0});
+        when(jobApplicationRepository.countFunnelStages(eq(companyId), eq(targetJobId), any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[]{"HIRED", 1L}));
+        when(dailyMetricRepository.findByCompanyIdAndMetricDateBetweenOrderByMetricDateAsc(eq(companyId), any(), any()))
+                .thenReturn(Collections.emptyList());
 
         RecruitmentFunnelAnalyticsDto funnel = analyticsService.getFunnelAnalytics(companyId, today.minusDays(10), today, targetJobId);
         assertThat(funnel.getTotalApplications()).isEqualTo(1);
@@ -508,6 +511,10 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
                 createApplication(2L, companyId, 2L, ApplicationStatus.APPLIED, now.minusDays(3), now.minusDays(3))
         );
 
+        when(jobApplicationRepository.summarizeFunnel(eq(companyId), eq(null), any(), any()))
+                .thenReturn(new Object[]{2L, 2L, 0.0, 0.0});
+        when(jobApplicationRepository.countFunnelStages(eq(companyId), eq(null), any(), any()))
+                .thenReturn(List.of(new Object[]{"HIRED", 1L}, new Object[]{"APPLIED", 1L}));
         when(jobApplicationRepository.findByCompanyIdAndCreatedAtBetween(eq(companyId), any(), any()))
                 .thenReturn(apps);
         when(dailyMetricRepository.findByCompanyIdAndMetricDateBetweenOrderByMetricDateAsc(eq(companyId), any(), any()))
@@ -550,9 +557,7 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
                 .thenReturn(Collections.emptyList());
         when(interviewRepository.findByCompanyId(companyId)).thenReturn(Collections.emptyList());
         when(jobOfferRepository.findByCompanyId(companyId)).thenReturn(Collections.emptyList());
-        when(jobApplicationRepository.findByCompanyId(eq(companyId), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(Collections.emptyList()));
-        when(interviewEvaluationRepository.findByInterviewIdIn(anyList())).thenReturn(Collections.emptyList());
+        when(jobApplicationRepository.summarizeRecruiterWorkloads(companyId)).thenReturn(Collections.emptyList());
 
         byte[] durCsv = analyticsService.exportAnalyticsCsv(companyId, "DURATIONS", today.minusDays(7), today, 1L, "admin@test.com");
         assertThat(new String(durCsv)).contains("Milestone,Mean (Days),Median (Days)");

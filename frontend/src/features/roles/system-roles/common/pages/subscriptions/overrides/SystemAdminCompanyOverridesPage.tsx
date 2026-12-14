@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSystemAdminOverrides } from '../../../../system-admin/hooks/useSystemAdminOverrides';
 import { CompanyOverridesTable } from '../../../../system-admin/components/subscriptions/CompanyOverridesTable';
+import { CreateOverrideModal } from '../../../../system-admin/components/subscriptions/CreateOverrideModal';
 import { AdminConsoleLayout } from '../../../../system-admin/../components/AdminConsoleLayout';
 import { systemAdminStyles } from '../../../../system-admin/styles/system-admin.styles';
 import { SystemAdminFooterSection } from '../../../../system-admin/sections';
@@ -43,6 +44,11 @@ export const SystemAdminCompanyOverridesPage: React.FC<SystemAdminCompanyOverrid
             onOpenAddModal={() => setModalOpen(true)}
           />
         )}
+        <CreateOverrideModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onSubmit={addOverride}
+        />
         <SystemAdminFooterSection />
       </main>
     </AdminConsoleLayout>

@@ -14,7 +14,7 @@ export interface SystemAdminFeatureEvaluatorPageProps {
 export const SystemAdminFeatureEvaluatorPage: React.FC<SystemAdminFeatureEvaluatorPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { evaluating, result, features, environments, evaluate } = useFeatureEvaluator();
+  const { evaluating, result, features, environments, error, evaluate } = useFeatureEvaluator();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Evaluation Simulator">
@@ -41,7 +41,7 @@ export const SystemAdminFeatureEvaluatorPage: React.FC<SystemAdminFeatureEvaluat
             />
           </div>
           <div className="lg:col-span-5">
-            <EvaluationResultCard result={result} />
+            <EvaluationResultCard result={result} error={error} />
           </div>
         </div>
 

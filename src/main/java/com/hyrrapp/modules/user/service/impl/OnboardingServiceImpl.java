@@ -25,13 +25,13 @@ import java.util.stream.Collectors;
 public class OnboardingServiceImpl implements OnboardingService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
-    private final UserExperienceProfileRepository experienceProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
+    private final UserExperienceJsonStore experienceProfileRepository;
     private final SkillRepository skillRepository;
     private final UserSkillRepository userSkillRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserCareerGoalRepository careerGoalRepository;
-    private final UserOnboardingProgressRepository onboardingProgressRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserCareerGoalsJsonStore careerGoalRepository;
+    private final UserOnboardingJsonStore onboardingProgressRepository;
     private final ProfileCompletionService profileCompletionService;
 
     @Override

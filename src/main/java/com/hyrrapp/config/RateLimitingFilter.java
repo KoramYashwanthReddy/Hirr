@@ -250,6 +250,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if (path.contains("/subscription/lifecycle") || path.contains("/customer/checkout")) {
             rateType = "subscription_lifecycle";
             maxAllowed = properties.getSubscriptionLifecycleRequestsPerMinute();
+        } else if ("POST".equalsIgnoreCase(method) && (path.equals("/api/v1/referrals/velocity/check")
+                || path.equals("/api/referrals/velocity/check")
+                || path.equals("/api/v1/referrals/anomalies/evaluate")
+                || path.equals("/api/referrals/anomalies/evaluate"))) {
+            rateType = "referral_evaluation";
+            maxAllowed = Math.min(10, properties.getReferralSubmissionRequestsPerMinute());
         } else if (path.startsWith("/api/v1/referrals/candidate-center/links") || path.contains("/referrals/sharing/generate")) {
             rateType = "referral_link_gen";
             maxAllowed = properties.getReferralCandidateLinkGenerationPerMinute();

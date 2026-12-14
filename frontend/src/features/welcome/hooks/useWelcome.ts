@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { welcomeApi } from '../api/welcome.api';
 import { ROLE_WELCOME_CONFIGS, DEFAULT_WELCOME_CONFIG } from '../data/welcome.data';
 import { ROLE_REDIRECT_MAP } from '../../auth/data/auth.data';
+import { resolveEffectiveWorkspaceRole } from '../../auth/utils/post-login-redirect';
 import { UserSession } from '../../auth/types/auth.types';
 import { WelcomeRoleConfig, WelcomePreferences } from '../types/welcome.types';
 import { getBrowserAccessToken } from '../../../core/auth/session';
@@ -42,10 +43,12 @@ export const useWelcome = () => {
         window.location.replace('/auth/login/');
         return;
       }
-      setUser(currentUser);
+      const effectiveRole = await resolveEffectiveWorkspaceRole(currentUser);
+      const resolvedUser = { ...currentUser, role: effectiveRole };
+      setUser(resolvedUser);
 
-      const userIdKey = currentUser.id ? `hyrr_welcome_completed_${currentUser.id}` : null;
-      const emailKey = `hyrr_welcome_completed_email_${currentUser.email}`;
+      const userIdKey = resolvedUser.id ? `hyrr_welcome_completed_${resolvedUser.id}` : null;
+      const emailKey = `hyrr_welcome_completed_email_${resolvedUser.email}`;
       const localCompleted = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
         localStorage.getItem(emailKey) === 'true';
 
@@ -54,22 +57,22 @@ export const useWelcome = () => {
 
       // One-time only invariant: If already completed, skip directly to workspace
       if (localCompleted || isBackendCompleted) {
-        window.location.replace(getTargetUrl(currentUser.role));
+        window.location.replace(getTargetUrl(effectiveRole));
         return;
       }
 
-      const isSupport = currentUser.role && (currentUser.role.includes('SUPPORT') || currentUser.role.includes('SPECIALIST') || currentUser.role.includes('ESCALATION') || currentUser.role.includes('SUCCESS') || currentUser.role.includes('AUDITOR'));
-      const isAdminRole = currentUser.role && (currentUser.role.includes('ADMIN'));
-      const matchedConfig = ROLE_WELCOME_CONFIGS[currentUser.role] || (isSupport && ROLE_WELCOME_CONFIGS.SUPPORT_AGENT ? {
+      const isSupport = effectiveRole && (effectiveRole.includes('SUPPORT') || effectiveRole.includes('SPECIALIST') || effectiveRole.includes('ESCALATION') || effectiveRole.includes('SUCCESS') || effectiveRole.includes('AUDITOR'));
+      const isAdminRole = effectiveRole && effectiveRole.includes('ADMIN');
+      const matchedConfig = ROLE_WELCOME_CONFIGS[effectiveRole] || (isSupport && ROLE_WELCOME_CONFIGS.SUPPORT_AGENT ? {
         ...ROLE_WELCOME_CONFIGS.SUPPORT_AGENT,
-        role: currentUser.role,
-        roleBadge: currentUser.role.replace(/_/g, ' '),
-        defaultPath: getTargetUrl(currentUser.role),
+        role: effectiveRole,
+        roleBadge: effectiveRole.replace(/_/g, ' '),
+        defaultPath: getTargetUrl(effectiveRole),
       } : isAdminRole && ROLE_WELCOME_CONFIGS.ADMIN ? {
         ...ROLE_WELCOME_CONFIGS.ADMIN,
-        role: currentUser.role,
-        roleBadge: currentUser.role.replace(/_/g, ' '),
-        defaultPath: getTargetUrl(currentUser.role),
+        role: effectiveRole,
+        roleBadge: effectiveRole.replace(/_/g, ' '),
+        defaultPath: getTargetUrl(effectiveRole),
       } : DEFAULT_WELCOME_CONFIG);
       setRoleConfig(matchedConfig);
     } catch {

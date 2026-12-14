@@ -13,7 +13,7 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.Skill;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.repository.SkillRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -35,7 +35,7 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final SkillRepository skillRepository;
     private final UserSearchHistoryRepository searchHistoryRepository;
 

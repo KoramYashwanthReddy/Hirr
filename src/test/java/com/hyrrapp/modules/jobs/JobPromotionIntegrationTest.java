@@ -56,7 +56,7 @@ public class JobPromotionIntegrationTest {
     private JobPromotionScheduler promotionScheduler;
     private JobPromotionController promotionController;
 
-    private final Instant fixedInstant = Instant.parse("2026-10-26T12:00:00Z");
+    private final Instant fixedInstant = Instant.now();
     private final ZoneId zoneId = ZoneId.of("UTC");
     private Clock fixedClock;
 
@@ -89,7 +89,7 @@ public class JobPromotionIntegrationTest {
                 .status(status)
                 .approvalStatus("APPROVED")
                 .isFeatured(false)
-                .expiresAt(LocalDateTime.now(fixedClock).plusDays(30))
+                .expiresAt(LocalDateTime.now().plusDays(30))
                 .build();
     }
 

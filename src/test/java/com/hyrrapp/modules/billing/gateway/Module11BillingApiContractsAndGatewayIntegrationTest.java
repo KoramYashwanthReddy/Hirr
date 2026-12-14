@@ -450,7 +450,7 @@ class Module11BillingApiContractsAndGatewayIntegrationTest {
             );
 
             doThrow(new AccessDeniedException("Access denied to company 888"))
-                    .when(billingOwnershipGuard).assertCompanyAccess(companyAUser, 888L);
+                    .when(billingOwnershipGuard).assertCompanyBillingPermission(eq(companyAUser), eq(888L), any());
 
             when(billingOwnershipGuard.resolvePrincipal(companyAUser))
                     .thenReturn(User.builder().id(20L).email("billing@company-a.com").build());

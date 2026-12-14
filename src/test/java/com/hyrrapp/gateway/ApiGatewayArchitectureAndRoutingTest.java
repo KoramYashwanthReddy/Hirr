@@ -227,10 +227,14 @@ public class ApiGatewayArchitectureAndRoutingTest {
             assertThat(authMatch.get().getTarget()).isEqualTo("local");
             assertThat(authMatch.get().isAuthRequired()).isFalse();
 
-            Optional<GatewayRouteDefinition> jobsMatch = routeRegistry.matchRoute("/api/jobs/123/apply");
+            Optional<GatewayRouteDefinition> jobsMatch = routeRegistry.matchRoute("/api/jobs/123");
             assertThat(jobsMatch).isPresent();
             assertThat(jobsMatch.get().getId()).isEqualTo("jobs");
-            assertThat(jobsMatch.get().isAuthRequired()).isTrue();
+            assertThat(jobsMatch.get().isAuthRequired()).isFalse();
+
+            Optional<GatewayRouteDefinition> applicationsMatch = routeRegistry.matchRoute("/api/applications/123");
+            assertThat(applicationsMatch).isPresent();
+            assertThat(applicationsMatch.get().isAuthRequired()).isTrue();
 
             Optional<GatewayRouteDefinition> recoMatch = routeRegistry.matchRoute("/api/v1/recommendations/matches");
             assertThat(recoMatch).isPresent();

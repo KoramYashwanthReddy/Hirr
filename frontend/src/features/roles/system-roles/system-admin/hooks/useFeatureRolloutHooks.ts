@@ -1,15 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { systemAdminFeaturesApi } from '../api/system-admin-features.api';
-import {
+import type {
   RolloutItem,
   RolloutStats,
   CreateRolloutPayload,
-  CompanyOverrideItem,
-  CompanyOverrideStats,
-  CreateCompanyOverridePayload,
-  EnvironmentItem,
-  EnvironmentStats,
 } from '../types/system-admin-features.types';
+import type { UpdateRolloutPayload } from '../types/system-admin-features-extra.types';
 
 export const useFeatureRollouts = () => {
   const [rollouts, setRollouts] = useState<RolloutItem[]>([]);
@@ -18,27 +14,31 @@ export const useFeatureRollouts = () => {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('ALL');
+  const [rolloutUnit, setRolloutUnit] = useState('ALL');
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const [res, statsRes] = await Promise.all([
-        systemAdminFeaturesApi.getRollouts({ search, status }),
+        systemAdminFeaturesApi.getRollouts({ page, size: 10, search, status, rolloutUnit }),
         systemAdminFeaturesApi.getRolloutStats(),
       ]);
       setRollouts(res.content);
+      setTotal(res.totalElements);
       setStats(statsRes);
     } catch {
       setError('Failed to load progressive canary rollouts.');
     } finally {
       setLoading(false);
     }
-  }, [search, status]);
+  }, [page, search, status, rolloutUnit]);
 
   useEffect(() => { load(); }, [load]);
 
-  const updateStatus = async (id: number, action: 'activate' | 'pause' | 'resume' | 'stop') => {
+  const updateStatus = async (id: number, action: 'activate' | 'pause' | 'resume' | 'stop' | 'archive') => {
     try {
       const ok = await systemAdminFeaturesApi.updateRolloutStatus(id, action);
       if (ok) await load();
@@ -60,85 +60,23 @@ export const useFeatureRollouts = () => {
     }
   };
 
-  return { rollouts, stats, loading, error, search, setSearch, status, setStatus, refresh: load, updateStatus, create };
-};
-
-export const useCompanyOverrides = () => {
-  const [overrides, setOverrides] = useState<CompanyOverrideItem[]>([]);
-  const [stats, setStats] = useState<CompanyOverrideStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('ALL');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const update = async (id: number, payload: UpdateRolloutPayload) => {
     try {
-      const [res, statsRes] = await Promise.all([
-        systemAdminFeaturesApi.getCompanyOverrides({ search, status }),
-        systemAdminFeaturesApi.getCompanyOverrideStats(),
-      ]);
-      setOverrides(res.content);
-      setStats(statsRes);
-    } catch {
-      setError('Failed to load company overrides.');
-    } finally {
-      setLoading(false);
-    }
-  }, [search, status]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const create = async (payload: CreateCompanyOverridePayload) => {
-    try {
-      const res = await systemAdminFeaturesApi.createCompanyOverride(payload);
+      const res = await systemAdminFeaturesApi.updateRollout(id, payload);
       if (res) await load();
       return res;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Company override creation failed.');
+      setError(cause instanceof Error ? cause.message : 'Rollout update failed.');
       return null;
     }
   };
 
-  const revoke = async (overrideId: number, reason?: string) => {
-    try {
-      const ok = await systemAdminFeaturesApi.revokeCompanyOverride(overrideId, reason);
-      if (ok) await load();
-      return ok;
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Company override revocation failed.');
-      return false;
-    }
+  return {
+    rollouts, stats, loading, error,
+    search, setSearch: (v: string) => { setSearch(v); setPage(0); },
+    status, setStatus: (v: string) => { setStatus(v); setPage(0); },
+    rolloutUnit, setRolloutUnit: (v: string) => { setRolloutUnit(v); setPage(0); },
+    page, setPage, total,
+    refresh: load, updateStatus, create, update,
   };
-
-  return { overrides, stats, loading, error, search, setSearch, status, setStatus, refresh: load, create, revoke };
-};
-
-export const useFeatureEnvironments = () => {
-  const [environments, setEnvironments] = useState<EnvironmentItem[]>([]);
-  const [stats, setStats] = useState<EnvironmentStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [res, statsRes] = await Promise.all([
-        systemAdminFeaturesApi.getEnvironments(),
-        systemAdminFeaturesApi.getEnvironmentStats(),
-      ]);
-      setEnvironments(res);
-      setStats(statsRes);
-    } catch {
-      setError('Failed to load environments topology.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  return { environments, stats, loading, error, refresh: load };
 };

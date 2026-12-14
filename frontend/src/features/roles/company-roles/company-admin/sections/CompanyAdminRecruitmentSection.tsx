@@ -2,29 +2,17 @@ import React from 'react';
 import { companyRoleStyles } from '../../common/styles/company-roles.styles';
 import { CompanyCalendarWorkspace } from '../../common/components';
 import { CompanyResourceListView } from '../../common/components/recruitment/CompanyResourceListView';
+import { EnterpriseKanbanBoard } from '../../../../../shared/pipeline/EnterpriseKanbanBoard';
+import { OwnerJobsSection } from '../../company-owner/sections/OwnerJobsSection';
 import { companySharedRecruitmentApi } from '../../common/api/company-shared-recruitment.api';
 
 export type CompanyAdminRecruitmentView = 'jobs' | 'applications' | 'pipeline' | 'interviews' | 'calendar';
 
 export const CompanyAdminRecruitmentSection: React.FC<{ view: CompanyAdminRecruitmentView }> = ({ view }) => {
+  if (view === 'pipeline') return <EnterpriseKanbanBoard initialDomain="RECRUITMENT_APPLICATIONS" />;
   if (view === 'calendar') return <CompanyCalendarWorkspace />;
 
-  if (view === 'jobs') {
-    return (
-      <CompanyResourceListView
-        title="Company Job Postings"
-        emptyTitle="No job postings"
-        emptyMessage="Published and draft company jobs will appear here."
-        loader={() => companySharedRecruitmentApi.getJobs()}
-        columns={[
-          { key: 'title', header: 'Title', render: (r) => <span className="font-medium">{String(r.title || 'Untitled')}</span> },
-          { key: 'dept', header: 'Department', render: (r) => String(r.department || '—') },
-          { key: 'loc', header: 'Location', render: (r) => String(r.location || 'Remote') },
-          { key: 'status', header: 'Status', render: (r) => <span className={companyRoleStyles.badge}>{String(r.status || 'DRAFT')}</span> },
-        ]}
-      />
-    );
-  }
+  if (view === 'jobs') return <OwnerJobsSection />;
 
   if (view === 'interviews') {
     return (
@@ -44,7 +32,7 @@ export const CompanyAdminRecruitmentSection: React.FC<{ view: CompanyAdminRecrui
 
   return (
     <CompanyResourceListView
-      title={view === 'pipeline' ? 'Hiring Pipeline' : 'Candidate Applications'}
+      title="Candidate Applications"
       emptyTitle="No applications found"
       emptyMessage="Candidate applications in the company pipeline will appear here."
       loader={() => companySharedRecruitmentApi.getApplications()}

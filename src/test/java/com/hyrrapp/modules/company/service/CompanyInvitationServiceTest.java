@@ -15,7 +15,7 @@ import com.hyrrapp.modules.company.entity.CompanyInvitation;
 import com.hyrrapp.modules.company.entity.InvitationStatus;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -63,7 +63,7 @@ class CompanyInvitationServiceTest {
     private CompanyRepository companyRepository;
 
     @Mock
-    private CompanyOnboardingRepository onboardingRepository;
+    private CompanyOnboardingJsonStore onboardingRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -119,6 +119,8 @@ class CompanyInvitationServiceTest {
         assertNotNull(response);
         assertEquals("recruiter@acme.com", response.getEmail());
         assertEquals(CompanyRole.RECRUITER, response.getRole());
+        verify(invitationRepository).findByCompanyAndEmailAndStatusForUpdate(
+                100L, "recruiter@acme.com", InvitationStatus.PENDING);
         verify(invitationRepository, atLeastOnce()).save(any());
     }
 
@@ -128,6 +130,18 @@ class CompanyInvitationServiceTest {
         assertThrows(BadRequestException.class, () -> {
             invitationService.createInvitation(100L, "newowner@acme.com", CompanyRole.COMPANY_OWNER, inviter);
         });
+    }
+
+    @Test
+    void directAcceptanceRejectsOwnerRoleEvenForLegacyInvitation() {
+        CompanyInvitation invitation = pendingInvitation("owner2@acme.com");
+        invitation.setRole(CompanyRole.COMPANY_OWNER);
+        when(invitationRepository.findByTokenForUpdate("invite-token")).thenReturn(Optional.of(invitation));
+
+        assertThrows(BadRequestException.class,
+                () -> invitationService.acceptInvitation("invite-token", "new-password", "Owner", "Two"));
+        verify(userRepository, never()).save(any());
+        verify(memberRepository, never()).save(any());
     }
 
     @Test
@@ -189,11 +203,42 @@ class CompanyInvitationServiceTest {
     }
 
     @Test
+    void newInvitedAccountKeepsPlatformUserRoleAndGetsCompanyAuthority() {
+        CompanyInvitation invitation = pendingInvitation("newadmin@acme.com");
+        invitation.setRole(CompanyRole.COMPANY_ADMIN);
+        when(invitationRepository.findByTokenForUpdate("invite-token")).thenReturn(Optional.of(invitation));
+        when(passwordEncoder.encode("new-password")).thenReturn("encoded-password");
+        when(userRepository.save(any(User.class))).thenAnswer(call -> {
+            User saved = call.getArgument(0);
+            saved.setId(20L);
+            return saved;
+        });
+        when(memberRepository.save(any(CompanyMember.class))).thenAnswer(call -> call.getArgument(0));
+        when(memberRepository.findByUserId(20L)).thenAnswer(call -> List.of(
+                CompanyMember.builder().user(User.builder().id(20L).build()).company(company)
+                        .role(CompanyRole.COMPANY_ADMIN).status(CompanyMemberStatus.ACTIVE).build()));
+        when(tokenProvider.generateToken(any(Authentication.class))).thenReturn("issued-token");
+
+        var result = invitationService.acceptInvitation("invite-token", "new-password", "New", "Admin");
+
+        assertEquals("issued-token", result.get("token"));
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(savedUser.capture());
+        assertEquals(Role.USER, savedUser.getValue().getRole());
+        ArgumentCaptor<Authentication> issuedAuthentication = ArgumentCaptor.forClass(Authentication.class);
+        verify(tokenProvider).generateToken(issuedAuthentication.capture());
+        UserPrincipal principal = (UserPrincipal) issuedAuthentication.getValue().getPrincipal();
+        assertEquals(Role.USER, principal.getRole());
+        assertTrue(principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_COMPANY_ADMIN".equals(authority.getAuthority())));
+    }
+
+    @Test
     @DisplayName("Accepted invitation cannot be revived by resend or revoke")
     void terminalInvitationStateIsPreserved() {
         CompanyInvitation invitation = pendingInvitation("recruiter@acme.com");
         invitation.setStatus(InvitationStatus.ACCEPTED);
-        when(invitationRepository.findById(1L)).thenReturn(Optional.of(invitation));
+        when(invitationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(invitation));
 
         assertThrows(BadRequestException.class,
                 () -> invitationService.resendInvitation(100L, 1L, inviter));

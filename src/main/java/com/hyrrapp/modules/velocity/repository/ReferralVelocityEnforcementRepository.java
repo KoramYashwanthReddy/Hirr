@@ -22,20 +22,18 @@ public interface ReferralVelocityEnforcementRepository extends JpaRepository<Ref
             LocalDateTime now
     );
 
-    Optional<ReferralVelocityEnforcementEntity> findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
+    Optional<ReferralVelocityEnforcementEntity> findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
             String actorId,
+            Long companyId,
             VelocityActivityType activityType,
-            LocalDateTime now
-    );
-
-    Optional<ReferralVelocityEnforcementEntity> findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(
-            String actorId,
             LocalDateTime now
     );
 
     long countByActiveTrue();
 
-    @Query("SELECT e FROM ReferralVelocityEnforcementEntity e WHERE (:companyId IS NULL OR e.companyId IS NULL OR e.companyId = :companyId) " +
+    long countByCompanyIdAndActiveTrue(Long companyId);
+
+    @Query("SELECT e FROM ReferralVelocityEnforcementEntity e WHERE (:companyId IS NULL OR e.companyId = :companyId) " +
            "AND (:active IS NULL OR e.active = :active) " +
            "AND (:activityType IS NULL OR e.activityType = :activityType) " +
            "AND (:actorId IS NULL OR e.actorId = :actorId)")

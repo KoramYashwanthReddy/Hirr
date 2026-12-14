@@ -206,8 +206,9 @@ public class Module10FinancialLedgerAndInvoicingSecurityTest {
     @Test
     @DisplayName("Invoice Numbering: Concurrency-safe sequential numbering via InvoiceSequenceEntity")
     void testInvoiceNumberingGeneration() {
+        String ym = java.time.YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMM"));
         InvoiceSequenceEntity sequence = InvoiceSequenceEntity.builder()
-                .sequenceKey("INV-202611")
+                .sequenceKey("INV-" + ym)
                 .currentVal(42L)
                 .build();
         when(invoiceSequenceRepository.findBySequenceKeyForUpdate(anyString()))
@@ -215,7 +216,7 @@ public class Module10FinancialLedgerAndInvoicingSecurityTest {
 
         String invoiceNumber = invoiceNumberGenerator.generateNextInvoiceNumber();
 
-        assertEquals("INV-202611-00043", invoiceNumber);
+        assertEquals("INV-" + ym + "-00043", invoiceNumber);
         assertEquals(43L, sequence.getCurrentVal());
         verify(invoiceSequenceRepository).saveAndFlush(sequence);
     }

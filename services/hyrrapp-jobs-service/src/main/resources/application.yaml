@@ -19,13 +19,17 @@ spring:
       idle-timeout: 300000
       max-lifetime: 600000
   jpa:
-    database-platform: ${JOBS_JPA_DIALECT:org.hibernate.dialect.H2Dialect}
+    open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
 
 management:
   endpoints:

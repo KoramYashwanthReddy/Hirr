@@ -8,7 +8,7 @@ export interface SystemAdminSupportCopilotPageProps {
 export const SystemAdminSupportCopilotPage: React.FC<SystemAdminSupportCopilotPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="copilot" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="copilot" />;
 };
 
 export const SystemSupportCopilotPage = SystemAdminSupportCopilotPage;

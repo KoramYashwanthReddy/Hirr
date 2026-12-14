@@ -54,7 +54,7 @@ jobs:
 
       - name: Execute Fast Java Unit & Architecture Tests
         run: |
-          mvn test -Dtest="EnterpriseContractPricingEngineTest,Module37DistributedResilienceTest,Module38PerformanceAndScalabilityTest,Module39DeploymentReadinessTest,Module49DistributedObservabilityAndResilienceTest,SharedObservabilityAndCorrelationTest,Module04ApiAndEventContractGuardrailTest,EnterpriseApiAndEventContractTest,Module50CicdPipelineAndDeploymentTest,Module54CentralizedLoggingAndAlertingTest,Module55PerformanceBenchmarkingAndCapacityTest,Module56SecurityTestingAndVulnerabilityManagementTest,Module57ProductionCutoverAndRollbackTest" -B
+          mvn test -Dtest="EnterpriseContractPricingEngineTest,Module37DistributedResilienceTest,Module38PerformanceAndScalabilityTest,Module39DeploymentReadinessTest,Module49DistributedObservabilityAndResilienceTest,SharedObservabilityAndCorrelationTest,Module04ApiAndEventContractGuardrailTest,EnterpriseApiAndEventContractTest,Module50CicdPipelineAndDeploymentTest,Module54CentralizedLoggingAndAlertingTest,Module55PerformanceBenchmarkingAndCapacityTest,Module56SecurityTestingAndVulnerabilityManagementTest,Module57ProductionCutoverAndRollbackTest,ReferralVelocityServiceTest,ReferralVelocityControllerTest,CandidateReferralSharingServiceTest,GlobalExceptionHandlerServiceUnavailableTest" -B
 
       - name: Execute Frontend Contract Tests (Node.js)
         run: |

@@ -10,6 +10,7 @@ import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.application.service.JobApplicationService;
 import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -968,6 +969,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
             // 4. Dynamic Form Answer Validation
             Long formVersionId = request != null ? request.getFormVersionId() : null;
+            com.fasterxml.jackson.databind.JsonNode formSnapshot = objectMapper.createObjectNode();
             String sanitizedAnswersJson = null;
             com.hyrrapp.modules.jobs.form.service.DynamicJobFormService formService =
                     dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
@@ -975,6 +977,15 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                 com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto publishedVersion = formService.getPublishedVersionForJob(jobId);
                 if (publishedVersion != null) {
                     formVersionId = publishedVersion.getId();
+                    com.fasterxml.jackson.databind.node.ObjectNode snapshot = objectMapper.createObjectNode();
+                    if (publishedVersion.getId() != null) snapshot.put("id", publishedVersion.getId());
+                    if (publishedVersion.getFormId() != null) snapshot.put("formId", publishedVersion.getFormId());
+                    if (publishedVersion.getVersionNumber() != null) snapshot.put("versionNumber", publishedVersion.getVersionNumber());
+                    if (publishedVersion.getStatus() != null) snapshot.put("status", publishedVersion.getStatus().name());
+                    snapshot.set("fields", objectMapper.valueToTree(publishedVersion.getFields()));
+                    if (publishedVersion.getPublishedAt() != null) snapshot.put("publishedAt", publishedVersion.getPublishedAt().toString());
+                    snapshot.put("publishedBy", publishedVersion.getPublishedBy());
+                    formSnapshot = snapshot;
                     java.util.Map<String, Object> answers = (request != null && request.getFormAnswers() != null)
                             ? new java.util.HashMap<>(request.getFormAnswers()) : new java.util.HashMap<>();
 
@@ -1042,6 +1053,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                     .coverLetterContent(request != null && request.getCoverLetter() != null ? request.getCoverLetter().trim() : null)
                     .resumeDocumentId(resumeDocId)
                     .formVersionId(formVersionId)
+                    .formSnapshot(formSnapshot)
                     .formAnswersJson(sanitizedAnswersJson)
                     .candidateNameSnapshot(candidateFullName)
                     .candidateEmailSnapshot(user.getEmail())
@@ -1447,6 +1459,12 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationResponse updateStatusByRecruiter(Long id, com.hyrrapp.modules.application.dto.ApplicationStatusTransitionRequest request, String userEmail) {
         if (applicationLifecycleEngine != null) {
+            User actor = findUserByEmail(userEmail);
+            JobApplication existing = jobApplicationRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
+            if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
+                applicationRecruiterAuthorization.authorizeApplication(existing, userEmail, "MANAGE_APPLICATIONS");
+            }
             com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
                     com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
                             .applicationId(id)

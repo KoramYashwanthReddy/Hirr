@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class ProfileServiceImpl implements ProfileService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserEducationRepository educationRepository;
     private final UserExperienceRepository experienceRepository;
     private final UserCertificationRepository certificationRepository;
@@ -42,8 +42,8 @@ public class ProfileServiceImpl implements ProfileService {
     private final UserCauseRepository causeRepository;
     private final UserCareerBreakRepository careerBreakRepository;
     private final UserDocumentRepository userDocumentRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserCareerGoalRepository careerGoalRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserCareerGoalsJsonStore careerGoalRepository;
     private final com.hyrrapp.modules.user.service.ProfileDocumentStorageService documentStorageService;
     private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
     private final com.hyrrapp.modules.follow.service.ProfileIdentityService profileIdentityService;

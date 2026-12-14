@@ -44,7 +44,7 @@ class RoleIntegrationMatrixTest {
     private FollowRepository followRepository;
 
     @Mock
-    private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
+    private com.hyrrapp.modules.user.repository.UserProfileJsonStore userProfileRepository;
 
     @InjectMocks
     private ProfileIdentityServiceImpl profileIdentityService;

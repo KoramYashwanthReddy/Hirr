@@ -18,6 +18,7 @@ export const SystemAdminIntegrationAlertsPage: React.FC<SystemAdminIntegrationAl
     incidents,
     rules,
     loading,
+    error,
     refresh,
     acknowledgeAlert,
     resolveAlert,
@@ -46,6 +47,7 @@ export const SystemAdminIntegrationAlertsPage: React.FC<SystemAdminIntegrationAl
           </button>
         </div>
 
+        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">{error}</div>}
         <IntegrationAlertIncidentsTable
           metrics={alertMetrics}
           incidents={incidents}

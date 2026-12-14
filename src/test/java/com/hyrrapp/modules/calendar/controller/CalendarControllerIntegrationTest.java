@@ -11,10 +11,8 @@ import com.hyrrapp.modules.calendar.dto.SelectCalendarRequest;
 import com.hyrrapp.modules.calendar.entity.CalendarConnection;
 import com.hyrrapp.modules.calendar.entity.CalendarConnectionStatus;
 import com.hyrrapp.modules.calendar.entity.CalendarProvider;
-import com.hyrrapp.modules.calendar.entity.OAuthState;
 import com.hyrrapp.modules.calendar.repository.CalendarConnectionRepository;
 import com.hyrrapp.modules.calendar.repository.ExternalCalendarEventRepository;
-import com.hyrrapp.modules.calendar.repository.OAuthStateRepository;
 import com.hyrrapp.modules.calendar.security.TokenEncryptionService;
 import com.hyrrapp.modules.interview.entity.Interview;
 import com.hyrrapp.modules.interview.entity.InterviewRound;
@@ -30,14 +28,21 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -70,8 +75,11 @@ class CalendarControllerIntegrationTest {
     @Autowired
     private ExternalCalendarEventRepository externalCalendarEventRepository;
 
-    @Autowired
-    private OAuthStateRepository oauthStateRepository;
+    @MockitoBean
+    private StringRedisTemplate redis;
+
+    @MockitoBean
+    private ValueOperations<String, String> values;
 
     @Autowired
     private TokenEncryptionService tokenEncryptionService;
@@ -101,7 +109,8 @@ class CalendarControllerIntegrationTest {
 
         externalCalendarEventRepository.deleteAll();
         calendarConnectionRepository.deleteAll();
-        oauthStateRepository.deleteAll();
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(any(), any(), eq(Duration.ofMinutes(10)))).thenReturn(true);
         interviewRepository.deleteAll();
         jobApplicationRepository.deleteAll();
         userRepository.deleteAll();
@@ -253,13 +262,8 @@ class CalendarControllerIntegrationTest {
     @Test
     @DisplayName("GET /api/calendar/GOOGLE/callback: processes callback and creates connection")
     void testOAuthCallback() throws Exception {
-        OAuthState state = oauthStateRepository.save(OAuthState.builder()
-                .state("test-callback-state-123")
-                .user(userA)
-                .provider(CalendarProvider.GOOGLE)
-                .expiresAt(LocalDateTime.now().plusMinutes(10))
-                .used(false)
-                .build());
+        when(values.getAndDelete("hirr:auth:calendar_oauth_state:test-callback-state-123"))
+                .thenReturn(userA.getId() + ":GOOGLE");
 
         mockMvc.perform(get("/api/calendar/GOOGLE/callback")
                         .param("code", "mock-auth-code")

@@ -62,7 +62,7 @@ class CompanyVerificationAndOwnershipGovernanceTest {
     private UserRepository userRepository;
 
     @Mock
-    private CompanyOnboardingRepository onboardingRepository;
+    private CompanyOnboardingJsonStore onboardingRepository;
 
     @Mock
     private CompanyVerificationCaseRepository caseRepository;

@@ -29,7 +29,7 @@ import com.hyrrapp.modules.recommendation.service.RecommendationPreferenceServic
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -62,7 +62,7 @@ public class JobRecommendationServiceImpl implements JobRecommendationService {
     private final JobPostingRepository jobPostingRepository;
     private final RecommendationPreferenceService preferenceService;
     private final RecommendationFeedbackRepository feedbackRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserSavedJobRepository savedJobRepository;
     private final RecommendationSecurityValidator securityValidator;
@@ -82,7 +82,7 @@ public class JobRecommendationServiceImpl implements JobRecommendationService {
             JobPostingRepository jobPostingRepository,
             RecommendationPreferenceService preferenceService,
             RecommendationFeedbackRepository feedbackRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             UserSkillRepository userSkillRepository,
             UserSavedJobRepository savedJobRepository,
             RecommendationSecurityValidator securityValidator,
@@ -119,7 +119,7 @@ public class JobRecommendationServiceImpl implements JobRecommendationService {
             JobPostingRepository jobPostingRepository,
             RecommendationPreferenceService preferenceService,
             RecommendationFeedbackRepository feedbackRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             UserSkillRepository userSkillRepository,
             UserSavedJobRepository savedJobRepository,
             RecommendationSecurityValidator securityValidator,
@@ -135,7 +135,7 @@ public class JobRecommendationServiceImpl implements JobRecommendationService {
             JobPostingRepository jobPostingRepository,
             RecommendationPreferenceService preferenceService,
             RecommendationFeedbackRepository feedbackRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             UserSkillRepository userSkillRepository,
             UserSavedJobRepository savedJobRepository,
             RecommendationSecurityValidator securityValidator,

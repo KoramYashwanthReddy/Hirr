@@ -2,6 +2,8 @@ package com.hyrrapp.modules.integration.apikey.dto;
 
 import com.hyrrapp.modules.integration.apikey.model.ApiKeyScopePermission;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -22,6 +24,8 @@ public class UpdateApiKeyRequest {
 
     private Set<ApiKeyScopePermission> scopes;
 
+    @Min(1)
+    @Max(1000)
     private Integer rateLimitPerMinute;
 
     private LocalDateTime expiresAt;

@@ -13,7 +13,7 @@ export interface SystemAdminIntegrationAnalyticsPageProps {
 export const SystemAdminIntegrationAnalyticsPage: React.FC<SystemAdminIntegrationAnalyticsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { analytics, loading, refresh } = useSystemAdminIntegrationInsights();
+  const { analytics, loading, error, refresh } = useSystemAdminIntegrationInsights();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Analytics & Performance Reporting">
@@ -37,6 +37,7 @@ export const SystemAdminIntegrationAnalyticsPage: React.FC<SystemAdminIntegratio
           </button>
         </div>
 
+        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">{error}</div>}
         <IntegrationAnalyticsCharts analytics={analytics} loading={loading} />
 
         <SystemAdminFooterSection />

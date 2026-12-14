@@ -19,7 +19,7 @@ import com.hyrrapp.modules.company.service.CompanyActivityLogService;
 import com.hyrrapp.modules.company.service.impl.CompanyWorkProfileServiceImpl;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class CompanyWorkProfileManagementTest {
     private DepartmentRepository departmentRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private CompanyActivityLogService activityLogService;

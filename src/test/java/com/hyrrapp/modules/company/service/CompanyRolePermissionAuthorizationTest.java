@@ -22,15 +22,17 @@ import static org.mockito.Mockito.*;
 class CompanyRolePermissionAuthorizationTest {
 
     private CompanyMemberRepository memberRepository;
+    private CompanyRepository companyRepository;
     private CompanyRolePermissionServiceImpl service;
     private User actor;
 
     @BeforeEach
     void setUp() {
         memberRepository = mock(CompanyMemberRepository.class);
+        companyRepository = mock(CompanyRepository.class);
         service = new CompanyRolePermissionServiceImpl(
                 mock(CompanyRolePermissionRepository.class), memberRepository,
-                mock(CompanyRepository.class), mock(CompanyActivityLogService.class));
+                companyRepository, mock(CompanyActivityLogService.class));
         actor = User.builder().id(10L).email("member@example.test").role(Role.RECRUITER).active(true).build();
     }
 
@@ -71,6 +73,8 @@ class CompanyRolePermissionAuthorizationTest {
         CompanyMember adminMembership = CompanyMember.builder()
                 .user(actor).role(CompanyRole.COMPANY_ADMIN).status(CompanyMemberStatus.ACTIVE).build();
         when(memberRepository.findByUserIdAndCompanyId(10L, 20L)).thenReturn(Optional.of(adminMembership));
+        when(companyRepository.findById(20L)).thenReturn(Optional.of(
+                com.hyrrapp.modules.superadmin.entity.Company.builder().id(20L).name("Acme").build()));
 
         assertThrows(AccessDeniedException.class,
                 () -> service.updateRoleConfig(20L, CompanyRole.RECRUITER,

@@ -15,7 +15,7 @@ import com.hyrrapp.modules.recommendation.service.RecommendationPreferenceServic
 import com.hyrrapp.modules.recommendation.service.impl.JobRecommendationServiceImpl;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +51,7 @@ class JobRecommendationServiceTest {
     private RecommendationFeedbackRepository feedbackRepository;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
     private UserSkillRepository userSkillRepository;

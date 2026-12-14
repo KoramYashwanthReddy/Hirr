@@ -371,6 +371,7 @@ public class CompanyFeatureGatingIntegrationTest {
         UserPrincipal principal = UserPrincipal.create(ownerA);
         JobPosting request = JobPosting.builder()
                 .title("Counter integrity test")
+                .description("Job description for counter integrity test")
                 .companyId(approvedCompany.getId())
                 .applicationsCount(87)
                 .build();

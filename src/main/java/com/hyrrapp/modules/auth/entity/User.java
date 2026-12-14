@@ -1,6 +1,8 @@
 package com.hyrrapp.modules.auth.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -8,6 +10,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(
@@ -45,6 +49,26 @@ public class User {
     @Column(name = "credential_version", nullable = false)
     @Builder.Default
     private long credentialVersion = 0;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "profile_data", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> profileData = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "preferences", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> preferences = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "onboarding_state", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> onboardingState = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "security_profile", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> securityProfile = new HashMap<>();
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 50)
@@ -126,8 +150,21 @@ public class User {
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Transient
     private com.hyrrapp.modules.user.entity.UserProfile userProfile;
+
+    public com.hyrrapp.modules.user.entity.UserProfile getUserProfile() {
+        if (userProfile == null && profileData != null && profileData.get("profile") instanceof Map<?, ?> profile) {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .findAndRegisterModules()
+                    .setPropertyNamingStrategy(com.fasterxml.jackson.databind.PropertyNamingStrategies.SNAKE_CASE)
+                    .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            userProfile = mapper.convertValue(profile, com.hyrrapp.modules.user.entity.UserProfile.class);
+            userProfile.setUser(this);
+            userProfile.setId(id);
+        }
+        return userProfile;
+    }
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude

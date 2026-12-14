@@ -15,7 +15,7 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;

@@ -13,8 +13,10 @@ export interface SystemAdminFeatureAnalyticsPageProps {
 export const SystemAdminFeatureAnalyticsPage: React.FC<SystemAdminFeatureAnalyticsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { summary, timeseries, environments, loading, environmentKey, setEnvironmentKey, refresh } =
-    useFeatureAnalytics();
+  const {
+    summary, timeseries, health, topFeatures, depFailures, errorAnalytics, recentEvents,
+    environments, loading, error, environmentKey, setEnvironmentKey, timeRange, setTimeRange, refresh,
+  } = useFeatureAnalytics();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Telemetry & Analytics">
@@ -28,31 +30,32 @@ export const SystemAdminFeatureAnalyticsPage: React.FC<SystemAdminFeatureAnalyti
               High-throughput flag evaluation volume, latency distributions, and decision breakdown
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <select
-              value={environmentKey}
-              onChange={(e) => setEnvironmentKey(e.target.value)}
-              className="py-1.5 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
-            >
-              <option value="ALL">All Environments</option>
-              {environments.map((env) => (
-                <option key={env.id} value={env.key}>
-                  {env.name} ({env.key})
-                </option>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs">
+              {(['1h', '24h', '7d', '30d'] as const).map((r) => (
+                <button key={r} type="button" onClick={() => setTimeRange(r)} className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${timeRange === r ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+                  {r}
+                </button>
               ))}
+            </div>
+            <select value={environmentKey} onChange={(e) => setEnvironmentKey(e.target.value)} className="py-1.5 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold">
+              <option value="ALL">All Environments</option>
+              {environments.map((env) => <option key={env.id} value={env.key}>{env.name} ({env.key})</option>)}
             </select>
-            <button
-              type="button"
-              onClick={refresh}
-              className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+            <button type="button" onClick={refresh} className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 cursor-pointer">
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
           </div>
         </div>
 
-        <FeatureAnalyticsPanel summary={summary} timeseries={timeseries} loading={loading} />
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {!error && (
+          <FeatureAnalyticsPanel
+            summary={summary} timeseries={timeseries} health={health}
+            topFeatures={topFeatures} depFailures={depFailures}
+            errorAnalytics={errorAnalytics} recentEvents={recentEvents} loading={loading}
+          />
+        )}
 
         <SystemAdminFooterSection />
       </main>

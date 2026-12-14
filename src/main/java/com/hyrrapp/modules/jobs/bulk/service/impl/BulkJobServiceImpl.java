@@ -4,11 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.jobs.bulk.dto.*;
-import com.hyrrapp.modules.jobs.bulk.entity.BulkJobBatch;
-import com.hyrrapp.modules.jobs.bulk.entity.BulkJobRowResult;
+import com.hyrrapp.modules.jobs.bulk.document.BulkProgress;
+import com.hyrrapp.modules.jobs.bulk.document.BulkRowProgress;
 import com.hyrrapp.modules.jobs.bulk.enums.*;
-import com.hyrrapp.modules.jobs.bulk.repository.BulkJobBatchRepository;
-import com.hyrrapp.modules.jobs.bulk.repository.BulkJobRowResultRepository;
+import com.hyrrapp.modules.jobs.bulk.store.BulkProgressStore;
 import com.hyrrapp.modules.jobs.bulk.service.BulkJobService;
 import com.hyrrapp.modules.jobs.bulk.service.JobDuplicateDetectionService;
 import com.hyrrapp.modules.jobs.dto.JobCreateRequest;
@@ -41,8 +40,7 @@ import java.util.regex.Pattern;
 @Slf4j
 public class BulkJobServiceImpl implements BulkJobService {
 
-    private final BulkJobBatchRepository batchRepository;
-    private final BulkJobRowResultRepository rowResultRepository;
+    private final BulkProgressStore batchRepository;
     private final JobManagementService jobManagementService;
     private final JobPostingRepository jobPostingRepository;
     private final JobDuplicateDetectionService duplicateDetectionService;
@@ -191,7 +189,6 @@ public class BulkJobServiceImpl implements BulkJobService {
     }
 
     @Override
-    @Transactional
     public BulkJobImportResultDto processImport(
             MultipartFile file,
             BulkJobImportRequest request,
@@ -223,7 +220,7 @@ public class BulkJobServiceImpl implements BulkJobService {
                 ? request.getClientBatchId()
                 : ("BJB-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
 
-        BulkJobBatch batch = BulkJobBatch.builder()
+        BulkProgress batch = BulkProgress.builder()
                 .batchReference(batchRef)
                 .operationType(BulkJobOperationType.IMPORT)
                 .status(BulkJobBatchStatus.PROCESSING)
@@ -298,7 +295,7 @@ public class BulkJobServiceImpl implements BulkJobService {
                 }
             }
 
-            BulkJobRowResult rowEntity = BulkJobRowResult.builder()
+            BulkRowProgress rowEntity = BulkRowProgress.builder()
                     .batchId(batch.getId())
                     .rowNumber(rowNumber)
                     .jobTitle(eval.getTitle())
@@ -311,7 +308,9 @@ public class BulkJobServiceImpl implements BulkJobService {
                     .rawDataJson(toJson(row))
                     .build();
 
-            rowResultRepository.save(rowEntity);
+            batch.getRows().add(rowEntity);
+            batch.setProcessedRows(rowNumber);
+            batchRepository.save(batch);
 
             rowResults.add(BulkJobRowResultDto.builder()
                     .rowNumber(rowNumber)
@@ -436,12 +435,12 @@ public class BulkJobServiceImpl implements BulkJobService {
             Long userId,
             String actorUsername
     ) {
-        BulkJobBatch batch = batchRepository.findByBatchReference(batchReference)
+        BulkProgress batch = batchRepository.findByBatchReference(batchReference, companyId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulk job batch not found with reference: " + batchReference));
 
         enforceBatchAccess(batch, companyId, userId);
 
-        List<BulkJobRowResult> rows = rowResultRepository.findByBatchIdOrderByRowNumberAsc(batch.getId());
+        List<BulkRowProgress> rows = batch.getRows();
         List<BulkJobRowResultDto> rowDtos = rows.stream().map(r -> BulkJobRowResultDto.builder()
                 .rowNumber(r.getRowNumber())
                 .jobTitle(r.getJobTitle())
@@ -481,18 +480,18 @@ public class BulkJobServiceImpl implements BulkJobService {
             Long userId,
             String actorUsername
     ) {
-        BulkJobBatch batch = batchRepository.findByBatchReference(batchReference)
+        BulkProgress batch = batchRepository.findByBatchReference(batchReference, companyId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulk job batch not found with reference: " + batchReference));
 
         enforceBatchAccess(batch, companyId, userId);
 
-        List<BulkJobRowResult> rows = rowResultRepository.findByBatchIdOrderByRowNumberAsc(batch.getId());
+        List<BulkRowProgress> rows = batch.getRows();
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8))) {
             writer.println("RowNumber,JobTitle,Status,DuplicateMatchLevel,DuplicateReason,Errors,Warnings");
 
-            for (BulkJobRowResult r : rows) {
+            for (BulkRowProgress r : rows) {
                 if (r.getStatus() == BulkRowStatus.INVALID || r.getStatus() == BulkRowStatus.FAILED || r.getStatus() == BulkRowStatus.DUPLICATE_WARNING || r.getStatus() == BulkRowStatus.SKIPPED) {
                     writer.printf("%d,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",
                             r.getRowNumber(),
@@ -594,7 +593,7 @@ public class BulkJobServiceImpl implements BulkJobService {
         return out.toByteArray();
     }
 
-    private void enforceBatchAccess(BulkJobBatch batch, Long companyId, Long userId) {
+    private void enforceBatchAccess(BulkProgress batch, Long companyId, Long userId) {
         if (companyId != null && batch.getCompanyId() != null && !companyId.equals(batch.getCompanyId())) {
             throw new BadRequestException("Unauthorized access to company bulk batch");
         }

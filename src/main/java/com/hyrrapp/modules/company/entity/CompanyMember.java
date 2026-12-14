@@ -3,9 +3,13 @@ package com.hyrrapp.modules.company.entity;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(
@@ -29,6 +33,11 @@ public class CompanyMember {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "activation_data", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> activationData = new HashMap<>();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)

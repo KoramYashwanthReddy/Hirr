@@ -88,16 +88,6 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     @Override
     @Transactional
     public JobApplicationResponse updateStatus(Long applicationId, ApplicationStatus newStatus, String userEmail) {
-        if (applicationLifecycleEngine != null) {
-            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
-                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
-                            .applicationId(applicationId)
-                            .targetStatus(newStatus)
-                            .actorEmail(userEmail)
-                            .candidateInitiated(true)
-                            .build();
-            return applicationLifecycleEngine.executeTransition(cmd);
-        }
         User user = findUserByEmail(userEmail);
         JobApplication application = findApplicationByIdAndUser(applicationId, user.getId());
 
@@ -108,6 +98,16 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             throw new AccessDeniedException("Candidates may only withdraw their own applications");
         }
 
+        if (applicationLifecycleEngine != null) {
+            com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand cmd =
+                    com.hyrrapp.modules.application.lifecycle.ApplicationTransitionCommand.builder()
+                            .applicationId(applicationId)
+                            .targetStatus(newStatus)
+                            .actorEmail(userEmail)
+                            .candidateInitiated(true)
+                            .build();
+            return applicationLifecycleEngine.executeTransition(cmd);
+        }
         ApplicationStatus currentStatus = application.getStatus();
 
         if (currentStatus == newStatus) {

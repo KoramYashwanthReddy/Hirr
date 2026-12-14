@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -60,7 +60,7 @@ import static org.mockito.Mockito.when;
 @ContextConfiguration(classes = SlaPersistenceIntegrationTest.JpaTestApplication.class)
 class SlaPersistenceIntegrationTest {
 
-    @SpringBootConfiguration
+    @Configuration
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = {SupportTicketSlaClockEntity.class, SupportSlaClockTransitionEntity.class,
             SupportTicketSlaDeadlineEntity.class, SupportSlaDeadlineHistoryEntity.class, SupportSlaBreachRecordEntity.class,

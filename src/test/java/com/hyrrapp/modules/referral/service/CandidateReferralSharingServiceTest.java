@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.referral.service;
 
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.RateLimitExceededException;
 import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
@@ -77,6 +78,9 @@ class CandidateReferralSharingServiceTest {
     @Mock
     private SecureReferralTokenGenerator tokenGenerator;
 
+    @Mock
+    private com.hyrrapp.modules.velocity.service.ReferralVelocityService velocityService;
+
     private CandidateReferralSharingServiceImpl sharingService;
 
     private static final Long TEST_USER_ID = 55L;
@@ -97,8 +101,12 @@ class CandidateReferralSharingServiceTest {
                 bountyRuleRepository,
                 jobPostingRepository,
                 companyRepository,
-                tokenGenerator
+                tokenGenerator,
+                velocityService
         );
+        lenient().when(velocityService.checkVelocity(any())).thenReturn(
+                com.hyrrapp.modules.velocity.dto.VelocityDecisionDto.defaultAllow(
+                        com.hyrrapp.modules.velocity.model.VelocityActivityType.REFERRAL_LINK_CREATE));
 
         testPrincipal = UserPrincipal.builder()
                 .id(TEST_USER_ID)
@@ -272,6 +280,10 @@ class CandidateReferralSharingServiceTest {
         // Verify link and token persistence
         verify(referralLinkRepository).save(any(ReferralLinkEntity.class));
         verify(referralTokenRepository).save(any(ReferralTokenEntity.class));
+        verify(velocityService).checkVelocity(argThat(v -> v.getActivityType() ==
+                com.hyrrapp.modules.velocity.model.VelocityActivityType.REFERRAL_LINK_CREATE
+                && TEST_USER_ID.toString().equals(v.getActorId())
+                && TEST_COMPANY_ID.equals(v.getCompanyId())));
     }
 
     @Test
@@ -316,6 +328,28 @@ class CandidateReferralSharingServiceTest {
         // Verify tokenGenerator was NOT called (no new link created!)
         verify(tokenGenerator, never()).generateToken();
         verify(referralLinkRepository, never()).save(any(ReferralLinkEntity.class));
+        verify(velocityService, never()).checkVelocity(any());
+    }
+
+    @Test
+    void deniesNewLinkWhenVelocityPolicyBlocksIt() {
+        ReferralCampaignEntity campaign = ReferralCampaignEntity.builder()
+                .id(TEST_CAMPAIGN_ID).companyId(TEST_COMPANY_ID)
+                .status(ReferralCampaignStatus.ACTIVE).build();
+        when(referralCampaignRepository.findById(TEST_CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
+        when(referralLinkRepository.findByCompanyIdAndReferrerUserId(TEST_COMPANY_ID, TEST_USER_ID))
+                .thenReturn(Collections.emptyList());
+        when(velocityService.checkVelocity(any())).thenReturn(
+                com.hyrrapp.modules.velocity.dto.VelocityDecisionDto.builder()
+                        .allowed(false).retryAfterSeconds(60).build());
+
+        RateLimitExceededException failure = assertThrows(RateLimitExceededException.class,
+                () -> sharingService.createOrGetReferralLink(testAuth,
+                        CreateOrGetReferralLinkRequest.builder().campaignId(TEST_CAMPAIGN_ID).build()));
+        assertEquals(60, failure.getRetryAfterSeconds());
+        verify(tokenGenerator, never()).generateToken();
+        verify(referralLinkRepository, never()).save(any());
+        verify(referralTokenRepository, never()).save(any());
     }
 
     @Test

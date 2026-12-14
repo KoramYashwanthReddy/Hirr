@@ -9,12 +9,12 @@ import com.hyrrapp.modules.candidate.dto.*;
 import com.hyrrapp.modules.candidate.service.CandidateProfileService;
 import com.hyrrapp.modules.recruitment.dto.CandidateScreeningEvaluationResultDto;
 import com.hyrrapp.modules.recruitment.dto.ScreeningItemEvaluationOutcomeDto;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriteria;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriterionItem;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriterionSnapshot;
 import com.hyrrapp.modules.recruitment.enums.CriterionRuleType;
 import com.hyrrapp.modules.recruitment.enums.EvaluationOutcome;
 import com.hyrrapp.modules.recruitment.enums.ScreeningCriterionCategory;
-import com.hyrrapp.modules.recruitment.repository.JobScreeningCriteriaRepository;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
 import com.hyrrapp.modules.recruitment.service.CandidateScreeningRulesEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +33,7 @@ import java.util.*;
 public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRulesEngine {
 
     private final JobApplicationRepository jobApplicationRepository;
-    private final JobScreeningCriteriaRepository criteriaRepository;
+    private final ScreeningCriteriaJsonStore criteriaRepository;
     private final ObjectProvider<CandidateProfileService> candidateProfileServiceProvider;
     private final ObjectMapper objectMapper;
 
@@ -44,7 +44,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
                 .orElseThrow(() -> new ResourceNotFoundException("Application", "id", applicationId));
 
         Long jobId = application.getJobId();
-        JobScreeningCriteria criteria = criteriaRepository.findByJobIdAndIsActiveTrue(jobId)
+        ScreeningCriteriaSnapshot criteria = criteriaRepository.findByJobIdAndIsActiveTrue(jobId)
                 .orElse(null);
 
         CandidateProfileDto candidateProfile = null;
@@ -63,7 +63,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     @Override
     public CandidateScreeningEvaluationResultDto evaluateCandidateAgainstCriteria(
             JobApplication application,
-            JobScreeningCriteria criteria,
+            ScreeningCriteriaSnapshot criteria,
             CandidateProfileDto candidateProfile) {
 
         Long applicationId = application != null ? application.getId() : null;
@@ -104,7 +104,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
         double weightedScoreSum = 0.0;
         int totalWeights = 0;
 
-        for (JobScreeningCriterionItem item : criteria.getItems()) {
+        for (ScreeningCriterionSnapshot item : criteria.getItems()) {
             ScreeningItemEvaluationOutcomeDto outcome = evaluateItem(item, candidateProfile, formAnswers, application);
             outcomes.add(outcome);
 
@@ -192,7 +192,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateItem(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile,
             Map<String, Object> formAnswers,
             JobApplication application) {
@@ -214,7 +214,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateExperience(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile) {
 
         int threshold = item.getMinScore() != null ? item.getMinScore() : 1;
@@ -242,7 +242,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateSkill(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile) {
 
         String requiredSkillName = item.getName() != null ? item.getName().trim() : "";
@@ -271,7 +271,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateQualification(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile) {
 
         String requiredQual = item.getName() != null ? item.getName().trim().toLowerCase() : "";
@@ -303,7 +303,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateCertification(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile) {
 
         String requiredCert = item.getName() != null ? item.getName().trim().toLowerCase() : "";
@@ -332,7 +332,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateWorkAuthorization(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             Map<String, Object> formAnswers,
             CandidateProfileDto profile) {
 
@@ -358,7 +358,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateLocation(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             CandidateProfileDto profile,
             JobApplication application) {
 
@@ -389,7 +389,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto evaluateQuestion(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             Map<String, Object> formAnswers) {
 
         int maxScore = item.getMaxScore() != null ? item.getMaxScore() : 5;
@@ -426,7 +426,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
                 strVal, "Satisfactory answer", false);
     }
 
-    private ScreeningItemEvaluationOutcomeDto evaluateGenericRating(JobScreeningCriterionItem item) {
+    private ScreeningItemEvaluationOutcomeDto evaluateGenericRating(ScreeningCriterionSnapshot item) {
         int maxScore = item.getMaxScore() != null ? item.getMaxScore() : 5;
         return buildOutcome(item, EvaluationOutcome.NEEDS_REVIEW, 3, 60.0,
                 "MANUAL_RATING_REQUIRED",
@@ -435,7 +435,7 @@ public class CandidateScreeningRulesEngineImpl implements CandidateScreeningRule
     }
 
     private ScreeningItemEvaluationOutcomeDto buildOutcome(
-            JobScreeningCriterionItem item,
+            ScreeningCriterionSnapshot item,
             EvaluationOutcome status,
             int score,
             double percentageScore,

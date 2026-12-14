@@ -742,6 +742,18 @@ public class Module17PaymentFraudAndIdempotencyTest {
             secretSetting.setSettingKey("razorpay_webhook_secret");
             secretSetting.setSettingValue("wh_secret_abcdef123456");
             when(settingRepository.findBySettingKey("razorpay_webhook_secret")).thenReturn(Optional.of(secretSetting));
+            lenient().when(webhookEventRepository.findByEventIdForUpdate(any()))
+                    .thenAnswer(inv -> webhookEventRepository.findByEventId(inv.getArgument(0)));
+            lenient().when(paymentTransactionRepository.findByProviderAndProviderOrderIdForUpdate(any(), anyString()))
+                    .thenAnswer(inv -> paymentTransactionRepository.findByProviderOrderId(inv.getArgument(1)));
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    processingService, "paymentAllocationService",
+                    mock(com.hyrrapp.modules.billing.payment.service.PaymentAllocationService.class));
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    processingService, "invoiceRepository",
+                    mock(InvoiceRepository.class));
+            lenient().when(superAdminBillingService.generateInvoice(any()))
+                    .thenReturn(InvoiceEntity.builder().id(1L).build());
         }
 
         @Test
@@ -750,7 +762,7 @@ public class Module17PaymentFraudAndIdempotencyTest {
             String payload = "{\"event\":\"payment.captured\",\"id\":\"evt_rzp_valid_01\",\"payload\":{}}";
             String signature = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"; // 64 hex
 
-            when(razorpayHelper.verifyWebhookSignature(eq(payload), eq(signature), eq("wh_secret_abcdef123456")))
+            when(razorpayHelper.verifyWebhookSignature(any(byte[].class), eq(signature), eq("wh_secret_abcdef123456")))
                     .thenReturn(true);
             when(webhookEventRepository.findByProviderAndProviderEventId(PaymentProviderType.RAZORPAY, "evt_rzp_valid_01"))
                     .thenReturn(Optional.empty());
@@ -797,7 +809,7 @@ public class Module17PaymentFraudAndIdempotencyTest {
             String payload = "{\"event\":\"payment.captured\",\"id\":\"evt_rzp_dup_01\"}";
             String signature = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-            when(razorpayHelper.verifyWebhookSignature(eq(payload), eq(signature), any(String.class))).thenReturn(true);
+            when(razorpayHelper.verifyWebhookSignature(any(byte[].class), eq(signature), any(String.class))).thenReturn(true);
 
             BillingWebhookEventEntity existing = BillingWebhookEventEntity.builder()
                     .eventId("wh_evt_existing_999")
@@ -1189,6 +1201,7 @@ public class Module17PaymentFraudAndIdempotencyTest {
 
             SubscriptionEntity sub = SubscriptionEntity.builder()
                     .id(subId)
+                    .userId(101L)
                     .billingAccountId(1L)
                     .status(SubscriptionStatus.ACTIVE)
                     .planId(10L)
@@ -1210,6 +1223,9 @@ public class Module17PaymentFraudAndIdempotencyTest {
             SubscriptionRenewalEntity existingCompleted = SubscriptionRenewalEntity.builder()
                     .id(901L)
                     .subscriptionId(subId)
+                    .billingAccountId(1L)
+                    .periodStart(periodStart)
+                    .periodEnd(periodEnd)
                     .renewalOccurrenceRef(expectedOccurrenceRef)
                     .status(RenewalStatus.COMPLETED)
                     .build();

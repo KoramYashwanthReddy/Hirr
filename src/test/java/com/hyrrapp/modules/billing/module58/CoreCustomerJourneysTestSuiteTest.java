@@ -149,6 +149,13 @@ class CoreCustomerJourneysTestSuiteTest {
                     when(webhookEventRepo.findByEventId(e.getEventId())).thenReturn(Optional.of(e));
                     return e;
                 });
+        when(webhookEventRepo.findByEventIdForUpdate(anyString()))
+                .thenAnswer(inv -> webhookEventRepo.findByEventId(inv.getArgument(0)));
+        when(paymentTransactionRepo.findByProviderAndProviderOrderIdForUpdate(any(PaymentProviderType.class), anyString()))
+                .thenAnswer(inv -> paymentTransactionRepo.findByProviderOrderId(inv.getArgument(1)));
+        lenient().when(subscriptionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(checkoutSessionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(paymentTransactionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(webhookEventRepo.save(any(BillingWebhookEventEntity.class)))
                 .thenAnswer(inv -> {
                     BillingWebhookEventEntity e = inv.getArgument(0);

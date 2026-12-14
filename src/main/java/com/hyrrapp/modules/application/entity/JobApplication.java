@@ -1,5 +1,8 @@
 package com.hyrrapp.modules.application.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.hyrrapp.modules.auth.entity.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -7,6 +10,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -100,6 +105,12 @@ public class JobApplication {
     @Column(name = "form_version_id")
     private Long formVersionId;
 
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "form_snapshot", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode formSnapshot = JsonNodeFactory.instance.objectNode();
+
     @Column(name = "form_answers_json", columnDefinition = "TEXT")
     private String formAnswersJson;
 
@@ -185,6 +196,8 @@ public class JobApplication {
 
     @PrePersist
     protected void onCreate() {
+        // Keep the form snapshot in the existing lifecycle callback.
+        if (formSnapshot == null) formSnapshot = JsonNodeFactory.instance.objectNode();
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.status == null) {

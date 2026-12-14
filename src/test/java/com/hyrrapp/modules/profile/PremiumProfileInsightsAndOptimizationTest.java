@@ -50,7 +50,7 @@ public class PremiumProfileInsightsAndOptimizationTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private UserProfilePrivacyRepository userProfilePrivacyRepository;
@@ -74,7 +74,7 @@ public class PremiumProfileInsightsAndOptimizationTest {
     private UserDocumentRepository userDocumentRepository;
 
     @Mock
-    private UserJobPreferenceRepository userJobPreferenceRepository;
+    private UserJobPreferencesJsonStore userJobPreferenceRepository;
 
     @Mock
     private CompanyMemberRepository companyMemberRepository;

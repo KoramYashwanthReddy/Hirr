@@ -29,7 +29,7 @@ export const IntegrationGovernanceCompliancePanel: React.FC<Props> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-2xl font-bold font-space-grotesk mt-2 text-slate-900">
-            {summary?.complianceScorePercentage ?? 100}%
+            {summary ? `${summary.complianceScorePercentage}%` : '—'}
           </div>
           <p className="text-xs text-slate-500 mt-1">SOC-2 & ISO 27001 aligned</p>
         </div>
@@ -51,7 +51,9 @@ export const IntegrationGovernanceCompliancePanel: React.FC<Props> = ({
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-xs font-semibold text-emerald-500">SHA-256 Validated</span>
+            <span className={`text-xs font-semibold ${summary?.integrityVerified ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {summary ? (summary.integrityVerified ? 'SHA-256 Validated' : 'Verification Required') : '—'}
+            </span>
             <button
               onClick={onVerifyIntegrity}
               disabled={verifying}
@@ -89,7 +91,7 @@ export const IntegrationGovernanceCompliancePanel: React.FC<Props> = ({
                     <td className="py-2.5 px-3 font-semibold text-slate-900">{l.actor}</td>
                     <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500">{l.action}</td>
                     <td className="py-2.5 px-3 text-slate-500">{l.targetResource}</td>
-                    <td className="py-2.5 px-3 font-mono text-[10px] text-slate-500 truncate max-w-[140px]">{l.hash ?? 'e3b0c44298fc1c14...'}</td>
+                    <td className="py-2.5 px-3 font-mono text-[10px] text-slate-500 truncate max-w-[140px]">{l.hash || '—'}</td>
                     <td className="py-2.5 px-3">
                       {l.legalHold ? (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-500">ON HOLD</span>

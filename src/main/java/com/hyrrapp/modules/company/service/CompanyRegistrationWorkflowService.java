@@ -1,7 +1,5 @@
 package com.hyrrapp.modules.company.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.DuplicateResourceException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
@@ -44,8 +42,6 @@ public class CompanyRegistrationWorkflowService {
     private final CompanyVerificationCaseRepository verificationCaseRepository;
     private final VerificationStageRepository stageRepository;
     private final VerificationSignalRepository signalRepository;
-    private final CompanyRegistrationDraftRepository draftRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final CompanyWorkflowEngineService workflowEngineService;
     private final PasswordEncoder passwordEncoder;
@@ -53,25 +49,20 @@ public class CompanyRegistrationWorkflowService {
     private final EmailCommunicationService emailService;
     private final NotificationService notificationService;
     private final SuperAdminAuditLogService auditLogService;
-    private final ObjectMapper objectMapper;
 
     @Transactional
     public RegistrationDraftResponse saveDraft(String userEmail, RegistrationDraftRequest request) {
         User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
 
-        CompanyRegistrationDraft draft = draftRepository.findByUserId(user.getId())
-                .orElseGet(() -> CompanyRegistrationDraft.builder().user(user).build());
-
-        draft.setCurrentStep(request.getCurrentStep() != null ? request.getCurrentStep() : 1);
-        try {
-            draft.setDraftJson(objectMapper.writeValueAsString(request.getDraftData()));
-        } catch (Exception e) {
-            log.error("Failed to serialize draft data for user {}: {}", userEmail, e.getMessage());
-            throw new BadRequestException("Invalid draft data format");
-        }
-
-        draft = draftRepository.save(draft);
+        Map<String, Object> state = new HashMap<>(user.getOnboardingState());
+        Map<String, Object> draft = new HashMap<>();
+        draft.put("currentStep", request.getCurrentStep() != null ? request.getCurrentStep() : 1);
+        draft.put("draft", request.getDraftData() != null ? request.getDraftData() : Map.of());
+        draft.put("updatedAt", LocalDateTime.now().toString());
+        state.put("registrationDraft", draft);
+        user.setOnboardingState(state);
+        userRepository.save(user);
         return mapToDraftResponse(draft);
     }
 
@@ -80,12 +71,12 @@ public class CompanyRegistrationWorkflowService {
         User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
 
-        CompanyRegistrationDraft draft = draftRepository.findByUserId(user.getId())
-                .orElse(null);
-
-        if (draft == null) {
+        Object rawDraft = user.getOnboardingState().get("registrationDraft");
+        if (!(rawDraft instanceof Map<?, ?> rawMap)) {
             return RegistrationDraftResponse.builder().currentStep(1).draftData(Map.of()).build();
         }
+        Map<String, Object> draft = new HashMap<>();
+        rawMap.forEach((key, value) -> draft.put(String.valueOf(key), value));
         return mapToDraftResponse(draft);
     }
 
@@ -182,6 +173,13 @@ public class CompanyRegistrationWorkflowService {
                 .build();
 
         Company savedCompany = companyRepository.save(company);
+        Object ownerDraft = ownerUser.getOnboardingState().get("registrationDraft");
+        if (ownerDraft instanceof Map<?, ?> rawDraft) {
+            Map<String, Object> draft = new HashMap<>();
+            rawDraft.forEach((key, value) -> draft.put(String.valueOf(key), value));
+            savedCompany.setRegistrationDraft(draft);
+            companyRepository.save(savedCompany);
+        }
 
         // 5. Establish Member Relationship
         CompanyMember member = CompanyMember.builder()
@@ -221,20 +219,22 @@ public class CompanyRegistrationWorkflowService {
                 duplicateResult.getMatchedDetails());
 
         // 9. Create Onboarding record
-        CompanyOnboarding onboarding = CompanyOnboarding.builder()
-                .company(savedCompany)
-                .profileCompleted(true)
-                .verificationCompleted(false)
-                .teamInvited(false)
-                .firstJobCreated(false)
-                .workflowConfigured(false)
-                .notificationsConfigured(false)
-                .progressPercentage(25)
-                .build();
-        onboardingRepository.save(onboarding);
+        Map<String, Object> onboarding = new HashMap<>(savedCompany.getOnboardingState());
+        onboarding.put("profile_completed", true);
+        onboarding.put("verification_completed", false);
+        onboarding.put("team_invited", false);
+        onboarding.put("first_job_created", false);
+        onboarding.put("workflow_configured", false);
+        onboarding.put("notifications_configured", false);
+        onboarding.put("progress_percentage", 25);
+        savedCompany.setOnboardingState(onboarding);
+        companyRepository.save(savedCompany);
 
         // 10. Clean up draft if exists
-        draftRepository.deleteByUserId(ownerUser.getId());
+        Map<String, Object> ownerState = new HashMap<>(ownerUser.getOnboardingState());
+        ownerState.remove("registrationDraft");
+        ownerUser.setOnboardingState(ownerState);
+        userRepository.save(ownerUser);
 
         // 11. Audit Events & Super Admin Audit Logging
         workflowEngineService.logAuditEvent(vCase, ownerUser.getEmail(), "REGISTRATION_SUBMITTED", "REGISTRATION",
@@ -312,19 +312,15 @@ public class CompanyRegistrationWorkflowService {
         signalRepository.save(signal);
     }
 
-    private RegistrationDraftResponse mapToDraftResponse(CompanyRegistrationDraft draft) {
-        Map<String, Object> data = Map.of();
-        if (draft.getDraftJson() != null && !draft.getDraftJson().isBlank()) {
-            try {
-                data = objectMapper.readValue(draft.getDraftJson(), new TypeReference<Map<String, Object>>() {});
-            } catch (Exception e) {
-                log.warn("Failed to parse draft JSON: {}", e.getMessage());
-            }
+    private RegistrationDraftResponse mapToDraftResponse(Map<String, Object> draft) {
+        Map<String, Object> data = new HashMap<>();
+        if (draft.get("draft") instanceof Map<?, ?> raw) {
+            raw.forEach((key, value) -> data.put(String.valueOf(key), value));
         }
         return RegistrationDraftResponse.builder()
-                .currentStep(draft.getCurrentStep())
+                .currentStep(draft.get("currentStep") instanceof Number step ? step.intValue() : 1)
                 .draftData(data)
-                .updatedAt(draft.getUpdatedAt() != null ? draft.getUpdatedAt().toString() : null)
+                .updatedAt(draft.get("updatedAt") != null ? String.valueOf(draft.get("updatedAt")) : null)
                 .build();
     }
 }

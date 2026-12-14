@@ -5,6 +5,7 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.dto.EntitlementDecisionDto;
 import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService;
 import com.hyrrapp.modules.billing.exception.FeatureNotEntitledException;
@@ -125,6 +126,15 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
     }
 
+    private void stubCapability(Long accountId, String featureCode, boolean allowed) {
+        EntitlementDecisionDto decision = allowed
+                ? EntitlementDecisionDto.builder().featureCode(featureCode).decision("ALLOWED").allowed(true).build()
+                : EntitlementDecisionDto.builder().featureCode(featureCode).decision("DENIED").allowed(false)
+                        .reasonCode("SUBSCRIPTION_ENTITLEMENT_REQUIRED").build();
+        when(evaluationService.evaluateForTenant(eq(accountId), any(), eq(featureCode), anyLong(), any()))
+                .thenReturn(decision);
+    }
+
     // =========================================================================
     // 1. CANONICAL MATRIX REGISTRY TESTS
     // =========================================================================
@@ -181,9 +191,9 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Candidate on Free plan: core features allowed, Pro & Premium features denied")
         void testCandidateFreePlan() {
-            when(evaluationService.hasCapability(candidateAccount.getId(), "BASIC_APPLICATIONS")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS")).thenReturn(false);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "CAREER_COACH")).thenReturn(false);
+            stubCapability(candidateAccount.getId(), "BASIC_APPLICATIONS", true);
+            stubCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS", false);
+            stubCapability(candidateAccount.getId(), "CAREER_COACH", false);
 
             // Basic applications & Profile management allowed on Free
             FeatureAccessEvaluationDto basicApp = matrixService.evaluateAccess(candidateUser, "BASIC_APPLICATIONS", null, null, null);
@@ -206,9 +216,9 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Candidate on Pro plan: Pro features allowed, Premium features denied")
         void testCandidateProPlan() {
-            when(evaluationService.hasCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "UNLIMITED_RECRUITER_MESSAGING")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "CAREER_COACH")).thenReturn(false);
+            stubCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS", true);
+            stubCapability(candidateAccount.getId(), "UNLIMITED_RECRUITER_MESSAGING", true);
+            stubCapability(candidateAccount.getId(), "CAREER_COACH", false);
 
             FeatureAccessEvaluationDto aiInsights = matrixService.evaluateAccess(candidateUser, "AI_RESUME_INSIGHTS", null, candidateUser.getId(), null);
             assertTrue(aiInsights.isOverallAllowed());
@@ -225,10 +235,10 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Candidate on Premium plan: all Candidate Pro & Premium features unlocked")
         void testCandidatePremiumPlan() {
-            when(evaluationService.hasCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "CAREER_COACH")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "DIRECT_HIRING_MANAGER_INTRO")).thenReturn(true);
-            when(evaluationService.hasCapability(candidateAccount.getId(), "PROFILE_ANALYTICS_ADVANCED")).thenReturn(true);
+            stubCapability(candidateAccount.getId(), "AI_RESUME_INSIGHTS", true);
+            stubCapability(candidateAccount.getId(), "CAREER_COACH", true);
+            stubCapability(candidateAccount.getId(), "DIRECT_HIRING_MANAGER_INTRO", true);
+            stubCapability(candidateAccount.getId(), "PROFILE_ANALYTICS_ADVANCED", true);
 
             assertTrue(matrixService.evaluateAccess(candidateUser, "CAREER_COACH", null, null, null).isOverallAllowed());
             assertTrue(matrixService.evaluateAccess(candidateUser, "DIRECT_HIRING_MANAGER_INTRO", null, null, null).isOverallAllowed());
@@ -246,7 +256,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Recruiter: can search candidates with company Pro plan, but cannot manage seats")
         void testRecruiterRole() {
-            when(evaluationService.hasCapability(companyAccountA.getId(), "CANDIDATE_SEARCH")).thenReturn(true);
+            stubCapability(companyAccountA.getId(), "CANDIDATE_SEARCH", true);
 
             // Recruiter candidate search allowed
             FeatureAccessEvaluationDto searchDec = matrixService.evaluateAccess(recruiterUser, "CANDIDATE_SEARCH", testCompanyA.getId(), null, null);
@@ -262,7 +272,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Hiring Manager: can review candidates & collaborate, but cannot post jobs")
         void testHiringManagerRole() {
-            when(evaluationService.hasCapability(companyAccountA.getId(), "WORKSPACE_FEATURES_ADVANCED")).thenReturn(true);
+            stubCapability(companyAccountA.getId(), "WORKSPACE_FEATURES_ADVANCED", true);
 
             // Workspace features allowed
             FeatureAccessEvaluationDto wsDec = matrixService.evaluateAccess(hiringManagerUser, "WORKSPACE_FEATURES_ADVANCED", testCompanyA.getId(), null, null);
@@ -291,8 +301,8 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Company Owner & Admin: have full company administrative capabilities")
         void testCompanyOwnerAndAdmin() {
-            when(evaluationService.hasCapability(companyAccountA.getId(), "RECRUITER_SEATS")).thenReturn(true);
-            when(evaluationService.hasCapability(companyAccountA.getId(), "COMPANY_ANALYTICS_ADVANCED")).thenReturn(true);
+            stubCapability(companyAccountA.getId(), "RECRUITER_SEATS", true);
+            stubCapability(companyAccountA.getId(), "COMPANY_ANALYTICS_ADVANCED", true);
 
             assertTrue(matrixService.evaluateAccess(companyOwnerUser, "RECRUITER_SEATS", testCompanyA.getId(), null, null).isOverallAllowed());
             assertTrue(matrixService.evaluateAccess(companyAdminUser, "RECRUITER_SEATS", testCompanyA.getId(), null, null).isOverallAllowed());
@@ -342,7 +352,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @DisplayName("Security Defense: Candidate with Premium plan CANNOT access Recruiter features (RBAC enforcement)")
         void testPremiumUserCannotBypassRbac() {
             // Even if candidate has personal premium subscription
-            when(evaluationService.hasCapability(candidateAccount.getId(), "CANDIDATE_SEARCH")).thenReturn(true);
+            stubCapability(candidateAccount.getId(), "CANDIDATE_SEARCH", true);
 
             FeatureAccessEvaluationDto decision = matrixService.evaluateAccess(candidateUser, "CANDIDATE_SEARCH", testCompanyA.getId(), null, null);
             assertFalse(decision.isOverallAllowed());
@@ -353,7 +363,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Security Defense: Recruiter from Company A CANNOT access Company B features (Tenant Isolation)")
         void testTenantIsolationCrossCompanyDenied() {
-            when(evaluationService.hasCapability(companyAccountA.getId(), "CANDIDATE_SEARCH")).thenReturn(true);
+            stubCapability(companyAccountA.getId(), "CANDIDATE_SEARCH", true);
 
             // Recruiter is NOT a member of Company B
             when(companyMemberRepository.findByCompanyIdAndUserId(testCompanyB.getId(), recruiterUser.getId()))
@@ -370,7 +380,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @DisplayName("Security Defense: User CANNOT access/modify another user's private profile resource")
         void testResourceOwnershipEnforcement() {
             Long victimUserId = 999L;
-            when(evaluationService.hasCapability(candidateAccount.getId(), "PROFILE_ANALYTICS_BASIC")).thenReturn(true);
+            stubCapability(candidateAccount.getId(), "PROFILE_ANALYTICS_BASIC", true);
 
             // Candidate attempts to access victim's profile analytics
             FeatureAccessEvaluationDto decision = matrixService.evaluateAccess(candidateUser, "PROFILE_ANALYTICS_BASIC", null, victimUserId, null);
@@ -394,7 +404,7 @@ class AllRolesPremiumAndProFeatureMatrixTest {
         @Test
         @DisplayName("Security Defense: Usage quota limit exceeded blocks execution at Tier 4")
         void testUsageLimitExceededEnforcement() {
-            when(evaluationService.hasCapability(companyAccountA.getId(), "JOB_POSTINGS")).thenReturn(true);
+            stubCapability(companyAccountA.getId(), "JOB_POSTINGS", true);
             when(evaluationService.getNumericLimit(companyAccountA.getId(), "JOB_POSTINGS")).thenReturn(5L);
 
             // Under limit (4 postings) -> Allowed

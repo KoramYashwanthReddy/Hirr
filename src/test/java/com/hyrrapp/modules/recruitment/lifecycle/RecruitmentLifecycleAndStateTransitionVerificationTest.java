@@ -220,6 +220,7 @@ public class RecruitmentLifecycleAndStateTransitionVerificationTest {
                 .jobId(testJob.getId())
                 .jobTitle(testJob.getTitle())
                 .companyId(testCompany.getId())
+                .assignedRecruiterId(testRecruiterUser.getId())
                 .companyName(testCompany.getName())
                 .user(candidate)
                 .status(initialStatus)

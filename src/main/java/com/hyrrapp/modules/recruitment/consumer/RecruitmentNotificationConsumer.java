@@ -77,6 +77,10 @@ public class RecruitmentNotificationConsumer implements RecruitmentEventConsumer
         if (recipientEmail == null) {
             recipientEmail = (String) payload.get("recipientEmail");
         }
+        if (recipientUserId == null && (recipientEmail == null || recipientEmail.isBlank())) {
+            log.debug("RecruitmentNotificationConsumer: skipped event {} without a recipient", envelope.getEventId());
+            return;
+        }
 
         Long resourceId = null;
         try {

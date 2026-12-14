@@ -3,11 +3,13 @@ package com.hyrrapp.modules.integration.adapter.http;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.modules.integration.adapter.core.AdapterErrorCode;
 import com.hyrrapp.modules.integration.adapter.core.AdapterException;
+import com.hyrrapp.modules.integration.resilience.OutboundNetworkSecurityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
+import java.net.InetAddress;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -19,7 +21,12 @@ class AdapterHttpClientTest {
 
     @BeforeEach
     void setUp() {
-        httpClient = new AdapterHttpClient(new ObjectMapper());
+        httpClient = new AdapterHttpClient(new ObjectMapper(),
+                new OutboundNetworkSecurityService(false, host -> new InetAddress[]{
+                        "api.slack.com".equals(host)
+                                ? InetAddress.getByAddress(new byte[]{8, 8, 8, 8})
+                                : InetAddress.getByName(host)
+                }), null, null);
     }
 
     @Test

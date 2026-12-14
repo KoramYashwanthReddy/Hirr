@@ -1,8 +1,13 @@
 package com.hyrrapp.modules.superadmin.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.*;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "companies")
@@ -16,6 +21,34 @@ public class Company {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "onboarding_state", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> onboardingState = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "registration_draft", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> registrationDraft = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @JsonIgnore
+    @Column(name = "job_form_templates", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private Map<String, Object> jobFormTemplates = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @JsonIgnore
+    @Column(name = "job_requisition_workflow_templates", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private Map<String, Object> jobRequisitionWorkflowTemplates = new HashMap<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @JsonIgnore
+    @Column(name = "hiring_templates", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private Map<String, Object> hiringTemplates = new HashMap<>();
 
     @Column(nullable = false)
     private String name;

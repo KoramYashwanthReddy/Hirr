@@ -228,6 +228,7 @@ class RecommendationSecurityAndTenantIsolationTest {
         // Attempt cross-tenant breach: Owner A -> Company B
         mockMvc.perform(get("/api/v1/recommendations/unified/company/" + companyB.getId() + "/intelligence")
                         .header("Authorization", "Bearer " + tokenOwnerA)
+                        .header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
@@ -239,6 +240,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         mockMvc.perform(get("/api/v1/recommendations/unified/company/" + companyA.getId() + "/intelligence")
                         .header("Authorization", "Bearer " + tokenOwnerA)
+                        .header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))

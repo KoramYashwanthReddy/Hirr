@@ -20,14 +20,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   const toggleExpand = (id: string) => setExpandedItems((prev) => ({ ...prev, [id]: !prev[id] }));
 
+  const matchesPath = (current: string, target: string) => {
+    const normalized = current.replace(/^\/app(?=\/)/, '').replace(/^\/super-admin(?=\/|$)/, '/system-admin');
+    return normalized === target || normalized === `${target}/` || current === target || current === `${target}/`;
+  };
+
   const isItemActive = (item: AdminNavItem) => {
     const p = location.pathname;
-    if (p === item.path || p === `${item.path}/` || p === `/app${item.path}` || p === `/app${item.path}/`) return true;
+    if (matchesPath(p, item.path)) return true;
     if (item.path === '/system-admin') {
-      return p === '/system-admin' || p === '/system-admin/' || p === '/app/system-admin' || p === '/app/system-admin/';
+      return matchesPath(p, '/system-admin');
     }
-    if (item.path !== '/' && (p.startsWith(`${item.path}/`) || p.startsWith(`/app${item.path}/`))) return true;
-    return item.subItems?.some((sub) => p === sub.path || p === `${sub.path}/` || p === `/app${sub.path}` || p === `/app${sub.path}/`) ?? false;
+    const normalized = p.replace(/^\/app(?=\/)/, '').replace(/^\/super-admin(?=\/|$)/, '/system-admin');
+    if (item.path !== '/' && normalized.startsWith(`${item.path}/`)) return true;
+    return item.subItems?.some((sub) => matchesPath(p, sub.path)) ?? false;
   };
 
   const handleLogout = () => {

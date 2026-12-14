@@ -9,7 +9,7 @@ export interface CompanyCustomRolesPageProps {
 export const CompanyCustomRolesPage: React.FC<CompanyCustomRolesPageProps> = ({
   activeRole = 'COMPANY_OWNER',
 }) => (
-  <CompanyRoleLayout pageTitle="Custom Roles">
+  <CompanyRoleLayout pageTitle="Custom Roles" activeRole={activeRole}>
     <CompanyCustomRolesSection activeRole={activeRole} />
   </CompanyRoleLayout>
 );

@@ -18,7 +18,7 @@ import com.hyrrapp.modules.superadmin.entity.ModerationReport;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.ModerationReportRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,7 @@ class RelationshipIntegrityServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private CompanyRepository companyRepository;

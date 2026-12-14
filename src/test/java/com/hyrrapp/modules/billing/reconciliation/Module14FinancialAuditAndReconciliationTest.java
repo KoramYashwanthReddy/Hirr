@@ -263,15 +263,15 @@ class Module14FinancialAuditAndReconciliationTest {
             tx.setId(11L);
             tx.setTransactionNo("TXN-10002");
             tx.setBillingAccountId(100L);
-            tx.setProviderOrderId("order_invalid_999");
-            tx.setProviderPaymentId("pay_invalid_999");
+            tx.setProviderOrderId("order_Invalid9990001");
+            tx.setProviderPaymentId("pay_Invalid9990001");
             tx.setAmount(new BigDecimal("5000.00"));
             tx.setCurrency("INR");
             tx.setStatus(TransactionStatus.PENDING);
             tx.setCreatedAt(LocalDateTime.now().minusMinutes(5));
 
             when(paymentTransactionRepository.findAll()).thenReturn(List.of(tx));
-            when(mockGatewayAdapter.getPaymentStatus("order_invalid_999", "pay_invalid_999"))
+            when(mockGatewayAdapter.getPaymentStatus("order_Invalid9990001", "pay_Invalid9990001"))
                     .thenThrow(new PaymentProviderException(PaymentProviderType.RAZORPAY, PaymentErrorCategory.INVALID_REQUEST, "Order not found on Razorpay"));
 
             List<ReconciliationDiscrepancyEntity> discrepancies = discrepancyDetectionService.detectDiscrepancies(ReconciliationScope.PAYMENT, null);
@@ -307,8 +307,8 @@ class Module14FinancialAuditAndReconciliationTest {
             tx.setId(13L);
             tx.setTransactionNo("TXN-10004");
             tx.setBillingAccountId(100L);
-            tx.setProviderOrderId("order_mismatch_1");
-            tx.setProviderPaymentId("pay_mismatch_1");
+            tx.setProviderOrderId("order_Mismatch000001");
+            tx.setProviderPaymentId("pay_Mismatch000001");
             tx.setAmount(new BigDecimal("5000.00"));
             tx.setCurrency("INR");
             tx.setStatus(TransactionStatus.SUCCEEDED);
@@ -318,13 +318,13 @@ class Module14FinancialAuditAndReconciliationTest {
             when(invoiceRepository.findByTransactionId(13L)).thenReturn(Optional.of(new InvoiceEntity()));
 
             PaymentStatusResult gatewayResult = PaymentStatusResult.builder()
-                    .providerOrderId("order_mismatch_1")
-                    .providerPaymentId("pay_mismatch_1")
+                    .providerOrderId("order_Mismatch000001")
+                    .providerPaymentId("pay_Mismatch000001")
                     .amount(new BigDecimal("5000.00"))
                     .currency("INR")
                     .status(PaymentNormalizedStatus.FAILED)
                     .build();
-            when(mockGatewayAdapter.getPaymentStatus("order_mismatch_1", "pay_mismatch_1")).thenReturn(gatewayResult);
+            when(mockGatewayAdapter.getPaymentStatus("order_Mismatch000001", "pay_Mismatch000001")).thenReturn(gatewayResult);
 
             List<ReconciliationDiscrepancyEntity> discrepancies = discrepancyDetectionService.detectDiscrepancies(ReconciliationScope.PAYMENT, null);
             assertThat(discrepancies).anyMatch(d -> "RULE_PAYMENT_STATUS_MISMATCH_FAILED_ON_GATEWAY".equals(d.getDetectionRule()) &&
@@ -338,8 +338,8 @@ class Module14FinancialAuditAndReconciliationTest {
             tx.setId(14L);
             tx.setTransactionNo("TXN-10005");
             tx.setBillingAccountId(100L);
-            tx.setProviderOrderId("order_amt_diff");
-            tx.setProviderPaymentId("pay_amt_diff");
+            tx.setProviderOrderId("order_AmtDiff0000001");
+            tx.setProviderPaymentId("pay_AmtDiff0000001");
             tx.setAmount(new BigDecimal("5000.00"));
             tx.setCurrency("INR");
             tx.setStatus(TransactionStatus.SUCCEEDED);
@@ -349,13 +349,13 @@ class Module14FinancialAuditAndReconciliationTest {
             when(invoiceRepository.findByTransactionId(14L)).thenReturn(Optional.of(new InvoiceEntity()));
 
             PaymentStatusResult gatewayResult = PaymentStatusResult.builder()
-                    .providerOrderId("order_amt_diff")
-                    .providerPaymentId("pay_amt_diff")
+                    .providerOrderId("order_AmtDiff0000001")
+                    .providerPaymentId("pay_AmtDiff0000001")
                     .amount(new BigDecimal("4000.00"))
                     .currency("INR")
                     .status(PaymentNormalizedStatus.SUCCEEDED)
                     .build();
-            when(mockGatewayAdapter.getPaymentStatus("order_amt_diff", "pay_amt_diff")).thenReturn(gatewayResult);
+            when(mockGatewayAdapter.getPaymentStatus("order_AmtDiff0000001", "pay_AmtDiff0000001")).thenReturn(gatewayResult);
 
             List<ReconciliationDiscrepancyEntity> discrepancies = discrepancyDetectionService.detectDiscrepancies(ReconciliationScope.PAYMENT, null);
             assertThat(discrepancies).anyMatch(d -> "RULE_PAYMENT_GATEWAY_AMOUNT_MISMATCH".equals(d.getDetectionRule()) &&

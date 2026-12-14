@@ -108,17 +108,12 @@ public class PerformanceAndResourceLeakRegressionTest {
     }
 
     @Test
-    @DisplayName("Task 3: OAuthStateServiceImpl prunes expired states and enforces upper limit")
-    void testOAuthStateServicePruning() {
-        OAuthStateServiceImpl oauthService = new OAuthStateServiceImpl();
-
-        for (int i = 0; i < 50; i++) {
-            oauthService.generateState(OAuthProvider.GOOGLE, "verifier_" + i, "browser-binding_" + i);
-        }
-
-        assertThat(oauthService.getActiveStateCount()).isEqualTo(50);
-        oauthService.cleanupExpiredStates();
-        assertThat(oauthService.getActiveStateCount()).isLessThanOrEqualTo(50);
+    @DisplayName("Task 3: OAuth state creation fails closed when Redis is unavailable")
+    void testOAuthStateFailsClosedWithoutRedis() {
+        OAuthStateServiceImpl oauthService = new OAuthStateServiceImpl((org.springframework.data.redis.core.StringRedisTemplate) null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                oauthService.generateState(OAuthProvider.GOOGLE, "verifier", "browser-binding"))
+                .hasMessageContaining("storage is unavailable");
     }
 
     @Test

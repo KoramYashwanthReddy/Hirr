@@ -41,7 +41,7 @@ import static org.mockito.Mockito.*;
 public class CandidateCareerAndJobPreferencesTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserEducationRepository educationRepository;
     @Mock private UserExperienceRepository experienceRepository;
     @Mock private UserCertificationRepository certificationRepository;
@@ -58,8 +58,8 @@ public class CandidateCareerAndJobPreferencesTest {
     @Mock private UserCauseRepository causeRepository;
     @Mock private UserCareerBreakRepository careerBreakRepository;
     @Mock private UserDocumentRepository userDocumentRepository;
-    @Mock private UserJobPreferenceRepository jobPreferenceRepository;
-    @Mock private UserCareerGoalRepository careerGoalRepository;
+    @Mock private UserJobPreferencesJsonStore jobPreferenceRepository;
+    @Mock private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock private ProfileDocumentStorageService documentStorageService;
     @Mock private NotificationService notificationService;
     @Mock private ProfileIdentityService profileIdentityService;

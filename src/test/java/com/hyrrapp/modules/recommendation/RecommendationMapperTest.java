@@ -52,7 +52,7 @@ class RecommendationMapperTest {
         assertThat(dto.getCompanyName()).isEqualTo("Acme Global");
         assertThat(dto.getCompanyId()).isEqualTo(55L);
         assertThat(dto.getLocation()).isEqualTo("San Francisco, CA");
-        assertThat(dto.getEmploymentType()).isEqualTo("FULL_TIME");
+        assertThat(dto.getEmploymentType()).isEqualTo("Full-time");
         assertThat(dto.getSalaryRange()).isEqualTo("$160k - $210k");
         assertThat(dto.getRequiredSkills()).contains("Java", "Spring Boot", "AWS", "Docker");
         assertThat(dto.getMatchedSkills()).contains("Java", "AWS");

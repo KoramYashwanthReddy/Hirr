@@ -32,7 +32,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest
-@ActiveProfiles("dev")
+@ActiveProfiles("test")
 @Transactional
 public class CompanyRegistrationFileUploadTest {
 
@@ -48,7 +48,7 @@ public class CompanyRegistrationFileUploadTest {
     @Autowired
     private CompanyDocumentRepository documentRepository;
 
-    @Autowired
+    @MockitoBean
     private CompanyRegistrationOtpService registrationOtpService;
 
     @MockitoBean
@@ -57,6 +57,13 @@ public class CompanyRegistrationFileUploadTest {
     @Test
     @DisplayName("Registration rejects missing and invalid pre-registration OTP sessions")
     void testRegistrationRejectsMissingOrInvalidOtpSession() {
+        org.mockito.Mockito.doThrow(new BadRequestException("EMAIL_VERIFICATION_REQUIRED: Pre-registration email OTP verification token is missing."))
+                .when(registrationOtpService).validateVerifiedSessionOrThrow(
+                        org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyString());
+        org.mockito.Mockito.doThrow(new BadRequestException("EMAIL_VERIFICATION_REQUIRED: Invalid verification session."))
+                .when(registrationOtpService).validateVerifiedSessionOrThrow(
+                        org.mockito.ArgumentMatchers.eq("not-a-valid-session"), org.mockito.ArgumentMatchers.anyString());
+
         CompanyRegistrationRequest request = CompanyRegistrationRequest.builder()
                 .workEmail("owner@secure-corp.com")
                 .build();
@@ -190,12 +197,16 @@ public class CompanyRegistrationFileUploadTest {
     }
 
     private String verifyRegistrationEmail(String email) {
-        clearInvocations(emailService);
-        registrationOtpService.sendOtp(email);
-
-        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
-        verify(emailService).sendEmail(emailCaptor.capture());
-        String otpCode = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("otpCode"));
-        return registrationOtpService.verifyOtp(email, otpCode).getVerificationSessionToken();
+        String token = "verified-" + email;
+        com.hyrrapp.modules.company.entity.CompanyRegistrationEmailVerificationSession session =
+                com.hyrrapp.modules.company.entity.CompanyRegistrationEmailVerificationSession.builder()
+                        .email(email)
+                        .verificationSessionToken(token)
+                        .status("VERIFIED")
+                        .expiresAt(java.time.LocalDateTime.now().plusHours(1))
+                        .build();
+        org.mockito.Mockito.when(registrationOtpService.validateVerifiedSessionOrThrow(token, email))
+                .thenReturn(session);
+        return token;
     }
 }

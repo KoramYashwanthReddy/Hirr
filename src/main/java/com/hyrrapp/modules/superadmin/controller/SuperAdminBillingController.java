@@ -780,13 +780,13 @@ public class SuperAdminBillingController {
     }
 
     // 16. Coupons, Promotions & Discount Engine (Module 10)
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @GetMapping("/coupons/stats")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getCouponStats() {
         return ResponseEntity.ok(ApiResponse.success("Coupon statistics retrieved", couponService.getCouponStats()));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @GetMapping("/coupons")
     public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<CouponDto>>> listCoupons(
             @RequestParam(required = false) CouponStatus status,
@@ -799,7 +799,7 @@ public class SuperAdminBillingController {
                 couponService.listCoupons(status, search, pageable)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @PostMapping("/coupons")
     public ResponseEntity<ApiResponse<CouponDto>> createCoupon(
             @Valid @RequestBody CreateCouponRequest request,
@@ -809,13 +809,13 @@ public class SuperAdminBillingController {
                 ApiResponse.success("Coupon created successfully", couponService.createCoupon(request, actor)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @GetMapping("/coupons/{id}")
     public ResponseEntity<ApiResponse<CouponDto>> getCouponById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success("Coupon details retrieved", couponService.getCouponById(id)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @PutMapping("/coupons/{id}")
     public ResponseEntity<ApiResponse<CouponDto>> updateCoupon(
             @PathVariable Long id,
@@ -826,7 +826,7 @@ public class SuperAdminBillingController {
                 couponService.updateCoupon(id, request, actor)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @PostMapping("/coupons/{id}/publish")
     public ResponseEntity<ApiResponse<CouponDto>> publishCoupon(
             @PathVariable Long id,
@@ -836,7 +836,7 @@ public class SuperAdminBillingController {
                 couponService.publishCoupon(id, actor)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @PostMapping("/coupons/{id}/disable")
     public ResponseEntity<ApiResponse<CouponDto>> disableCoupon(
             @PathVariable Long id,
@@ -846,7 +846,7 @@ public class SuperAdminBillingController {
                 couponService.disableCoupon(id, actor)));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @DeleteMapping("/coupons/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteCoupon(
             @PathVariable Long id,
@@ -856,7 +856,7 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Coupon deleted successfully", null));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
     @GetMapping("/coupons/{id}/redemptions")
     public ResponseEntity<ApiResponse<List<CouponRedemptionDto>>> listCouponRedemptions(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success("Coupon redemptions retrieved",

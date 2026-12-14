@@ -379,6 +379,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(companyA.getId())
+                .assignedRecruiterId(recruiterA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Architect")
                 .status(ApplicationStatus.INTERVIEW)
@@ -474,6 +475,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(companyA.getId())
+                .assignedRecruiterId(recruiterA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Staff Cloud Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -533,6 +535,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(companyA.getId())
+                .assignedRecruiterId(recruiterA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Security Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -721,12 +724,14 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
 
         // 2. COMPANY_ADMIN accesses admin analytics -> 200 OK
         mockMvc.perform(get("/api/v1/calendar/admin/analytics")
-                        .header("Authorization", "Bearer " + companyAdminAToken))
+                        .header("Authorization", "Bearer " + companyAdminAToken)
+                        .header("X-Company-ID", companyA.getId()))
                 .andExpect(status().isOk());
 
         // 3. RECRUITER accesses analytics -> 200 OK
         mockMvc.perform(get("/api/v1/calendar/admin/analytics")
-                        .header("Authorization", "Bearer " + recruiterAToken))
+                        .header("Authorization", "Bearer " + recruiterAToken)
+                        .header("X-Company-ID", companyA.getId()))
                 .andExpect(status().isOk());
 
         // 4. RECRUITER attempts audit logs -> 403 Forbidden

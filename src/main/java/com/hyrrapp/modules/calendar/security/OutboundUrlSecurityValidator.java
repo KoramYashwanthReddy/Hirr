@@ -3,6 +3,7 @@ package com.hyrrapp.modules.calendar.security;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.calendar.dto.ValidateUrlResponse;
 import com.hyrrapp.modules.calendar.service.CalendarSecurityAuditService;
+import com.hyrrapp.modules.integration.resilience.HostAddressResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.util.Set;
 public class OutboundUrlSecurityValidator {
 
     private final CalendarSecurityAuditService auditService;
+    private final HostAddressResolver hostAddressResolver;
 
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https");
 
@@ -97,7 +99,7 @@ public class OutboundUrlSecurityValidator {
             // DNS / IP resolution check
             InetAddress[] addresses;
             try {
-                addresses = InetAddress.getAllByName(host);
+                addresses = hostAddressResolver.resolve(host);
             } catch (Exception ex) {
                 // If DNS fails to resolve, reject it as unresolvable host
                 return ValidateUrlResponse.builder()

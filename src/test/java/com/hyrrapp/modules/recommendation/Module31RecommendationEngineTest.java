@@ -40,8 +40,8 @@ import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
 import com.hyrrapp.modules.user.repository.UserExperienceRepository;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,10 +72,10 @@ public class Module31RecommendationEngineTest {
 
     // Dependencies for Scoring Engine
     @Mock private JobPostingRepository jobPostingRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserSkillRepository userSkillRepository;
     @Mock private UserExperienceRepository userExperienceRepository;
-    @Mock private UserJobPreferenceRepository userJobPreferenceRepository;
+    @Mock private UserJobPreferencesJsonStore userJobPreferenceRepository;
 
     // Dependencies for Career Insights & Next-Best-Action
     @Mock private JobApplicationRepository jobApplicationRepository;

@@ -14,6 +14,13 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.BillingInterval;
+import com.hyrrapp.modules.billing.entity.PlanAudience;
+import com.hyrrapp.modules.billing.entity.SubscriptionEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionPlanEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionStatus;
+import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.automation.entity.ConsumerInboxEntity;
 import com.hyrrapp.modules.automation.repository.ConsumerInboxRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
@@ -33,6 +40,8 @@ import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.entity.*;
 import com.hyrrapp.modules.recruitment.enums.*;
 import com.hyrrapp.modules.recruitment.repository.*;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -85,6 +94,12 @@ public class RecruitmentCrossServiceIntegrationTest {
     private CompanyRepository companyRepository;
 
     @Autowired
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    @Autowired
     private CompanyMemberRepository companyMemberRepository;
 
     @Autowired
@@ -94,7 +109,7 @@ public class RecruitmentCrossServiceIntegrationTest {
     private JobApplicationRepository jobApplicationRepository;
 
     @Autowired
-    private JobScreeningCriteriaRepository criteriaRepository;
+    private ScreeningCriteriaJsonStore criteriaRepository;
 
     @Autowired
     private ApplicationScreeningAssessmentRepository assessmentRepository;
@@ -182,6 +197,26 @@ public class RecruitmentCrossServiceIntegrationTest {
                 .verification("VERIFIED")
                 .build());
 
+        SubscriptionPlanEntity recruitmentPlan = subscriptionPlanRepository.save(SubscriptionPlanEntity.builder()
+                .name("Recruitment Integration Enterprise")
+                .code("RECRUITMENT_ENTERPRISE_M37")
+                .audience(PlanAudience.COMPANY)
+                .billingInterval(BillingInterval.MONTHLY)
+                .price(new BigDecimal("100.00"))
+                .build());
+        for (Company company : List.of(companyAlpha, companyBeta)) {
+            subscriptionRepository.save(SubscriptionEntity.builder()
+                    .companyId(company.getId())
+                    .planId(recruitmentPlan.getId())
+                    .subscriberType(PlanAudience.COMPANY)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .billingInterval(BillingInterval.MONTHLY)
+                    .currentPrice(recruitmentPlan.getPrice())
+                    .startDate(LocalDateTime.now().minusDays(1))
+                    .currentPeriodEnd(LocalDateTime.now().plusMonths(1))
+                    .build());
+        }
+
         // 2. Setup Persona Users & Memberships
         ownerCompanyAlpha = createTestUser("Alpha Owner", "m37_owner@alphacorp.example.com", Role.COMPANY_OWNER);
         CompanyMember memberOwner = companyMemberRepository.save(CompanyMember.builder()
@@ -251,6 +286,7 @@ public class RecruitmentCrossServiceIntegrationTest {
                 .companyName(companyAlpha.getName())
                 .jobTitle(jobAlpha.getTitle())
                 .user(candidateUser)
+                .assignedRecruiterId(recruiterCompanyAlpha.getId())
                 .candidateNameSnapshot(candidateUser.getName())
                 .candidateEmailSnapshot(candidateUser.getEmail())
                 .status(ApplicationStatus.APPLIED)
@@ -370,7 +406,7 @@ public class RecruitmentCrossServiceIntegrationTest {
         assertThat(verifiedDoc.getVerificationStatus()).isEqualTo(DocumentVerificationStatus.VERIFIED);
 
         // Step 3: Screening criteria & assessment
-        JobScreeningCriteria criteria = criteriaRepository.save(JobScreeningCriteria.builder()
+        ScreeningCriteriaSnapshot criteria = criteriaRepository.save(ScreeningCriteriaSnapshot.builder()
                 .jobId(jobAlpha.getId())
                 .companyId(companyAlpha.getId())
                 .version(1)
@@ -503,9 +539,10 @@ public class RecruitmentCrossServiceIntegrationTest {
                         .param("period", "30d")
                         .param("companyId", companyAlpha.getId().toString())
                         .header("Authorization", "Bearer " + tokenRecruiterCompanyBeta)
-                        .header("X-Company-Id", companyBeta.getId().toString())
+                .header("X-Company-Id", companyAlpha.getId().toString())
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
@@ -514,9 +551,10 @@ public class RecruitmentCrossServiceIntegrationTest {
         mockMvc.perform(get("/api/recruitment/documents/applications/" + applicationAlpha.getId())
                         .param("companyId", companyAlpha.getId().toString())
                         .header("Authorization", "Bearer " + tokenRecruiterCompanyBeta)
-                        .header("X-Company-Id", companyBeta.getId().toString())
+                .header("X-Company-Id", companyAlpha.getId().toString())
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized()); // Or 403 Forbidden depending on filter chain
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test

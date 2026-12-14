@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.support.attachment.dto.SupportAttachmentDto;
+import com.hyrrapp.modules.support.attachment.security.AttachmentValidationPipeline;
 import com.hyrrapp.modules.support.attachment.service.SupportAttachmentService;
 import com.hyrrapp.modules.support.attachment.service.impl.SupportAttachmentServiceImpl;
 import com.hyrrapp.modules.support.attachment.storage.LocalFileSystemSupportAttachmentStorageService;
@@ -41,12 +42,18 @@ class CustomerAttachmentIsolationAndLeakageTest {
 
         storageService = new LocalFileSystemSupportAttachmentStorageService(tempDir.toString());
 
+        AttachmentValidationPipeline pipeline = Mockito.mock(AttachmentValidationPipeline.class);
+        when(pipeline.processAttachment(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
+                .thenReturn(new AttachmentValidationPipeline.PipelineResult(
+                        "AVAILABLE", "PASSED", "CLEAN", "RULE_BASED", null, null, false, null, 1L));
+
         attachmentService = new SupportAttachmentServiceImpl(
                 objectMapper,
                 storageService,
-                null,
+                SupportAttachmentTestRepository.inMemory(),
                 ticketService,
-                ticketHistoryService
+                ticketHistoryService,
+                pipeline
         );
 
         // Ticket 1: Jane Candidate (Personal, GLOBAL)

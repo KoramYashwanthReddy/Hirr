@@ -6,11 +6,11 @@ import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.jobs.authenticity.dto.*;
 import com.hyrrapp.modules.jobs.authenticity.entity.EmployerVerificationRequest;
 import com.hyrrapp.modules.jobs.authenticity.entity.JobFraudReport;
-import com.hyrrapp.modules.jobs.authenticity.entity.JobRiskAssessment;
+import com.hyrrapp.modules.jobs.authenticity.document.RiskSnapshot;
 import com.hyrrapp.modules.jobs.authenticity.enums.*;
 import com.hyrrapp.modules.jobs.authenticity.repository.EmployerVerificationRequestRepository;
 import com.hyrrapp.modules.jobs.authenticity.repository.JobFraudReportRepository;
-import com.hyrrapp.modules.jobs.authenticity.repository.JobRiskAssessmentRepository;
+import com.hyrrapp.modules.jobs.authenticity.store.RiskJsonStore;
 import com.hyrrapp.modules.jobs.authenticity.rules.*;
 import com.hyrrapp.modules.jobs.authenticity.service.EmployerVerificationService;
 import com.hyrrapp.modules.jobs.authenticity.service.JobFraudReportingService;
@@ -54,7 +54,7 @@ class Module29JobAuthenticityAndFraudReportingIntegrationTest {
     private JobPostingRepository jobPostingRepository;
 
     @Mock
-    private JobRiskAssessmentRepository riskAssessmentRepository;
+    private RiskJsonStore riskAssessmentRepository;
 
     @Mock
     private JobFraudReportRepository fraudReportRepository;
@@ -275,8 +275,8 @@ class Module29JobAuthenticityAndFraudReportingIntegrationTest {
 
         when(jobPostingRepository.findById(101L)).thenReturn(Optional.of(scamJob));
         when(riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(101L)).thenReturn(Optional.empty());
-        when(riskAssessmentRepository.save(any(JobRiskAssessment.class))).thenAnswer(invocation -> {
-            JobRiskAssessment a = invocation.getArgument(0);
+        when(riskAssessmentRepository.save(any(RiskSnapshot.class))).thenAnswer(invocation -> {
+            RiskSnapshot a = invocation.getArgument(0);
             a.setId(501L);
             return a;
         });
@@ -292,7 +292,7 @@ class Module29JobAuthenticityAndFraudReportingIntegrationTest {
 
         // Verify publication eligibility is rejected
         when(riskAssessmentRepository.findTopByJobIdOrderByAssessmentTimestampDesc(101L))
-                .thenReturn(Optional.of(JobRiskAssessment.builder()
+                .thenReturn(Optional.of(RiskSnapshot.builder()
                         .riskLevel(JobRiskLevel.CRITICAL)
                         .requiresReview(true)
                         .isOverridden(false)
@@ -305,7 +305,7 @@ class Module29JobAuthenticityAndFraudReportingIntegrationTest {
     @Test
     @DisplayName("JobRiskAssessmentService: human override clears review requirement and is preserved against stale automation")
     void testHumanOverridePreserved() {
-        JobRiskAssessment existingAssessment = JobRiskAssessment.builder()
+        RiskSnapshot existingAssessment = RiskSnapshot.builder()
                 .id(200L)
                 .jobId(102L)
                 .riskLevel(JobRiskLevel.HIGH)
@@ -318,7 +318,7 @@ class Module29JobAuthenticityAndFraudReportingIntegrationTest {
         JobPosting job = JobPosting.builder().id(102L).title("Senior Architect").company("Tech Corp").build();
         when(riskAssessmentRepository.findById(200L)).thenReturn(Optional.of(existingAssessment));
         when(jobPostingRepository.findById(102L)).thenReturn(Optional.of(job));
-        when(riskAssessmentRepository.save(any(JobRiskAssessment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(riskAssessmentRepository.save(any(RiskSnapshot.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         JobRiskAssessmentDto overridden = riskAssessmentService.overrideAssessment(
                 200L,

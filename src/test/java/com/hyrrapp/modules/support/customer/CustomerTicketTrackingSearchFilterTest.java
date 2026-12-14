@@ -87,13 +87,15 @@ class CustomerTicketTrackingSearchFilterTest {
     @Test
     @DisplayName("Search matches case-insensitively across publicReference, subject, and category")
     void testSearch_CaseInsensitiveSubstring() {
-        TicketPageResponse<TicketDto> mockTickets = TicketPageResponse.<TicketDto>builder()
-                .items(Arrays.asList(ticket1, ticket2, ticket3))
-                .totalElements(3)
-                .build();
+        when(supportTicketService.searchRequesterTickets(
+                eq(2L), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(),
+                eq("PARSER"), anyString(), anyBoolean(), eq(0), eq(10)))
+                .thenReturn(TicketPageResponse.<TicketDto>builder().items(Arrays.asList(ticket1)).totalElements(1).build());
 
-        when(supportTicketService.getRequesterTickets(eq(2L), anyInt(), anyInt(), isNull()))
-                .thenReturn(mockTickets);
+        when(supportTicketService.searchRequesterTickets(
+                eq(2L), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(),
+                eq("srch02"), anyString(), anyBoolean(), eq(0), eq(10)))
+                .thenReturn(TicketPageResponse.<TicketDto>builder().items(Arrays.asList(ticket2)).totalElements(1).build());
 
         // Search for "parser"
         CustomerTicketSearchCriteria crit1 = CustomerTicketSearchCriteria.builder()
@@ -125,13 +127,10 @@ class CustomerTicketTrackingSearchFilterTest {
     @Test
     @DisplayName("Conjunctive filtering correctly applies category and status criteria")
     void testFiltering_StatusAndCategory() {
-        TicketPageResponse<TicketDto> mockTickets = TicketPageResponse.<TicketDto>builder()
-                .items(Arrays.asList(ticket1, ticket2, ticket3))
-                .totalElements(3)
-                .build();
-
-        when(supportTicketService.getRequesterTickets(eq(2L), anyInt(), anyInt(), isNull()))
-                .thenReturn(mockTickets);
+        when(supportTicketService.searchRequesterTickets(
+                eq(2L), isNull(), eq("IN_PROGRESS"), eq("Messaging"), isNull(), isNull(), isNull(),
+                isNull(), anyString(), anyBoolean(), eq(0), eq(10)))
+                .thenReturn(TicketPageResponse.<TicketDto>builder().items(Arrays.asList(ticket2)).totalElements(1).build());
 
         CustomerTicketSearchCriteria criteria = CustomerTicketSearchCriteria.builder()
                 .status("IN_PROGRESS")

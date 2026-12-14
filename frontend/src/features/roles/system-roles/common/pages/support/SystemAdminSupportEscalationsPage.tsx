@@ -8,7 +8,7 @@ export interface SystemAdminSupportEscalationsPageProps {
 export const SystemAdminSupportEscalationsPage: React.FC<SystemAdminSupportEscalationsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="escalations" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="escalations" />;
 };
 
 export const SystemSupportEscalationsPage = SystemAdminSupportEscalationsPage;

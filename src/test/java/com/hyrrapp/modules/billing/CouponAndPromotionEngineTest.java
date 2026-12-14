@@ -110,7 +110,9 @@ public class CouponAndPromotionEngineTest {
                 .id(100L)
                 .email("subscriber@example.com")
                 .name("Test Subscriber")
+                .active(true)
                 .build();
+        lenient().when(userRepository.findByEmail("subscriber@example.com")).thenReturn(Optional.of(testUser));
 
         userAccount = BillingAccountEntity.builder()
                 .id(500L)

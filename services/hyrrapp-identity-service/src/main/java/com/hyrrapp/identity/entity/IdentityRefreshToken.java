@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Enterprise refresh token entity storing cryptographically hashed secrets (SHA-256)
@@ -31,6 +32,10 @@ public class IdentityRefreshToken {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private IdentityUser user;
+
+    @Column(name = "session_id", nullable = false, length = 36)
+    @Builder.Default
+    private String sessionId = UUID.randomUUID().toString();
 
     @Column(name = "token_hash", nullable = false, length = 64, unique = true)
     private String tokenHash;

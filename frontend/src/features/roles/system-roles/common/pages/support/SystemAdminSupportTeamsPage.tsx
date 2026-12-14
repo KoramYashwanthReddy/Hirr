@@ -8,7 +8,7 @@ export interface SystemAdminSupportTeamsPageProps {
 export const SystemAdminSupportTeamsPage: React.FC<SystemAdminSupportTeamsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="teams" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="teams" />;
 };
 
 export const SystemSupportTeamsPage = SystemAdminSupportTeamsPage;

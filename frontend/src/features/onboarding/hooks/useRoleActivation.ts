@@ -89,6 +89,15 @@ export const useRoleActivation = () => {
     setErrorMessage(null);
 
     try {
+      const saved = await onboardingApi.updateRoleActivationStep(session.activationId, {
+        ...formData,
+        step: 4,
+        isDraft: false,
+      });
+      if (!saved.success || !saved.data) {
+        setErrorMessage(saved.message || 'Failed to save the final activation step.');
+        return;
+      }
       const res = await onboardingApi.confirmRoleActivation(session.activationId);
       if (res.success) {
         const target = res.targetUrl || '/welcome';

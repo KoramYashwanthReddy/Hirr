@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CompanyContextInfo, CompanyNavGroup } from '../../types/company-common.types';
 import { companyRoleStyles } from '../../styles/company-roles.styles';
-import { COMPANY_OWNER_NAV_GROUPS } from '../../data/company-nav.data';
-import { ensureCompanyToken, resolveActiveCompany } from '../../api/company-api.client';
-import { getCurrentUserRole } from '../../../../../../core/auth/session';
+import { resolveCompanyRoleNav } from '../../data/resolveCompanyRoleNav';
+import { ensureCompanyToken, getStoredCompanyId, resolveActiveCompany } from '../../api/company-api.client';
+import { getBrowserAccessToken, getCurrentUserRole } from '../../../../../../core/auth/session';
 import { CompanyRoleSidebar } from '../sidebar/CompanyRoleSidebar';
 import { CompanyRoleTopBar } from '../topbar/CompanyRoleTopBar';
 import { CompanyStateBanner } from '../feedback/CompanyStateBanner';
@@ -11,6 +12,7 @@ import { CompanyStateBanner } from '../feedback/CompanyStateBanner';
 export interface CompanyRoleLayoutProps {
   pageTitle: string;
   roleLabel?: string;
+  activeRole?: string;
   navGroups?: CompanyNavGroup[];
   children: React.ReactNode;
 }
@@ -18,14 +20,16 @@ export interface CompanyRoleLayoutProps {
 export const CompanyRoleLayout: React.FC<CompanyRoleLayoutProps> = ({
   pageTitle,
   roleLabel,
-  navGroups = COMPANY_OWNER_NAV_GROUPS,
+  activeRole,
+  navGroups,
   children,
 }) => {
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('hirr_company_sidebar_collapsed') === '1'; } catch { return false; }
   });
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => Boolean(getBrowserAccessToken() && getStoredCompanyId()));
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -35,7 +39,16 @@ export const CompanyRoleLayout: React.FC<CompanyRoleLayoutProps> = ({
     });
   };
   const [authFailed, setAuthFailed] = useState(false);
-  const [company, setCompany] = useState<CompanyContextInfo | null>(null);
+  const [company, setCompany] = useState<CompanyContextInfo | null>(() => {
+    const storedId = getStoredCompanyId();
+    if (!storedId) return null;
+    try {
+      const name = localStorage.getItem('current_company_name') || `Company #${storedId}`;
+      return { id: Number(storedId), name, role: getCurrentUserRole() || undefined };
+    } catch {
+      return { id: Number(storedId), name: `Company #${storedId}` };
+    }
+  });
 
   useEffect(() => {
     let active = true;
@@ -83,13 +96,15 @@ export const CompanyRoleLayout: React.FC<CompanyRoleLayoutProps> = ({
     );
   }
 
+  const resolvedNav = resolveCompanyRoleNav(pathname, activeRole || company?.role || getCurrentUserRole());
+  const effectiveNavGroups = navGroups ?? resolvedNav.navGroups;
   const resolvedRoleLabel =
-    roleLabel || company?.role?.replace(/_/g, ' ') || getCurrentUserRole()?.replace(/_/g, ' ') || 'Workspace';
+    roleLabel || resolvedNav.roleLabel || company?.role?.replace(/_/g, ' ') || getCurrentUserRole()?.replace(/_/g, ' ') || 'Workspace';
 
   return (
     <div className={companyRoleStyles.shell}>
       <CompanyRoleSidebar
-        groups={navGroups}
+        groups={effectiveNavGroups}
         roleLabel={resolvedRoleLabel}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}

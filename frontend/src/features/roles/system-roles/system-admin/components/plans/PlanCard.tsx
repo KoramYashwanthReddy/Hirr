@@ -1,19 +1,21 @@
 import React from 'react';
-import { Check, Shield, Zap, Building2, Users } from 'lucide-react';
+import { Check, Building2, Users, Zap } from 'lucide-react';
 import { PlanDefinition } from '../../types/system-admin-billing.types';
+import { PlanFeatureConfigItem } from '../../types/system-admin-plan-builder.types';
 
 interface Props {
   plan: PlanDefinition;
+  enabledFeatures?: PlanFeatureConfigItem[];
   onSelect: (plan: PlanDefinition) => void;
   onStatusChange: (planId: number, status: string) => void;
 }
 
-export const PlanCard: React.FC<Props> = ({ plan, onSelect, onStatusChange }) => {
+export const PlanCard: React.FC<Props> = ({ plan, enabledFeatures = [], onSelect, onStatusChange }) => {
   const activeVer = plan.activeVersion;
   const price = activeVer ? activeVer.price : (plan.price ?? 0);
   const currency = activeVer ? activeVer.currency : (plan.currency ?? 'INR');
   const interval = activeVer ? activeVer.billingInterval : 'MONTHLY';
-  const trialDays = activeVer ? activeVer.trialPeriodDays : 14;
+  const trialDays = activeVer?.trialPeriodDays ?? 0;
 
   const getTierIcon = (code: string) => {
     if (code.includes('ENTERPRISE') || code.includes('CORP')) return Building2;
@@ -68,14 +70,47 @@ export const PlanCard: React.FC<Props> = ({ plan, onSelect, onStatusChange }) =>
           <span className="text-xs text-slate-400 font-medium">/{interval.toLowerCase()}</span>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <span className="px-2 py-0.5 rounded-md bg-slate-100 font-mono text-slate-700">
             {plan.audience || 'COMPANY'}
           </span>
           <span>·</span>
-          <span>{trialDays} days trial</span>
+          <span>{trialDays > 0 ? `${trialDays}d trial` : 'No trial'}</span>
           <span>·</span>
           <span className="font-mono">v{plan.currentVersionNumber || 1}</span>
+          {plan.allVersions && (
+            <>
+              <span>·</span>
+              <span className="font-mono">{plan.allVersions.length} version(s)</span>
+            </>
+          )}
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
+          {enabledFeatures.length === 0 ? (
+            <p className="text-[11px] text-slate-400">No features enabled yet</p>
+          ) : (
+            <>
+              {enabledFeatures.slice(0, 5).map((f) => (
+                <div key={f.featureKey} className="flex items-center justify-between gap-2 text-xs text-slate-700">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span className="truncate">{f.displayName}</span>
+                  </span>
+                  {f.entitlementType === 'NUMERIC_LIMIT' && (
+                    <span className="font-mono text-[10px] font-bold text-slate-500 shrink-0">
+                      {f.isUnlimited ? 'Unlimited' : f.numericLimit ?? 0}
+                    </span>
+                  )}
+                </div>
+              ))}
+              {enabledFeatures.length > 5 && (
+                <p className="text-[11px] font-semibold text-blue-600 pt-0.5">
+                  + {enabledFeatures.length - 5} more feature(s) — click Inspect Tier Details
+                </p>
+              )}
+            </>
+          )}
         </div>
       </div>
 

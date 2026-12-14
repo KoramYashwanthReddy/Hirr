@@ -70,11 +70,11 @@ class CandidateProfileAndResumeManagementIntegrationTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
-    private UserExperienceProfileRepository experienceProfileRepository;
+    private UserExperienceJsonStore experienceProfileRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
     private UserProfilePrivacyRepository privacyRepository;
     @Mock

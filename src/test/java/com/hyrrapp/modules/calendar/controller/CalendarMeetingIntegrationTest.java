@@ -414,6 +414,7 @@ class CalendarMeetingIntegrationTest {
         JobApplication application = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .companyId(company.getId())
+                .assignedRecruiterId(recruiterUser.getId())
                 .companyName(company.getName())
                 .jobTitle("Principal Engineer")
                 .status(ApplicationStatus.INTERVIEW)

@@ -78,6 +78,7 @@ public class FinancialTransactionController {
     }
 
     @PostMapping("/webhooks/process")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN') and !hasAnyRole('AUDIT_ADMIN', 'SUPPORT_AUDITOR', 'SUPPORT_QUALITY_AUDITOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> processWebhook(
             @Valid @RequestBody ProcessWebhookRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {

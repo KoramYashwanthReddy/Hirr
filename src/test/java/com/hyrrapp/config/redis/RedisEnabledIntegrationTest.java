@@ -1,6 +1,7 @@
 package com.hyrrapp.config.redis;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
@@ -38,6 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "hyrrapp.mail.enabled=false"
 })
 @ActiveProfiles("test")
+@EnabledIfSystemProperty(named = "TEST_REDIS_PORT", matches = "[0-9]+")
+@EnabledIfSystemProperty(named = "TEST_REDIS_PASSWORD", matches = ".+")
 class RedisEnabledIntegrationTest {
     @Autowired RedisConnectionFactory factory;
     @Autowired RedisTemplate<String, Object> objects;

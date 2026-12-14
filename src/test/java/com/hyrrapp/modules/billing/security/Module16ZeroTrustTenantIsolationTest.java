@@ -323,7 +323,7 @@ public class Module16ZeroTrustTenantIsolationTest {
             tenantContextFilter.doFilter(request, response, filterChain);
 
             assertThat(response.getStatus()).isEqualTo(403);
-            assertThat(response.getContentAsString()).contains("You do not belong to company 100");
+            assertThat(response.getContentAsString()).contains("Access denied: Unauthorized tenant access");
         }
 
         @Test
@@ -344,7 +344,7 @@ public class Module16ZeroTrustTenantIsolationTest {
             tenantContextFilter.doFilter(request, response, filterChain);
 
             assertThat(response.getStatus()).isEqualTo(400);
-            assertThat(response.getContentAsString()).contains("Invalid tenant identifier format");
+            assertThat(response.getContentAsString()).contains("Invalid tenant selection");
         }
     }
 
@@ -373,6 +373,7 @@ public class Module16ZeroTrustTenantIsolationTest {
             when(tenantAuthorizationService.resolveAndValidateTenant(eq(principal), any(jakarta.servlet.http.HttpServletRequest.class))).thenReturn(descriptor);
 
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/billing/account/100");
+            request.addHeader("X-Company-ID", "100");
             MockHttpServletResponse response = new MockHttpServletResponse();
 
             FilterChain failingChain = (req, res) -> {

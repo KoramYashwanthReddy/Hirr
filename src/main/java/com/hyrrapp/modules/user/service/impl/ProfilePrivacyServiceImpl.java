@@ -14,7 +14,7 @@ import com.hyrrapp.modules.user.entity.ProfileVisibilityMode;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserProfilePrivacy;
 import com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.service.ProfilePrivacyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ import java.util.Optional;
 public class ProfilePrivacyServiceImpl implements ProfilePrivacyService {
 
     private final UserProfilePrivacyRepository privacyRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserRepository userRepository;
     private final CacheInvalidationService cacheInvalidationService;
 

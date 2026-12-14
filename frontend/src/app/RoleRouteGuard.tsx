@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { authFetch, getBrowserAccessToken, refreshBrowserSession, setVerifiedBrowserRole } from '../core/auth/session';
-import { getRoleRoutePolicy } from './role-route-policy';
+import { getRoleRoutePolicy, type RoleRoutePolicy } from './role-route-policy';
 import { resolveRoleRouteAccess, type AccessDecision } from './route-access';
 
 type State = 'checking' | AccessDecision['state'];
+type GuardResult = { policy: RoleRoutePolicy | null; state: State };
 
 async function readIdentity(path: string, signal: AbortSignal): Promise<{ status: number; data: unknown }> {
   const response = await authFetch(path, { signal, headers: { Accept: 'application/json' } });
@@ -15,7 +16,8 @@ async function readIdentity(path: string, signal: AbortSignal): Promise<{ status
 export const RoleRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const policy = getRoleRoutePolicy(location.pathname);
-  const [result, setResult] = useState<{ path: string; state: State }>({ path: '', state: 'checking' });
+  const [result, setResult] = useState<GuardResult>({ policy: null, state: 'checking' });
+  const allowedPolicyRef = useRef<RoleRoutePolicy | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -33,31 +35,51 @@ export const RoleRouteGuard: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [policy]);
 
   useEffect(() => {
-    if (!policy) return;
-    const path = location.pathname;
+    if (!policy) {
+      allowedPolicyRef.current = null;
+      setVerifiedBrowserRole(null);
+      setResult({ policy: null, state: 'checking' });
+      return;
+    }
+    const alreadyAllowed = allowedPolicyRef.current === policy;
     const controller = new AbortController();
     let active = true;
     const timeout = window.setTimeout(() => controller.abort(), 10000);
-    setVerifiedBrowserRole(null);
-    setResult({ path, state: 'checking' });
+    if (!alreadyAllowed) {
+      setVerifiedBrowserRole(null);
+      setResult({ policy, state: 'checking' });
+    }
 
     (async () => {
       const token = getBrowserAccessToken() || await refreshBrowserSession();
       if (controller.signal.aborted) return { state: 'unavailable' } as AccessDecision;
       return resolveRoleRouteAccess(policy, Boolean(token), path => readIdentity(path, controller.signal));
     })().then(decision => {
-      if (active) {
+      if (!active) return;
+      if (decision.state === 'allowed') {
+        allowedPolicyRef.current = policy;
         setVerifiedBrowserRole(decision.role || null);
-        setResult({ path, state: decision.state });
+        setResult({ policy, state: 'allowed' });
+      } else if (alreadyAllowed && decision.state === 'unavailable') {
+        // Keep the verified workspace mounted on transient background recheck failures.
+      } else {
+        allowedPolicyRef.current = null;
+        setVerifiedBrowserRole(null);
+        setResult({ policy, state: decision.state });
       }
     }).catch(() => {
-      if (active) setResult({ path, state: 'unavailable' });
+      if (!active) return;
+      if (!alreadyAllowed) {
+        allowedPolicyRef.current = null;
+        setVerifiedBrowserRole(null);
+        setResult({ policy, state: 'unavailable' });
+      }
     }).finally(() => window.clearTimeout(timeout));
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
-  }, [location.pathname, policy, attempt]);
+  }, [policy, attempt]);
 
   if (!policy) return <>{children}</>;
-  const state = result.path === location.pathname ? result.state : 'checking';
+  const state = result.policy === policy ? result.state : 'checking';
   if (state === 'allowed') return <>{children}</>;
   if (state === 'unauthenticated') return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   if (state === 'forbidden') return <Navigate to="/403" replace />;

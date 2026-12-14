@@ -18,18 +18,19 @@ import com.hyrrapp.modules.notification.entity.NotificationType;
 import com.hyrrapp.modules.notification.entity.RelatedResourceType;
 import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.recruitment.dto.*;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hyrrapp.modules.recruitment.entity.ApplicationScreeningAssessment;
 import com.hyrrapp.modules.recruitment.entity.ApplicationScreeningItemAssessment;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriteria;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriterionItem;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriterionSnapshot;
 import com.hyrrapp.modules.recruitment.enums.CriterionRuleType;
 import com.hyrrapp.modules.recruitment.enums.ScreeningAssessmentStatus;
 import com.hyrrapp.modules.recruitment.enums.ScreeningCriterionCategory;
 import com.hyrrapp.modules.recruitment.enums.ScreeningRecommendation;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningAssessmentRepository;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningItemAssessmentRepository;
-import com.hyrrapp.modules.recruitment.repository.JobScreeningCriteriaRepository;
-import com.hyrrapp.modules.recruitment.repository.JobScreeningCriterionItemRepository;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
 import com.hyrrapp.modules.recruitment.service.CandidateScreeningRulesEngine;
 import com.hyrrapp.modules.recruitment.service.ScreeningWorkflowService;
 import com.hyrrapp.modules.superadmin.entity.AuditCategory;
@@ -56,8 +57,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
 
-    private final JobScreeningCriteriaRepository criteriaRepository;
-    private final JobScreeningCriterionItemRepository itemRepository;
+    private final ScreeningCriteriaJsonStore criteriaRepository;
     private final ApplicationScreeningAssessmentRepository assessmentRepository;
     private final ApplicationScreeningItemAssessmentRepository itemAssessmentRepository;
     private final JobPostingRepository jobPostingRepository;
@@ -88,16 +88,16 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         }
 
         // Deactivate previous active version if exists
-        Optional<JobScreeningCriteria> activeOpt = criteriaRepository.findByJobIdAndIsActiveTrue(jobId);
+        Optional<ScreeningCriteriaSnapshot> activeOpt = criteriaRepository.findByJobIdAndIsActiveTrue(jobId);
         int nextVersion = 1;
         if (activeOpt.isPresent()) {
-            JobScreeningCriteria active = activeOpt.get();
+            ScreeningCriteriaSnapshot active = activeOpt.get();
             active.setIsActive(false);
             criteriaRepository.save(active);
             nextVersion = active.getVersion() + 1;
         }
 
-        JobScreeningCriteria criteria = JobScreeningCriteria.builder()
+        ScreeningCriteriaSnapshot criteria = ScreeningCriteriaSnapshot.builder()
                 .jobId(jobId)
                 .companyId(companyId)
                 .version(nextVersion)
@@ -121,7 +121,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
                     throw new BadRequestException("Screening criterion minScore cannot exceed maxScore");
                 }
 
-                JobScreeningCriterionItem item = JobScreeningCriterionItem.builder()
+                ScreeningCriterionSnapshot item = ScreeningCriterionSnapshot.builder()
                         .criteria(criteria)
                         .name(itemDto.getName().trim())
                         .category(itemDto.getCategory() != null ? itemDto.getCategory() : ScreeningCriterionCategory.QUESTION)
@@ -138,7 +138,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
             }
         }
 
-        JobScreeningCriteria savedCriteria = criteriaRepository.save(criteria);
+        ScreeningCriteriaSnapshot savedCriteria = criteriaRepository.save(criteria);
 
         job.setHasScreeningQuestions(true);
         jobPostingRepository.save(job);
@@ -152,7 +152,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
     @Override
     @Transactional(readOnly = true)
     public ScreeningCriteriaDto getActiveCriteriaForJob(Long companyId, Long jobId) {
-        JobScreeningCriteria criteria = criteriaRepository.findByJobIdAndIsActiveTrue(jobId)
+        ScreeningCriteriaSnapshot criteria = criteriaRepository.findByJobIdAndIsActiveTrue(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("No active screening criteria configured for job id: " + jobId));
 
         if (!companyId.equals(criteria.getCompanyId())) {
@@ -165,7 +165,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
     @Override
     @Transactional(readOnly = true)
     public List<ScreeningCriteriaDto> getCriteriaVersionsForJob(Long companyId, Long jobId) {
-        List<JobScreeningCriteria> list = criteriaRepository.findByJobIdOrderByVersionDesc(jobId);
+        List<ScreeningCriteriaSnapshot> list = criteriaRepository.findByJobIdOrderByVersionDesc(jobId);
         return list.stream()
                 .filter(c -> companyId.equals(c.getCompanyId()))
                 .map(this::mapCriteriaToDto)
@@ -186,8 +186,8 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         }
 
         Long jobId = application.getJobId();
-        Optional<JobScreeningCriteria> criteriaOpt = criteriaRepository.findByJobIdAndIsActiveTrue(jobId);
-        JobScreeningCriteria criteria = criteriaOpt.orElse(null);
+        Optional<ScreeningCriteriaSnapshot> criteriaOpt = criteriaRepository.findByJobIdAndIsActiveTrue(jobId);
+        ScreeningCriteriaSnapshot criteria = criteriaOpt.orElse(null);
         int criteriaVersion = criteria != null ? criteria.getVersion() : 1;
 
         // Retrieve existing assessment or create new
@@ -219,10 +219,10 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         double weightedScoreSum = 0.0;
         int totalWeights = 0;
 
-        Map<Long, JobScreeningCriterionItem> criteriaItemMap = new HashMap<>();
-        Map<String, JobScreeningCriterionItem> criteriaNameMap = new HashMap<>();
+        Map<Long, ScreeningCriterionSnapshot> criteriaItemMap = new HashMap<>();
+        Map<String, ScreeningCriterionSnapshot> criteriaNameMap = new HashMap<>();
         if (criteria != null && criteria.getItems() != null) {
-            for (JobScreeningCriterionItem ci : criteria.getItems()) {
+            for (ScreeningCriterionSnapshot ci : criteria.getItems()) {
                 criteriaItemMap.put(ci.getId(), ci);
                 if (ci.getName() != null) {
                     criteriaNameMap.put(ci.getName().trim().toLowerCase(), ci);
@@ -232,7 +232,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
 
         List<ApplicationScreeningItemAssessment> itemAssessments = new ArrayList<>();
         for (ScreeningAssessmentItemDto itemDto : inputItems) {
-            JobScreeningCriterionItem def = null;
+            ScreeningCriterionSnapshot def = null;
             if (itemDto.getCriterionItemId() != null) {
                 def = criteriaItemMap.get(itemDto.getCriterionItemId());
             } else if (itemDto.getCriterionName() != null) {
@@ -271,7 +271,10 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
 
             ApplicationScreeningItemAssessment itemEntity = ApplicationScreeningItemAssessment.builder()
                     .assessment(assessment)
-                    .criterionItemId(itemDto.getCriterionItemId())
+                    // The logical criterion ID lives in the immutable snapshot. The legacy
+                    // relational column still has a foreign key until the contract migration.
+                    .criterionItemId(null)
+                    .criterionSnapshot(criterionSnapshot(def, itemDto))
                     .criterionName(itemDto.getCriterionName() != null ? itemDto.getCriterionName() : (def != null ? def.getName() : "Criterion"))
                     .category(itemDto.getCategory() != null ? itemDto.getCategory() : (def != null ? def.getCategory().name() : "GENERAL"))
                     .score(score)
@@ -415,6 +418,28 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         return mapAssessmentToDto(saved);
     }
 
+    private ObjectNode criterionSnapshot(ScreeningCriterionSnapshot definition, ScreeningAssessmentItemDto input) {
+        ObjectNode snapshot = JsonNodeFactory.instance.objectNode();
+        if (definition != null) {
+            snapshot.put("id", definition.getId());
+            snapshot.put("name", definition.getName());
+            snapshot.put("category", definition.getCategory() != null ? definition.getCategory().name() : null);
+            snapshot.put("description", definition.getDescription());
+            snapshot.put("evaluationInstructions", definition.getEvaluationInstructions());
+            snapshot.put("isRequired", Boolean.TRUE.equals(definition.getIsRequired()));
+            if (definition.getWeight() != null) snapshot.put("weight", definition.getWeight());
+            if (definition.getMinScore() != null) snapshot.put("minScore", definition.getMinScore());
+            if (definition.getMaxScore() != null) snapshot.put("maxScore", definition.getMaxScore());
+            snapshot.put("ruleType", definition.getRuleType() != null ? definition.getRuleType().name() : null);
+            if (definition.getDisplayOrder() != null) snapshot.put("displayOrder", definition.getDisplayOrder());
+        } else {
+            snapshot.put("id", input.getCriterionItemId());
+            snapshot.put("name", input.getCriterionName());
+            snapshot.put("category", input.getCategory());
+        }
+        return snapshot;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public ScreeningAssessmentDto getAssessmentByApplication(Long companyId, Long applicationId) {
@@ -467,7 +492,7 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         }
     }
 
-    private ScreeningCriteriaDto mapCriteriaToDto(JobScreeningCriteria criteria) {
+    private ScreeningCriteriaDto mapCriteriaToDto(ScreeningCriteriaSnapshot criteria) {
         List<ScreeningCriterionItemDto> items = criteria.getItems() != null ? criteria.getItems().stream()
                 .map(i -> ScreeningCriterionItemDto.builder()
                         .id(i.getId())
@@ -504,7 +529,8 @@ public class ScreeningWorkflowServiceImpl implements ScreeningWorkflowService {
         List<ScreeningAssessmentItemDto> itemDtos = assessment.getItemAssessments() != null ? assessment.getItemAssessments().stream()
                 .map(i -> ScreeningAssessmentItemDto.builder()
                         .id(i.getId())
-                        .criterionItemId(i.getCriterionItemId())
+                        .criterionItemId(i.getCriterionSnapshot() != null && i.getCriterionSnapshot().path("id").isNumber()
+                                ? Long.valueOf(i.getCriterionSnapshot().path("id").asLong()) : i.getCriterionItemId())
                         .criterionName(i.getCriterionName())
                         .category(i.getCategory())
                         .score(i.getScore())

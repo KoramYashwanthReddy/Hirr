@@ -39,7 +39,7 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
     private final UserDeletionRequestRepository deletionRequestRepository;
     private final UserCorrectionRequestRepository correctionRequestRepository;
     private final CompanyMemberRepository companyMemberRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserProfilePrivacyRepository userProfilePrivacyRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
@@ -49,7 +49,7 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
     private final UserHonorRepository userHonorRepository;
     private final UserCauseRepository userCauseRepository;
     private final UserDocumentRepository userDocumentRepository;
-    private final UserJobPreferenceRepository userJobPreferenceRepository;
+    private final UserJobPreferencesJsonStore userJobPreferenceRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenBlacklistService tokenBlacklistService;
 
@@ -211,7 +211,7 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
                 DataInventoryDto.builder()
                         .categoryName("Personal Profile & Bio")
                         .description("Headline, summary, location, website, and personal contact details")
-                        .storageLocation("PostgreSQL (user_profiles table)")
+                        .storageLocation("PostgreSQL (users.profile_data JSONB)")
                         .classification("PERSONAL")
                         .accessibleBySelf(true)
                         .includedInExport(true)
@@ -295,7 +295,7 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
                 DataInventoryDto.builder()
                         .categoryName("Job Search & Career Preferences")
                         .description("Target job titles, locations, remote work preferences, and target salary")
-                        .storageLocation("PostgreSQL (user_job_preferences table)")
+                        .storageLocation("PostgreSQL (users.preferences JSONB)")
                         .classification("PERSONAL")
                         .accessibleBySelf(true)
                         .includedInExport(true)

@@ -13,6 +13,7 @@ import com.hyrrapp.modules.integration.adapter.providers.LeverAtsAdapter;
 import com.hyrrapp.modules.integration.adapter.providers.WorkdayAtsAdapter;
 import com.hyrrapp.modules.integration.adapter.registry.IntegrationAdapterRegistry;
 import com.hyrrapp.modules.integration.adapter.registry.impl.IntegrationAdapterRegistryImpl;
+import com.hyrrapp.modules.integration.resilience.OutboundNetworkSecurityService;
 import com.hyrrapp.modules.integration.entity.IntegrationInstance;
 import com.hyrrapp.modules.integration.model.IntegrationLifecycleState;
 import com.hyrrapp.modules.integration.repository.IntegrationInstanceRepository;
@@ -40,6 +41,7 @@ import org.springframework.core.env.Environment;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.URI;
+import java.net.InetAddress;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -123,7 +125,12 @@ class Module45EnterpriseIntegrationsIntegrationTest {
                 objectMapper
         );
 
-        destinationValidator = new WebhookDestinationValidator(false);
+        destinationValidator = new WebhookDestinationValidator(false,
+                new OutboundNetworkSecurityService(false, host -> new InetAddress[]{
+                        "api.greenhouse.io".equals(host)
+                                ? InetAddress.getByAddress(new byte[]{8, 8, 8, 8})
+                                : InetAddress.getByName(host)
+                }));
         payloadMapper = new WebhookPayloadMapper(objectMapper);
     }
 

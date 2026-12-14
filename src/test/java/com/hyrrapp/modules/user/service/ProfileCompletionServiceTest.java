@@ -34,22 +34,22 @@ class ProfileCompletionServiceTest {
     private ProfileCompletionConfig config = new ProfileCompletionConfig();
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
-    private UserExperienceProfileRepository experienceProfileRepository;
+    private UserExperienceJsonStore experienceProfileRepository;
 
     @Mock
     private UserSkillRepository userSkillRepository;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
 
     @Mock
-    private UserOnboardingProgressRepository onboardingProgressRepository;
+    private UserOnboardingJsonStore onboardingProgressRepository;
 
     @Mock
     private UserExperienceRepository experienceRepository;

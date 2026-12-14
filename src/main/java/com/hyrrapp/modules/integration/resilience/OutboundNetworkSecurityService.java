@@ -49,6 +49,7 @@ public class OutboundNetworkSecurityService {
     private final boolean egressProxyEnabled;
     private final String egressProxyHost;
     private final int egressProxyPort;
+    private final HostAddressResolver hostAddressResolver;
 
     public OutboundNetworkSecurityService() {
         this(false, false, null, 4750);
@@ -64,11 +65,22 @@ public class OutboundNetworkSecurityService {
             @Value("${hyrrapp.integration.outbound.allow-http:false}") boolean allowHttp,
             @Value("${hyrrapp.integration.outbound.egress-proxy.enabled:${EGRESS_PROXY_ENABLED:false}}") boolean egressProxyEnabled,
             @Value("${hyrrapp.integration.outbound.egress-proxy.host:${EGRESS_PROXY_HOST:}}") String egressProxyHost,
-            @Value("${hyrrapp.integration.outbound.egress-proxy.port:${EGRESS_PROXY_PORT:4750}}") int egressProxyPort) {
+            @Value("${hyrrapp.integration.outbound.egress-proxy.port:${EGRESS_PROXY_PORT:4750}}") int egressProxyPort,
+            HostAddressResolver hostAddressResolver) {
         this.allowHttp = allowHttp;
         this.egressProxyEnabled = egressProxyEnabled;
         this.egressProxyHost = egressProxyHost;
         this.egressProxyPort = egressProxyPort;
+        this.hostAddressResolver = hostAddressResolver;
+    }
+
+    public OutboundNetworkSecurityService(boolean allowHttp, boolean egressProxyEnabled,
+                                          String egressProxyHost, int egressProxyPort) {
+        this(allowHttp, egressProxyEnabled, egressProxyHost, egressProxyPort, InetAddress::getAllByName);
+    }
+
+    public OutboundNetworkSecurityService(boolean allowHttp, HostAddressResolver hostAddressResolver) {
+        this(allowHttp, false, null, 4750, hostAddressResolver);
     }
 
     /**
@@ -160,7 +172,7 @@ public class OutboundNetworkSecurityService {
      */
     public void validateResolvedAddresses(String host, String context) {
         try {
-            InetAddress[] addresses = InetAddress.getAllByName(host);
+            InetAddress[] addresses = hostAddressResolver.resolve(host);
             validateAddressList(addresses, host, context);
         } catch (UnknownHostException ex) {
             throw new BusinessException("Destination hostname '" + host + "' could not be resolved");

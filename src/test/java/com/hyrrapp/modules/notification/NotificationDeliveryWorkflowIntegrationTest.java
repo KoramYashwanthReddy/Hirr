@@ -103,10 +103,10 @@ class NotificationDeliveryWorkflowIntegrationTest {
         notificationRepository.deleteAll();
         notificationPreferenceRepository.deleteAll();
         emailMessageRepository.deleteAll();
-        userRepository.deleteAll();
+        String fixtureSuffix = UUID.randomUUID().toString().substring(0, 8);
 
         candidateUser = userRepository.save(User.builder()
-                .email("candidate.notif@example.com")
+                .email("candidate.notif." + fixtureSuffix + "@example.com")
                 .password(passwordEncoder.encode("SecurePass123!"))
                 .firstName("Alice")
                 .lastName("Candidate")
@@ -115,7 +115,7 @@ class NotificationDeliveryWorkflowIntegrationTest {
                 .build());
 
         otherCandidate = userRepository.save(User.builder()
-                .email("other.notif@example.com")
+                .email("other.notif." + fixtureSuffix + "@example.com")
                 .password(passwordEncoder.encode("SecurePass123!"))
                 .firstName("Bob")
                 .lastName("Candidate")
@@ -124,7 +124,7 @@ class NotificationDeliveryWorkflowIntegrationTest {
                 .build());
 
         adminUser = userRepository.save(User.builder()
-                .email("admin.notif@example.com")
+                .email("admin.notif." + fixtureSuffix + "@example.com")
                 .password(passwordEncoder.encode("SecurePass123!"))
                 .firstName("Super")
                 .lastName("Admin")
@@ -333,7 +333,7 @@ class NotificationDeliveryWorkflowIntegrationTest {
         EmailMessage emailMsg = emailMessageRepository.save(EmailMessage.builder()
                 .user(candidateUser)
                 .emailType(EmailType.APPLICATION_CREATED)
-                .recipientEmail("candidate.notif@example.com")
+                .recipientEmail(candidateUser.getEmail())
                 .subject("Application Submitted")
                 .renderedBody("Your application has been received.")
                 .status(EmailStatus.SENT)
@@ -348,7 +348,7 @@ class NotificationDeliveryWorkflowIntegrationTest {
                         .header("Authorization", adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content.length()").value(1))
-                .andExpect(jsonPath("$.data.content[0].recipientEmail").value("candidate.notif@example.com"))
+                .andExpect(jsonPath("$.data.content[0].recipientEmail").value(candidateUser.getEmail()))
                 .andExpect(jsonPath("$.data.content[0].status").value("SENT"));
 
         // Admin accessing stats -> 200 OK
@@ -371,7 +371,7 @@ class NotificationDeliveryWorkflowIntegrationTest {
         EmailMessage failedMsg = emailMessageRepository.save(EmailMessage.builder()
                 .user(candidateUser)
                 .emailType(EmailType.GENERAL)
-                .recipientEmail("candidate.notif@example.com")
+                .recipientEmail(candidateUser.getEmail())
                 .subject("Failed Notice")
                 .renderedBody("Notice body")
                 .status(EmailStatus.FAILED)

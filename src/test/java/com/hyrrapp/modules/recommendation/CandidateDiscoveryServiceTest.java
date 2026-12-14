@@ -30,7 +30,7 @@ import com.hyrrapp.modules.recommendation.service.impl.CandidateDiscoveryService
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,7 +70,7 @@ class CandidateDiscoveryServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private RecommendationFeedbackRepository feedbackRepository;
     @Mock

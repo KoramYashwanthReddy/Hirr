@@ -430,9 +430,9 @@ public class CustomerPaymentRecoverySecurityTest {
         assertThat(response.getBody().getData().getRecoveryCaseId()).isEqualTo(902L);
         assertThat(response.getBody().getData().getAmount()).isEqualByComparingTo("4999.00");
 
-        // Attacker attempting to access company 500's recovery case: assertCompanyAccess throws TenantAccessViolationException
+        // Attacker attempting to access company 500's recovery case: assertCompanyBillingPermission throws TenantAccessViolationException
         doThrow(new TenantAccessViolationException("Access denied: You are not an active member of this company"))
-                .when(billingOwnershipGuard).assertCompanyAccess(attackerAuth, 500L);
+                .when(billingOwnershipGuard).assertCompanyBillingPermission(eq(attackerAuth), eq(500L), any());
 
         TenantAccessViolationException ex = assertThrows(TenantAccessViolationException.class, () ->
                 dunningCustomerController.getActiveRecoveryCase(500L, attackerAuth)

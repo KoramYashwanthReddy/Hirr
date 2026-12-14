@@ -2,6 +2,7 @@ package com.hyrrapp.modules.jobs.form.service.impl;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.hyrrapp.common.event.EventEnvelope;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
@@ -9,13 +10,13 @@ import com.hyrrapp.common.tenant.TenantSecurityAuditLogger;
 import com.hyrrapp.config.redis.CacheInvalidationService;
 import com.hyrrapp.modules.automation.service.TransactionalOutboxService;
 import com.hyrrapp.modules.jobs.form.dto.*;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.entity.JobFormVersion;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.document.FormVersionSnapshot;
 import com.hyrrapp.modules.jobs.form.enums.ConditionOperator;
 import com.hyrrapp.modules.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.modules.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.modules.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
+import com.hyrrapp.modules.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
@@ -40,8 +41,8 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
     private static final Pattern URL_PATTERN = Pattern.compile("^(https?://).+");
 
-    private final JobFormRepository jobFormRepository;
-    private final JobFormVersionRepository jobFormVersionRepository;
+    private final FormJsonStore jobFormRepository;
+    private final FormVersionJsonStore jobFormVersionRepository;
     private final JobPostingRepository jobPostingRepository;
     private final ObjectMapper objectMapper;
     private final ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
@@ -58,7 +59,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         List<JobFormFieldDto> fields = dto.getFields() != null ? dto.getFields() : getDefaultStandardFields();
         validateFieldSchema(fields);
 
-        JobForm form = JobForm.builder()
+        FormSnapshot form = FormSnapshot.builder()
                 .companyId(companyId)
                 .jobId(jobId)
                 .name(dto.getName() != null && !dto.getName().isBlank() ? dto.getName() : "Custom Application Form")
@@ -70,9 +71,9 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
                 .createdBy(username)
                 .build();
 
-        JobForm savedForm = jobFormRepository.save(form);
+        FormSnapshot savedForm = jobFormRepository.save(form);
 
-        JobFormVersion draftVersion = JobFormVersion.builder()
+        FormVersionSnapshot draftVersion = FormVersionSnapshot.builder()
                 .formId(savedForm.getId())
                 .versionNumber(1)
                 .status(JobFormVersionStatus.DRAFT)
@@ -83,6 +84,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
 
         jobFormVersionRepository.save(draftVersion);
 
+
         log.info("Created draft application form id={} for companyId={}, jobId={}", savedForm.getId(), companyId, jobId);
         return mapToDto(savedForm, fields);
     }
@@ -90,7 +92,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional(readOnly = true)
     public JobFormDto getForm(Long companyId, Long formId) {
-        JobForm form = getFormAndVerifyTenant(companyId, formId);
+        FormSnapshot form = getFormAndVerifyTenant(companyId, formId);
         List<JobFormFieldDto> fields = loadCurrentDraftFields(form);
         return mapToDto(form, fields);
     }
@@ -99,11 +101,11 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Transactional
     public JobFormDto getFormForJob(Long companyId, Long jobId) {
         verifyJobOwnership(companyId, jobId);
-        Optional<JobForm> existing = companyId != null
+        Optional<FormSnapshot> existing = companyId != null
                 ? jobFormRepository.findByCompanyIdAndJobId(companyId, jobId)
                 : jobFormRepository.findByJobId(jobId);
         if (existing.isPresent()) {
-            JobForm form = existing.get();
+            FormSnapshot form = existing.get();
             List<JobFormFieldDto> fields = loadCurrentDraftFields(form);
             return mapToDto(form, fields);
         }
@@ -125,13 +127,13 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional
     public JobFormDto updateDraftForm(Long companyId, Long formId, List<JobFormFieldDto> fields, String username) {
-        JobForm form = getFormAndVerifyTenant(companyId, formId);
+        FormSnapshot form = getFormAndVerifyTenant(companyId, formId);
         validateFieldSchema(fields);
 
         // Find or create current draft version
-        JobFormVersion draftVersion = jobFormVersionRepository
+        FormVersionSnapshot draftVersion = jobFormVersionRepository
                 .findByFormIdAndVersionNumber(form.getId(), form.getCurrentDraftVersion())
-                .orElseGet(() -> JobFormVersion.builder()
+                .orElseGet(() -> FormVersionSnapshot.builder()
                         .formId(form.getId())
                         .versionNumber(form.getCurrentDraftVersion())
                         .status(JobFormVersionStatus.DRAFT)
@@ -144,6 +146,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         form.setUpdatedAt(LocalDateTime.now());
         jobFormRepository.save(form);
 
+
         log.info("Updated draft form id={} version={} by user={}", formId, form.getCurrentDraftVersion(), username);
         return mapToDto(form, fields);
     }
@@ -151,10 +154,10 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional
     public JobFormVersionDto publishForm(Long companyId, Long formId, String username) {
-        JobForm form = getFormAndVerifyTenant(companyId, formId);
+        FormSnapshot form = getFormAndVerifyTenant(companyId, formId);
         Integer draftVersionNumber = form.getCurrentDraftVersion();
 
-        JobFormVersion draftVersion = jobFormVersionRepository
+        FormVersionSnapshot draftVersion = jobFormVersionRepository
                 .findByFormIdAndVersionNumber(form.getId(), draftVersionNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Draft version " + draftVersionNumber + " not found for form " + formId));
 
@@ -165,7 +168,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         draftVersion.setStatus(JobFormVersionStatus.PUBLISHED);
         draftVersion.setPublishedAt(LocalDateTime.now());
         draftVersion.setPublishedBy(username);
-        JobFormVersion published = jobFormVersionRepository.save(draftVersion);
+        FormVersionSnapshot published = jobFormVersionRepository.save(draftVersion);
 
         // 2. Update parent form published version
         form.setPublishedVersion(draftVersionNumber);
@@ -175,13 +178,14 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         form.setCurrentDraftVersion(nextDraftVersion);
         jobFormRepository.save(form);
 
-        JobFormVersion nextDraft = JobFormVersion.builder()
+        FormVersionSnapshot nextDraft = FormVersionSnapshot.builder()
                 .formId(form.getId())
                 .versionNumber(nextDraftVersion)
                 .status(JobFormVersionStatus.DRAFT)
                 .schemaJson(draftVersion.getSchemaJson()) // Clone fields
                 .build();
         jobFormVersionRepository.save(nextDraft);
+
 
         // 4. Invalidate Redis Cache
         if (form.getJobId() != null) {
@@ -235,8 +239,8 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional(readOnly = true)
     public List<JobFormVersionDto> getFormVersions(Long companyId, Long formId) {
-        JobForm form = getFormAndVerifyTenant(companyId, formId);
-        List<JobFormVersion> versions = jobFormVersionRepository.findByFormIdOrderByVersionNumberDesc(form.getId());
+        FormSnapshot form = getFormAndVerifyTenant(companyId, formId);
+        List<FormVersionSnapshot> versions = jobFormVersionRepository.findByFormIdOrderByVersionNumberDesc(form.getId());
         return versions.stream()
                 .map(v -> mapVersionToDto(v, deserializeFields(v.getSchemaJson())))
                 .collect(Collectors.toList());
@@ -245,8 +249,8 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional(readOnly = true)
     public JobFormVersionDto getFormVersion(Long companyId, Long formId, Integer versionNumber) {
-        JobForm form = getFormAndVerifyTenant(companyId, formId);
-        JobFormVersion version = jobFormVersionRepository.findByFormIdAndVersionNumber(form.getId(), versionNumber)
+        FormSnapshot form = getFormAndVerifyTenant(companyId, formId);
+        FormVersionSnapshot version = jobFormVersionRepository.findByFormIdAndVersionNumber(form.getId(), versionNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Form version " + versionNumber + " not found for form " + formId));
         return mapVersionToDto(version, deserializeFields(version.getSchemaJson()));
     }
@@ -261,12 +265,17 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
             throw new ResourceNotFoundException("JobPosting", "id", jobId);
         }
 
-        Optional<JobForm> formOpt = jobFormRepository.findByJobId(jobId);
+        JobFormVersionDto snapshotVersion = findPublishedSnapshot(job.getFormSchema());
+        if (snapshotVersion != null) {
+            return snapshotVersion;
+        }
+
+        Optional<FormSnapshot> formOpt = jobFormRepository.findByJobId(jobId);
         if (formOpt.isEmpty() || formOpt.get().getPublishedVersion() == null) {
             // Return fallback default standard published form version
             List<JobFormFieldDto> defaults = getDefaultStandardFields();
             return JobFormVersionDto.builder()
-                    .formId(formOpt.map(JobForm::getId).orElse(0L))
+                    .formId(formOpt.map(FormSnapshot::getId).orElse(0L))
                     .versionNumber(1)
                     .status(JobFormVersionStatus.PUBLISHED)
                     .fields(defaults)
@@ -275,21 +284,52 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
                     .build();
         }
 
-        JobForm form = formOpt.get();
-        JobFormVersion published = jobFormVersionRepository
+        FormSnapshot form = formOpt.get();
+        FormVersionSnapshot published = jobFormVersionRepository
                 .findByFormIdAndVersionNumber(form.getId(), form.getPublishedVersion())
                 .orElseThrow(() -> new ResourceNotFoundException("Published version " + form.getPublishedVersion() + " missing for form " + form.getId()));
 
         return mapVersionToDto(published, deserializeFields(published.getSchemaJson()));
     }
 
+    private JobFormVersionDto findPublishedSnapshot(JsonNode formSchema) {
+        if (formSchema == null || !formSchema.path("forms").isArray()) return null;
+        for (JsonNode form : formSchema.path("forms")) {
+            int publishedNumber = form.path("publishedVersion").asInt(0);
+            if (publishedNumber <= 0) continue;
+            for (JsonNode version : form.path("versions")) {
+                if (version.path("versionNumber").asInt(0) != publishedNumber) continue;
+                if (!"PUBLISHED".equals(version.path("status").asText())) continue;
+                JsonNode schema = version.path("schema");
+                if (!schema.isArray()) {
+                    throw new BadRequestException("Published form snapshot has an invalid field schema");
+                }
+                List<JobFormFieldDto> fields = objectMapper.convertValue(schema,
+                        new TypeReference<List<JobFormFieldDto>>() {});
+                JobFormVersionDto.JobFormVersionDtoBuilder builder = JobFormVersionDto.builder()
+                        .id(version.path("id").isNumber() ? version.path("id").asLong() : null)
+                        .formId(form.path("id").isNumber() ? form.path("id").asLong() : null)
+                        .versionNumber(publishedNumber)
+                        .status(JobFormVersionStatus.PUBLISHED)
+                        .fields(fields)
+                        .publishedBy(version.path("publishedBy").asText(null));
+                if (version.hasNonNull("publishedAt")) {
+                    builder.publishedAt(LocalDateTime.parse(version.path("publishedAt").asText()));
+                }
+                return builder.build();
+            }
+            throw new ResourceNotFoundException("Published form snapshot version " + publishedNumber + " is missing");
+        }
+        return null;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<JobFormDto> getAvailableTemplates(Long companyId) {
-        List<JobForm> templates = jobFormRepository.findAvailableTemplates(companyId);
+        List<FormSnapshot> templates = jobFormRepository.findAvailableTemplates(companyId);
         List<JobFormDto> dtos = new ArrayList<>();
 
-        for (JobForm t : templates) {
+        for (FormSnapshot t : templates) {
             List<JobFormFieldDto> fields = loadCurrentDraftFields(t);
             dtos.add(mapToDto(t, fields));
         }
@@ -310,9 +350,9 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         List<JobFormFieldDto> sourceFields;
         String name = formName != null && !formName.isBlank() ? formName : "New Job Application Form";
 
-        Optional<JobForm> templateOpt = jobFormRepository.findById(templateId);
+        Optional<FormSnapshot> templateOpt = jobFormRepository.findById(templateId);
         if (templateOpt.isPresent()) {
-            JobForm template = templateOpt.get();
+            FormSnapshot template = templateOpt.get();
             if (!Boolean.TRUE.equals(template.getIsTemplate())
                     || (template.getCompanyId() != null && !template.getCompanyId().equals(companyId))) {
                 throw new ResourceNotFoundException("Application form template not found for company " + companyId);
@@ -335,13 +375,35 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Transactional(readOnly = true)
     public JobFormValidationResultDto validateSubmission(Long jobId, Long formVersionId, Map<String, Object> answers) {
         Map<String, Object> submittedAnswers = answers != null ? answers : Collections.emptyMap();
-        Map<String, String> errors = new HashMap<>();
-        Map<String, Object> sanitized = new HashMap<>();
 
-        JobFormVersion version;
+        FormVersionSnapshot version;
         if (formVersionId != null && formVersionId > 0) {
+            Optional<JobPosting> job = jobPostingRepository.findById(jobId);
+            if (job.isPresent() && job.get().getFormSchema() != null
+                    && job.get().getFormSchema().path("forms").isArray()
+                    && !job.get().getFormSchema().path("forms").isEmpty()) {
+                for (JsonNode form : job.get().getFormSchema().path("forms")) {
+                    for (JsonNode candidate : form.path("versions")) {
+                        if (!candidate.path("id").isNumber() || candidate.path("id").asLong() != formVersionId) continue;
+                        JsonNode schema = candidate.path("schema");
+                        if (!schema.isArray()) {
+                            throw new BadRequestException("Form version snapshot has an invalid field schema");
+                        }
+                        List<JobFormFieldDto> fields = objectMapper.convertValue(schema,
+                                new TypeReference<List<JobFormFieldDto>>() {});
+                        return validateAgainstFieldList(fields, submittedAnswers);
+                    }
+                }
+                throw new ResourceNotFoundException("Form version " + formVersionId + " does not belong to job " + jobId);
+            }
             version = jobFormVersionRepository.findById(formVersionId)
                     .orElseThrow(() -> new ResourceNotFoundException("Form version not found with id: " + formVersionId));
+            FormSnapshot owningForm = jobFormRepository.findById(version.getFormId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Form version not found with id: " + formVersionId));
+            if (!Objects.equals(owningForm.getJobId(), jobId)
+                    || (job.isPresent() && !Objects.equals(owningForm.getCompanyId(), job.get().getCompanyId()))) {
+                throw new ResourceNotFoundException("Form version " + formVersionId + " does not belong to job " + jobId);
+            }
         } else {
             // Fallback to active published version for this job
             JobFormVersionDto pubDto = getPublishedVersionForJob(jobId);
@@ -593,8 +655,8 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         }
     }
 
-    private JobForm getFormAndVerifyTenant(Long companyId, Long formId) {
-        JobForm form = jobFormRepository.findById(formId)
+    private FormSnapshot getFormAndVerifyTenant(Long companyId, Long formId) {
+        FormSnapshot form = jobFormRepository.findById(formId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application form not found with id: " + formId));
 
         if (companyId != null && form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
@@ -612,9 +674,9 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         }
     }
 
-    private List<JobFormFieldDto> loadCurrentDraftFields(JobForm form) {
+    private List<JobFormFieldDto> loadCurrentDraftFields(FormSnapshot form) {
         Integer draftVer = form.getCurrentDraftVersion() != null ? form.getCurrentDraftVersion() : 1;
-        Optional<JobFormVersion> versionOpt = jobFormVersionRepository.findByFormIdAndVersionNumber(form.getId(), draftVer);
+        Optional<FormVersionSnapshot> versionOpt = jobFormVersionRepository.findByFormIdAndVersionNumber(form.getId(), draftVer);
         return versionOpt.map(v -> deserializeFields(v.getSchemaJson())).orElseGet(this::getDefaultStandardFields);
     }
 
@@ -724,7 +786,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         );
     }
 
-    private JobFormDto mapToDto(JobForm form, List<JobFormFieldDto> fields) {
+    private JobFormDto mapToDto(FormSnapshot form, List<JobFormFieldDto> fields) {
         return JobFormDto.builder()
                 .id(form.getId())
                 .companyId(form.getCompanyId())
@@ -742,7 +804,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
                 .build();
     }
 
-    private JobFormVersionDto mapVersionToDto(JobFormVersion version, List<JobFormFieldDto> fields) {
+    private JobFormVersionDto mapVersionToDto(FormVersionSnapshot version, List<JobFormFieldDto> fields) {
         return JobFormVersionDto.builder()
                 .id(version.getId())
                 .formId(version.getFormId())

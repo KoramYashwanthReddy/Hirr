@@ -22,7 +22,7 @@ import com.hyrrapp.modules.user.entity.UserProfilePrivacy;
 import com.hyrrapp.modules.user.repository.SkillRepository;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
 import com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.service.ProfileDocumentStorageService;
 import com.hyrrapp.modules.user.service.impl.ProfilePrivacyServiceImpl;
 import com.hyrrapp.modules.user.service.impl.ProfileServiceImpl;
@@ -54,7 +54,7 @@ public class PersonalProfilePrivacyManagementTest {
     @Mock
     private UserProfilePrivacyRepository privacyRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -508,8 +508,8 @@ public class PersonalProfilePrivacyManagementTest {
                 mock(com.hyrrapp.modules.user.repository.UserCauseRepository.class),
                 mock(com.hyrrapp.modules.user.repository.UserCareerBreakRepository.class),
                 userDocumentRepository,
-                mock(com.hyrrapp.modules.user.repository.UserJobPreferenceRepository.class),
-                mock(com.hyrrapp.modules.user.repository.UserCareerGoalRepository.class),
+                mock(com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore.class),
+                mock(com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore.class),
                 documentStorageService,
                 mock(com.hyrrapp.modules.notification.service.NotificationService.class),
                 mock(com.hyrrapp.modules.follow.service.ProfileIdentityService.class)
@@ -602,14 +602,15 @@ public class PersonalProfilePrivacyManagementTest {
 
         UserProfilePrivacy pubPriv = createPrivacySettings(ProfileVisibilityMode.PUBLIC);
         UserProfilePrivacy privPriv = createPrivacySettings(ProfileVisibilityMode.PRIVATE);
+        pubPriv.setUser(publicCandidate);
+        privPriv.setUser(privateCandidate);
 
-        when(privacyRepository.findByUserId(1L)).thenReturn(Optional.of(pubPriv));
-        when(privacyRepository.findByUserId(2L)).thenReturn(Optional.of(privPriv));
+        when(privacyRepository.findByUserIdIn(List.of(1L, 2L))).thenReturn(List.of(pubPriv, privPriv));
 
         UserProfile profile1 = new UserProfile();
         profile1.setUser(publicCandidate);
         profile1.setHeadline("Software Engineer");
-        when(userProfileRepository.findByUserId(1L)).thenReturn(Optional.of(profile1));
+        when(userProfileRepository.findByUserIdIn(List.of(1L, 2L))).thenReturn(List.of(profile1));
 
         CandidateSearchResponse searchResponse = searchService.search("engineer", "PEOPLE", 0, 10, null, null, null, null, null, null, null, null, null);
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Tag, Sparkles, Plus } from 'lucide-react';
 import { PlanDefinition } from '../../types/system-admin-billing.types';
 
@@ -43,12 +44,12 @@ export const PlansHeaderSection: React.FC<Props> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>{activeCount} Active</span>
           </div>
-          <a
-            href="/system-admin/subscriptions/plan-builder"
+          <Link
+            to="/system-admin/subscriptions/plan-builder"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
           >
             Plan Builder Studio
-          </a>
+          </Link>
           <button
             type="button"
             onClick={onCreateNewPlan}

@@ -11,7 +11,7 @@ import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyOnboarding;
 import com.hyrrapp.modules.company.entity.CompanyVerificationCase;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.repository.CompanyVerificationCaseRepository;
 import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -81,7 +81,7 @@ public class DistributedSagaOrchestrationTest {
     private CompanyVerificationCaseRepository verificationCaseRepository;
 
     @Mock
-    private CompanyOnboardingRepository onboardingRepository;
+    private CompanyOnboardingJsonStore onboardingRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;

@@ -6,10 +6,10 @@ import com.hyrrapp.jobs.form.dto.*;
 import com.hyrrapp.jobs.form.enums.ConditionOperator;
 import com.hyrrapp.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.jobs.form.model.JobForm;
-import com.hyrrapp.jobs.form.model.JobFormVersion;
-import com.hyrrapp.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.jobs.form.document.JobForm;
+import com.hyrrapp.jobs.form.document.JobFormVersion;
+import com.hyrrapp.jobs.form.store.FormJsonStore;
+import com.hyrrapp.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.jobs.model.JobPosting;
 import com.hyrrapp.jobs.model.JobPostingStatus;
@@ -17,6 +17,7 @@ import com.hyrrapp.jobs.repository.JobPostingRepository;
 import com.hyrrapp.jobs.service.JobEntitlementQuotaService;
 import com.hyrrapp.jobs.service.JobService;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -48,6 +49,47 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Module 43 — Dynamic Job Form Engine, Versioning & Subscription-Based Posting Limits Tests")
 public class Module43DynamicJobFormIntegrationTest {
 
+    @Test
+    void publishedFormAndSubmissionUseTheJobsJsonbSnapshot() throws Exception {
+        JobPosting job = jobRepository.save(JobPosting.builder()
+                .companyId(100L)
+                .recruiterId(20L)
+                .title("Snapshot Engineer")
+                .description("Snapshot form job")
+                .status(JobPostingStatus.ACTIVE)
+                .formSchema(objectMapper.readTree("""
+                        {"forms":[{"id":30,"publishedVersion":2,"versions":[
+                          {"id":42,"versionNumber":2,"status":"PUBLISHED",
+                           "schema":[{"fieldKey":"full_name","label":"Full Name","fieldType":"SHORT_TEXT","required":true}],
+                           "publishedAt":"2026-12-01T10:15:00","publishedBy":"recruiter"}]}]}
+                        """))
+                .build());
+
+        JobFormVersionDto published = dynamicJobFormService.getPublishedVersionForJob(job.getId());
+        assertThat(published.getId()).isEqualTo(42L);
+        assertThat(published.getFields()).extracting(JobFormFieldDto::getFieldKey).containsExactly("full_name");
+        assertThat(dynamicJobFormService.validateSubmission(job.getId(), 42L, Map.of("full_name", "Jane"))
+                .isValid()).isTrue();
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.hyrrapp.common.exception.ResourceNotFoundException.class,
+                () -> dynamicJobFormService.validateSubmission(job.getId(), 99L, Map.of("full_name", "Jane")));
+    }
+
+    @Test
+    void legacyFormVersionCannotBeSubmittedForAnotherJob() {
+        JobPosting foreignJob = formJob(100L);
+        JobPosting submittedJob = formJob(100L);
+        JobForm foreignForm = jobFormRepository.save(JobForm.builder()
+                .companyId(100L).jobId(foreignJob.getId()).name("Foreign Job Form").build());
+        JobFormVersion foreignVersion = jobFormVersionRepository.save(JobFormVersion.builder()
+                .formId(foreignForm.getId()).versionNumber(1)
+                .status(JobFormVersionStatus.PUBLISHED).schemaJson("[]").build());
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.hyrrapp.common.exception.ResourceNotFoundException.class,
+                () -> dynamicJobFormService.validateSubmission(submittedJob.getId(), foreignVersion.getId(), Map.of()));
+    }
+
     private MockMvc mockMvc;
 
     @Autowired
@@ -57,10 +99,10 @@ public class Module43DynamicJobFormIntegrationTest {
     private JobPostingRepository jobRepository;
 
     @Autowired
-    private JobFormRepository jobFormRepository;
+    private FormJsonStore jobFormRepository;
 
     @Autowired
-    private JobFormVersionRepository jobFormVersionRepository;
+    private FormVersionJsonStore jobFormVersionRepository;
 
     @Autowired
     private DynamicJobFormService dynamicJobFormService;
@@ -77,6 +119,13 @@ public class Module43DynamicJobFormIntegrationTest {
     private static final String INTERNAL_KEY = "internal-service-secret-key-min-32-chars-long";
     private SecretKey signingKey;
 
+    private JobPosting formJob(Long companyId) {
+        return jobRepository.save(JobPosting.builder()
+                .companyId(companyId).recruiterId(20L)
+                .title("Form test job").description("Form test description")
+                .status(JobPostingStatus.DRAFT).build());
+    }
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
@@ -84,21 +133,24 @@ public class Module43DynamicJobFormIntegrationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        signingKey = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
+        signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(TEST_SECRET));
 
-        jobFormVersionRepository.deleteAll();
-        jobFormRepository.deleteAll();
         jobRepository.deleteAll();
     }
 
     private String generateToken(Long userId, String email, String role, Long companyId) {
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer("hyrrapp")
+                .audience().add("hyrrapp-api").and()
                 .subject(email)
+                .claim("typ", "USER")
+                .claim("credentialVersion", 0)
                 .claim("userId", userId)
                 .claim("role", role)
                 .claim("companyId", companyId)
                 .issuedAt(new Date())
-                .expiration(Date.from(Instant.now().plus(1, ChronoUnit.HOURS)))
+                .expiration(Date.from(Instant.now().plus(10, ChronoUnit.MINUTES)))
                 .signWith(signingKey)
                 .compact();
     }
@@ -130,6 +182,7 @@ public class Module43DynamicJobFormIntegrationTest {
     @DisplayName("02. Form Builder — Create draft application form with valid fields")
     void test02_CreateDraftForm_Success() throws Exception {
         Long companyId = 100L;
+        JobPosting job = formJob(companyId);
         String token = generateToken(10L, "recruiter@acme.com", "RECRUITER", companyId);
 
         List<JobFormFieldDto> fields = List.of(
@@ -154,12 +207,14 @@ public class Module43DynamicJobFormIntegrationTest {
         );
 
         JobFormDto dto = JobFormDto.builder()
+                .jobId(job.getId())
                 .name("Software Engineer Application")
                 .description("Engineering application questionnaire")
                 .fields(fields)
                 .build();
 
         mockMvc.perform(post("/api/company/{companyId}/forms", companyId)
+                        .param("jobId", job.getId().toString())
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
@@ -265,6 +320,7 @@ public class Module43DynamicJobFormIntegrationTest {
     @DisplayName("06. Versioning — Publish form freezes snapshot, increments draft version, and guarantees immutability")
     void test06_PublishForm_SnapshotImmutability() throws Exception {
         Long companyId = 100L;
+        JobPosting job = formJob(companyId);
         String token = generateToken(10L, "recruiter@acme.com", "RECRUITER", companyId);
 
         // 1. Create Form
@@ -274,7 +330,7 @@ public class Module43DynamicJobFormIntegrationTest {
                         JobFormFieldDto.builder().fieldKey("q1").label("Question 1").fieldType(JobFormFieldType.SHORT_TEXT).required(true).build()
                 ))
                 .build();
-        JobFormDto created = dynamicJobFormService.createForm(companyId, null, createDto, "recruiter@acme.com");
+        JobFormDto created = dynamicJobFormService.createForm(companyId, job.getId(), createDto, "recruiter@acme.com");
         Long formId = created.getId();
 
         // 2. Publish Form
@@ -319,6 +375,7 @@ public class Module43DynamicJobFormIntegrationTest {
     @Test
     @DisplayName("07. Answer Validation — Full valid submission passes and sanitizes answers")
     void test07_ValidateSubmission_ValidAnswers_Passes() {
+        JobPosting job = formJob(100L);
         List<JobFormFieldDto> fields = List.of(
                 JobFormFieldDto.builder().fieldKey("full_name").label("Full Name").fieldType(JobFormFieldType.SHORT_TEXT).required(true).build(),
                 JobFormFieldDto.builder().fieldKey("email").label("Email").fieldType(JobFormFieldType.EMAIL).required(true).build(),
@@ -328,7 +385,7 @@ public class Module43DynamicJobFormIntegrationTest {
                         .options(List.of("Frontend", "Backend", "Fullstack")).build()
         );
 
-        JobForm form = jobFormRepository.save(JobForm.builder().name("Test Form").currentDraftVersion(1).publishedVersion(1).build());
+        JobForm form = jobFormRepository.save(JobForm.builder().name("Test Form").companyId(100L).jobId(job.getId()).currentDraftVersion(1).publishedVersion(1).build());
         JobFormVersion version = jobFormVersionRepository.save(JobFormVersion.builder()
                 .formId(form.getId())
                 .versionNumber(1)
@@ -343,7 +400,7 @@ public class Module43DynamicJobFormIntegrationTest {
                 "role", "Backend"
         );
 
-        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(1L, version.getId(), answers);
+        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(job.getId(), version.getId(), answers);
         assertThat(result.isValid()).isTrue();
         assertThat(result.getErrors()).isEmpty();
         assertThat(result.getSanitizedAnswers()).containsEntry("email", "jane@example.com");
@@ -352,6 +409,7 @@ public class Module43DynamicJobFormIntegrationTest {
     @Test
     @DisplayName("08. Answer Validation — Omission of required fields and type mismatches fail validation")
     void test08_ValidateSubmission_InvalidAnswers_Fails() {
+        JobPosting job = formJob(100L);
         List<JobFormFieldDto> fields = List.of(
                 JobFormFieldDto.builder().fieldKey("name").label("Name").fieldType(JobFormFieldType.SHORT_TEXT).required(true).build(),
                 JobFormFieldDto.builder().fieldKey("email").label("Email").fieldType(JobFormFieldType.EMAIL).required(true).build(),
@@ -361,7 +419,7 @@ public class Module43DynamicJobFormIntegrationTest {
                         .options(List.of("BS", "MS", "PhD")).build()
         );
 
-        JobForm form = jobFormRepository.save(JobForm.builder().name("Validation Test Form").currentDraftVersion(1).publishedVersion(1).build());
+        JobForm form = jobFormRepository.save(JobForm.builder().name("Validation Test Form").companyId(100L).jobId(job.getId()).currentDraftVersion(1).publishedVersion(1).build());
         JobFormVersion version = jobFormVersionRepository.save(JobFormVersion.builder()
                 .formId(form.getId())
                 .versionNumber(1)
@@ -375,7 +433,7 @@ public class Module43DynamicJobFormIntegrationTest {
                 "degree", "HighSchool"
         );
 
-        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(1L, version.getId(), invalidAnswers);
+        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(job.getId(), version.getId(), invalidAnswers);
         assertThat(result.isValid()).isFalse();
         assertThat(result.getErrors()).containsKey("name"); // Missing required
         assertThat(result.getErrors()).containsKey("email"); // Malformed
@@ -386,6 +444,7 @@ public class Module43DynamicJobFormIntegrationTest {
     @Test
     @DisplayName("09. Answer Validation — Conditionally hidden required question does not fail validation")
     void test09_ValidateSubmission_ConditionalHiddenField_Passes() {
+        JobPosting job = formJob(100L);
         List<JobFormFieldDto> fields = List.of(
                 JobFormFieldDto.builder()
                         .fieldKey("has_drivers_license")
@@ -407,7 +466,7 @@ public class Module43DynamicJobFormIntegrationTest {
                         .build()
         );
 
-        JobForm form = jobFormRepository.save(JobForm.builder().name("License Form").currentDraftVersion(1).publishedVersion(1).build());
+        JobForm form = jobFormRepository.save(JobForm.builder().name("License Form").companyId(100L).jobId(job.getId()).currentDraftVersion(1).publishedVersion(1).build());
         JobFormVersion version = jobFormVersionRepository.save(JobFormVersion.builder()
                 .formId(form.getId())
                 .versionNumber(1)
@@ -417,13 +476,13 @@ public class Module43DynamicJobFormIntegrationTest {
 
         // When "No", license_number is hidden and NOT required
         Map<String, Object> answers = Map.of("has_drivers_license", "No");
-        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(1L, version.getId(), answers);
+        JobFormValidationResultDto result = dynamicJobFormService.validateSubmission(job.getId(), version.getId(), answers);
         assertThat(result.isValid()).isTrue();
         assertThat(result.getErrors()).isEmpty();
 
         // When "Yes", license_number is visible and MUST be provided
         Map<String, Object> missingAnswers = Map.of("has_drivers_license", "Yes");
-        JobFormValidationResultDto missingResult = dynamicJobFormService.validateSubmission(1L, version.getId(), missingAnswers);
+        JobFormValidationResultDto missingResult = dynamicJobFormService.validateSubmission(job.getId(), version.getId(), missingAnswers);
         assertThat(missingResult.isValid()).isFalse();
         assertThat(missingResult.getErrors()).containsKey("license_number");
     }
@@ -515,23 +574,18 @@ public class Module43DynamicJobFormIntegrationTest {
         Long companyB = 800L;
         String tokenA = generateToken(20L, "recruiter@companya.com", "RECRUITER", companyA);
 
-        // 1. Create unpublished draft form for Company A
-        JobForm draftForm = jobFormRepository.save(JobForm.builder()
-                .companyId(companyA)
-                .name("Company A Draft Form")
-                .currentDraftVersion(1)
-                .publishedVersion(null)
-                .build());
-
-        // 2. Create job in Company A assigning unpublished draft form
+        // 1. Create a Company A job and its unpublished job-scoped draft form.
         JobPosting job = jobRepository.save(JobPosting.builder()
                 .companyId(companyA)
                 .recruiterId(20L)
                 .title("Staff Engineer")
                 .description("Staff engineer job")
                 .status(JobPostingStatus.DRAFT)
-                .dynamicFormId(draftForm.getId())
                 .build());
+        JobForm draftForm = jobFormRepository.save(JobForm.builder()
+                .companyId(companyA).jobId(job.getId())
+                .name("Company A Draft Form")
+                .currentDraftVersion(1).build());
 
         // 3. Publishing job with unpublished form fails
         mockMvc.perform(post("/api/company/{companyId}/jobs/{jobId}/publish", companyA, job.getId())
@@ -551,8 +605,10 @@ public class Module43DynamicJobFormIntegrationTest {
                 .andExpect(jsonPath("$.formVersion").value(1));
 
         // 6. Cross-company attack: Company A trying to assign Company B's form is rejected
+        JobPosting companyBJob = formJob(companyB);
         JobForm companyBForm = jobFormRepository.save(JobForm.builder()
                 .companyId(companyB)
+                .jobId(companyBJob.getId())
                 .name("Company B Confidential Form")
                 .currentDraftVersion(1)
                 .publishedVersion(1)
@@ -612,11 +668,12 @@ public class Module43DynamicJobFormIntegrationTest {
     @Test
     @DisplayName("15. S2S Internal — Applications Service contract endpoints for schema retrieval and submission validation")
     void test15_S2SInternalEndpoints_ForApplicationsService() throws Exception {
+        JobPosting job = formJob(100L);
         List<JobFormFieldDto> fields = List.of(
                 JobFormFieldDto.builder().fieldKey("q_text").label("Text Question").fieldType(JobFormFieldType.SHORT_TEXT).required(true).build()
         );
 
-        JobForm form = jobFormRepository.save(JobForm.builder().name("S2S Form").currentDraftVersion(1).publishedVersion(1).build());
+        JobForm form = jobFormRepository.save(JobForm.builder().name("S2S Form").companyId(100L).jobId(job.getId()).currentDraftVersion(1).publishedVersion(1).build());
         JobFormVersion version = jobFormVersionRepository.save(JobFormVersion.builder()
                 .formId(form.getId())
                 .versionNumber(1)
@@ -633,7 +690,7 @@ public class Module43DynamicJobFormIntegrationTest {
 
         // S2S submission validation
         JobFormSubmissionValidationRequest req = JobFormSubmissionValidationRequest.builder()
-                .jobId(1L)
+                .jobId(job.getId())
                 .formVersionId(version.getId())
                 .answers(Map.of("q_text", "Answer provided"))
                 .build();

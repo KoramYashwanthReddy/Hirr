@@ -46,7 +46,7 @@ public class CandidateProfileDashboardAndEditorTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserEducationRepository educationRepository;
     @Mock
@@ -80,9 +80,9 @@ public class CandidateProfileDashboardAndEditorTest {
     @Mock
     private UserDocumentRepository userDocumentRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock
     private com.hyrrapp.modules.user.service.ProfileDocumentStorageService documentStorageService;
     @Mock

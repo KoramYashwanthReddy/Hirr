@@ -10,6 +10,13 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.BillingInterval;
+import com.hyrrapp.modules.billing.entity.PlanAudience;
+import com.hyrrapp.modules.billing.entity.SubscriptionEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionPlanEntity;
+import com.hyrrapp.modules.billing.entity.SubscriptionStatus;
+import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -82,6 +89,12 @@ public class RecruitmentSecurityAndTenantIsolationVerificationTest {
 
     @Autowired
     private CompanyRepository companyRepository;
+
+    @Autowired
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
 
     @Autowired
     private CompanyMemberRepository companyMemberRepository;
@@ -184,6 +197,26 @@ public class RecruitmentSecurityAndTenantIsolationVerificationTest {
                 .verification("VERIFIED")
                 .build());
 
+        SubscriptionPlanEntity recruitmentPlan = subscriptionPlanRepository.save(SubscriptionPlanEntity.builder()
+                .name("Recruitment Security Enterprise")
+                .code("RECRUITMENT_ENTERPRISE_M38")
+                .audience(PlanAudience.COMPANY)
+                .billingInterval(BillingInterval.MONTHLY)
+                .price(new BigDecimal("100.00"))
+                .build());
+        for (Company company : List.of(companyAlpha, companyBeta)) {
+            subscriptionRepository.save(SubscriptionEntity.builder()
+                    .companyId(company.getId())
+                    .planId(recruitmentPlan.getId())
+                    .subscriberType(PlanAudience.COMPANY)
+                    .status(SubscriptionStatus.ACTIVE)
+                    .billingInterval(BillingInterval.MONTHLY)
+                    .currentPrice(recruitmentPlan.getPrice())
+                    .startDate(LocalDateTime.now().minusDays(1))
+                    .currentPeriodEnd(LocalDateTime.now().plusMonths(1))
+                    .build());
+        }
+
         // 2. Setup Users across Roles and Tenants
         candidateAlpha = createTestUser("Alice Candidate", "alice.sec@candidate.example.com", Role.USER, true);
         candidateBeta = createTestUser("Bob Candidate", "bob.sec@candidate.example.com", Role.USER, true);
@@ -254,6 +287,7 @@ public class RecruitmentSecurityAndTenantIsolationVerificationTest {
                 .companyName(companyAlpha.getName())
                 .jobTitle(jobAlpha.getTitle())
                 .user(candidateAlpha)
+                .assignedRecruiterId(recruiterAlpha.getId())
                 .candidateNameSnapshot(candidateAlpha.getName())
                 .candidateEmailSnapshot(candidateAlpha.getEmail())
                 .status(ApplicationStatus.APPLIED)
@@ -266,6 +300,7 @@ public class RecruitmentSecurityAndTenantIsolationVerificationTest {
                 .companyName(companyBeta.getName())
                 .jobTitle(jobBeta.getTitle())
                 .user(candidateBeta)
+                .assignedRecruiterId(recruiterBeta.getId())
                 .candidateNameSnapshot(candidateBeta.getName())
                 .candidateEmailSnapshot(candidateBeta.getEmail())
                 .status(ApplicationStatus.APPLIED)

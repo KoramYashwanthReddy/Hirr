@@ -100,6 +100,14 @@ public class FlexibleBillingIntervalAndScheduleTest {
         );
         auth.setDetails(userId);
         SecurityContextHolder.getContext().setAuthentication(auth);
+        lenient().when(userRepository.findByEmail(email)).thenReturn(Optional.of(
+                com.hyrrapp.modules.auth.entity.User.builder()
+                        .id(userId)
+                        .email(email)
+                        .role(com.hyrrapp.modules.auth.entity.Role.USER)
+                        .active(true)
+                        .build()
+        ));
     }
 
     @Nested

@@ -20,7 +20,7 @@ import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.company.service.impl.CompanyJobServiceImpl;
 import com.hyrrapp.modules.jobs.dto.JobApprovalRequest;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
 import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
@@ -84,7 +84,7 @@ class CompanyAdminJobWorkspaceIntegrationTest {
     private ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider;
 
     @Mock
-    private ObjectProvider<JobFormRepository> jobFormRepositoryProvider;
+    private ObjectProvider<FormJsonStore> jobFormRepositoryProvider;
 
     private CompanyJobServiceImpl companyJobService;
     private CompanyJobController companyJobController;

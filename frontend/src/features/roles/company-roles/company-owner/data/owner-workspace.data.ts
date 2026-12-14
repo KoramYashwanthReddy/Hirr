@@ -8,6 +8,7 @@ export const INVITABLE_COMPANY_ROLES = [
 export const RECRUITMENT_VIEW_TITLES = {
   jobs: 'Company Jobs',
   applications: 'Applications',
+  pipeline: 'Recruitment Pipeline',
   interviews: 'Interviews',
   calendar: 'Interview Calendar',
   candidates: 'Candidates',

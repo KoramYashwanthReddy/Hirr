@@ -5,15 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(
-        name = "company_registration_email_verifications",
-        indexes = {
-                @Index(name = "idx_reg_email_verif_hash", columnList = "email_hash"),
-                @Index(name = "idx_reg_email_verif_token", columnList = "verification_session_token"),
-                @Index(name = "idx_reg_email_verif_status", columnList = "status")
-        }
-)
 @Getter
 @Setter
 @NoArgsConstructor

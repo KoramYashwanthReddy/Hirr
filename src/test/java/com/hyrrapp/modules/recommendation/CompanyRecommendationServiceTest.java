@@ -33,8 +33,8 @@ import com.hyrrapp.modules.user.entity.Skill;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -82,10 +82,10 @@ class CompanyRecommendationServiceTest {
     private RecommendationFeedbackService feedbackService;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private UserSkillRepository userSkillRepository;

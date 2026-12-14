@@ -1,9 +1,14 @@
 package com.hyrrapp.modules.hiringmanager.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,6 +32,24 @@ public class JobRequisition {
 
     @Column(name = "company_id", nullable = false)
     private Long companyId;
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "approval_chain", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode approvalChain = JsonNodeFactory.instance.objectNode();
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "workflow_template", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode workflowTemplate = JsonNodeFactory.instance.objectNode();
+
+    @PrePersist
+    protected void initializeJobConfiguration() {
+        if (approvalChain == null) approvalChain = JsonNodeFactory.instance.objectNode();
+        if (workflowTemplate == null) workflowTemplate = JsonNodeFactory.instance.objectNode();
+    }
 
     @Column(name = "company_name", length = 255)
     private String companyName;

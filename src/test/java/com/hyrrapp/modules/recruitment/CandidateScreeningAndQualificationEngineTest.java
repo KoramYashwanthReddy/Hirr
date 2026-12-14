@@ -21,13 +21,12 @@ import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.entity.ApplicationScreeningAssessment;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriteria;
-import com.hyrrapp.modules.recruitment.entity.JobScreeningCriterionItem;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriteriaSnapshot;
+import com.hyrrapp.modules.recruitment.document.ScreeningCriterionSnapshot;
 import com.hyrrapp.modules.recruitment.enums.*;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningAssessmentRepository;
 import com.hyrrapp.modules.recruitment.repository.ApplicationScreeningItemAssessmentRepository;
-import com.hyrrapp.modules.recruitment.repository.JobScreeningCriteriaRepository;
-import com.hyrrapp.modules.recruitment.repository.JobScreeningCriterionItemRepository;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
 import com.hyrrapp.modules.recruitment.service.CandidateScreeningRulesEngine;
 import com.hyrrapp.modules.recruitment.service.impl.CandidateScreeningRulesEngineImpl;
 import com.hyrrapp.modules.recruitment.service.impl.ScreeningWorkflowServiceImpl;
@@ -60,10 +59,7 @@ import static org.mockito.Mockito.*;
 class CandidateScreeningAndQualificationEngineTest {
 
     @Mock
-    private JobScreeningCriteriaRepository criteriaRepository;
-
-    @Mock
-    private JobScreeningCriterionItemRepository itemRepository;
+    private ScreeningCriteriaJsonStore criteriaRepository;
 
     @Mock
     private ApplicationScreeningAssessmentRepository assessmentRepository;
@@ -111,7 +107,7 @@ class CandidateScreeningAndQualificationEngineTest {
     private User recruiterUser;
     private JobPosting testJob;
     private JobApplication testApplication;
-    private JobScreeningCriteria activeCriteria;
+    private ScreeningCriteriaSnapshot activeCriteria;
     private CandidateProfileDto qualifiedProfile;
 
     @BeforeEach
@@ -132,7 +128,6 @@ class CandidateScreeningAndQualificationEngineTest {
 
         screeningWorkflowService = new ScreeningWorkflowServiceImpl(
                 criteriaRepository,
-                itemRepository,
                 assessmentRepository,
                 itemAssessmentRepository,
                 jobPostingRepository,
@@ -182,7 +177,7 @@ class CandidateScreeningAndQualificationEngineTest {
                 .build();
 
         // Standard 4-item rubric
-        activeCriteria = JobScreeningCriteria.builder()
+        activeCriteria = ScreeningCriteriaSnapshot.builder()
                 .id(301L)
                 .jobId(501L)
                 .companyId(100L)
@@ -194,7 +189,7 @@ class CandidateScreeningAndQualificationEngineTest {
                 .items(new ArrayList<>())
                 .build();
 
-        JobScreeningCriterionItem expItem = JobScreeningCriterionItem.builder()
+        ScreeningCriterionSnapshot expItem = ScreeningCriterionSnapshot.builder()
                 .id(1L)
                 .criteria(activeCriteria)
                 .name("Years of Experience")
@@ -206,7 +201,7 @@ class CandidateScreeningAndQualificationEngineTest {
                 .ruleType(CriterionRuleType.NUMERIC_THRESHOLD)
                 .build();
 
-        JobScreeningCriterionItem skillItem = JobScreeningCriterionItem.builder()
+        ScreeningCriterionSnapshot skillItem = ScreeningCriterionSnapshot.builder()
                 .id(2L)
                 .criteria(activeCriteria)
                 .name("Spring Boot")
@@ -218,7 +213,7 @@ class CandidateScreeningAndQualificationEngineTest {
                 .ruleType(CriterionRuleType.PASS_FAIL)
                 .build();
 
-        JobScreeningCriterionItem eduItem = JobScreeningCriterionItem.builder()
+        ScreeningCriterionSnapshot eduItem = ScreeningCriterionSnapshot.builder()
                 .id(3L)
                 .criteria(activeCriteria)
                 .name("Computer Science")
@@ -230,7 +225,7 @@ class CandidateScreeningAndQualificationEngineTest {
                 .ruleType(CriterionRuleType.PASS_FAIL)
                 .build();
 
-        JobScreeningCriterionItem authItem = JobScreeningCriterionItem.builder()
+        ScreeningCriterionSnapshot authItem = ScreeningCriterionSnapshot.builder()
                 .id(4L)
                 .criteria(activeCriteria)
                 .name("Work Authorization")
@@ -367,8 +362,8 @@ class CandidateScreeningAndQualificationEngineTest {
         void testConfigureScreeningCriteriaSuccess() {
             when(jobPostingRepository.findById(501L)).thenReturn(Optional.of(testJob));
             when(criteriaRepository.findByJobIdAndIsActiveTrue(501L)).thenReturn(Optional.empty());
-            when(criteriaRepository.save(any(JobScreeningCriteria.class))).thenAnswer(inv -> {
-                JobScreeningCriteria c = inv.getArgument(0);
+            when(criteriaRepository.save(any(ScreeningCriteriaSnapshot.class))).thenAnswer(inv -> {
+                ScreeningCriteriaSnapshot c = inv.getArgument(0);
                 c.setId(401L);
                 return c;
             });

@@ -11,6 +11,10 @@ import com.hyrrapp.modules.auth.dto.ForgotPasswordRequest;
 import com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.user.dto.UpdateUserStatusRequest;
+import com.hyrrapp.modules.user.dto.AdminRoleChangeRequest;
+import com.hyrrapp.common.iam.dto.PrivilegedRoleAssignmentRequest;
+import com.hyrrapp.common.iam.service.AdvancedIdentitySecurityService;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +40,7 @@ public class AdminUserController {
     private final AuthSecurityAuditLogger authSecurityAuditLogger;
     private final com.hyrrapp.modules.auth.security.JwtTokenProvider tokenProvider;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
+    private final AdvancedIdentitySecurityService iamSecurityService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<UserResponse>>> getAllUsers(
@@ -87,23 +92,22 @@ public class AdminUserController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse>> updateUserRole(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body,
+            @Valid @RequestBody AdminRoleChangeRequest body,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
-        String actor = currentAdmin != null ? currentAdmin.getUsername() : "admin@hyrrapp.com";
-        String roleStr = body.get("role");
-        if (roleStr == null || roleStr.isBlank()) {
-            throw new IllegalArgumentException("Role parameter is required");
-        }
-        Role newRole = Role.valueOf(roleStr.trim().toUpperCase());
-        com.hyrrapp.modules.superadmin.dto.UserDetailResponse currentDetail = superAdminService.getUserDetail(id);
-        com.hyrrapp.modules.superadmin.dto.UpdateUserRequest req = com.hyrrapp.modules.superadmin.dto.UpdateUserRequest.builder()
-                .name(currentDetail.getName())
-                .email(currentDetail.getEmail())
-                .role(newRole)
-                .active(currentDetail.isActive())
-                .build();
-        com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse response = superAdminService.updateUser(id, req, actor);
-        return ResponseEntity.ok(ApiResponse.success("User role updated successfully to " + newRole, response));
+        User target = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+        iamSecurityService.assignPrivilegedRole(PrivilegedRoleAssignmentRequest.builder()
+                .targetUserId(id)
+                .targetUserEmail(target.getEmail())
+                .newRole(body.role())
+                .approvedRequestId(body.approvedRequestId())
+                .stepUpAuthToken(body.stepUpAuthToken())
+                .reason(body.reason())
+                .build(), currentAdmin);
+        User updated = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+        return ResponseEntity.ok(ApiResponse.success("User role updated successfully",
+                com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse.fromEntity(updated)));
     }
 
     @PostMapping("/{id}/reset-password")

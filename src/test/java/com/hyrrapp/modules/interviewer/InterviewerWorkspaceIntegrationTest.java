@@ -17,6 +17,10 @@ import com.hyrrapp.modules.interview.repository.InterviewEvaluationDraftReposito
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewNoteRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -31,6 +35,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
@@ -44,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @ActiveProfiles("test")
+@Transactional
 class InterviewerWorkspaceIntegrationTest {
 
     private MockMvc mockMvc;
@@ -56,6 +62,9 @@ class InterviewerWorkspaceIntegrationTest {
 
     @Autowired
     private CompanyRepository companyRepository;
+
+    @Autowired
+    private CompanyMemberRepository companyMemberRepository;
 
     @Autowired
     private JobPostingRepository jobPostingRepository;
@@ -138,6 +147,20 @@ class InterviewerWorkspaceIntegrationTest {
                 .role(Role.INTERVIEWER)
                 .companyName(companyB.getName())
                 .active(true)
+                .build());
+
+        companyMemberRepository.save(CompanyMember.builder()
+                .company(companyA)
+                .user(assignedInterviewer)
+                .role(CompanyRole.INTERVIEWER)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build());
+
+        companyMemberRepository.save(CompanyMember.builder()
+                .company(companyB)
+                .user(otherInterviewer)
+                .role(CompanyRole.INTERVIEWER)
+                .status(CompanyMemberStatus.ACTIVE)
                 .build());
 
         candidateUser = userRepository.save(User.builder()
@@ -275,7 +298,8 @@ class InterviewerWorkspaceIntegrationTest {
     @DisplayName("Resume Security: Assigned interviewer has permission to download application resume")
     void testAssignedInterviewerCanAccessCandidateResume() throws Exception {
         mockMvc.perform(get("/api/v1/candidates/applications/" + applicationA.getId() + "/resumes/9999/download")
-                        .header("Authorization", "Bearer " + tokenFor(assignedInterviewer)))
+                        .header("Authorization", "Bearer " + tokenFor(assignedInterviewer))
+                        .header("X-Company-ID", String.valueOf(companyA.getId())))
                 .andExpect(result -> {
                     int status = result.getResponse().getStatus();
                     // 404 is acceptable if no physical file was uploaded, but 403 Forbidden is strictly prohibited!
@@ -287,7 +311,8 @@ class InterviewerWorkspaceIntegrationTest {
     @DisplayName("Resume Security: Unassigned interviewer is strictly forbidden from downloading candidate resume")
     void testUnassignedInterviewerForbiddenFromCandidateResume() throws Exception {
         mockMvc.perform(get("/api/v1/candidates/applications/" + applicationA.getId() + "/resumes/9999/download")
-                        .header("Authorization", "Bearer " + tokenFor(otherInterviewer)))
+                        .header("Authorization", "Bearer " + tokenFor(otherInterviewer))
+                        .header("X-Company-ID", String.valueOf(companyB.getId())))
                 .andExpect(status().isForbidden());
     }
 

@@ -14,17 +14,9 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
   activeRole = 'SYSTEM_ADMIN',
 }) => {
   const {
-    rules,
-    features,
-    environments,
-    selectedFeatureId,
-    setSelectedFeatureId,
-    selectedEnvironmentId,
-    setSelectedEnvironmentId,
-    loading,
-    error,
-    refresh,
-    archive,
+    rules, features, environments, selectedFeatureId, setSelectedFeatureId,
+    selectedEnvironmentId, setSelectedEnvironmentId, loading, error,
+    refresh, create, update, toggleStatus, archive,
   } = useFeatureTargetingRules();
 
   return (
@@ -40,8 +32,7 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
             </p>
           </div>
           <button
-            type="button"
-            onClick={refresh}
+            type="button" onClick={refresh}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -50,17 +41,15 @@ export const SystemAdminFeatureTargetingPage: React.FC<SystemAdminFeatureTargeti
         </div>
 
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-        {!error && <TargetingRulesTable
-          rules={rules}
-          loading={loading}
-          onArchive={archive}
-          features={features}
-          environments={environments}
-          selectedFeatureId={selectedFeatureId}
-          onSelectFeatureId={setSelectedFeatureId}
-          selectedEnvironmentId={selectedEnvironmentId}
-          onSelectEnvironmentId={setSelectedEnvironmentId}
-        />}
+        {!error && (
+          <TargetingRulesTable
+            rules={rules} loading={loading}
+            onCreate={create} onUpdate={update} onToggleStatus={toggleStatus} onArchive={archive}
+            features={features} environments={environments}
+            selectedFeatureId={selectedFeatureId} onSelectFeatureId={setSelectedFeatureId}
+            selectedEnvironmentId={selectedEnvironmentId} onSelectEnvironmentId={setSelectedEnvironmentId}
+          />
+        )}
 
         <SystemAdminFooterSection />
       </main>

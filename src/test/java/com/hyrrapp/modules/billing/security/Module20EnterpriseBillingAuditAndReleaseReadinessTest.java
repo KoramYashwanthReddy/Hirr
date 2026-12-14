@@ -230,7 +230,7 @@ public class Module20EnterpriseBillingAuditAndReleaseReadinessTest {
                     .attemptCount(0)
                     .build();
 
-            when(webhookEventRepository.findByEventId("wh_evt_unsupported_01")).thenReturn(Optional.of(event));
+            when(webhookEventRepository.findByEventIdForUpdate("wh_evt_unsupported_01")).thenReturn(Optional.of(event));
             when(webhookEventRepository.save(any(BillingWebhookEventEntity.class))).thenAnswer(i -> i.getArgument(0));
 
             BillingWebhookEventEntity processed = processingService.processEvent("wh_evt_unsupported_01");
@@ -253,7 +253,7 @@ public class Module20EnterpriseBillingAuditAndReleaseReadinessTest {
                     .attemptCount(1)
                     .build();
 
-            when(webhookEventRepository.findByEventId("wh_evt_dup_01")).thenReturn(Optional.of(event));
+            when(webhookEventRepository.findByEventIdForUpdate("wh_evt_dup_01")).thenReturn(Optional.of(event));
 
             BillingWebhookEventEntity processed = processingService.processEvent("wh_evt_dup_01");
             assertThat(processed.getStatus()).isEqualTo(WebhookProcessingStatus.PROCESSED);
@@ -412,8 +412,8 @@ public class Module20EnterpriseBillingAuditAndReleaseReadinessTest {
         @Test
         @DisplayName("Cross-tenant access attempt throws TenantAccessViolationException")
         void testCrossTenantAccessDenied() {
-            User user = User.builder().id(101L).email("user@tenantA.com").role(Role.USER).build();
-            when(userRepository.findByEmail("user@tenantA.com")).thenReturn(Optional.of(user));
+            User user = User.builder().id(101L).email("user@tenanta.com").role(Role.USER).active(true).build();
+            when(userRepository.findByEmail("user@tenanta.com")).thenReturn(Optional.of(user));
 
             UserPrincipal principal = UserPrincipal.create(user, List.of());
             Authentication auth = new UsernamePasswordAuthenticationToken(
@@ -430,7 +430,7 @@ public class Module20EnterpriseBillingAuditAndReleaseReadinessTest {
         @Test
         @DisplayName("Super admin role bypasses tenant boundary for system operations")
         void testSuperAdminBypassesTenantCheck() {
-            User admin = User.builder().id(1L).email("admin@hyrrapp.com").role(Role.SUPER_ADMIN).build();
+            User admin = User.builder().id(1L).email("admin@hyrrapp.com").role(Role.SUPER_ADMIN).active(true).build();
             when(userRepository.findByEmail("admin@hyrrapp.com")).thenReturn(Optional.of(admin));
 
             UserPrincipal principal = UserPrincipal.create(admin, List.of());

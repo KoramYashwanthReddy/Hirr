@@ -458,6 +458,10 @@ public class Module18BillingDataEncryptionAndPIIProtectionTest {
         void testCleanupOrphanedTempFiles() throws IOException {
             Path tempInvoice1 = Files.createTempFile(tempDir, "inv-write-", ".tmp");
             Path tempInvoice2 = Files.createTempFile(tempDir, "inv-write-", ".tmp");
+            java.nio.file.attribute.FileTime oldTime = java.nio.file.attribute.FileTime.from(
+                    java.time.Instant.now().minusSeconds(5));
+            Files.setLastModifiedTime(tempInvoice1, oldTime);
+            Files.setLastModifiedTime(tempInvoice2, oldTime);
 
             assertThat(Files.exists(tempInvoice1)).isTrue();
             assertThat(Files.exists(tempInvoice2)).isTrue();

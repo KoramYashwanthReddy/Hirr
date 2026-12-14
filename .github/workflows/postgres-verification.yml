@@ -98,7 +98,7 @@ jobs:
           POSTGRES_TEST_REQUIRED: 'true'
         run: |
           ./mvnw test \
-            -Dtest="PostgresTestEnvironmentSafetyTest,PostgresModule19BulkActionIntegrationTest,PostgresModule20SlaIntegrationTest,PostgresModule21DuplicateDetectionIntegrationTest,PostgresModule21IntegrationTest,WebhookRecoveryPostgresIntegrationTest,WebhookDeliveryPostgresIntegrationTest,JobApplicationLedgerPostgresIntegrationTest,CanonicalRolePostgresIntegrationTest,RoleGovernanceRequestPostgresTest,IamCompanyPostgresIntegrationTest" \
+            -Dtest="PostgresTestEnvironmentSafetyTest,PostgresModule19BulkActionIntegrationTest,PostgresModule20SlaIntegrationTest,PostgresModule21DuplicateDetectionIntegrationTest,PostgresModule21IntegrationTest,WebhookRecoveryPostgresIntegrationTest,WebhookDeliveryPostgresIntegrationTest,JobApplicationLedgerPostgresIntegrationTest,CanonicalRolePostgresIntegrationTest,RoleGovernanceRequestPostgresTest,IamCompanyPostgresIntegrationTest,ReferralVelocityPostgresIntegrationTest" \
             -Dpostgres.test.required=true \
             -B
 

@@ -34,7 +34,7 @@ import com.hyrrapp.modules.resumeintelligence.versioning.repository.ResumeExtrac
 import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class DuplicateDetectionServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private JobApplicationRepository jobApplicationRepository;

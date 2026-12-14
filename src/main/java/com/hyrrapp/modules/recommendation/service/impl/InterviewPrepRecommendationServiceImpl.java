@@ -39,7 +39,7 @@ import com.hyrrapp.modules.user.entity.UserExperience;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
 import com.hyrrapp.modules.user.repository.UserExperienceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +69,7 @@ public class InterviewPrepRecommendationServiceImpl implements InterviewPrepReco
     private final JobApplicationRepository jobApplicationRepository;
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final CompanyMemberRepository companyMemberRepository;

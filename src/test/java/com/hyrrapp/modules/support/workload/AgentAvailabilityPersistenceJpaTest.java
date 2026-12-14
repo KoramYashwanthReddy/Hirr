@@ -11,7 +11,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.mock;
 @DataJpaTest
 @ContextConfiguration(classes = AgentAvailabilityPersistenceJpaTest.JpaTestApplication.class)
 class AgentAvailabilityPersistenceJpaTest {
-    @SpringBootConfiguration
+    @Configuration
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = {AgentAvailabilityEntity.class, AgentAvailabilityHistoryEntity.class})
     @EnableJpaRepositories(basePackageClasses = {AgentAvailabilityRepository.class, AgentAvailabilityHistoryRepository.class})

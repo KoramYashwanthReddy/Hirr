@@ -7,6 +7,9 @@ import com.hyrrapp.modules.anomaly.model.AnomalyCategory;
 import com.hyrrapp.modules.anomaly.model.AnomalySeverity;
 import com.hyrrapp.modules.anomaly.service.ReferralAnomalyDetectionService;
 import com.hyrrapp.modules.anomaly.util.TrustedNetworkResolver;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.referral.security.ReferralEvaluationAccessPolicy;
+import com.hyrrapp.config.CorrelationContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +20,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -32,26 +37,27 @@ public class ReferralAnomalyController {
     // =========================================================================
 
     @PostMapping({"/api/v1/referrals/anomalies/evaluate", "/api/referrals/anomalies/evaluate"})
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<AnomalyEvaluationResponse>> evaluateAnomaly(
             @Valid @RequestBody AnomalyEvaluationRequest request,
+            Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        if (request.getRawIp() == null || request.getRawIp().isBlank()) {
-            request.setRawIp(networkResolver.resolveClientIp(httpRequest));
+        UserPrincipal principal = ReferralEvaluationAccessPolicy.requirePrincipal(authentication);
+        if (request.getSubjectType() != null && !"ACCOUNT".equalsIgnoreCase(request.getSubjectType().trim())) {
+            throw new AccessDeniedException("Only account self-evaluation is available to clients");
         }
-        if (request.getUserAgent() == null || request.getUserAgent().isBlank()) {
-            request.setUserAgent(httpRequest.getHeader("User-Agent"));
-        }
-        if (request.getRawClientId() == null || request.getRawClientId().isBlank()) {
-            request.setRawClientId(httpRequest.getHeader("X-Client-Id"));
-        }
-        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
-            if (httpRequest.getSession(false) != null) {
-                request.setSessionId(httpRequest.getSession(false).getId());
-            }
-        }
+        request.setSubjectType("ACCOUNT");
+        request.setSubjectId(ReferralEvaluationAccessPolicy.requireOwnSubject(request.getSubjectId(), principal));
+        request.setCompanyId(ReferralEvaluationAccessPolicy.verifiedCompany(request.getCompanyId(), principal));
+        request.setRawIp(networkResolver.resolveClientIp(httpRequest));
+        String userAgent = httpRequest.getHeader("User-Agent");
+        request.setUserAgent(userAgent == null ? null : userAgent.substring(0, Math.min(userAgent.length(), 512)));
+        request.setRawClientId(null);
+        request.setSessionId(null);
+        request.setCorrelationId(CorrelationContext.sanitizeOrGenerate(CorrelationContext.getCorrelationId()));
 
-        log.info("Evaluating referral anomaly detection for subject={} activity={}", request.getSubjectId(), request.getActivityType());
+        log.info("Evaluating referral anomaly detection for activity={}", request.getActivityType());
         AnomalyEvaluationResponse response = anomalyService.evaluateAnomaly(request);
         return ResponseEntity.ok(ApiResponse.success("Anomaly evaluation completed successfully", response));
     }

@@ -19,34 +19,9 @@ export const IntegrationEnvironmentsPanel: React.FC<Props> = ({ environments, lo
         {loading ? (
           <div className="col-span-3 py-8 text-center text-slate-500 animate-pulse">Loading environment topology...</div>
         ) : environments.length === 0 ? (
-          // Default topology mirroring backend
-          [
-            { name: 'Production', key: 'prod', isProduction: true, status: 'HEALTHY', versionCount: 12 },
-            { name: 'Staging', key: 'staging', isProduction: false, status: 'HEALTHY', versionCount: 14 },
-            { name: 'Development', key: 'dev', isProduction: false, status: 'ACTIVE', versionCount: 28 },
-          ].map(env => (
-            <div key={env.key} className="p-5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600">
-                    <Server className="w-5 h-5" />
-                  </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    env.isProduction ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
-                  }`}>
-                    {env.status}
-                  </span>
-                </div>
-                <h4 className="text-sm font-semibold text-slate-900 mt-3">{env.name}</h4>
-                <p className="text-xs text-slate-500 font-mono">{env.key.toUpperCase()} Cluster</p>
-
-                <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs font-mono space-y-1">
-                  <div className="flex justify-between text-slate-500"><span>Active Versions:</span> <span className="text-slate-900">{env.versionCount}</span></div>
-                  <div className="flex justify-between text-slate-500"><span>Drift Status:</span> <span className="text-emerald-500">In Sync</span></div>
-                </div>
-              </div>
-            </div>
-          ))
+          <div className="col-span-3 py-10 text-center rounded-xl border border-dashed border-slate-200 bg-white text-xs text-slate-500">
+            No integration environments configured yet.
+          </div>
         ) : (
           environments.map(env => (
             <div key={env.id} className="p-5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">

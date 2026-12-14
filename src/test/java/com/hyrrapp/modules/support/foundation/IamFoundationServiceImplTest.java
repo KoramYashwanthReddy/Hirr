@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.support.foundation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.hyrrapp.modules.support.foundation.dto.IamFoundationDtos;
 import com.hyrrapp.modules.support.foundation.entity.IamFoundationEvidenceEntity;
 import com.hyrrapp.modules.support.foundation.repository.IamFoundationEvidenceRepository;
@@ -36,7 +37,8 @@ class IamFoundationServiceImplTest {
         when(evidenceRepository.findTop100ByOrderByVerifiedAtDesc()).thenReturn(List.of());
         when(evidenceRepository.save(any(IamFoundationEvidenceEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        service = new IamFoundationServiceImpl(environment, buildProperties, evidenceRepository, new ObjectMapper());
+        service = new IamFoundationServiceImpl(environment, buildProperties, evidenceRepository,
+                new ObjectMapper().registerModule(new JavaTimeModule()));
     }
 
     @Test

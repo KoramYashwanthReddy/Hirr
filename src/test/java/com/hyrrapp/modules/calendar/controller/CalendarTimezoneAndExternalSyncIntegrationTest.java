@@ -16,6 +16,9 @@ import com.hyrrapp.modules.calendar.repository.CalendarEventRepository;
 import com.hyrrapp.modules.calendar.repository.CalendarRepository;
 import com.hyrrapp.modules.calendar.repository.CalendarSyncHistoryRepository;
 import com.hyrrapp.modules.calendar.repository.ExternalCalendarEventRepository;
+import com.hyrrapp.modules.calendar.provider.CalendarProviderRegistry;
+import com.hyrrapp.modules.calendar.provider.CalendarProviderService;
+import com.hyrrapp.modules.calendar.dto.OAuthTokenResult;
 import com.hyrrapp.modules.calendar.security.TokenEncryptionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +29,9 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +43,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -69,6 +77,14 @@ class CalendarTimezoneAndExternalSyncIntegrationTest {
     @Autowired
     private TokenEncryptionService tokenEncryptionService;
 
+    @MockitoBean
+    private StringRedisTemplate redis;
+
+    @MockitoBean
+    private CalendarProviderRegistry providerRegistry;
+
+    private final CalendarProviderService googleProvider = mock(CalendarProviderService.class);
+
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -89,6 +105,15 @@ class CalendarTimezoneAndExternalSyncIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+
+        when(providerRegistry.getProvider(CalendarProvider.GOOGLE)).thenReturn(googleProvider);
+        when(googleProvider.createEvent(anyString(), anyString(), any())).thenReturn("test-google-event");
+        when(googleProvider.listEvents(anyString(), anyString(), any())).thenReturn(List.of());
+        when(googleProvider.refreshAccessToken(anyString())).thenReturn(OAuthTokenResult.builder()
+                .accessToken("refreshed-test-access-token")
+                .refreshToken("refreshed-test-refresh-token")
+                .expiresInSeconds(3600L)
+                .providerAccountId("test-google-account").build());
 
         primaryUser = userRepository.save(User.builder()
                 .name("Alex Recruiter")
@@ -230,6 +255,16 @@ class CalendarTimezoneAndExternalSyncIntegrationTest {
     @Test
     @DisplayName("Should initiate OAuth authorization flow and handle provider callback")
     void testOAuthInitiateAndCallback() throws Exception {
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), anyString(), any(java.time.Duration.class))).thenReturn(true);
+        when(values.getAndDelete(anyString())).thenAnswer(invocation -> primaryUser.getId() + ":GOOGLE");
+        when(googleProvider.buildAuthorizationUrl(anyString(), isNull())).thenReturn("https://accounts.google.com/test-calendar-consent");
+        when(googleProvider.exchangeAuthorizationCode(eq("test-auth-code-12345"), isNull())).thenReturn(
+                OAuthTokenResult.builder().accessToken("test-access-token")
+                        .refreshToken("test-refresh-token").expiresInSeconds(3600L)
+                        .providerAccountId("test-google-account").build());
         // Initiate Google connect
         org.springframework.test.web.servlet.MvcResult result = mockMvc.perform(get("/api/v1/calendar/GOOGLE/connect")
                         .header("Authorization", "Bearer " + primaryToken))

@@ -6,7 +6,7 @@ import com.hyrrapp.modules.company.entity.CompanyInvitation;
 import com.hyrrapp.modules.company.entity.InvitationStatus;
 import com.hyrrapp.modules.company.entity.RoleActivationProfile;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
-import com.hyrrapp.modules.company.repository.RoleActivationProfileRepository;
+import com.hyrrapp.modules.company.repository.RoleActivationJsonStore;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -31,7 +31,7 @@ import java.util.Map;
 public class InvitationAutomationScheduler {
 
     private final CompanyInvitationRepository invitationRepository;
-    private final RoleActivationProfileRepository roleActivationProfileRepository;
+    private final RoleActivationJsonStore roleActivationProfileRepository;
     private final EmailCommunicationService emailCommunicationService;
     private final NotificationService notificationService;
     private final com.hyrrapp.modules.auth.repository.UserRepository userRepository;

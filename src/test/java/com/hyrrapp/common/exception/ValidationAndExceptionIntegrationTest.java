@@ -9,6 +9,7 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.EmailVerificationProofService;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
 import com.hyrrapp.modules.interview.repository.InterviewStatusHistoryRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,6 +66,9 @@ class ValidationAndExceptionIntegrationTest {
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
+
+    @Autowired
+    private EmailVerificationProofService emailVerificationProofService;
 
     @BeforeEach
     void setUp() {
@@ -203,15 +207,17 @@ class ValidationAndExceptionIntegrationTest {
     @DisplayName("Duplicate resource registration should return 409 Conflict with DUPLICATE_RESOURCE code")
     void testDuplicateResourceError() throws Exception {
         createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        String verificationProof = emailVerificationProofService.issue("alice@example.com");
 
         String duplicatePayload = """
                 {
                     "firstName": "Alice",
                     "lastName": "Duplicate",
                     "email": "alice@example.com",
-                    "password": "Password123"
+                    "password": "LongStrongPassword#2026",
+                    "emailVerificationToken": "%s"
                 }
-                """;
+                """.formatted(verificationProof);
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -260,7 +266,7 @@ class ValidationAndExceptionIntegrationTest {
     }
 
     @Test
-    @DisplayName("Invalid status transition should return 400 Bad Request with INVALID_STATUS_TRANSITION code")
+    @DisplayName("Rejected applications cannot be withdrawn by the candidate")
     void testInvalidStatusTransitionError() throws Exception {
         User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
         String token = generateToken(user);
@@ -274,19 +280,11 @@ class ValidationAndExceptionIntegrationTest {
                 .build());
 
         // Withdrawal is candidate-authorized, but a rejected application is terminal.
-        String transitionPayload = """
-                {
-                    "status": "WITHDRAWN"
-                }
-                """;
-
-        mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(transitionPayload))
+        mockMvc.perform(post("/api/applications/" + app.getId() + "/withdraw")
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 
     @Test

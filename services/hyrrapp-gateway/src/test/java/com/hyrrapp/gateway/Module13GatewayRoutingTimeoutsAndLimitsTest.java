@@ -21,6 +21,24 @@ import static org.mockito.Mockito.*;
 @DisplayName("Module 13: Gateway Routing, Timeouts & Resource Limits Test Suite")
 class Module13GatewayRoutingTimeoutsAndLimitsTest {
 
+    @Test
+    void companyFormRoutesStayOnCoreDuringJobsCutover() {
+        GatewayProperties cutover = new GatewayProperties();
+        cutover.setCutoverJobs(true);
+        GatewayRouteRegistry registry = new GatewayRouteRegistry(cutover);
+        registry.init();
+
+        for (String path : List.of(
+                "/api/company/202/forms", "/api/company/202/forms/templates",
+                "/api/company/202/forms/from-template",
+                "/api/v1/company/202/forms", "/api/v1/company/202/forms/templates")) {
+            GatewayRouteDefinition route = registry.matchRoute(path).orElseThrow();
+            assertThat(route.getTarget()).isEqualTo("core");
+            assertThat(route.isAuthRequired()).isTrue();
+        }
+        assertThat(registry.matchRoute("/api/v1/jobs/55").orElseThrow().getTarget()).isEqualTo("jobs");
+    }
+
     private GatewayProperties properties;
     private GatewayRouteRegistry routeRegistry;
     private GatewayForwardingService forwardingService;

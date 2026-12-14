@@ -280,16 +280,18 @@ public class Module48FeatureFlagRolloutAndMonitoringTest {
     }
 
     @Test
-    @DisplayName("Evaluation decision is cached and cleared immediately upon administrative request")
+    @DisplayName("Evaluation decisions remain uncached until cross-instance invalidation is available")
     void shouldCacheAndEvictEvaluationDecisions() {
         evaluationEngine.clearCache();
         assertThat(evaluationEngine.getCacheSize()).isEqualTo(0);
 
-        evaluationEngine.isEnabled(TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE);
-        assertThat(evaluationEngine.getCacheSize()).isGreaterThan(0);
+        boolean firstDecision = evaluationEngine.isEnabled(TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE);
+        assertThat(evaluationEngine.getCacheSize()).isEqualTo(0);
 
         evaluationEngine.clearCache();
         assertThat(evaluationEngine.getCacheSize()).isEqualTo(0);
+        assertThat(evaluationEngine.isEnabled(TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE))
+                .isEqualTo(firstDecision);
     }
 
     // =========================================================================
@@ -399,7 +401,7 @@ public class Module48FeatureFlagRolloutAndMonitoringTest {
     // =========================================================================
 
     @Test
-    @DisplayName("Super admin runtime flag status update evicts evaluation cache and persists change")
+    @DisplayName("Super admin runtime flag status update persists without stale evaluation cache")
     @Transactional
     void shouldUpdateFlagStatusAndEvictCache() {
         // Ensure flag row exists in DB
@@ -412,9 +414,9 @@ public class Module48FeatureFlagRolloutAndMonitoringTest {
                         .status(FeatureFlagStatus.ACTIVE)
                         .build()));
 
-        // Populate cache
+        // Evaluation remains uncached until cross-instance invalidation is available.
         evaluationEngine.isEnabled(TrustedJobSearchFeatureFlags.FLAG_VERIFICATION_BADGE);
-        assertThat(evaluationEngine.getCacheSize()).isGreaterThan(0);
+        assertThat(evaluationEngine.getCacheSize()).isEqualTo(0);
 
         // Toggle flag via service
         FeatureFlagResponse updated = featureFlagService.toggleFeatureFlag(
@@ -423,7 +425,8 @@ public class Module48FeatureFlagRolloutAndMonitoringTest {
 
         assertThat(updated.isEnabled()).isFalse();
         assertThat(updated.getStatus()).isEqualToIgnoringCase("DISABLED");
-        assertThat(evaluationEngine.getCacheSize()).isEqualTo(0); // Cache was evicted!
+        assertThat(evaluationEngine.getCacheSize()).isEqualTo(0);
+        assertThat(featureFlagRepository.findById(flag.getId()).orElseThrow().isEnabled()).isFalse();
     }
 
     // =========================================================================

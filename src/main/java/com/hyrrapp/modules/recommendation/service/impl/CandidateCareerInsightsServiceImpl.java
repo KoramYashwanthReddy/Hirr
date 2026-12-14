@@ -18,8 +18,8 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,9 +42,9 @@ import java.util.*;
 @Slf4j
 public class CandidateCareerInsightsServiceImpl implements CandidateCareerInsightsService {
 
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
-    private final UserJobPreferenceRepository userJobPreferenceRepository;
+    private final UserJobPreferencesJsonStore userJobPreferenceRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
     private final JobOfferRepository jobOfferRepository;

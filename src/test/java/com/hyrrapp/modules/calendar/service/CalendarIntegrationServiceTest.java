@@ -243,15 +243,15 @@ class CalendarIntegrationServiceTest {
     }
 
     @Test
-    @DisplayName("syncInterview: should throw BadRequestException when no connected calendar connection exists")
+    @DisplayName("syncInterview: should return PENDING CalendarSyncResponse when no connected calendar connection exists")
     void testSyncInterviewNoConnection() {
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
         when(interviewRepository.findById(20L)).thenReturn(Optional.of(testInterview));
         when(calendarConnectionRepository.findByUserId(1L)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> calendarIntegrationService.syncInterview(20L, "alice@example.com"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("No active calendar connection found");
+        CalendarSyncResponse response = calendarIntegrationService.syncInterview(20L, "alice@example.com");
+        assertThat(response.getSyncStatus()).isEqualTo(CalendarSyncStatus.PENDING);
+        assertThat(response.getFailureReason()).contains("No active calendar connection found");
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.hyrrapp.modules.calendar.repository.*;
 import com.hyrrapp.modules.calendar.security.OutboundUrlSecurityValidator;
 import com.hyrrapp.modules.calendar.security.TokenEncryptionService;
 import com.hyrrapp.modules.calendar.service.CalendarEventService;
+import com.hyrrapp.modules.integration.resilience.HostAddressResolver;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
@@ -36,11 +38,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
+import java.net.InetAddress;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -48,6 +52,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 class CalendarModule24SecurityPrivacyAndComplianceTest {
+
+    @MockitoBean
+    private HostAddressResolver hostAddressResolver;
 
     private MockMvc mockMvc;
 
@@ -298,6 +305,8 @@ class CalendarModule24SecurityPrivacyAndComplianceTest {
     @Test
     @DisplayName("6. SSRF defense blocks loopback, private networks, cloud metadata, and non-http schemes")
     void testSSRFValidation_blocksLoopbackPrivateAndMetadataUrls() throws Exception {
+        when(hostAddressResolver.resolve("meet.google.com"))
+                .thenReturn(new InetAddress[]{InetAddress.getByAddress(new byte[]{8, 8, 8, 8})});
         // Test loopback
         ValidateUrlRequest loopbackReq = ValidateUrlRequest.builder().url("http://127.0.0.1:8080/admin").build();
         mockMvc.perform(post("/api/v1/calendar/security/validate-url")
@@ -408,6 +417,7 @@ class CalendarModule24SecurityPrivacyAndComplianceTest {
 
         mockMvc.perform(post("/api/v1/calendar/security/privacy/anonymize")
                         .header("Authorization", "Bearer " + companyAdminAToken)
+                        .header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(anonReq)))
                 .andExpect(status().isOk())

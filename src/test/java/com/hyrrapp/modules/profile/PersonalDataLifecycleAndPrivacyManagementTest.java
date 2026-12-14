@@ -59,7 +59,7 @@ public class PersonalDataLifecycleAndPrivacyManagementTest {
     @Mock
     private CompanyMemberRepository companyMemberRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserProfilePrivacyRepository userProfilePrivacyRepository;
     @Mock
@@ -79,7 +79,7 @@ public class PersonalDataLifecycleAndPrivacyManagementTest {
     @Mock
     private UserDocumentRepository userDocumentRepository;
     @Mock
-    private UserJobPreferenceRepository userJobPreferenceRepository;
+    private UserJobPreferencesJsonStore userJobPreferenceRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock

@@ -149,7 +149,7 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
             currentStageCounts.put(status.name(), 0);
         }
 
-        Object[] aggregate = jobApplicationRepository.summarizeFunnel(companyId, jobId, startDt, endDt);
+        Object[] aggregate = aggregateRow(jobApplicationRepository.summarizeFunnel(companyId, jobId, startDt, endDt));
         int totalApplications = aggregate != null && aggregate[0] != null ? ((Number) aggregate[0]).intValue() : 0;
         int distinctCandidates = aggregate != null && aggregate[1] != null ? ((Number) aggregate[1]).intValue() : 0;
         if (distinctCandidates == 0) distinctCandidates = totalApplications;
@@ -544,7 +544,7 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         enforceFeatureAccess(companyId, FEATURE_TEAM_PERFORMANCE, "Recruiter & Team Operational Workload Analytics");
 
         LocalDateTime now = LocalDateTime.now();
-        Object[] aging = jobApplicationRepository.summarizeOperationalAging(companyId, now);
+        Object[] aging = aggregateRow(jobApplicationRepository.summarizeOperationalAging(companyId, now));
         int unreviewed = numberAt(aging, 0);
         int under7 = numberAt(aging, 1);
         int between7And14 = numberAt(aging, 2);
@@ -898,6 +898,10 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
 
     private double round(double value) {
         return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    private Object[] aggregateRow(Object[] values) {
+        return values != null && values.length == 1 && values[0] instanceof Object[] row ? row : values;
     }
 
     private int numberAt(Object[] values, int index) {

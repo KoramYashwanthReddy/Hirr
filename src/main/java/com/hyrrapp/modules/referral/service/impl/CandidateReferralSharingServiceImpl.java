@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.referral.service.impl;
 
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.RateLimitExceededException;
 import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -28,6 +29,10 @@ import com.hyrrapp.modules.referral.repository.ReferralTokenRepository;
 import com.hyrrapp.modules.referral.security.SecureReferralTokenGenerator;
 import com.hyrrapp.modules.referral.security.SecureTokenGenerationResult;
 import com.hyrrapp.modules.referral.service.CandidateReferralSharingService;
+import com.hyrrapp.modules.velocity.dto.VelocityCheckRequest;
+import com.hyrrapp.modules.velocity.dto.VelocityDecisionDto;
+import com.hyrrapp.modules.velocity.model.VelocityActivityType;
+import com.hyrrapp.modules.velocity.service.ReferralVelocityService;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +73,7 @@ public class CandidateReferralSharingServiceImpl implements CandidateReferralSha
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
     private final SecureReferralTokenGenerator tokenGenerator;
+    private final ReferralVelocityService velocityService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.referral.superadmin.killswitch.service.ReferralEmergencyControlService> emergencyControlServiceProvider;
@@ -255,9 +261,19 @@ public class CandidateReferralSharingServiceImpl implements CandidateReferralSha
         if (existingActive.isPresent()) {
             link = existingActive.get();
             reusedExisting = true;
-            log.info("Reusing existing referral link id={} token={} for userId={} campaignId={}",
-                    link.getId(), link.getToken(), userId, campaign.getId());
+            log.info("Reusing existing referral link id={} for userId={} campaignId={}",
+                    link.getId(), userId, campaign.getId());
         } else {
+            VelocityDecisionDto velocityDecision = velocityService.checkVelocity(VelocityCheckRequest.builder()
+                    .activityType(VelocityActivityType.REFERRAL_LINK_CREATE)
+                    .actorId(userId.toString())
+                    .companyId(campaign.getCompanyId())
+                    .resourceId(campaign.getId().toString())
+                    .build());
+            if (!velocityDecision.isAllowed()) {
+                throw new RateLimitExceededException(velocityDecision.getRetryAfterSeconds(),
+                        "Referral link creation rate limit exceeded");
+            }
             // Generate cryptographically secure token
             SecureTokenGenerationResult tokenResult = tokenGenerator.generateToken();
             String tokenValue = tokenResult.getTokenValue();
@@ -292,8 +308,8 @@ public class CandidateReferralSharingServiceImpl implements CandidateReferralSha
 
             referralTokenRepository.save(tokenEntity);
 
-            log.info("Generated new referral link id={} token={} for userId={} campaignId={}",
-                    link.getId(), tokenValue, userId, campaign.getId());
+            log.info("Generated new referral link id={} for userId={} campaignId={}",
+                    link.getId(), userId, campaign.getId());
         }
 
         return buildResponseDto(link, campaign, principal, reusedExisting);

@@ -77,7 +77,7 @@ class SubscriptionFeatureCatalogTest {
                 .configSchemaJson("{\"type\":\"boolean\"}")
                 .defaultConfigJson("{\"enabled\":true}")
                 .supportedPlansJson("[\"FREE\",\"PRO\",\"PREMIUM\",\"ENTERPRISE\"]")
-                .dependenciesJson("[]")
+                .dependenciesJson("[\"platform.auth.basic\"]")
                 .usageMetricKey(null)
                 .isMandatory(true)
                 .schemaVersion(1)
@@ -90,7 +90,7 @@ class SubscriptionFeatureCatalogTest {
     @Test
     @DisplayName("Should list features with search and filter criteria")
     void testListFeatures() {
-        when(catalogRepository.searchFeatures(eq(FeatureCategory.CANDIDATE_SERVICES), any(), any(), any(), eq("applications")))
+        when(catalogRepository.findAllByOrderByCategoryAscDisplayNameAsc())
                 .thenReturn(List.of(sampleSubmissionFeature));
 
         List<FeatureCatalogDto> results = catalogService.listFeatures(

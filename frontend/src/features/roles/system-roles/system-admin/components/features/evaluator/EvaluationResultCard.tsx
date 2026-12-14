@@ -2,7 +2,10 @@ import React from 'react';
 import { CheckCircle2, XCircle, Activity, Info } from 'lucide-react';
 import { FeatureEvaluationResult } from '../../../types/system-admin-features.types';
 
-export const EvaluationResultCard: React.FC<{ result: FeatureEvaluationResult | null }> = ({ result }) => {
+export const EvaluationResultCard: React.FC<{ result: FeatureEvaluationResult | null; error?: string | null }> = ({ result, error }) => {
+  if (error) {
+    return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">{error}</p>;
+  }
   if (!result) return null;
 
   return (
@@ -21,7 +24,7 @@ export const EvaluationResultCard: React.FC<{ result: FeatureEvaluationResult | 
               Resolution: Flag evaluates to {result.enabled ? 'ENABLED (TRUE)' : 'DISABLED (FALSE)'}
             </div>
             <div className="font-mono text-xs text-slate-500 mt-0.5">
-              Key: {result.featureKey} • Env: {result.environmentKey || 'PRODUCTION'}
+              Key: {result.featureKey} • Env: {result.environmentKey || '—'}
             </div>
           </div>
         </div>

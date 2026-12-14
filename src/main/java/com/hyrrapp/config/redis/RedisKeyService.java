@@ -331,7 +331,7 @@ public class RedisKeyService {
     }
 
     public String getPublicJobKey(Long jobId) {
-        return "hirr:jobs:public:" + (jobId != null ? jobId : 0);
+        return "hirr:jobs:detail:" + (jobId != null ? jobId : 0);
     }
 
     public String getJobSearchQueryKey(String queryFingerprint) {

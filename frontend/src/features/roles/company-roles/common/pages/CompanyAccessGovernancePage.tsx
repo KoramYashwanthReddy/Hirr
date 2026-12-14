@@ -9,7 +9,7 @@ export interface CompanyAccessGovernancePageProps {
 export const CompanyAccessGovernancePage: React.FC<CompanyAccessGovernancePageProps> = ({
   activeRole = 'COMPANY_OWNER',
 }) => (
-  <CompanyRoleLayout pageTitle="Access Governance">
+  <CompanyRoleLayout pageTitle="Access Governance" activeRole={activeRole}>
     <CompanyAccessGovernanceSection activeRole={activeRole} />
   </CompanyRoleLayout>
 );

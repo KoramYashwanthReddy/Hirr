@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.billing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.config.RateLimitService;
 import com.hyrrapp.config.RateLimiterProperties;
@@ -141,7 +142,7 @@ public class EnterpriseProductionReadinessCertificationTest {
                 evaluationService
         );
 
-        ObjectMapper objectMapper = new ObjectMapper();
+        ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
         rateLimiterProperties = new RateLimiterProperties();
         rateLimiterProperties.setEnabled(true);
         rateLimiterProperties.setPremiumInsightsRequestsPerMinute(45);

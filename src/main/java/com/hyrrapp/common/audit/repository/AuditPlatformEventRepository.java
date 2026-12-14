@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface AuditPlatformEventRepository extends JpaRepository<AuditPlatformEventEntity, Long> {
 
+    @Query("SELECT e FROM AuditPlatformEventEntity e WHERE e.eventCategory = :category AND e.targetResourceType = :targetType AND (:targetId IS NULL OR e.targetResourceId = :targetId) AND (:companyId IS NULL OR e.companyId = :companyId) ORDER BY e.recordedAt DESC, e.id DESC")
+    Page<AuditPlatformEventEntity> resourceEvents(@Param("category") String category, @Param("targetType") String targetType, @Param("targetId") String targetId, @Param("companyId") Long companyId, Pageable pageable);
+
     Optional<AuditPlatformEventEntity> findByEventId(String eventId);
 
     List<AuditPlatformEventEntity> findByChainPartitionKeyOrderByChainSequenceAsc(String chainPartitionKey);

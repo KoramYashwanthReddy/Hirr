@@ -19,8 +19,8 @@ import com.hyrrapp.modules.jobs.enums.JobPostingStatus;
 import com.hyrrapp.modules.jobs.form.dto.*;
 import com.hyrrapp.modules.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.modules.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.modules.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
+import com.hyrrapp.modules.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.modules.jobs.repository.JobPostingQuotaRepository;
 import com.hyrrapp.modules.jobs.service.impl.JobManagementServiceImpl;
@@ -92,10 +92,10 @@ public class JobStructuredContentAndScreeningIntegrationTest {
     private DynamicJobFormService dynamicJobFormService;
 
     @Mock
-    private JobFormRepository jobFormRepository;
+    private FormJsonStore jobFormRepository;
 
     @Mock
-    private JobFormVersionRepository jobFormVersionRepository;
+    private FormVersionJsonStore jobFormVersionRepository;
 
     private JobManagementServiceImpl jobManagementService;
     private JobManagementController jobManagementController;
@@ -114,7 +114,7 @@ public class JobStructuredContentAndScreeningIntegrationTest {
         @SuppressWarnings("unchecked")
         ObjectProvider<SuperAdminAuditLogService> auditLogProvider = mock(ObjectProvider.class);
         @SuppressWarnings("unchecked")
-        ObjectProvider<JobFormRepository> jobFormRepositoryProvider = mock(ObjectProvider.class);
+        ObjectProvider<FormJsonStore> jobFormRepositoryProvider = mock(ObjectProvider.class);
         @SuppressWarnings("unchecked")
         ObjectProvider<DynamicJobFormService> dynamicJobFormProvider = mock(ObjectProvider.class);
 
@@ -249,7 +249,7 @@ public class JobStructuredContentAndScreeningIntegrationTest {
 
             when(jobPostingRepository.findById(601L)).thenReturn(Optional.of(incompleteJob));
 
-            assertThatThrownBy(() -> jobManagementService.publishJob(601L, 10L))
+            assertThatThrownBy(() -> jobManagementService.publishJob(601L, "recruiter@acme.com", 101L, 10L))
                     .isInstanceOf(BadRequestException.class)
                     .hasMessageContaining("Job description is required");
         }
@@ -479,7 +479,7 @@ public class JobStructuredContentAndScreeningIntegrationTest {
             when(dynamicJobFormService.updateDraftForm(eq(10L), eq(88L), anyList(), anyString())).thenReturn(mockForm);
             when(dynamicJobFormService.publishForm(eq(10L), eq(88L), anyString())).thenReturn(mockVersion);
 
-            JobResponse result = jobManagementService.updateScreeningQuestions(500L, questions, 10L);
+            JobResponse result = jobManagementService.updateScreeningQuestions(500L, questions, 10L, "recruiter@acme.com", 101L);
 
             assertThat(result).isNotNull();
             assertThat(sampleJob.getHasScreeningQuestions()).isTrue();
@@ -492,7 +492,7 @@ public class JobStructuredContentAndScreeningIntegrationTest {
         void testDeleteScreeningQuestions() {
             sampleJob.setHasScreeningQuestions(true);
 
-            jobManagementService.deleteScreeningQuestions(500L, 10L);
+            jobManagementService.deleteScreeningQuestions(500L, 10L, "recruiter@acme.com", 101L);
 
             assertThat(sampleJob.getHasScreeningQuestions()).isFalse();
             assertThat(sampleJob.getDynamicFormId()).isNull();
@@ -542,7 +542,7 @@ public class JobStructuredContentAndScreeningIntegrationTest {
             when(dynamicJobFormService.createFormFromTemplate(eq(10L), eq(500L), eq(1L), anyString(), anyString())).thenReturn(clonedForm);
             when(dynamicJobFormService.publishForm(eq(10L), eq(99L), anyString())).thenReturn(publishedVersion);
 
-            jobManagementService.applyScreeningTemplate(500L, 1L, 10L);
+            jobManagementService.applyScreeningTemplate(500L, 1L, 10L, "recruiter@acme.com", 101L);
 
             assertThat(sampleJob.getHasScreeningQuestions()).isTrue();
             verify(dynamicJobFormService).createFormFromTemplate(eq(10L), eq(500L), eq(1L), anyString(), anyString());

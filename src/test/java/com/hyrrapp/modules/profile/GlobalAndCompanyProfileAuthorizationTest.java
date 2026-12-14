@@ -26,7 +26,7 @@ import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserProfilePrivacy;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.security.ProfileSecurityEvaluator;
 import com.hyrrapp.modules.user.service.ProfileDocumentStorageService;
 import com.hyrrapp.modules.user.service.ProfilePrivacyService;
@@ -68,7 +68,7 @@ public class GlobalAndCompanyProfileAuthorizationTest {
     @Mock
     private UserDocumentRepository userDocumentRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private ProfilePrivacyService profilePrivacyService;
     @Mock

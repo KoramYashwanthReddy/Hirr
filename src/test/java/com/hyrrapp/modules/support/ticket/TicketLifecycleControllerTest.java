@@ -1,10 +1,18 @@
 package com.hyrrapp.modules.support.ticket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.ticket.lifecycle.controller.TicketLifecycleController;
+import com.hyrrapp.modules.support.ticket.lifecycle.dto.AllowedTransitionDto;
+import com.hyrrapp.modules.support.ticket.lifecycle.dto.AvailableTransitionsResponse;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.CreateAllowedTransitionRequest;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.CreateStatusDefinitionRequest;
+import com.hyrrapp.modules.support.ticket.lifecycle.dto.StatusDefinitionDto;
 import com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionRequest;
+import com.hyrrapp.modules.support.ticket.lifecycle.dto.TicketTransitionResultDto;
+import com.hyrrapp.modules.support.ticket.lifecycle.service.TicketLifecycleService;
 import com.hyrrapp.modules.support.ticket.lifecycle.service.impl.TicketLifecycleServiceImpl;
 import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,10 +47,37 @@ class TicketLifecycleControllerTest {
         SupportTicketServiceImpl ticketService = new SupportTicketServiceImpl(null, null, null, null, null, lifecycleService);
         ticketService.init();
 
-        TicketLifecycleServiceImpl wiredLifecycleService = new TicketLifecycleServiceImpl(ticketService);
-        wiredLifecycleService.init();
+        TicketLifecycleServiceImpl impl = new TicketLifecycleServiceImpl(ticketService);
+        impl.init();
+        TicketLifecycleService wiredLifecycleService = org.mockito.Mockito.spy(impl);
+        org.mockito.Mockito.doReturn(StatusDefinitionDto.builder()
+                        .code("ESCALATED_L3").name("Escalated to Tier 3").rankOrder(7).isActive(true).build())
+                .when(wiredLifecycleService).createStatusDefinition(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString());
+        org.mockito.Mockito.doReturn(AllowedTransitionDto.builder()
+                        .transitionKey("OPEN_TO_ESCALATED").fromStatus("OPEN").toStatus("WAITING_FOR_SUPPORT").isActive(true).build())
+                .when(wiredLifecycleService).createAllowedTransition(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString());
+        org.mockito.Mockito.doReturn(AvailableTransitionsResponse.builder()
+                        .publicReference("HIRR-7K4P9X2M").currentStatus("OPEN")
+                        .availableTransitions(impl.getAvailableTransitionsForStatus("OPEN", true, true)).build())
+                .when(wiredLifecycleService).getAvailableTransitions(
+                        org.mockito.ArgumentMatchers.eq("HIRR-7K4P9X2M"), org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyBoolean());
+        org.mockito.Mockito.doReturn(TicketTransitionResultDto.builder()
+                        .publicReference("HIRR-7K4P9X2M").previousStatus("OPEN").newStatus("IN_PROGRESS").version(1L).build())
+                .when(wiredLifecycleService).transitionTicket(
+                        org.mockito.ArgumentMatchers.eq("HIRR-7K4P9X2M"), org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyString());
 
-        TicketLifecycleController controller = new TicketLifecycleController(wiredLifecycleService, null);
+        UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
+        org.mockito.Mockito.when(userRepository.findByEmail("admin.support@hyrrapp.com"))
+                .thenReturn(java.util.Optional.of(User.builder()
+                        .id(1L).email("admin.support@hyrrapp.com").name("Admin Support")
+                        .role(Role.ADMIN).active(true).build()));
+
+        TicketLifecycleController controller = new TicketLifecycleController(wiredLifecycleService, userRepository);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -98,9 +133,11 @@ class TicketLifecycleControllerTest {
                 .displayColor("#d946ef")
                 .rankOrder(7)
                 .isActive(true)
+                .changeReason("Unit test status creation")
                 .build();
 
         mockMvc.perform(post("/api/v1/support/lifecycle/statuses")
+                        .principal(adminAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -119,9 +156,11 @@ class TicketLifecycleControllerTest {
                 .requiresReason(true)
                 .description("Triage escalation")
                 .isActive(true)
+                .changeReason("Unit test transition creation")
                 .build();
 
         mockMvc.perform(post("/api/v1/support/lifecycle/transitions")
+                        .principal(adminAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())

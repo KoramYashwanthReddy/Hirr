@@ -593,7 +593,7 @@ public class CompanyAccessPolicyServiceImpl implements CompanyAccessPolicyServic
                         .description("Inspected PostgreSQL DDL migration script and relational definitions across all 54 schema sections.")
                         .inspectedArtifacts("src/main/resources/db/schema.sql (2641 lines, 54 numbered sections)")
                         .status("COMPLETED")
-                        .findings("Dedicated verification tables exist: company_verification_cases (36), verification_stages (37), verification_documents (38), verification_reviews (39), verification_audit_events (40), verification_signals (41), company_registration_drafts (42), verification_change_requests (43).")
+                        .findings("Verification uses company_verification_cases, verification_stages, verification_documents, verification_reviews, verification_audit_events, verification_signals, and verification_change_requests; registration drafts are stored in users.onboarding_state until company creation.")
                         .build(),
                 AuditActivityDto.builder()
                         .category("Security & Authorization")

@@ -380,7 +380,8 @@ class Module133SsoIdentityFederationTest {
             u.setId(99L);
             return u;
         });
-        when(tokenProvider.generateTokenFromUserDetails(any(UserPrincipal.class))).thenReturn("jwt.token.val");
+        when(tokenProvider.generateTokenFromUserDetails(any(UserPrincipal.class), nullable(String.class)))
+                .thenReturn("jwt.token.val");
         when(tokenProvider.getExpirationMs()).thenReturn(900000L);
 
         SsoCallbackRequest req = SsoCallbackRequest.builder()

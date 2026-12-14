@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Laptop, ShieldCheck, Check, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { authApi } from '../api/auth.api';
-import { ROLE_REDIRECT_MAP } from '../data/auth.data';
+import { resolvePostLoginRedirectUrl } from '../utils/post-login-redirect';
 import { AuthHeader } from '../components/AuthHeader';
 import { AuthFooter } from '../components/AuthFooter';
 import { authStyles } from '../styles/auth.styles';
@@ -43,19 +43,8 @@ export const DeviceTrustPage: React.FC = () => {
       else localStorage.removeItem('hyrr_trusted_device_choice');
 
       const user = authApi.getStoredUser();
-      const userIdKey = user?.id ? `hyrr_welcome_completed_${user.id}` : null;
-      const emailKey = user?.email ? `hyrr_welcome_completed_email_${user.email}` : null;
-      const welcomeDone = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
-        (emailKey && localStorage.getItem(emailKey) === 'true');
-
-      if (!welcomeDone) return window.location.replace('/welcome');
-      if (user?.role === 'COMPANY_OWNER') {
-        const coStatus = (localStorage.getItem('hyrr_company_status') || '').toUpperCase();
-        if (!coStatus || (coStatus !== 'APPROVED' && coStatus !== 'VERIFIED')) {
-          return window.location.replace('/onboarding/verification');
-        }
-      }
-      window.location.replace(ROLE_REDIRECT_MAP[user?.role || 'USER'] || '/app/user/');
+      const targetUrl = await resolvePostLoginRedirectUrl(user);
+      window.location.replace(targetUrl);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Could not save this device preference. Please try again.');
     } finally {

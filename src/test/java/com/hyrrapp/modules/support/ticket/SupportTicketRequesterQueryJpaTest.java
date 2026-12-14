@@ -8,7 +8,7 @@ import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.mock;
 @DataJpaTest(properties = "spring.data.jpa.repositories.bootstrap-mode=lazy")
 @ContextConfiguration(classes = SupportTicketRequesterQueryJpaTest.JpaTestApplication.class)
 class SupportTicketRequesterQueryJpaTest {
-    @SpringBootConfiguration
+    @Configuration
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = SupportTicketEntity.class)
     @EnableJpaRepositories(basePackageClasses = SupportTicketRepository.class)

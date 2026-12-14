@@ -140,10 +140,10 @@ class SubscriptionLifecycleOperationsTestSuiteTest {
 
             assertNotNull(summary);
             assertEquals("NONE", summary.getStatus());
-            assertEquals("Free Member", summary.getPlanName());
+            assertNull(summary.getPlanName());
             assertFalse(summary.isCanCancel());
             assertFalse(summary.isCanReverseCancellation());
-            assertThat(summary.getFeatures()).contains("Basic Job Applications");
+            assertThat(summary.getFeatures()).isEmpty();
         }
     }
 

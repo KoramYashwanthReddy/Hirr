@@ -102,10 +102,12 @@ public class IdentityRefreshTokenService {
                 throw new UnauthorizedException("Invalid or revoked refresh token. Please sign in again.");
             }
             // Replay attack detection: revoke all tokens for this user!
-            log.warn("Refresh token replay detected for user ID {}; revoking active sessions", token.getUser().getId());
-            refreshTokenRepository.revokeAllByUserId(token.getUser().getId(), Instant.now(), "REPLAY_ATTACK_DETECTED");
-            userRepository.incrementCredentialVersion(token.getUser().getId());
-            auditRecorder.record("REFRESH_TOKEN_REPLAY", token.getUser().getEmail(), "FAILURE",
+            Long userId = token.getUser().getId();
+            String userEmail = token.getUser().getEmail();
+            log.warn("Refresh token replay detected for user ID {}; revoking active sessions", userId);
+            refreshTokenRepository.revokeAllByUserId(userId, Instant.now(), "REPLAY_ATTACK_DETECTED");
+            userRepository.incrementCredentialVersion(userId);
+            auditRecorder.record("REFRESH_TOKEN_REPLAY", userEmail, "FAILURE",
                     "Refresh-token replay detected; all sessions revoked", getClientIp(request));
             throw new UnauthorizedException("Invalid or revoked refresh token. Please sign in again.");
         }
@@ -134,6 +136,7 @@ public class IdentityRefreshTokenService {
 
         IdentityRefreshToken successorToken = IdentityRefreshToken.builder()
                 .user(user)
+                .sessionId(token.getSessionId())
                 .tokenHash(newTokenHash)
                 .expiresAt(Instant.now().plusMillis(refreshExpirationMs))
                 .revoked(false)

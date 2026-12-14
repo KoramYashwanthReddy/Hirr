@@ -20,7 +20,7 @@ import com.hyrrapp.modules.preference.entity.UserPreference;
 import com.hyrrapp.modules.preference.repository.UserPreferenceRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -60,7 +60,7 @@ class RecruiterHiringManagerInterviewerProfileIntegrationTest {
     private DepartmentRepository departmentRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private CompanyActivityLogService activityLogService;

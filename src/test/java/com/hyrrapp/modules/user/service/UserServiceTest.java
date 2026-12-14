@@ -46,6 +46,9 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
+
     @InjectMocks
     private UserServiceImpl userService;
 
@@ -170,6 +173,7 @@ class UserServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sampleUser));
         when(passwordEncoder.matches("OldPassword123", "encoded_pass_123")).thenReturn(true);
         when(passwordEncoder.matches("NewPassword456", "encoded_pass_123")).thenReturn(false);
         when(passwordEncoder.encode("NewPassword456")).thenReturn("new_encoded_pass");
@@ -190,6 +194,7 @@ class UserServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sampleUser));
         when(passwordEncoder.matches("WrongPassword", "encoded_pass_123")).thenReturn(false);
 
         assertThatThrownBy(() -> userService.changePassword("jane.doe@example.com", request))
@@ -208,6 +213,7 @@ class UserServiceTest {
                 .build();
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sampleUser));
         when(passwordEncoder.matches("OldPassword123", "encoded_pass_123")).thenReturn(true);
         when(passwordEncoder.matches("OldPassword123", "encoded_pass_123")).thenReturn(true);
 

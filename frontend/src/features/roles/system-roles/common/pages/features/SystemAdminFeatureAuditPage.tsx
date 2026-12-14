@@ -13,8 +13,11 @@ export interface SystemAdminFeatureAuditPageProps {
 export const SystemAdminFeatureAuditPage: React.FC<SystemAdminFeatureAuditPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { auditLogs, loading, search, setSearch, category, setCategory, outcome, setOutcome, refresh } =
-    useFeatureAudit();
+  const {
+    auditLogs, stats, loading, error, search, setSearch, category, setCategory,
+    outcome, setOutcome, resourceType, setResourceType, securityOnly, setSecurityOnly,
+    page, setPage, total, refresh,
+  } = useFeatureAudit();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Feature Audit Trail">
@@ -29,8 +32,7 @@ export const SystemAdminFeatureAuditPage: React.FC<SystemAdminFeatureAuditPagePr
             </p>
           </div>
           <button
-            type="button"
-            onClick={refresh}
+            type="button" onClick={refresh}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -38,16 +40,19 @@ export const SystemAdminFeatureAuditPage: React.FC<SystemAdminFeatureAuditPagePr
           </button>
         </div>
 
-        <FeatureAuditTable
-          auditLogs={auditLogs}
-          loading={loading}
-          search={search}
-          onSearchChange={setSearch}
-          category={category}
-          onCategoryChange={setCategory}
-          outcome={outcome}
-          onOutcomeChange={setOutcome}
-        />
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+
+        {!error && (
+          <FeatureAuditTable
+            auditLogs={auditLogs} stats={stats} loading={loading}
+            search={search} onSearchChange={setSearch}
+            category={category} onCategoryChange={setCategory}
+            outcome={outcome} onOutcomeChange={setOutcome}
+            resourceType={resourceType} onResourceTypeChange={setResourceType}
+            securityOnly={securityOnly} onSecurityOnlyChange={setSecurityOnly}
+            page={page} total={total} onPageChange={setPage}
+          />
+        )}
 
         <SystemAdminFooterSection />
       </main>

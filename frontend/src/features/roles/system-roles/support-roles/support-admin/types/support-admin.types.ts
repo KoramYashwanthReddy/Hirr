@@ -33,4 +33,36 @@ export interface SupportStatusRecord {
   active?: boolean;
 }
 
-export type SupportAdminTab = 'teams' | 'categories' | 'priorities' | 'lifecycle';
+export type SupportAdminTab =
+  | 'teams'
+  | 'queues'
+  | 'categories'
+  | 'priorities'
+  | 'lifecycle'
+  | 'sla'
+  | 'routing'
+  | 'saved-replies'
+  | 'audit';
+
+export interface SupportAdminGenericRow {
+  id?: number | string;
+  policyId?: number | string;
+  templateId?: number | string;
+  name?: string;
+  title?: string;
+  code?: string;
+  status?: string;
+  active?: boolean;
+  enabled?: boolean;
+  archived?: boolean;
+  priorityTier?: string;
+  activeTicketCount?: number;
+  memberCount?: number;
+  targetFirstResponseMinutes?: number;
+  targetResolutionMinutes?: number;
+  category?: string;
+  action?: string;
+  actorEmail?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}

@@ -1,7 +1,12 @@
 package com.hyrrapp.modules.recruitment.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -27,6 +32,17 @@ public class ApplicationScreeningItemAssessment {
 
     @Column(name = "criterion_item_id")
     private Long criterionItemId;
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "criterion_snapshot", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode criterionSnapshot = JsonNodeFactory.instance.objectNode();
+
+    @PrePersist
+    protected void initializeSnapshot() {
+        if (criterionSnapshot == null) criterionSnapshot = JsonNodeFactory.instance.objectNode();
+    }
 
     @Column(name = "criterion_name", nullable = false, length = 200)
     private String criterionName;

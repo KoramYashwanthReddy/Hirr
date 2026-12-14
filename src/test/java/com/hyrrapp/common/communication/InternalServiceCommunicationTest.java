@@ -229,7 +229,7 @@ public class InternalServiceCommunicationTest {
         void testInternalEndpointSucceedsWithValidKey() throws Exception {
             mockMvc.perform(get("/internal/v1/ping")
                             .header(InternalTenantContext.HEADER_INTERNAL_KEY, properties.getInternalServiceKey())
-                            .header(InternalTenantContext.HEADER_CALLER_SERVICE, "hirrapp-billing")
+                            .header(InternalTenantContext.HEADER_CALLER_SERVICE, "hirrapp-gateway")
                             .header(InternalTenantContext.HEADER_TENANT_ID, "42"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("UP"))

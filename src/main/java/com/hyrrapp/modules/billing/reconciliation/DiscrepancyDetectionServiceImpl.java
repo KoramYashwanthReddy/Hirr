@@ -85,7 +85,7 @@ public class DiscrepancyDetectionServiceImpl implements DiscrepancyDetectionServ
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ReconciliationDiscrepancyEntity> detectDiscrepancies(ReconciliationScope scope, Long scopeTargetId) {
         log.info("Starting discrepancy detection scan. Scope: {}, ScopeTargetId: {}", scope, scopeTargetId);
         List<ReconciliationDiscrepancyEntity> discrepancies = new ArrayList<>();

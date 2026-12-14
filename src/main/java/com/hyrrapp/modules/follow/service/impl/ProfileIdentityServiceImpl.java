@@ -17,7 +17,7 @@ import com.hyrrapp.modules.follow.service.ProfileIdentityService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.follow.dto.FollowStatusResponse;
 import com.hyrrapp.modules.follow.repository.FollowRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ import java.util.Optional;
 public class ProfileIdentityServiceImpl implements ProfileIdentityService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final CompanyRepository companyRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final FollowRepository followRepository;

@@ -13,7 +13,7 @@ import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.RoleActivationProfileRepository;
+import com.hyrrapp.modules.company.repository.RoleActivationJsonStore;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -34,7 +34,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class RoleActivationService {
 
-    private final RoleActivationProfileRepository activationRepository;
+    private final RoleActivationJsonStore activationRepository;
     private final CompanyInvitationRepository invitationRepository;
     private final CompanyMemberRepository memberRepository;
     private final CompanyRepository companyRepository;
@@ -48,19 +48,17 @@ public class RoleActivationService {
 
     @Transactional
     public RoleActivationResponse initiateActivation(String token, User currentUser) {
-        CompanyInvitation invitation = invitationRepository.findByToken(token)
+        requireActiveUser(currentUser);
+        CompanyInvitation invitation = invitationRepository.findByTokenForUpdate(token)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent invitation token"));
 
-        // If already accepted, return existing completed profile if the authenticated user is the recipient
+        // Direct invitation acceptance creates the membership before onboarding starts.
         if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
-            if (currentUser.getEmail() != null && currentUser.getEmail().equalsIgnoreCase(invitation.getEmail())) {
-                Optional<RoleActivationProfile> existingProfile = activationRepository.findByInvitationId(invitation.getId());
-                if (existingProfile.isPresent()) {
-                    log.info("Invitation {} was already accepted by user {}. Returning existing activation profile.", invitation.getId(), currentUser.getEmail());
-                    return mapToResponse(existingProfile.get());
-                }
-            }
-            throw new BadRequestException("Invitation is no longer active (Status: ACCEPTED). Your workspace role has already been activated.");
+            requireAcceptedMembership(invitation, currentUser);
+            RoleActivationProfile profile = activationRepository.findByInvitationId(invitation.getId())
+                    .orElseGet(() -> createProfile(invitation, currentUser));
+            verifyProfileBinding(profile, invitation, currentUser);
+            return mapToResponse(profile);
         }
 
         if (invitation.getStatus() != InvitationStatus.PENDING) {
@@ -74,51 +72,35 @@ public class RoleActivationService {
         }
 
         // Email verification match check
-        if (!currentUser.getEmail().equalsIgnoreCase(invitation.getEmail())) {
+        if (!emailMatches(currentUser, invitation)) {
             throw new BadRequestException("This invitation was issued for " + invitation.getEmail() +
                     ". You are signed in as " + currentUser.getEmail() + ". Please switch accounts to accept.");
         }
 
+        if (invitation.getRole() == CompanyRole.COMPANY_OWNER) {
+            throw new BadRequestException("Company ownership requires the ownership-transfer workflow");
+        }
+
         Company company = invitation.getCompany();
+        memberRepository.findByCompanyIdAndUserId(company.getId(), currentUser.getId()).ifPresent(member -> {
+            Object pendingInvitationId = member.getActivationData().get("invitationId");
+            if (member.getStatus() != CompanyMemberStatus.PENDING
+                    || !Objects.equals(String.valueOf(pendingInvitationId), String.valueOf(invitation.getId()))) {
+                throw new BadRequestException("This account is already a company member; use the member management workflow");
+            }
+        });
 
         RoleActivationProfile profile = activationRepository.findByInvitationId(invitation.getId())
-                .orElseGet(() -> {
-                    Map<String, Object> initialData = new HashMap<>();
-                    initialData.put("jobTitle", invitation.getFullName() != null ? invitation.getFullName() : "");
-                    initialData.put("department", invitation.getDepartment() != null ? invitation.getDepartment() : "");
+                .orElseGet(() -> createProfile(invitation, currentUser));
 
-                    String jsonStr = "";
-                    try {
-                        jsonStr = objectMapper.writeValueAsString(initialData);
-                    } catch (Exception e) {
-                        log.error("Failed to serialize initial role data", e);
-                    }
-
-                    RoleActivationProfile newProfile = RoleActivationProfile.builder()
-                            .user(currentUser)
-                            .company(company)
-                            .invitation(invitation)
-                            .targetRole(invitation.getRole())
-                            .status(ActivationStatus.IN_PROGRESS)
-                            .currentStep(1)
-                            .completionPercentage(25)
-                            .roleData(jsonStr)
-                            .verified(false)
-                            .build();
-
-                    auditLogService.logAction(currentUser.getId(), currentUser.getEmail(), company.getId(), company.getEmail(),
-                            "ROLE_ACTIVATION_STARTED", "Started role activation workflow for role " + invitation.getRole());
-                    activityLogService.logActivity(company.getId(), currentUser, "ROLE_ACTIVATION_STARTED",
-                            "Role activation onboarding initiated for " + currentUser.getEmail(), null, currentUser.getEmail(), invitation.getRole().name());
-
-                    return activationRepository.save(newProfile);
-                });
+        verifyProfileBinding(profile, invitation, currentUser);
 
         return mapToResponse(profile);
     }
 
     @Transactional(readOnly = true)
     public RoleActivationResponse getActivationProfile(Long activationId, User currentUser) {
+        requireActiveUser(currentUser);
         RoleActivationProfile profile = activationRepository.findById(activationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Role activation profile not found"));
 
@@ -131,12 +113,16 @@ public class RoleActivationService {
 
     @Transactional
     public RoleActivationResponse updateActivationStep(Long activationId, UpdateActivationStepRequest request, User currentUser) {
-        RoleActivationProfile profile = activationRepository.findById(activationId)
+        requireActiveUser(currentUser);
+        RoleActivationProfile profile = activationRepository.findByIdForUpdate(activationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Role activation profile not found"));
 
         if (!profile.getUser().getId().equals(currentUser.getId())) {
             throw new UnauthorizedException("You are not authorized to update this role activation profile");
         }
+
+        verifyProfileBinding(profile, profile.getInvitation(), currentUser);
+        requireCurrentInvitation(profile.getInvitation(), currentUser);
 
         if (profile.getStatus() == ActivationStatus.COMPLETED) {
             throw new BadRequestException("Role activation profile is already completed and activated");
@@ -199,31 +185,26 @@ public class RoleActivationService {
 
     @Transactional
     public Map<String, Object> confirmAndActivateRole(Long activationId, ConfirmActivationRequest request, User currentUser) {
-        RoleActivationProfile profile = activationRepository.findById(activationId)
+        requireActiveUser(currentUser);
+        RoleActivationProfile profile = activationRepository.findByIdForUpdate(activationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Role activation profile not found"));
 
         if (!profile.getUser().getId().equals(currentUser.getId())) {
             throw new UnauthorizedException("You are not authorized to confirm this role activation profile");
         }
 
-        if (profile.getStatus() == ActivationStatus.COMPLETED) {
-            throw new BadRequestException("Role activation has already been completed");
+        if (profile.getStatus() != ActivationStatus.READY_FOR_REVIEW) {
+            throw new BadRequestException("Complete the activation steps before confirming the role");
         }
 
         if (!Boolean.TRUE.equals(request.getConfirmationAccepted())) {
             throw new BadRequestException("You must confirm that the information provided is accurate before activation");
         }
 
-        CompanyInvitation invitation = profile.getInvitation();
-        if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new BadRequestException("Invitation is no longer pending (Status: " + invitation.getStatus() + ")");
-        }
-
-        if (invitation.isExpired()) {
-            invitation.setStatus(InvitationStatus.EXPIRED);
-            invitationRepository.save(invitation);
-            throw new BadRequestException("Invitation has expired. Activation failed.");
-        }
+        CompanyInvitation invitation = invitationRepository.findByTokenForUpdate(profile.getInvitation().getToken())
+                .orElseThrow(() -> new ResourceNotFoundException("Invitation no longer exists"));
+        verifyProfileBinding(profile, invitation, currentUser);
+        requireCurrentInvitation(invitation, currentUser);
 
         Company company = profile.getCompany();
         CompanyRole targetRole = profile.getTargetRole();
@@ -233,47 +214,32 @@ public class RoleActivationService {
         String dept = (String) roleData.getOrDefault("department", invitation.getDepartment());
         String linkedin = (String) roleData.getOrDefault("linkedinUrl", "");
 
-        // 1. Create or update CompanyMember
-        Optional<CompanyMember> existingMemberOpt = memberRepository.findByCompanyIdAndUserId(company.getId(), currentUser.getId());
         CompanyMember member;
-        if (existingMemberOpt.isPresent()) {
-            member = existingMemberOpt.get();
-            if (member.getStatus() == CompanyMemberStatus.ACTIVE && member.getRole() == targetRole) {
-                throw new BadRequestException("You are already an active " + targetRole.getDisplayName() + " in " + company.getName());
-            }
+        if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
+            // Direct acceptance already granted the scoped role. Onboarding must not grant it again.
+            member = requireAcceptedMembership(invitation, currentUser);
+        } else {
+            member = memberRepository.findByCompanyIdAndUserId(company.getId(), currentUser.getId())
+                    .filter(candidate -> candidate.getStatus() == CompanyMemberStatus.PENDING
+                            && Objects.equals(String.valueOf(candidate.getActivationData().get("invitationId")),
+                                    String.valueOf(invitation.getId())))
+                    .orElseThrow(() -> new BadRequestException("Pending role activation membership is unavailable"));
             member.setRole(targetRole);
             member.setStatus(CompanyMemberStatus.ACTIVE);
-            if (jobTitle != null && !jobTitle.isBlank()) member.setTitle(jobTitle);
-            if (dept != null && !dept.isBlank()) member.setDepartment(dept);
-            if (linkedin != null && !linkedin.isBlank()) member.setLinkedinUrl(linkedin);
+            member.setDepartment(dept != null ? dept : "General");
+            member.setTitle(jobTitle != null ? jobTitle : targetRole.getDisplayName());
+            member.setPhone(currentUser.getPhone());
+            member.setLinkedinUrl(linkedin);
             member.setJoinedAt(LocalDateTime.now());
             member.setLastActive(LocalDateTime.now());
-            member = memberRepository.save(member);
-        } else {
-            member = CompanyMember.builder()
-                    .company(company)
-                    .user(currentUser)
-                    .role(targetRole)
-                    .status(CompanyMemberStatus.ACTIVE)
-                    .invitedBy(invitation.getInvitedBy())
-                    .department(dept != null ? dept : "General")
-                    .title(jobTitle != null ? jobTitle : targetRole.getDisplayName())
-                    .phone(currentUser.getPhone())
-                    .linkedinUrl(linkedin)
-                    .accessType(invitation.getAccessType() != null ? invitation.getAccessType() : "FULL")
-                    .permissions(invitation.getPermissions())
-                    .joinedAt(LocalDateTime.now())
-                    .lastActive(LocalDateTime.now())
-                    .build();
             member = memberRepository.save(member);
 
             company.setMembersCount((company.getMembersCount() != null ? company.getMembersCount() : 0) + 1);
             companyRepository.save(company);
-        }
 
-        // 2. Mark Invitation ACCEPTED
-        invitation.setStatus(InvitationStatus.ACCEPTED);
-        invitationRepository.save(invitation);
+            invitation.setStatus(InvitationStatus.ACCEPTED);
+            invitationRepository.save(invitation);
+        }
 
         // 3. Mark Profile COMPLETED & VERIFIED
         profile.setStatus(ActivationStatus.COMPLETED);
@@ -309,6 +275,75 @@ public class RoleActivationService {
         result.put("message", "Role " + targetRole.getDisplayName() + " at " + company.getName() + " successfully activated!");
 
         return result;
+    }
+
+    private void requireActiveUser(User user) {
+        if (user == null || user.getId() == null || !user.isEnabled()) {
+            throw new UnauthorizedException("An active invited account is required for role activation");
+        }
+    }
+
+    private boolean emailMatches(User user, CompanyInvitation invitation) {
+        return user.getEmail() != null && invitation.getEmail() != null
+                && user.getEmail().trim().equalsIgnoreCase(invitation.getEmail().trim());
+    }
+
+    private RoleActivationProfile createProfile(CompanyInvitation invitation, User currentUser) {
+        Company company = invitation.getCompany();
+        Map<String, Object> initialData = new HashMap<>();
+        initialData.put("jobTitle", invitation.getFullName() != null ? invitation.getFullName() : "");
+        initialData.put("department", invitation.getDepartment() != null ? invitation.getDepartment() : "");
+        String jsonStr;
+        try {
+            jsonStr = objectMapper.writeValueAsString(initialData);
+        } catch (Exception e) {
+            throw new IllegalStateException("Unable to initialize role activation data", e);
+        }
+        RoleActivationProfile profile = RoleActivationProfile.builder()
+                .user(currentUser).company(company).invitation(invitation).targetRole(invitation.getRole())
+                .status(ActivationStatus.IN_PROGRESS).currentStep(1).completionPercentage(25)
+                .roleData(jsonStr).verified(false).build();
+        auditLogService.logAction(currentUser.getId(), currentUser.getEmail(), company.getId(), company.getEmail(),
+                "ROLE_ACTIVATION_STARTED", "Started role activation workflow for role " + invitation.getRole());
+        activityLogService.logActivity(company.getId(), currentUser, "ROLE_ACTIVATION_STARTED",
+                "Role activation onboarding initiated for " + currentUser.getEmail(), null,
+                currentUser.getEmail(), invitation.getRole().name());
+        return activationRepository.save(profile);
+    }
+
+    private CompanyMember requireAcceptedMembership(CompanyInvitation invitation, User user) {
+        if (!emailMatches(user, invitation) || invitation.getRole() == CompanyRole.COMPANY_OWNER
+                || invitation.getCompany() == null) {
+            throw new UnauthorizedException("Accepted invitation does not match the invited account");
+        }
+        return memberRepository.findByCompanyIdAndUserId(invitation.getCompany().getId(), user.getId())
+                .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE
+                        && member.getRole() == invitation.getRole())
+                .orElseThrow(() -> new UnauthorizedException("Accepted invitation has no matching active membership"));
+    }
+
+    private void verifyProfileBinding(RoleActivationProfile profile, CompanyInvitation invitation, User user) {
+        if (profile == null || invitation == null || profile.getInvitation() == null
+                || profile.getUser() == null || profile.getCompany() == null
+                || invitation.getCompany() == null || invitation.getRole() == null
+                || !Objects.equals(profile.getUser().getId(), user.getId())
+                || !Objects.equals(profile.getInvitation().getId(), invitation.getId())
+                || !Objects.equals(profile.getCompany().getId(), invitation.getCompany().getId())
+                || profile.getTargetRole() != invitation.getRole()
+                || !emailMatches(user, invitation)) {
+            throw new UnauthorizedException("Role activation does not match the invitation and invited account");
+        }
+        if (invitation.getRole() == CompanyRole.COMPANY_OWNER) {
+            throw new BadRequestException("Company ownership requires the ownership-transfer workflow");
+        }
+    }
+
+    private void requireCurrentInvitation(CompanyInvitation invitation, User user) {
+        if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
+            requireAcceptedMembership(invitation, user);
+        } else if (invitation.getStatus() != InvitationStatus.PENDING || invitation.isExpired()) {
+            throw new BadRequestException("Invitation is no longer active");
+        }
     }
 
     private String getWorkspaceRedirectUrl(CompanyRole role) {

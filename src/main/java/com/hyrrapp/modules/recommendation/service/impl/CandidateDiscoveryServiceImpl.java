@@ -28,7 +28,7 @@ import com.hyrrapp.modules.recommendation.service.RecommendationConfigService;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.entity.UserSkill;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import com.hyrrapp.modules.user.entity.UserExperience;
@@ -36,9 +36,9 @@ import com.hyrrapp.modules.user.repository.UserExperienceRepository;
 import com.hyrrapp.modules.user.entity.UserEducation;
 import com.hyrrapp.modules.user.repository.UserEducationRepository;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import com.hyrrapp.modules.user.entity.UserCareerGoal;
-import com.hyrrapp.modules.user.repository.UserCareerGoalRepository;
+import com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,7 +69,7 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
     private final CompanyMemberRepository companyMemberRepository;
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final RecommendationFeedbackRepository feedbackRepository;
     private final CandidateJobMatchingService matchingService;
     private final CacheService cacheService;
@@ -84,9 +84,9 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
     @Autowired(required = false)
     private UserEducationRepository userEducationRepository;
     @Autowired(required = false)
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Autowired(required = false)
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Autowired(required = false)
     private JobApplicationRepository jobApplicationRepository;
     @Autowired(required = false)
@@ -118,7 +118,7 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
             CompanyMemberRepository companyMemberRepository,
             JobPostingRepository jobPostingRepository,
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             RecommendationFeedbackRepository feedbackRepository,
             CandidateJobMatchingService matchingService,
             CacheService cacheService,
@@ -144,7 +144,7 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
             CompanyMemberRepository companyMemberRepository,
             JobPostingRepository jobPostingRepository,
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             RecommendationFeedbackRepository feedbackRepository,
             CandidateJobMatchingService matchingService,
             CacheService cacheService,
@@ -153,8 +153,8 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
             @Autowired(required = false) UserSkillRepository userSkillRepository,
             @Autowired(required = false) UserExperienceRepository userExperienceRepository,
             @Autowired(required = false) UserEducationRepository userEducationRepository,
-            @Autowired(required = false) UserJobPreferenceRepository jobPreferenceRepository,
-            @Autowired(required = false) UserCareerGoalRepository careerGoalRepository,
+            @Autowired(required = false) UserJobPreferencesJsonStore jobPreferenceRepository,
+            @Autowired(required = false) UserCareerGoalsJsonStore careerGoalRepository,
             @Autowired(required = false) JobApplicationRepository jobApplicationRepository) {
         this(securityValidator, configService, companyMemberRepository, jobPostingRepository,
              userRepository, userProfileRepository, feedbackRepository, matchingService,

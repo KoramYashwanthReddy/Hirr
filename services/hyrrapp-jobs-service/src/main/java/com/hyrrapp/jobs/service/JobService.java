@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.time.Instant;
 
 public interface JobService {
 
@@ -20,6 +21,12 @@ public interface JobService {
     Page<JobDto> listCompanyJobs(Long companyId, JobPostingStatus status, Pageable pageable, JobsPrincipal principal);
 
     Page<JobDto> searchPublicJobs(String keyword, String location, String department, Pageable pageable);
+
+    JobCursorPageDto publicJobCards(Instant cursorCreatedAt, Long cursorId, int size);
+
+    JobCursorPageDto companyJobCards(Long companyId, JobPostingStatus status,
+                                    Instant cursorCreatedAt, Long cursorId, int size,
+                                    JobsPrincipal principal);
 
     JobDto updateJob(Long companyId, Long jobId, UpdateJobRequest request, JobsPrincipal principal);
 

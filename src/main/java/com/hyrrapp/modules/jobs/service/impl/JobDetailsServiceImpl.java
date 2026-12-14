@@ -49,6 +49,7 @@ import java.util.stream.Collectors;
 public class JobDetailsServiceImpl implements JobDetailsService {
 
     private final JobPostingRepository jobPostingRepository;
+    private final com.hyrrapp.modules.jobs.service.JobViewCounter viewCounter;
     private final CompanyRepository companyRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final UserSavedJobRepository userSavedJobRepository;
@@ -80,7 +81,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
 
         CacheService cacheService = cacheServiceProvider != null ? cacheServiceProvider.getIfAvailable() : null;
         RedisKeyService redisKeyService = redisKeyServiceProvider != null ? redisKeyServiceProvider.getIfAvailable() : null;
-        String publicCacheKey = (redisKeyService != null) ? redisKeyService.getPublicJobKey(jobId) : "hirr:jobs:public:" + jobId;
+        String publicCacheKey = (redisKeyService != null) ? redisKeyService.getPublicJobKey(jobId) : "hirr:jobs:detail:" + jobId;
 
         // 1. If anonymous public viewer, check Redis cache first
         if (principal == null && cacheService != null && cacheService.isAvailable()) {
@@ -90,7 +91,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
                     JobDetailDto dto = cached.get();
                     // Passively increment views
                     try {
-                        jobPostingRepository.incrementViewsCount(jobId);
+                        viewCounter.increment(jobId);
                     } catch (Exception ex) {
                         log.debug("Failed to increment viewsCount for cached job {}: {}", jobId, ex.getMessage());
                     }
@@ -116,7 +117,7 @@ public class JobDetailsServiceImpl implements JobDetailsService {
 
         // 4. Increment View Counter asynchronously / passively
         try {
-            jobPostingRepository.incrementViewsCount(jobId);
+            viewCounter.increment(jobId);
         } catch (Exception ex) {
             log.debug("Failed to increment viewsCount for job {}: {}", jobId, ex.getMessage());
         }

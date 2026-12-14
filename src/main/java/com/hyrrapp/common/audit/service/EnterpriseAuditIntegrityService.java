@@ -6,6 +6,8 @@ import java.util.List;
 
 public interface EnterpriseAuditIntegrityService {
 
+    org.springframework.data.domain.Page<AuditEventDto> resourceEvents(String category, String targetType, String targetId, Long companyId, org.springframework.data.domain.Pageable pageable);
+
     AuditCatalogDto getCatalog();
 
     AuditSummaryDto getSummary(String companyScope);

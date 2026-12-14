@@ -4,6 +4,8 @@ import { companyRoleStyles } from '../../common/styles/company-roles.styles';
 import { CompanyCalendarWorkspace, CompanyDataTable, CompanyStatGrid, CompanyStateBanner } from '../../common/components';
 import { CompanyTalentPoolWorkspace } from '../../common/components/talent-pool/CompanyTalentPoolWorkspace';
 import { CompanyResourceListView } from '../../common/components/recruitment/CompanyResourceListView';
+import { EnterpriseKanbanBoard } from '../../../../../shared/pipeline/EnterpriseKanbanBoard';
+import { OwnerJobsSection } from '../../company-owner/sections/OwnerJobsSection';
 import { companySharedRecruitmentApi } from '../../common/api/company-shared-recruitment.api';
 import { companyRecruiterOpsApi } from '../../common/api/company-recruiter-ops.api';
 import { useCompanyResource } from '../../common/hooks/useCompanyResource';
@@ -54,24 +56,11 @@ export const RecruiterDashboardSection: React.FC = () => {
 export type RecruiterPipelineView = 'jobs' | 'job-details' | 'applications' | 'application-details' | 'pipeline' | 'candidates' | 'candidate-profile' | 'talent-pools' | 'screening' | 'calendar';
 
 export const RecruiterPipelineSection: React.FC<{ view: RecruiterPipelineView }> = ({ view }) => {
+  if (view === 'pipeline') return <EnterpriseKanbanBoard initialDomain="RECRUITMENT_APPLICATIONS" />;
   if (view === 'calendar') return <CompanyCalendarWorkspace />;
   if (view === 'talent-pools') return <CompanyTalentPoolWorkspace />;
 
-  if (view === 'jobs' || view === 'job-details') {
-    return (
-      <CompanyResourceListView
-        title="Recruiter Job Requisitions"
-        emptyTitle="No jobs found"
-        emptyMessage="Open company jobs will appear here."
-        loader={() => companySharedRecruitmentApi.getJobs()}
-        columns={[
-          { key: 'title', header: 'Title', render: (r) => <span className="font-medium">{String(r.title || 'Untitled')}</span> },
-          { key: 'loc', header: 'Location', render: (r) => String(r.location || 'Remote') },
-          { key: 'status', header: 'Status', render: (r) => <span className={companyRoleStyles.badge}>{String(r.status || 'OPEN')}</span> },
-        ]}
-      />
-    );
-  }
+  if (view === 'jobs' || view === 'job-details') return <OwnerJobsSection />;
 
   if (view === 'candidates' || view === 'candidate-profile') {
     return (
@@ -91,7 +80,7 @@ export const RecruiterPipelineSection: React.FC<{ view: RecruiterPipelineView }>
 
   return (
     <CompanyResourceListView
-      title={view === 'screening' ? 'Candidate Screening' : view === 'pipeline' ? 'Recruitment Pipeline' : 'Applications'}
+      title={view === 'screening' ? 'Candidate Screening' : 'Applications'}
       emptyTitle="No applications found"
       emptyMessage="Applications in your recruitment pipeline will appear here."
       loader={() => companySharedRecruitmentApi.getApplications()}

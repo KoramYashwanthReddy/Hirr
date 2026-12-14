@@ -67,6 +67,8 @@ class SupportWebhookConfigurationSafetyTest {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("prod");
         environment.setProperty("hyrrapp.jwt.secret", JWT_SECRET);
+        environment.setProperty("hyrrapp.security.encryption.master-key",
+                "billing-encryption-material-2026-a1b2c3d4e5f6");
         environment.setProperty("hyrrapp.jwt.service-secret",
                 "production-service-jwt-signing-material-minimum-32-bytes");
         environment.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");

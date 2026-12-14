@@ -2,16 +2,18 @@ package com.hyrrapp.modules.jobs;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.jobs.form.dto.*;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.entity.JobFormVersion;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.document.FormVersionSnapshot;
 import com.hyrrapp.modules.jobs.form.enums.ConditionOperator;
 import com.hyrrapp.modules.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.modules.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.modules.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
+import com.hyrrapp.modules.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.modules.jobs.form.service.impl.DynamicJobFormServiceImpl;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -50,10 +52,65 @@ import static org.mockito.Mockito.*;
 @DisplayName("Module 36: Dynamic Job Form Engine & Candidate Submission Validation Tests")
 public class Module36DynamicJobFormEngineValidationTest {
 
+    @Test
+    void publishedFormReadsTheJsonbSnapshotWithoutLegacyRows() throws Exception {
+        JobPosting job = JobPosting.builder().id(10L).companyId(20L).status("ACTIVE")
+                .formSchema(objectMapper.readTree("""
+                        {"forms":[{"id":30,"publishedVersion":2,"versions":[
+                          {"id":41,"versionNumber":1,"status":"PUBLISHED","schema":[]},
+                          {"id":42,"versionNumber":2,"status":"PUBLISHED",
+                           "schema":[{"fieldKey":"full_name","label":"Full Name","fieldType":"SHORT_TEXT","required":true}],
+                           "publishedAt":"2026-12-01T10:15:00","publishedBy":"recruiter"}]}]}
+                        """))
+                .build();
+        when(jobPostingRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        JobFormVersionDto published = dynamicJobFormService.getPublishedVersionForJob(10L);
+
+        assertThat(published.getId()).isEqualTo(42L);
+        assertThat(published.getFormId()).isEqualTo(30L);
+        assertThat(published.getVersionNumber()).isEqualTo(2);
+        assertThat(published.getFields()).extracting(JobFormFieldDto::getFieldKey).containsExactly("full_name");
+        verifyNoInteractions(jobFormRepository, jobFormVersionRepository);
+    }
+
+    @Test
+    void submissionUsesTheJobsSnapshottedVersionAndRejectsForeignVersionIds() throws Exception {
+        JobPosting job = JobPosting.builder().id(10L).companyId(20L).status("ACTIVE")
+                .formSchema(objectMapper.readTree("""
+                        {"forms":[{"id":30,"publishedVersion":2,"versions":[
+                          {"id":42,"versionNumber":2,"status":"PUBLISHED",
+                           "schema":[{"fieldKey":"full_name","label":"Full Name","fieldType":"SHORT_TEXT","required":true}]}]}]}
+                        """))
+                .build();
+        when(jobPostingRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        JobFormValidationResultDto valid = dynamicJobFormService.validateSubmission(
+                10L, 42L, Map.of("full_name", "Jane"));
+        assertThat(valid.isValid()).isTrue();
+        assertThatThrownBy(() -> dynamicJobFormService.validateSubmission(
+                10L, 99L, Map.of("full_name", "Jane")))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(jobFormVersionRepository);
+    }
+
+    @Test
+    void legacyVersionCannotBeSubmittedForAnotherJob() {
+        when(jobPostingRepository.findById(10L)).thenReturn(Optional.of(
+                JobPosting.builder().id(10L).companyId(20L).build()));
+        when(jobFormVersionRepository.findById(101L)).thenReturn(Optional.of(
+                FormVersionSnapshot.builder().id(101L).formId(1L).schemaJson("[]").build()));
+        when(jobFormRepository.findById(1L)).thenReturn(Optional.of(
+                FormSnapshot.builder().id(1L).companyId(20L).jobId(11L).build()));
+
+        assertThatThrownBy(() -> dynamicJobFormService.validateSubmission(10L, 101L, Map.of()))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
     @Mock
-    private JobFormRepository jobFormRepository;
+    private FormJsonStore jobFormRepository;
     @Mock
-    private JobFormVersionRepository jobFormVersionRepository;
+    private FormVersionJsonStore jobFormVersionRepository;
     @Mock
     private JobPostingRepository jobPostingRepository;
 
@@ -197,7 +254,7 @@ public class Module36DynamicJobFormEngineValidationTest {
     @DisplayName("2. Candidate Answer Validation Across All Field Types")
     class AnswerValidationTests {
 
-        private JobFormVersion mockVersion;
+        private FormVersionSnapshot mockVersion;
 
         @BeforeEach
         void setupVersion() throws Exception {
@@ -278,7 +335,7 @@ public class Module36DynamicJobFormEngineValidationTest {
                             .build()
             );
 
-            mockVersion = JobFormVersion.builder()
+            mockVersion = FormVersionSnapshot.builder()
                     .id(101L)
                     .formId(1L)
                     .versionNumber(1)
@@ -287,6 +344,8 @@ public class Module36DynamicJobFormEngineValidationTest {
                     .build();
 
             when(jobFormVersionRepository.findById(101L)).thenReturn(Optional.of(mockVersion));
+            when(jobFormRepository.findById(1L)).thenReturn(Optional.of(
+                    FormSnapshot.builder().id(1L).jobId(10L).build()));
         }
 
         @Test
@@ -438,7 +497,7 @@ public class Module36DynamicJobFormEngineValidationTest {
         @Test
         @DisplayName("FORM-13: Draft form field update updates schema and increments draft version safely")
         void testDraftFormUpdateSavesFields() {
-            JobForm form = JobForm.builder()
+            FormSnapshot form = FormSnapshot.builder()
                     .id(50L)
                     .companyId(1L)
                     .name("Standard Form")
@@ -448,7 +507,7 @@ public class Module36DynamicJobFormEngineValidationTest {
 
             when(jobFormRepository.findById(50L)).thenReturn(Optional.of(form));
 
-            JobFormVersion draftVersion = JobFormVersion.builder()
+            FormVersionSnapshot draftVersion = FormVersionSnapshot.builder()
                     .id(201L)
                     .formId(50L)
                     .versionNumber(1)
@@ -467,10 +526,10 @@ public class Module36DynamicJobFormEngineValidationTest {
 
             dynamicJobFormService.updateDraftForm(1L, 50L, List.of(updatedField), "recruiter@company.com");
 
-            ArgumentCaptor<JobFormVersion> versionCaptor = ArgumentCaptor.forClass(JobFormVersion.class);
+            ArgumentCaptor<FormVersionSnapshot> versionCaptor = ArgumentCaptor.forClass(FormVersionSnapshot.class);
             verify(jobFormVersionRepository).save(versionCaptor.capture());
 
-            JobFormVersion savedVersion = versionCaptor.getValue();
+            FormVersionSnapshot savedVersion = versionCaptor.getValue();
             assertThat(savedVersion.getVersionNumber()).isEqualTo(1);
             assertThat(savedVersion.getStatus()).isEqualTo(JobFormVersionStatus.DRAFT);
             assertThat(savedVersion.getSchemaJson()).contains("linkedin_url");

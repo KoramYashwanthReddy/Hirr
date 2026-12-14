@@ -11,5 +11,6 @@ export * from './SupportTeamsTab';
 export * from './SupportKnowledgeTab';
 export * from './SupportCopilotTab';
 export * from './SupportAuditTab';
+export * from './SupportWorkspaceCoordinator';
 export * from './NewTicketModal';
 export * from './DeclareIncidentModal';

@@ -187,6 +187,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
 
         jobDetailsService = new JobDetailsServiceImpl(
                 jobPostingRepository,
+                org.mockito.Mockito.mock(com.hyrrapp.modules.jobs.service.JobViewCounter.class),
                 companyRepository,
                 jobApplicationRepository,
                 userSavedJobRepository,
@@ -238,7 +239,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
                 .createdAt(LocalDateTime.now().minusDays(2))
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job1), PageRequest.of(0, 20), 1));
 
         Company company = Company.builder().id(50L).name("Acme Cloud Corp").build();
@@ -268,7 +269,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
     @Test
     @DisplayName("Phase B.2: Search returning empty results when no active postings match query")
     void testSearchReturningEmptyResults() {
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(Collections.emptyList(), PageRequest.of(0, 20), 0));
 
         JobSearchCriteria criteria = new JobSearchCriteria();
@@ -445,7 +446,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
         JobPosting job1 = JobPosting.builder().id(1L).title("Backend Engineer").companyId(10L).status("ACTIVE").build();
         JobPosting job2 = JobPosting.builder().id(2L).title("Frontend Engineer").companyId(10L).status("ACTIVE").build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job1, job2)));
 
         when(userSavedJobRepository.findJobIdsByUserId(candidateUserId)).thenReturn(List.of(1L));
@@ -573,7 +574,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
         criteria.setQuery("'; DROP TABLE job_postings; --");
         criteria.setLocation("<script>alert('xss')</script>");
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(Collections.emptyList()));
 
         // Must execute cleanly without uncaught database syntax errors
@@ -593,7 +594,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
                 .approvalStatus("PENDING")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(Collections.emptyList()));
 
         PageResponse<JobSearchResultDto> response = jobSearchService.searchJobs(new JobSearchCriteria(), null);

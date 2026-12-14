@@ -1,6 +1,8 @@
 package com.hyrrapp.modules.support.ticket.lifecycle.mutation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.ticket.dto.TicketDto;
@@ -33,6 +35,9 @@ class TicketLifecycleMutationControllerTest {
 
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final org.springframework.security.authentication.TestingAuthenticationToken userAuth =
+            new org.springframework.security.authentication.TestingAuthenticationToken(
+                    "candidate@hirrapp.com", "password", "ROLE_USER");
 
     @Mock
     private TicketLifecycleMutationService mutationService;
@@ -48,6 +53,10 @@ class TicketLifecycleMutationControllerTest {
 
     @BeforeEach
     void setUp() {
+        when(userRepository.findByEmail("candidate@hirrapp.com"))
+                .thenReturn(java.util.Optional.of(User.builder()
+                        .id(2L).email("candidate@hirrapp.com").name("Test Candidate")
+                        .role(Role.USER).active(true).build()));
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -65,7 +74,7 @@ class TicketLifecycleMutationControllerTest {
 
         when(mutationService.getLifecycleOptions(eq("HIRR-OPT01"), anyLong(), anyBoolean())).thenReturn(options);
 
-        mockMvc.perform(get("/api/v1/support/tickets/HIRR-OPT01/lifecycle-options"))
+        mockMvc.perform(get("/api/v1/support/tickets/HIRR-OPT01/lifecycle-options").principal(userAuth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.publicReference").value("HIRR-OPT01"))
                 .andExpect(jsonPath("$.canReopen").value(true))
@@ -91,6 +100,7 @@ class TicketLifecycleMutationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/support/tickets/HIRR-REOPEN01/reopen")
+                        .principal(userAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -115,6 +125,7 @@ class TicketLifecycleMutationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/support/tickets/HIRR-CANCEL01/cancel")
+                        .principal(userAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -140,6 +151,7 @@ class TicketLifecycleMutationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/support/tickets/HIRR-FLP01/follow-ups")
+                        .principal(userAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -167,6 +179,7 @@ class TicketLifecycleMutationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/support/tickets/HIRR-CONF01/resolution-confirmations")
+                        .principal(userAuth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())

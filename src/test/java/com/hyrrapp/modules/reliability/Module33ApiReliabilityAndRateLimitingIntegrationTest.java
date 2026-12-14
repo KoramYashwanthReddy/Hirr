@@ -169,6 +169,7 @@ class Module33ApiReliabilityAndRateLimitingIntegrationTest {
     @Test
     @DisplayName("Rate Limiting: Trusted proxy remote address safely extracts legitimate X-Forwarded-For client IP")
     void testTrustedProxyExtractsForwardedIp() throws ServletException, IOException {
+        rateLimiterProperties.setTrustForwardedHeaders(true);
         String trustedProxyIp = "127.0.0.1";
         String clientIpA = "198.51.100.1";
         String clientIpB = "198.51.100.2";

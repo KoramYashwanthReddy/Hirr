@@ -53,7 +53,7 @@ class ResumeJobAlignmentServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserSkillRepository userSkillRepository;
     @Mock

@@ -1,4 +1,6 @@
-export interface CompanyJobDto {
+import type { CompanyJobDetailFields } from './company-jobs-detail.types';
+
+export interface CompanyJobDto extends CompanyJobDetailFields {
   id: number;
   reqCode?: string;
   title: string;

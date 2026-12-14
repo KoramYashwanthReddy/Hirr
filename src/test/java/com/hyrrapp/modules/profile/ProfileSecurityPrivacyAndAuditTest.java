@@ -66,7 +66,7 @@ public class ProfileSecurityPrivacyAndAuditTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserProfilePrivacyRepository privacyRepository;
     @Mock
@@ -102,9 +102,9 @@ public class ProfileSecurityPrivacyAndAuditTest {
     @Mock
     private UserDocumentRepository userDocumentRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock
     private ProfileDocumentStorageService documentStorageService;
     @Mock
@@ -376,8 +376,8 @@ public class ProfileSecurityPrivacyAndAuditTest {
 
         when(userRepository.searchNonDeletedUsers(any(), any()))
                 .thenReturn(new PageImpl<>(List.of(namelessUser), PageRequest.of(0, 10), 1));
-        when(userProfileRepository.findByUserId(namelessUser.getId())).thenReturn(Optional.of(namelessProfile));
-        when(privacyRepository.findByUserId(namelessUser.getId())).thenReturn(Optional.of(namelessPrivacy));
+        when(userProfileRepository.findByUserIdIn(List.of(namelessUser.getId()))).thenReturn(List.of(namelessProfile));
+        when(privacyRepository.findByUserIdIn(List.of(namelessUser.getId()))).thenReturn(List.of(namelessPrivacy));
 
         CandidateSearchResponse searchResponse = candidateSearchService.search(
                 "security", "PEOPLE", 0, 10, null, null, null, null, null, null, null, null, null
@@ -550,6 +550,7 @@ public class ProfileSecurityPrivacyAndAuditTest {
         request.setNewPassword("NewPass456!");
 
         when(userRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+        when(userRepository.findByIdForUpdate(owner.getId())).thenReturn(Optional.of(owner));
         owner.setPassword("encodedOldPass");
         when(passwordEncoder.matches("OldPass123!", "encodedOldPass")).thenReturn(true);
         when(passwordEncoder.matches("NewPass456!", "encodedOldPass")).thenReturn(false);

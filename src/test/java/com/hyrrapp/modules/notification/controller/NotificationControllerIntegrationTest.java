@@ -76,13 +76,13 @@ class NotificationControllerIntegrationTest {
 
         notificationRepository.deleteAll();
         notificationPreferenceRepository.deleteAll();
-        userRepository.deleteAll();
+        String fixtureSuffix = java.util.UUID.randomUUID().toString().substring(0, 8);
 
         userA = userRepository.save(User.builder()
                 .name("Alice Smith")
                 .firstName("Alice")
                 .lastName("Smith")
-                .email("alice@example.com")
+                .email("alice.notification." + fixtureSuffix + "@example.com")
                 .password(passwordEncoder.encode("Password123"))
                 .role(Role.USER)
                 .active(true)
@@ -93,7 +93,7 @@ class NotificationControllerIntegrationTest {
                 .name("Bob Jones")
                 .firstName("Bob")
                 .lastName("Jones")
-                .email("bob@example.com")
+                .email("bob.notification." + fixtureSuffix + "@example.com")
                 .password(passwordEncoder.encode("Password123"))
                 .role(Role.USER)
                 .active(true)

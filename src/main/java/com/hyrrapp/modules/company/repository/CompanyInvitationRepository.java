@@ -21,6 +21,17 @@ public interface CompanyInvitationRepository extends JpaRepository<CompanyInvita
     @Query("select invitation from CompanyInvitation invitation where invitation.token = :token")
     Optional<CompanyInvitation> findByTokenForUpdate(@Param("token") String token);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select invitation from CompanyInvitation invitation where invitation.id = :id")
+    Optional<CompanyInvitation> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select invitation from CompanyInvitation invitation where invitation.company.id = :companyId "
+            + "and lower(invitation.email) = lower(:email) and invitation.status = :status order by invitation.id")
+    List<CompanyInvitation> findByCompanyAndEmailAndStatusForUpdate(
+            @Param("companyId") Long companyId, @Param("email") String email,
+            @Param("status") InvitationStatus status);
+
     List<CompanyInvitation> findByCompanyId(Long companyId);
 
     List<CompanyInvitation> findByCompanyIdAndStatus(Long companyId, InvitationStatus status);

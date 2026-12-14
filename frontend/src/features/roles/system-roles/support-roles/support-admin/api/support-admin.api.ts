@@ -47,4 +47,19 @@ export const supportAdminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  getQueues: () => supportRequest<unknown>('/api/v1/support/queues'),
+  getSlaPolicies: () => supportRequest<unknown>('/api/v1/support/sla/policies'),
+  toggleSlaPolicy: (policyId: string | number, activate: boolean) =>
+    supportRequest<unknown>(
+      `/api/v1/support/sla/policies/${encodeURIComponent(String(policyId))}/${activate ? 'activate' : 'deactivate'}`,
+      { method: 'POST', body: '{}' },
+    ),
+  getRoutingRules: () => supportRequest<unknown>('/api/v1/support/routing-rules'),
+  getSavedReplies: () => supportRequest<unknown>('/api/v1/support/saved-replies'),
+  toggleSavedReplyArchive: (templateId: string | number, archived: boolean) =>
+    supportRequest<unknown>(
+      `/api/v1/support/saved-replies/${encodeURIComponent(String(templateId))}/${archived ? 'restore' : 'archive'}`,
+      { method: 'POST', body: '{}' },
+    ),
+  getAuditTrail: () => supportRequest<unknown>('/api/v1/support/audit'),
 };

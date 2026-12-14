@@ -20,12 +20,18 @@ public interface ReferralVelocityEventRepository extends JpaRepository<ReferralV
 
     long countByActivityType(VelocityActivityType activityType);
 
+    long countByCompanyId(Long companyId);
+
+    long countByCompanyIdAndActivityType(Long companyId, VelocityActivityType activityType);
+
     long countByActionTaken(VelocityEnforcementAction actionTaken);
+
+    long countByCompanyIdAndActionTaken(Long companyId, VelocityEnforcementAction actionTaken);
 
     @Query("SELECT COUNT(e) FROM ReferralVelocityEventEntity e WHERE e.actionTaken IN ('THROTTLE', 'TEMPORARILY_BLOCK', 'REFER_FOR_RISK_ASSESSMENT')")
     long countTotalThrottledOrBlocked();
 
-    @Query("SELECT e FROM ReferralVelocityEventEntity e WHERE (:companyId IS NULL OR e.companyId IS NULL OR e.companyId = :companyId) " +
+    @Query("SELECT e FROM ReferralVelocityEventEntity e WHERE (:companyId IS NULL OR e.companyId = :companyId) " +
            "AND (:activityType IS NULL OR e.activityType = :activityType) " +
            "AND (:actionTaken IS NULL OR e.actionTaken = :actionTaken) " +
            "AND (:actorId IS NULL OR e.actorId = :actorId)")

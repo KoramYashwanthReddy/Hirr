@@ -239,7 +239,8 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         CompanyMember saved = companyMemberRepository.save(newMember);
 
-        company.setMembersCount((int) companyMemberRepository.countByCompanyId(companyId));
+        company.setMembersCount((int) companyMemberRepository.countByCompanyIdAndStatus(companyId,
+                com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE));
         companyRepository.save(company);
 
         return mapToResponse(saved);

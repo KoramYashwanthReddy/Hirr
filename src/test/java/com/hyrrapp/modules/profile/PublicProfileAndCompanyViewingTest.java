@@ -54,7 +54,7 @@ public class PublicProfileAndCompanyViewingTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserExperienceRepository experienceRepository;
     @Mock
@@ -88,9 +88,9 @@ public class PublicProfileAndCompanyViewingTest {
     @Mock
     private UserDocumentRepository userDocumentRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock
     private ProfileDocumentStorageService documentStorageService;
     @Mock

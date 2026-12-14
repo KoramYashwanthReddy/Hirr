@@ -10,6 +10,8 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.superadmin.entity.Company;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.interview.dto.InterviewCreateRequest;
 import com.hyrrapp.modules.interview.dto.InterviewRescheduleRequest;
 import com.hyrrapp.modules.interview.dto.InterviewUpdateRequest;
@@ -61,6 +63,9 @@ class InterviewControllerIntegrationTest {
 
     @Autowired
     private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired
+    private CompanyRepository companyRepository;
 
     @Autowired
     private ApplicationStatusHistoryRepository applicationStatusHistoryRepository;
@@ -116,6 +121,7 @@ class InterviewControllerIntegrationTest {
                 .password(passwordEncoder.encode(password))
                 .role(role)
                 .active(true)
+                .enabled(true)
                 .build();
         return userRepository.save(user);
     }
@@ -126,8 +132,16 @@ class InterviewControllerIntegrationTest {
     }
 
     private JobApplication createApplicationInInterviewStage(User user) {
+        Company company = companyRepository.save(Company.builder()
+                .name("Interview Fixture Company")
+                .domain("interview-fixture-" + java.util.UUID.randomUUID() + ".example")
+                .status("ACTIVE")
+                .verificationStatus("APPROVED")
+                .verification("VERIFIED")
+                .build());
         return jobApplicationRepository.save(JobApplication.builder()
                 .user(user)
+                .companyId(company.getId())
                 .companyName("Amazon")
                 .jobTitle("SDE II")
                 .appliedDate(LocalDate.now())
@@ -138,7 +152,7 @@ class InterviewControllerIntegrationTest {
     @Test
     @DisplayName("Complete Lifecycle: Schedule, View, Update, Reschedule, Complete, and View History")
     void testCompleteInterviewLifecycle() throws Exception {
-        User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        User user = createUser("Alice", "alice@example.com", "Password123", Role.ADMIN);
         String token = generateToken(user);
         JobApplication application = createApplicationInInterviewStage(user);
 
@@ -227,11 +241,18 @@ class InterviewControllerIntegrationTest {
     @Test
     @DisplayName("Should reject scheduling when application is not in INTERVIEW status (400 Bad Request)")
     void testScheduleInterviewWhenNotInInterviewStage() throws Exception {
-        User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        User user = createUser("Alice", "alice@example.com", "Password123", Role.ADMIN);
         String token = generateToken(user);
 
         JobApplication application = jobApplicationRepository.save(JobApplication.builder()
                 .user(user)
+                .companyId(companyRepository.save(Company.builder()
+                        .name("Interview Stage Fixture")
+                        .domain("interview-stage-" + java.util.UUID.randomUUID() + ".example")
+                        .status("ACTIVE")
+                        .verificationStatus("APPROVED")
+                        .verification("VERIFIED")
+                        .build()).getId())
                 .companyName("Amazon")
                 .jobTitle("SDE II")
                 .appliedDate(LocalDate.now())
@@ -257,7 +278,7 @@ class InterviewControllerIntegrationTest {
     @Test
     @DisplayName("Should detect schedule overlap and reject with 409 Conflict")
     void testScheduleOverlapConflict() throws Exception {
-        User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        User user = createUser("Alice", "alice@example.com", "Password123", Role.ADMIN);
         String token = generateToken(user);
         JobApplication application = createApplicationInInterviewStage(user);
 

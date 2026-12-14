@@ -150,6 +150,12 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
                             .finalTotalAmount(request.getGrossAmount().subtract(request.getDiscountAmount()))
                             .build();
                 });
+        lenient().when(checkoutSessionRepository.save(any(CheckoutSessionEntity.class)))
+                .thenAnswer(inv -> {
+                    CheckoutSessionEntity e = inv.getArgument(0);
+                    if (e.getId() == null) e.setId(1L);
+                    return e;
+                });
         lenient().when(checkoutSessionRepository.findByCheckoutReferenceForUpdate(anyString()))
                 .thenAnswer(inv -> checkoutSessionRepository.findByCheckoutReference(inv.getArgument(0)));
         lenient().when(idempotencyService.execute(anyString(), anyString(), anyLong(), any(), any(), any(), any()))
@@ -511,6 +517,7 @@ public class UnifiedCheckoutAndPlanSelectionSecurityTest {
                     .expiresAt(LocalDateTime.now().plusMinutes(30))
                     .build();
 
+            org.springframework.test.util.ReflectionTestUtils.setField(checkoutService, "idempotencyService", null);
             when(checkoutSessionRepository.findByIdempotencyKeyAndBillingAccountId("idemp_duplicate_test_key", 1001L))
                     .thenReturn(Optional.of(existingSession));
 

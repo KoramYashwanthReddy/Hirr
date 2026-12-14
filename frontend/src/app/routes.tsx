@@ -50,12 +50,19 @@ import {
   SystemAdminCatalogPage,
   SystemAdminCompanyOverridesPage,
   SystemAdminTenantQuotasPage,
+  SystemAdminEnterpriseContractsPage,
+  SystemAdminSubscriptionExceptionsPage,
+  SystemAdminPlanPublishingPage,
   SystemAdminBillingOverviewPage,
+  SystemAdminRevenueAnalyticsPage,
+  SystemAdminBillingOperationsPage,
   SystemAdminInvoicesPage,
   SystemAdminTransactionsPage,
   SystemAdminGatewaysPage,
   SystemAdminDunningPage,
   SystemAdminCouponsPage,
+  SystemAdminTaxEnginePage,
+  SystemAdminFinancialLedgerPage,
   SystemAdminBillingSettingsPage,
   SystemAdminBillingNotificationsPage,
   SystemAdminReconciliationPage,
@@ -191,6 +198,7 @@ import {
   SupportLeadDashboardPage,
   SupportAuditorDashboardPage,
   SupportModulePage,
+  SupportModulesDirectoryPage,
   SUPPORT_MODULES_LIST,
 } from '../features/roles';
 import { CompanyAccessGovernancePage } from '../features/roles/company-roles/common/pages/CompanyAccessGovernancePage';
@@ -207,6 +215,8 @@ import {
   OwnerBillingPage,
   OwnerReferralFinancePage,
 } from '../features/roles/company-roles/company-owner';
+import { SystemAdminEnterprisePipelinePage } from '../features/roles/system-roles/common/pages/pipeline/SystemAdminEnterprisePipelinePage';
+import { UserEnterprisePipelinePage } from '../features/roles/users/candidate/pages/UserEnterprisePipelinePage';
 import { CompanyAdminWorkspacePage, CompanyAdminView } from '../features/roles/company-roles/company-admin';
 import { HiringManagerWorkspacePage, HiringManagerView } from '../features/roles/company-roles/hiring-manager';
 import { InterviewerWorkspacePage, InterviewerView } from '../features/roles/company-roles/interviewer';
@@ -446,10 +456,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/subscriptions/overrides/" element={<SystemAdminCompanyOverridesPage />} />
       <Route path="/system-admin/subscriptions/quotas" element={<SystemAdminTenantQuotasPage />} />
       <Route path="/system-admin/subscriptions/quotas/" element={<SystemAdminTenantQuotasPage />} />
+      <Route path="/system-admin/subscriptions/contracts" element={<SystemAdminEnterpriseContractsPage />} />
+      <Route path="/system-admin/subscriptions/contracts/" element={<SystemAdminEnterpriseContractsPage />} />
+      <Route path="/system-admin/subscriptions/exceptions" element={<SystemAdminSubscriptionExceptionsPage />} />
+      <Route path="/system-admin/subscriptions/exceptions/" element={<SystemAdminSubscriptionExceptionsPage />} />
+      <Route path="/system-admin/subscriptions/publishing" element={<SystemAdminPlanPublishingPage />} />
+      <Route path="/system-admin/subscriptions/publishing/" element={<SystemAdminPlanPublishingPage />} />
       <Route path="/system-admin/billing" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/system-admin/billing/" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/system-admin/billing/overview" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/system-admin/billing/overview/" element={<SystemAdminBillingOverviewPage />} />
+      <Route path="/system-admin/billing/revenue-analytics" element={<SystemAdminRevenueAnalyticsPage />} />
+      <Route path="/system-admin/billing/revenue-analytics/" element={<SystemAdminRevenueAnalyticsPage />} />
+      <Route path="/system-admin/billing/operations" element={<SystemAdminBillingOperationsPage />} />
+      <Route path="/system-admin/billing/operations/" element={<SystemAdminBillingOperationsPage />} />
+      <Route path="/system-admin/billing/tax" element={<SystemAdminTaxEnginePage />} />
+      <Route path="/system-admin/billing/tax/" element={<SystemAdminTaxEnginePage />} />
+      <Route path="/system-admin/billing/ledger" element={<SystemAdminFinancialLedgerPage />} />
+      <Route path="/system-admin/billing/ledger/" element={<SystemAdminFinancialLedgerPage />} />
       <Route path="/system-admin/billing/invoices" element={<SystemAdminInvoicesPage />} />
       <Route path="/system-admin/billing/invoices/" element={<SystemAdminInvoicesPage />} />
       <Route path="/system-admin/billing/transactions" element={<SystemAdminTransactionsPage />} />
@@ -515,6 +539,29 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/integrations/readiness/" element={<SystemAdminIntegrationReadinessPage />} />
       <Route path="/system-admin/integrations/docs" element={<SystemAdminIntegrationDocsPage />} />
       <Route path="/system-admin/integrations/docs/" element={<SystemAdminIntegrationDocsPage />} />
+      {/* Super Admin Integrations Suite */}
+      <Route path="/super-admin/integrations" element={<SystemAdminIntegrationsHubPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/" element={<SystemAdminIntegrationsHubPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/catalog" element={<SystemAdminIntegrationCatalogPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/catalog/" element={<SystemAdminIntegrationCatalogPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/webhooks" element={<SystemAdminIntegrationWebhooksPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/webhooks/" element={<SystemAdminIntegrationWebhooksPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/health" element={<SystemAdminIntegrationHealthPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/health/" element={<SystemAdminIntegrationHealthPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/logs" element={<SystemAdminIntegrationLogsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/logs/" element={<SystemAdminIntegrationLogsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/governance" element={<SystemAdminIntegrationGovernancePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/governance/" element={<SystemAdminIntegrationGovernancePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/environments" element={<SystemAdminIntegrationEnvironmentsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/environments/" element={<SystemAdminIntegrationEnvironmentsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/alerts" element={<SystemAdminIntegrationAlertsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/alerts/" element={<SystemAdminIntegrationAlertsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/analytics" element={<SystemAdminIntegrationAnalyticsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/analytics/" element={<SystemAdminIntegrationAnalyticsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/readiness" element={<SystemAdminIntegrationReadinessPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/readiness/" element={<SystemAdminIntegrationReadinessPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/docs" element={<SystemAdminIntegrationDocsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/integrations/docs/" element={<SystemAdminIntegrationDocsPage activeRole="SUPER_ADMIN" />} />
       <Route path="/system-admin/security" element={<SystemAdminSecurityPosturePage />} />
       <Route path="/system-admin/security/" element={<SystemAdminSecurityPosturePage />} />
       <Route path="/system-admin/security/posture" element={<SystemAdminSecurityPosturePage />} />
@@ -595,6 +642,29 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/audit-admin/remediation-governance" element={<SystemAdminRemediationPage activeRole="AUDIT_ADMIN" />} />
       <Route path="/compliance-admin/remediation-governance" element={<SystemAdminRemediationPage activeRole="COMPLIANCE_ADMIN" />} />
       <Route path="/system-admin/security/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin" element={<SystemAdminDashboardPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/" element={<SystemAdminDashboardPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing" element={<SystemAdminBillingOverviewPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/revenue-analytics" element={<SystemAdminRevenueAnalyticsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/operations" element={<SystemAdminBillingOperationsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/invoices" element={<SystemAdminInvoicesPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/transactions" element={<SystemAdminTransactionsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/dunning" element={<SystemAdminDunningPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/gateways" element={<SystemAdminGatewaysPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/coupons" element={<SystemAdminCouponsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/tax" element={<SystemAdminTaxEnginePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/ledger" element={<SystemAdminFinancialLedgerPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/reconciliation" element={<SystemAdminReconciliationPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/billing/settings" element={<SystemAdminBillingSettingsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions" element={<SystemAdminSubscriptionsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/plans" element={<SystemAdminPlansPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/plan-builder" element={<SystemAdminPlanBuilderPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/catalog" element={<SystemAdminCatalogPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/quotas" element={<SystemAdminTenantQuotasPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/overrides" element={<SystemAdminCompanyOverridesPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/contracts" element={<SystemAdminEnterpriseContractsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/exceptions" element={<SystemAdminSubscriptionExceptionsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/subscriptions/publishing" element={<SystemAdminPlanPublishingPage activeRole="SUPER_ADMIN" />} />
       <Route path="/super-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SUPER_ADMIN" />} />
       <Route path="/security-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="SECURITY_ADMIN" />} />
       <Route path="/audit-admin/iam-command-center" element={<SystemAdminIamCommandCenterPage activeRole="AUDIT_ADMIN" />} />
@@ -653,6 +723,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       ))}
       {['/company-owner/recruitment/applications', '/app/company-owner/recruitment/applications', '/app/company-owner/applications'].map((p) => (
         <Route key={p} path={p} element={<OwnerRecruitmentPage view="applications" />} />
+      ))}
+      {['/company-owner/recruitment/pipeline', '/app/company-owner/recruitment/pipeline', '/app/company-owner/pipeline'].map((p) => (
+        <Route key={p} path={p} element={<OwnerRecruitmentPage view="pipeline" />} />
       ))}
       {['/company-owner/recruitment/interviews', '/app/company-owner/recruitment/interviews', '/app/company-owner/interviews'].map((p) => (
         <Route key={p} path={p} element={<OwnerRecruitmentPage view="interviews" />} />
@@ -739,8 +812,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         <Route key={p} path={p} element={<OwnerReferralFinancePage view="reward-distribution" />} />
       ))}
       <Route path="/company-admin/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/app/company-admin/access-governance" element={<CompanyAccessGovernancePage activeRole="COMPANY_ADMIN" />} />
       <Route path="/company-admin/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/app/company-admin/custom-roles" element={<CompanyCustomRolesPage activeRole="COMPANY_ADMIN" />} />
       <Route path="/company-admin/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_ADMIN" />} />
+      <Route path="/app/company-admin/org-governance" element={<CompanyOrgGovernancePage activeRole="COMPANY_ADMIN" />} />
       {(['dashboard', 'jobs', 'applications', 'pipeline', 'interviews', 'calendar', 'team', 'audit', 'intelligence', 'reports', 'profile', 'settings'] as CompanyAdminView[]).flatMap((v) => [
         <Route key={`ca-${v}`} path={`/company-admin/${v}`} element={<CompanyAdminWorkspacePage view={v} />} />,
         <Route key={`ca-app-${v}`} path={`/app/company-admin/${v}`} element={<CompanyAdminWorkspacePage view={v} />} />,
@@ -749,14 +825,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/company-admin" element={<CompanyAdminWorkspacePage view="dashboard" />} />
       <Route path="/app/company-admin/index.html" element={<CompanyAdminWorkspacePage view="dashboard" />} />
 
-      {(['dashboard', 'jobs', 'candidates', 'decisions', 'interviews', 'calendar', 'reports', 'notifications', 'support', 'profile', 'settings'] as HiringManagerView[]).flatMap((v) => [
+      {(['dashboard', 'jobs', 'pipeline', 'candidates', 'decisions', 'interviews', 'calendar', 'reports', 'notifications', 'support', 'profile', 'settings'] as HiringManagerView[]).flatMap((v) => [
         <Route key={`hm-${v}`} path={`/hiring-manager/${v}`} element={<HiringManagerWorkspacePage view={v} />} />,
         <Route key={`hm-app-${v}`} path={`/app/hiring-manager/${v}`} element={<HiringManagerWorkspacePage view={v} />} />,
         <Route key={`hm-app-idx-${v}`} path={`/app/hiring-manager/${v}/index.html`} element={<HiringManagerWorkspacePage view={v} />} />,
       ])}
       <Route path="/app/hiring-manager" element={<HiringManagerWorkspacePage view="dashboard" />} />
 
-      {(['dashboard', 'interviews', 'interview-details', 'calendar', 'evaluations', 'evaluation-form', 'candidates', 'candidate-profile', 'notifications', 'profile', 'settings'] as InterviewerView[]).flatMap((v) => [
+      {(['dashboard', 'interviews', 'interview-details', 'calendar', 'pipeline', 'evaluations', 'evaluation-form', 'candidates', 'candidate-profile', 'notifications', 'profile', 'settings'] as InterviewerView[]).flatMap((v) => [
         <Route key={`iv-${v}`} path={`/interviewer/${v}`} element={<InterviewerWorkspacePage view={v} />} />,
         <Route key={`iv-app-${v}`} path={`/app/interviewer/${v}`} element={<InterviewerWorkspacePage view={v} />} />,
         <Route key={`iv-app-idx-${v}`} path={`/app/interviewer/${v}/index.html`} element={<InterviewerWorkspacePage view={v} />} />,
@@ -848,6 +924,27 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/support/copilot/" element={<SystemAdminSupportCopilotPage />} />
       <Route path="/system-admin/support/audit" element={<SystemAdminSupportAuditPage />} />
       <Route path="/system-admin/support/audit/" element={<SystemAdminSupportAuditPage />} />
+      {/* Super Admin Support Suite */}
+      <Route path="/super-admin/support" element={<SystemAdminSupportPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/" element={<SystemAdminSupportPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/command-center" element={<SystemAdminSupportCommandCenterPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/command-center/" element={<SystemAdminSupportCommandCenterPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/tickets" element={<SystemAdminSupportTicketsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/tickets/" element={<SystemAdminSupportTicketsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/triage" element={<SystemAdminSupportTriagePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/triage/" element={<SystemAdminSupportTriagePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/escalations" element={<SystemAdminSupportEscalationsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/escalations/" element={<SystemAdminSupportEscalationsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/sla" element={<SystemAdminSupportSlaPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/sla/" element={<SystemAdminSupportSlaPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/teams" element={<SystemAdminSupportTeamsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/teams/" element={<SystemAdminSupportTeamsPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/knowledge" element={<SystemAdminSupportKnowledgePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/knowledge/" element={<SystemAdminSupportKnowledgePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/copilot" element={<SystemAdminSupportCopilotPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/copilot/" element={<SystemAdminSupportCopilotPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/audit" element={<SystemAdminSupportAuditPage activeRole="SUPER_ADMIN" />} />
+      <Route path="/super-admin/support/audit/" element={<SystemAdminSupportAuditPage activeRole="SUPER_ADMIN" />} />
       <Route path="/system-admin/features" element={<SystemAdminFeaturesRegistryPage />} />
       <Route path="/system-admin/features/" element={<SystemAdminFeaturesRegistryPage />} />
       <Route path="/system-admin/features/rollouts" element={<SystemAdminFeatureRolloutsPage />} />
@@ -868,6 +965,21 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/system-admin/features/audit/" element={<SystemAdminFeatureAuditPage />} />
       <Route path="/system-admin/features/analytics" element={<SystemAdminFeatureAnalyticsPage />} />
       <Route path="/system-admin/features/analytics/" element={<SystemAdminFeatureAnalyticsPage />} />
+      <Route path="/system-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/app/system-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SYSTEM_ADMIN" />} />
+      <Route path="/super-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SUPER_ADMIN" />} />
+      <Route path="/compliance-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="COMPLIANCE_ADMIN" />} />
+      <Route path="/audit-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="AUDIT_ADMIN" />} />
+      <Route path="/security-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SECURITY_ADMIN" />} />
+      <Route path="/support-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SUPPORT_ADMIN" />} />
+      <Route path="/support-agent/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="SUPPORT_AGENT" />} />
+      <Route path="/billing-admin/pipeline" element={<SystemAdminEnterprisePipelinePage activeRole="BILLING_ADMIN" />} />
+      <Route path="/pipeline" element={<UserEnterprisePipelinePage />} />
+      <Route path="/app/pipeline" element={<UserEnterprisePipelinePage />} />
+      <Route path="/user/pipeline" element={<UserEnterprisePipelinePage />} />
+      <Route path="/app/user/pipeline" element={<UserEnterprisePipelinePage />} />
+      <Route path="/candidate/pipeline" element={<UserEnterprisePipelinePage />} />
+      <Route path="/app/candidate/pipeline" element={<UserEnterprisePipelinePage />} />
       <Route path="/system-admin/automations" element={<SystemAdminAutomationsDirectoryPage />} />
       <Route path="/system-admin/automations/" element={<SystemAdminAutomationsDirectoryPage />} />
       <Route path="/system-admin/automations/builder" element={<SystemAdminAutomationBuilderPage />} />
@@ -930,10 +1042,24 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/system-admin/subscriptions/overrides/" element={<SystemAdminCompanyOverridesPage />} />
       <Route path="/app/system-admin/subscriptions/quotas" element={<SystemAdminTenantQuotasPage />} />
       <Route path="/app/system-admin/subscriptions/quotas/" element={<SystemAdminTenantQuotasPage />} />
+      <Route path="/app/system-admin/subscriptions/contracts" element={<SystemAdminEnterpriseContractsPage />} />
+      <Route path="/app/system-admin/subscriptions/contracts/" element={<SystemAdminEnterpriseContractsPage />} />
+      <Route path="/app/system-admin/subscriptions/exceptions" element={<SystemAdminSubscriptionExceptionsPage />} />
+      <Route path="/app/system-admin/subscriptions/exceptions/" element={<SystemAdminSubscriptionExceptionsPage />} />
+      <Route path="/app/system-admin/subscriptions/publishing" element={<SystemAdminPlanPublishingPage />} />
+      <Route path="/app/system-admin/subscriptions/publishing/" element={<SystemAdminPlanPublishingPage />} />
       <Route path="/app/system-admin/billing" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/app/system-admin/billing/" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/app/system-admin/billing/overview" element={<SystemAdminBillingOverviewPage />} />
       <Route path="/app/system-admin/billing/overview/" element={<SystemAdminBillingOverviewPage />} />
+      <Route path="/app/system-admin/billing/revenue-analytics" element={<SystemAdminRevenueAnalyticsPage />} />
+      <Route path="/app/system-admin/billing/revenue-analytics/" element={<SystemAdminRevenueAnalyticsPage />} />
+      <Route path="/app/system-admin/billing/operations" element={<SystemAdminBillingOperationsPage />} />
+      <Route path="/app/system-admin/billing/operations/" element={<SystemAdminBillingOperationsPage />} />
+      <Route path="/app/system-admin/billing/tax" element={<SystemAdminTaxEnginePage />} />
+      <Route path="/app/system-admin/billing/tax/" element={<SystemAdminTaxEnginePage />} />
+      <Route path="/app/system-admin/billing/ledger" element={<SystemAdminFinancialLedgerPage />} />
+      <Route path="/app/system-admin/billing/ledger/" element={<SystemAdminFinancialLedgerPage />} />
       <Route path="/app/system-admin/billing/invoices" element={<SystemAdminInvoicesPage />} />
       <Route path="/app/system-admin/billing/invoices/" element={<SystemAdminInvoicesPage />} />
       <Route path="/app/system-admin/billing/transactions" element={<SystemAdminTransactionsPage />} />
@@ -1247,6 +1373,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/app/support-auditor/" element={<SupportAuditorDashboardPage />} />
 
       {/* Enterprise Support Module Consoles (All 59 Support Sub-Domains) */}
+      <Route path="/support-modules" element={<SupportModulesDirectoryPage />} />
+      <Route path="/support-modules/" element={<SupportModulesDirectoryPage />} />
       {SUPPORT_MODULES_LIST.flatMap((mod) => [
         <Route key={`${mod.slug}-root`} path={`/${mod.slug}`} element={<SupportModulePage slug={mod.slug} />} />,
         <Route key={`${mod.slug}-root-slash`} path={`/${mod.slug}/`} element={<SupportModulePage slug={mod.slug} />} />,

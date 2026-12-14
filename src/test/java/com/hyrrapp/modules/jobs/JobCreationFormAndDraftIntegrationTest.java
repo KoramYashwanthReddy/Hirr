@@ -80,7 +80,7 @@ class JobCreationFormAndDraftIntegrationTest {
     private ObjectProvider<com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService> auditLogServiceProvider;
 
     @Mock
-    private ObjectProvider<com.hyrrapp.modules.jobs.form.repository.JobFormRepository> jobFormRepositoryProvider;
+    private ObjectProvider<com.hyrrapp.modules.jobs.form.store.FormJsonStore> jobFormRepositoryProvider;
 
     private JobManagementServiceImpl jobManagementService;
     private JobManagementController jobManagementController;

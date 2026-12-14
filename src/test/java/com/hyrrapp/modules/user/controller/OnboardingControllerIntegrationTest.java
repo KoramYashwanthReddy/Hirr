@@ -47,22 +47,7 @@ class OnboardingControllerIntegrationTest {
     private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
-
-    @Autowired
-    private UserExperienceProfileRepository experienceProfileRepository;
-
-    @Autowired
     private UserSkillRepository userSkillRepository;
-
-    @Autowired
-    private UserJobPreferenceRepository jobPreferenceRepository;
-
-    @Autowired
-    private UserCareerGoalRepository careerGoalRepository;
-
-    @Autowired
-    private UserOnboardingProgressRepository onboardingProgressRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -79,12 +64,7 @@ class OnboardingControllerIntegrationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        onboardingProgressRepository.deleteAll();
-        careerGoalRepository.deleteAll();
-        jobPreferenceRepository.deleteAll();
         userSkillRepository.deleteAll();
-        experienceProfileRepository.deleteAll();
-        userProfileRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }

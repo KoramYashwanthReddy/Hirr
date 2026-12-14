@@ -2,14 +2,13 @@ package com.hyrrapp.modules.jobs.bulk;
 
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.jobs.bulk.dto.*;
-import com.hyrrapp.modules.jobs.bulk.entity.BulkJobBatch;
-import com.hyrrapp.modules.jobs.bulk.entity.BulkJobRowResult;
+import com.hyrrapp.modules.jobs.bulk.document.BulkProgress;
+import com.hyrrapp.modules.jobs.bulk.document.BulkRowProgress;
 import com.hyrrapp.modules.jobs.bulk.enums.BulkJobBatchStatus;
 import com.hyrrapp.modules.jobs.bulk.enums.BulkJobImportMode;
 import com.hyrrapp.modules.jobs.bulk.enums.BulkRowStatus;
 import com.hyrrapp.modules.jobs.bulk.enums.DuplicateMatchLevel;
-import com.hyrrapp.modules.jobs.bulk.repository.BulkJobBatchRepository;
-import com.hyrrapp.modules.jobs.bulk.repository.BulkJobRowResultRepository;
+import com.hyrrapp.modules.jobs.bulk.store.BulkProgressStore;
 import com.hyrrapp.modules.jobs.bulk.service.BulkJobService;
 import com.hyrrapp.modules.jobs.bulk.service.JobDuplicateDetectionService;
 import com.hyrrapp.modules.jobs.bulk.service.impl.BulkJobServiceImpl;
@@ -44,10 +43,8 @@ import static org.mockito.Mockito.*;
 class Module30BulkJobImportExportIntegrationTest {
 
     @Mock
-    private BulkJobBatchRepository batchRepository;
+    private BulkProgressStore batchRepository;
 
-    @Mock
-    private BulkJobRowResultRepository rowResultRepository;
 
     @Mock
     private JobManagementService jobManagementService;
@@ -69,7 +66,6 @@ class Module30BulkJobImportExportIntegrationTest {
         duplicateDetectionService = new JobDuplicateDetectionServiceImpl(jobPostingRepository);
         bulkJobService = new BulkJobServiceImpl(
                 batchRepository,
-                rowResultRepository,
                 jobManagementService,
                 jobPostingRepository,
                 duplicateDetectionService,
@@ -128,7 +124,6 @@ class Module30BulkJobImportExportIntegrationTest {
         // Verify zero database writes occurred during dry-run validation
         verify(jobManagementService, never()).createJob(any(), any(), any());
         verify(batchRepository, never()).save(any());
-        verify(rowResultRepository, never()).save(any());
     }
 
     @Test
@@ -210,8 +205,8 @@ class Module30BulkJobImportExportIntegrationTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "jobs.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
 
-        when(batchRepository.save(any(BulkJobBatch.class))).thenAnswer(inv -> {
-            BulkJobBatch b = inv.getArgument(0);
+        when(batchRepository.save(any(BulkProgress.class))).thenAnswer(inv -> {
+            BulkProgress b = inv.getArgument(0);
             b.setId(500L);
             return b;
         });
@@ -246,8 +241,8 @@ class Module30BulkJobImportExportIntegrationTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "jobs.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
 
-        when(batchRepository.save(any(BulkJobBatch.class))).thenAnswer(inv -> {
-            BulkJobBatch b = inv.getArgument(0);
+        when(batchRepository.save(any(BulkProgress.class))).thenAnswer(inv -> {
+            BulkProgress b = inv.getArgument(0);
             b.setId(501L);
             return b;
         });
@@ -281,8 +276,8 @@ class Module30BulkJobImportExportIntegrationTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "jobs.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
 
-        when(batchRepository.save(any(BulkJobBatch.class))).thenAnswer(inv -> {
-            BulkJobBatch b = inv.getArgument(0);
+        when(batchRepository.save(any(BulkProgress.class))).thenAnswer(inv -> {
+            BulkProgress b = inv.getArgument(0);
             b.setId(502L);
             return b;
         });
@@ -321,8 +316,8 @@ class Module30BulkJobImportExportIntegrationTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "jobs.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
 
-        when(batchRepository.save(any(BulkJobBatch.class))).thenAnswer(inv -> {
-            BulkJobBatch b = inv.getArgument(0);
+        when(batchRepository.save(any(BulkProgress.class))).thenAnswer(inv -> {
+            BulkProgress b = inv.getArgument(0);
             b.setId(503L);
             return b;
         });

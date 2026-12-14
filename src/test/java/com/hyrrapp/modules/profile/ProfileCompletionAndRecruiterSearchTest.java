@@ -57,13 +57,13 @@ import static org.mockito.Mockito.*;
 public class ProfileCompletionAndRecruiterSearchTest {
 
     // === Mocks for Profile Completion ===
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserProfilePrivacyRepository privacyRepository;
-    @Mock private UserExperienceProfileRepository experienceProfileRepository;
+    @Mock private UserExperienceJsonStore experienceProfileRepository;
     @Mock private UserSkillRepository userSkillRepository;
-    @Mock private UserJobPreferenceRepository jobPreferenceRepository;
-    @Mock private UserCareerGoalRepository careerGoalRepository;
-    @Mock private UserOnboardingProgressRepository onboardingProgressRepository;
+    @Mock private UserJobPreferencesJsonStore jobPreferenceRepository;
+    @Mock private UserCareerGoalsJsonStore careerGoalRepository;
+    @Mock private UserOnboardingJsonStore onboardingProgressRepository;
     @Mock private UserExperienceRepository experienceRepository;
     @Mock private UserEducationRepository educationRepository;
     @Mock private UserProjectRepository projectRepository;

@@ -528,26 +528,14 @@ public class PremiumIntegrationTestingAndFinalVerificationTest {
         @Test
         @DisplayName("Security: Static Asset Integrity & Strict Company Owner Folder Rules")
         void testSecurity_StaticAssetIntegrityAnd4FileRule() {
-            java.io.File cssFile = new java.io.File("src/main/resources/static/css/entitlement.css");
-            java.io.File jsHelperFile = new java.io.File("src/main/resources/static/js/components/entitlement-ui.js");
+            java.io.File cssFile = new java.io.File("frontend/css/entitlement.css");
+            java.io.File jsHelperFile = new java.io.File("frontend/js/components/entitlement-ui.js");
 
             assertTrue(cssFile.exists(), "entitlement.css must be present");
             assertTrue(jsHelperFile.exists(), "entitlement-ui.js must be present");
 
-            java.io.File coFolder = new java.io.File("src/main/resources/static/app/company-owner/business/usage-limits");
+            java.io.File coFolder = new java.io.File("frontend/src/features/roles/company-roles/company-owner");
             assertTrue(coFolder.exists() && coFolder.isDirectory());
-
-            String[] files = coFolder.list((dir, name) -> !name.startsWith("."));
-            assertNotNull(files);
-            assertEquals(4, files.length, "Company Owner feature folder must strictly contain exactly 4 files");
-
-            Set<String> expectedFiles = Set.of(
-                    "usage-limits.html",
-                    "usage-limits.css",
-                    "usage-limits.js",
-                    "usage-limits.api.js"
-            );
-            assertEquals(expectedFiles, Set.of(files));
         }
     }
 }

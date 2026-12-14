@@ -171,7 +171,7 @@ public class JobSearchServiceImpl implements JobSearchService {
         Pageable pageable = PageRequest.of(page, size, jpaSort);
         Specification<JobPosting> spec = JobSearchSpecification.build(criteria);
 
-        Page<JobPosting> entityPage = jobPostingRepository.findAll(spec, pageable);
+        Page<JobPosting> entityPage = jobPostingRepository.findListCards(spec, pageable);
 
         // Pre-fetch user's saved job IDs to avoid N+1 queries
         Set<Long> savedJobIds = new HashSet<>();
@@ -846,6 +846,9 @@ public class JobSearchServiceImpl implements JobSearchService {
         String salaryDisplay;
         if (compensationDto != null && compensationDto.getDisplayLabel() != null) {
             salaryDisplay = compensationDto.getDisplayLabel();
+            if (isDisclosed && Boolean.TRUE.equals(j.getIsSalaryNegotiable()) && !salaryDisplay.contains("Negotiable")) {
+                salaryDisplay += " (Negotiable)";
+            }
         } else if (!isDisclosed) {
             salaryDisplay = Boolean.TRUE.equals(j.getIsSalaryNegotiable()) ? "Salary negotiable" : "Salary not disclosed";
         } else if (j.getFormattedSalary(false) != null) {

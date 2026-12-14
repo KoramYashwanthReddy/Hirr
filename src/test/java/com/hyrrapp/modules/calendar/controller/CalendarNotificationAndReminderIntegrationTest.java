@@ -36,6 +36,8 @@ import com.hyrrapp.modules.notification.entity.NotificationPreference;
 import com.hyrrapp.modules.notification.entity.NotificationType;
 import com.hyrrapp.modules.notification.repository.NotificationPreferenceRepository;
 import com.hyrrapp.modules.notification.repository.NotificationRepository;
+import com.hyrrapp.modules.superadmin.entity.Company;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,6 +72,9 @@ class CalendarNotificationAndReminderIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private CompanyRepository companyRepository;
 
     @Autowired
     private CalendarRepository calendarRepository;
@@ -126,12 +131,21 @@ class CalendarNotificationAndReminderIntegrationTest {
     private String otherToken;
 
     private JobApplication testApplication;
+    private Company company;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+
+        company = companyRepository.save(Company.builder()
+                .name("HirrApp Corp M12")
+                .domain("hirrapp-m12-" + java.util.UUID.randomUUID() + ".example")
+                .status("ACTIVE")
+                .verification("VERIFIED")
+                .verificationStatus("APPROVED")
+                .build());
 
         organizer = userRepository.save(User.builder()
                 .name("Sarah Organizer")
@@ -175,6 +189,7 @@ class CalendarNotificationAndReminderIntegrationTest {
 
         testApplication = jobApplicationRepository.save(JobApplication.builder()
                 .user(participantUser)
+                .companyId(company.getId())
                 .status(ApplicationStatus.INTERVIEW)
                 .jobTitle("Principal Engineer")
                 .companyName("HirrApp Corp M12")

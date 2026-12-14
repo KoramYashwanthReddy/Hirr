@@ -33,7 +33,7 @@ import com.hyrrapp.modules.user.dto.profile.FullProfileResponse;
 import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.service.ProfileService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,7 +94,7 @@ public class Module41AuthenticationAndAuthorizationTest {
     private ProfileService profileService;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Autowired
     private CandidateResumeService candidateResumeService;
@@ -214,6 +214,7 @@ public class Module41AuthenticationAndAuthorizationTest {
         appCandidateAJob1 = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateA)
                 .userId(candidateA.getId())
+                .assignedRecruiterId(recruiterCompany1.getId())
                 .jobId(job1.getId())
                 .companyId(company1.getId())
                 .jobTitle(job1.getTitle())
@@ -228,6 +229,7 @@ public class Module41AuthenticationAndAuthorizationTest {
         appCandidateBJob2 = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateB)
                 .userId(candidateB.getId())
+                .assignedRecruiterId(recruiterCompany2.getId())
                 .jobId(job2.getId())
                 .companyId(company2.getId())
                 .jobTitle(job2.getTitle())

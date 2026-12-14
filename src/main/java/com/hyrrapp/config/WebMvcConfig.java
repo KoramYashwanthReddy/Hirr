@@ -238,26 +238,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/company-owner/dashboard/dashboard.html", "/dist/index.html");
         addRoute(registry, "/app/company-owner/organization/team-invitations/team-invitations.html", "/dist/index.html");
 
-        addRoute(registry, "/company-admin", "/app/company-admin/index.html");
-        addRoute(registry, "/company-admin/", "/app/company-admin/index.html");
-        addRoute(registry, "/company-admin.html", "/app/company-admin/index.html");
-        addRoute(registry, "/app/company-admin", "/app/company-admin/index.html");
-        addRoute(registry, "/app/company-admin/", "/app/company-admin/index.html");
-        addRoute(registry, "/app/company-admin.html", "/app/company-admin/index.html");
-
-        String[] companyAdminModules = {
+        registerCompanyRoleSpaRoutes(registry, "company-admin", new String[]{
             "dashboard", "intelligence", "team", "jobs", "applications", "interviews",
-            "pipeline", "profile", "reports", "audit", "settings"
-        };
-        for (String module : companyAdminModules) {
-            String targetView = "/app/company-admin/" + module + "/index.html";
-            addRoute(registry, "/app/company-admin/" + module, targetView);
-            addRoute(registry, "/app/company-admin/" + module + "/", targetView);
-            addRoute(registry, "/app/company-admin/" + module + ".html", targetView);
-            addRoute(registry, "/company-admin/" + module, targetView);
-            addRoute(registry, "/company-admin/" + module + "/", targetView);
-            addRoute(registry, "/company-admin/" + module + ".html", targetView);
-        }
+            "pipeline", "calendar", "profile", "reports", "audit", "notifications",
+            "access-governance", "custom-roles", "org-governance", "settings"
+        });
 
         // ── Candidate User View Mappings ──
         addRoute(registry, "/user", "/app/user/index.html");
@@ -293,69 +278,43 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/user/subscription/subscription.html", "/app/user/subscription/index.html");
         addRoute(registry, "/app/user/settings/subscription.html", "/app/user/subscription/index.html");
 
-        // ── Recruiter View Mappings ──
-        addRoute(registry, "/recruiter", "/app/recruiter/index.html");
-        addRoute(registry, "/recruiter/", "/app/recruiter/index.html");
-        addRoute(registry, "/recruiter.html", "/app/recruiter/index.html");
-        addRoute(registry, "/app/recruiter", "/app/recruiter/index.html");
-        addRoute(registry, "/app/recruiter/", "/app/recruiter/index.html");
-        addRoute(registry, "/app/recruiter.html", "/app/recruiter/index.html");
+        // ── Recruiter, Hiring Manager, Interviewer SPA View Mappings ──
+        registerCompanyRoleSpaRoutes(registry, "recruiter", new String[]{
+            "dashboard", "jobs", "job-details", "applications", "application-details", "pipeline",
+            "candidates", "candidate-profile", "talent-pools", "screening", "interviews",
+            "interview-details", "interview-scheduling", "calendar", "feedback", "decisions",
+            "offers", "offer-details", "calibration", "communications", "referrals", "tasks",
+            "workflows", "analytics", "notifications", "profile", "settings"
+        });
+        registerCompanyRoleSpaRoutes(registry, "hiring-manager", new String[]{
+            "dashboard", "jobs", "pipeline", "candidates", "decisions", "interviews",
+            "calendar", "reports", "notifications", "support", "profile", "settings"
+        });
+        registerCompanyRoleSpaRoutes(registry, "interviewer", new String[]{
+            "dashboard", "interviews", "interview-details", "calendar", "pipeline",
+            "evaluations", "evaluation-form", "candidates", "candidate-profile",
+            "notifications", "profile", "settings"
+        });
 
-        String[] recruiterModules = {
-            "dashboard", "jobs", "candidates", "interviews", "decisions",
-            "reports", "notifications", "support", "settings"
-        };
-        for (String module : recruiterModules) {
-            String targetView = "/app/recruiter/" + module + "/index.html";
-            addRoute(registry, "/app/recruiter/" + module, targetView);
-            addRoute(registry, "/app/recruiter/" + module + "/", targetView);
-            addRoute(registry, "/app/recruiter/" + module + ".html", targetView);
-            addRoute(registry, "/recruiter/" + module, targetView);
-            addRoute(registry, "/recruiter/" + module + "/", targetView);
-            addRoute(registry, "/recruiter/" + module + ".html", targetView);
-        }
-
-        // ── Hiring Manager View Mappings ──
-        addRoute(registry, "/hiring-manager", "/app/hiring-manager/dashboard/index.html");
-        addRoute(registry, "/hiring-manager/", "/app/hiring-manager/dashboard/index.html");
-        addRoute(registry, "/hiring-manager.html", "/app/hiring-manager/dashboard/index.html");
-        addRoute(registry, "/app/hiring-manager", "/app/hiring-manager/dashboard/index.html");
-        addRoute(registry, "/app/hiring-manager/", "/app/hiring-manager/dashboard/index.html");
-        addRoute(registry, "/app/hiring-manager.html", "/app/hiring-manager/dashboard/index.html");
-
-        String[] hiringManagerModules = {
-            "dashboard", "jobs", "candidates", "interviews", "decisions",
-            "reports", "notifications", "support", "settings"
-        };
-        for (String module : hiringManagerModules) {
-            String targetView = "/app/hiring-manager/" + module + "/index.html";
-            addRoute(registry, "/app/hiring-manager/" + module, targetView);
-            addRoute(registry, "/app/hiring-manager/" + module + "/", targetView);
-            addRoute(registry, "/app/hiring-manager/" + module + ".html", targetView);
-            addRoute(registry, "/hiring-manager/" + module, targetView);
-            addRoute(registry, "/hiring-manager/" + module + "/", targetView);
-            addRoute(registry, "/hiring-manager/" + module + ".html", targetView);
-        }
-
-        // ── Interviewer View Mappings ──
-        addRoute(registry, "/interviewer", "/app/interviewer/index.html");
-        addRoute(registry, "/interviewer/", "/app/interviewer/index.html");
-        addRoute(registry, "/interviewer.html", "/app/interviewer/index.html");
-        addRoute(registry, "/app/interviewer", "/app/interviewer/index.html");
-        addRoute(registry, "/app/interviewer/", "/app/interviewer/index.html");
-        addRoute(registry, "/app/interviewer.html", "/app/interviewer/index.html");
-
-        String[] interviewerModules = {
-            "dashboard", "interviews", "evaluations", "schedule", "feedback", "settings"
-        };
-        for (String module : interviewerModules) {
-            String targetView = "/app/interviewer/" + module + "/index.html";
-            addRoute(registry, "/app/interviewer/" + module, targetView);
-            addRoute(registry, "/app/interviewer/" + module + "/", targetView);
-            addRoute(registry, "/app/interviewer/" + module + ".html", targetView);
-            addRoute(registry, "/interviewer/" + module, targetView);
-            addRoute(registry, "/interviewer/" + module + "/", targetView);
-            addRoute(registry, "/interviewer/" + module + ".html", targetView);
+        // ── Unified Enterprise Pipeline SPA Routes ──
+        for (String p : new String[]{
+            "/pipeline", "/app/pipeline", "/user/pipeline", "/app/user/pipeline",
+            "/candidate/pipeline", "/app/candidate/pipeline",
+            "/system-admin/pipeline", "/app/system-admin/pipeline", "/super-admin/pipeline",
+            "/compliance-admin/pipeline", "/audit-admin/pipeline", "/security-admin/pipeline",
+            "/support-admin/pipeline", "/support-agent/pipeline", "/billing-admin/pipeline",
+            "/support-modules",
+            "/super-admin/support", "/super-admin/support/command-center", "/super-admin/support/tickets",
+            "/super-admin/support/triage", "/super-admin/support/escalations", "/super-admin/support/sla",
+            "/super-admin/support/teams", "/super-admin/support/knowledge", "/super-admin/support/copilot",
+            "/super-admin/support/audit", "/super-admin/support/automation",
+            "/super-admin/integrations", "/super-admin/integrations/catalog", "/super-admin/integrations/webhooks",
+            "/super-admin/integrations/health", "/super-admin/integrations/logs", "/super-admin/integrations/governance",
+            "/super-admin/integrations/environments", "/super-admin/integrations/alerts", "/super-admin/integrations/analytics",
+            "/super-admin/integrations/readiness", "/super-admin/integrations/docs"
+        }) {
+            addRoute(registry, p, "/dist/index.html");
+            addRoute(registry, p + "/", "/dist/index.html");
         }
 
         // ── Superadmin View Mappings ──
@@ -537,6 +496,28 @@ public class WebMvcConfig implements WebMvcConfigurer {
             String shortPath = path.substring(4);
             addRoute(registry, shortPath, targetView);
             addRoute(registry, shortPath + "/", targetView);
+        }
+    }
+
+    private void registerCompanyRoleSpaRoutes(ViewControllerRegistry registry, String rolePrefix, String[] modules) {
+        String spaTarget = "/dist/index.html";
+        addRoute(registry, "/" + rolePrefix, spaTarget);
+        addRoute(registry, "/" + rolePrefix + "/", spaTarget);
+        addRoute(registry, "/" + rolePrefix + ".html", spaTarget);
+        addRoute(registry, "/app/" + rolePrefix, spaTarget);
+        addRoute(registry, "/app/" + rolePrefix + "/", spaTarget);
+        addRoute(registry, "/app/" + rolePrefix + ".html", spaTarget);
+        addRoute(registry, "/app/" + rolePrefix + "/index.html", spaTarget);
+
+        for (String module : modules) {
+            addRoute(registry, "/app/" + rolePrefix + "/" + module, spaTarget);
+            addRoute(registry, "/app/" + rolePrefix + "/" + module + "/", spaTarget);
+            addRoute(registry, "/app/" + rolePrefix + "/" + module + ".html", spaTarget);
+            addRoute(registry, "/app/" + rolePrefix + "/" + module + "/index.html", spaTarget);
+            addRoute(registry, "/" + rolePrefix + "/" + module, spaTarget);
+            addRoute(registry, "/" + rolePrefix + "/" + module + "/", spaTarget);
+            addRoute(registry, "/" + rolePrefix + "/" + module + ".html", spaTarget);
+            addRoute(registry, "/" + rolePrefix + "/" + module + "/index.html", spaTarget);
         }
     }
 

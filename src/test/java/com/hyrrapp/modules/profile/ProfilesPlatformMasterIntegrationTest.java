@@ -79,7 +79,7 @@ public class ProfilesPlatformMasterIntegrationTest {
 
     // === Core Repositories ===
     @Mock private UserRepository userRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserExperienceRepository experienceRepository;
     @Mock private UserEducationRepository educationRepository;
     @Mock private UserSkillRepository skillRepository;
@@ -96,10 +96,10 @@ public class ProfilesPlatformMasterIntegrationTest {
     @Mock private UserCareerBreakRepository careerBreakRepository;
     @Mock private UserProfilePrivacyRepository privacyRepository;
     @Mock private UserDocumentRepository documentRepository;
-    @Mock private UserJobPreferenceRepository jobPreferenceRepository;
-    @Mock private UserCareerGoalRepository careerGoalRepository;
-    @Mock private UserExperienceProfileRepository experienceProfileRepository;
-    @Mock private UserOnboardingProgressRepository onboardingProgressRepository;
+    @Mock private UserJobPreferencesJsonStore jobPreferenceRepository;
+    @Mock private UserCareerGoalsJsonStore careerGoalRepository;
+    @Mock private UserExperienceJsonStore experienceProfileRepository;
+    @Mock private UserOnboardingJsonStore onboardingProgressRepository;
     @Mock private CompanyRepository companyRepository;
     @Mock private CompanyMemberRepository companyMemberRepository;
     @Mock private JobPostingRepository jobPostingRepository;

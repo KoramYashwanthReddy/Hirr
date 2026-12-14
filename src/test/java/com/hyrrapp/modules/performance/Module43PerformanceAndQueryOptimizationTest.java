@@ -141,6 +141,7 @@ public class Module43PerformanceAndQueryOptimizationTest {
 
         jobDetailsService = new JobDetailsServiceImpl(
                 jobPostingRepository,
+                org.mockito.Mockito.mock(com.hyrrapp.modules.jobs.service.JobViewCounter.class),
                 companyRepository,
                 null, null, null,
                 jobAuthorizationService,

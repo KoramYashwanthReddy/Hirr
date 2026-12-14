@@ -2,16 +2,17 @@ package com.hyrrapp.jobs.form.service.impl;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.jobs.form.dto.*;
 import com.hyrrapp.jobs.form.enums.ConditionOperator;
 import com.hyrrapp.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.jobs.form.model.JobForm;
-import com.hyrrapp.jobs.form.model.JobFormVersion;
-import com.hyrrapp.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.jobs.form.document.JobForm;
+import com.hyrrapp.jobs.form.document.JobFormVersion;
+import com.hyrrapp.jobs.form.store.FormJsonStore;
+import com.hyrrapp.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.jobs.form.service.DynamicJobFormService;
 import com.hyrrapp.jobs.model.JobPosting;
 import com.hyrrapp.jobs.repository.JobPostingRepository;
@@ -34,14 +35,14 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
     private static final Pattern URL_PATTERN = Pattern.compile("^(https?://).+");
 
-    private final JobFormRepository jobFormRepository;
-    private final JobFormVersionRepository jobFormVersionRepository;
+    private final FormJsonStore jobFormRepository;
+    private final FormVersionJsonStore jobFormVersionRepository;
     private final JobPostingRepository jobPostingRepository;
     private final ObjectMapper objectMapper;
 
     public DynamicJobFormServiceImpl(
-            JobFormRepository jobFormRepository,
-            JobFormVersionRepository jobFormVersionRepository,
+            FormJsonStore jobFormRepository,
+            FormVersionJsonStore jobFormVersionRepository,
             JobPostingRepository jobPostingRepository,
             org.springframework.beans.factory.ObjectProvider<ObjectMapper> objectMapperProvider
     ) {
@@ -212,6 +213,14 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional(readOnly = true)
     public JobFormVersionDto getPublishedVersionForJob(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
+        if (job.getStatus() != null && ("ARCHIVED".equals(job.getStatus().name())
+                || "DELETED".equals(job.getStatus().name()))) {
+            throw new ResourceNotFoundException("JobPosting", "id", jobId);
+        }
+        JobFormVersionDto snapshot = findPublishedSnapshot(job.getFormSchema());
+        if (snapshot != null) return snapshot;
         Optional<JobForm> formOpt = jobFormRepository.findByJobId(jobId);
         if (formOpt.isEmpty() || formOpt.get().getPublishedVersion() == null) {
             // Return fallback default standard published form version
@@ -232,6 +241,35 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
                 .orElseThrow(() -> new ResourceNotFoundException("Published version " + form.getPublishedVersion() + " missing for form " + form.getId()));
 
         return mapVersionToDto(published, deserializeFields(published.getSchemaJson()));
+    }
+
+    private JobFormVersionDto findPublishedSnapshot(JsonNode formSchema) {
+        if (formSchema == null || !formSchema.path("forms").isArray()) return null;
+        for (JsonNode form : formSchema.path("forms")) {
+            int publishedNumber = form.path("publishedVersion").asInt(0);
+            if (publishedNumber <= 0) continue;
+            for (JsonNode version : form.path("versions")) {
+                if (version.path("versionNumber").asInt(0) != publishedNumber) continue;
+                if (!"PUBLISHED".equals(version.path("status").asText())) continue;
+                JsonNode schema = version.path("schema");
+                if (!schema.isArray()) throw new BadRequestException("Published form snapshot has an invalid field schema");
+                List<JobFormFieldDto> fields = objectMapper.convertValue(schema,
+                        new TypeReference<List<JobFormFieldDto>>() {});
+                JobFormVersionDto.JobFormVersionDtoBuilder builder = JobFormVersionDto.builder()
+                        .id(version.path("id").isNumber() ? version.path("id").asLong() : null)
+                        .formId(form.path("id").isNumber() ? form.path("id").asLong() : null)
+                        .versionNumber(publishedNumber)
+                        .status(JobFormVersionStatus.PUBLISHED)
+                        .fields(fields)
+                        .publishedBy(version.path("publishedBy").asText(null));
+                if (version.hasNonNull("publishedAt")) {
+                    builder.publishedAt(LocalDateTime.parse(version.path("publishedAt").asText()));
+                }
+                return builder.build();
+            }
+            throw new ResourceNotFoundException("Published form snapshot version " + publishedNumber + " is missing");
+        }
+        return null;
     }
 
     @Override
@@ -297,8 +335,30 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
 
         JobFormVersion version;
         if (formVersionId != null && formVersionId > 0) {
+            Optional<JobPosting> job = jobPostingRepository.findById(jobId);
+            if (job.isPresent() && job.get().getFormSchema() != null
+                    && job.get().getFormSchema().path("forms").isArray()
+                    && !job.get().getFormSchema().path("forms").isEmpty()) {
+                for (JsonNode form : job.get().getFormSchema().path("forms")) {
+                    for (JsonNode candidate : form.path("versions")) {
+                        if (!candidate.path("id").isNumber() || candidate.path("id").asLong() != formVersionId) continue;
+                        JsonNode schema = candidate.path("schema");
+                        if (!schema.isArray()) throw new BadRequestException("Form version snapshot has an invalid field schema");
+                        List<JobFormFieldDto> fields = objectMapper.convertValue(schema,
+                                new TypeReference<List<JobFormFieldDto>>() {});
+                        return validateAgainstFieldList(fields, submittedAnswers);
+                    }
+                }
+                throw new ResourceNotFoundException("Form version " + formVersionId + " does not belong to job " + jobId);
+            }
             version = jobFormVersionRepository.findById(formVersionId)
                     .orElseThrow(() -> new ResourceNotFoundException("Form version not found with id: " + formVersionId));
+            JobForm owningForm = jobFormRepository.findById(version.getFormId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Form version not found with id: " + formVersionId));
+            if (!Objects.equals(owningForm.getJobId(), jobId)
+                    || (job.isPresent() && !Objects.equals(owningForm.getCompanyId(), job.get().getCompanyId()))) {
+                throw new ResourceNotFoundException("Form version " + formVersionId + " does not belong to job " + jobId);
+            }
         } else {
             // Fallback to active published version for this job
             JobFormVersionDto pubDto = getPublishedVersionForJob(jobId);

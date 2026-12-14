@@ -24,7 +24,7 @@ public class GatewayRouteController {
     private final GatewayRouteRegistry routeRegistry;
 
     @GetMapping("/routes")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN')")
     public ResponseEntity<Map<String, Object>> getRegisteredRoutes() {
         List<GatewayRouteDefinition> routes = routeRegistry.getAllRoutes();
         Map<String, Object> response = new LinkedHashMap<>();

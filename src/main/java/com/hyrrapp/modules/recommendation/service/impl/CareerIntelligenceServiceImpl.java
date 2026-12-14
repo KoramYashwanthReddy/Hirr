@@ -41,12 +41,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CareerIntelligenceServiceImpl implements CareerIntelligenceService {
 
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
     private final UserCertificationRepository userCertificationRepository;
-    private final UserCareerGoalRepository userCareerGoalRepository;
-    private final UserJobPreferenceRepository userJobPreferenceRepository;
+    private final UserCareerGoalsJsonStore userCareerGoalRepository;
+    private final UserJobPreferencesJsonStore userJobPreferenceRepository;
     private final SkillRepository skillRepository;
     private final UserSkillRepository userSkillRepository;
     private final JobPostingRepository jobPostingRepository;

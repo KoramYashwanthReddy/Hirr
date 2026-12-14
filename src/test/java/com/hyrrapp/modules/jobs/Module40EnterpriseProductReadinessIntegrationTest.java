@@ -12,6 +12,8 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.billing.entity.*;
+import com.hyrrapp.modules.billing.capability.PlanCapabilityEntity;
+import com.hyrrapp.modules.billing.capability.PlanCapabilityRepository;
 import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
 import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
@@ -29,6 +31,7 @@ import com.hyrrapp.modules.recruitment.dto.*;
 import com.hyrrapp.modules.recruitment.entity.*;
 import com.hyrrapp.modules.recruitment.enums.*;
 import com.hyrrapp.modules.recruitment.repository.*;
+import com.hyrrapp.modules.recruitment.store.ScreeningCriteriaJsonStore;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -109,7 +112,10 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
     private SubscriptionPlanRepository planRepository;
 
     @Autowired
-    private JobScreeningCriteriaRepository criteriaRepository;
+    private PlanCapabilityRepository planCapabilityRepository;
+
+    @Autowired
+    private ScreeningCriteriaJsonStore criteriaRepository;
 
     @Autowired
     private ApplicationScreeningAssessmentRepository assessmentRepository;
@@ -245,8 +251,25 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
                         .status(PlanStatus.ACTIVE)
                         .build()));
 
+        for (String feature : List.of("APPLICATION_PIPELINE", "ADVANCED_SCREENING",
+                "INTERVIEW_SCHEDULING", "INTERVIEW_EVALUATION_SCORECARDS",
+                "HIRING_DECISION_WORKFLOW", "OFFER_MANAGEMENT",
+                "CANDIDATE_RECRUITER_MESSAGING", "RECRUITMENT_ANALYTICS")) {
+            PlanCapabilityEntity capability = planCapabilityRepository
+                    .findByPlanIdAndPlanVersionIdIsNullAndFeatureCode(enterprisePlan.getId(), feature)
+                    .orElseGet(() -> PlanCapabilityEntity.builder()
+                            .planId(enterprisePlan.getId())
+                            .featureCode(feature)
+                            .featureName(feature)
+                            .build());
+            capability.setIsIncluded(true);
+            capability.setBooleanValue(true);
+            planCapabilityRepository.save(capability);
+        }
+
         subscriptionRepository.findByCompanyIdAndStatus(enterpriseCorp.getId(), SubscriptionStatus.ACTIVE).ifPresentOrElse(s -> {
             s.setPlanId(enterprisePlan.getId());
+            s.setCurrentPeriodEnd(LocalDateTime.now().plusYears(1));
             subscriptionRepository.save(s);
         }, () -> {
             subscriptionRepository.save(SubscriptionEntity.builder()
@@ -263,6 +286,20 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
                     .updatedAt(LocalDateTime.now())
                     .build());
         });
+        // Keep the competing tenant entitled so isolation, rather than plan denial, is exercised.
+        subscriptionRepository.save(SubscriptionEntity.builder()
+                .companyId(competitorCorp.getId())
+                .subscriberType(PlanAudience.COMPANY)
+                .planId(enterprisePlan.getId())
+                .status(SubscriptionStatus.ACTIVE)
+                .billingInterval(BillingInterval.ANNUAL)
+                .currentPrice(BigDecimal.valueOf(99999))
+                .startDate(LocalDateTime.now().minusDays(1))
+                .currentPeriodStart(LocalDateTime.now().minusDays(1))
+                .currentPeriodEnd(LocalDateTime.now().plusYears(1))
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build());
     }
 
     private void setupIndividualQuotas() {
@@ -503,6 +540,7 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
                 .companyName(enterpriseCorp.getName())
                 .jobTitle("Lead Enterprise Infrastructure Architect")
                 .status(ApplicationStatus.APPLIED)
+                .assignedRecruiterId(recruiter.getId())
                 .appliedDate(LocalDate.now())
                 .createdAt(LocalDateTime.now())
                 .build());
@@ -659,6 +697,9 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
 
         candidateApplicationId = objectMapper.readTree(appResult.getResponse().getContentAsString()).at("/data/id").asLong();
         assertThat(candidateApplicationId).isNotNull().isPositive();
+        JobApplication assignedApplication = jobApplicationRepository.findById(candidateApplicationId).orElseThrow();
+        assignedApplication.setAssignedRecruiterId(recruiter.getId());
+        jobApplicationRepository.saveAndFlush(assignedApplication);
 
         // Step F: Recruiter submits Screening Assessment Scorecard
         ScreeningAssessmentSubmitRequest assessmentReq = ScreeningAssessmentSubmitRequest.builder()
@@ -902,7 +943,7 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
         mockMvc.perform(get("/api/jobs/" + jobId)
                         .header("Authorization", candidateToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.salaryRange").value("Competitive"))
+                .andExpect(jsonPath("$.data.salaryRange").value("Salary not disclosed"))
                 .andExpect(jsonPath("$.data.salaryMin").doesNotExist())
                 .andExpect(jsonPath("$.data.salaryMax").doesNotExist());
 
@@ -971,6 +1012,9 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
                 .andReturn();
 
         Long appId = objectMapper.readTree(appRes.getResponse().getContentAsString()).at("/data/id").asLong();
+        JobApplication assignedApplication = jobApplicationRepository.findById(appId).orElseThrow();
+        assignedApplication.setAssignedRecruiterId(recruiter.getId());
+        jobApplicationRepository.saveAndFlush(assignedApplication);
 
         // Recruiter scores failing candidate: 5/5 on non-required, but failed (1/5, passed=false) on required
         ScreeningAssessmentSubmitRequest assessmentReq = ScreeningAssessmentSubmitRequest.builder()
@@ -1062,6 +1106,9 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
                 .andReturn();
 
         Long appId = objectMapper.readTree(appRes.getResponse().getContentAsString()).at("/data/id").asLong();
+        JobApplication shortlistedApplication = jobApplicationRepository.findById(appId).orElseThrow();
+        shortlistedApplication.setStatus(ApplicationStatus.SHORTLISTED);
+        jobApplicationRepository.saveAndFlush(shortlistedApplication);
 
         // Initial decision: REJECTED
         HiringDecision decision = decisionRepository.save(HiringDecision.builder()
@@ -1107,6 +1154,9 @@ public class Module40EnterpriseProductReadinessIntegrationTest {
     @Order(10)
     @DisplayName("7.1 Multi-Tenant Boundary: Competitor Recruiter blocked from accessing Company applications and evaluations")
     void test10_MultiTenantBoundaryIsolation_CrossCompanyRecruiterBlockedFromApplications() throws Exception {
+        competitorCorp.setVerification("VERIFIED");
+        competitorCorp.setVerificationStatus("APPROVED");
+        companyRepository.saveAndFlush(competitorCorp);
         Long appId = getOrCreateCandidateApplication();
         Long decisionId = getOrCreateHiringDecisionForApproval();
 

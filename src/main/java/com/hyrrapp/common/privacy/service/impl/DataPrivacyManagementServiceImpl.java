@@ -314,7 +314,7 @@ public class DataPrivacyManagementServiceImpl implements DataPrivacyManagementSe
         summaryMap.put("targetSubject", subject);
         summaryMap.put("actionType", action);
         summaryMap.put("hasActiveRetentionHold", hasActiveHold);
-        summaryMap.put("impactedTables", List.of("users", "user_profiles", "job_applications", "resume_documents", "interview_feedbacks", "support_tickets"));
+        summaryMap.put("impactedTables", List.of("users", "job_applications", "resume_documents", "interview_feedbacks", "support_tickets"));
         summaryMap.put("estimatedAffectedRecords", affectedRecords);
         summaryMap.put("secondaryStorageToInvalidate", List.of("redis_cache_user_session", "redis_cache_candidate_profile", "s3_resume_bucket"));
 

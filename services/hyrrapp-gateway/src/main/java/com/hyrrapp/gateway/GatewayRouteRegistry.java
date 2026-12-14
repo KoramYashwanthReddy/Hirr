@@ -130,9 +130,12 @@ public class GatewayRouteRegistry {
             addDefault("jobs", "/api/jobs/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
             addDefault("jobs-v1", "/api/v1/jobs/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
             addDefault("jobs-internal", "/internal/v1/jobs/**", "jobs", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
-            addDefault("company-forms", "/api/company/*/forms/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
-            addDefault("company-forms-v1", "/api/v1/company/*/forms/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
-            log.info("Applied Gateway Cutover Override: Jobs and Forms routes redirected to 'jobs'");
+            // A POST to /forms may create a company template when jobId is absent.
+            // Keep all form authoring on the company JSONB writer until the service
+            // owns an explicit, separately verified template contract.
+            addDefault("company-forms", "/api/company/*/forms/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("company-forms-v1", "/api/v1/company/*/forms/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+            log.info("Applied Gateway Cutover Override: Jobs routes redirected to 'jobs'; company forms remain on 'core'");
         }
         if (properties.isCutoverApplications()) {
             addDefault("applications", "/api/applications/**", "application", true, List.of(), "api", "STANDARD_API", "FORM");

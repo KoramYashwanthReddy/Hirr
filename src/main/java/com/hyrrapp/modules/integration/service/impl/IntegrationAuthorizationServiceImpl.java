@@ -531,14 +531,24 @@ public class IntegrationAuthorizationServiceImpl implements IntegrationAuthoriza
         );
     }
 
+    private static final Set<Role> PLATFORM_ADMIN_ROLES = Set.of(
+            Role.SUPER_ADMIN, Role.SYSTEM_ADMIN, Role.ADMIN,
+            Role.SECURITY_ADMIN, Role.AUDIT_ADMIN, Role.COMPLIANCE_ADMIN, Role.SUPPORT_ADMIN
+    );
+
+    private static final Set<String> PLATFORM_ADMIN_AUTHORITIES = Set.of(
+            "ROLE_SUPER_ADMIN", "ROLE_SYSTEM_ADMIN", "ROLE_ADMIN",
+            "ROLE_SECURITY_ADMIN", "ROLE_AUDIT_ADMIN", "ROLE_COMPLIANCE_ADMIN", "ROLE_SUPPORT_ADMIN"
+    );
+
     private boolean isPlatformAdmin(UserPrincipal principal) {
         if (principal == null) return false;
-        if (principal.getRole() == Role.SUPER_ADMIN || principal.getRole() == Role.ADMIN) {
+        if (principal.getRole() != null && PLATFORM_ADMIN_ROLES.contains(principal.getRole())) {
             return true;
         }
         if (principal.getAuthorities() != null) {
             for (GrantedAuthority ga : principal.getAuthorities()) {
-                if ("ROLE_SUPER_ADMIN".equals(ga.getAuthority()) || "ROLE_ADMIN".equals(ga.getAuthority())) {
+                if (PLATFORM_ADMIN_AUTHORITIES.contains(ga.getAuthority())) {
                     return true;
                 }
             }

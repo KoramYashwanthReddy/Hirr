@@ -33,7 +33,7 @@ public class IntegrationResilienceController {
      * Lists all active integration circuit breakers and their real-time state.
      */
     @GetMapping("/circuits")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'COMPANY_OWNER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN', 'COMPANY_OWNER')")
     public ResponseEntity<ApiResponse<List<CircuitBreakerMetricsDto>>> listCircuitBreakers(
             @AuthenticationPrincipal UserPrincipal principal) {
         List<CircuitBreakerMetricsDto> metrics = circuitBreakerRegistry.getAll().stream()
@@ -47,7 +47,7 @@ public class IntegrationResilienceController {
      * Retrieves status and metrics for a specific circuit breaker.
      */
     @GetMapping("/circuits/{key}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'COMPANY_OWNER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN', 'COMPANY_OWNER')")
     public ResponseEntity<ApiResponse<CircuitBreakerMetricsDto>> getCircuitBreaker(
             @PathVariable String key,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -62,7 +62,7 @@ public class IntegrationResilienceController {
      * Manually resets a specific circuit breaker back to CLOSED.
      */
     @PostMapping("/circuits/{key}/reset")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> resetCircuitBreaker(
             @PathVariable String key,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -78,7 +78,7 @@ public class IntegrationResilienceController {
      * Manually trips a specific circuit breaker to OPEN (emergency isolation).
      */
     @PostMapping("/circuits/{key}/trip")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN', 'SECURITY_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> tripCircuitBreaker(
             @PathVariable String key,
             @AuthenticationPrincipal UserPrincipal principal) {

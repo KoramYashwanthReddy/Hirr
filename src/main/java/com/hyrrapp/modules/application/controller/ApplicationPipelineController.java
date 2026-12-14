@@ -26,7 +26,6 @@ import com.hyrrapp.modules.billing.enforcement.annotation.RequireRecruitmentEnti
 
 @RestController
 @RequestMapping("/api/applications")
-@RequireRecruitmentEntitlement("APPLICATION_PIPELINE")
 @RequiredArgsConstructor
 public class ApplicationPipelineController {
 
@@ -43,6 +42,7 @@ public class ApplicationPipelineController {
     }
 
     @PatchMapping({"/{id}/stage", "/{id}/phase"})
+    @RequireRecruitmentEntitlement("APPLICATION_PIPELINE")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> updateStage(
             @PathVariable Long id,
             @Valid @RequestBody com.hyrrapp.modules.application.dto.PipelineStageMoveRequest request,
@@ -57,6 +57,7 @@ public class ApplicationPipelineController {
     }
 
     @PostMapping({"/{id}/assign", "/{id}/recruiter"})
+    @RequireRecruitmentEntitlement("APPLICATION_PIPELINE")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> assignRecruiter(
             @PathVariable Long id,
             @Valid @RequestBody com.hyrrapp.modules.application.dto.RecruiterAssignmentRequest request,

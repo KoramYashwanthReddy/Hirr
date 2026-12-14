@@ -61,7 +61,7 @@ public class ResumeJobAlignmentServiceImpl implements ResumeJobAlignmentService 
 
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
@@ -77,7 +77,7 @@ public class ResumeJobAlignmentServiceImpl implements ResumeJobAlignmentService 
     public ResumeJobAlignmentServiceImpl(
             JobPostingRepository jobPostingRepository,
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
             UserExperienceRepository userExperienceRepository,
             UserEducationRepository userEducationRepository,

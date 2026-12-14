@@ -227,8 +227,8 @@ public class ResumeExtractionStagingServiceImpl implements ResumeExtractionStagi
 
         // Optimistic concurrency check
         if (request.getRevisionNumber() != null && request.getRevisionNumber() != staging.getRevisionNumber()) {
-            throw new BadRequestException("Stale update conflict: Staging record has been updated to revision "
-                    + staging.getRevisionNumber() + " (client provided " + request.getRevisionNumber() + ")");
+            throw new BadRequestException("Draft conflict: Current revision is "
+                    + staging.getRevisionNumber() + ", but request provided " + request.getRevisionNumber());
         }
 
         // Validate draft corrections

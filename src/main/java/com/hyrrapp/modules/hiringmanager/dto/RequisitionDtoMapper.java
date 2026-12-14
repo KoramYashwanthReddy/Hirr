@@ -1,10 +1,10 @@
 package com.hyrrapp.modules.hiringmanager.dto;
 
 import com.hyrrapp.modules.company.entity.CompanyRole;
-import com.hyrrapp.modules.hiringmanager.entity.CompanyRequisitionWorkflowTemplate;
+import com.hyrrapp.modules.hiringmanager.document.WorkflowTemplateSnapshot;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisition;
-import com.hyrrapp.modules.hiringmanager.entity.JobRequisitionAudit;
-import com.hyrrapp.modules.hiringmanager.entity.RequisitionApprovalStage;
+import com.hyrrapp.modules.hiringmanager.document.RequisitionAuditEntry;
+import com.hyrrapp.modules.hiringmanager.document.ApprovalStageSnapshot;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,7 +20,7 @@ public final class RequisitionDtoMapper {
 
     public static RequisitionResponse toResponse(
             JobRequisition req,
-            List<RequisitionApprovalStage> stages,
+            List<ApprovalStageSnapshot> stages,
             Long currentUserId,
             CompanyRole userCompanyRole,
             boolean isPlatformAdmin) {
@@ -90,7 +90,7 @@ public final class RequisitionDtoMapper {
                 .build();
     }
 
-    public static RequisitionApprovalStageDto toStageDto(RequisitionApprovalStage stage) {
+    public static RequisitionApprovalStageDto toStageDto(ApprovalStageSnapshot stage) {
         if (stage == null) return null;
         return RequisitionApprovalStageDto.builder()
                 .id(stage.getId())
@@ -112,7 +112,7 @@ public final class RequisitionDtoMapper {
                 .build();
     }
 
-    public static CompanyRequisitionWorkflowTemplateDto toTemplateDto(CompanyRequisitionWorkflowTemplate template) {
+    public static CompanyRequisitionWorkflowTemplateDto toTemplateDto(WorkflowTemplateSnapshot template) {
         if (template == null) return null;
         return CompanyRequisitionWorkflowTemplateDto.builder()
                 .id(template.getId())
@@ -127,7 +127,7 @@ public final class RequisitionDtoMapper {
                 .build();
     }
 
-    public static RequisitionAuditDto toAuditDto(JobRequisitionAudit audit) {
+    public static RequisitionAuditDto toAuditDto(RequisitionAuditEntry audit) {
         if (audit == null) return null;
         return RequisitionAuditDto.builder()
                 .id(audit.getId())

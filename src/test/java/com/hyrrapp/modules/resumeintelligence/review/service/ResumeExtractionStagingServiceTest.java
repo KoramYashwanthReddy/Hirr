@@ -149,7 +149,7 @@ class ResumeExtractionStagingServiceTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(stagingRepository.save(any(ResumeExtractionStagingEntity.class))).thenReturn(savedEntity);
+        when(stagingRepository.saveAndFlush(any(ResumeExtractionStagingEntity.class))).thenReturn(savedEntity);
 
         ResumeStagingProfileDto result = stagingService.createOrGetStaging(candidatePrincipal, 100L);
 

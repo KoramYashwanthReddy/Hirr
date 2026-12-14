@@ -44,6 +44,12 @@ public class EnterpriseAuditIntegrityServiceImpl implements EnterpriseAuditInteg
     private static final String GENESIS_PREVIOUS_HASH = "0000000000000000000000000000000000000000000000000000000000000000";
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<AuditEventDto> resourceEvents(String category, String targetType, String targetId, Long companyId, Pageable pageable) {
+        return eventRepository.resourceEvents(category, targetType, targetId, companyId, pageable).map(AuditEventDto::fromEntity);
+    }
+
+    @Override
     public AuditCatalogDto getCatalog() {
         try {
             ClassPathResource resource = new ClassPathResource("architecture/audit-integrity-evidence-retention-catalog.json");

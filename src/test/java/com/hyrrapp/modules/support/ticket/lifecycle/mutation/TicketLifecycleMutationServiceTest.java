@@ -172,7 +172,7 @@ class TicketLifecycleMutationServiceTest {
     void testConfirmResolution_ConfirmedResolved() {
         when(supportTicketService.getTicketByReference(eq("HIRR-RES01"), eq(10L), any(), eq(false), any()))
                 .thenReturn(sampleResolvedTicket);
-        when(ticketHistoryService.getLatestResolution("HIRR-RES01", 10L, false))
+        when(ticketHistoryService.getLatestResolution(eq("HIRR-RES01"), eq(10L), any(), eq(false)))
                 .thenReturn(Optional.of(TicketResolutionRecordDto.builder().resolutionId("RES-101").build()));
 
         ResolutionConfirmationRequest req = ResolutionConfirmationRequest.builder()

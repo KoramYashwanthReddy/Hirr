@@ -9,6 +9,9 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.*;
+import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
@@ -37,7 +40,7 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -77,13 +80,19 @@ public class RecommendationModule40EndToEndVerificationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Autowired
     private CompanyRepository companyRepository;
 
     @Autowired
     private CompanyMemberRepository companyMemberRepository;
+
+    @Autowired
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
 
     @Autowired
     private JobPostingRepository jobPostingRepository;
@@ -141,8 +150,30 @@ public class RecommendationModule40EndToEndVerificationTest {
                 .domain("alpha-" + UUID.randomUUID() + ".com")
                 .email("contact@" + UUID.randomUUID() + "-alpha.com")
                 .status("ACTIVE")
+                .verificationStatus("APPROVED")
+                .verification("VERIFIED")
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
+                .build());
+
+        SubscriptionPlanEntity enterprisePlan = subscriptionPlanRepository.save(SubscriptionPlanEntity.builder()
+                .name("Recommendation Enterprise Fixture")
+                .code("recommendation_enterprise_" + UUID.randomUUID().toString().substring(0, 8))
+                .audience(PlanAudience.COMPANY)
+                .billingInterval(BillingInterval.ANNUAL)
+                .price(BigDecimal.valueOf(999))
+                .status(PlanStatus.ACTIVE)
+                .build());
+        subscriptionRepository.save(SubscriptionEntity.builder()
+                .companyId(companyA.getId())
+                .subscriberType(PlanAudience.COMPANY)
+                .planId(enterprisePlan.getId())
+                .status(SubscriptionStatus.ACTIVE)
+                .billingInterval(BillingInterval.ANNUAL)
+                .currentPrice(BigDecimal.valueOf(999))
+                .startDate(LocalDateTime.now().minusDays(1))
+                .currentPeriodStart(LocalDateTime.now().minusDays(1))
+                .currentPeriodEnd(LocalDateTime.now().plusYears(1))
                 .build());
 
         companyB = companyRepository.save(Company.builder()

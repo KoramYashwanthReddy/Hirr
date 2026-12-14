@@ -8,12 +8,18 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.interview.entity.Interview;
 import com.hyrrapp.modules.interview.entity.InterviewRound;
 import com.hyrrapp.modules.interview.entity.InterviewStatus;
 import com.hyrrapp.modules.interview.entity.InterviewType;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.superadmin.entity.Company;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +30,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
@@ -35,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @ActiveProfiles("test")
+@Transactional
 class InterviewEvaluationSecurityTest {
 
     private MockMvc mockMvc;
@@ -53,6 +61,12 @@ class InterviewEvaluationSecurityTest {
 
     @Autowired
     private InterviewEvaluationRepository interviewEvaluationRepository;
+
+    @Autowired
+    private CompanyRepository companyRepository;
+
+    @Autowired
+    private CompanyMemberRepository companyMemberRepository;
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
@@ -85,6 +99,13 @@ class InterviewEvaluationSecurityTest {
         unassignedInterviewer = userRepository.save(User.builder()
                 .firstName("Bob").lastName("Jones").email("bob.interviewer@techstax.com")
                 .password("password").role(Role.INTERVIEWER).active(true).build());
+
+        Company company = companyRepository.save(Company.builder()
+                .name("TechStax").domain("techstax.com").status("ACTIVE").build());
+        companyMemberRepository.save(CompanyMember.builder()
+                .company(company).user(assignedInterviewer).role(CompanyRole.INTERVIEWER).status(CompanyMemberStatus.ACTIVE).build());
+        companyMemberRepository.save(CompanyMember.builder()
+                .company(company).user(unassignedInterviewer).role(CompanyRole.INTERVIEWER).status(CompanyMemberStatus.ACTIVE).build());
 
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser).companyName("TechStax").jobTitle("Senior Java Engineer")

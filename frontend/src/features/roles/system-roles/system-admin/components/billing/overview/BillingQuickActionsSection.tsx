@@ -67,6 +67,42 @@ export const BillingQuickActionsSection: React.FC<Props> = ({
               <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600" />
               Invoices & AR Ledger
             </Link>
+            <Link
+              to="/system-admin/billing/revenue-analytics"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Revenue & Retention
+            </Link>
+            <Link
+              to="/system-admin/billing/operations"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Billing Operations
+            </Link>
+            <Link
+              to="/system-admin/billing/tax"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Tax Engine
+            </Link>
+            <Link
+              to="/system-admin/billing/ledger"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Financial Ledger
+            </Link>
+            <Link
+              to="/system-admin/subscriptions/contracts"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Enterprise Contracts
+            </Link>
+            <Link
+              to="/system-admin/subscriptions/exceptions"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Exceptions
+            </Link>
           </div>
         </div>
 

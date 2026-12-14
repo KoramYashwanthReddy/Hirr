@@ -268,7 +268,6 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
             "DELETE FROM company_invitations WHERE company_id = :id",
             "DELETE FROM company_activity_logs WHERE company_id = :id",
             "DELETE FROM company_change_requests WHERE company_id = :id",
-            "DELETE FROM company_onboardings WHERE company_id = :id",
             "DELETE FROM company_ownership_transfers WHERE company_id = :id",
             "DELETE FROM company_role_permissions WHERE company_id = :id",
             "DELETE FROM verification_events WHERE company_id = :id",

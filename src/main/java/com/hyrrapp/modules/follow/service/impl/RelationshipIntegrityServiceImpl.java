@@ -20,7 +20,7 @@ import com.hyrrapp.modules.superadmin.entity.ModerationReport;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.ModerationReportRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -40,7 +40,7 @@ public class RelationshipIntegrityServiceImpl implements RelationshipIntegritySe
     private final BlockRepository blockRepository;
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final CompanyRepository companyRepository;
     private final ModerationReportRepository moderationReportRepository;
 

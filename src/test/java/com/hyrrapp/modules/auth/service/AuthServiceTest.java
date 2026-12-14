@@ -10,8 +10,7 @@ import com.hyrrapp.modules.auth.dto.RegisterRequest;
 import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
-import com.hyrrapp.modules.auth.entity.PasswordResetToken;
-import com.hyrrapp.modules.auth.repository.PasswordResetTokenRepository;
+import com.hyrrapp.modules.auth.service.RedisPasswordResetStore;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
@@ -50,7 +49,7 @@ class AuthServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private PasswordResetTokenRepository passwordResetTokenRepository;
+    private RedisPasswordResetStore passwordResetStore;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -224,9 +223,8 @@ class AuthServiceTest {
     void testForgotPasswordSuccess() {
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sampleUser));
-        when(passwordResetTokenRepository.existsByUserIdAndCreatedAtAfter(any(), any())).thenReturn(false);
-        when(passwordResetTokenRepository.save(any(PasswordResetToken.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(passwordResetStore.issue(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(0L), anyString()))
+                .thenReturn(true);
 
         com.hyrrapp.modules.auth.dto.ForgotPasswordRequest request = new com.hyrrapp.modules.auth.dto.ForgotPasswordRequest("jane.doe@example.com");
         com.hyrrapp.modules.auth.dto.ForgotPasswordResponse response = authService.forgotPassword(request);
@@ -234,10 +232,9 @@ class AuthServiceTest {
         assertThat(response).isNotNull();
         assertThat(response.getMessage()).contains("If an account exists");
         assertThat(response.getResetToken()).isNull();
-        ArgumentCaptor<PasswordResetToken> tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
-        verify(passwordResetTokenRepository).save(tokenCaptor.capture());
-        assertThat(tokenCaptor.getValue().getTokenHash()).hasSize(64);
-        assertThat(tokenCaptor.getValue().getTokenHash()).doesNotContain("token=");
+        verify(passwordResetStore).issue(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(0L),
+                org.mockito.ArgumentMatchers.argThat(hash -> hash.length() == 64));
+        verify(emailCommunicationService).sendEmail(any());
     }
 
     @Test
@@ -245,18 +242,12 @@ class AuthServiceTest {
     void testResetPasswordSuccess() {
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sampleUser));
-        when(passwordResetTokenRepository.existsByUserIdAndCreatedAtAfter(any(), any())).thenReturn(false);
-        when(passwordResetTokenRepository.save(any(PasswordResetToken.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(passwordResetStore.issue(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(0L), anyString()))
+                .thenReturn(true);
         when(passwordEncoder.encode("NewSecretPassword123")).thenReturn("new_encoded_password");
 
         com.hyrrapp.modules.auth.dto.ForgotPasswordRequest forgotReq = new com.hyrrapp.modules.auth.dto.ForgotPasswordRequest("jane.doe@example.com");
         authService.forgotPassword(forgotReq);
-        ArgumentCaptor<PasswordResetToken> tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
-        verify(passwordResetTokenRepository).save(tokenCaptor.capture());
-        PasswordResetToken storedToken = tokenCaptor.getValue();
-        when(passwordResetTokenRepository.findByTokenHashForUpdate(storedToken.getTokenHash()))
-                .thenReturn(Optional.of(storedToken));
 
         com.hyrrapp.modules.auth.dto.ResetPasswordRequest resetReq = new com.hyrrapp.modules.auth.dto.ResetPasswordRequest(
                 "jane.doe@example.com",
@@ -271,14 +262,13 @@ class AuthServiceTest {
         String resetLink = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("resetLink"));
         String rawToken = resetLink.substring(resetLink.indexOf("token=") + 6);
         resetReq.setToken(rawToken);
-        when(passwordResetTokenRepository.findByTokenHashForUpdate(storedToken.getTokenHash()))
-                .thenReturn(Optional.of(storedToken));
+        when(passwordResetStore.consume(anyString())).thenReturn(new RedisPasswordResetStore.Credential(1L, 0L));
 
         authService.resetPassword(resetReq);
 
         verify(passwordEncoder).encode("NewSecretPassword123");
         verify(userRepository).save(sampleUser);
         assertThat(sampleUser.getCredentialVersion()).isEqualTo(1L);
-        assertThat(storedToken.getConsumedAt()).isNotNull();
+        verify(passwordResetStore).consume(anyString());
     }
 }

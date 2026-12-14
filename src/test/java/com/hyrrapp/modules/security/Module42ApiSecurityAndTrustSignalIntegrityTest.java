@@ -194,6 +194,7 @@ class Module42ApiSecurityAndTrustSignalIntegrityTest {
         applicationA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
                 .userId(candidateUser.getId())
+                .assignedRecruiterId(recruiterUser.getId())
                 .companyId(companyA.getId())
                 .jobId(jobA.getId())
                 .companyName(companyA.getName())

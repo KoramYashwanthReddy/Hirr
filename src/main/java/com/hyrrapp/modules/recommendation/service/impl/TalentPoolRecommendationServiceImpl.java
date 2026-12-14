@@ -65,10 +65,10 @@ public class TalentPoolRecommendationServiceImpl implements TalentPoolRecommenda
     private final CompanyMemberRepository companyMemberRepository;
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final RecommendationFeedbackRepository feedbackRepository;
     private final CandidateJobMatchingService matchingService;

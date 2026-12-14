@@ -13,8 +13,7 @@ import com.hyrrapp.modules.auth.dto.ResetPasswordRequest;
 import com.hyrrapp.modules.auth.dto.UserResponse;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
-import com.hyrrapp.modules.auth.entity.PasswordResetToken;
-import com.hyrrapp.modules.auth.repository.PasswordResetTokenRepository;
+import com.hyrrapp.modules.auth.service.RedisPasswordResetStore;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
@@ -34,7 +33,6 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +52,7 @@ import java.util.Optional;
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
-    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final RedisPasswordResetStore passwordResetStore;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
@@ -66,14 +64,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     public AuthServiceImpl(UserRepository userRepository,
-                           PasswordResetTokenRepository passwordResetTokenRepository,
+                           RedisPasswordResetStore passwordResetStore,
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider tokenProvider,
                            EmailCommunicationService emailCommunicationService,
                            UserSecurityProfileRepository userSecurityProfileRepository) {
         this.userRepository = userRepository;
-        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.passwordResetStore = passwordResetStore;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
@@ -81,7 +79,7 @@ public class AuthServiceImpl implements AuthService {
         this.userSecurityProfileRepository = userSecurityProfileRepository;
     }
 
-    /** Keeps legacy test construction source-compatible; the persistence-backed cleanup is disabled for that harness. */
+    /** Keeps legacy test construction source-compatible for non-reset test harnesses. */
     public AuthServiceImpl(UserRepository userRepository,
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
@@ -115,15 +113,7 @@ public class AuthServiceImpl implements AuthService {
     private static final SecureRandom RESET_TOKEN_RANDOM = new SecureRandom();
 
     @Value("${hyrrapp.auth.password-reset-url:http://localhost:8080/auth/reset-password/}")
-    private String passwordResetUrl;
-
-    @Scheduled(fixedDelay = 60000)
-    @Transactional
-    public void cleanupExpiredResetTokens() {
-        if (passwordResetTokenRepository != null) {
-            passwordResetTokenRepository.deleteExpiredOrConsumedBefore(Instant.now().minus(30, ChronoUnit.DAYS));
-        }
-    }
+    private String passwordResetUrl = "http://localhost:8080/auth/reset-password/";
 
     @Override
     @Transactional
@@ -377,12 +367,6 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
-        // Keep the token table bounded during normal traffic. The scheduled job remains
-        // the backstop for accounts that never request another reset.
-        if (passwordResetTokenRepository != null) {
-            passwordResetTokenRepository.deleteExpiredOrConsumedBefore(
-                    Instant.now().minus(30, ChronoUnit.DAYS));
-        }
         if (auditLogger != null) {
             auditLogger.logSecurityEvent(
                     com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.PASSWORD_RESET_REQUESTED,
@@ -396,21 +380,14 @@ public class AuthServiceImpl implements AuthService {
 
         if (optionalUser.isPresent()) {
             User user = userRepository.findByIdForUpdate(optionalUser.get().getId()).orElseThrow();
-            if (passwordResetTokenRepository.existsByUserIdAndCreatedAtAfter(user.getId(), Instant.now().minus(60, ChronoUnit.SECONDS))) {
-                return ForgotPasswordResponse.builder()
-                        .message("If an account exists for this email address, password reset instructions will be sent.")
-                        .build();
-            }
-            PasswordResetToken resetToken = new PasswordResetToken();
+            byte[] randomBytes = new byte[32];
+            RESET_TOKEN_RANDOM.nextBytes(randomBytes);
+            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+            String tokenHash = hashResetToken(token);
+            boolean issued = passwordResetStore.issue(user.getId(), user.getCredentialVersion(), tokenHash);
+            if (!issued) return ForgotPasswordResponse.builder()
+                    .message("If an account exists for this email address, password reset instructions will be sent.").build();
             try {
-                byte[] randomBytes = new byte[32];
-                RESET_TOKEN_RANDOM.nextBytes(randomBytes);
-                String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
-                passwordResetTokenRepository.deleteOutstandingForUser(user.getId());
-                resetToken.setUser(user);
-                resetToken.setTokenHash(hashResetToken(token));
-                resetToken.setExpiresAt(Instant.now().plus(15, ChronoUnit.MINUTES));
-                passwordResetTokenRepository.save(resetToken);
                 String fragmentSeparator = passwordResetUrl.contains("#") ? "&" : "#";
                 String resetLink = passwordResetUrl + fragmentSeparator + "token=" + token;
                 Map<String, Object> vars = new HashMap<>();
@@ -429,9 +406,7 @@ public class AuthServiceImpl implements AuthService {
                 emailCommunicationService.sendEmail(emailReq);
                 log.info("Sent password reset email for account id {}", user.getId());
             } catch (Exception ex) {
-                if (resetToken.getId() != null) {
-                    passwordResetTokenRepository.delete(resetToken);
-                }
+                passwordResetStore.invalidate(tokenHash);
                 log.warn("Password reset email delivery failed for account id {} ({})", user.getId(), ex.getClass().getSimpleName());
             }
         }
@@ -447,25 +422,19 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         String token = request.getToken().trim();
 
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHashForUpdate(hashResetToken(token))
+        RedisPasswordResetStore.Credential credential = passwordResetStore.consume(hashResetToken(token));
+        if (credential == null) throw new BadRequestException("Invalid or expired password reset token.");
+        User user = userRepository.findByIdForUpdate(credential.userId())
                 .orElseThrow(() -> new BadRequestException("Invalid or expired password reset token."));
         if ((request.getEmail() != null && !request.getEmail().isBlank()
-                && !resetToken.getUser().getEmail().equalsIgnoreCase(normalizedEmail))
-                || resetToken.getConsumedAt() != null) {
+                && !user.getEmail().equalsIgnoreCase(normalizedEmail))
+                || user.getCredentialVersion() != credential.credentialVersion()) {
             throw new BadRequestException("Invalid or expired password reset token.");
         }
-
-        if (Instant.now().isAfter(resetToken.getExpiresAt())) {
-            throw new BadRequestException("Password reset token has expired. Please request a new link.");
-        }
-
-        User user = resetToken.getUser();
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
         userRepository.save(user);
-        resetToken.setConsumedAt(Instant.now());
-        passwordResetTokenRepository.save(resetToken);
 
         if (refreshTokenService != null) {
             refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_RESET");

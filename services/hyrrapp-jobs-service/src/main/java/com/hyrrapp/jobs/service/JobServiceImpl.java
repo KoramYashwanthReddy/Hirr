@@ -11,6 +11,7 @@ import com.hyrrapp.jobs.security.JobsPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +29,7 @@ public class JobServiceImpl implements JobService {
     private final JobPostingRepository jobRepository;
     private final JobAuditEventRepository auditEventRepository;
     private final JobEntitlementQuotaService quotaService;
-    private final com.hyrrapp.jobs.form.repository.JobFormRepository jobFormRepository;
+    private final com.hyrrapp.jobs.form.store.FormJsonStore jobFormRepository;
     private final JobSearchOutboxService searchOutboxService;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -36,7 +37,7 @@ public class JobServiceImpl implements JobService {
             JobPostingRepository jobRepository,
             JobAuditEventRepository auditEventRepository,
             JobEntitlementQuotaService quotaService,
-            com.hyrrapp.jobs.form.repository.JobFormRepository jobFormRepository,
+            com.hyrrapp.jobs.form.store.FormJsonStore jobFormRepository,
             @org.springframework.beans.factory.annotation.Autowired(required = false) JobSearchOutboxService searchOutboxService
     ) {
         this.jobRepository = jobRepository;
@@ -79,7 +80,7 @@ public class JobServiceImpl implements JobService {
         }
 
         if (request.getDynamicFormId() != null && jobFormRepository != null) {
-            com.hyrrapp.jobs.form.model.JobForm form = jobFormRepository.findById(request.getDynamicFormId())
+            com.hyrrapp.jobs.form.document.JobForm form = jobFormRepository.findById(request.getDynamicFormId())
                     .orElseThrow(() -> new com.hyrrapp.common.exception.BadRequestException("Assigned dynamic job form not found with id: " + request.getDynamicFormId()));
             if (form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
                 throw new com.hyrrapp.common.exception.BadRequestException("Assigned form " + request.getDynamicFormId() + " does not belong to company " + companyId);
@@ -174,6 +175,35 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public JobCursorPageDto publicJobCards(Instant cursorCreatedAt, Long cursorId, int size) {
+        return cardPage(jobRepository.findPublicCardsAfter(
+                JobPostingStatus.getPublicStatuses(), cursorCreatedAt, cursorId,
+                PageRequest.of(0, size + 1)), size);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobCursorPageDto companyJobCards(Long companyId, JobPostingStatus status,
+                                            Instant cursorCreatedAt, Long cursorId, int size,
+                                            JobsPrincipal principal) {
+        validateTenantAccess(companyId, principal);
+        return cardPage(jobRepository.findCompanyCardsAfter(
+                companyId, status, cursorCreatedAt, cursorId,
+                PageRequest.of(0, size + 1)), size);
+    }
+
+    private JobCursorPageDto cardPage(List<JobPostingCardDto> rows, int size) {
+        boolean hasMore = rows.size() > size;
+        List<JobPostingCardDto> items = List.copyOf(rows.subList(0, Math.min(size, rows.size())));
+        JobPostingCardDto last = items.isEmpty() ? null : items.getLast();
+        return new JobCursorPageDto(items,
+                hasMore ? last.createdAt() : null,
+                hasMore ? last.id() : null,
+                hasMore);
+    }
+
+    @Override
     @Transactional
     public JobDto updateJob(Long companyId, Long jobId, UpdateJobRequest request, JobsPrincipal principal) {
         validateTenantAccess(companyId, principal);
@@ -246,7 +276,7 @@ public class JobServiceImpl implements JobService {
             }
 
             if (job.getDynamicFormId() != null && jobFormRepository != null) {
-                com.hyrrapp.jobs.form.model.JobForm form = jobFormRepository.findById(job.getDynamicFormId())
+                com.hyrrapp.jobs.form.document.JobForm form = jobFormRepository.findById(job.getDynamicFormId())
                         .orElseThrow(() -> new com.hyrrapp.common.exception.BadRequestException("Assigned dynamic job form not found with id: " + job.getDynamicFormId()));
                 if (form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
                     throw new com.hyrrapp.common.exception.BadRequestException("Assigned form " + job.getDynamicFormId() + " does not belong to company " + companyId);

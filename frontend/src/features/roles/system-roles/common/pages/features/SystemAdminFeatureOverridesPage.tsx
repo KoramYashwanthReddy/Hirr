@@ -13,8 +13,11 @@ export interface SystemAdminFeatureOverridesPageProps {
 export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverridesPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  const { overrides, loading, error, search, setSearch, status, setStatus, refresh, revoke } =
-    useCompanyOverrides();
+  const {
+    overrides, stats, loading, error, search, setSearch, status, setStatus,
+    overrideType, setOverrideType, page, setPage, total,
+    refresh, create, update, revoke,
+  } = useCompanyOverrides();
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Tenant Overrides">
@@ -29,8 +32,7 @@ export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverrid
             </p>
           </div>
           <button
-            type="button"
-            onClick={refresh}
+            type="button" onClick={refresh}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -40,15 +42,16 @@ export const SystemAdminFeatureOverridesPage: React.FC<SystemAdminFeatureOverrid
 
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
 
-        {!error && <CompanyOverridesTable
-          overrides={overrides}
-          loading={loading}
-          search={search}
-          onSearchChange={setSearch}
-          status={status}
-          onStatusChange={setStatus}
-          onRevoke={revoke}
-        />}
+        {!error && (
+          <CompanyOverridesTable
+            overrides={overrides} stats={stats} loading={loading}
+            search={search} onSearchChange={setSearch}
+            status={status} onStatusChange={setStatus}
+            overrideType={overrideType} onOverrideTypeChange={setOverrideType}
+            page={page} total={total} onPageChange={setPage}
+            onCreate={create} onUpdate={update} onRevoke={revoke}
+          />
+        )}
 
         <SystemAdminFooterSection />
       </main>

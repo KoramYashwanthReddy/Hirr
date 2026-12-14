@@ -85,7 +85,7 @@ public class InboundWebhookController {
     // ==========================================
 
     @GetMapping("/events")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<Page<InboundWebhookEventDto>>> listEvents(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) String provider,
@@ -98,7 +98,7 @@ public class InboundWebhookController {
     }
 
     @GetMapping("/events/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<InboundWebhookEventDto>> getEvent(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id) {
@@ -108,7 +108,7 @@ public class InboundWebhookController {
     }
 
     @PostMapping("/events/{id}/replay")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<InboundWebhookIngestResult>> replayEvent(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id) {
@@ -118,7 +118,7 @@ public class InboundWebhookController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<InboundWebhookStatsDto>> getStats(
             @AuthenticationPrincipal UserPrincipal principal) {
 

@@ -23,9 +23,9 @@ export const COMPANY_ADMIN_NAV_GROUPS: CompanyNavGroup[] = [
     title: 'Organization & Governance',
     items: [
       { id: 'team', label: 'Team & Invitations', path: '/app/company-admin/team/', iconKey: 'users' },
-      { id: 'access-governance', label: 'Access Governance', path: '/company-admin/access-governance', iconKey: 'shield' },
-      { id: 'custom-roles', label: 'Custom Roles', path: '/company-admin/custom-roles', iconKey: 'key' },
-      { id: 'org-governance', label: 'Org Governance', path: '/company-admin/org-governance', iconKey: 'building' },
+      { id: 'access-governance', label: 'Access Governance', path: '/app/company-admin/access-governance/', iconKey: 'shield' },
+      { id: 'custom-roles', label: 'Custom Roles', path: '/app/company-admin/custom-roles/', iconKey: 'key' },
+      { id: 'org-governance', label: 'Org Governance', path: '/app/company-admin/org-governance/', iconKey: 'building' },
       { id: 'audit', label: 'Audit Logs', path: '/app/company-admin/audit/', iconKey: 'file' },
     ],
   },
@@ -51,6 +51,7 @@ export const HIRING_MANAGER_NAV_GROUPS: CompanyNavGroup[] = [
     title: 'Hiring & Requisitions',
     items: [
       { id: 'jobs', label: 'Jobs & Requisitions', path: '/app/hiring-manager/jobs/', iconKey: 'briefcase' },
+      { id: 'pipeline', label: 'Pipeline', path: '/app/hiring-manager/pipeline/', iconKey: 'layers' },
       { id: 'candidates', label: 'Candidates', path: '/app/hiring-manager/candidates/', iconKey: 'users' },
       { id: 'interviews', label: 'Interviews', path: '/app/hiring-manager/interviews/', iconKey: 'clock' },
       { id: 'decisions', label: 'Hiring Decisions', path: '/app/hiring-manager/decisions/', iconKey: 'shield' },
@@ -80,6 +81,7 @@ export const INTERVIEWER_NAV_GROUPS: CompanyNavGroup[] = [
     title: 'Interviews & Evaluations',
     items: [
       { id: 'interviews', label: 'My Interviews', path: '/app/interviewer/interviews/', iconKey: 'clock' },
+      { id: 'pipeline', label: 'Pipeline', path: '/app/interviewer/pipeline/', iconKey: 'layers' },
       { id: 'evaluations', label: 'Evaluations', path: '/app/interviewer/evaluations/', iconKey: 'file' },
       { id: 'candidates', label: 'Candidates', path: '/app/interviewer/candidates/', iconKey: 'users' },
     ],

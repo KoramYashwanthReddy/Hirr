@@ -233,8 +233,14 @@ class Module135ProductionOperationsGovernanceTest {
                 .blockingFailures(1)
                 .build();
 
+        OpsChecklistItemEntity item = OpsChecklistItemEntity.builder()
+                .itemId("CHK-DB-01").blocking(true).required(true).build();
+        OpsReadinessItemResultEntity result = OpsReadinessItemResultEntity.builder()
+                .itemId("CHK-DB-01").outcome("FAIL").build();
+
         when(assessmentRepository.findByAssessmentId("ASSESS-001")).thenReturn(Optional.of(assessment));
-        when(itemResultRepository.findByAssessmentAssessmentId("ASSESS-001")).thenReturn(Collections.emptyList());
+        when(itemResultRepository.findByAssessmentAssessmentId("ASSESS-001")).thenReturn(List.of(result));
+        when(checklistItemRepository.findByItemId("CHK-DB-01")).thenReturn(Optional.of(item));
 
         ApproveAssessmentRequest req = ApproveAssessmentRequest.builder()
                 .decision("APPROVED")

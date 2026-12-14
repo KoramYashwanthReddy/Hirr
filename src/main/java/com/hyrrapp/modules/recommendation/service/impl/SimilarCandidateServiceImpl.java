@@ -53,12 +53,12 @@ public class SimilarCandidateServiceImpl implements SimilarCandidateService {
     private final RecommendationSecurityValidator securityValidator;
     private final RecommendationConfigService configService;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserCareerGoalRepository careerGoalRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserCareerGoalsJsonStore careerGoalRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final RecommendationFeedbackRepository feedbackRepository;
     private final CacheService cacheService;

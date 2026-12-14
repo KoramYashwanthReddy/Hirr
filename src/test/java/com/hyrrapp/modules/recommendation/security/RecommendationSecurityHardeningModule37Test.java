@@ -26,7 +26,7 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserStatus;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -76,7 +76,7 @@ class RecommendationSecurityHardeningModule37Test {
     private InterviewRepository interviewRepository;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
@@ -224,6 +224,12 @@ class RecommendationSecurityHardeningModule37Test {
                 .role(Role.INTERVIEWER)
                 .active(true)
                 .build());
+        companyMemberRepository.save(CompanyMember.builder()
+                .company(companyA)
+                .user(interviewerUser)
+                .role(CompanyRole.INTERVIEWER)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build());
 
         unaffiliatedRecruiter = userRepository.save(User.builder()
                 .firstName("Rogue").lastName("Recruiter")
@@ -348,6 +354,7 @@ class RecommendationSecurityHardeningModule37Test {
         // Create an interview for Company B
         JobApplication appB = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyB.getId())
                 .companyName(companyB.getName())
                 .jobTitle(jobB.getTitle())
                 .status(ApplicationStatus.INTERVIEW)
@@ -366,6 +373,7 @@ class RecommendationSecurityHardeningModule37Test {
         // Recruiter from Company A attempts to view dossier
         mockMvc.perform(get("/api/v1/recommendations/interview-prep/interviews/" + interviewB.getId())
                         .header("Authorization", "Bearer " + tokenFor(recruiterA))
+                        .header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
@@ -375,6 +383,7 @@ class RecommendationSecurityHardeningModule37Test {
     void testAssignedInterviewer_AccessingOwnInterviewDossier_Returns200() throws Exception {
         JobApplication appA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle(jobA.getTitle())
                 .status(ApplicationStatus.INTERVIEW)
@@ -392,6 +401,7 @@ class RecommendationSecurityHardeningModule37Test {
 
         mockMvc.perform(get("/api/v1/recommendations/interview-prep/interviews/" + interviewA.getId())
                         .header("Authorization", "Bearer " + tokenFor(interviewerUser))
+                        .header("X-Company-ID", companyA.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));

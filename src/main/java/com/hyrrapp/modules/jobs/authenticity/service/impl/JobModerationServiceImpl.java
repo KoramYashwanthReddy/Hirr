@@ -5,7 +5,7 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.jobs.authenticity.dto.JobModerationDecisionDto;
 import com.hyrrapp.modules.jobs.authenticity.dto.JobRiskOverrideRequest;
 import com.hyrrapp.modules.jobs.authenticity.enums.JobModerationActionType;
-import com.hyrrapp.modules.jobs.authenticity.repository.JobRiskAssessmentRepository;
+import com.hyrrapp.modules.jobs.authenticity.store.RiskJsonStore;
 import com.hyrrapp.modules.jobs.authenticity.service.JobModerationService;
 import com.hyrrapp.modules.jobs.authenticity.service.JobRiskAssessmentService;
 import com.hyrrapp.modules.jobs.dto.JobDtoMapper;
@@ -33,7 +33,7 @@ public class JobModerationServiceImpl implements JobModerationService {
 
     private final JobPostingRepository jobPostingRepository;
     private final JobRiskAssessmentService riskAssessmentService;
-    private final JobRiskAssessmentRepository riskAssessmentRepository;
+    private final RiskJsonStore riskAssessmentRepository;
     private final Optional<NotificationService> notificationService;
     private final Optional<SuperAdminAuditLogService> auditLogService;
 

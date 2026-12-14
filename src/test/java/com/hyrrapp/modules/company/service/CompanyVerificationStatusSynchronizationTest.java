@@ -6,7 +6,7 @@ import com.hyrrapp.modules.company.dto.ReconciliationReportResponse;
 import com.hyrrapp.modules.company.dto.VerificationSyncStatusResponse;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.event.CompanyVerificationStatusChangedEvent;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.repository.CompanyVerificationCaseRepository;
 import com.hyrrapp.modules.company.repository.CompanyVerificationSyncEventRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -29,7 +29,7 @@ class CompanyVerificationStatusSynchronizationTest {
 
     private CompanyVerificationCaseRepository caseRepository;
     private CompanyRepository companyRepository;
-    private CompanyOnboardingRepository onboardingRepository;
+    private CompanyOnboardingJsonStore onboardingRepository;
     private CompanyVerificationSyncEventRepository syncEventRepository;
     private CacheInvalidationService cacheInvalidationService;
     private DomainEventPublisher domainEventPublisher;
@@ -45,7 +45,7 @@ class CompanyVerificationStatusSynchronizationTest {
     void setUp() {
         caseRepository = mock(CompanyVerificationCaseRepository.class);
         companyRepository = mock(CompanyRepository.class);
-        onboardingRepository = mock(CompanyOnboardingRepository.class);
+        onboardingRepository = mock(CompanyOnboardingJsonStore.class);
         syncEventRepository = mock(CompanyVerificationSyncEventRepository.class);
         cacheInvalidationService = mock(CacheInvalidationService.class);
         domainEventPublisher = mock(DomainEventPublisher.class);

@@ -165,7 +165,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         validateInterviewDetails(request.getInterviewType(), location, meetingLink);
-        validateNoScheduleConflict(user.getId(), request.getScheduledAt(), request.getDurationMinutes(), null);
+        validateNoScheduleConflict(application.getUser().getId(), request.getScheduledAt(), request.getDurationMinutes(), null);
 
         InterviewRound round = request.getRound() != null ? request.getRound() : InterviewRound.TECHNICAL;
 
@@ -299,7 +299,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         if (request.getDurationMinutes() != null) {
-            validateNoScheduleConflict(user.getId(), interview.getScheduledAt(), request.getDurationMinutes(), interview.getId());
+            validateNoScheduleConflict(interview.getApplication().getUser().getId(), interview.getScheduledAt(), request.getDurationMinutes(), interview.getId());
             interview.setDurationMinutes(request.getDurationMinutes());
         }
 
@@ -330,7 +330,7 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         int duration = request.getDurationMinutes() != null ? request.getDurationMinutes() : interview.getDurationMinutes();
-        validateNoScheduleConflict(user.getId(), request.getScheduledAt(), duration, interview.getId());
+        validateNoScheduleConflict(interview.getApplication().getUser().getId(), request.getScheduledAt(), duration, interview.getId());
 
         LocalDateTime oldScheduledAt = interview.getScheduledAt();
         interview.setScheduledAt(request.getScheduledAt());

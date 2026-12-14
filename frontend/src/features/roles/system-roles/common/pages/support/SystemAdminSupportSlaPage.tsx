@@ -8,7 +8,7 @@ export interface SystemAdminSupportSlaPageProps {
 export const SystemAdminSupportSlaPage: React.FC<SystemAdminSupportSlaPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="sla" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="sla" />;
 };
 
 export const SystemSupportSlaPage = SystemAdminSupportSlaPage;

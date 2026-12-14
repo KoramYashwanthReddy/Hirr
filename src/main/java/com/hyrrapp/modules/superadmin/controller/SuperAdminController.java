@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping({"/api/v1/system-roles", "/api/system-admin", "/api/v1/system-admin", "/api/super-admin"})
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminController {
 
@@ -553,7 +553,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN', 'SECURITY_ADMIN', 'AUDIT_ADMIN', 'COMPLIANCE_ADMIN', 'FINANCE_ADMIN', 'BILLING_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminDashboardResponse>> getDashboardMetrics() {
         SuperAdminDashboardResponse response = superAdminService.getDashboardMetrics();
         return ResponseEntity.ok(ApiResponse.success("Dashboard metrics retrieved successfully", response));

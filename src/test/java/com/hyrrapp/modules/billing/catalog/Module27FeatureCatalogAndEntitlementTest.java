@@ -488,7 +488,7 @@ class Module27FeatureCatalogAndEntitlementTest {
         @DisplayName("Reviewing configuration with broken dependencies returns validation errors")
         void testReviewConfigurationReturnsDependencyErrors() {
             when(planRepository.findById(10L)).thenReturn(Optional.of(samplePlan));
-            when(catalogRepository.searchFeatures(any(), any(), any(), any(), any())).thenReturn(List.of(
+            when(catalogRepository.findAllByOrderByCategoryAscDisplayNameAsc()).thenReturn(List.of(
                     appPipelineFeature,
                     interviewSchedulingFeature,
                     scorecardsFeature

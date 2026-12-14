@@ -123,6 +123,13 @@ class Module28EntitlementEnforcementTest {
         );
 
         crossServiceAuthorizationService = new CrossServiceAuthorizationService();
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                crossServiceAuthorizationService, "configuredSecret", "careertrack-internal-dev-key-change-in-production");
+        lenient().when(quotaReservationRepository.findByReservationIdAndCompanyIdForUpdate(anyString(), anyLong()))
+                .thenAnswer(inv -> quotaReservationRepository.findByReservationIdAndCompanyId(
+                        inv.getArgument(0), inv.getArgument(1)));
+        lenient().when(usagePeriodRepository.findByIdForUpdate(anyLong()))
+                .thenAnswer(inv -> usagePeriodRepository.findById(inv.getArgument(0)));
 
         aspect = new RequireRecruitmentEntitlementAspect(
                 entitlementSecurityEvaluator,
@@ -672,6 +679,8 @@ class Module28EntitlementEnforcementTest {
 
             when(quotaReservationRepository.findByStatusAndExpiresAtBefore(eq(RecruitmentReservationStatus.RESERVED), any()))
                     .thenReturn(List.of(expiredRes));
+            when(quotaReservationRepository.findByReservationIdAndCompanyId("res-stale-101", TEST_COMPANY_ID))
+                    .thenReturn(Optional.of(expiredRes));
 
             int reconciled = enforcementService.reconcileExpiredReservations();
 

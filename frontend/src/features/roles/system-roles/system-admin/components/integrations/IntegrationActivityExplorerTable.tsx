@@ -65,7 +65,7 @@ export const IntegrationActivityExplorerTable: React.FC<Props> = ({
                       {a.outcome}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-slate-500">{a.durationMs ?? 24}ms</td>
+                  <td className="py-2.5 px-3 font-mono text-slate-500">{a.durationMs != null ? `${a.durationMs}ms` : '—'}</td>
                   <td className="py-2.5 px-3 text-slate-500">{new Date(a.timestamp).toLocaleString()}</td>
                 </tr>
               ))
@@ -80,7 +80,7 @@ export const IntegrationActivityExplorerTable: React.FC<Props> = ({
                       {l.status}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-slate-500">&lt;10ms</td>
+                  <td className="py-2.5 px-3 font-mono text-slate-500">—</td>
                   <td className="py-2.5 px-3 text-slate-500">{l.timestampStr || 'Recent'}</td>
                 </tr>
               ))

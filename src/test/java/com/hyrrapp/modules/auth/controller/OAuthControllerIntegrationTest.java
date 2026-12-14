@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,9 @@ class OAuthControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockitoBean
+    private com.hyrrapp.modules.auth.service.OAuthService oAuthService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -40,12 +44,18 @@ class OAuthControllerIntegrationTest {
                 .webAppContextSetup(context)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+        org.mockito.Mockito.when(oAuthService.getAuthUrl(org.mockito.ArgumentMatchers.any(OAuthProvider.class), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> com.hyrrapp.modules.auth.dto.OAuthInitResponse.builder()
+                        .provider(call.getArgument(0))
+                        .state("test-state")
+                        .authUrl("https://accounts.example.com/authorize")
+                        .build());
     }
 
     @Test
     @DisplayName("GET /api/auth/oauth/google - Should return authorization URL and state")
     void testGetGoogleAuthUrl() throws Exception {
-        mockMvc.perform(get("/api/auth/oauth/google"))
+        mockMvc.perform(get("/api/auth/oauth/google/url"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.provider").value("GOOGLE"))
@@ -56,7 +66,7 @@ class OAuthControllerIntegrationTest {
     @Test
     @DisplayName("GET /api/auth/oauth/microsoft - Should return authorization URL and state")
     void testGetMicrosoftAuthUrl() throws Exception {
-        mockMvc.perform(get("/api/auth/oauth/microsoft"))
+        mockMvc.perform(get("/api/auth/oauth/microsoft/url"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.provider").value("MICROSOFT"))

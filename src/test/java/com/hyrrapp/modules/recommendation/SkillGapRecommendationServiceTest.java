@@ -11,7 +11,7 @@ import com.hyrrapp.modules.user.entity.Skill;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
 import com.hyrrapp.modules.user.repository.SkillRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import com.hyrrapp.modules.recommendation.dto.SkillGapRecommendationDto;
 import com.hyrrapp.modules.recommendation.dto.UserLearningObjectiveDto;
@@ -35,9 +35,9 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserCareerGoal;
 import com.hyrrapp.modules.user.entity.UserExperience;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
-import com.hyrrapp.modules.user.repository.UserCareerGoalRepository;
+import com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore;
 import com.hyrrapp.modules.user.repository.UserExperienceRepository;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,11 +67,11 @@ class SkillGapRecommendationServiceTest {
     @Mock
     private UserRecommendationPreferenceRepository preferenceRepository;
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private UserSkillRepository userSkillRepository;
     @Mock

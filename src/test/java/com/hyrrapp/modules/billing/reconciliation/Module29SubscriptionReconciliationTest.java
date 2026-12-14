@@ -449,6 +449,8 @@ class Module29SubscriptionReconciliationTest {
             PaymentTransactionEntity succeededTx = PaymentTransactionEntity.builder()
                     .id(101L)
                     .transactionNo("TXN-ALREADY-SUCCEEDED")
+                    .providerOrderId("order_123")
+                    .providerPaymentId("pay_123")
                     .status(TransactionStatus.SUCCEEDED)
                     .amount(BigDecimal.valueOf(15.00))
                     .currency("INR")
@@ -456,6 +458,7 @@ class Module29SubscriptionReconciliationTest {
 
             BillingWebhookEventEntity staleEvent = BillingWebhookEventEntity.builder()
                     .eventId("wh_stale_10")
+                    .provider(PaymentProviderType.RAZORPAY)
                     .eventType("payment.captured")
                     .status(WebhookProcessingStatus.PROCESSING)
                     .rawPayload("{\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_123\",\"order_id\":\"order_123\",\"amount\":1500,\"currency\":\"INR\"}}}}")
@@ -464,6 +467,14 @@ class Module29SubscriptionReconciliationTest {
             when(webhookEventRepository.findByEventId("wh_stale_10")).thenReturn(Optional.of(staleEvent));
             when(paymentTransactionRepository.findByProviderOrderId("order_123")).thenReturn(Optional.of(succeededTx));
             when(webhookEventRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    webhookEventProcessingServiceImpl, "paymentAllocationService",
+                    mock(com.hyrrapp.modules.billing.payment.service.PaymentAllocationService.class));
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    webhookEventProcessingServiceImpl, "invoiceRepository",
+                    mock(InvoiceRepository.class));
+            lenient().when(superAdminBillingService.generateInvoice(any()))
+                    .thenReturn(InvoiceEntity.builder().id(1L).build());
 
             BillingWebhookEventEntity result = webhookEventProcessingServiceImpl.processEvent("wh_stale_10");
 
@@ -478,6 +489,7 @@ class Module29SubscriptionReconciliationTest {
             PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
                     .id(102L)
                     .transactionNo("TXN-PRICE-15")
+                    .providerOrderId("order_456")
                     .status(TransactionStatus.PENDING)
                     .amount(BigDecimal.valueOf(15.00))
                     .currency("INR")
@@ -508,6 +520,7 @@ class Module29SubscriptionReconciliationTest {
             PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
                     .id(103L)
                     .transactionNo("TXN-TENANT-A")
+                    .providerOrderId("order_cross_12")
                     .billingAccountId(100L)
                     .status(TransactionStatus.PENDING)
                     .amount(BigDecimal.valueOf(15.00))

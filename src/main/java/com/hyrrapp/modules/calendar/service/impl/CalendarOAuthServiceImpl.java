@@ -2,6 +2,7 @@ package com.hyrrapp.modules.calendar.service.impl;
 
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.ServiceUnavailableException;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.calendar.dto.CalendarConnectionResponse;
@@ -10,19 +11,19 @@ import com.hyrrapp.modules.calendar.dto.OAuthTokenResult;
 import com.hyrrapp.modules.calendar.entity.CalendarConnection;
 import com.hyrrapp.modules.calendar.entity.CalendarConnectionStatus;
 import com.hyrrapp.modules.calendar.entity.CalendarProvider;
-import com.hyrrapp.modules.calendar.entity.OAuthState;
 import com.hyrrapp.modules.calendar.mapper.CalendarMapper;
 import com.hyrrapp.modules.calendar.provider.CalendarProviderRegistry;
 import com.hyrrapp.modules.calendar.provider.CalendarProviderService;
 import com.hyrrapp.modules.calendar.repository.CalendarConnectionRepository;
-import com.hyrrapp.modules.calendar.repository.OAuthStateRepository;
 import com.hyrrapp.modules.calendar.security.TokenEncryptionService;
 import com.hyrrapp.modules.calendar.service.CalendarOAuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -30,10 +31,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class CalendarOAuthServiceImpl implements CalendarOAuthService {
+    private static final String STATE_PREFIX = "hirr:auth:calendar_oauth_state:";
+    private static final Duration STATE_TTL = Duration.ofMinutes(10);
 
     private final UserRepository userRepository;
     private final CalendarConnectionRepository calendarConnectionRepository;
-    private final OAuthStateRepository oauthStateRepository;
+    private final StringRedisTemplate redis;
     private final CalendarProviderRegistry calendarProviderRegistry;
     private final TokenEncryptionService tokenEncryptionService;
 
@@ -48,15 +51,15 @@ public class CalendarOAuthServiceImpl implements CalendarOAuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + userEmail));
 
         String stateString = UUID.randomUUID().toString();
-        OAuthState oauthState = OAuthState.builder()
-                .state(stateString)
-                .user(user)
-                .provider(provider)
-                .expiresAt(LocalDateTime.now().plusMinutes(10))
-                .used(false)
-                .build();
-
-        oauthStateRepository.save(oauthState);
+        try {
+            Boolean stored = redis.opsForValue().setIfAbsent(STATE_PREFIX + stateString,
+                    user.getId() + ":" + provider.name(), STATE_TTL);
+            if (!Boolean.TRUE.equals(stored)) throw new ServiceUnavailableException("Calendar OAuth state storage is unavailable");
+        } catch (ServiceUnavailableException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new ServiceUnavailableException("Calendar OAuth state storage is unavailable", ex);
+        }
 
         CalendarProviderService providerService = calendarProviderRegistry.getProvider(provider);
         String authorizationUrl = providerService.buildAuthorizationUrl(stateString, null);
@@ -80,25 +83,25 @@ public class CalendarOAuthServiceImpl implements CalendarOAuthService {
             throw new BadRequestException("OAuth state is required");
         }
 
-        OAuthState oauthState = oauthStateRepository.findByState(state)
-                .orElseThrow(() -> new BadRequestException("Invalid OAuth state parameter"));
-
-        if (oauthState.isUsed()) {
-            throw new BadRequestException("OAuth state has already been used");
+        String stored;
+        try {
+            stored = redis.opsForValue().getAndDelete(STATE_PREFIX + state.trim());
+        } catch (RuntimeException ex) {
+            throw new ServiceUnavailableException("Calendar OAuth state storage is unavailable", ex);
         }
-        if (oauthState.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new BadRequestException("OAuth state has expired");
-        }
-        if (oauthState.getProvider() != provider) {
+        if (stored == null) throw new BadRequestException("Invalid, expired, or already used OAuth state parameter");
+        String[] parts = stored.split(":", 2);
+        if (parts.length != 2) throw new BadRequestException("Invalid OAuth state parameter");
+        if (provider == null || !parts[1].equals(provider.name())) {
             throw new BadRequestException("OAuth provider mismatch");
         }
-
-        oauthState.setUsed(true);
-        oauthStateRepository.save(oauthState);
-
-        User user = oauthState.getUser();
+        Long userId;
+        try { userId = Long.valueOf(parts[0]); }
+        catch (NumberFormatException ex) { throw new BadRequestException("Invalid OAuth state parameter"); }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BadRequestException("OAuth account is no longer available"));
         CalendarProviderService providerService = calendarProviderRegistry.getProvider(provider);
-        OAuthTokenResult tokenResult = providerService.exchangeAuthorizationCode(code, oauthState.getRedirectUri());
+        OAuthTokenResult tokenResult = providerService.exchangeAuthorizationCode(code, null);
 
         CalendarConnection connection = calendarConnectionRepository
                 .findByUserIdAndProvider(user.getId(), provider)

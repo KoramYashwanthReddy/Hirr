@@ -748,6 +748,7 @@ class CalendarModule15EndToEndSecurityAndReliabilityTest {
         // 2. Verify that analytics reflect actual records for authorized Company Admin
         mockMvc.perform(get("/api/v1/calendar/admin/analytics")
                         .header("Authorization", "Bearer " + adminAToken)
+                        .header("X-Company-ID", companyA.getId())
                         .param("companyId", companyA.getId().toString())
                         .param("timeRange", "LAST_30_DAYS"))
                 .andExpect(status().isOk())
@@ -770,6 +771,7 @@ class CalendarModule15EndToEndSecurityAndReliabilityTest {
         // 4. Verify that the failure appears in authorized monitoring views
         mockMvc.perform(get("/api/v1/calendar/admin/audit-logs")
                         .header("Authorization", "Bearer " + adminAToken)
+                        .header("X-Company-ID", companyA.getId())
                         .param("action", "SYNC_OUTBOUND"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))

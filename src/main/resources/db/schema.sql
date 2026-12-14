@@ -670,6 +670,65 @@ BEGIN
     END IF;
 END $$^^^
 
+-- Referral velocity compatibility baseline. Runtime upgrades use Flyway V1_51.
+CREATE TABLE IF NOT EXISTS referral_velocity_policies (
+    id BIGSERIAL PRIMARY KEY,
+    policy_code VARCHAR(100) NOT NULL UNIQUE,
+    policy_name VARCHAR(255) NOT NULL,
+    description TEXT,
+    activity_type VARCHAR(64) NOT NULL,
+    scope VARCHAR(64) NOT NULL,
+    company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+    max_operations INTEGER NOT NULL CHECK (max_operations > 0),
+    window_seconds INTEGER NOT NULL CHECK (window_seconds > 0),
+    action VARCHAR(64) NOT NULL DEFAULT 'THROTTLE',
+    block_duration_seconds INTEGER DEFAULT 0 CHECK (block_duration_seconds >= 0),
+    enforcement_mode VARCHAR(32) NOT NULL DEFAULT 'ENFORCE',
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE TABLE IF NOT EXISTS referral_velocity_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_reference VARCHAR(64) NOT NULL UNIQUE,
+    company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+    activity_type VARCHAR(64) NOT NULL,
+    scope VARCHAR(64) NOT NULL,
+    actor_id VARCHAR(100),
+    resource_id VARCHAR(100),
+    rate_limit_key VARCHAR(255) NOT NULL,
+    observed_count INTEGER NOT NULL,
+    max_limit INTEGER NOT NULL,
+    window_seconds INTEGER NOT NULL,
+    action_taken VARCHAR(64) NOT NULL,
+    blocked_until TIMESTAMP WITHOUT TIME ZONE,
+    decision_reason TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE TABLE IF NOT EXISTS referral_velocity_enforcements (
+    id BIGSERIAL PRIMARY KEY,
+    enforcement_reference VARCHAR(64) NOT NULL UNIQUE,
+    company_id BIGINT REFERENCES companies(id) ON DELETE SET NULL,
+    activity_type VARCHAR(64) NOT NULL,
+    actor_id VARCHAR(100) NOT NULL,
+    resource_id VARCHAR(100),
+    rate_limit_key VARCHAR(255) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    blocked_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    blocked_until TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    released_at TIMESTAMP WITHOUT TIME ZONE,
+    released_by VARCHAR(100),
+    release_reason TEXT,
+    notes TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_vel_pol_company_activity ON referral_velocity_policies(company_id, activity_type, active)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_vel_evt_company_created ON referral_velocity_events(company_id, created_at DESC, id DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_vel_evt_company_action ON referral_velocity_events(company_id, action_taken)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_vel_enf_company_actor ON referral_velocity_enforcements(company_id, actor_id, activity_type, active, blocked_until)^^^
+CREATE INDEX IF NOT EXISTS idx_ref_vel_enf_company_active ON referral_velocity_enforcements(company_id, active, blocked_at DESC, id DESC)^^^
+
 -- 18. COMPANY VERIFICATIONS TABLE
 CREATE TABLE IF NOT EXISTS company_verifications (
     id BIGSERIAL PRIMARY KEY,
@@ -16974,3 +17033,116 @@ $$^^^
 CREATE TRIGGER trg_iam_assignment_audit_append_only
     BEFORE UPDATE OR DELETE OR TRUNCATE ON iam_access_assignment_audit
     FOR EACH STATEMENT EXECUTE FUNCTION reject_iam_assignment_audit_mutation()^^^
+
+
+-- Sync application status CHECK constraints with ApplicationStatus enum (including SHORTLISTED, HIRED)
+DO $$
+BEGIN
+    ALTER TABLE application_status_history DROP CONSTRAINT IF EXISTS application_status_history_new_status_check;
+    ALTER TABLE application_status_history DROP CONSTRAINT IF EXISTS application_status_history_previous_status_check;
+    ALTER TABLE application_status_history DROP CONSTRAINT IF EXISTS chk_app_status_history_new_status;
+    ALTER TABLE application_status_history DROP CONSTRAINT IF EXISTS chk_app_status_history_prev_status;
+
+    ALTER TABLE application_status_history
+        ADD CONSTRAINT chk_app_status_history_new_status
+            CHECK (new_status IN ('APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN'));
+    ALTER TABLE application_status_history
+        ADD CONSTRAINT chk_app_status_history_prev_status
+            CHECK (previous_status IS NULL OR previous_status IN ('APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN'));
+
+    ALTER TABLE job_applications DROP CONSTRAINT IF EXISTS job_applications_status_check;
+    ALTER TABLE job_applications DROP CONSTRAINT IF EXISTS chk_job_applications_status;
+    ALTER TABLE job_applications
+        ADD CONSTRAINT chk_job_applications_status
+            CHECK (status IN ('APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN'));
+END $$^^^
+
+-- ============================================================================
+-- HIRRAPP DATABASE MIGRATION V223.1
+-- DOMAIN: TRUSTED_JOB_SEARCH_RESPONSIVENESS
+-- DESCRIPTION: Module 37 - Recruiter Response Commitments & Pre-Application Responsiveness Signals
+-- AUTHOR: HirrApp Recruitment Engineering Team
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS recruiter_response_commitments (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    job_id BIGINT,
+    commitment_scope VARCHAR(20) NOT NULL,
+    expected_duration_value INT NOT NULL,
+    expected_duration_unit VARCHAR(20) NOT NULL,
+    candidate_explanation TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    effective_from TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    effective_to TIMESTAMP WITH TIME ZONE,
+    created_by_user_id BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_rrc_duration_val CHECK (expected_duration_value > 0),
+    CONSTRAINT chk_rrc_scope CHECK (commitment_scope IN ('COMPANY', 'JOB')),
+    CONSTRAINT chk_rrc_unit CHECK (expected_duration_unit IN ('HOURS', 'BUSINESS_DAYS', 'CALENDAR_DAYS')),
+    CONSTRAINT chk_rrc_status CHECK (status IN ('DRAFT', 'ACTIVE', 'EXPIRED', 'WITHDRAWN')),
+    CONSTRAINT fk_rrc_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_rrc_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_rrc_user FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rrc_company_status ON recruiter_response_commitments (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_rrc_job_status ON recruiter_response_commitments (job_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_rrc_scope ON recruiter_response_commitments (commitment_scope)^^^
+CREATE INDEX IF NOT EXISTS idx_rrc_effective ON recruiter_response_commitments (effective_from, effective_to)^^^
+
+COMMENT ON TABLE recruiter_response_commitments IS 'Pre-application employer and job-level recruiter response commitments'^^^
+COMMENT ON COLUMN recruiter_response_commitments.company_id IS 'Target hiring company owner'^^^
+COMMENT ON COLUMN recruiter_response_commitments.job_id IS 'Specific job posting reference if job-scoped, null if company-wide'^^^
+COMMENT ON COLUMN recruiter_response_commitments.commitment_scope IS 'Scope of commitment: COMPANY or JOB'^^^
+COMMENT ON COLUMN recruiter_response_commitments.expected_duration_value IS 'Number of units (e.g. 2, 3, 5)'^^^
+COMMENT ON COLUMN recruiter_response_commitments.expected_duration_unit IS 'Time unit: HOURS, BUSINESS_DAYS, or CALENDAR_DAYS'^^^
+COMMENT ON COLUMN recruiter_response_commitments.candidate_explanation IS 'Candidate-visible transparent explanation of the response expectation'^^^
+COMMENT ON COLUMN recruiter_response_commitments.status IS 'Lifecycle state: DRAFT, ACTIVE, EXPIRED, WITHDRAWN'^^^
+
+
+
+-- ====================================================================
+-- MODULE 38: Meaningful Recruiter Response Measurement, Historical Aggregation & Confidence Rules
+-- Migration: V224_1__meaningful_recruiter_response_measurement_and_confidence.sql
+-- Description: Creates responsiveness snapshot table for high-throughput public views,
+--              historical trend tracking, unanswered application accounting, and evidence sufficiency audits.
+-- ====================================================================
+
+CREATE TABLE IF NOT EXISTS recruiter_responsiveness_snapshots (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    job_id BIGINT,
+    observation_window_days INT NOT NULL DEFAULT 180,
+    total_applications_observed INT NOT NULL DEFAULT 0,
+    eligible_applications_count INT NOT NULL DEFAULT 0,
+    responded_applications_count INT NOT NULL DEFAULT 0,
+    unanswered_applications_count INT NOT NULL DEFAULT 0,
+    withdrawn_applications_count INT NOT NULL DEFAULT 0,
+    response_rate_pct NUMERIC(5, 2),
+    median_response_days NUMERIC(6, 2),
+    median_response_hours NUMERIC(7, 2),
+    average_response_days NUMERIC(6, 2),
+    average_response_hours NUMERIC(7, 2),
+    compliance_rate_pct NUMERIC(5, 2),
+    evidence_sufficiency VARCHAR(30) NOT NULL,
+    public_display_mode VARCHAR(30) NOT NULL,
+    is_publicly_displayable BOOLEAN NOT NULL DEFAULT FALSE,
+    evidence_caveat_text TEXT,
+    methodology_version VARCHAR(20) NOT NULL DEFAULT 'v38.1.0',
+    calculated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL '6 hours')
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rrs_company_window ON recruiter_responsiveness_snapshots (company_id, observation_window_days)^^^
+CREATE INDEX IF NOT EXISTS idx_rrs_job_window ON recruiter_responsiveness_snapshots (job_id, observation_window_days)^^^
+CREATE INDEX IF NOT EXISTS idx_rrs_calculated_at ON recruiter_responsiveness_snapshots (calculated_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_rrs_expires_at ON recruiter_responsiveness_snapshots (expires_at ASC)^^^
+
+
+
+-- V226.1 compound indexes for trusted job search parity
+CREATE INDEX IF NOT EXISTS idx_job_postings_comp_published ON job_postings (company_id, status, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_arc_app_status ON application_response_commitments (application_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_rrc_company_job ON recruiter_response_commitments (company_id, job_id, status)^^^

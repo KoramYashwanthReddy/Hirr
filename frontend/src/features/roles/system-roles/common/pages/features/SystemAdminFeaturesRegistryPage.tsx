@@ -17,9 +17,9 @@ export const SystemAdminFeaturesRegistryPage: React.FC<SystemAdminFeaturesRegist
 }) => {
   const {
     features, environments, stats, loading, error, search, setSearch,
-    category, setCategory, refresh, toggle, create, archive,
+    category, setCategory, status, setStatus, page, setPage, size, setSize,
+    total, refresh, toggle, create, update, archive, resetFilters,
   } = useFeatureFlagRegistry();
-
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
@@ -46,28 +46,20 @@ export const SystemAdminFeaturesRegistryPage: React.FC<SystemAdminFeaturesRegist
 
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
 
-        {!error && <><FeatureFlagsKpis stats={stats} loading={loading} />
+        {!error && (
+          <>
+            <FeatureFlagsKpis stats={stats} loading={loading} />
+            <FeatureFlagsTable
+              features={features} environments={environments} loading={loading}
+              search={search} onSearchChange={setSearch} category={category} onCategoryChange={setCategory}
+              status={status} onStatusChange={setStatus} page={page} size={size} total={total}
+              onPageChange={setPage} onSizeChange={setSize} onResetFilters={resetFilters}
+              onToggle={toggle} onUpdate={update} onArchive={archive} onOpenCreate={() => setCreateOpen(true)}
+            />
+          </>
+        )}
 
-        <FeatureFlagsTable
-          features={features}
-          loading={loading}
-          search={search}
-          onSearchChange={setSearch}
-          category={category}
-          onCategoryChange={setCategory}
-          onToggle={toggle}
-          onArchive={archive}
-          onOpenCreate={() => setCreateOpen(true)}
-          onRefresh={refresh}
-        /></>}
-
-        <CreateFeatureFlagDrawer
-          isOpen={createOpen}
-          onClose={() => setCreateOpen(false)}
-          onSubmit={create}
-          environments={environments}
-        />
-
+        <CreateFeatureFlagDrawer isOpen={createOpen} onClose={() => setCreateOpen(false)} onSubmit={create} environments={environments} features={features} />
         <SystemAdminFooterSection />
       </main>
     </AdminConsoleLayout>

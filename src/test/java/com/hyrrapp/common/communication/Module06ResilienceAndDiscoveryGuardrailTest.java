@@ -43,6 +43,7 @@ public class Module06ResilienceAndDiscoveryGuardrailTest {
     @BeforeEach
     void setUp() {
         properties = new InternalServiceProperties();
+        properties.setInternalServiceKey("module06-internal-hmac-fixture-key");
         environment = new MockEnvironment();
         meterRegistry = new SimpleMeterRegistry();
         metrics = new InternalCommunicationMetrics(meterRegistry);

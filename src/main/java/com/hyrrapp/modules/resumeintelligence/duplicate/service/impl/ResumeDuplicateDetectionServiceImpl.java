@@ -47,7 +47,7 @@ public class ResumeDuplicateDetectionServiceImpl implements ResumeDuplicateDetec
     private final ResumeVersionRepository resumeVersionRepository;
     private final ResumeExtractionResultRepository extractionResultRepository;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
     private final UserEducationRepository userEducationRepository;
@@ -64,7 +64,7 @@ public class ResumeDuplicateDetectionServiceImpl implements ResumeDuplicateDetec
             ResumeVersionRepository resumeVersionRepository,
             ResumeExtractionResultRepository extractionResultRepository,
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
             UserExperienceRepository userExperienceRepository,
             UserEducationRepository userEducationRepository,

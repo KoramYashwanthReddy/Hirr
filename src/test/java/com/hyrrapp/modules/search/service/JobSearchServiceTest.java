@@ -53,6 +53,7 @@ class JobSearchServiceTest {
                 .title("Senior Java Backend Engineer")
                 .company("Google")
                 .location("Bengaluru, Remote")
+                .workMode("Remote")
                 .employmentType("Full-time")
                 .department("Engineering")
                 .experienceLevel("Mid-Senior level")
@@ -81,7 +82,7 @@ class JobSearchServiceTest {
     @DisplayName("Should execute keyword search and return mapped DTOs with relevance scores")
     void testSearchJobs_Success() {
         Page<JobPosting> page = new PageImpl<>(List.of(sampleJob1, sampleJob2));
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class))).thenReturn(page);
         when(userSavedJobRepository.findJobIdsByUserId(eq(100L))).thenReturn(List.of(1L));
 
         JobSearchCriteria criteria = JobSearchCriteria.builder()
@@ -144,13 +145,13 @@ class JobSearchServiceTest {
     @Test
     @DisplayName("Should unsave a job successfully")
     void testUnsaveJob() {
-        UserSavedJob saved = UserSavedJob.builder().id(10L).userId(100L).jobId(1L).build();
-        when(userSavedJobRepository.findByUserIdAndJobId(100L, 1L)).thenReturn(Optional.of(saved));
+        when(userSavedJobRepository.existsByUserIdAndJobId(100L, 1L)).thenReturn(true);
 
         boolean result = jobSearchService.unsaveJob(1L, 100L);
 
         assertThat(result).isTrue();
-        verify(userSavedJobRepository, times(1)).delete(saved);
+        verify(userSavedJobRepository, times(1)).deleteByUserIdAndJobId(100L, 1L);
+        verify(userSavedJobRepository, times(1)).flush();
     }
 
     @Test

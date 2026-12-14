@@ -11,7 +11,7 @@ import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyOnboarding;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.service.*;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -53,7 +53,7 @@ public class CompanyManagementController {
     private final CompanyInvitationService invitationService;
     private final CompanyAccessPolicyService accessPolicyService;
     private final CompanyOwnershipTransferService ownershipTransferService;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final CompanyDocumentService documentService;
     private final CompanyChangeRequestService changeRequestService;
     private final CompanyRolePermissionService rolePermissionService;

@@ -47,7 +47,8 @@ class TwoFactorSettingsReauthenticationTest {
                 .active(true)
                 .twoFactorEnabled(false)
                 .build();
-        when(userRepository.findByEmail("user@example.test")).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findByEmail("user@example.test")).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findById(41L)).thenReturn(Optional.of(user));
         lenient().when(userRepository.findByIdForUpdate(41L)).thenReturn(Optional.of(user));
     }
 
@@ -66,20 +67,20 @@ class TwoFactorSettingsReauthenticationTest {
     @DisplayName("Starting 2FA enrollment sends a code but does not enable the factor")
     void enableStartsEnrollmentAfterPasswordVerification() {
         when(passwordEncoder.matches("current-password", "hashed-password")).thenReturn(true);
-        when(otpService.sendOtp("user@example.test"))
+        when(otpService.sendOtp("user@example.test", OtpPurpose.TWO_FACTOR_ENROLLMENT))
                 .thenReturn(com.hyrrapp.modules.auth.dto.OtpResponse.builder().sent(true).build());
 
         var result = twoFactorService.enable("user@example.test", "current-password");
 
         assertThat(result.isTwoFactorEnabled()).isFalse();
-        verify(otpService).sendOtp("user@example.test");
+        verify(otpService).sendOtp("user@example.test", OtpPurpose.TWO_FACTOR_ENROLLMENT);
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
     @DisplayName("2FA is enabled only after the enrollment code is verified")
     void enableAfterCodeVerification() {
-        when(otpService.verifyOtp("user@example.test", "123456"))
+        when(otpService.verifyOtp("user@example.test", "123456", OtpPurpose.TWO_FACTOR_ENROLLMENT))
                 .thenReturn(com.hyrrapp.modules.auth.dto.OtpResponse.builder()
                         .verified(true).message("verified").build());
         when(userRepository.save(user)).thenReturn(user);
@@ -95,7 +96,7 @@ class TwoFactorSettingsReauthenticationTest {
     @Test
     @DisplayName("An invalid enrollment code does not enable 2FA or revoke sessions")
     void invalidEnrollmentCodeDoesNotChangeSecurityState() {
-        when(otpService.verifyOtp("user@example.test", "000000"))
+        when(otpService.verifyOtp("user@example.test", "000000", OtpPurpose.TWO_FACTOR_ENROLLMENT))
                 .thenReturn(com.hyrrapp.modules.auth.dto.OtpResponse.builder()
                         .verified(false).message("Invalid verification code").build());
 

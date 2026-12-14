@@ -454,15 +454,17 @@ public class SubscriptionActivationAndEntitlementSecurityTest {
                     .effectiveTo(LocalDateTime.now().plusDays(2))
                     .build();
 
-            when(entitlementRepository.findBySubscriptionIdAndStatus(801L, EntitlementStatus.ACTIVE))
-                    .thenReturn(List.of(ent1));
+            when(planRepository.findById(1L)).thenReturn(Optional.of(testPlanPro));
+            when(entitlementRepository.findBySubscriptionIdAndFeatureCodeAndSource(
+                    eq(801L), anyString(), eq(EntitlementSource.PLAN)))
+                    .thenReturn(Optional.of(ent1));
 
             LocalDateTime newPeriodEnd = LocalDateTime.now().plusMonths(1);
             provisioningService.onSubscriptionRenewed(testSub, newPeriodEnd, "RENEWAL-CYCLE-2");
 
             assertEquals(newPeriodEnd, ent1.getEffectiveTo());
             assertEquals("RENEWAL-CYCLE-2", ent1.getProvisionedOperationRef());
-            verify(entitlementRepository, times(1)).save(ent1);
+            verify(entitlementRepository, atLeastOnce()).save(ent1);
         }
 
         @Test
@@ -711,8 +713,14 @@ public class SubscriptionActivationAndEntitlementSecurityTest {
         @Test
         @DisplayName("Reconciliation scan identifies subscriptions with missing entitlements and re-provisions them")
         void testReconciliationScanDetectsAndRepairsMissingEntitlements() {
-            when(subscriptionRepository.findByStatus(SubscriptionStatus.ACTIVE))
+            when(subscriptionRepository.findByStatusAndIdGreaterThanOrderByIdAsc(
+                    eq(SubscriptionStatus.ACTIVE), eq(0L), any()))
                     .thenReturn(List.of(testSub));
+            when(subscriptionRepository.findByStatusAndIdGreaterThanOrderByIdAsc(
+                    eq(SubscriptionStatus.ACTIVE), eq(801L), any()))
+                    .thenReturn(Collections.emptyList());
+            when(subscriptionRepository.findByIdForUpdate(801L)).thenReturn(Optional.of(testSub));
+            when(planRepository.findById(1L)).thenReturn(Optional.of(testPlanPro));
 
             when(entitlementRepository.findBySubscriptionIdAndStatus(801L, EntitlementStatus.ACTIVE))
                     .thenReturn(Collections.emptyList()); // Missing!

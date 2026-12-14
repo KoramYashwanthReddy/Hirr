@@ -52,7 +52,7 @@ class ExplainableMatchScoringServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private UserSkillRepository userSkillRepository;
@@ -64,10 +64,10 @@ class ExplainableMatchScoringServiceTest {
     private UserEducationRepository userEducationRepository;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
 
     @Mock
     private CandidateJobMatchRepository matchRepository;
@@ -224,13 +224,15 @@ class ExplainableMatchScoringServiceTest {
         assertThat(result.getRequirements()).anyMatch(r ->
                 r.getCanonicalName().equalsIgnoreCase("Java") && r.getStatus() == RequirementEvaluationStatus.MATCHED);
         assertThat(result.getRequirements()).anyMatch(r ->
-                r.getCanonicalName().equalsIgnoreCase("PostgreSQL") && r.getStatus() == RequirementEvaluationStatus.UNKNOWN);
+                r.getCanonicalName().equalsIgnoreCase("PostgreSQL")
+                        && r.getStatus() == RequirementEvaluationStatus.NOT_DEMONSTRATED
+                        && "UNSTATED".equals(r.getEvidenceSource()));
 
         verify(matchRepository).save(any(CandidateJobMatch.class));
     }
 
     @Test
-    @DisplayName("evaluateExplainableMatch: Marks unstated skills as UNKNOWN, never as confirmed non-match")
+    @DisplayName("evaluateExplainableMatch: Marks unstated skills as not demonstrated with unverified evidence")
     void testEvaluateExplainableMatch_MissingSkillsTreatedAsUnknown() {
         when(userProfileRepository.findByUserId(101L)).thenReturn(Optional.empty());
         when(userSkillRepository.findByUserIdWithSkill(101L)).thenReturn(Collections.emptyList());
@@ -242,10 +244,11 @@ class ExplainableMatchScoringServiceTest {
         assertThat(result.getDataCompleteness()).isEqualTo("INSUFFICIENT_DATA");
         assertThat(result.isProvisional()).isTrue();
 
-        // Every required skill must be UNKNOWN, not UNMET
+        // Every required skill remains unverified; absence of evidence is not a confirmed deficiency.
         assertThat(result.getRequirements()).allMatch(r ->
                 r.getCategory() != com.hyrrapp.modules.recommendation.explainability.enums.RequirementCategory.REQUIRED_SKILL
-                        || r.getStatus() == RequirementEvaluationStatus.UNKNOWN);
+                        || (r.getStatus() == RequirementEvaluationStatus.NOT_DEMONSTRATED
+                            && "UNSTATED".equals(r.getEvidenceSource())));
     }
 
     @Test

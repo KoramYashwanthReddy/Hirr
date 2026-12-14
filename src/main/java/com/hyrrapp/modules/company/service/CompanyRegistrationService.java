@@ -40,7 +40,7 @@ public class CompanyRegistrationService {
     private final CompanyRepository companyRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final CompanyVerificationRepository verificationRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final CompanyDocumentRepository companyDocumentRepository;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final CompanyDuplicateDetectionEngine duplicateDetectionEngine;

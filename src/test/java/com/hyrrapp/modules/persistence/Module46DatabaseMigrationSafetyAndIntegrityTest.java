@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class Module46DatabaseMigrationSafetyAndIntegrityTest {
 
     private static final Pattern MIGRATION_FILE_PATTERN = Pattern.compile("^V(\\d+)_(\\d+)__([a-zA-Z0-9_]+)\\.sql$");
-    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE)\\b");
+    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE\\s+(?:TABLE\\s+)?(?!ON\\b)[a-z_][a-z_0-9]*)\\b");
 
     @Autowired
     private TrustedJobSearchMigrationSafetyService migrationSafetyService;
@@ -172,8 +172,8 @@ public class Module46DatabaseMigrationSafetyAndIntegrityTest {
         assertEquals(1, versionList.get(0).minor(), "Expected first migration to be V19_1");
 
         DatabaseMigrationGovernanceTest.MigrationVersion latest = versionList.get(versionList.size() - 1);
-        assertEquals(227, latest.major(), "Expected latest migration to be V227");
-        assertEquals(1, latest.minor(), "Expected latest migration to be V227_1");
+        assertEquals(298, latest.major(), "Expected latest migration to be V298");
+        assertEquals(1, latest.minor(), "Expected latest migration to be V298_1");
     }
 
     @Test

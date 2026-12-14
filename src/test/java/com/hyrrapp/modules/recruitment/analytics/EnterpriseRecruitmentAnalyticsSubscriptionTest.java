@@ -136,6 +136,12 @@ public class EnterpriseRecruitmentAnalyticsSubscriptionTest {
 
             when(jobApplicationRepository.findByCompanyIdAndCreatedAtBetween(eq(companyId), any(), any()))
                     .thenReturn(applications);
+            when(jobApplicationRepository.summarizeFunnel(eq(companyId), isNull(), any(), any()))
+                    .thenReturn(new Object[]{10L, 10L, 0.0, 0.0});
+            when(jobApplicationRepository.countFunnelStages(eq(companyId), isNull(), any(), any()))
+                    .thenReturn(List.of(new Object[]{"APPLIED", 2L}, new Object[]{"SCREENING", 4L},
+                            new Object[]{"INTERVIEW", 2L}, new Object[]{"OFFER", 1L},
+                            new Object[]{"HIRED", 1L}));
 
             RecruitmentFunnelAnalyticsDto funnel = analyticsService.getFunnelAnalytics(
                     companyId, LocalDate.now().minusDays(30), LocalDate.now(), null
@@ -278,6 +284,13 @@ public class EnterpriseRecruitmentAnalyticsSubscriptionTest {
             staleOffer.setCreatedAt(now.minusDays(10));
 
             when(jobOfferRepository.findByCompanyId(companyId)).thenReturn(List.of(staleOffer));
+            when(jobApplicationRepository.summarizeOperationalAging(eq(companyId), any()))
+                    .thenReturn(new Object[]{1L, 1L, 0L, 0L, 0L});
+            when(jobOfferRepository.countByCompanyIdAndStatusAndCreatedAtBefore(
+                    eq(companyId), eq(OfferStatus.EXTENDED), any())).thenReturn(1L);
+            when(interviewRepository.countOverdueUnevaluatedByCompany(
+                    eq(companyId), eq(InterviewStatus.COMPLETED), any())).thenReturn(1L);
+            when(jobApplicationRepository.summarizeRecruiterWorkloads(companyId)).thenReturn(List.of());
 
             RecruiterOperationalAnalyticsDto ops = analyticsService.getOperationalAnalytics(companyId);
 

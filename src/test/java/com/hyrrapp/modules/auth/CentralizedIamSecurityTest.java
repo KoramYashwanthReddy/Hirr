@@ -233,6 +233,7 @@ public class CentralizedIamSecurityTest {
         RefreshToken expiredEntity = RefreshToken.builder()
                 .user(testUser)
                 .tokenHash(tokenHash)
+                .sessionId(java.util.UUID.randomUUID().toString())
                 .expiresAt(Instant.now().minusSeconds(3600)) // 1 hour ago
                 .revoked(false)
                 .build();

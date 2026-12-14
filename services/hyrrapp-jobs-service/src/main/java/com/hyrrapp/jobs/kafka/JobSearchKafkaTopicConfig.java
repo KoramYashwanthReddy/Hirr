@@ -35,7 +35,7 @@ public class JobSearchKafkaTopicConfig {
         KafkaAdmin admin = new KafkaAdmin(configs);
         // Non-destructive and resilient: do not fail application startup if Kafka broker is unavailable
         admin.setFatalIfBrokerNotAvailable(false);
-        admin.setAutoCreate(true);
+        admin.setAutoCreate(properties.isAutoCreateTopics());
         return admin;
     }
 

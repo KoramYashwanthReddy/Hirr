@@ -74,6 +74,9 @@ public class JobSearchKafkaProducerProperties {
      */
     private short defaultReplicationFactor = 1;
 
+    /** Provision topics only when a broker is part of the environment. */
+    private boolean autoCreateTopics = true;
+
     /**
      * Maximum retry attempts before an outbox record is marked FAILED and forwarded to DLT.
      */

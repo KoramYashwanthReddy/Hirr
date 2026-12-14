@@ -1,7 +1,6 @@
 package com.hyrrapp.modules.velocity.service;
 
 import com.hyrrapp.modules.velocity.dto.*;
-import com.hyrrapp.modules.velocity.entity.ReferralVelocityEventEntity;
 import com.hyrrapp.modules.velocity.model.VelocityActivityType;
 import com.hyrrapp.modules.velocity.model.VelocityEnforcementAction;
 import org.springframework.data.domain.Page;
@@ -18,6 +17,9 @@ public interface ReferralVelocityService {
      * Checks rate limits and applies policy enforcement actions atomically.
      */
     VelocityDecisionDto checkVelocity(VelocityCheckRequest request);
+
+    /** Advisory account-scope evaluation without consuming counters or recording enforcement. */
+    VelocityDecisionDto checkSelfVelocity(VelocityCheckRequest request);
 
     /**
      * Retrieves paginated velocity policies.
@@ -52,7 +54,7 @@ public interface ReferralVelocityService {
     /**
      * Retrieves paginated velocity events (audit/telemetry log).
      */
-    Page<ReferralVelocityEventEntity> getEvents(
+    Page<ReferralVelocityEventDto> getEvents(
             Long companyId,
             VelocityActivityType activityType,
             VelocityEnforcementAction action,

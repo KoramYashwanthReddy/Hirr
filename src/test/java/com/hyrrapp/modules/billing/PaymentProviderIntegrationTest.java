@@ -87,7 +87,9 @@ public class PaymentProviderIntegrationTest {
     @BeforeEach
     void setUp() {
         razorpayHelper = new RazorpayHelperService();
-        razorpayAdapter = new RazorpayPaymentProviderAdapter(razorpayHelper, settingRepository);
+        RazorpayApiClient apiClient = new RazorpayApiClient(new com.fasterxml.jackson.databind.ObjectMapper());
+        apiClient.setExplicitMockMode(true);
+        razorpayAdapter = new RazorpayPaymentProviderAdapter(razorpayHelper, settingRepository, apiClient);
         providerRegistry = new PaymentProviderRegistry(List.of(razorpayAdapter), settingRepository);
 
         billingOwnershipGuard = new BillingOwnershipGuard(
@@ -212,6 +214,8 @@ public class PaymentProviderIntegrationTest {
         void testAdapterCreatesNormalizedOrder() {
             when(settingRepository.findBySettingKey("razorpay_key_id"))
                     .thenReturn(Optional.of(BillingSettingEntity.builder().settingValue("rzp_test_public_123").build()));
+            when(settingRepository.findBySettingKey("razorpay_key_secret"))
+                    .thenReturn(Optional.of(BillingSettingEntity.builder().settingValue(TEST_SECRET).build()));
 
             PaymentOrderRequest validReq = PaymentOrderRequest.builder()
                     .amount(new BigDecimal("1589.00"))
@@ -788,7 +792,7 @@ public class PaymentProviderIntegrationTest {
             PaymentRefundResult res = razorpayAdapter.initiateRefund(req);
             assertNotNull(res);
             assertEquals(PaymentProviderType.RAZORPAY, res.getProvider());
-            assertTrue(res.getProviderRefundId().startsWith("rfp_"));
+            assertTrue(res.getProviderRefundId().startsWith("rfnd_"));
             assertEquals(new BigDecimal("1589.00"), res.getAmount());
             assertEquals(PaymentNormalizedStatus.REFUNDED, res.getStatus());
         }
@@ -796,19 +800,23 @@ public class PaymentProviderIntegrationTest {
         @Test
         @DisplayName("Status refresh retrieves provider status and updates transaction audit timestamp")
         void testRefreshTransactionStatus() {
+            when(settingRepository.findBySettingKey("razorpay_key_id"))
+                    .thenReturn(Optional.of(BillingSettingEntity.builder().settingValue("rzp_test_key").build()));
+            when(settingRepository.findBySettingKey("razorpay_key_secret"))
+                    .thenReturn(Optional.of(BillingSettingEntity.builder().settingValue(TEST_SECRET).build()));
             PaymentTransactionEntity tx = PaymentTransactionEntity.builder()
                     .id(800L)
                     .transactionNo("TXN-REFRESH-1")
                     .provider(PaymentProviderType.RAZORPAY)
-                    .providerOrderId("order_to_refresh")
-                    .providerPaymentId("pay_verified_external")
+                    .providerOrderId("order_Refresh0000001")
+                    .providerPaymentId("pay_Verified000001")
                     .status(TransactionStatus.PENDING)
                     .build();
             when(transactionRepository.findById(800L)).thenReturn(Optional.of(tx));
 
             PaymentStatusResult result = orchestrationService.refreshTransactionStatus(800L, "superadmin@hyrrapp.com");
             assertNotNull(result);
-            assertEquals(PaymentNormalizedStatus.AUTHORIZED, result.getStatus());
+            assertEquals(PaymentNormalizedStatus.SUCCEEDED, result.getStatus());
             verify(transactionRepository).save(argThat(saved -> saved.getLastStatusCheckAt() != null));
         }
     }

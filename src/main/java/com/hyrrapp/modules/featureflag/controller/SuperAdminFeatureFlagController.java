@@ -25,6 +25,15 @@ import java.util.Map;
 public class SuperAdminFeatureFlagController {
 
     private final FeatureFlagService featureFlagService;
+    private final com.hyrrapp.modules.featureflag.service.FeatureFlagDiscoveryService featureFlagDiscoveryService;
+
+    @GetMapping("/catalog")
+    public ResponseEntity<ApiResponse<FeatureCatalogDiscoveryResponse>> discoverFeatureCatalog() {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Implemented feature catalog discovered successfully",
+                featureFlagDiscoveryService.discoverCatalog()
+        ));
+    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<FeatureFlagResponse>>> getFeatureFlags(

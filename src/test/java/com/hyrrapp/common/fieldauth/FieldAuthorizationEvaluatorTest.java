@@ -29,7 +29,7 @@ class FieldAuthorizationEvaluatorTest {
     void restrictedFieldIsMaskedUnlessRawRevelationWasSeparatelyApproved() {
         FieldAuthorizationDecision masked = evaluator.evaluate(request("email", Operation.READ, CanonicalSecurityContracts.DecisionOutcome.ALLOW, false));
         assertEquals(Disclosure.MASK, masked.disclosure());
-        assertEquals("**a@example.test", evaluator.project(Map.of("email", "ada@example.test"), "candidate", Map.of("email", masked)).get("email"));
+        assertEquals("***a@example.test", evaluator.project(Map.of("email", "ada@example.test"), "candidate", Map.of("email", masked)).get("email"));
     }
 
     @Test

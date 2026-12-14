@@ -32,8 +32,8 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,9 +61,9 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
     private final RecommendationActivitySignalService signalService;
     private final RecommendationSecurityValidator securityValidator;
 
-    private final ObjectProvider<UserJobPreferenceRepository> jobPreferenceRepoProvider;
+    private final ObjectProvider<UserJobPreferencesJsonStore> jobPreferenceRepoProvider;
     private final ObjectProvider<UserSkillRepository> userSkillRepoProvider;
-    private final ObjectProvider<UserProfileRepository> userProfileRepoProvider;
+    private final ObjectProvider<UserProfileJsonStore> userProfileRepoProvider;
     private final ObjectProvider<UserRecommendationPreferenceRepository> userRecPrefRepoProvider;
     private final ObjectProvider<JobPostingRepository> jobPostingRepoProvider;
     private final ObjectProvider<CacheService> cacheServiceProvider;
@@ -578,7 +578,7 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
 
         // 1. UserJobPreference
         try {
-            UserJobPreferenceRepository repo = jobPreferenceRepoProvider.getIfAvailable();
+            UserJobPreferencesJsonStore repo = jobPreferenceRepoProvider.getIfAvailable();
             if (repo != null) {
                 Optional<UserJobPreference> ujpOpt = repo.findByUserId(userId);
                 if (ujpOpt.isPresent()) {
@@ -642,7 +642,7 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
 
         // 3. UserProfile (Industry, Title, Location)
         try {
-            UserProfileRepository profRepo = userProfileRepoProvider.getIfAvailable();
+            UserProfileJsonStore profRepo = userProfileRepoProvider.getIfAvailable();
             if (profRepo != null) {
                 Optional<UserProfile> upOpt = profRepo.findByUserId(userId);
                 if (upOpt.isPresent()) {

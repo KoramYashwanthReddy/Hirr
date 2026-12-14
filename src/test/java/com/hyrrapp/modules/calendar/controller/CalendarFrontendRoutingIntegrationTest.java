@@ -99,7 +99,7 @@ class CalendarFrontendRoutingIntegrationTest {
     @Test
     @DisplayName("Role 3: COMPANY_OWNER calendar page loads with 200 OK")
     void testCompanyOwnerCalendarRoute() throws Exception {
-        mockMvc.perform(get("/app/company-owner/calendar/index.html"))
+        mockMvc.perform(get("/app/company-owner/calendar/"))
                 .andExpect(status().isOk());
     }
 
@@ -113,7 +113,7 @@ class CalendarFrontendRoutingIntegrationTest {
     @Test
     @DisplayName("Role 5: RECRUITER calendar page loads with 200 OK")
     void testRecruiterCalendarRoute() throws Exception {
-        mockMvc.perform(get("/app/recruiter/calendar/calendar.html"))
+        mockMvc.perform(get("/app/recruiter/calendar/"))
                 .andExpect(status().isOk());
     }
 
@@ -127,7 +127,7 @@ class CalendarFrontendRoutingIntegrationTest {
     @Test
     @DisplayName("Role 7: INTERVIEWER calendar page loads with 200 OK")
     void testInterviewerCalendarRoute() throws Exception {
-        mockMvc.perform(get("/app/interviewer/calendar/calendar.html"))
+        mockMvc.perform(get("/app/interviewer/calendar/"))
                 .andExpect(status().isOk());
     }
 
@@ -142,37 +142,37 @@ class CalendarFrontendRoutingIntegrationTest {
     @DisplayName("All 8 navigation files have active calendar entries and routes")
     void testNavigationRegistrationAcrossAllEightRoles() throws Exception {
         // 1. Super Admin
-        String saSidebar = Files.readString(Paths.get("src/main/resources/static/app/superadmin/components/sidebar/sidebar.js"));
+        String saSidebar = Files.readString(Paths.get("frontend/app/superadmin/components/sidebar/sidebar.js"));
         assertThat(saSidebar).contains("/app/superadmin/calendar/");
         assertThat(saSidebar).contains("isCalendar");
 
         // 2. Admin
-        String adminSidebar = Files.readString(Paths.get("src/main/resources/static/app/admin/navigation/sidebar.html"));
+        String adminSidebar = Files.readString(Paths.get("frontend/app/admin/navigation/sidebar.html"));
         assertThat(adminSidebar).contains("data-view=\"calendar\"");
         assertThat(adminSidebar).contains("data-route=\"/app/admin/calendar\"");
 
         // 3. Company Owner
-        String coSidebar = Files.readString(Paths.get("src/main/resources/static/app/company-owner/layout/sidebar/sidebar.html"));
+        String coSidebar = Files.readString(Paths.get("frontend/src/features/roles/company-roles/common/data/company-nav.data.ts"));
         assertThat(coSidebar).contains("/app/company-owner/calendar/");
 
         // 4. Company Admin
-        String caSidebar = Files.readString(Paths.get("src/main/resources/static/app/company-admin/layout/sidebar/sidebar.html"));
+        String caSidebar = Files.readString(Paths.get("frontend/src/features/roles/company-roles/common/data/company-role-navs.data.ts"));
         assertThat(caSidebar).contains("/app/company-admin/calendar/");
 
         // 5. Recruiter
-        String rcSidebar = Files.readString(Paths.get("src/main/resources/static/app/recruiter/layout/sidebar/sidebar.js"));
-        assertThat(rcSidebar).contains("/app/recruiter/calendar/calendar.html");
+        String rcSidebar = Files.readString(Paths.get("frontend/src/features/roles/company-roles/common/data/company-role-navs.data.ts"));
+        assertThat(rcSidebar).contains("/app/recruiter/calendar/");
 
         // 6. Hiring Manager
-        String hmDashboard = Files.readString(Paths.get("src/main/resources/static/app/hiring-manager/dashboard/index.html"));
+        String hmDashboard = Files.readString(Paths.get("frontend/src/features/roles/company-roles/common/data/company-role-navs.data.ts"));
         assertThat(hmDashboard).contains("/app/hiring-manager/calendar/");
 
         // 7. Interviewer
-        String ivSidebar = Files.readString(Paths.get("src/main/resources/static/app/interviewer/layout/sidebar/sidebar.js"));
-        assertThat(ivSidebar).contains("/app/interviewer/calendar/calendar.html");
+        String ivSidebar = Files.readString(Paths.get("frontend/src/features/roles/company-roles/common/data/company-role-navs.data.ts"));
+        assertThat(ivSidebar).contains("/app/interviewer/calendar/");
 
         // 8. User
-        String usrSidebar = Files.readString(Paths.get("src/main/resources/static/app/user/layout/sidebar/sidebar.js"));
+        String usrSidebar = Files.readString(Paths.get("frontend/app/user/layout/sidebar/sidebar.js"));
         assertThat(usrSidebar).contains("/app/user/calendar/calendar.html");
     }
 

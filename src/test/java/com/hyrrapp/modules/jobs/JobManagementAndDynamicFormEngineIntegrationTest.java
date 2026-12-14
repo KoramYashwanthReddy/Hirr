@@ -14,13 +14,13 @@ import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.company.service.impl.CompanyJobServiceImpl;
 import com.hyrrapp.modules.jobs.enums.JobPostingStatus;
 import com.hyrrapp.modules.jobs.form.dto.*;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.entity.JobFormVersion;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.document.FormVersionSnapshot;
 import com.hyrrapp.modules.jobs.form.enums.ConditionOperator;
 import com.hyrrapp.modules.jobs.form.enums.JobFormFieldType;
 import com.hyrrapp.modules.jobs.form.enums.JobFormVersionStatus;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
-import com.hyrrapp.modules.jobs.form.repository.JobFormVersionRepository;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
+import com.hyrrapp.modules.jobs.form.store.FormVersionJsonStore;
 import com.hyrrapp.modules.jobs.form.service.impl.DynamicJobFormServiceImpl;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
@@ -82,9 +82,9 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
     @Mock
     private TenantSecurityAuditLogger auditLogger;
     @Mock
-    private JobFormRepository jobFormRepository;
+    private FormJsonStore jobFormRepository;
     @Mock
-    private JobFormVersionRepository jobFormVersionRepository;
+    private FormVersionJsonStore jobFormVersionRepository;
 
     @Mock
     private ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
@@ -99,6 +99,22 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
 
     private Company testCompany;
     private JobPosting testJob;
+
+    private void setPublishedSnapshot(String schemaJson) {
+        try {
+            var root = objectMapper.createObjectNode();
+            var form = root.putArray("forms").addObject();
+            form.put("id", 101L);
+            var version = form.putArray("versions").addObject();
+            version.put("id", 301L);
+            version.put("versionNumber", 1);
+            version.put("status", "PUBLISHED");
+            version.set("schema", objectMapper.readTree(schemaJson));
+            testJob.setFormSchema(root);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            throw new IllegalArgumentException("Invalid test form schema", ex);
+        }
+    }
 
     @BeforeEach
     void setUp() {
@@ -254,7 +270,7 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
         @Test
         @DisplayName("Form Tenant Isolation: Rejects access to form belonging to another company")
         void testRejectCrossTenantFormAccess() {
-            JobForm foreignForm = JobForm.builder().id(88L).companyId(9999L).name("Secret Form").build();
+            FormSnapshot foreignForm = FormSnapshot.builder().id(88L).companyId(9999L).name("Secret Form").build();
             when(jobFormRepository.findById(88L)).thenReturn(Optional.of(foreignForm));
 
             assertThatThrownBy(() -> dynamicJobFormService.getForm(1001L, 88L))
@@ -273,13 +289,13 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
         @Test
         @DisplayName("Create Form: Creates draft form with version 1 and serialized schema")
         void testCreateDraftFormSuccess() {
-            when(jobFormRepository.save(any(JobForm.class))).thenAnswer(i -> {
-                JobForm f = i.getArgument(0);
+            when(jobFormRepository.save(any(FormSnapshot.class))).thenAnswer(i -> {
+                FormSnapshot f = i.getArgument(0);
                 f.setId(101L);
                 return f;
             });
-            when(jobFormVersionRepository.save(any(JobFormVersion.class))).thenAnswer(i -> {
-                JobFormVersion v = i.getArgument(0);
+            when(jobFormVersionRepository.save(any(FormVersionSnapshot.class))).thenAnswer(i -> {
+                FormVersionSnapshot v = i.getArgument(0);
                 v.setId(201L);
                 return v;
             });
@@ -376,7 +392,7 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
         @Test
         @DisplayName("Publish Immutability: Marks version 1 as PUBLISHED and clones version 2 as next editable draft")
         void testPublishFormCreatesImmutableSnapshotAndNextDraft() {
-            JobForm form = JobForm.builder()
+            FormSnapshot form = FormSnapshot.builder()
                     .id(101L)
                     .companyId(1001L)
                     .jobId(501L)
@@ -390,7 +406,7 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     JobFormFieldDto.builder().fieldKey("github_url").label("GitHub URL").fieldType(JobFormFieldType.URL).required(true).build()
             );
 
-            JobFormVersion draftVersion = JobFormVersion.builder()
+            FormVersionSnapshot draftVersion = FormVersionSnapshot.builder()
                     .id(201L)
                     .formId(101L)
                     .versionNumber(1)
@@ -398,7 +414,7 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     .schemaJson("[{\"fieldKey\":\"github_url\",\"label\":\"GitHub URL\",\"fieldType\":\"URL\",\"required\":true}]")
                     .build();
             when(jobFormVersionRepository.findByFormIdAndVersionNumber(101L, 1)).thenReturn(Optional.of(draftVersion));
-            when(jobFormVersionRepository.save(any(JobFormVersion.class))).thenAnswer(i -> i.getArgument(0));
+            when(jobFormVersionRepository.save(any(FormVersionSnapshot.class))).thenAnswer(i -> i.getArgument(0));
 
             JobFormVersionDto published = dynamicJobFormService.publishForm(1001L, 101L, "recruiter@acme.com");
 
@@ -438,14 +454,14 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     ]
                     """;
 
-            JobFormVersion version = JobFormVersion.builder()
+            FormVersionSnapshot version = FormVersionSnapshot.builder()
                     .id(301L)
                     .formId(101L)
                     .versionNumber(1)
                     .status(JobFormVersionStatus.PUBLISHED)
                     .schemaJson(schemaJson)
                     .build();
-            when(jobFormVersionRepository.findById(301L)).thenReturn(Optional.of(version));
+            setPublishedSnapshot(schemaJson);
 
             Map<String, Object> answers = new HashMap<>();
             answers.put("full_name", "Jane Doe");
@@ -474,14 +490,14 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     ]
                     """;
 
-            JobFormVersion version = JobFormVersion.builder()
+            FormVersionSnapshot version = FormVersionSnapshot.builder()
                     .id(301L)
                     .formId(101L)
                     .versionNumber(1)
                     .status(JobFormVersionStatus.PUBLISHED)
                     .schemaJson(schemaJson)
                     .build();
-            when(jobFormVersionRepository.findById(301L)).thenReturn(Optional.of(version));
+            setPublishedSnapshot(schemaJson);
 
             // Candidate answered "No" to work_auth, so "visa_type" is conditionally HIDDEN
             Map<String, Object> answers = new HashMap<>();
@@ -505,11 +521,11 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     ]
                     """;
 
-            JobFormVersion version = JobFormVersion.builder()
+            FormVersionSnapshot version = FormVersionSnapshot.builder()
                     .id(301L)
                     .schemaJson(schemaJson)
                     .build();
-            when(jobFormVersionRepository.findById(301L)).thenReturn(Optional.of(version));
+            setPublishedSnapshot(schemaJson);
 
             Map<String, Object> answers = new HashMap<>();
             answers.put("email", "not-an-email");
@@ -530,8 +546,8 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
             String schemaJson = """
                     [{"fieldKey":"full_name","label":"Full Name","fieldType":"SHORT_TEXT","required":true}]
                     """;
-            JobFormVersion version = JobFormVersion.builder().id(301L).schemaJson(schemaJson).build();
-            when(jobFormVersionRepository.findById(301L)).thenReturn(Optional.of(version));
+            FormVersionSnapshot version = FormVersionSnapshot.builder().id(301L).schemaJson(schemaJson).build();
+            setPublishedSnapshot(schemaJson);
 
             Map<String, Object> answers = new HashMap<>();
             answers.put("full_name", "Alice");
@@ -567,7 +583,7 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
         @Test
         @DisplayName("Clone Template: Creates new independent draft form from template")
         void testCloneTemplateCreatesIndependentDraft() {
-            JobForm template = JobForm.builder()
+            FormSnapshot template = FormSnapshot.builder()
                     .id(901L)
                     .name("Engineering Application Template")
                     .isTemplate(true)
@@ -575,19 +591,19 @@ class JobManagementAndDynamicFormEngineIntegrationTest {
                     .build();
             when(jobFormRepository.findById(901L)).thenReturn(Optional.of(template));
 
-            JobFormVersion templateVer = JobFormVersion.builder()
+            FormVersionSnapshot templateVer = FormVersionSnapshot.builder()
                     .formId(901L)
                     .versionNumber(1)
                     .schemaJson("[{\"fieldKey\":\"github\",\"label\":\"GitHub\",\"fieldType\":\"URL\",\"required\":true}]")
                     .build();
             when(jobFormVersionRepository.findByFormIdAndVersionNumber(901L, 1)).thenReturn(Optional.of(templateVer));
 
-            when(jobFormRepository.save(any(JobForm.class))).thenAnswer(i -> {
-                JobForm f = i.getArgument(0);
+            when(jobFormRepository.save(any(FormSnapshot.class))).thenAnswer(i -> {
+                FormSnapshot f = i.getArgument(0);
                 f.setId(102L);
                 return f;
             });
-            when(jobFormVersionRepository.save(any(JobFormVersion.class))).thenAnswer(i -> i.getArgument(0));
+            when(jobFormVersionRepository.save(any(FormVersionSnapshot.class))).thenAnswer(i -> i.getArgument(0));
 
             JobFormDto cloned = dynamicJobFormService.createFormFromTemplate(
                     1001L, 501L, 901L, "Custom Engineering Form", "recruiter@acme.com");

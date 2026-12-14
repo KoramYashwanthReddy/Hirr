@@ -6,7 +6,9 @@ export const useSystemAdminReconciliation = () => {
   const [reconciliations, setReconciliations] = useState<ReconciliationItem[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookEventItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'RECONCILIATION' | 'WEBHOOKS'>('RECONCILIATION');
 
   const loadData = async () => {
@@ -30,13 +32,26 @@ export const useSystemAdminReconciliation = () => {
     loadData();
   }, []);
 
+  const triggerRun = async () => {
+    setRunning(true);
+    setFeedback(null);
+    const res = await systemAdminReconciliationApi.triggerRun();
+    setFeedback(res.message);
+    if (res.success) await loadData();
+    setRunning(false);
+  };
+
   return {
     reconciliations,
     webhooks,
     loading,
+    running,
     error,
+    feedback,
+    clearFeedback: () => setFeedback(null),
     activeTab,
     setActiveTab,
     reload: loadData,
+    triggerRun,
   };
 };

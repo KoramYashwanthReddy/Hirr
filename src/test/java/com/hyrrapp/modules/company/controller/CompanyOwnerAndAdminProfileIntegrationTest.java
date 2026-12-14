@@ -286,7 +286,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         doNothing().when(accessPolicyService).enforceCompanyMembership(100L);
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         mockMvc.perform(get("/api/company/100/profile")
                         .header("X-Mock-User", "OWNER")
@@ -307,7 +307,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         doNothing().when(accessPolicyService).enforceCompanyMembership(100L);
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         mockMvc.perform(get("/api/company/100/profile")
                         .header("X-Mock-User", "ADMIN")
@@ -332,7 +332,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(companyRepository.save(any(Company.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         UpdateCompanyProfileRequest updateReq = UpdateCompanyProfileRequest.builder()
                 .name("Acme Global Inc.")
@@ -403,7 +403,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(companyRepository.save(any(Company.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         UpdateCompanyProfileRequest updateReq = UpdateCompanyProfileRequest.builder()
                 .name("Acme Corp Updated")
@@ -440,7 +440,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(companyRepository.save(any(Company.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         // Submit ONLY description update
         UpdateCompanyProfileRequest updateReq = UpdateCompanyProfileRequest.builder()
@@ -711,7 +711,7 @@ class CompanyOwnerAndAdminProfileIntegrationTest {
         doNothing().when(accessPolicyService).enforceCompanyMembership(100L);
         when(companyRepository.findById(100L)).thenReturn(Optional.of(testCompany));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(5L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(12L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(12L);
 
         mockMvc.perform(get("/api/company/100/profile")
                         .header("X-Mock-User", "OWNER")

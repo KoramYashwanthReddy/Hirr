@@ -13,7 +13,7 @@ import com.hyrrapp.modules.user.dto.governance.*;
 import com.hyrrapp.modules.user.entity.*;
 import com.hyrrapp.modules.user.repository.UserCorrectionRequestRepository;
 import com.hyrrapp.modules.user.repository.UserDeletionRequestRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.service.ProfileCompletionService;
 import com.hyrrapp.modules.user.service.ProfileGovernanceService;
 import com.hyrrapp.modules.user.service.UserDataLifecycleService;
@@ -37,7 +37,7 @@ import java.util.Optional;
 public class ProfileGovernanceServiceImpl implements ProfileGovernanceService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserDeletionRequestRepository deletionRequestRepository;
     private final UserCorrectionRequestRepository correctionRequestRepository;
     private final CompanyVerificationRepository verificationRepository;

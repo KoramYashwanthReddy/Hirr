@@ -17,8 +17,8 @@ import com.hyrrapp.modules.jobs.entity.JobPostingQuota;
 import com.hyrrapp.modules.jobs.enums.JobPostingStatus;
 import com.hyrrapp.modules.jobs.exception.InvalidJobStatusTransitionException;
 import com.hyrrapp.modules.jobs.form.dto.JobFormFieldDto;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.repository.JobFormRepository;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.store.FormJsonStore;
 import com.hyrrapp.modules.jobs.repository.JobPostingQuotaRepository;
 import com.hyrrapp.modules.jobs.service.JobManagementService;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -58,7 +58,7 @@ public class JobManagementServiceImpl implements JobManagementService {
     private final ObjectProvider<TransactionalOutboxService> outboxServiceProvider;
     private final ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider;
     private final ObjectProvider<SuperAdminAuditLogService> auditLogServiceProvider;
-    private final ObjectProvider<JobFormRepository> jobFormRepositoryProvider;
+    private final ObjectProvider<FormJsonStore> jobFormRepositoryProvider;
     private final ObjectProvider<com.hyrrapp.modules.jobs.form.service.DynamicJobFormService> dynamicJobFormServiceProvider;
 
     private final ConcurrentHashMap<Long, Object> companyJobLocks = new ConcurrentHashMap<>();
@@ -177,7 +177,7 @@ public class JobManagementServiceImpl implements JobManagementService {
             ObjectProvider<TransactionalOutboxService> outboxServiceProvider,
             ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider,
             ObjectProvider<SuperAdminAuditLogService> auditLogServiceProvider,
-            ObjectProvider<JobFormRepository> jobFormRepositoryProvider
+            ObjectProvider<FormJsonStore> jobFormRepositoryProvider
     ) {
         this(jobPostingRepository, companyRepository, jobApplicationRepository, companyAccessPolicyService,
                 entitlementService, jobPostingQuotaRepository, outboxServiceProvider, cacheInvalidationServiceProvider,
@@ -195,7 +195,7 @@ public class JobManagementServiceImpl implements JobManagementService {
             ObjectProvider<TransactionalOutboxService> outboxServiceProvider,
             ObjectProvider<CacheInvalidationService> cacheInvalidationServiceProvider,
             ObjectProvider<SuperAdminAuditLogService> auditLogServiceProvider,
-            ObjectProvider<JobFormRepository> jobFormRepositoryProvider,
+            ObjectProvider<FormJsonStore> jobFormRepositoryProvider,
             ObjectProvider<com.hyrrapp.modules.jobs.form.service.DynamicJobFormService> dynamicJobFormServiceProvider
     ) {
         this.jobPostingRepository = jobPostingRepository;
@@ -814,7 +814,7 @@ public class JobManagementServiceImpl implements JobManagementService {
     @Override
     @Transactional
     public JobResponse publishJob(Long id, String actorUsername, Long authenticatedUserId, Long tenantCompanyId) {
-        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername);
+        JobPosting job = getJobEntityById(id, tenantCompanyId, actorUsername, authenticatedUserId);
         if (job.getDepartment() == null || job.getDepartment().trim().isBlank()) {
             throw new BadRequestException("Department is required to publish requisition");
         }
@@ -1041,20 +1041,20 @@ public class JobManagementServiceImpl implements JobManagementService {
     @Transactional(readOnly = true)
     public PageResponse<JobResponse> searchJobs(Long companyId, Long assignedRecruiterId, Long userId, String search, String status,
                                                 String department, String location, String employmentType, Pageable pageable) {
-        Page<JobPosting> page;
+        Page<com.hyrrapp.modules.jobs.dto.JobListProjection> page;
         if (companyId != null) {
             if (assignedRecruiterId != null) {
-                page = jobPostingRepository.searchCompanyJobs(companyId, assignedRecruiterId, search, status, department, location, pageable);
+                page = jobPostingRepository.searchCompanyJobsCards(companyId, assignedRecruiterId, search, status, department, location, pageable);
             } else {
-                page = jobPostingRepository.searchCompanyJobs(companyId, search, status, department, location, pageable);
+                page = jobPostingRepository.searchCompanyJobsCards(companyId, search, status, department, location, pageable);
             }
         } else if (userId != null) {
-            page = jobPostingRepository.findByUserId(userId, pageable);
+            page = jobPostingRepository.findCardsByUserId(userId, pageable);
         } else {
-            page = jobPostingRepository.searchJobs(search, status, null, location, employmentType, pageable);
+            page = jobPostingRepository.searchJobsCards(search, status, null, location, employmentType, pageable);
         }
 
-        return PageResponse.of(page.map(JobDtoMapper::toResponse));
+        return PageResponse.of(page.map(card -> JobDtoMapper.toResponse(card.toCard())));
     }
 
     @Override
@@ -1177,9 +1177,9 @@ public class JobManagementServiceImpl implements JobManagementService {
 
     private void validateAndAttachDynamicForm(JobPosting job, Long companyId) {
         if (job.getDynamicFormId() != null && jobFormRepositoryProvider != null) {
-            JobFormRepository formRepo = jobFormRepositoryProvider.getIfAvailable();
+            FormJsonStore formRepo = jobFormRepositoryProvider.getIfAvailable();
             if (formRepo != null) {
-                JobForm form = formRepo.findById(job.getDynamicFormId())
+                FormSnapshot form = formRepo.findById(job.getDynamicFormId())
                         .orElseThrow(() -> new BadRequestException("Assigned dynamic job form not found with id: " + job.getDynamicFormId()));
 
                 if (companyId != null && form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
@@ -1973,9 +1973,9 @@ public class JobManagementServiceImpl implements JobManagementService {
 
         Long formId = job.getDynamicFormId();
         if (formId == null) {
-            JobFormRepository formRepo = jobFormRepositoryProvider != null ? jobFormRepositoryProvider.getIfAvailable() : null;
+            FormJsonStore formRepo = jobFormRepositoryProvider != null ? jobFormRepositoryProvider.getIfAvailable() : null;
             if (formRepo != null && job.getId() != null) {
-                Optional<JobForm> existing = formRepo.findByJobId(job.getId());
+                Optional<FormSnapshot> existing = formRepo.findByJobId(job.getId());
                 if (existing.isPresent()) {
                     formId = existing.get().getId();
                 }

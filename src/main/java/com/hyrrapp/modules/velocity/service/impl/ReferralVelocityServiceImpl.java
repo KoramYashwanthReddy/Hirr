@@ -1,6 +1,9 @@
 package com.hyrrapp.modules.velocity.service.impl;
 
 import com.hyrrapp.config.redis.CacheService;
+import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.ServiceUnavailableException;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.velocity.dto.*;
 import com.hyrrapp.modules.velocity.entity.ReferralVelocityEnforcementEntity;
 import com.hyrrapp.modules.velocity.entity.ReferralVelocityEventEntity;
@@ -13,20 +16,26 @@ import com.hyrrapp.modules.velocity.repository.ReferralVelocityEnforcementReposi
 import com.hyrrapp.modules.velocity.repository.ReferralVelocityEventRepository;
 import com.hyrrapp.modules.velocity.repository.ReferralVelocityPolicyRepository;
 import com.hyrrapp.modules.velocity.service.ReferralVelocityService;
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
-import java.util.concurrent.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
@@ -41,41 +50,24 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
 
     public static final int MAX_FALLBACK_BUCKETS = 20_000;
     private final ConcurrentHashMap<String, InMemoryBucket> localBuckets = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService cleanupExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "referral-velocity-fallback-cleaner");
-        t.setDaemon(true);
-        return t;
-    });
-
-    {
-        cleanupExecutor.scheduleAtFixedRate(this::evictStaleBuckets, 60, 60, TimeUnit.SECONDS);
-    }
-
-    @PreDestroy
-    public void cleanup() {
-        try {
-            cleanupExecutor.shutdownNow();
-        } catch (Exception ignored) {
-        }
-    }
 
     static class InMemoryBucket {
         final AtomicInteger count = new AtomicInteger(0);
         volatile long windowStartEpochSecond = Instant.now().getEpochSecond();
         volatile long lastAccessedEpochSecond = Instant.now().getEpochSecond();
 
-        int increment(int windowSeconds) {
+        synchronized int increment(int windowSeconds) {
             long currentSecond = Instant.now().getEpochSecond();
             this.lastAccessedEpochSecond = currentSecond;
             if (currentSecond - windowStartEpochSecond >= windowSeconds) {
-                synchronized (this) {
-                    if (currentSecond - windowStartEpochSecond >= windowSeconds) {
-                        count.set(0);
-                        windowStartEpochSecond = currentSecond;
-                    }
-                }
+                count.set(0);
+                windowStartEpochSecond = currentSecond;
             }
             return count.incrementAndGet();
+        }
+
+        synchronized int currentCount(int windowSeconds) {
+            return Instant.now().getEpochSecond() - windowStartEpochSecond >= windowSeconds ? 0 : count.get();
         }
 
         long getRemainingSeconds(int windowSeconds) {
@@ -89,16 +81,27 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
         }
     }
 
-    private void evictStaleBuckets() {
+    @Scheduled(fixedDelay = 60_000)
+    public void evictStaleBuckets() {
         long now = Instant.now().getEpochSecond();
         localBuckets.entrySet().removeIf(entry -> entry.getValue().isStale(now));
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public VelocityDecisionDto checkVelocity(VelocityCheckRequest request) {
+        return evaluateVelocity(request, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VelocityDecisionDto checkSelfVelocity(VelocityCheckRequest request) {
+        return evaluateVelocity(request, true);
+    }
+
+    private VelocityDecisionDto evaluateVelocity(VelocityCheckRequest request, boolean selfCheck) {
         if (request == null || request.getActivityType() == null) {
-            return VelocityDecisionDto.defaultAllow(VelocityActivityType.REFERRAL_SUBMISSION);
+            throw new BadRequestException("Velocity activity type is required");
         }
 
         VelocityActivityType activityType = request.getActivityType();
@@ -109,20 +112,14 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
 
         // 1. Check if actor is currently subjected to an active temporary block
         Optional<ReferralVelocityEnforcementEntity> activeEnforcement = enforcementRepository
-                .findFirstByActorIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
-                        actorId, activityType, LocalDateTime.now()
+                .findFirstByActorIdAndCompanyIdAndActivityTypeAndActiveTrueAndBlockedUntilAfter(
+                        actorId, companyId, activityType, LocalDateTime.now()
                 );
-
-        if (activeEnforcement.isEmpty() && actorId != null) {
-            activeEnforcement = enforcementRepository
-                    .findFirstByActorIdAndActiveTrueAndBlockedUntilAfter(actorId, LocalDateTime.now());
-        }
 
         if (activeEnforcement.isPresent()) {
             ReferralVelocityEnforcementEntity enf = activeEnforcement.get();
             long remainingBlockSeconds = Math.max(1, Duration.between(LocalDateTime.now(), enf.getBlockedUntil()).toSeconds());
-            log.warn("Referral velocity check blocked: actor {} is currently under active enforcement {}",
-                    actorId, enf.getEnforcementReference());
+            log.warn("Referral velocity check blocked by active enforcement {}", enf.getEnforcementReference());
 
             return VelocityDecisionDto.builder()
                     .allowed(false)
@@ -143,8 +140,19 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
             policies = getDefaultFallbackPolicies(activityType, companyId);
         }
 
+        // Client self-checks must not consume counters shared with other users.
+        if (selfCheck) {
+            policies = new ArrayList<>(policies.stream()
+                    .filter(policy -> policy.getScope() == VelocityPolicyScope.PER_ACCOUNT)
+                    .toList());
+        }
+
         if (policies.isEmpty()) {
-            return VelocityDecisionDto.defaultAllow(activityType);
+            VelocityDecisionDto decision = VelocityDecisionDto.defaultAllow(activityType);
+            if (selfCheck) {
+                decision.setReason("No account policy applies; shared policies are checked during the operation");
+            }
+            return decision;
         }
 
         // 3. Sort by scope precedence: PER_ACCOUNT (1) > PER_LINK (2) > PER_CAMPAIGN (3) > PER_COMPANY (4) > GLOBAL (5)
@@ -157,17 +165,20 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
             }
 
             String rateKey = buildRateLimitKey(policy, actorId, companyId, request.getResourceId());
-            int observedCount = incrementCounter(rateKey, policy.getWindowSeconds());
+            int observedCount = selfCheck ? peekCounter(rateKey, policy.getWindowSeconds()) + 1
+                    : incrementCounter(rateKey, policy.getWindowSeconds());
             long retryAfterSeconds = calculateRetryAfterSeconds(rateKey, policy.getWindowSeconds());
 
             if (observedCount > policy.getMaxOperations()) {
-                log.warn("Velocity threshold exceeded: policy={}, activity={}, actor={}, observed={}, max={}, mode={}",
-                        policy.getPolicyCode(), activityType, actorId, observedCount, policy.getMaxOperations(), policy.getEnforcementMode());
+                log.warn("Velocity threshold exceeded: policy={}, activity={}, observed={}, max={}, mode={}",
+                        policy.getPolicyCode(), activityType, observedCount, policy.getMaxOperations(), policy.getEnforcementMode());
 
                 if (policy.getEnforcementMode() == VelocityEnforcementMode.MONITOR_ONLY) {
-                    recordEvent(policy, actorId, companyId, request.getResourceId(), rateKey, observedCount,
-                            VelocityEnforcementAction.ALLOW, null,
-                            "[MONITOR_ONLY] Threshold exceeded (" + observedCount + "/" + policy.getMaxOperations() + ")");
+                    if (!selfCheck) {
+                        recordEvent(policy, actorId, companyId, request.getResourceId(), rateKey, observedCount,
+                                VelocityEnforcementAction.ALLOW, null,
+                                "[MONITOR_ONLY] Threshold exceeded (" + observedCount + "/" + policy.getMaxOperations() + ")");
+                    }
                     continue;
                 }
 
@@ -175,7 +186,7 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
                 VelocityEnforcementAction action = policy.getAction() != null ? policy.getAction() : VelocityEnforcementAction.THROTTLE;
                 LocalDateTime blockedUntil = null;
 
-                if (action == VelocityEnforcementAction.TEMPORARILY_BLOCK) {
+                if (action == VelocityEnforcementAction.TEMPORARILY_BLOCK && !selfCheck) {
                     int blockDuration = policy.getBlockDurationSeconds() != null && policy.getBlockDurationSeconds() > 0
                             ? policy.getBlockDurationSeconds()
                             : 1800;
@@ -199,8 +210,10 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
                     retryAfterSeconds = blockDuration;
                 }
 
-                recordEvent(policy, actorId, companyId, request.getResourceId(), rateKey, observedCount, action,
-                        blockedUntil, "Rate limit exceeded (" + observedCount + "/" + policy.getMaxOperations() + " in " + policy.getWindowSeconds() + "s). Action: " + action);
+                if (!selfCheck) {
+                    recordEvent(policy, actorId, companyId, request.getResourceId(), rateKey, observedCount, action,
+                            blockedUntil, "Rate limit exceeded (" + observedCount + "/" + policy.getMaxOperations() + " in " + policy.getWindowSeconds() + "s). Action: " + action);
+                }
 
                 boolean isAllowed = (action == VelocityEnforcementAction.REFER_FOR_RISK_ASSESSMENT || action == VelocityEnforcementAction.ALLOW_AND_RECORD);
 
@@ -221,23 +234,35 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
 
         // All active policies satisfied
         ReferralVelocityPolicyEntity primaryPolicy = policies.get(0);
-        return VelocityDecisionDto.allow(
+        VelocityDecisionDto decision = VelocityDecisionDto.allow(
                 activityType,
                 1,
                 primaryPolicy.getMaxOperations(),
                 primaryPolicy.getWindowSeconds()
         );
+        if (selfCheck) {
+            decision.setReason("Account policy allows this self-check; shared policies are checked during the operation");
+        }
+        return decision;
     }
 
     private String buildRateLimitKey(ReferralVelocityPolicyEntity policy, String actorId, Long companyId, String resourceId) {
-        String base = "ref:vel:" + policy.getActivityType().name().toLowerCase();
-        return switch (policy.getScope()) {
+        String base = "ref:vel:" + policy.getActivityType().name().toLowerCase()
+                + ":co:" + (companyId == null ? "global" : companyId)
+                + ":policy:" + policy.getPolicyCode();
+        String material = switch (policy.getScope()) {
             case PER_ACCOUNT -> base + ":act:" + (actorId != null ? actorId : "anonymous");
             case PER_LINK -> base + ":link:" + (resourceId != null ? resourceId : "all");
             case PER_CAMPAIGN -> base + ":camp:" + (resourceId != null ? resourceId : "all");
-            case PER_COMPANY -> base + ":co:" + (companyId != null ? companyId : "global");
+            case PER_COMPANY -> base;
             case GLOBAL -> base + ":global";
         };
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(material.getBytes(StandardCharsets.UTF_8));
+            return "ref:vel:v2:" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Required SHA-256 digest is unavailable", ex);
+        }
     }
 
     private int incrementCounter(String rateKey, int windowSeconds) {
@@ -245,20 +270,45 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
         if (cacheService != null && cacheService.isAvailable()) {
             try {
                 Long val = cacheService.increment(rateKey, 1, windowSeconds);
-                if (val != null) {
-                    return val.intValue();
+                if (val != null && val >= 0) {
+                    return val > Integer.MAX_VALUE ? Integer.MAX_VALUE : val.intValue();
                 }
             } catch (Exception ex) {
-                log.warn("Redis increment failed for key {}; falling back to bounded in-memory counter: {}", rateKey, ex.getMessage());
+                log.error("Referral velocity counter unavailable", ex);
             }
+            throw new ServiceUnavailableException("Referral velocity counter is unavailable");
+        }
+        if (cacheService != null) {
+            throw new ServiceUnavailableException("Referral velocity counter is unavailable");
         }
 
         // In-memory bounded fallback
-        if (localBuckets.size() > MAX_FALLBACK_BUCKETS) {
+        if (localBuckets.size() >= MAX_FALLBACK_BUCKETS) {
             evictStaleBuckets();
+            if (localBuckets.size() >= MAX_FALLBACK_BUCKETS && !localBuckets.containsKey(rateKey)) {
+                throw new ServiceUnavailableException("Referral velocity counter capacity exceeded");
+            }
         }
         InMemoryBucket bucket = localBuckets.computeIfAbsent(rateKey, k -> new InMemoryBucket());
         return bucket.increment(windowSeconds);
+    }
+
+    private int peekCounter(String rateKey, int windowSeconds) {
+        CacheService cacheService = cacheServiceProvider.getIfAvailable();
+        if (cacheService != null) {
+            if (!cacheService.isAvailable()) {
+                throw new ServiceUnavailableException("Referral velocity counter is unavailable");
+            }
+            try {
+                String value = cacheService.getString(rateKey).orElse("0");
+                long observed = Long.parseLong(value);
+                return (int) Math.min(Integer.MAX_VALUE - 1L, Math.max(0L, observed));
+            } catch (NumberFormatException ex) {
+                throw new ServiceUnavailableException("Referral velocity counter is invalid", ex);
+            }
+        }
+        InMemoryBucket bucket = localBuckets.get(rateKey);
+        return bucket == null ? 0 : bucket.currentCount(windowSeconds);
     }
 
     private long calculateRetryAfterSeconds(String rateKey, int windowSeconds) {
@@ -280,8 +330,7 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
             LocalDateTime blockedUntil,
             String reason
     ) {
-        try {
-            ReferralVelocityEventEntity event = ReferralVelocityEventEntity.builder()
+        ReferralVelocityEventEntity event = ReferralVelocityEventEntity.builder()
                     .eventReference("VLE-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase())
                     .companyId(companyId)
                     .activityType(policy.getActivityType())
@@ -298,10 +347,7 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
                     .createdAt(LocalDateTime.now())
                     .build();
 
-            eventRepository.save(event);
-        } catch (Exception ex) {
-            log.error("Failed to record referral velocity event: {}", ex.getMessage());
-        }
+        eventRepository.save(event);
     }
 
     private List<ReferralVelocityPolicyEntity> getDefaultFallbackPolicies(VelocityActivityType activityType, Long companyId) {
@@ -415,19 +461,27 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
     @Transactional(readOnly = true)
     public ReferralVelocityPolicyDto getPolicyById(Long id) {
         ReferralVelocityPolicyEntity entity = policyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Velocity policy not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Velocity policy not found with ID: " + id));
         return toPolicyDto(entity);
     }
 
     @Override
     @Transactional
     public ReferralVelocityPolicyDto createPolicy(CreateVelocityPolicyRequest request) {
-        if (policyRepository.findByPolicyCode(request.getPolicyCode()).isPresent()) {
-            throw new IllegalArgumentException("A velocity policy with code '" + request.getPolicyCode() + "' already exists");
+        if (request == null || request.getPolicyCode() == null || request.getPolicyCode().isBlank()
+                || request.getPolicyName() == null || request.getPolicyName().isBlank()
+                || request.getActivityType() == null || request.getScope() == null
+                || request.getMaxOperations() == null || request.getMaxOperations() < 1 || request.getMaxOperations() > 100000
+                || request.getWindowSeconds() == null || request.getWindowSeconds() < 1 || request.getWindowSeconds() > 86400) {
+            throw new BadRequestException("Invalid referral velocity policy configuration");
+        }
+        String policyCode = request.getPolicyCode().trim().toUpperCase(Locale.ROOT);
+        if (policyRepository.findByPolicyCode(policyCode).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Referral velocity policy code already exists");
         }
 
         ReferralVelocityPolicyEntity entity = ReferralVelocityPolicyEntity.builder()
-                .policyCode(request.getPolicyCode().trim().toUpperCase())
+                .policyCode(policyCode)
                 .policyName(request.getPolicyName().trim())
                 .description(request.getDescription())
                 .activityType(request.getActivityType())
@@ -451,7 +505,7 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
     @Transactional
     public ReferralVelocityPolicyDto updatePolicy(Long id, UpdateVelocityPolicyRequest request) {
         ReferralVelocityPolicyEntity entity = policyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Velocity policy not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Velocity policy not found with ID: " + id));
 
         if (request.getPolicyName() != null && !request.getPolicyName().isBlank()) {
             entity.setPolicyName(request.getPolicyName().trim());
@@ -486,7 +540,7 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
     @Transactional
     public ReferralVelocityPolicyDto togglePolicyStatus(Long id, boolean active) {
         ReferralVelocityPolicyEntity entity = policyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Velocity policy not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Velocity policy not found with ID: " + id));
         entity.setActive(active);
         entity.setUpdatedAt(LocalDateTime.now());
         return toPolicyDto(policyRepository.save(entity));
@@ -495,15 +549,17 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
     @Override
     @Transactional(readOnly = true)
     public ReferralVelocityMetricsDto getMetrics(Long companyId) {
-        long totalEvents = eventRepository.count();
-        long throttledEvents = eventRepository.countByActionTaken(VelocityEnforcementAction.THROTTLE);
-        long blockedEvents = eventRepository.countByActionTaken(VelocityEnforcementAction.TEMPORARILY_BLOCK);
-        long riskReferred = eventRepository.countByActionTaken(VelocityEnforcementAction.REFER_FOR_RISK_ASSESSMENT);
-        long activeEnforcements = enforcementRepository.countByActiveTrue();
+        long totalEvents = companyId == null ? eventRepository.count() : eventRepository.countByCompanyId(companyId);
+        long throttledEvents = countByAction(companyId, VelocityEnforcementAction.THROTTLE);
+        long blockedEvents = countByAction(companyId, VelocityEnforcementAction.TEMPORARILY_BLOCK);
+        long riskReferred = countByAction(companyId, VelocityEnforcementAction.REFER_FOR_RISK_ASSESSMENT);
+        long activeEnforcements = companyId == null ? enforcementRepository.countByActiveTrue()
+                : enforcementRepository.countByCompanyIdAndActiveTrue(companyId);
 
         Map<String, Long> eventsByActivity = new HashMap<>();
         for (VelocityActivityType type : VelocityActivityType.values()) {
-            long count = eventRepository.countByActivityType(type);
+            long count = companyId == null ? eventRepository.countByActivityType(type)
+                    : eventRepository.countByCompanyIdAndActivityType(companyId, type);
             eventsByActivity.put(type.name(), count);
         }
 
@@ -517,16 +573,26 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
                 .build();
     }
 
+    private long countByAction(Long companyId, VelocityEnforcementAction action) {
+        return companyId == null ? eventRepository.countByActionTaken(action)
+                : eventRepository.countByCompanyIdAndActionTaken(companyId, action);
+    }
+
     @Override
     @Transactional(readOnly = true)
-    public Page<ReferralVelocityEventEntity> getEvents(
+    public Page<ReferralVelocityEventDto> getEvents(
             Long companyId,
             VelocityActivityType activityType,
             VelocityEnforcementAction action,
             String actorId,
             Pageable pageable
     ) {
-        return eventRepository.searchEvents(companyId, activityType, action, actorId, pageable);
+        return eventRepository.searchEvents(companyId, activityType, action, actorId, pageable)
+                .map(event -> new ReferralVelocityEventDto(
+                        event.getId(), event.getEventReference(), event.getCompanyId(), event.getActivityType(),
+                        event.getScope(), event.getActorId(), event.getResourceId(), event.getRateLimitKey(),
+                        event.getObservedCount(), event.getMaxLimit(), event.getWindowSeconds(),
+                        event.getActionTaken(), event.getBlockedUntil(), event.getDecisionReason(), event.getCreatedAt()));
     }
 
     @Override
@@ -546,7 +612,11 @@ public class ReferralVelocityServiceImpl implements ReferralVelocityService {
     @Transactional
     public ReferralVelocityEnforcementDto releaseEnforcement(Long id, String releasedBy, ReleaseEnforcementRequest request) {
         ReferralVelocityEnforcementEntity enforcement = enforcementRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Enforcement record not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Enforcement record not found with ID: " + id));
+
+        if (Boolean.FALSE.equals(enforcement.getActive())) {
+            return toEnforcementDto(enforcement);
+        }
 
         enforcement.setActive(false);
         enforcement.setReleasedAt(LocalDateTime.now());

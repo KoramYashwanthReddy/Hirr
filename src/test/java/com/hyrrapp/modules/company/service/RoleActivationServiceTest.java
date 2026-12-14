@@ -10,7 +10,7 @@ import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.RoleActivationProfileRepository;
+import com.hyrrapp.modules.company.repository.RoleActivationJsonStore;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -39,7 +39,7 @@ import static org.mockito.Mockito.*;
 class RoleActivationServiceTest {
 
     @Mock
-    private RoleActivationProfileRepository activationRepository;
+    private RoleActivationJsonStore activationRepository;
     @Mock
     private CompanyInvitationRepository invitationRepository;
     @Mock
@@ -54,6 +54,8 @@ class RoleActivationServiceTest {
     private JwtTokenProvider tokenProvider;
     @Mock
     private EmailCommunicationService emailService;
+    @Mock
+    private com.hyrrapp.modules.notification.service.NotificationService notificationService;
     @Mock
     private SuperAdminAuditLogService auditLogService;
     @Mock
@@ -75,6 +77,7 @@ class RoleActivationServiceTest {
                 .lastName("Williams")
                 .name("Sarah Williams")
                 .role(Role.USER)
+                .active(true)
                 .build();
 
         testCompany = Company.builder()
@@ -100,7 +103,7 @@ class RoleActivationServiceTest {
     @Test
     @DisplayName("Initiate Role Activation with Valid Token - Success")
     void initiateActivation_Success() {
-        when(invitationRepository.findByToken("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
         when(activationRepository.findByInvitationId(1L)).thenReturn(Optional.empty());
 
         when(activationRepository.save(any(RoleActivationProfile.class))).thenAnswer(inv -> {
@@ -126,9 +129,10 @@ class RoleActivationServiceTest {
         User anotherUser = User.builder()
                 .id(101L)
                 .email("wrong@example.com")
+                .active(true)
                 .build();
 
-        when(invitationRepository.findByToken("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
 
         assertThrows(BadRequestException.class, () -> {
             roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", anotherUser);
@@ -150,8 +154,13 @@ class RoleActivationServiceTest {
                 .roleData("{\"jobTitle\":\"Senior Recruiter\",\"department\":\"Engineering\"}")
                 .build();
 
-        when(activationRepository.findById(200L)).thenReturn(Optional.of(profile));
-        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.empty());
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.of(
+                CompanyMember.builder().id(300L).company(testCompany).user(testUser)
+                        .role(CompanyRole.RECRUITER).status(CompanyMemberStatus.PENDING)
+                        .activationData(Map.of("invitationId", 1L)).build()));
         when(memberRepository.save(any(CompanyMember.class))).thenAnswer(i -> {
             CompanyMember m = i.getArgument(0);
             m.setId(300L);
@@ -185,5 +194,134 @@ class RoleActivationServiceTest {
         verify(memberRepository).save(any(CompanyMember.class));
         verify(invitationRepository).save(testInvitation);
         verify(activationRepository).save(profile);
+        verify(invitationRepository).findByTokenForUpdate("SECURE_INVITE_TOKEN_123");
+    }
+
+    @Test
+    void existingOwnerCannotBeDemotedByRoleActivation() {
+        RoleActivationProfile profile = readyProfile();
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.of(
+                CompanyMember.builder().company(testCompany).user(testUser)
+                        .role(CompanyRole.COMPANY_OWNER).status(CompanyMemberStatus.ACTIVE).build()));
+
+        assertThrows(BadRequestException.class,
+                () -> roleActivationService.confirmAndActivateRole(200L, new ConfirmActivationRequest(true), testUser));
+        verify(memberRepository, never()).save(any());
+        verify(invitationRepository, never()).save(any());
+        verify(tokenProvider, never()).generateToken(any());
+    }
+
+    @Test
+    void mismatchedProfileRoleCannotEscalateInvitation() {
+        RoleActivationProfile profile = readyProfile();
+        profile.setTargetRole(CompanyRole.COMPANY_ADMIN);
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+
+        assertThrows(com.hyrrapp.common.exception.UnauthorizedException.class,
+                () -> roleActivationService.confirmAndActivateRole(200L, new ConfirmActivationRequest(true), testUser));
+        verifyNoInteractions(memberRepository, tokenProvider);
+    }
+
+    @Test
+    void revokedInvitationCannotActivateAfterProfileWasPrepared() {
+        RoleActivationProfile profile = readyProfile();
+        testInvitation.setStatus(InvitationStatus.REVOKED);
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+
+        assertThrows(BadRequestException.class,
+                () -> roleActivationService.confirmAndActivateRole(200L, new ConfirmActivationRequest(true), testUser));
+        verifyNoInteractions(memberRepository, tokenProvider);
+    }
+
+    @Test
+    void revokedInvitationCannotContinueActivationSteps() {
+        RoleActivationProfile profile = readyProfile();
+        profile.setStatus(ActivationStatus.IN_PROGRESS);
+        testInvitation.setStatus(InvitationStatus.REVOKED);
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+
+        assertThrows(BadRequestException.class,
+                () -> roleActivationService.updateActivationStep(200L,
+                        UpdateActivationStepRequest.builder().step(2).firstName("Changed").build(), testUser));
+        verify(userRepository, never()).save(any());
+        verify(activationRepository, never()).save(any());
+    }
+
+    @Test
+    void initiationRejectsExistingMembershipAndOwnerInvitation() {
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.of(
+                CompanyMember.builder().company(testCompany).user(testUser)
+                        .role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build()));
+        assertThrows(BadRequestException.class,
+                () -> roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", testUser));
+        verify(activationRepository, never()).save(any());
+
+        testInvitation.setRole(CompanyRole.COMPANY_OWNER);
+        assertThrows(BadRequestException.class,
+                () -> roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", testUser));
+    }
+
+    @Test
+    void acceptedInvitationContinuesOnboardingWithoutSecondRoleGrant() {
+        testInvitation.setStatus(InvitationStatus.ACCEPTED);
+        CompanyMember existing = CompanyMember.builder().id(300L).company(testCompany).user(testUser)
+                .role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build();
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.of(existing));
+        when(activationRepository.findByInvitationId(1L)).thenReturn(Optional.empty());
+        when(activationRepository.save(any(RoleActivationProfile.class))).thenAnswer(call -> {
+            RoleActivationProfile saved = call.getArgument(0);
+            saved.setId(200L);
+            return saved;
+        });
+
+        RoleActivationResponse started = roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", testUser);
+        assertEquals(200L, started.getActivationId());
+        RoleActivationProfile profile = readyProfile();
+        when(activationRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(profile));
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByUserId(100L)).thenReturn(List.of(existing));
+        when(tokenProvider.generateToken(any())).thenReturn("issued-token");
+
+        Map<String, Object> result = roleActivationService.confirmAndActivateRole(
+                200L, new ConfirmActivationRequest(true), testUser);
+        assertEquals("issued-token", result.get("token"));
+        assertEquals(300L, result.get("membershipId"));
+        verify(memberRepository, never()).save(any());
+        verify(invitationRepository, never()).save(testInvitation);
+        verify(companyRepository, never()).save(any());
+    }
+
+    @Test
+    void acceptedInvitationCannotOnboardAfterMembershipRoleChanges() {
+        testInvitation.setStatus(InvitationStatus.ACCEPTED);
+        CompanyMember changed = CompanyMember.builder().company(testCompany).user(testUser)
+                .role(CompanyRole.INTERVIEWER).status(CompanyMemberStatus.ACTIVE).build();
+        when(invitationRepository.findByTokenForUpdate("SECURE_INVITE_TOKEN_123"))
+                .thenReturn(Optional.of(testInvitation));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.of(changed));
+
+        assertThrows(com.hyrrapp.common.exception.UnauthorizedException.class,
+                () -> roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", testUser));
+        verify(activationRepository, never()).save(any());
+    }
+
+    private RoleActivationProfile readyProfile() {
+        return RoleActivationProfile.builder()
+                .id(200L).user(testUser).company(testCompany).invitation(testInvitation)
+                .targetRole(CompanyRole.RECRUITER).status(ActivationStatus.READY_FOR_REVIEW)
+                .currentStep(4).completionPercentage(100).roleData("{}")
+                .build();
     }
 }

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSystemAdminPlans } from '../../../../system-admin/hooks/useSystemAdminPlans';
 import { PlansHeaderSection } from '../../../../system-admin/components/plans/PlansHeaderSection';
 import { PlanCard } from '../../../../system-admin/components/plans/PlanCard';
 import { PlanDetailsModal } from '../../../../system-admin/components/plans/PlanDetailsModal';
-import { CreatePlanModal } from '../../../../system-admin/components/plans/CreatePlanModal';
 import { PlanDefinition } from '../../../../system-admin/types/system-admin-billing.types';
 import { AdminConsoleLayout } from '../../../../system-admin/../components/AdminConsoleLayout';
 import { systemAdminStyles } from '../../../../system-admin/styles/system-admin.styles';
@@ -17,12 +17,12 @@ export interface SystemAdminPlansPageProps {
 export const SystemAdminPlansPage: React.FC<SystemAdminPlansPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
+  const navigate = useNavigate();
   const {
-    plans, allPlans, loading, error, actionSuccess, clearActionSuccess,
-    audienceFilter, setAudienceFilter, updatePlanStatus, createPlan,
+    plans, allPlans, featuresByPlan, loading, error, actionSuccess, clearActionSuccess,
+    audienceFilter, setAudienceFilter, updatePlanStatus,
   } = useSystemAdminPlans();
   const [selectedPlan, setSelectedPlan] = useState<PlanDefinition | null>(null);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   return (
     <AdminConsoleLayout activeRole={activeRole} pageTitle="Plan Catalog">
@@ -38,7 +38,7 @@ export const SystemAdminPlansPage: React.FC<SystemAdminPlansPageProps> = ({
             </button>
           </div>
         )}
-        <PlansHeaderSection plans={allPlans} audienceFilter={audienceFilter} onAudienceChange={setAudienceFilter} onCreateNewPlan={() => setCreateModalOpen(true)} />
+        <PlansHeaderSection plans={allPlans} audienceFilter={audienceFilter} onAudienceChange={setAudienceFilter} onCreateNewPlan={() => navigate('/system-admin/subscriptions/plan-builder?create=1')} />
         {loading ? (
           <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
             <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -55,14 +55,13 @@ export const SystemAdminPlansPage: React.FC<SystemAdminPlansPageProps> = ({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {plans.map((p: PlanDefinition) => (
-              <PlanCard key={p.id} plan={p} onSelect={setSelectedPlan} onStatusChange={updatePlanStatus} />
+              <PlanCard key={p.id} plan={p} enabledFeatures={featuresByPlan[p.id]} onSelect={setSelectedPlan} onStatusChange={updatePlanStatus} />
             ))}
           </div>
         )}
         <SystemAdminFooterSection />
       </main>
       <PlanDetailsModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
-      <CreatePlanModal isOpen={createModalOpen} onClose={() => setCreateModalOpen(false)} onSubmit={createPlan} />
     </AdminConsoleLayout>
   );
 };

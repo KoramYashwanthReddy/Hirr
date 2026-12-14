@@ -18,10 +18,10 @@ import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.controller.HiringManagerController;
 import com.hyrrapp.modules.hiringmanager.dto.*;
 import com.hyrrapp.modules.hiringmanager.entity.JobRequisition;
-import com.hyrrapp.modules.hiringmanager.entity.JobRequisitionAudit;
+import com.hyrrapp.modules.hiringmanager.document.RequisitionAuditEntry;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionPriority;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
-import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionAuditRepository;
+import com.hyrrapp.modules.hiringmanager.store.RequisitionAuditStore;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionRepository;
 import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
 import com.hyrrapp.modules.hiringmanager.service.impl.JobRequisitionServiceImpl;
@@ -63,7 +63,7 @@ import static org.mockito.Mockito.*;
 class HiringManagerRequisitionWorkspaceIntegrationTest {
 
     @Mock private JobRequisitionRepository requisitionRepository;
-    @Mock private JobRequisitionAuditRepository auditRepository;
+    @Mock private RequisitionAuditStore auditRepository;
     @Mock private CompanyRepository companyRepository;
     @Mock private UserRepository userRepository;
     @Mock private CompanyMemberRepository companyMemberRepository;
@@ -77,7 +77,7 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
     @Mock private com.hyrrapp.modules.billing.repository.BillingAccountRepository billingAccountRepository;
     @Mock private com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService;
     @Mock private com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService workflowService;
-    @Mock private com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository approvalStageRepository;
+    @Mock private com.hyrrapp.modules.hiringmanager.store.ApprovalChainJsonStore approvalStageRepository;
 
     private JobRequisitionService requisitionService;
     private HiringManagerController hiringManagerController;
@@ -374,7 +374,7 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
             assertThat(res.getTitle()).isEqualTo("Staff Frontend Engineer");
 
             // Verify audit entry created
-            verify(auditRepository).save(any(JobRequisitionAudit.class));
+            verify(auditRepository).save(any(RequisitionAuditEntry.class));
         }
 
         @Test
@@ -617,14 +617,14 @@ class HiringManagerRequisitionWorkspaceIntegrationTest {
         void testGetRequisitionAudits() {
             when(requisitionRepository.findByIdAndCompanyId(201L, 1L)).thenReturn(Optional.of(draftRequisition));
 
-            JobRequisitionAudit a1 = JobRequisitionAudit.builder()
+            RequisitionAuditEntry a1 = RequisitionAuditEntry.builder()
                     .id(1L)
                     .action("CREATED")
                     .actorName("Hiring Manager")
                     .timestamp(LocalDateTime.now().minusHours(2))
                     .build();
 
-            JobRequisitionAudit a2 = JobRequisitionAudit.builder()
+            RequisitionAuditEntry a2 = RequisitionAuditEntry.builder()
                     .id(2L)
                     .action("SUBMITTED")
                     .actorName("Hiring Manager")

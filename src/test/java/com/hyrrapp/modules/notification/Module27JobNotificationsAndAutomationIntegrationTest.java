@@ -49,7 +49,7 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.JobAlert;
-import com.hyrrapp.modules.user.repository.JobAlertDeliveryRepository;
+import com.hyrrapp.modules.user.store.AlertDispatchStore;
 import com.hyrrapp.modules.user.repository.JobAlertRepository;
 import com.hyrrapp.modules.user.service.JobAlertService;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,7 +111,7 @@ public class Module27JobNotificationsAndAutomationIntegrationTest {
     private JobAlertRepository jobAlertRepository;
 
     @Autowired
-    private JobAlertDeliveryRepository jobAlertDeliveryRepository;
+    private AlertDispatchStore jobAlertDeliveryRepository;
 
     @Autowired
     private NotificationRepository notificationRepository;

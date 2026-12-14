@@ -80,7 +80,7 @@ public class RecruiterController {
     private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
+    private com.hyrrapp.modules.user.repository.UserProfileJsonStore userProfileRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
@@ -739,23 +739,6 @@ public class RecruiterController {
                 .toList();
         Page<JobApplicationResponse> dtoPage = new PageImpl<>(dtoList, pageable, apps.getTotalElements());
         return ResponseEntity.ok(ApiResponse.success("Applications retrieved successfully", PageResponse.of(dtoPage)));
-    }
-
-    @PutMapping("/applications/{id}/status")
-    @Transactional
-    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateApplicationStatus(
-            @PathVariable Long id,
-            @RequestParam ApplicationStatus status,
-            @AuthenticationPrincipal UserPrincipal userPrincipal) {
-
-        JobApplication application = jobApplicationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + id));
-
-        applicationRecruiterAuthorization.authorizeApplication(application, userPrincipal.getUsername(), "UPDATE_APPLICATION_STATUS");
-
-        application.setStatus(status);
-        JobApplication updated = jobApplicationRepository.save(application);
-        return ResponseEntity.ok(ApiResponse.success("Application status updated successfully", JobApplicationResponse.fromEntity(updated)));
     }
 
     @GetMapping("/pipeline")

@@ -26,7 +26,7 @@ export const IntegrationHubKpiCards: React.FC<Props> = ({ health, overview, load
     {
       label: 'OPERATIONAL SERVICES',
       value: loading ? '…' : String(operationalServices),
-      sub: `${health?.uptimePercentage ?? '99.98'}% SLA availability`,
+      sub: health?.uptimePercentage != null ? `${health.uptimePercentage}% SLA availability` : 'Live service health',
       icon: Zap,
       iconColor: 'text-emerald-600',
       iconBg: 'bg-emerald-50',

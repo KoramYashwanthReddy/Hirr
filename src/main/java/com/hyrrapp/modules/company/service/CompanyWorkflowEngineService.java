@@ -34,7 +34,7 @@ public class CompanyWorkflowEngineService {
     private final VerificationAuditEventRepository auditEventRepository;
     private final VerificationReviewRepository reviewRepository;
     private final CompanyRepository companyRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final VerificationChangeRequestRepository changeRequestRepository;
     private final VerificationWorkflowVersionRepository workflowVersionRepository;
     private final NotificationService notificationService;

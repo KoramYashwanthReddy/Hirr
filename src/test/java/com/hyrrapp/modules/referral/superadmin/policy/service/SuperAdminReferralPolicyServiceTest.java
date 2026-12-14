@@ -113,7 +113,7 @@ class SuperAdminReferralPolicyServiceTest {
                 .updatedAt(LocalDateTime.now())
                 .build();
 
-        when(policyRepository.searchPolicies(eq(GlobalPolicyCategory.ELIGIBILITY_CRITERIA), eq(GlobalPolicyStatus.ACTIVE), eq("GLOBAL"), any()))
+        when(policyRepository.searchPolicies(eq(GlobalPolicyCategory.ELIGIBILITY_CRITERIA), eq(GlobalPolicyStatus.ACTIVE), eq("%global%"), any()))
                 .thenReturn(new PageImpl<>(List.of(entity)));
 
         Page<GlobalPolicySummaryDto> results = policyService.searchPolicies(

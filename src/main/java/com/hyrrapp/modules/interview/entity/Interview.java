@@ -47,7 +47,7 @@ public class Interview {
     @JoinColumn(name = "application_id", nullable = false)
     private JobApplication application;
 
-    @Column(name = "application_id", insertable = false, updatable = false)
+    @Column(name = "application_id", insertable = false, updatable = false, nullable = false)
     private Long applicationId;
 
     @Column(name = "company_id")

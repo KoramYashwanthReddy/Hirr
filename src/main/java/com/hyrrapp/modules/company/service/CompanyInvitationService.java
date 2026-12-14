@@ -12,7 +12,7 @@ import com.hyrrapp.modules.company.dto.InvitationResponse;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -41,7 +41,7 @@ public class CompanyInvitationService {
     private final CompanyInvitationRepository invitationRepository;
     private final CompanyMemberRepository memberRepository;
     private final CompanyRepository companyRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
@@ -93,7 +93,7 @@ public class CompanyInvitationService {
         }
 
         // Revoke all previous pending invitations for this email safely
-        List<CompanyInvitation> existingPending = invitationRepository.findAllByCompanyIdAndEmailAndStatus(companyId, normalizedEmail, InvitationStatus.PENDING);
+        List<CompanyInvitation> existingPending = invitationRepository.findByCompanyAndEmailAndStatusForUpdate(companyId, normalizedEmail, InvitationStatus.PENDING);
         for (CompanyInvitation existing : existingPending) {
             existing.setStatus(InvitationStatus.REVOKED);
             invitationRepository.save(existing);
@@ -234,6 +234,10 @@ public class CompanyInvitationService {
             throw new BadRequestException("Invitation has expired. Please request a new invitation.");
         }
 
+        if (invitation.getRole() == CompanyRole.COMPANY_OWNER) {
+            throw new BadRequestException("Company ownership requires the ownership-transfer workflow");
+        }
+
         String email = invitation.getEmail();
         Company company = invitation.getCompany();
 
@@ -246,9 +250,13 @@ public class CompanyInvitationService {
                     || !Objects.equals(authenticatedPrincipal.getId(), user.getId())) {
                 throw new UnauthorizedException("Sign in to the invited account before accepting this invitation");
             }
-            if (memberRepository.existsByCompanyIdAndUserId(company.getId(), user.getId())) {
-                throw new BadRequestException("This account is already a company member");
-            }
+            memberRepository.findByCompanyIdAndUserId(company.getId(), user.getId()).ifPresent(member -> {
+                if (member.getStatus() != CompanyMemberStatus.PENDING
+                        || !Objects.equals(String.valueOf(member.getActivationData().get("invitationId")),
+                                String.valueOf(invitation.getId()))) {
+                    throw new BadRequestException("This account is already a company member");
+                }
+            });
         }
         if (user == null) {
             if (password == null || password.isBlank()) {
@@ -260,30 +268,23 @@ public class CompanyInvitationService {
             String lName = (lastName != null) ? lastName.trim() :
                     (invFullName != null && invFullName.contains(" ") ? invFullName.substring(invFullName.indexOf(" ") + 1).trim() : "");
 
-            Role platformRole = switch (invitation.getRole()) {
-                case COMPANY_ADMIN -> Role.COMPANY_ADMIN;
-                case RECRUITER -> Role.RECRUITER;
-                case HIRING_MANAGER -> Role.HIRING_MANAGER;
-                case INTERVIEWER -> Role.INTERVIEWER;
-                default -> Role.USER;
-            };
-
             user = User.builder()
                     .email(email)
                     .password(passwordEncoder.encode(password))
                     .firstName(fName)
                     .lastName(lName)
                     .name((fName + " " + lName).trim())
-                    .role(platformRole)
+                    .role(Role.USER)
                     .active(true)
                     .build();
             user = userRepository.save(user);
             isNewUser = true;
         }
 
-        // Create membership
-        if (!memberRepository.existsByCompanyIdAndUserId(company.getId(), user.getId())) {
-            CompanyMember member = CompanyMember.builder()
+        // Promote this invitation's pending activation membership, or create an active membership.
+        CompanyMember member = memberRepository.findByCompanyIdAndUserId(company.getId(), user.getId()).orElse(null);
+        if (member == null) {
+            member = CompanyMember.builder()
                     .company(company)
                     .user(user)
                     .role(invitation.getRole())
@@ -295,11 +296,18 @@ public class CompanyInvitationService {
                     .joinedAt(LocalDateTime.now())
                     .lastActive(LocalDateTime.now())
                     .build();
-            memberRepository.save(member);
-
-            company.setMembersCount((company.getMembersCount() != null ? company.getMembersCount() : 0) + 1);
-            companyRepository.save(company);
+        } else if (member.getStatus() == CompanyMemberStatus.PENDING
+                && Objects.equals(String.valueOf(member.getActivationData().get("invitationId")),
+                        String.valueOf(invitation.getId()))) {
+            member.setStatus(CompanyMemberStatus.ACTIVE);
+            member.setJoinedAt(LocalDateTime.now());
+            member.setLastActive(LocalDateTime.now());
+        } else {
+            throw new BadRequestException("This account is already a company member");
         }
+        memberRepository.save(member);
+        company.setMembersCount((company.getMembersCount() != null ? company.getMembersCount() : 0) + 1);
+        companyRepository.save(company);
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitationRepository.save(invitation);
@@ -400,7 +408,7 @@ public class CompanyInvitationService {
             requireCompanyAdmin(companyId, actor);
         }
 
-        CompanyInvitation invitation = invitationRepository.findById(invitationId)
+        CompanyInvitation invitation = invitationRepository.findByIdForUpdate(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 
         if (!invitation.getCompany().getId().equals(companyId)) {
@@ -460,7 +468,7 @@ public class CompanyInvitationService {
             requireCompanyAdmin(companyId, actor);
         }
 
-        CompanyInvitation invitation = invitationRepository.findById(invitationId)
+        CompanyInvitation invitation = invitationRepository.findByIdForUpdate(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 
         if (!invitation.getCompany().getId().equals(companyId)) {

@@ -13,7 +13,7 @@ import com.hyrrapp.modules.company.entity.CompanyVerificationCase;
 import com.hyrrapp.modules.company.entity.CompanyVerificationSyncEvent;
 import com.hyrrapp.modules.company.entity.VerificationCaseStatus;
 import com.hyrrapp.modules.company.event.CompanyVerificationStatusChangedEvent;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.repository.CompanyVerificationCaseRepository;
 import com.hyrrapp.modules.company.repository.CompanyVerificationSyncEventRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -35,7 +35,7 @@ public class CompanyVerificationStatusSynchronizationService {
 
     private final CompanyVerificationCaseRepository caseRepository;
     private final CompanyRepository companyRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final CompanyVerificationSyncEventRepository syncEventRepository;
     private final CacheInvalidationService cacheInvalidationService;
     private final DomainEventPublisher domainEventPublisher;
@@ -49,7 +49,7 @@ public class CompanyVerificationStatusSynchronizationService {
     public CompanyVerificationStatusSynchronizationService(
             CompanyVerificationCaseRepository caseRepository,
             CompanyRepository companyRepository,
-            CompanyOnboardingRepository onboardingRepository,
+            CompanyOnboardingJsonStore onboardingRepository,
             CompanyVerificationSyncEventRepository syncEventRepository,
             CacheInvalidationService cacheInvalidationService,
             DomainEventPublisher domainEventPublisher,
@@ -68,7 +68,7 @@ public class CompanyVerificationStatusSynchronizationService {
     public CompanyVerificationStatusSynchronizationService(
             CompanyVerificationCaseRepository caseRepository,
             CompanyRepository companyRepository,
-            CompanyOnboardingRepository onboardingRepository,
+            CompanyOnboardingJsonStore onboardingRepository,
             CompanyVerificationSyncEventRepository syncEventRepository,
             CacheInvalidationService cacheInvalidationService,
             DomainEventPublisher domainEventPublisher,

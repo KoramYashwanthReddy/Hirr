@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { systemAdminFeaturesApi } from '../api/system-admin-features.api';
-import {
+import type {
   TargetingRuleItem,
-  FeatureScheduleItem,
-  FeatureDependencyItem,
   FeatureFlagItem,
   EnvironmentItem,
 } from '../types/system-admin-features.types';
+import type { CreateTargetingRulePayload } from '../types/system-admin-features-extra.types';
 
 export const useFeatureTargetingRules = () => {
   const [rules, setRules] = useState<TargetingRuleItem[]>([]);
@@ -52,6 +51,41 @@ export const useFeatureTargetingRules = () => {
 
   useEffect(() => { load(); }, [load]);
 
+  const create = async (payload: CreateTargetingRulePayload) => {
+    if (!selectedFeatureId || !selectedEnvironmentId) return null;
+    try {
+      const res = await systemAdminFeaturesApi.createTargetingRule(selectedFeatureId, selectedEnvironmentId, payload);
+      if (res) await load();
+      return res;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Failed to create targeting rule.');
+      return null;
+    }
+  };
+
+  const update = async (ruleId: number, payload: Partial<CreateTargetingRulePayload>) => {
+    try {
+      const res = await systemAdminFeaturesApi.updateTargetingRule(ruleId, payload);
+      if (res) await load();
+      return res;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Failed to update targeting rule.');
+      return null;
+    }
+  };
+
+  const toggleStatus = async (ruleId: number, currentStatus: TargetingRuleItem['status']) => {
+    const next = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    try {
+      await systemAdminFeaturesApi.updateTargetingRuleStatus(ruleId, next);
+      await load();
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Status update failed.');
+      return false;
+    }
+  };
+
   const archive = async (ruleId: number) => {
     try {
       const ok = await systemAdminFeaturesApi.archiveTargetingRule(ruleId);
@@ -64,74 +98,8 @@ export const useFeatureTargetingRules = () => {
   };
 
   return {
-    rules,
-    features,
-    environments,
-    selectedFeatureId,
-    setSelectedFeatureId,
-    selectedEnvironmentId,
-    setSelectedEnvironmentId,
-    loading,
-    error,
-    refresh: load,
-    archive,
+    rules, features, environments, selectedFeatureId, setSelectedFeatureId,
+    selectedEnvironmentId, setSelectedEnvironmentId, loading, error,
+    refresh: load, create, update, toggleStatus, archive,
   };
-};
-
-export const useFeatureSchedules = () => {
-  const [schedules, setSchedules] = useState<FeatureScheduleItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('ALL');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await systemAdminFeaturesApi.getSchedules({ status });
-      setSchedules(res.content);
-    } catch {
-      setError('Failed to load feature schedules.');
-    } finally {
-      setLoading(false);
-    }
-  }, [status]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const cancel = async (id: number, reason?: string) => {
-    try {
-      const ok = await systemAdminFeaturesApi.cancelSchedule(id, reason);
-      if (ok) await load();
-      return ok;
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Schedule cancellation failed.');
-      return false;
-    }
-  };
-
-  return { schedules, loading, error, status, setStatus, refresh: load, cancel };
-};
-
-export const useFeatureDependencies = () => {
-  const [dependencies, setDependencies] = useState<FeatureDependencyItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await systemAdminFeaturesApi.getDependencies();
-      setDependencies(res);
-    } catch {
-      setError('Failed to load feature dependencies.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  return { dependencies, loading, error, refresh: load };
 };

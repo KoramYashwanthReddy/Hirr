@@ -117,7 +117,7 @@ class RateLimitingFilterTest {
 
         filter.doFilter(request, response, mock(FilterChain.class));
 
-        verify(rateLimitService).checkLimit("api", "203.0.113.7", properties.getRequestsPerMinute());
+        verify(rateLimitService).checkLimit("job_apply", "203.0.113.7", properties.getJobApplicationRequestsPerMinute());
     }
 
     @Test
@@ -133,6 +133,19 @@ class RateLimitingFilterTest {
 
         filter.doFilter(request, response, mock(FilterChain.class));
 
-        verify(rateLimitService).checkLimit("api", "10.0.0.10", properties.getRequestsPerMinute());
+        verify(rateLimitService).checkLimit("job_apply", "10.0.0.10", properties.getJobApplicationRequestsPerMinute());
+    }
+
+    @Test
+    void referralEvaluationRoutesUseDedicatedBoundedRateLimit() throws Exception {
+        properties.setReferralSubmissionRequestsPerMinute(100);
+        when(rateLimitService.tryConsume(anyString(), anyString(), anyInt())).thenReturn(true);
+        for (String path : List.of("/api/v1/referrals/velocity/check", "/api/referrals/velocity/check",
+                "/api/v1/referrals/anomalies/evaluate", "/api/referrals/anomalies/evaluate")) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            request.setRemoteAddr("192.0.2.24");
+            filter.doFilter(request, new MockHttpServletResponse(), mock(FilterChain.class));
+        }
+        verify(rateLimitService, times(4)).checkLimit("referral_evaluation", "192.0.2.24", 10);
     }
 }

@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 public class ProfileAnalyticsServiceImpl implements ProfileAnalyticsService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserProfilePrivacyRepository userProfilePrivacyRepository;
     private final UserSkillRepository userSkillRepository;
     private final UserExperienceRepository userExperienceRepository;
@@ -49,7 +49,7 @@ public class ProfileAnalyticsServiceImpl implements ProfileAnalyticsService {
     private final UserProjectRepository userProjectRepository;
     private final UserCertificationRepository userCertificationRepository;
     private final UserDocumentRepository userDocumentRepository;
-    private final UserJobPreferenceRepository userJobPreferenceRepository;
+    private final UserJobPreferencesJsonStore userJobPreferenceRepository;
     private final CompanyRepository companyRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final JobPostingRepository jobPostingRepository;

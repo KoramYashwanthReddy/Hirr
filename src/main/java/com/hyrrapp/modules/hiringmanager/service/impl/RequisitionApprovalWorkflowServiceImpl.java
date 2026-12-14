@@ -23,13 +23,16 @@ import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.hiringmanager.dto.*;
+import com.hyrrapp.modules.hiringmanager.document.ApprovalStageSnapshot;
+import com.hyrrapp.modules.hiringmanager.document.WorkflowTemplateSnapshot;
 import com.hyrrapp.modules.hiringmanager.entity.*;
+import com.hyrrapp.modules.hiringmanager.document.RequisitionAuditEntry;
 import com.hyrrapp.modules.hiringmanager.enums.ApprovalStageStatus;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
-import com.hyrrapp.modules.hiringmanager.repository.CompanyRequisitionWorkflowTemplateRepository;
-import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionAuditRepository;
+import com.hyrrapp.modules.hiringmanager.store.WorkflowTemplateJsonStore;
+import com.hyrrapp.modules.hiringmanager.store.RequisitionAuditStore;
 import com.hyrrapp.modules.hiringmanager.repository.JobRequisitionRepository;
-import com.hyrrapp.modules.hiringmanager.repository.RequisitionApprovalStageRepository;
+import com.hyrrapp.modules.hiringmanager.store.ApprovalChainJsonStore;
 import com.hyrrapp.modules.hiringmanager.service.RequisitionApprovalWorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,9 +50,9 @@ import java.util.*;
 public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprovalWorkflowService {
 
     private final JobRequisitionRepository requisitionRepository;
-    private final JobRequisitionAuditRepository requisitionAuditRepository;
-    private final RequisitionApprovalStageRepository approvalStageRepository;
-    private final CompanyRequisitionWorkflowTemplateRepository workflowTemplateRepository;
+    private final RequisitionAuditStore requisitionAuditRepository;
+    private final ApprovalChainJsonStore approvalStageRepository;
+    private final WorkflowTemplateJsonStore workflowTemplateRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
@@ -67,16 +70,16 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         if (request.getCustomStages() != null && !request.getCustomStages().isEmpty()) {
             stageDefs.addAll(request.getCustomStages());
         } else if (request.getWorkflowTemplateId() != null) {
-            CompanyRequisitionWorkflowTemplate template = workflowTemplateRepository.findById(request.getWorkflowTemplateId())
+            WorkflowTemplateSnapshot template = workflowTemplateRepository.findById(request.getWorkflowTemplateId())
                     .orElseThrow(() -> new ResourceNotFoundException("Workflow template not found with ID: " + request.getWorkflowTemplateId()));
             stageDefs = parseStagesJson(template.getStagesJson());
         } else {
             // Check default template for company / department
-            Optional<CompanyRequisitionWorkflowTemplate> deptTemplate = workflowTemplateRepository.findByCompanyIdAndDepartmentIgnoreCase(companyId, request.getDepartment());
+            Optional<WorkflowTemplateSnapshot> deptTemplate = workflowTemplateRepository.findByCompanyIdAndDepartmentIgnoreCase(companyId, request.getDepartment());
             if (deptTemplate.isPresent()) {
                 stageDefs = parseStagesJson(deptTemplate.get().getStagesJson());
             } else {
-                Optional<CompanyRequisitionWorkflowTemplate> defaultTemplate = workflowTemplateRepository.findByCompanyIdAndIsDefaultTrue(companyId);
+                Optional<WorkflowTemplateSnapshot> defaultTemplate = workflowTemplateRepository.findByCompanyIdAndIsDefaultTrue(companyId);
                 if (defaultTemplate.isPresent()) {
                     stageDefs = parseStagesJson(defaultTemplate.get().getStagesJson());
                 }
@@ -101,7 +104,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
 
         int order = 1;
         for (RequisitionApprovalStageDto def : stageDefs) {
-            RequisitionApprovalStage stage = RequisitionApprovalStage.builder()
+            ApprovalStageSnapshot stage = ApprovalStageSnapshot.builder()
                     .requisitionId(requisition.getId())
                     .companyId(companyId)
                     .stageOrder(order++)
@@ -125,7 +128,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
     @Transactional(readOnly = true)
     public List<RequisitionApprovalStageDto> getStagesForRequisition(Long requisitionId, Long companyId, UserPrincipal principal) {
         enforceCompanyMembership(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(requisitionId);
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(requisitionId);
         return stages.stream().map(RequisitionDtoMapper::toStageDto).toList();
     }
 
@@ -160,7 +163,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
             enforceFeatureAccess(companyId, "recruiter.requisitions.multistage_approval", "Multi-Stage Approval Chains");
         }
 
-        RequisitionApprovalStage stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
+        ApprovalStageSnapshot stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
                 .orElseThrow(() -> new ResourceNotFoundException("Approval stage " + stageOrder + " not found for requisition: " + requisitionId));
 
         if (!ApprovalStageStatus.PENDING.name().equalsIgnoreCase(stage.getStatus())) {
@@ -180,7 +183,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         approvalStageRepository.save(stage);
 
         String previousStatus = req.getStatus();
-        Optional<RequisitionApprovalStage> nextStageOpt = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder + 1);
+        Optional<ApprovalStageSnapshot> nextStageOpt = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder + 1);
 
         if (nextStageOpt.isPresent()) {
             req.setCurrentApprovalStage(stageOrder + 1);
@@ -202,7 +205,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         invalidateCaches(companyId, saved.getJobPostingId());
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -235,7 +238,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
             }
         }
 
-        RequisitionApprovalStage stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
+        ApprovalStageSnapshot stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
                 .orElseThrow(() -> new ResourceNotFoundException("Approval stage " + stageOrder + " not found for requisition: " + requisitionId));
 
         enforceStageApproverAuthority(stage, companyId, principal);
@@ -263,7 +266,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         invalidateCaches(companyId, saved.getJobPostingId());
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -288,7 +291,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
             throw new BadRequestException("Requisition was modified concurrently. Please refresh.");
         }
 
-        RequisitionApprovalStage stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
+        ApprovalStageSnapshot stage = approvalStageRepository.findByRequisitionIdAndStageOrder(requisitionId, stageOrder)
                 .orElseThrow(() -> new ResourceNotFoundException("Approval stage " + stageOrder + " not found for requisition: " + requisitionId));
 
         enforceStageApproverAuthority(stage, companyId, principal);
@@ -315,7 +318,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         invalidateCaches(companyId, saved.getJobPostingId());
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -386,7 +389,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         invalidateCaches(companyId, saved.getJobPostingId());
 
         CompanyRole userRole = resolveCompanyRole(companyId, principal);
-        List<RequisitionApprovalStage> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
+        List<ApprovalStageSnapshot> stages = approvalStageRepository.findByRequisitionIdOrderByStageOrderAsc(saved.getId());
         return RequisitionDtoMapper.toResponse(saved, stages, principal.getId(), userRole, isPlatformAdmin(principal));
     }
 
@@ -394,7 +397,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
     @Transactional(readOnly = true)
     public List<CompanyRequisitionWorkflowTemplateDto> getWorkflowTemplates(Long companyId, UserPrincipal principal) {
         enforceCompanyMembership(companyId, principal);
-        List<CompanyRequisitionWorkflowTemplate> templates = workflowTemplateRepository.findByCompanyId(companyId);
+        List<WorkflowTemplateSnapshot> templates = workflowTemplateRepository.findByCompanyId(companyId);
         return templates.stream().map(RequisitionDtoMapper::toTemplateDto).toList();
     }
 
@@ -410,7 +413,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
             throw new BadRequestException("Stages JSON specification is required");
         }
 
-        CompanyRequisitionWorkflowTemplate entity;
+        WorkflowTemplateSnapshot entity;
         if (dto.getId() != null) {
             entity = workflowTemplateRepository.findById(dto.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Workflow template not found with ID: " + dto.getId()));
@@ -418,7 +421,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
                 throw new UnauthorizedException("Cannot modify workflow template of another tenant");
             }
         } else {
-            entity = new CompanyRequisitionWorkflowTemplate();
+            entity = new WorkflowTemplateSnapshot();
             entity.setCompanyId(companyId);
         }
 
@@ -429,8 +432,8 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
 
         if (Boolean.TRUE.equals(entity.getIsDefault())) {
             // Demote any existing default for this company
-            List<CompanyRequisitionWorkflowTemplate> existing = workflowTemplateRepository.findByCompanyId(companyId);
-            for (CompanyRequisitionWorkflowTemplate t : existing) {
+            List<WorkflowTemplateSnapshot> existing = workflowTemplateRepository.findByCompanyId(companyId);
+            for (WorkflowTemplateSnapshot t : existing) {
                 if (!t.getId().equals(entity.getId()) && Boolean.TRUE.equals(t.getIsDefault())) {
                     t.setIsDefault(false);
                     workflowTemplateRepository.save(t);
@@ -438,7 +441,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
             }
         }
 
-        CompanyRequisitionWorkflowTemplate saved = workflowTemplateRepository.save(entity);
+        WorkflowTemplateSnapshot saved = workflowTemplateRepository.save(entity);
         return RequisitionDtoMapper.toTemplateDto(saved);
     }
 
@@ -457,7 +460,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         }
     }
 
-    private void enforceStageApproverAuthority(RequisitionApprovalStage stage, Long companyId, UserPrincipal principal) {
+    private void enforceStageApproverAuthority(ApprovalStageSnapshot stage, Long companyId, UserPrincipal principal) {
         if (isPlatformAdmin(principal)) {
             return;
         }
@@ -545,7 +548,7 @@ public class RequisitionApprovalWorkflowServiceImpl implements RequisitionApprov
         User user = getUser(principal);
         CompanyRole role = resolveCompanyRole(req.getCompanyId(), principal);
 
-        JobRequisitionAudit audit = JobRequisitionAudit.builder()
+        RequisitionAuditEntry audit = RequisitionAuditEntry.builder()
                 .requisitionId(req.getId())
                 .requisitionNumber(req.getRequisitionNumber())
                 .companyId(req.getCompanyId())

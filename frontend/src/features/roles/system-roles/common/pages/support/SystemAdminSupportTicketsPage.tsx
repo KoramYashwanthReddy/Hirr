@@ -8,7 +8,7 @@ export interface SystemAdminSupportTicketsPageProps {
 export const SystemAdminSupportTicketsPage: React.FC<SystemAdminSupportTicketsPageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="tickets" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="tickets" />;
 };
 
 export const SystemSupportTicketsPage = SystemAdminSupportTicketsPage;

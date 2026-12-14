@@ -456,6 +456,14 @@ class CheckoutOrchestrationEngineTest {
                     .build();
             when(paymentTransactionRepository.findByProviderOrderId("order_rzp_12345")).thenReturn(Optional.of(tx));
 
+            when(paymentVerificationService.verifyPayment(any(), any()))
+                    .thenAnswer(inv -> {
+                        tx.setStatus(TransactionStatus.SUCCEEDED);
+                        return com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult.builder()
+                                .verified(true)
+                                .outcome(com.hyrrapp.modules.billing.security.verification.PaymentVerificationOutcome.VERIFIED_SUCCESS)
+                                .build();
+                    });
             when(paymentProviderAdapter.verifyPaymentSignature("order_rzp_12345", "pay_999", "sig_valid_abc"))
                     .thenReturn(true);
             when(paymentProviderAdapter.getPaymentStatus("order_rzp_12345", "pay_999"))
@@ -509,6 +517,15 @@ class CheckoutOrchestrationEngineTest {
                     .build();
             when(paymentTransactionRepository.findByProviderOrderId("order_rzp_12345")).thenReturn(Optional.of(tx));
 
+            when(paymentVerificationService.verifyPayment(any(), any()))
+                    .thenAnswer(inv -> {
+                        tx.setStatus(TransactionStatus.FAILED);
+                        return com.hyrrapp.modules.billing.security.verification.PaymentVerificationResult.builder()
+                                .verified(false)
+                                .outcome(com.hyrrapp.modules.billing.security.verification.PaymentVerificationOutcome.INVALID_SIGNATURE)
+                                .discrepancyReason("Cryptographic signature verification failed")
+                                .build();
+                    });
             when(paymentProviderAdapter.verifyPaymentSignature(any(), any(), any())).thenReturn(false);
 
             CompleteCheckoutRequest req = CompleteCheckoutRequest.builder()
@@ -548,6 +565,7 @@ class CheckoutOrchestrationEngineTest {
                     .idempotencyKey("idem-key-duplicate")
                     .build();
 
+            org.springframework.test.util.ReflectionTestUtils.setField(checkoutService, "idempotencyService", null);
             when(checkoutSessionRepository.findByIdempotencyKeyAndBillingAccountId("idem-key-duplicate", 500L))
                     .thenReturn(Optional.of(existingSession));
 

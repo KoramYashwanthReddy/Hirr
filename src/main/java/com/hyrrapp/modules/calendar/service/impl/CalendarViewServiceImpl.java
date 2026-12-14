@@ -15,6 +15,7 @@ import com.hyrrapp.modules.calendar.repository.*;
 import com.hyrrapp.modules.calendar.service.CalendarAuthorizationService;
 import com.hyrrapp.modules.calendar.service.CalendarViewService;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -113,7 +114,10 @@ public class CalendarViewServiceImpl implements CalendarViewService {
             String userEmail
     ) {
         User user = findUserByEmail(userEmail);
-        if (user.getRole() == Role.USER) {
+        boolean isPlatformStaff = user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN;
+        boolean hasActiveCompanyRole = !isPlatformStaff && companyMemberRepository.findByUserId(user.getId()).stream()
+                .anyMatch(m -> m.getStatus() == CompanyMemberStatus.ACTIVE);
+        if (user.getRole() == Role.USER && !hasActiveCompanyRole) {
             throw new org.springframework.security.access.AccessDeniedException("Candidates are not permitted to view team interview workload schedule matrix");
         }
 

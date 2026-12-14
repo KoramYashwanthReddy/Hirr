@@ -46,7 +46,7 @@ public class ProfileAnalyticsAndHealthMonitoringTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
     private UserProfilePrivacyRepository userProfilePrivacyRepository;
@@ -70,7 +70,7 @@ public class ProfileAnalyticsAndHealthMonitoringTest {
     private UserDocumentRepository userDocumentRepository;
 
     @Mock
-    private UserJobPreferenceRepository userJobPreferenceRepository;
+    private UserJobPreferencesJsonStore userJobPreferenceRepository;
 
     @Mock
     private CompanyRepository companyRepository;

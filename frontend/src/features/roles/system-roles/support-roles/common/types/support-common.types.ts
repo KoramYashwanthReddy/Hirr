@@ -10,7 +10,9 @@ export type SupportNavKey =
   | 'trust-safety'
   | 'escalation'
   | 'customer-success'
-  | 'quality-auditor';
+  | 'quality-auditor'
+  | 'support-lead'
+  | 'modules';
 
 export interface SupportNavRouteItem {
   key: SupportNavKey;

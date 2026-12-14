@@ -66,7 +66,11 @@ export function setVerifiedBrowserRole(role: string | null): void {
 
 export function isPlatformAdminRole(role?: string | null): boolean {
   const r = (role || getCurrentUserRole() || '').toUpperCase();
-  return ['SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'SECURITY_ADMIN', 'COMPLIANCE_ADMIN', 'AUDIT_ADMIN'].includes(r);
+  return [
+    'SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'SECURITY_ADMIN',
+    'COMPLIANCE_ADMIN', 'AUDIT_ADMIN', 'SUPPORT_ADMIN',
+    'FINANCE_ADMIN', 'BILLING_ADMIN', 'OPERATIONS_ADMIN',
+  ].includes(r);
 }
 
 refreshChannel?.addEventListener('message', ({ data }) => {

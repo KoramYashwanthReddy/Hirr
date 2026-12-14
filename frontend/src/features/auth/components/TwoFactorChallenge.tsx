@@ -2,7 +2,7 @@ import React, { useState, useEffect, FormEvent } from 'react';
 import { ShieldCheck, ArrowLeft, Loader2, AlertCircle, CheckCircle2, Mail } from 'lucide-react';
 import { authStyles } from '../styles/auth.styles';
 import { authApi } from '../api/auth.api';
-import { ROLE_REDIRECT_MAP } from '../data/auth.data';
+import { resolvePostLoginRedirectUrl } from '../utils/post-login-redirect';
 import { SixDigitOtpInput } from './SixDigitOtpInput';
 import { TwoFactorChallengeState, UserSession } from '../types/auth.types';
 
@@ -39,24 +39,13 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
     return () => clearInterval(timer);
   }, [resendCountdown]);
 
-  const handlePostVerification = (user?: UserSession) => {
+  const handlePostVerification = async (user?: UserSession) => {
     if (rememberDevice) localStorage.setItem('hyrr_trusted_device_choice', 'TRUST');
     else localStorage.removeItem('hyrr_trusted_device_choice');
     clearPendingChallenge();
     if (onSuccess) return onSuccess(user);
-
-    const params = new URLSearchParams(window.location.search);
-    const redirectParam = params.get('redirect');
-    const inviteToken = params.get('inviteToken');
-
-    if (inviteToken) return window.location.replace(`/onboarding/role-activation?token=${encodeURIComponent(inviteToken)}`);
-    if (redirectParam?.startsWith('/')) return window.location.replace(redirectParam);
-    const userIdKey = user?.id ? `hyrr_welcome_completed_${user.id}` : null;
-    const emailKey = user?.email ? `hyrr_welcome_completed_email_${user.email}` : null;
-    const welcomeDone = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
-      (emailKey && localStorage.getItem(emailKey) === 'true');
-    if (!welcomeDone) return window.location.replace('/welcome');
-    window.location.replace(ROLE_REDIRECT_MAP[user?.role || 'USER'] || '/app/user/');
+    const targetUrl = await resolvePostLoginRedirectUrl(user);
+    window.location.replace(targetUrl);
   };
 
   const executeVerify = async (codeToVerify: string) => {

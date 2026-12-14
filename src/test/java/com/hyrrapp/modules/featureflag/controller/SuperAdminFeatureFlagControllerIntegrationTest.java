@@ -12,6 +12,7 @@ import com.hyrrapp.modules.featureflag.dto.UpdateFeatureFlagStatusRequest;
 import com.hyrrapp.modules.featureflag.entity.FeatureFlag;
 import com.hyrrapp.modules.featureflag.entity.FeatureFlagStatus;
 import com.hyrrapp.modules.featureflag.repository.FeatureFlagRepository;
+import com.hyrrapp.modules.featureflag.repository.FeatureFlagEnvironmentConfigRepository;
 import com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,9 @@ class SuperAdminFeatureFlagControllerIntegrationTest {
     private FeatureFlagRepository featureFlagRepository;
 
     @Autowired
+    private FeatureFlagEnvironmentConfigRepository environmentConfigRepository;
+
+    @Autowired
     private SuperAdminAuditLogRepository auditLogRepository;
 
     @Autowired
@@ -75,6 +79,7 @@ class SuperAdminFeatureFlagControllerIntegrationTest {
                 .build();
 
         auditLogRepository.deleteAll();
+        environmentConfigRepository.deleteAllInBatch();
         featureFlagRepository.deleteAll();
         userRepository.deleteAll();
 

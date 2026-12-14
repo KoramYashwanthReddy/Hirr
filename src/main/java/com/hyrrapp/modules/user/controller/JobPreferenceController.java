@@ -5,7 +5,7 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,7 +23,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class JobPreferenceController {
 
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final UserRepository userRepository;
 
     @Data

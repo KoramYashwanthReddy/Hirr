@@ -3,6 +3,7 @@ package com.hyrrapp.modules.support.ticket;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.support.authorization.service.SupportAuthorizationService;
 import com.hyrrapp.modules.support.team.service.SupportTeamService;
+import com.hyrrapp.modules.support.tenant.service.SupportCompanyMembershipService;
 import com.hyrrapp.modules.support.tenant.service.TenantSecurityBoundaryService;
 import com.hyrrapp.modules.support.ticket.classification.service.impl.TicketClassificationServiceImpl;
 import com.hyrrapp.modules.support.ticket.dto.CreateTicketRequest;
@@ -53,6 +54,7 @@ class SupportTicketServiceClassificationTest {
                 tenantSecurityBoundaryService,
                 classificationService
         );
+        ticketService.setSupportCompanyMembershipService(org.mockito.Mockito.mock(SupportCompanyMembershipService.class));
         ticketService.init();
     }
 

@@ -185,7 +185,7 @@ public class JobDetailsAndEmployerTransparencyIntegrationTest {
                 .andExpect(jsonPath("$.data.isSalaryDisclosed").value(false))
                 .andExpect(jsonPath("$.data.salaryMin").doesNotExist())
                 .andExpect(jsonPath("$.data.salaryMax").doesNotExist())
-                .andExpect(jsonPath("$.data.salaryDisplay").value("Competitive"));
+                .andExpect(jsonPath("$.data.salaryDisplay").value("Salary not disclosed"));
     }
 
     @Test

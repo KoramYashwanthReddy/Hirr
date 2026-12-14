@@ -119,7 +119,12 @@ class AdminProfileGovernanceSecurityTest {
         User target = createUser("Target User", "target@test.com", "Password123!", Role.USER, true);
         String adminToken = generateToken(admin);
 
-        java.util.Map<String, String> req = java.util.Map.of("role", "ADMIN");
+        java.util.Map<String, String> req = java.util.Map.of(
+                "role", "ADMIN",
+                "approvedRequestId", "req-123",
+                "stepUpAuthToken", "step-up-token",
+                "reason", "Unauthorized role elevation attempt"
+        );
 
         mockMvc.perform(patch("/api/admin/users/" + target.getId() + "/role")
                         .header("Authorization", "Bearer " + adminToken)
@@ -181,22 +186,24 @@ class AdminProfileGovernanceSecurityTest {
     }
 
     @Test
-    @DisplayName("SUPER_ADMIN can elevate roles and cannot impersonate another SUPER_ADMIN")
+    @DisplayName("SUPER_ADMIN role changes require approval evidence and cannot impersonate another SUPER_ADMIN")
     void testSuperAdminPrivilegesAndRestrictions() throws Exception {
         User superAdmin = createUser("Super Admin", "superadmin@test.com", "Password123!", Role.SUPER_ADMIN, true);
         User target = createUser("Target User", "target@test.com", "Password123!", Role.USER, true);
         User anotherSuperAdmin = createUser("Super Admin 2", "superadmin2@test.com", "Password123!", Role.SUPER_ADMIN, true);
         String superAdminToken = generateToken(superAdmin);
 
-        // 1. Role elevation succeeds for SUPER_ADMIN
-        java.util.Map<String, String> req = java.util.Map.of("role", "ADMIN");
+        // A role name alone cannot bypass approval, step-up, and independent review.
+        java.util.Map<String, String> req = java.util.Map.of(
+                "role", "ADMIN"
+        );
 
         mockMvc.perform(patch("/api/admin/users/" + target.getId() + "/role")
                         .header("Authorization", "Bearer " + superAdminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.role").value("ADMIN"));
+                .andExpect(status().isBadRequest());
+        assertThat(userRepository.findById(target.getId()).orElseThrow().getRole()).isEqualTo(Role.USER);
 
         // 2. Impersonating another SUPER_ADMIN is rejected
         mockMvc.perform(post("/api/admin/users/" + anotherSuperAdmin.getId() + "/impersonate")

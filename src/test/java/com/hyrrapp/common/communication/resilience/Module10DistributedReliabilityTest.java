@@ -57,6 +57,7 @@ public class Module10DistributedReliabilityTest {
         meterRegistry = new SimpleMeterRegistry();
         metrics = new InternalCommunicationMetrics(meterRegistry);
         properties = new InternalServiceProperties();
+        properties.setInternalServiceKey("module10-internal-hmac-fixture-key");
         circuitBreakerRegistry = new CircuitBreakerRegistry();
         executor = new ResilientInternalExecutor(circuitBreakerRegistry, metrics);
 

@@ -40,7 +40,7 @@ import com.hyrrapp.modules.resumeintelligence.versioning.repository.ResumeExtrac
 import com.hyrrapp.modules.user.entity.UserDocument;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.repository.UserDocumentRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -61,7 +61,7 @@ import java.util.stream.Collectors;
 public class DuplicateDetectionServiceImpl implements DuplicateDetectionService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final UserDocumentRepository userDocumentRepository;
     private final ResumeExtractionResultRepository extractionResultRepository;

@@ -7,11 +7,12 @@ import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.user.entity.*;
-import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,21 +34,11 @@ public class ProfileDatabaseSchemaAndIntegrityTest {
     // =========================================================================
 
     @Test
-    @DisplayName("1.1 UserProfile is mapped to user_profiles with 1:1 unique foreign key to users")
+    @DisplayName("1.1 Candidate profile data is stored in users.profile_data JSONB")
     void userProfileMappingAndCardinality() throws NoSuchFieldException {
-        Table table = UserProfile.class.getAnnotation(Table.class);
-        assertNotNull(table, "UserProfile must have @Table annotation");
-        assertEquals("user_profiles", table.name(), "UserProfile must be mapped to user_profiles table");
-
-        var userField = UserProfile.class.getDeclaredField("user");
-        OneToOne oneToOne = userField.getAnnotation(OneToOne.class);
-        assertNotNull(oneToOne, "UserProfile.user must be a @OneToOne relationship");
-
-        JoinColumn joinColumn = userField.getAnnotation(JoinColumn.class);
-        assertNotNull(joinColumn, "UserProfile.user must specify @JoinColumn");
-        assertEquals("user_id", joinColumn.name(), "Join column must be user_id");
-        assertFalse(joinColumn.nullable(), "user_id must NOT be nullable");
-        assertTrue(joinColumn.unique(), "user_id MUST be unique (enforcing strict 1:1 canonical profile per user)");
+        assertNull(UserProfile.class.getAnnotation(Entity.class));
+        assertEquals(SqlTypes.JSON, User.class.getDeclaredField("profileData")
+                .getAnnotation(JdbcTypeCode.class).value());
     }
 
     @Test
@@ -138,49 +129,25 @@ public class ProfileDatabaseSchemaAndIntegrityTest {
     }
 
     @Test
-    @DisplayName("2.2 UserJobPreference maps to user_job_preferences with 1:1 unique user constraint")
+    @DisplayName("2.2 Job preferences are stored in users.preferences JSONB")
     void userJobPreferenceMapping() throws NoSuchFieldException {
-        Table table = UserJobPreference.class.getAnnotation(Table.class);
-        assertNotNull(table);
-        assertEquals("user_job_preferences", table.name());
-
-        var userField = UserJobPreference.class.getDeclaredField("user");
-        OneToOne oneToOne = userField.getAnnotation(OneToOne.class);
-        assertNotNull(oneToOne);
-
-        JoinColumn joinCol = userField.getAnnotation(JoinColumn.class);
-        assertNotNull(joinCol);
-        assertEquals("user_id", joinCol.name());
-        assertFalse(joinCol.nullable());
-        assertTrue(joinCol.unique(), "user_job_preferences.user_id must be unique for 1:1 mapping");
+        assertNull(UserJobPreference.class.getAnnotation(Entity.class));
+        assertEquals(SqlTypes.JSON, User.class.getDeclaredField("preferences")
+                .getAnnotation(JdbcTypeCode.class).value());
     }
 
     @Test
-    @DisplayName("2.3 UserCareerGoal enforces unique constraint on (user_id, goal)")
+    @DisplayName("2.3 Career goals are values inside users.profile_data")
     void userCareerGoalUniqueConstraint() {
-        Table table = UserCareerGoal.class.getAnnotation(Table.class);
-        assertNotNull(table);
-        assertEquals("user_career_goals", table.name());
-
-        UniqueConstraint[] uniqueConstraints = table.uniqueConstraints();
-        boolean hasUniqueUserGoal = Arrays.stream(uniqueConstraints)
-                .anyMatch(uc -> Arrays.asList(uc.columnNames()).containsAll(List.of("user_id", "goal")));
-        assertTrue(hasUniqueUserGoal, "user_career_goals must enforce UNIQUE (user_id, goal)");
+        assertNull(UserCareerGoal.class.getAnnotation(Entity.class));
     }
 
     @Test
-    @DisplayName("2.4 UserOnboardingProgress enforces unique 1:1 user_id constraint")
+    @DisplayName("2.4 Onboarding progress is stored in users.onboarding_state JSONB")
     void userOnboardingProgressMapping() throws NoSuchFieldException {
-        Table table = UserOnboardingProgress.class.getAnnotation(Table.class);
-        assertNotNull(table);
-        assertEquals("user_onboarding_progress", table.name());
-
-        var userField = UserOnboardingProgress.class.getDeclaredField("user");
-        JoinColumn joinCol = userField.getAnnotation(JoinColumn.class);
-        assertNotNull(joinCol);
-        assertEquals("user_id", joinCol.name());
-        assertFalse(joinCol.nullable());
-        assertTrue(joinCol.unique(), "user_onboarding_progress.user_id must be unique");
+        assertNull(UserOnboardingProgress.class.getAnnotation(Entity.class));
+        assertEquals(SqlTypes.JSON, User.class.getDeclaredField("onboardingState")
+                .getAnnotation(JdbcTypeCode.class).value());
     }
 
     // =========================================================================
@@ -249,11 +216,11 @@ public class ProfileDatabaseSchemaAndIntegrityTest {
         assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_causes"), "Must declare user_causes");
         assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_career_breaks"), "Must declare user_career_breaks");
 
-        // Preferences, onboarding & alerts
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_job_preferences"), "Must declare user_job_preferences");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_preferred_job_titles"), "Must declare user_preferred_job_titles");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_career_goals"), "Must declare user_career_goals");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_onboarding_progress"), "Must declare user_onboarding_progress");
+        // The manual migration remains historical; Flyway V1_52 owns consolidated JSONB columns.
+        String consolidation = Files.readString(Paths.get("src/main/resources/db/migration/V1_52__consolidate_auth_and_onboarding_schema.sql"));
+        assertTrue(consolidation.contains("ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_data JSONB"));
+        assertTrue(consolidation.contains("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferences JSONB"));
+        assertTrue(consolidation.contains("ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_state JSONB"));
         assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS job_alerts"), "Must declare job_alerts");
 
         // Foreign keys with CASCADE
@@ -269,7 +236,8 @@ public class ProfileDatabaseSchemaAndIntegrityTest {
         String sql = Files.readString(schemaPath);
         assertTrue(sql.contains("SECTION 88: PROFILES PLATFORM MODULE 04 - CANDIDATE SECTIONS"), "db/schema.sql must contain Section 88");
         assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_experiences"), "db/schema.sql must contain user_experiences");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_job_preferences"), "db/schema.sql must contain user_job_preferences");
-        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS user_onboarding_progress"), "db/schema.sql must contain user_onboarding_progress");
+        String consolidation = Files.readString(Paths.get("src/main/resources/db/migration/V1_52__consolidate_auth_and_onboarding_schema.sql"));
+        assertTrue(consolidation.contains("ADD COLUMN IF NOT EXISTS preferences JSONB"));
+        assertTrue(consolidation.contains("ADD COLUMN IF NOT EXISTS onboarding_state JSONB"));
     }
 }

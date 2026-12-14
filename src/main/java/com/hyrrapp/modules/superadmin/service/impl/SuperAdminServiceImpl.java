@@ -959,10 +959,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         String[] nativeQueries = new String[] {
             // 1. Job Preference element collections
-            "DELETE FROM user_preferred_job_titles WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
-            "DELETE FROM user_preferred_work_modes WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
-            "DELETE FROM user_preferred_locations WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
-            "DELETE FROM user_preferred_employment_types WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
 
             // 2. Resume & document stagings (MUST precede user_documents)
             "DELETE FROM resume_extraction_stagings WHERE candidate_id = :id OR approved_by_id = :id OR reviewed_by_id = :id OR document_id IN (SELECT id FROM user_documents WHERE user_id = :id)",
@@ -974,12 +970,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM user_documents WHERE user_id = :id",
             "DELETE FROM individual_poster_verifications WHERE user_id = :id",
             "DELETE FROM auth_refresh_tokens WHERE user_id = :id",
-            "DELETE FROM user_job_preferences WHERE user_id = :id",
-            "DELETE FROM user_profiles WHERE user_id = :id",
             "DELETE FROM user_skills WHERE user_id = :id",
-            "DELETE FROM user_experience_profiles WHERE user_id = :id",
-            "DELETE FROM user_career_goals WHERE user_id = :id",
-            "DELETE FROM user_onboarding_progress WHERE user_id = :id",
             "DELETE FROM user_preferences WHERE user_id = :id",
             "DELETE FROM user_search_histories WHERE user_id = :id",
             "DELETE FROM user_recent_searches WHERE user_id = :id",
@@ -1024,7 +1015,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
             // 5. External Accounts, Calendar Connections & OAuth
             "DELETE FROM external_identities WHERE user_id = :id",
-            "DELETE FROM oauth_states WHERE user_id = :id",
             "DELETE FROM email_messages WHERE user_id = :id",
             "DELETE FROM automation_executions WHERE user_id = :id",
             "DELETE FROM outbox_events WHERE user_id = :id",
@@ -1040,7 +1030,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM job_applications WHERE user_id = :id",
 
             // 7. Role activation profiles & Company invitations
-            "DELETE FROM role_activation_profiles WHERE user_id = :id OR invitation_id IN (SELECT id FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email)",
             "DELETE FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email",
 
             // 7b. Company references & memberships
@@ -1070,7 +1059,6 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "DELETE FROM company_duplicate_investigations WHERE verification_case_id IN (SELECT id FROM company_verification_cases WHERE owner_user_id = :id) OR assigned_reviewer_id = :id OR resolved_by_id = :id",
             "UPDATE company_verification_cases SET assigned_reviewer_user_id = NULL WHERE assigned_reviewer_user_id = :id",
             "DELETE FROM company_verification_cases WHERE owner_user_id = :id",
-            "DELETE FROM company_registration_drafts WHERE user_id = :id",
 
             // 7d. Candidate Planner, Reusable Answers, Resumes & Integrations
             "DELETE FROM candidate_cover_letters WHERE user_id = :id",

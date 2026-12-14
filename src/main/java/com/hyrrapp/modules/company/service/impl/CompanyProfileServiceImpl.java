@@ -242,7 +242,8 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
         long scheduledInterviewsCount = company.getName() != null
                 ? interviewRepository.countByApplicationCompanyNameIgnoreCase(company.getName())
                 : 0L;
-        long teamMembersCount = companyMemberRepository.countByCompanyId(company.getId());
+        long teamMembersCount = companyMemberRepository.countByCompanyIdAndStatus(company.getId(),
+                com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE);
 
         Long companyId = company.getId();
         boolean isEligible = companyId != null && profileIdentityService != null

@@ -4,6 +4,7 @@ import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.exception.UnauthorizedException;
+import com.hyrrapp.modules.application.dto.JobApplicationResponse;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
@@ -478,7 +479,7 @@ public class HiringManagerController {
 
     @GetMapping("/applications")
     @Transactional(readOnly = true)
-    public ResponseEntity<ApiResponse<PageResponse<JobApplication>>> getApplications(
+    public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getApplications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) ApplicationStatus status,
@@ -495,7 +496,9 @@ public class HiringManagerController {
         } else {
             apps = jobApplicationRepository.findByCompanyId(targetCompanyId, pageable);
         }
-        return ResponseEntity.ok(ApiResponse.success("Applications for review retrieved successfully", PageResponse.of(apps)));
+        return ResponseEntity.ok(ApiResponse.success(
+                "Applications for review retrieved successfully",
+                PageResponse.of(apps, JobApplicationResponse::fromEntity)));
     }
 
     @Data
@@ -506,7 +509,7 @@ public class HiringManagerController {
 
     @PutMapping("/applications/{id}/decision")
     @Transactional
-    public ResponseEntity<ApiResponse<JobApplication>> makeHiringDecision(
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> makeHiringDecision(
             @PathVariable Long id,
             @RequestBody DecisionRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -526,7 +529,9 @@ public class HiringManagerController {
 
         JobApplication saved = jobApplicationRepository.save(application);
         cacheInvalidationService.invalidateInterviewPrep(null, null);
-        return ResponseEntity.ok(ApiResponse.success("Hiring decision submitted successfully", saved));
+        return ResponseEntity.ok(ApiResponse.success(
+                "Hiring decision submitted successfully",
+                JobApplicationResponse.fromEntity(saved)));
     }
 
     @GetMapping("/applications/{id}/evaluations")

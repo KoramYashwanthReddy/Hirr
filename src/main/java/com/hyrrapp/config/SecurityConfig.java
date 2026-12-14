@@ -75,7 +75,7 @@ public class SecurityConfig {
                         .cacheControl(Customizer.withDefaults())
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; " +
-                                "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com; " +
+                                "script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; " +
                                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                                 "img-src 'self' data: https: blob:; " +
                                 "font-src 'self' https://fonts.gstatic.com data:; " +
@@ -327,10 +327,6 @@ public class SecurityConfig {
                                 "/api/v1/jobs/{id:[0-9]+}/verification-evidence",
                                 "/api/v1/referrals/tokens/resolve/**",
                                 "/api/v1/referrals/attributions/establish",
-                                "/api/v1/referrals/velocity/check",
-                                "/api/referrals/velocity/check",
-                                "/api/v1/referrals/anomalies/evaluate",
-                                "/api/referrals/anomalies/evaluate",
                                 "/r/**",
                                 "/api/v1/jobs/syndication/feed.xml",
                                 "/api/v1/jobs/syndication/jobs.json",
@@ -348,6 +344,10 @@ public class SecurityConfig {
                                 "/sitemap-jobs.xml",
                                 "/robots.txt"
                         ).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/v1/referrals/velocity/check", "/api/referrals/velocity/check",
+                                "/api/v1/referrals/anomalies/evaluate", "/api/referrals/anomalies/evaluate")
+                        .authenticated()
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
                         .requestMatchers("/api/v1/iam/enforcement/**", "/api/v1/iam/domain-adapters/**", "/api/v1/iam/policy-consumers/**", "/api/v1/iam/decision-parity/**", "/api/v1/iam/enforcement-discrepancies/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN")
                         .requestMatchers("/api/v1/system-roles/billing/**", "/api/system-admin/billing/**", "/api/super-admin/billing/**", "/api/v1/billing/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
@@ -358,6 +358,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/system-roles/operations/**", "/api/system-admin/operations/**", "/api/v1/admin/operations/**", "/api/super-admin/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/api/v1/system-roles/observability/**", "/api/system-admin/observability/**", "/api/v1/observability/**", "/api/super-admin/observability/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN")
+                        .requestMatchers("/api/super-admin/features", "/api/super-admin/features/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/v1/system-roles/**", "/api/system-admin/**", "/api/v1/system-admin/**", "/api/super-admin/**", "/api/v1/superadmin/**", "/api/superadmin/**").hasAnyRole("SUPER_ADMIN", "SYSTEM_ADMIN", "ADMIN", "SECURITY_ADMIN", "AUDIT_ADMIN", "COMPLIANCE_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "COMPLIANCE_ADMIN", "AUDIT_ADMIN", "FINANCE_ADMIN", "BILLING_ADMIN")
                         .requestMatchers("/api/v1/support/security/findings/*/verify").hasAnyRole("SUPPORT_ADMIN", "ADMIN", "SUPER_ADMIN", "SECURITY_ADMIN")

@@ -14,7 +14,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 class SupportConversationPersistenceJpaTest {
     private static final String TICKET_REF = "HIRR-CONV-DB-01";
 
-    @SpringBootConfiguration
+    @Configuration
     @EnableAutoConfiguration
     @EntityScan(basePackageClasses = {SupportConversationEntity.class, SupportMessageEntity.class})
     @EnableJpaRepositories(basePackageClasses = {SupportConversationRepository.class, SupportMessageRepository.class})

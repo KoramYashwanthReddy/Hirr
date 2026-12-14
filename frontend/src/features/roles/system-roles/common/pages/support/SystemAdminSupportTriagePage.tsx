@@ -8,7 +8,7 @@ export interface SystemAdminSupportTriagePageProps {
 export const SystemAdminSupportTriagePage: React.FC<SystemAdminSupportTriagePageProps> = ({
   activeRole = 'SYSTEM_ADMIN',
 }) => {
-  return <SystemAdminSupportPage initialTab="triage" />;
+  return <SystemAdminSupportPage activeRole={activeRole} initialTab="triage" />;
 };
 
 export const SystemSupportTriagePage = SystemAdminSupportTriagePage;

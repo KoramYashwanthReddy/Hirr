@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.feature.environment=production")
 @ActiveProfiles("test")
 class FeatureEvaluationIntegrationTest {
 
@@ -120,20 +120,23 @@ class FeatureEvaluationIntegrationTest {
                         .build()));
 
         testEnv = environmentRepository.findByKey("production")
-                .orElseGet(() -> environmentRepository.save(Environment.builder()
+                .orElseGet(() -> Environment.builder()
                         .name("Production")
                         .key("production")
                         .isDefault(true)
                         .status(EnvironmentStatus.ACTIVE)
-                        .build()));
+                        .build());
+        testEnv.setStatus(EnvironmentStatus.ACTIVE);
+        testEnv = environmentRepository.save(testEnv);
 
-        if (configRepository.findByFeatureFlagFlagKeyAndEnvironmentKey("AI_SMART_MATCH", "production").isEmpty()) {
-            configRepository.save(FeatureFlagEnvironmentConfig.builder()
-                    .featureFlag(testFlag)
-                    .environment(testEnv)
-                    .enabled(true)
-                    .build());
-        }
+        FeatureFlagEnvironmentConfig config = configRepository
+                .findByFeatureFlagFlagKeyAndEnvironmentKey("AI_SMART_MATCH", "production")
+                .orElseGet(() -> FeatureFlagEnvironmentConfig.builder()
+                        .featureFlag(testFlag)
+                        .environment(testEnv)
+                        .build());
+        config.setEnabled(true);
+        configRepository.save(config);
     }
 
     @Test
@@ -143,8 +146,8 @@ class FeatureEvaluationIntegrationTest {
                         .header("Authorization", "Bearer " + normalUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.featureKey").value("AI_SMART_MATCH"))
-                .andExpect(jsonPath("$.data.enabled").value(true))
-                .andExpect(jsonPath("$.data.reasonCode").value("FEATURE_ENABLED"));
+                .andExpect(jsonPath("$.data.reasonCode").value("FEATURE_ENABLED"))
+                .andExpect(jsonPath("$.data.enabled").value(true));
     }
 
     @Test

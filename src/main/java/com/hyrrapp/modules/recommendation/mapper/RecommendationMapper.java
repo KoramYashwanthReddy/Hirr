@@ -48,6 +48,11 @@ public class RecommendationMapper {
         String displaySalary = (compensationDto != null && compensationDto.getDisplayLabel() != null)
                 ? compensationDto.getDisplayLabel()
                 : (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) ? "Salary not disclosed" : "Competitive");
+        if (!Boolean.FALSE.equals(job.getIsSalaryDisclosed())
+                && "Salary information unavailable".equals(displaySalary)
+                && job.getSalaryRange() != null && !job.getSalaryRange().isBlank()) {
+            displaySalary = job.getSalaryRange();
+        }
 
         List<String> reasonCodes = new ArrayList<>();
         List<String> reasonDescriptions = new ArrayList<>();

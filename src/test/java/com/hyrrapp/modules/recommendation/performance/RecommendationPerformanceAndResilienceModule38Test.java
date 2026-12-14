@@ -8,6 +8,11 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.billing.entity.*;
+import com.hyrrapp.modules.billing.capability.PlanCapabilityEntity;
+import com.hyrrapp.modules.billing.capability.PlanCapabilityRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -32,7 +37,7 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserStatus;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -63,7 +69,7 @@ public class RecommendationPerformanceAndResilienceModule38Test {
     private UserRepository userRepository;
 
     @Autowired
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Autowired
     private CompanyRepository companyRepository;
@@ -76,6 +82,15 @@ public class RecommendationPerformanceAndResilienceModule38Test {
 
     @Autowired
     private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    @Autowired
+    private PlanCapabilityRepository planCapabilityRepository;
 
     @Autowired
     private CandidateDiscoveryService candidateDiscoveryService;
@@ -128,6 +143,37 @@ public class RecommendationPerformanceAndResilienceModule38Test {
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build());
+
+        SubscriptionPlanEntity enterprisePlan = subscriptionPlanRepository.save(SubscriptionPlanEntity.builder()
+                .name("Recommendation Performance Enterprise Fixture")
+                .code("recommendation_perf_" + UUID.randomUUID().toString().substring(0, 8))
+                .audience(PlanAudience.COMPANY)
+                .billingInterval(BillingInterval.ANNUAL)
+                .price(BigDecimal.valueOf(999))
+                .status(PlanStatus.ACTIVE)
+                .build());
+        for (String feature : List.of("APPLICATION_PIPELINE", "ADVANCED_SCREENING")) {
+            planCapabilityRepository.save(PlanCapabilityEntity.builder()
+                    .planId(enterprisePlan.getId())
+                    .featureCode(feature)
+                    .featureName(feature)
+                    .isIncluded(true)
+                    .booleanValue(true)
+                    .build());
+        }
+        for (Company tenant : List.of(testCompanyA, testCompanyB)) {
+            subscriptionRepository.save(SubscriptionEntity.builder()
+                    .companyId(tenant.getId())
+                    .subscriberType(PlanAudience.COMPANY)
+                    .planId(enterprisePlan.getId())
+                    .status(SubscriptionStatus.ACTIVE)
+                    .billingInterval(BillingInterval.ANNUAL)
+                    .currentPrice(BigDecimal.valueOf(999))
+                    .startDate(LocalDateTime.now().minusDays(1))
+                    .currentPeriodStart(LocalDateTime.now().minusDays(1))
+                    .currentPeriodEnd(LocalDateTime.now().plusYears(1))
+                    .build());
+        }
 
         // Recruiter for Company A
         recruiterA = userRepository.save(User.builder()
@@ -226,7 +272,8 @@ public class RecommendationPerformanceAndResilienceModule38Test {
         assertThat(activeJobs).isNotEmpty();
         assertThat(activeJobs).extracting(JobPosting::getId).contains(activeJobA.getId());
         assertThat(activeJobs).extracting(JobPosting::getId).doesNotContain(closedJobA.getId());
-        assertThat(activeJobs).allMatch(j -> j.getStatus() == null || "ACTIVE".equalsIgnoreCase(j.getStatus()));
+        assertThat(activeJobs).allMatch(j -> "ACTIVE".equalsIgnoreCase(j.getStatus())
+                || "PUBLISHED".equalsIgnoreCase(j.getStatus()));
     }
 
     @Test

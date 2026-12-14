@@ -16,6 +16,11 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -29,6 +34,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class Module128FinancialIntegrityTest {
+    private static final String WEBHOOK_TEST_SECRET = "financial-webhook-test-secret-32-bytes";
 
     @Mock
     private FinancialTransactionRepository transactionRepository;
@@ -74,16 +80,19 @@ class Module128FinancialIntegrityTest {
                 auditLedgerRepository,
                 objectMapper
         );
+        ReflectionTestUtils.setField(financialService, "webhookSecret", WEBHOOK_TEST_SECRET);
 
         adminPrincipal = UserPrincipal.builder()
                 .id(1L)
                 .email("fin_admin@hyrrapp.io")
+                .enabled(true)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_ADMIN")))
                 .build();
 
         auditorPrincipal = UserPrincipal.builder()
                 .id(2L)
                 .email("support_auditor@hyrrapp.io")
+                .enabled(true)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_SUPPORT_AUDITOR")))
                 .build();
     }
@@ -352,25 +361,26 @@ class Module128FinancialIntegrityTest {
                 .build();
 
         when(webhookEventRepository.findByProviderEventId("evt_001")).thenReturn(Optional.empty());
-        when(transactionRepository.findByTransactionReference("FTX-WH-01")).thenReturn(Optional.of(entity));
+        when(transactionRepository.lockForWebhookByReference("FTX-WH-01")).thenReturn(Optional.of(entity));
         when(transactionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        String payload = "{\"event_id\":\"evt_001\",\"event_type\":\"payment.captured\",\"transaction_reference\":\"FTX-WH-01\",\"payment_id\":\"pay_wh_123\"}";
         ProcessWebhookRequest req = ProcessWebhookRequest.builder()
                 .provider("RAZORPAY")
                 .providerEventId("evt_001")
                 .eventType("payment.captured")
-                .signature("test_signature_valid_abc123")
-                .payload("{\"transaction_reference\":\"FTX-WH-01\",\"payment_id\":\"pay_wh_123\"}")
+                .signature(sign(payload))
+                .payload(payload)
                 .build();
 
-        Map<String, Object> resp = financialService.processWebhookEvent(req, null);
+        Map<String, Object> resp = financialService.processWebhookEvent(req, adminPrincipal);
         assertEquals("PROCESSED", resp.get("status"));
         assertEquals("CAPTURED", entity.getStatus());
         assertTrue(entity.getEntitlementApplied());
     }
 
     @Test
-    @DisplayName("Scenario 12: processWebhookEvent with invalid signature throws SecurityException")
+    @DisplayName("Scenario 12: processWebhookEvent with invalid signature is denied")
     void test12_processWebhook_invalidSignature_throwsSecurityException() {
         ProcessWebhookRequest req = ProcessWebhookRequest.builder()
                 .provider("RAZORPAY")
@@ -382,8 +392,8 @@ class Module128FinancialIntegrityTest {
 
         when(webhookEventRepository.findByProviderEventId("evt_tampered")).thenReturn(Optional.empty());
 
-        SecurityException ex = assertThrows(SecurityException.class, () ->
-                financialService.processWebhookEvent(req, null));
+        AccessDeniedException ex = assertThrows(AccessDeniedException.class, () ->
+                financialService.processWebhookEvent(req, adminPrincipal));
         assertTrue(ex.getMessage().contains("Webhook signature verification failed"));
     }
 
@@ -397,16 +407,174 @@ class Module128FinancialIntegrityTest {
 
         when(webhookEventRepository.findByProviderEventId("evt_dup")).thenReturn(Optional.of(existingEvent));
 
+        String payload = "{\"event_id\":\"evt_dup\",\"event_type\":\"payment.captured\",\"transaction_reference\":\"FTX-DUP\"}";
+        existingEvent.setPayloadJson(payload);
+        existingEvent.setEventType("payment.captured");
         ProcessWebhookRequest req = ProcessWebhookRequest.builder()
                 .provider("RAZORPAY")
                 .providerEventId("evt_dup")
                 .eventType("payment.captured")
-                .signature("test_signature_valid")
-                .payload("{\"transaction_reference\":\"FTX-DUP\"}")
+                .signature(sign(payload))
+                .payload(payload)
                 .build();
 
-        Map<String, Object> resp = financialService.processWebhookEvent(req, null);
+        Map<String, Object> resp = financialService.processWebhookEvent(req, adminPrincipal);
         assertEquals("DUPLICATE_IGNORED", resp.get("status"));
+        verify(webhookEventRepository, never()).save(any());
+    }
+
+    @Test
+    void webhookRejectsFormerTestSignatureBypass() {
+        String payload = "{\"event_id\":\"evt_forged\",\"event_type\":\"payment.captured\",\"transaction_reference\":\"FTX-WH-01\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_forged").eventType("payment.captured")
+                .signature("test_signature_valid_abc123").payload(payload).build();
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verifyNoInteractions(transactionRepository, webhookEventRepository);
+    }
+
+    @Test
+    void webhookRejectsNonFinancePrincipalBeforeReadingEvent() {
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_001").eventType("payment.captured")
+                .signature("anything").payload("{}").build();
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, auditorPrincipal));
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, null));
+        verifyNoInteractions(transactionRepository, webhookEventRepository);
+    }
+
+    @Test
+    void webhookRejectsUnsignedEventMetadataChanges() {
+        String payload = "{\"event_id\":\"evt_original\",\"event_type\":\"payment.authorized\",\"transaction_reference\":\"FTX-WH-01\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_changed").eventType("payment.captured")
+                .signature(sign(payload)).payload(payload).build();
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    void webhookFailsClosedWithoutConfiguredSecret() {
+        ReflectionTestUtils.setField(financialService, "webhookSecret", "");
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_001").eventType("payment.captured")
+                .signature("anything").payload("{}").build();
+        assertThrows(IllegalStateException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verifyNoInteractions(transactionRepository, webhookEventRepository);
+    }
+
+    @Test
+    void webhookRejectsIdentifiersPointingToDifferentTransactions() {
+        String payload = "{\"event_id\":\"evt_conflict\",\"event_type\":\"payment.captured\",\"transaction_reference\":\"FTX-A\",\"payment_id\":\"pay_B\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_conflict").eventType("payment.captured")
+                .signature(sign(payload)).payload(payload).build();
+        when(transactionRepository.lockForWebhookByReference("FTX-A"))
+                .thenReturn(Optional.of(FinancialTransactionEntity.builder().id(1L).transactionReference("FTX-A").build()));
+        when(transactionRepository.lockForWebhookByPaymentId("pay_B"))
+                .thenReturn(Optional.of(FinancialTransactionEntity.builder().id(2L).providerPaymentId("pay_B").build()));
+
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verify(transactionRepository, never()).save(any());
+        verify(webhookEventRepository, never()).save(any());
+    }
+
+    @Test
+    void webhookRecordsOutOfOrderEventWithoutChangingCapturedTransaction() {
+        String payload = "{\"event_id\":\"evt_old\",\"event_type\":\"payment.authorized\",\"transaction_reference\":\"FTX-CAPTURED\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_old").eventType("payment.authorized")
+                .signature(sign(payload)).payload(payload).build();
+        FinancialTransactionEntity transaction = FinancialTransactionEntity.builder().id(1L)
+                .transactionReference("FTX-CAPTURED").status("CAPTURED").entitlementApplied(true).build();
+        when(transactionRepository.lockForWebhookByReference("FTX-CAPTURED"))
+                .thenReturn(Optional.of(transaction));
+
+        Map<String, Object> result = financialService.processWebhookEvent(request, adminPrincipal);
+        assertEquals("OUT_OF_ORDER_IGNORED", result.get("status"));
+        assertEquals("CAPTURED", transaction.getStatus());
+        verify(transactionRepository, never()).save(any());
+        verify(webhookEventRepository).save(argThat(event ->
+                "OUT_OF_ORDER_IGNORED".equals(event.getProcessingStatus())));
+    }
+
+    @Test
+    void webhookCannotBypassRefundAmountWorkflow() {
+        String payload = "{\"event_id\":\"evt_refund\",\"event_type\":\"refund.processed\",\"transaction_reference\":\"FTX-CAPTURED\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_refund").eventType("refund.processed")
+                .signature(sign(payload)).payload(payload).build();
+
+        assertThrows(IllegalArgumentException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verifyNoInteractions(transactionRepository, webhookEventRepository);
+    }
+
+    @Test
+    void webhookAcceptsProviderSignedPaymentEnvelopeAndChecksAmount() {
+        String payload = "{\"id\":\"evt_provider\",\"event\":\"payment.captured\","
+                + "\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_provider\","
+                + "\"order_id\":\"order_provider\",\"amount\":99900,\"currency\":\"INR\"}}}}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_provider").eventType("payment.captured")
+                .signature(sign(payload)).payload(payload).build();
+        FinancialTransactionEntity transaction = FinancialTransactionEntity.builder().id(1L)
+                .transactionReference("FTX-PROVIDER").providerOrderId("order_provider")
+                .amount(new BigDecimal("999.0000")).currency("INR")
+                .status("INITIATED").build();
+        when(transactionRepository.lockForWebhookByOrderId("order_provider")).thenReturn(Optional.of(transaction));
+
+        assertEquals("PROCESSED", financialService.processWebhookEvent(request, adminPrincipal).get("status"));
+        assertEquals("CAPTURED", transaction.getStatus());
+        assertEquals("pay_provider", transaction.getProviderPaymentId());
+    }
+
+    @Test
+    void webhookRejectsProviderAmountMismatch() {
+        String payload = "{\"id\":\"evt_amount\",\"event\":\"payment.captured\","
+                + "\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_amount\","
+                + "\"order_id\":\"order_amount\",\"amount\":100,\"currency\":\"INR\"}}}}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_amount").eventType("payment.captured")
+                .signature(sign(payload)).payload(payload).build();
+        FinancialTransactionEntity transaction = FinancialTransactionEntity.builder().id(1L)
+                .transactionReference("FTX-AMOUNT").providerOrderId("order_amount")
+                .amount(new BigDecimal("999.0000")).currency("INR")
+                .status("INITIATED").build();
+        when(transactionRepository.lockForWebhookByOrderId("order_amount")).thenReturn(Optional.of(transaction));
+
+        assertThrows(AccessDeniedException.class, () -> financialService.processWebhookEvent(request, adminPrincipal));
+        verify(transactionRepository, never()).save(any());
+        verify(webhookEventRepository, never()).save(any());
+    }
+
+    @Test
+    void webhookRechecksDuplicateAfterTransactionLock() {
+        String payload = "{\"event_id\":\"evt_race\",\"event_type\":\"payment.captured\","
+                + "\"transaction_reference\":\"FTX-RACE\"}";
+        ProcessWebhookRequest request = ProcessWebhookRequest.builder().provider("RAZORPAY")
+                .providerEventId("evt_race").eventType("payment.captured")
+                .signature(sign(payload)).payload(payload).build();
+        FinancialWebhookEventEntity existing = FinancialWebhookEventEntity.builder()
+                .providerEventId("evt_race").eventType("payment.captured")
+                .payloadJson(payload).processingStatus("PROCESSED").build();
+        when(webhookEventRepository.findByProviderEventId("evt_race"))
+                .thenReturn(Optional.empty(), Optional.of(existing));
+        when(transactionRepository.lockForWebhookByReference("FTX-RACE"))
+                .thenReturn(Optional.of(FinancialTransactionEntity.builder().id(1L).build()));
+
+        assertEquals("DUPLICATE_IGNORED", financialService.processWebhookEvent(request, adminPrincipal).get("status"));
+        verify(transactionRepository, never()).save(any());
+        verify(webhookEventRepository, never()).save(any());
+    }
+
+    private static String sign(String payload) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(WEBHOOK_TEST_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     @Test

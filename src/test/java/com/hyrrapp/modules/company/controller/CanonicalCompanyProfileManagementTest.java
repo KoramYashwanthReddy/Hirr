@@ -252,7 +252,7 @@ class CanonicalCompanyProfileManagementTest {
         when(userRepository.findById(10L)).thenReturn(Optional.of(ownerUser));
         when(companyMemberRepository.findByUserId(10L)).thenReturn(List.of(ownerMember));
         when(jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(100L, "ACTIVE")).thenReturn(8L);
-        when(companyMemberRepository.countByCompanyId(100L)).thenReturn(5L);
+        when(companyMemberRepository.countByCompanyIdAndStatus(100L, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)).thenReturn(5L);
 
         managementMockMvc.perform(get("/api/company/my-company")
                         .accept(MediaType.APPLICATION_JSON))

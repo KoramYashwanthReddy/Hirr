@@ -40,6 +40,6 @@ export const companyHiringManagerApi = {
   convertRequisitionToJob: (id: number, publishImmediately = false) =>
     companyRequest<unknown>(`/api/hiring-manager/requisitions/${id}/convert-job?publishImmediately=${publishImmediately}`, { method: 'POST', body: '{}' }),
   submitDecision: (applicationId: number, payload: HmDecisionPayload) =>
-    companyRequest<unknown>(`/api/hiring-manager/applications/${applicationId}/decision`, { method: 'POST', body: JSON.stringify(payload) }),
+    companyRequest<unknown>(`/api/hiring-manager/applications/${applicationId}/decision`, { method: 'PUT', body: JSON.stringify(payload) }),
   getProfile: () => companyRequest<Record<string, unknown>>('/api/hiring-manager/profile'),
 };

@@ -600,7 +600,7 @@ public class CustomerSubscriptionManagementAndLifecycleSecurityTest {
     @DisplayName("Scenario G: Attacker attempting to access or mutate other customer's subscription is rejected")
     void scenarioG_crossTenantAttackPrevention() {
         doThrow(new AccessDeniedException("Access denied: You do not have permission for company 501"))
-                .when(billingOwnershipGuard).assertCompanyAccess(attackerAuth, 501L);
+                .when(billingOwnershipGuard).assertCompanyBillingPermission(eq(attackerAuth), eq(501L), any());
 
         // Attacker attempts to fetch Company 501's subscription overview
         assertThrows(AccessDeniedException.class, () -> {

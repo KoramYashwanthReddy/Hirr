@@ -309,7 +309,8 @@ class CalendarModule25ScalabilityAndDisasterRecoveryTest {
     @DisplayName("6. Disaster Recovery plan: verifies RTO (15m), RPO (5m), and critical tables")
     void testDisasterRecoveryPlan_containsTargetRtoAndRpo() throws Exception {
         mockMvc.perform(get("/api/v1/calendar/operations/dr/plan")
-                        .header("Authorization", "Bearer " + adminToken))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("X-Company-ID", company.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.targetRtoMinutes").value(15))
                 .andExpect(jsonPath("$.data.targetRpoMinutes").value(5))
@@ -321,7 +322,8 @@ class CalendarModule25ScalabilityAndDisasterRecoveryTest {
     @DisplayName("7. Backup verification integrity check: evaluates referential integrity and zero orphans")
     void testBackupIntegrityVerification_validatesReferentialIntegrity() throws Exception {
         mockMvc.perform(post("/api/v1/calendar/operations/dr/verify-backup")
-                        .header("Authorization", "Bearer " + adminToken))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("X-Company-ID", company.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.referentialIntegrityCheck").value(true))
@@ -334,6 +336,7 @@ class CalendarModule25ScalabilityAndDisasterRecoveryTest {
     void testDisasterRecoverySimulation_executesFailoverSteps() throws Exception {
         mockMvc.perform(post("/api/v1/calendar/operations/dr/simulate")
                         .header("Authorization", "Bearer " + adminToken)
+                        .header("X-Company-ID", company.getId())
                         .param("scenario", "DATABASE_FAILOVER"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.scenario").value("DATABASE_FAILOVER"))
@@ -345,7 +348,8 @@ class CalendarModule25ScalabilityAndDisasterRecoveryTest {
     @DisplayName("9. Operational health dashboard: returns SRE health, queue backlog, and circuit breakers")
     void testOperationalHealthDashboard_reportsHealthDimensions() throws Exception {
         mockMvc.perform(get("/api/v1/calendar/operations/health")
-                        .header("Authorization", "Bearer " + adminToken))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("X-Company-ID", company.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.operationalStatus", isIn(List.of("OPERATIONAL", "DEGRADED"))))
                 .andExpect(jsonPath("$.data.targetRtoMinutes").value(15))

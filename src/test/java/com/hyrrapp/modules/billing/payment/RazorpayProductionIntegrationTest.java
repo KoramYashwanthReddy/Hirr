@@ -41,6 +41,7 @@ class RazorpayProductionIntegrationTest {
     void setUp() {
         razorpayHelper = new RazorpayHelperService();
         apiClient = new RazorpayApiClient(new ObjectMapper());
+        apiClient.setExplicitMockMode(true);
         adapter = new RazorpayPaymentProviderAdapter(razorpayHelper, settingRepository, apiClient);
 
         when(settingRepository.findBySettingKey("razorpay_key_id"))
@@ -149,22 +150,40 @@ class RazorpayProductionIntegrationTest {
 
         @Test
         @DisplayName("4.1 Explicit live mode with invalid credentials triggers AUTHENTICATION_FAILED")
-        void testLiveModeInvalidCredentialsTranslatesToAuthFailed() {
-            apiClient.setExplicitMockMode(false);
+        void testLiveModeInvalidCredentialsTranslatesToAuthFailed() throws Exception {
+            com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                    new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/orders", exchange -> {
+                byte[] body = "{\"error\":{\"code\":\"BAD_REQUEST_ERROR\",\"description\":\"Authentication failed\"}}"
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(401, body.length);
+                try (java.io.OutputStream os = exchange.getResponseBody()) {
+                    os.write(body);
+                }
+            });
+            server.start();
+            try {
+                org.springframework.test.util.ReflectionTestUtils.setField(
+                        apiClient, "baseUrl", "http://127.0.0.1:" + server.getAddress().getPort());
+                apiClient.setExplicitMockMode(false);
 
-            PaymentOrderRequest req = PaymentOrderRequest.builder()
-                    .amount(BigDecimal.valueOf(500))
-                    .currency("INR")
-                    .planCode("PREMIUM")
-                    .transactionNo("TXN-LIVE-FAIL")
-                    .build();
+                PaymentOrderRequest req = PaymentOrderRequest.builder()
+                        .amount(BigDecimal.valueOf(500))
+                        .currency("INR")
+                        .planCode("PREMIUM")
+                        .transactionNo("TXN-LIVE-FAIL")
+                        .build();
 
-            PaymentProviderException ex = assertThrows(PaymentProviderException.class, () ->
-                    adapter.createPaymentOrder(req)
-            );
+                PaymentProviderException ex = assertThrows(PaymentProviderException.class, () ->
+                        adapter.createPaymentOrder(req)
+                );
 
-            assertEquals(PaymentProviderType.RAZORPAY, ex.getProvider());
-            assertEquals(PaymentErrorCategory.AUTHENTICATION_FAILED, ex.getCategory());
+                assertEquals(PaymentProviderType.RAZORPAY, ex.getProvider());
+                assertEquals(PaymentErrorCategory.AUTHENTICATION_FAILED, ex.getCategory());
+            } finally {
+                server.stop(0);
+            }
         }
     }
 }

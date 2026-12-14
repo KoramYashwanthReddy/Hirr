@@ -27,7 +27,7 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.Skill;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +61,7 @@ class SimilarJobRecommendationServiceTest {
     private UserSkillRepository userSkillRepository;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
     private UserSavedJobRepository savedJobRepository;

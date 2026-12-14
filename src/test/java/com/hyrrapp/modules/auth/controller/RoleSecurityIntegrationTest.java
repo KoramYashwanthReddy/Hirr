@@ -171,9 +171,9 @@ class RoleSecurityIntegrationTest {
     }
 
     @Test
-    @DisplayName("Logout requires an authenticated bearer token")
+    @DisplayName("Logout is idempotent without an authenticated bearer token")
     void logoutRequiresAuthentication() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk());
     }
 }

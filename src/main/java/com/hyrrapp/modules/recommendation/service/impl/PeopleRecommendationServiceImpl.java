@@ -31,8 +31,8 @@ import com.hyrrapp.modules.recommendation.service.*;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
 import com.hyrrapp.modules.user.entity.UserSkill;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -76,9 +76,9 @@ public class PeopleRecommendationServiceImpl implements PeopleRecommendationServ
     );
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
     private final RecommendationPreferenceService preferenceService;
@@ -97,9 +97,9 @@ public class PeopleRecommendationServiceImpl implements PeopleRecommendationServ
     @Autowired
     public PeopleRecommendationServiceImpl(
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             FollowRepository followRepository,
             BlockRepository blockRepository,
             RecommendationPreferenceService preferenceService,
@@ -139,9 +139,9 @@ public class PeopleRecommendationServiceImpl implements PeopleRecommendationServ
      */
     public PeopleRecommendationServiceImpl(
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
-            UserJobPreferenceRepository jobPreferenceRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
             FollowRepository followRepository,
             BlockRepository blockRepository,
             RecommendationPreferenceService preferenceService,

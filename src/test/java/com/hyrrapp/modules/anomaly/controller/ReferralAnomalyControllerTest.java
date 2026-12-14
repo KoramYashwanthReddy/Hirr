@@ -9,6 +9,8 @@ import com.hyrrapp.modules.anomaly.model.ContextClassification;
 import com.hyrrapp.modules.anomaly.model.DeviceCategory;
 import com.hyrrapp.modules.anomaly.service.ReferralAnomalyDetectionService;
 import com.hyrrapp.modules.anomaly.util.TrustedNetworkResolver;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,8 +21,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +36,8 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -47,6 +56,10 @@ class ReferralAnomalyControllerTest {
 
     @InjectMocks
     private ReferralAnomalyController anomalyController;
+
+    private final Authentication authentication = new UsernamePasswordAuthenticationToken(
+            UserPrincipal.builder().id(999L).email("self@example.test").role(Role.USER).enabled(true).build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
 
     @BeforeEach
     void setUp() {
@@ -73,11 +86,12 @@ class ReferralAnomalyControllerTest {
         when(anomalyService.evaluateAnomaly(any(AnomalyEvaluationRequest.class))).thenReturn(response);
 
         AnomalyEvaluationRequest req = AnomalyEvaluationRequest.builder()
-                .subjectId("usr-999")
+                .subjectId("999")
                 .activityType("REFERRAL_SUBMISSION")
                 .build();
 
         mockMvc.perform(post("/api/v1/referrals/anomalies/evaluate")
+                        .principal(authentication)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -85,6 +99,39 @@ class ReferralAnomalyControllerTest {
                 .andExpect(jsonPath("$.data.subjectId").value("usr-999"))
                 .andExpect(jsonPath("$.data.contextClassification").value("NEW_CONTEXT"))
                 .andExpect(jsonPath("$.data.deviceCategory").value("DESKTOP"));
+    }
+
+    @Test
+    void selfEvaluationReplacesSpoofedTelemetry() {
+        when(networkResolver.resolveClientIp(any())).thenReturn("198.51.100.12");
+        AnomalyEvaluationRequest request = AnomalyEvaluationRequest.builder()
+                .subjectId("999").activityType("REFERRAL_SUBMISSION")
+                .rawIp("203.0.113.99").rawClientId("spoofed-device")
+                .sessionId("spoofed-session").correlationId("spoofed-correlation").build();
+        MockHttpServletRequest http = new MockHttpServletRequest();
+        http.addHeader("User-Agent", "verified-request-agent");
+        anomalyController.evaluateAnomaly(request, authentication, http);
+        assertEquals("ACCOUNT", request.getSubjectType());
+        assertEquals("999", request.getSubjectId());
+        assertEquals("198.51.100.12", request.getRawIp());
+        assertEquals("verified-request-agent", request.getUserAgent());
+        assertNull(request.getRawClientId());
+        assertNull(request.getSessionId());
+        assertNotEquals("spoofed-correlation", request.getCorrelationId());
+        verify(anomalyService).evaluateAnomaly(request);
+    }
+
+    @Test
+    void rejectsOtherSubjectAndUnsupportedSubjectType() {
+        AnomalyEvaluationRequest request = AnomalyEvaluationRequest.builder()
+                .subjectId("1000").activityType("REFERRAL_SUBMISSION").build();
+        assertThrows(AccessDeniedException.class,
+                () -> anomalyController.evaluateAnomaly(request, authentication, new MockHttpServletRequest()));
+        request.setSubjectId("999");
+        request.setSubjectType("REFERRAL_LINK");
+        assertThrows(AccessDeniedException.class,
+                () -> anomalyController.evaluateAnomaly(request, authentication, new MockHttpServletRequest()));
+        verify(anomalyService, never()).evaluateAnomaly(any());
     }
 
     @Test

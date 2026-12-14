@@ -14,6 +14,9 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+  sql:
+    init:
+      mode: never
 
 hyrrapp:
   services:
@@ -30,3 +33,7 @@ hyrrapp:
   jwt:
     secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
     expiration-ms: 3600000
+
+husp:
+  kafka:
+    auto-create-topics: false

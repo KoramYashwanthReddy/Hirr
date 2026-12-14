@@ -31,6 +31,7 @@ export const CompanySidebarProfileMenu: React.FC<CompanySidebarProfileMenuProps>
   const isOwner = roleBase === '/app/company-owner';
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +66,15 @@ export const CompanySidebarProfileMenu: React.FC<CompanySidebarProfileMenuProps>
     document.documentElement.classList.toggle('dark', next);
     try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch { /* ignore */ }
     setIsDark(next);
+  };
+
+  const handleSignOut = () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setOpen(false);
+    void logoutBrowserSession().finally(() => {
+      window.location.replace('/auth/login/');
+    });
   };
 
   return (
@@ -139,9 +149,9 @@ export const CompanySidebarProfileMenu: React.FC<CompanySidebarProfileMenuProps>
               <span>Support &amp; Help Center</span>
             </button>
           )}
-          <button type="button" role="menuitem" onClick={() => logoutBrowserSession()} className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 text-left cursor-pointer">
+          <button type="button" role="menuitem" disabled={signingOut} onClick={handleSignOut} className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 text-left cursor-pointer disabled:opacity-60">
             <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
+            <span>{signingOut ? 'Signing Out...' : 'Sign Out'}</span>
           </button>
         </div>
       )}

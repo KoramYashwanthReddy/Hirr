@@ -274,6 +274,8 @@ public class CustomerBillingCenterAndInvoiceSecurityTest {
                 .thenReturn(candidateInvoice);
         doThrow(new TenantAccessViolationException("Access denied: You do not own this invoice"))
                 .when(billingOwnershipGuard).assertCanAccessInvoice(attackerAuth, 7001L);
+        doThrow(new TenantAccessViolationException("Access denied: You do not own this invoice"))
+                .when(billingOwnershipGuard).assertCanAccessInvoice(eq(attackerAuth), eq(7001L), any());
 
         // Payment Transactions
         candidateTx = PaymentTransactionEntity.builder()

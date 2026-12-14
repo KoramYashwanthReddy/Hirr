@@ -32,8 +32,8 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.user.entity.UserJobPreference;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserJobPreferenceRepository;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -67,8 +67,8 @@ public class CompanyRecommendationServiceImpl implements CompanyRecommendationSe
     private final RecommendationPreferenceService preferenceService;
     private final RecommendationFeedbackRepository feedbackRepository;
     private final RecommendationFeedbackService feedbackService;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserSkillRepository userSkillRepository;
     private final RecommendationSecurityValidator securityValidator;
     private final RecommendationMapper recommendationMapper;
@@ -89,8 +89,8 @@ public class CompanyRecommendationServiceImpl implements CompanyRecommendationSe
             RecommendationPreferenceService preferenceService,
             RecommendationFeedbackRepository feedbackRepository,
             RecommendationFeedbackService feedbackService,
-            UserJobPreferenceRepository jobPreferenceRepository,
-            UserProfileRepository userProfileRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
             RecommendationSecurityValidator securityValidator,
             RecommendationMapper recommendationMapper,
@@ -133,8 +133,8 @@ public class CompanyRecommendationServiceImpl implements CompanyRecommendationSe
             RecommendationPreferenceService preferenceService,
             RecommendationFeedbackRepository feedbackRepository,
             RecommendationFeedbackService feedbackService,
-            UserJobPreferenceRepository jobPreferenceRepository,
-            UserProfileRepository userProfileRepository,
+            UserJobPreferencesJsonStore jobPreferenceRepository,
+            UserProfileJsonStore userProfileRepository,
             UserSkillRepository userSkillRepository,
             RecommendationSecurityValidator securityValidator,
             RecommendationMapper recommendationMapper) {

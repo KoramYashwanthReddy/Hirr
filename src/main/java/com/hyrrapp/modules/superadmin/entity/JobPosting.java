@@ -1,9 +1,15 @@
 package com.hyrrapp.modules.superadmin.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Entity
@@ -48,6 +54,33 @@ public class JobPosting {
     @Column(name = "company_id")
     private Long companyId;
 
+    @Column(name = "workspace_id")
+    private Long workspaceId;
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "form_schema", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode formSchema = JsonNodeFactory.instance.objectNode();
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "screening_config", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode screeningConfig = JsonNodeFactory.instance.objectNode();
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "distribution_config", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode distributionConfig = JsonNodeFactory.instance.objectNode();
+
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "metadata", nullable = false, columnDefinition = "jsonb default '{}'::jsonb")
+    @Builder.Default
+    private JsonNode metadata = JsonNodeFactory.instance.objectNode();
+
     @Column(name = "user_id")
     private Long userId;
 
@@ -75,6 +108,8 @@ public class JobPosting {
 
     private String experienceLevel;
 
+    @Convert(converter = JobApplicationDeadlineConverter.class)
+    @Column(name = "application_deadline", columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private String applicationDeadline;
 
     private String notificationEmail;
@@ -87,6 +122,10 @@ public class JobPosting {
 
     @Builder.Default
     private String status = "ACTIVE";
+
+    @Column(name = "is_public", nullable = false, columnDefinition = "boolean default true")
+    @Builder.Default
+    private Boolean isPublic = true;
 
     @Builder.Default
     private Integer applicationsCount = 0;
@@ -125,6 +164,9 @@ public class JobPosting {
     @Column(name = "work_mode", length = 50)
     @Builder.Default
     private String workMode = "On-site";
+
+    @Column(name = "workplace_type", length = 50)
+    private String workplaceType;
 
     @Column(length = 2000)
     private String responsibilities;
@@ -204,6 +246,9 @@ public class JobPosting {
 
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
 
     @Column(name = "close_reason")
     private String closeReason;
@@ -305,6 +350,10 @@ public class JobPosting {
 
     @PrePersist
     protected void onCreate() {
+        if (this.formSchema == null) this.formSchema = JsonNodeFactory.instance.objectNode();
+        if (this.screeningConfig == null) this.screeningConfig = JsonNodeFactory.instance.objectNode();
+        if (this.distributionConfig == null) this.distributionConfig = JsonNodeFactory.instance.objectNode();
+        if (this.metadata == null) this.metadata = JsonNodeFactory.instance.objectNode();
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
         }
@@ -335,14 +384,22 @@ public class JobPosting {
         if (this.hasScreeningQuestions == null) {
             this.hasScreeningQuestions = this.dynamicFormId != null;
         }
+        this.isPublic = hasPublicLifecycleState() && this.archivedAt == null;
     }
 
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
+        this.isPublic = hasPublicLifecycleState() && this.archivedAt == null;
     }
 
     public boolean isPubliclyDiscoverable() {
+        return Boolean.TRUE.equals(this.isPublic)
+                && this.archivedAt == null
+                && hasPublicLifecycleState();
+    }
+
+    private boolean hasPublicLifecycleState() {
         if (!("ACTIVE".equalsIgnoreCase(this.status) || "PUBLISHED".equalsIgnoreCase(this.status))) {
             return false;
         }

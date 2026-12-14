@@ -6,7 +6,7 @@ export const systemAdminDunningApi = {
   async getDunningMetrics(): Promise<DunningMetrics> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/v1/system-roles/billing/dunning/metrics', headers);
+      const res = await adminFetch('/api/super-admin/billing/recovery/metrics', headers);
       if (res?.ok) {
         const body = await res.json();
         const d = body.data || body;
@@ -28,7 +28,7 @@ export const systemAdminDunningApi = {
   async getDunningCases(): Promise<DunningCaseItem[]> {
     const headers = await ensureAdminAuthHeaders();
     try {
-      const res = await adminFetch('/api/v1/system-roles/billing/operations/recovery-cases', headers);
+      const res = await adminFetch('/api/super-admin/billing/recovery/cases', headers);
       if (res?.ok) {
         const body = await res.json();
         const list = body.data || body;
@@ -56,7 +56,7 @@ export const systemAdminDunningApi = {
 
   async retryDunningCase(caseId: number): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/v1/system-roles/billing/dunning/cases/${caseId}/retry`, headers, {
+    const res = await adminFetch(`/api/super-admin/billing/recovery/cases/${caseId}/retry`, headers, {
       method: 'POST',
     });
     return res?.json();
@@ -64,7 +64,7 @@ export const systemAdminDunningApi = {
 
   async rescheduleDunningCase(caseId: number, retryDate: string, reason?: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/v1/system-roles/billing/dunning/cases/${caseId}/reschedule`, headers, {
+    const res = await adminFetch(`/api/super-admin/billing/recovery/cases/${caseId}/reschedule`, headers, {
       method: 'POST',
       body: JSON.stringify({ newRetryAt: retryDate, reason }),
     });
@@ -73,7 +73,7 @@ export const systemAdminDunningApi = {
 
   async closeDunningCase(caseId: number, reason: string): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch(`/api/v1/system-roles/billing/dunning/cases/${caseId}/close`, headers, {
+    const res = await adminFetch(`/api/super-admin/billing/recovery/cases/${caseId}/close`, headers, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
@@ -82,7 +82,7 @@ export const systemAdminDunningApi = {
 
   async triggerDunningSweep(): Promise<any> {
     const headers = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/v1/system-roles/billing/dunning/trigger-job', headers, {
+    const res = await adminFetch('/api/super-admin/billing/recovery/trigger-job', headers, {
       method: 'POST',
     });
     return res?.json();

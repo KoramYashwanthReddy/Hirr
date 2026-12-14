@@ -43,9 +43,9 @@ import java.util.stream.Collectors;
 public class CandidateProfileServiceImpl implements CandidateProfileService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
-    private final UserExperienceProfileRepository experienceProfileRepository;
-    private final UserJobPreferenceRepository jobPreferenceRepository;
+    private final UserProfileJsonStore userProfileRepository;
+    private final UserExperienceJsonStore experienceProfileRepository;
+    private final UserJobPreferencesJsonStore jobPreferenceRepository;
     private final UserProfilePrivacyRepository privacyRepository;
     private final UserSkillRepository userSkillRepository;
     private final SkillRepository skillRepository;

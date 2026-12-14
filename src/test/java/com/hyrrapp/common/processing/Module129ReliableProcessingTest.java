@@ -5,8 +5,11 @@ import com.hyrrapp.common.processing.dto.*;
 import com.hyrrapp.common.processing.entity.*;
 import com.hyrrapp.common.processing.repository.*;
 import com.hyrrapp.common.processing.service.impl.ReliableProcessingServiceImpl;
+import com.hyrrapp.common.tenant.TenantContextDescriptor;
+import com.hyrrapp.common.tenant.TenantContextHolder;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,6 +60,8 @@ class Module129ReliableProcessingTest {
 
     @BeforeEach
     void setUp() {
+        TenantContextHolder.setContext(TenantContextDescriptor.builder()
+                .tenantId(1L).userId(1L).globalAdmin(true).build());
         objectMapper = new ObjectMapper();
         processingService = new ReliableProcessingServiceImpl(
                 outboxEventRepository,
@@ -80,6 +85,11 @@ class Module129ReliableProcessingTest {
                 .email("support_auditor@hyrrapp.io")
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_SUPPORT_AUDITOR")))
                 .build();
+    }
+
+    @AfterEach
+    void clearTenantContext() {
+        TenantContextHolder.clear();
     }
 
     @Test

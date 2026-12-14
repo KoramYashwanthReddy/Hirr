@@ -14,6 +14,7 @@ export const COMPANY_OWNER_NAV_GROUPS: CompanyNavGroup[] = [
     items: [
       { id: 'jobs', label: 'Jobs', path: '/app/company-owner/recruitment/jobs/', iconKey: 'briefcase' },
       { id: 'applications', label: 'Applications', path: '/app/company-owner/recruitment/applications/', iconKey: 'file' },
+      { id: 'pipeline', label: 'Pipeline', path: '/app/company-owner/recruitment/pipeline/', iconKey: 'layers' },
       { id: 'interviews', label: 'Interviews', path: '/app/company-owner/recruitment/interviews/', iconKey: 'clock' },
       { id: 'calendar', label: 'Calendar', path: '/app/company-owner/calendar/', iconKey: 'calendar' },
       { id: 'candidates', label: 'Candidates', path: '/app/company-owner/recruitment/candidates/', iconKey: 'users' },

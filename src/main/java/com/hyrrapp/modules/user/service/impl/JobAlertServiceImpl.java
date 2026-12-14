@@ -15,8 +15,7 @@ import com.hyrrapp.modules.search.service.JobSearchService;
 import com.hyrrapp.modules.user.dto.JobAlertDto;
 import com.hyrrapp.modules.user.dto.JobAlertEvaluationResultDto;
 import com.hyrrapp.modules.user.entity.JobAlert;
-import com.hyrrapp.modules.user.entity.JobAlertDelivery;
-import com.hyrrapp.modules.user.repository.JobAlertDeliveryRepository;
+import com.hyrrapp.modules.user.store.AlertDispatchStore;
 import com.hyrrapp.modules.user.repository.JobAlertRepository;
 import com.hyrrapp.modules.user.service.JobAlertService;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +33,7 @@ import java.util.*;
 public class JobAlertServiceImpl implements JobAlertService {
 
     private final JobAlertRepository jobAlertRepository;
-    private final JobAlertDeliveryRepository jobAlertDeliveryRepository;
+    private final AlertDispatchStore jobAlertDeliveryRepository;
     private final UserRepository userRepository;
     private final JobSearchService jobSearchService;
     private final NotificationService notificationService;
@@ -254,24 +253,8 @@ public class JobAlertServiceImpl implements JobAlertService {
 
             String idempotencyKey = "alert-" + alert.getId() + "-job-" + job.getId();
 
-            if (jobAlertDeliveryRepository.existsByIdempotencyKey(idempotencyKey)) {
-                log.debug("Job {} already notified for alert {}, skipping deduplicated delivery", job.getId(), alert.getId());
-                continue;
-            }
-
-            // Persist delivery record first to guarantee deduplication
-            try {
-                jobAlertDeliveryRepository.save(JobAlertDelivery.builder()
-                        .alertId(alert.getId())
-                        .jobId(job.getId())
-                        .userId(recipientUserId)
-                        .idempotencyKey(idempotencyKey)
-                        .deliveredAt(now)
-                        .build());
-            } catch (Exception ex) {
-                log.debug("Concurrent delivery record collision caught: {}", ex.getMessage());
-                continue;
-            }
+            String deliveryToken = jobAlertDeliveryRepository.reserve(recipientUserId, alert.getId(), job.getId());
+            if (deliveryToken == null) continue;
 
             // Dispatch notification through canonical NotificationService
             try {
@@ -290,10 +273,13 @@ public class JobAlertServiceImpl implements JobAlertService {
                         .build();
 
                 notificationService.createNotification(cmd);
+                jobAlertDeliveryRepository.delivered(recipientUserId, alert.getId(), job.getId());
                 newMatches++;
                 log.info("Dispatched job alert notification to user {} for job {} (alert ID: {})", recipientUserId, job.getId(), alert.getId());
             } catch (Exception ex) {
-                log.warn("Failed to create notification for alert {} and job {}: {}", alert.getId(), job.getId(), ex.getMessage());
+                jobAlertDeliveryRepository.release(recipientUserId, alert.getId(), job.getId(), deliveryToken);
+                throw new IllegalStateException("Job alert delivery failed", ex);
+                // log.warn("Failed to create notification for alert {} and job {}: {}", alert.getId(), job.getId(), ex.getMessage());
             }
         }
 

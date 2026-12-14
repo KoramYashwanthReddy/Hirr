@@ -61,7 +61,7 @@ spring:
   mail:
     host: ${SPRING_MAIL_HOST:smtp.gmail.com}
     port: ${SPRING_MAIL_PORT:587}
-    username: ${SPRING_MAIL_USERNAME:${MAIL_USERNAME:koramsuguna@gmail.com}}
+    username: ${SPRING_MAIL_USERNAME:${MAIL_USERNAME:}}
     password: ${SPRING_MAIL_PASSWORD:${MAIL_PASSWORD:}}
     protocol: ${SPRING_MAIL_PROTOCOL:smtp}
     default-encoding: UTF-8
@@ -73,7 +73,6 @@ spring:
             enable: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:true}
             required: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED:true}
           ssl:
-            trust: "*"
             protocols: TLSv1.2 TLSv1.3
           connectiontimeout: ${SPRING_MAIL_TIMEOUT:15000}
           timeout: ${SPRING_MAIL_TIMEOUT:15000}

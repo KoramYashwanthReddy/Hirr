@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class DatabaseOwnershipGuardrailTest {
 
     private static final Pattern MIGRATION_FILE_PATTERN = Pattern.compile("^V(\\d+)_(\\d+)__([a-zA-Z0-9_]+)\\.sql$");
-    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE)\\b");
+    private static final Pattern DESTRUCTIVE_PATTERN = Pattern.compile("(?i)\\b(DROP\\s+TABLE|DROP\\s+COLUMN|TRUNCATE\\s+(?:TABLE\\s+)?(?!ON\\b)[a-z_][a-z_0-9]*)\\b");
 
     @Nested
     @DisplayName("1. Migration Inventory Governance & Immutability Rules")
@@ -87,8 +87,8 @@ public class DatabaseOwnershipGuardrailTest {
 
             assertEquals(19, versions.get(0)[0], "Earliest migration must start at major version 19");
             assertEquals(1, versions.get(0)[1], "First migration must be V19_1");
-            assertEquals(126, versions.get(versions.size() - 1)[0], "Latest migration must be major version 126");
-            assertEquals(1, versions.get(versions.size() - 1)[1], "Latest migration must be V126_1");
+            assertEquals(298, versions.get(versions.size() - 1)[0], "Latest migration must be major version 298");
+            assertEquals(1, versions.get(versions.size() - 1)[1], "Latest migration must be V298_1");
         }
 
         @Test
@@ -135,7 +135,7 @@ public class DatabaseOwnershipGuardrailTest {
             assertThat(registry.getOwnerDomain("users")).isEqualTo(DatabaseDomain.IAM);
             assertThat(registry.getOwnerDomain("companies")).isEqualTo(DatabaseDomain.COMPANY_TENANT);
             assertThat(registry.getOwnerDomain("job_postings")).isEqualTo(DatabaseDomain.JOB_MANAGEMENT);
-            assertThat(registry.getOwnerDomain("user_profiles")).isEqualTo(DatabaseDomain.CANDIDATE_PROFILE);
+            assertThat(registry.getOwnerDomain("user_documents")).isEqualTo(DatabaseDomain.CANDIDATE_PROFILE);
             assertThat(registry.getOwnerDomain("job_applications")).isEqualTo(DatabaseDomain.APPLICATION_PIPELINE);
             assertThat(registry.getOwnerDomain("interviews")).isEqualTo(DatabaseDomain.INTERVIEW_CALENDAR);
             assertThat(registry.getOwnerDomain("billing_invoices")).isEqualTo(DatabaseDomain.BILLING_ENTITLEMENT);

@@ -144,6 +144,10 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
     private boolean isStrictTenantScopedRequest(HttpServletRequest request) {
         if (request == null) return false;
+        String uri = request.getRequestURI();
+        if (uri != null && (uri.startsWith("/api/company-verification/") || uri.startsWith("/api/v1/company-verification/"))) {
+            return false;
+        }
         if (request.getParameterMap().containsKey("companyId") ||
                 request.getParameterMap().containsKey("tenantId") ||
                 request.getHeader("X-Company-ID") != null ||
@@ -169,8 +173,6 @@ public class TenantContextFilter extends OncePerRequestFilter {
                uri.startsWith("/api/interviewer/") ||
                uri.startsWith("/api/company/") ||
                uri.startsWith("/api/v1/company/") ||
-               uri.startsWith("/api/company-verification/") ||
-               uri.startsWith("/api/v1/company-verification/") ||
                uri.startsWith("/api/v1/billing/company/") ||
                uri.startsWith("/api/billing/company/") ||
                uri.startsWith("/api/v1/referrals/company/") ||

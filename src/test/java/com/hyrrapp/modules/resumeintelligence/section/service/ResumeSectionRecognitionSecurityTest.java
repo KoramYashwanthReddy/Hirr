@@ -317,7 +317,7 @@ class ResumeSectionRecognitionSecurityTest {
                 .status(RecognitionStatus.COMPLETED)
                 .engineVersion("1.0.0")
                 .sectionsCount(3)
-                .sectionsDetected("CONTACT,EXPERIENCE,SKILLS")
+                .sectionsDetected("CONTACT,SKILLS,PROJECTS")
                 .sectionsJson("[{\"sectionType\":\"SKILLS\",\"originalHeading\":\"SKILLS\",\"lineCount\":3}]")
                 .durationMs(30L)
                 .recognizedAt(LocalDateTime.now())

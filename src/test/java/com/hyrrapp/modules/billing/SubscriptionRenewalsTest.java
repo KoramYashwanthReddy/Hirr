@@ -73,6 +73,7 @@ public class SubscriptionRenewalsTest {
 
     @BeforeEach
     void setUp() {
+        billingService.setSubscriptionRenewalService(subscriptionRenewalService);
         activeSub = SubscriptionEntity.builder()
                 .id(50L)
                 .companyId(10L)
@@ -134,10 +135,13 @@ public class SubscriptionRenewalsTest {
     @Test
     @DisplayName("Test processScheduledRenewals processes due subscriptions correctly")
     void testProcessScheduledRenewals() {
-        when(subscriptionRepository.findByNextBillingDateBeforeAndStatusIn(any(), any()))
-                .thenReturn(List.of(activeSub, cancelScheduledSub));
-        when(subscriptionRenewalService.processSingleRenewal(activeSub, "SYSTEM_SCHEDULER"))
-                .thenReturn(SubscriptionRenewalEntity.builder().status(RenewalStatus.COMPLETED).build());
+        when(subscriptionRenewalService.processAllDueRenewals("SUPER_ADMIN_SCHEDULER"))
+                .thenReturn(com.hyrrapp.modules.billing.renewal.RenewalExecutionSummaryDto.builder()
+                        .totalScanned(2)
+                        .renewedCount(1)
+                        .expiredOrCancelledCount(1)
+                        .executedAt(LocalDateTime.now())
+                        .build());
 
         Map<String, Object> summary = billingService.processScheduledRenewals();
 

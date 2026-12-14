@@ -55,7 +55,7 @@ class ProfileApiContractsAndValidationTest {
     private Validator validator;
 
     @Mock private UserRepository userRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserEducationRepository educationRepository;
     @Mock private UserExperienceRepository experienceRepository;
     @Mock private UserCertificationRepository certificationRepository;
@@ -92,8 +92,8 @@ class ProfileApiContractsAndValidationTest {
                 testScoreRepository, courseRepository, organizationRepository,
                 causeRepository, careerBreakRepository,
                 mock(com.hyrrapp.modules.user.repository.UserDocumentRepository.class),
-                mock(com.hyrrapp.modules.user.repository.UserJobPreferenceRepository.class),
-                mock(com.hyrrapp.modules.user.repository.UserCareerGoalRepository.class),
+                mock(com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore.class),
+                mock(com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore.class),
                 mock(com.hyrrapp.modules.user.service.ProfileDocumentStorageService.class),
                 notificationService,
                 profileIdentityService

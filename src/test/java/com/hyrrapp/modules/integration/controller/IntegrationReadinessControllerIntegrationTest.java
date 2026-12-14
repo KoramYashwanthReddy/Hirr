@@ -175,6 +175,7 @@ class IntegrationReadinessControllerIntegrationTest {
     void testCompanyAdminAccessOverview() throws Exception {
         mockMvc.perform(get("/api/v1/integrations/readiness/overview")
                         .header("Authorization", "Bearer " + companyAdminToken)
+                        .header("X-Company-ID", companyA.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success", is(true)))

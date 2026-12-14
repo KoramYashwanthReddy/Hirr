@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { systemAdminPlansApi } from '../api/system-admin-plans.api';
+import { systemAdminPlanBuilderApi } from '../api/system-admin-plan-builder.api';
 import { PlanDefinition } from '../types/system-admin-billing.types';
+import { PlanFeatureConfigItem } from '../types/system-admin-plan-builder.types';
 
 export function useSystemAdminPlans() {
   const [plans, setPlans] = useState<PlanDefinition[]>([]);
+  const [featuresByPlan, setFeaturesByPlan] = useState<Record<number, PlanFeatureConfigItem[]>>({});
   const [selectedPlan, setSelectedPlan] = useState<PlanDefinition | null>(null);
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
@@ -16,6 +19,14 @@ export function useSystemAdminPlans() {
     try {
       const list = await systemAdminPlansApi.getPlans();
       setPlans(list);
+      const entries = await Promise.all(
+        list.map((p) =>
+          systemAdminPlanBuilderApi.getPlanConfiguration(p.id)
+            .then((cfg) => [p.id, cfg.features.filter((f) => f.enabled)] as const)
+            .catch(() => [p.id, [] as PlanFeatureConfigItem[]] as const),
+        ),
+      );
+      setFeaturesByPlan(Object.fromEntries(entries));
     } catch (err: any) {
       setError(err?.message || 'Failed to load plan catalog');
     } finally {
@@ -65,6 +76,7 @@ export function useSystemAdminPlans() {
   return {
     plans: filteredPlans,
     allPlans: plans,
+    featuresByPlan,
     selectedPlan,
     setSelectedPlan,
     audienceFilter,

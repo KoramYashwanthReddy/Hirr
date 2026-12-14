@@ -4,8 +4,8 @@ import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.interview.entity.Interview;
-import com.hyrrapp.modules.jobs.form.entity.JobForm;
-import com.hyrrapp.modules.jobs.form.entity.JobFormVersion;
+import com.hyrrapp.modules.jobs.form.document.FormSnapshot;
+import com.hyrrapp.modules.jobs.form.document.FormVersionSnapshot;
 import com.hyrrapp.modules.user.entity.*;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -183,32 +183,32 @@ public class Module16ScalarIdAndDomainReferenceArchitectureTest {
     class DynamicJobFormSafetyTests {
 
         @Test
-        @DisplayName("JobForm uses scalar companyId and jobId without JPA entity joins")
+        @DisplayName("FormSnapshot uses scalar companyId and jobId without JPA entity joins")
         void testJobFormScalarReferences() throws NoSuchFieldException, NoSuchMethodException {
-            Field compField = JobForm.class.getDeclaredField("companyId");
+            Field compField = FormSnapshot.class.getDeclaredField("companyId");
             assertThat(compField.getType()).isEqualTo(Long.class);
             assertThat(compField.getAnnotation(Column.class).name()).isEqualTo("company_id");
 
-            Field jobField = JobForm.class.getDeclaredField("jobId");
+            Field jobField = FormSnapshot.class.getDeclaredField("jobId");
             assertThat(jobField.getType()).isEqualTo(Long.class);
             assertThat(jobField.getAnnotation(Column.class).name()).isEqualTo("job_id");
 
-            assertThat(JobForm.class.getMethod("getCompanyId").getReturnType()).isEqualTo(Long.class);
-            assertThat(JobForm.class.getMethod("getJobId").getReturnType()).isEqualTo(Long.class);
+            assertThat(FormSnapshot.class.getMethod("getCompanyId").getReturnType()).isEqualTo(Long.class);
+            assertThat(FormSnapshot.class.getMethod("getJobId").getReturnType()).isEqualTo(Long.class);
         }
 
         @Test
-        @DisplayName("JobFormVersion uses scalar formId and stores immutable schemaJson")
+        @DisplayName("FormVersionSnapshot uses scalar formId and stores immutable schemaJson")
         void testJobFormVersionScalarReferences() throws NoSuchFieldException, NoSuchMethodException {
-            Field formField = JobFormVersion.class.getDeclaredField("formId");
+            Field formField = FormVersionSnapshot.class.getDeclaredField("formId");
             assertThat(formField.getType()).isEqualTo(Long.class);
             assertThat(formField.getAnnotation(Column.class).name()).isEqualTo("form_id");
 
-            Field schemaJson = JobFormVersion.class.getDeclaredField("schemaJson");
+            Field schemaJson = FormVersionSnapshot.class.getDeclaredField("schemaJson");
             assertThat(schemaJson.getType()).isEqualTo(String.class);
 
-            assertThat(JobFormVersion.class.getMethod("getFormId").getReturnType()).isEqualTo(Long.class);
-            assertThat(JobFormVersion.class.getMethod("getSchemaJson").getReturnType()).isEqualTo(String.class);
+            assertThat(FormVersionSnapshot.class.getMethod("getFormId").getReturnType()).isEqualTo(Long.class);
+            assertThat(FormVersionSnapshot.class.getMethod("getSchemaJson").getReturnType()).isEqualTo(String.class);
         }
 
         @Test

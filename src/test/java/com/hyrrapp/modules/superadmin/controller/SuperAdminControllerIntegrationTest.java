@@ -18,6 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -31,6 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @ActiveProfiles("test")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
+@Transactional
 class SuperAdminControllerIntegrationTest {
 
     private MockMvc mockMvc;
@@ -138,25 +142,21 @@ class SuperAdminControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /api/super-admin/admins - Should create new admin for SUPER_ADMIN")
+    @DisplayName("POST /api/super-admin/admins - Direct admin creation is forbidden")
     void createAdmin_SuperAdmin_Success() throws Exception {
         CreateAdminRequest request = new CreateAdminRequest();
         request.setName("New Admin");
         request.setEmail("newadmin@hyrrapp.com");
-        request.setPassword("SecurePass123!");
+        request.setPassword("SecurePass123!Extra");
 
         mockMvc.perform(post("/api/super-admin/admins")
                         .header("Authorization", "Bearer " + superAdminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.email").value("newadmin@hyrrapp.com"))
-                .andExpect(jsonPath("$.data.role").value("ADMIN"));
+                .andExpect(status().isForbidden());
 
         User created = userRepository.findByEmail("newadmin@hyrrapp.com").orElse(null);
-        assertThat(created).isNotNull();
-        assertThat(created.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(created).isNull();
     }
 
     @Test

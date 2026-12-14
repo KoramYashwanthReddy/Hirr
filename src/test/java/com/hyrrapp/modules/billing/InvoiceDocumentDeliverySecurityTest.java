@@ -64,6 +64,9 @@ public class InvoiceDocumentDeliverySecurityTest {
     private CompanyMemberRepository companyMemberRepository;
 
     @Mock
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @Mock
     private Authentication authentication;
 
     @TempDir
@@ -104,7 +107,7 @@ public class InvoiceDocumentDeliverySecurityTest {
         ReflectionTestUtils.setField(deliveryService, "auditService", auditService);
 
         ownershipGuard = new BillingOwnershipGuard(
-                null,
+                userRepository,
                 companyMemberRepository,
                 null,
                 null,
@@ -523,6 +526,10 @@ public class InvoiceDocumentDeliverySecurityTest {
 
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getName()).thenReturn("user@company111.com");
+        when(userRepository.findByEmail("user@company111.com")).thenReturn(Optional.of(
+                com.hyrrapp.modules.auth.entity.User.builder()
+                        .id(111L).email("user@company111.com")
+                        .role(com.hyrrapp.modules.auth.entity.Role.USER).active(true).build()));
         when(invoiceRepository.findById(301L)).thenReturn(Optional.of(targetInvoice));
         when(companyMemberRepository.findByCompanyIdAndUserId(eq(999L), any()))
                 .thenReturn(Optional.empty());

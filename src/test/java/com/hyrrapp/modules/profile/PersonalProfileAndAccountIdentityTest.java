@@ -40,7 +40,7 @@ import static org.mockito.Mockito.*;
 public class PersonalProfileAndAccountIdentityTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private UserProfileRepository userProfileRepository;
+    @Mock private UserProfileJsonStore userProfileRepository;
     @Mock private UserEducationRepository educationRepository;
     @Mock private UserExperienceRepository experienceRepository;
     @Mock private UserCertificationRepository certificationRepository;
@@ -72,8 +72,8 @@ public class PersonalProfileAndAccountIdentityTest {
                 testScoreRepository, courseRepository, organizationRepository,
                 causeRepository, careerBreakRepository,
                 org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserDocumentRepository.class),
-                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserJobPreferenceRepository.class),
-                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserCareerGoalRepository.class),
+                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserJobPreferencesJsonStore.class),
+                org.mockito.Mockito.mock(com.hyrrapp.modules.user.repository.UserCareerGoalsJsonStore.class),
                 org.mockito.Mockito.mock(com.hyrrapp.modules.user.service.ProfileDocumentStorageService.class),
                 notificationService,
                 profileIdentityService
@@ -199,7 +199,7 @@ public class PersonalProfileAndAccountIdentityTest {
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(existingProfile));
         when(userProfileRepository.save(any(UserProfile.class)))
-                .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint idx_user_profiles_user_id"));
+                .thenThrow(new DataIntegrityViolationException("concurrent profile update"));
 
         FullProfileResponse response = profileService.getFullProfile(email);
 

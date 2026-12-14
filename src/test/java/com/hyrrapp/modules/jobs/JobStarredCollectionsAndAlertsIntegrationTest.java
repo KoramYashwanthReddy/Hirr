@@ -21,7 +21,7 @@ import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.superadmin.repository.ModerationReportRepository;
 import com.hyrrapp.modules.user.dto.JobAlertDto;
 import com.hyrrapp.modules.user.entity.JobAlert;
-import com.hyrrapp.modules.user.repository.JobAlertDeliveryRepository;
+import com.hyrrapp.modules.user.store.AlertDispatchStore;
 import com.hyrrapp.modules.user.repository.JobAlertRepository;
 import com.hyrrapp.modules.user.service.JobAlertService;
 import org.junit.jupiter.api.BeforeEach;
@@ -88,7 +88,7 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
     private JobAlertRepository jobAlertRepository;
 
     @Autowired
-    private JobAlertDeliveryRepository jobAlertDeliveryRepository;
+    private AlertDispatchStore jobAlertDeliveryRepository;
 
     @Autowired
     private NotificationRepository notificationRepository;
@@ -114,7 +114,7 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        jobAlertDeliveryRepository.deleteAll();
+
         jobAlertRepository.deleteAll();
         jobFeedbackRepository.deleteAll();
         moderationReportRepository.deleteAll();
@@ -540,7 +540,7 @@ public class JobStarredCollectionsAndAlertsIntegrationTest {
         assertThat(afterFirstEvalCount).isGreaterThan(initialNotifCount);
 
         // Verify delivery record persisted with idempotency key
-        assertThat(jobAlertDeliveryRepository.existsByAlertIdAndJobId(alertId, activeJob1.getId())).isTrue();
+        assertThat(jobAlertDeliveryRepository.wasDelivered(userAlice.getId(), alertId, activeJob1.getId())).isTrue();
 
         // 2. Second evaluation: should skip already-delivered matches (deduplication)
         mockMvc.perform(post("/api/users/me/job-alerts/{id}/evaluate", alertId)

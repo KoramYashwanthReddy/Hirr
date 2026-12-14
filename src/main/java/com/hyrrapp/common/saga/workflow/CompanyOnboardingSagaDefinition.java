@@ -6,7 +6,7 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
+import com.hyrrapp.modules.company.repository.CompanyOnboardingJsonStore;
 import com.hyrrapp.modules.company.repository.CompanyVerificationCaseRepository;
 import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
 import com.hyrrapp.modules.notification.entity.NotificationType;
@@ -46,7 +46,7 @@ public class CompanyOnboardingSagaDefinition implements SagaDefinition<CompanyOn
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final CompanyVerificationCaseRepository verificationCaseRepository;
-    private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyOnboardingJsonStore onboardingRepository;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
 

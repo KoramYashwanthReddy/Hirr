@@ -1,10 +1,14 @@
 package com.hyrrapp.modules.support.ticket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.support.ticket.dto.TicketDto;
 import com.hyrrapp.modules.support.ticket.history.controller.TicketHistoryController;
 import com.hyrrapp.modules.support.ticket.history.dto.CreateResolutionRecordRequest;
 import com.hyrrapp.modules.support.ticket.history.service.impl.TicketHistoryServiceImpl;
-import com.hyrrapp.modules.support.ticket.service.impl.SupportTicketServiceImpl;
+import com.hyrrapp.modules.support.ticket.service.SupportTicketService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,13 +33,38 @@ class TicketHistoryControllerTest {
 
     @BeforeEach
     void setUp() {
-        SupportTicketServiceImpl ticketService = new SupportTicketServiceImpl(null, null, null, null, null, null, null);
-        ticketService.init();
+        SupportTicketService ticketService = org.mockito.Mockito.mock(SupportTicketService.class);
+        TicketDto t1 = TicketDto.builder().id(101L).publicReference("HIRR-7K4P9X2M").requesterUserId(2L)
+                .requesterEmail("candidate@hirrapp.com").status("OPEN").build();
+        TicketDto t2 = TicketDto.builder().id(102L).publicReference("HIRR-1X9C4V3B").requesterUserId(2L)
+                .requesterEmail("candidate@hirrapp.com").status("RESOLVED").build();
+        org.mockito.Mockito.when(ticketService.getTicketByReference(
+                org.mockito.ArgumentMatchers.eq("HIRR-7K4P9X2M"), org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(t1);
+        org.mockito.Mockito.when(ticketService.getTicketByReference(
+                org.mockito.ArgumentMatchers.eq("HIRR-1X9C4V3B"), org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(t2);
 
         TicketHistoryServiceImpl historyService = new TicketHistoryServiceImpl(ticketService);
         historyService.init();
+        historyService.recordTicketCreated(t1, 2L, "candidate@hirrapp.com", "Candidate", "CUSTOMER");
+        historyService.createOrUpdateResolution("HIRR-1X9C4V3B",
+                CreateResolutionRecordRequest.builder()
+                        .resolutionSummary("Initial resolution")
+                        .resolutionCategory("ISSUE_RESOLVED")
+                        .resolutionMethod("DIRECT_SUPPORT")
+                        .build(),
+                1L, "admin.support@hyrrapp.com", "Admin Support", true, "127.0.0.1");
 
-        TicketHistoryController controller = new TicketHistoryController(historyService, null);
+        UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
+        org.mockito.Mockito.when(userRepository.findByEmail("admin.support@hyrrapp.com"))
+                .thenReturn(java.util.Optional.of(User.builder()
+                        .id(1L).email("admin.support@hyrrapp.com").name("Admin Support")
+                        .role(Role.ADMIN).active(true).build()));
+
+        TicketHistoryController controller = new TicketHistoryController(historyService, userRepository);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

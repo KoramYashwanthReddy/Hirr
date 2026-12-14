@@ -89,6 +89,17 @@ class PaymentToSubscriptionEndToEndTestSuiteTest {
 
         org.springframework.test.util.ReflectionTestUtils.setField(
                 ingestionService, "eventProcessingService", processingService);
+        com.hyrrapp.modules.billing.refund.RefundOrchestrationService refundOrchestrationService =
+                mock(com.hyrrapp.modules.billing.refund.RefundOrchestrationService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                processingService, "refundOrchestrationService", refundOrchestrationService);
+        lenient().when(refundOrchestrationService.processWebhookRefund(
+                any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenAnswer(inv -> {
+                    Long txId = inv.getArgument(1);
+                    paymentTransactionRepo.findById(txId).ifPresent(t -> t.setStatus(TransactionStatus.REFUNDED));
+                    return true;
+                });
 
         webhookController = new PaymentWebhookController(ingestionService);
 
@@ -389,6 +400,7 @@ class PaymentToSubscriptionEndToEndTestSuiteTest {
 
             PaymentTransactionEntity tx = succeededTransaction(204L, "order_e2e_E01", paymentId, BigDecimal.valueOf(4999), "INR");
             when(paymentTransactionRepo.findByProviderPaymentId(paymentId)).thenReturn(Optional.of(tx));
+            when(paymentTransactionRepo.findById(204L)).thenReturn(Optional.of(tx));
 
             ResponseEntity<?> response = webhookController.handleRazorpayWebhook(
                     payload, sig, "evt_e2e_E01", "refund.processed");

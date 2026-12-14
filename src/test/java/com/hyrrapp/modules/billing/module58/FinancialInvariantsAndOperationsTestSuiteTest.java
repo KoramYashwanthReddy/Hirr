@@ -145,7 +145,7 @@ class FinancialInvariantsAndOperationsTestSuiteTest {
             InvoiceResponseDto data = res.getBody().getData();
             assertEquals("INV-2026-001", data.getInvoiceNumber());
             assertEquals(BigDecimal.valueOf(4999), data.getTotalAmount());
-            verify(ownershipGuard).assertCanAccessInvoice(authA, 801L);
+            verify(ownershipGuard).assertCanAccessInvoice(eq(authA), eq(801L), any());
         }
 
         @Test
@@ -156,7 +156,7 @@ class FinancialInvariantsAndOperationsTestSuiteTest {
 
             // Tenant B attempting to access Tenant A's invoice 801L
             doThrow(new AccessDeniedException("User does not have permission to access invoice 801"))
-                    .when(ownershipGuard).assertCanAccessInvoice(authB, 801L);
+                    .when(ownershipGuard).assertCanAccessInvoice(eq(authB), eq(801L), any());
 
             assertThrows(AccessDeniedException.class, () -> controller.getInvoiceDetails(801L, authB),
                     "Cross-tenant access must be rejected by BillingOwnershipGuard");
@@ -207,6 +207,7 @@ class FinancialInvariantsAndOperationsTestSuiteTest {
                     .transactionId(410L)
                     .amount(BigDecimal.valueOf(4999))
                     .reason("Customer requested refund within 7-day guarantee")
+                    .idempotencyKey("ref-idem-410")
                     .build();
 
             RefundResponseDto responseDto = RefundResponseDto.builder()

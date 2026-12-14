@@ -2,17 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { companyRoleStyles } from '../../common/styles/company-roles.styles';
 import { CompanyCalendarWorkspace, CompanyDataTable, CompanyStateBanner } from '../../common/components';
 import { CompanyTalentPoolWorkspace } from '../../common/components/talent-pool/CompanyTalentPoolWorkspace';
+import { EnterpriseKanbanBoard } from '../../../../../shared/pipeline/EnterpriseKanbanBoard';
 import { useOwnerResource } from '../hooks/useOwnerResource';
 import { ownerRecruitmentApi } from '../api/owner-recruitment.api';
 
-export type RecruitmentView = 'jobs' | 'applications' | 'interviews' | 'calendar' | 'candidates' | 'talent-pool';
+export type RecruitmentView = 'jobs' | 'applications' | 'pipeline' | 'interviews' | 'calendar' | 'candidates' | 'talent-pool';
 
 export interface OwnerRecruitmentSectionProps {
   view: RecruitmentView;
 }
 
 type GenericRecRow = Record<string, unknown> & { id?: number | string };
-type ListRecruitmentView = Exclude<RecruitmentView, 'calendar' | 'talent-pool'>;
+type ListRecruitmentView = Exclude<RecruitmentView, 'calendar' | 'talent-pool' | 'pipeline'>;
 
 const VIEW_TITLES: Record<ListRecruitmentView, string> = {
   jobs: 'Company Job Postings',
@@ -103,6 +104,7 @@ const OwnerRecruitmentListSection: React.FC<{ view: ListRecruitmentView }> = ({ 
 };
 
 export const OwnerRecruitmentSection: React.FC<OwnerRecruitmentSectionProps> = ({ view }) => {
+  if (view === 'pipeline') return <EnterpriseKanbanBoard initialDomain="RECRUITMENT_APPLICATIONS" />;
   if (view === 'calendar') return <CompanyCalendarWorkspace />;
   if (view === 'talent-pool') return <CompanyTalentPoolWorkspace />;
   return <OwnerRecruitmentListSection view={view} />;

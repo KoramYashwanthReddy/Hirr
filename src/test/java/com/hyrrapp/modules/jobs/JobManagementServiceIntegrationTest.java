@@ -171,7 +171,7 @@ public class JobManagementServiceIntegrationTest {
                 return jp;
             });
 
-            JobResponse response = jobManagementService.createJob(request);
+            JobResponse response = jobManagementService.createJob(request, "employer@acme.com", 101L);
 
             assertThat(response).isNotNull();
             assertThat(response.getId()).isEqualTo(1001L);
@@ -300,7 +300,7 @@ public class JobManagementServiceIntegrationTest {
             when(jobPostingRepository.findById(301L)).thenReturn(Optional.of(existing));
             when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            JobResponse response = jobManagementService.updateJobStatus(301L, "PUBLISHED");
+            JobResponse response = jobManagementService.updateJobStatus(301L, "PUBLISHED", "admin@acme.com", 101L);
 
             assertThat(response.getStatus()).isEqualTo("PUBLISHED");
             assertThat(existing.getStatus()).isEqualTo("PUBLISHED");
@@ -351,7 +351,7 @@ public class JobManagementServiceIntegrationTest {
             when(jobApplicationRepository.countByJobId(401L)).thenReturn(5L);
             when(jobPostingRepository.save(any(JobPosting.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            jobManagementService.deleteJob(401L);
+            jobManagementService.deleteJob(401L, "admin@acme.com", 101L, 20L);
 
             // Must NOT call physical delete
             verify(jobPostingRepository, never()).delete(any(JobPosting.class));
@@ -376,7 +376,7 @@ public class JobManagementServiceIntegrationTest {
             when(jobPostingRepository.findById(402L)).thenReturn(Optional.of(existing));
             when(jobApplicationRepository.countByJobId(402L)).thenReturn(0L);
 
-            jobManagementService.deleteJob(402L);
+            jobManagementService.deleteJob(402L, "admin@acme.com", 101L, 20L);
 
             verify(jobPostingRepository, times(1)).delete(existing);
         }

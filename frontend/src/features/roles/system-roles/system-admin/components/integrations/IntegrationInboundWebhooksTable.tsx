@@ -39,7 +39,9 @@ export const IntegrationInboundWebhooksTable: React.FC<Props> = ({
         </div>
         <div className="p-3 rounded-lg border border-slate-100 bg-white">
           <div className="text-[11px] text-slate-500 font-medium">Avg Ingestion Latency</div>
-          <div className="text-xl font-bold font-space-grotesk mt-1 text-amber-500">{stats?.avgLatencyMs ?? 18}ms</div>
+          <div className="text-xl font-bold font-space-grotesk mt-1 text-amber-500">
+            {stats?.avgLatencyMs != null ? `${stats.avgLatencyMs}ms` : '—'}
+          </div>
         </div>
       </div>
 
@@ -90,7 +92,9 @@ export const IntegrationInboundWebhooksTable: React.FC<Props> = ({
                         {ev.signatureVerified ? 'VALID' : 'UNVERIFIED'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500 font-mono">{ev.deliveryDurationMs ?? 15}ms</td>
+                    <td className="py-2.5 px-3 text-slate-500 font-mono">
+                      {ev.deliveryDurationMs != null ? `${ev.deliveryDurationMs}ms` : '—'}
+                    </td>
                     <td className="py-2.5 px-3 text-slate-500">{ev.receivedAt ? new Date(ev.receivedAt).toLocaleTimeString() : 'Just now'}</td>
                     <td className="py-2.5 px-3 text-right">
                       {ev.status === 'FAILED' && (

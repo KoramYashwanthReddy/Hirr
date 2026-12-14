@@ -580,9 +580,15 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
         @Test
         @DisplayName("Concurrent execution respects worker locks and prevents dual processing")
         void testConcurrentExecutionRespectsWorkerLock() {
+            LocalDateTime periodStart = testSub.getCurrentPeriodEnd();
+            LocalDateTime periodEnd = scheduleCalculator.calculateNextPeriodEnd(
+                    periodStart, testSub.getBillingAnchorDay(), testSub.getIntervalUnit(), testSub.getIntervalCount());
             SubscriptionRenewalEntity lockedRenewal = SubscriptionRenewalEntity.builder()
                     .id(202L)
                     .subscriptionId(801L)
+                    .billingAccountId(testSub.getBillingAccountId())
+                    .periodStart(periodStart)
+                    .periodEnd(periodEnd)
                     .renewalOccurrenceRef("REN-801-concurrent")
                     .status(RenewalStatus.PROCESSING)
                     .lockedBy("WORKER_A")
@@ -612,8 +618,10 @@ public class AutomatedRenewalAndRecurringPaymentSecurityTest {
                     .lockedUntil(LocalDateTime.now().minusMinutes(20))
                     .build();
 
-            when(renewalRepository.findAbandonedProcessingLeases(any(LocalDateTime.class)))
+            when(renewalRepository.findAbandonedProcessingLeaseBatch(any(LocalDateTime.class), eq(0L), any()))
                     .thenReturn(List.of(stale));
+            when(renewalRepository.findAbandonedProcessingLeaseBatch(any(LocalDateTime.class), eq(303L), any()))
+                    .thenReturn(Collections.emptyList());
 
             int reclaimed = renewalService.reclaimAbandonedLeases();
             assertEquals(1, reclaimed);

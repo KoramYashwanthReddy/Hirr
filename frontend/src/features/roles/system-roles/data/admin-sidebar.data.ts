@@ -19,6 +19,7 @@ import {
   Plug,
   Bot,
   LifeBuoy,
+  Kanban,
 } from 'lucide-react';
 import { AdminNavItem } from '../types/admin-layout.types';
 
@@ -29,6 +30,14 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     path: '/system-admin',
     icon: LayoutDashboard,
     badge: 'Live',
+    badgeVariant: 'live',
+  },
+  {
+    id: 'enterprise-pipeline',
+    label: 'Enterprise Pipeline',
+    path: '/system-admin/pipeline',
+    icon: Kanban,
+    badge: 'Kanban',
     badgeVariant: 'live',
   },
   {
@@ -291,6 +300,24 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
         path: '/system-admin/subscriptions/overrides',
         badge: 'Custom',
       },
+      {
+        id: 'subscriptions-contracts',
+        label: 'Enterprise Contracts',
+        path: '/system-admin/subscriptions/contracts',
+        badge: 'MSA',
+      },
+      {
+        id: 'subscriptions-exceptions',
+        label: 'Subscription Exceptions',
+        path: '/system-admin/subscriptions/exceptions',
+        badge: 'SoD',
+      },
+      {
+        id: 'subscriptions-publishing',
+        label: 'Plan Publishing',
+        path: '/system-admin/subscriptions/publishing',
+        badge: 'Release',
+      },
     ],
   },
   {
@@ -308,6 +335,18 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
         badge: 'Health',
       },
       {
+        id: 'billing-revenue-analytics',
+        label: 'Revenue & Retention',
+        path: '/system-admin/billing/revenue-analytics',
+        badge: 'MRR/ARR',
+      },
+      {
+        id: 'billing-operations',
+        label: 'Billing Operations & Jobs',
+        path: '/system-admin/billing/operations',
+        badge: 'Ops',
+      },
+      {
         id: 'billing-invoices',
         label: 'Invoices & AR',
         path: '/system-admin/billing/invoices',
@@ -318,6 +357,18 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
         label: 'Transactions & Refunds',
         path: '/system-admin/billing/transactions',
         badge: 'Ledger',
+      },
+      {
+        id: 'billing-ledger',
+        label: 'Financial Ledger',
+        path: '/system-admin/billing/ledger',
+        badge: 'Journal',
+      },
+      {
+        id: 'billing-tax',
+        label: 'Tax Engine & Rules',
+        path: '/system-admin/billing/tax',
+        badge: 'GST/VAT',
       },
       {
         id: 'billing-dunning',

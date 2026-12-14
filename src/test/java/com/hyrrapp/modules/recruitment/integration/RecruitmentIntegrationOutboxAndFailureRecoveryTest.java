@@ -828,11 +828,13 @@ public class RecruitmentIntegrationOutboxAndFailureRecoveryTest {
     @DisplayName("Scenario 24: Operational consumer telemetry and quarantine management")
     void test24_OperationalConsumerTelemetryEndpoints() throws Exception {
         mockMvc.perform(get("/api/v1/recruiter/consumer-inbox/health")
-                        .header("Authorization", "Bearer " + recruiterJwtToken))
+                        .header("Authorization", "Bearer " + recruiterJwtToken)
+                        .header("X-Company-ID", tenantA.getId().toString()))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/recruiter/consistency/health")
-                        .header("Authorization", "Bearer " + recruiterJwtToken))
+                        .header("Authorization", "Bearer " + recruiterJwtToken)
+                        .header("X-Company-ID", tenantA.getId().toString()))
                 .andExpect(status().isOk());
     }
 }

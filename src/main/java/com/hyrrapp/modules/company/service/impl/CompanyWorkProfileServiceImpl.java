@@ -16,7 +16,7 @@ import com.hyrrapp.modules.company.repository.DepartmentRepository;
 import com.hyrrapp.modules.company.service.CompanyActivityLogService;
 import com.hyrrapp.modules.company.service.CompanyWorkProfileService;
 import com.hyrrapp.modules.user.entity.UserProfile;
-import com.hyrrapp.modules.user.repository.UserProfileRepository;
+import com.hyrrapp.modules.user.repository.UserProfileJsonStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -37,7 +37,7 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
 
     private final CompanyMemberRepository companyMemberRepository;
     private final DepartmentRepository departmentRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final CompanyActivityLogService activityLogService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)

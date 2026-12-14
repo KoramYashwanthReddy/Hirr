@@ -56,4 +56,34 @@ export const systemAdminReconciliationApi = {
     }
     return [];
   },
+
+  async triggerRun(): Promise<{ success: boolean; message: string }> {
+    const headers = await ensureAdminAuthHeaders();
+    try {
+      const res = await adminFetch('/api/v1/superadmin/billing/reconciliation/run', headers, { method: 'POST' });
+      if (res?.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        return { success: true, message: body?.message || 'Reconciliation run completed.' };
+      }
+      return { success: false, message: `Reconciliation run failed (HTTP ${res?.status ?? 'error'}).` };
+    } catch {
+      return { success: false, message: 'Unable to trigger reconciliation run.' };
+    }
+  },
+
+  async resolveDiscrepancy(id: number, action: 'repair' | 'resolve', notes = 'Resolved via Reconciliation Console'): Promise<boolean> {
+    const headers = await ensureAdminAuthHeaders();
+    const endpoint = action === 'repair'
+      ? `/api/super-admin/billing/reconciliation/discrepancies/${id}/remediation/execute`
+      : `/api/super-admin/billing/reconciliation/discrepancies/${id}/resolve`;
+    try {
+      const res = await adminFetch(endpoint, headers, {
+        method: 'POST',
+        body: JSON.stringify({ notes }),
+      });
+      return Boolean(res?.ok);
+    } catch {
+      return false;
+    }
+  },
 };

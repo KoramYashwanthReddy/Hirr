@@ -6,7 +6,7 @@ import com.hyrrapp.modules.company.entity.CompanyInvitation;
 import com.hyrrapp.modules.company.entity.InvitationStatus;
 import com.hyrrapp.modules.company.entity.RoleActivationProfile;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
-import com.hyrrapp.modules.company.repository.RoleActivationProfileRepository;
+import com.hyrrapp.modules.company.repository.RoleActivationJsonStore;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
@@ -34,7 +34,7 @@ class InvitationAutomationSchedulerTest {
     private CompanyInvitationRepository invitationRepository;
 
     @Mock
-    private RoleActivationProfileRepository roleActivationProfileRepository;
+    private RoleActivationJsonStore roleActivationProfileRepository;
 
     @Mock
     private EmailCommunicationService emailCommunicationService;

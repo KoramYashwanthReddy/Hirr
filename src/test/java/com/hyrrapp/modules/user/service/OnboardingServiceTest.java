@@ -34,10 +34,10 @@ class OnboardingServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
 
     @Mock
-    private UserExperienceProfileRepository experienceProfileRepository;
+    private UserExperienceJsonStore experienceProfileRepository;
 
     @Mock
     private SkillRepository skillRepository;
@@ -46,13 +46,13 @@ class OnboardingServiceTest {
     private UserSkillRepository userSkillRepository;
 
     @Mock
-    private UserJobPreferenceRepository jobPreferenceRepository;
+    private UserJobPreferencesJsonStore jobPreferenceRepository;
 
     @Mock
-    private UserCareerGoalRepository careerGoalRepository;
+    private UserCareerGoalsJsonStore careerGoalRepository;
 
     @Mock
-    private UserOnboardingProgressRepository onboardingProgressRepository;
+    private UserOnboardingJsonStore onboardingProgressRepository;
 
     @Mock
     private ProfileCompletionService profileCompletionService;

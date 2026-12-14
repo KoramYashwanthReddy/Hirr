@@ -31,7 +31,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     private final com.hyrrapp.modules.billing.service.EntitlementService entitlementService;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.automation.service.TransactionalOutboxService> outboxServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.config.redis.CacheInvalidationService> cacheInvalidationServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.form.repository.JobFormRepository> jobFormRepositoryProvider;
+    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.form.store.FormJsonStore> jobFormRepositoryProvider;
     private final java.util.concurrent.ConcurrentHashMap<Long, Object> companyJobLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -71,7 +71,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
             com.hyrrapp.modules.billing.service.EntitlementService entitlementService,
             org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.automation.service.TransactionalOutboxService> outboxServiceProvider,
             org.springframework.beans.factory.ObjectProvider<com.hyrrapp.config.redis.CacheInvalidationService> cacheInvalidationServiceProvider,
-            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.form.repository.JobFormRepository> jobFormRepositoryProvider
+            org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.form.store.FormJsonStore> jobFormRepositoryProvider
     ) {
         this.jobPostingRepository = jobPostingRepository;
         this.companyRepository = companyRepository;
@@ -479,9 +479,9 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         }
 
         if (job.getDynamicFormId() != null && jobFormRepositoryProvider != null) {
-            com.hyrrapp.modules.jobs.form.repository.JobFormRepository formRepo = jobFormRepositoryProvider.getIfAvailable();
+            com.hyrrapp.modules.jobs.form.store.FormJsonStore formRepo = jobFormRepositoryProvider.getIfAvailable();
             if (formRepo != null) {
-                com.hyrrapp.modules.jobs.form.entity.JobForm form = formRepo.findById(job.getDynamicFormId())
+                com.hyrrapp.modules.jobs.form.document.FormSnapshot form = formRepo.findById(job.getDynamicFormId())
                         .orElseThrow(() -> new com.hyrrapp.common.exception.BadRequestException("Assigned dynamic job form not found with id: " + job.getDynamicFormId()));
                 if (form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
                     throw new com.hyrrapp.common.exception.BadRequestException("Assigned form " + job.getDynamicFormId() + " does not belong to company " + companyId);

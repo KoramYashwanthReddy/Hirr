@@ -47,7 +47,7 @@ public class RecruiterTalentPoolServiceImpl implements RecruiterTalentPoolServic
     private final TalentPoolActivityLogRepository talentPoolActivityLogRepository;
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileJsonStore userProfileRepository;
     private final UserProfilePrivacyRepository userProfilePrivacyRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final JobApplicationRepository jobApplicationRepository;

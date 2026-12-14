@@ -88,6 +88,8 @@ class RecruiterApplicationAuthorizationIntegrationTest {
     @Test
     void authorizedRecruiterCanReadAndUpdateCompanyOwnedManualApplication() throws Exception {
         JobApplication application = saveApplication(companyA.getId(), null, "Free-form title");
+        application.setAssignedRecruiterId(recruiterA.getId());
+        application = jobApplicationRepository.saveAndFlush(application);
         String token = token(recruiterA);
 
         mockMvc.perform(get("/api/recruiter/applications/{id}", application.getId())
@@ -103,7 +105,7 @@ class RecruiterApplicationAuthorizationIntegrationTest {
 
         mockMvc.perform(get("/api/recruiter/applications/{id}/history", application.getId())
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         assertThat(jobApplicationRepository.findById(application.getId()).orElseThrow().getStatus())
                 .isEqualTo(ApplicationStatus.SCREENING);
@@ -112,6 +114,8 @@ class RecruiterApplicationAuthorizationIntegrationTest {
     @Test
     void authorizedRecruiterCanReadApplicationLinkedToCompanyJob() throws Exception {
         JobApplication application = saveApplication(companyA.getId(), jobA.getId(), "WS19 Company A");
+        application.setAssignedRecruiterId(recruiterA.getId());
+        application = jobApplicationRepository.saveAndFlush(application);
 
         mockMvc.perform(get("/api/recruiter/applications/{id}", application.getId())
                         .header("Authorization", "Bearer " + token(recruiterA)))
@@ -148,13 +152,13 @@ class RecruiterApplicationAuthorizationIntegrationTest {
 
         mockMvc.perform(get("/api/recruiter/applications/{id}", application.getId())
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         mockMvc.perform(patch("/api/recruiter/applications/{id}/status", application.getId())
                         .header("Authorization", "Bearer " + token)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"SCREENING\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
 
         assertThat(jobApplicationRepository.findById(application.getId()).orElseThrow().getStatus())
                 .isEqualTo(ApplicationStatus.APPLIED);

@@ -61,7 +61,7 @@ class RecruiterCandidateSearchModule20Test {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserProfileRepository userProfileRepository;
+    private UserProfileJsonStore userProfileRepository;
     @Mock
     private RecommendationFeedbackRepository feedbackRepository;
     @Mock

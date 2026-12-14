@@ -86,7 +86,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -118,7 +118,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -145,7 +145,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -171,7 +171,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -199,7 +199,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -230,7 +230,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         PageResponse<JobSearchResultDto> res = jobSearchService.searchJobs(new JobSearchCriteria(), null);
@@ -345,7 +345,7 @@ class JobTransparencyPresentationTest {
                 .summaryExplanation("Strong profile alignment with core Java and Spring Boot requirements.")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
         when(canonicalCandidateJobMatchingService.batchEvaluateJobMatches(eq(candidateId), anyList()))
                 .thenReturn(Map.of(211L, matchResult));
@@ -374,7 +374,7 @@ class JobTransparencyPresentationTest {
                 .status("ACTIVE")
                 .build();
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         // Unauthenticated candidate (currentUserId = null)
