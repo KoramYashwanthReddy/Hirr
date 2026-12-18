@@ -147,7 +147,7 @@ jobs:
           echo "digest=$DIGEST" >> $GITHUB_OUTPUT
 
       - name: Scan Container Image with Trivy
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: '${{ steps.meta.outputs.image_uri }}:${{ steps.meta.outputs.tag_sha }}'
           format: 'table'
