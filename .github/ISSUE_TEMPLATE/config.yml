@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private)
+    url: https://github.com/KoramYashwanthReddy/Hirr/security/advisories/new
+    about: Please report security, auth, tenant-isolation, or SSRF vulnerabilities privately.
+  - name: Discussions & Questions
+    url: https://github.com/KoramYashwanthReddy/Hirr/discussions
+    about: Ask questions or discuss architectural proposals.

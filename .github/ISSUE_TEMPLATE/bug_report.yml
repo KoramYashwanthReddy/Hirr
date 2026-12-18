@@ -1,0 +1,28 @@
+name: Bug Report
+description: Report a bug in HirrApp (backend, services, frontend, or deployment).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include secrets, credentials, or personal data. For security vulnerabilities, use Security Advisories."
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and affected module/surface.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Java 21, Node 20, PostgreSQL 16, OS"
+    validations:
+      required: true

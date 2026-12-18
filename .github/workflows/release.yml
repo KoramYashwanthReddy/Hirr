@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, SBOM & Draft Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Extract version from tag
+        id: meta
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build backend package and CycloneDX SBOM
+        run: ./mvnw package -DskipTests -B
+
+      - name: Build frontend production bundle
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+      - name: Assemble release artifacts and SHA-256 checksums
+        run: |
+          mkdir -p release-dist
+          cp target/hyrrapp.jar release-dist/hirrapp-${{ steps.meta.outputs.version }}.jar
+          cp target/classes/META-INF/sbom/application.cdx.json release-dist/hirrapp-${{ steps.meta.outputs.version }}-cyclonedx.json
+          (cd release-dist && sha256sum * > SHA256SUMS.txt)
+
+      - name: Create GitHub Release (Draft for Maintainer Review)
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(steps.meta.outputs.version, '-') }}
+          generate_release_notes: true
+          files: |
+            release-dist/*

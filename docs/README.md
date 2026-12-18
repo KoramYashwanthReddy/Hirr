@@ -19,6 +19,7 @@ This is the authoritative engineering documentation root for **HirrApp** (`com.h
 | **Quality & Testing** | [quality/README.md](quality/README.md) | Backend (`1,385`), frontend (`420`), isolated DB/Redis runners, [verification checklist](quality/verification-checklist.md) |
 | **Requirements & Traceability** | [requirements/README.md](requirements/README.md) | Stable `REQ-*` identifiers, role vocabularies, [traceability matrix](requirements/traceability-matrix.md) |
 | **Compliance & Privacy** | [compliance/README.md](compliance/README.md) | Data protection, PII/financial boundaries, retention, secret/hygiene scanning, non-certification posture |
+| **Open-Source Readiness** | [open-source/README.md](open-source/README.md) | License recommendation, public roadmap, GitHub presentation, OpenAI Codex OSS application draft |
 | **Features & Modules** | [features/README.md](features/README.md) · [modules/README.md](modules/README.md) | Detailed per-feature and per-module generated/historical evidence catalogs |
 | **Audits & Standards** | [audits/README.md](audits/README.md) · [standards/README.md](standards/README.md) | Historical audit register (`85` files), evidence rules, [glossary](glossary.md) |
 

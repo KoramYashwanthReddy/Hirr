@@ -1,0 +1,19 @@
+name: Good First Issue / Help Wanted
+description: Scoped contributor task derived from verified repository gaps.
+title: "[Good First Issue]: "
+labels: ["good first issue", "help wanted"]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Target Files
+      description: Exact source/test/doc paths to modify.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Verification Command
+      placeholder: "e.g., .\mvnw.cmd test -Dtest=..."
+    validations:
+      required: true
